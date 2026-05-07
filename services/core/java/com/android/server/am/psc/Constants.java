@@ -63,6 +63,9 @@ public final class Constants {
     @Retention(RetentionPolicy.SOURCE)
     public @interface OomAdjust {}
 
+    // Debug switch for all ProcessStateController package logging.
+    public static final boolean DEBUG = false;
+
     // LINT.IfChange(oom_scores)
     // Uninitialized value for any major or minor adj fields
     public static final int INVALID_ADJ = -10000;

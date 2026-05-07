@@ -54,16 +54,11 @@ import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
 import static android.media.audio.Flags.roForegroundAudioControl;
 
 import static com.android.media.audio.Flags.hardeningBfgs;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_BACKUP;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_OOM_ADJ_REASON;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_UID_OBSERVERS;
-import static com.android.server.am.ActivityManagerService.TAG_BACKUP;
-import static com.android.server.am.ActivityManagerService.TAG_OOM_ADJ;
-import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
 import static com.android.server.am.psc.CapabilityController.getFilterForBindIncludeCapabilities;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
+import static com.android.server.am.psc.Constants.DEBUG;
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.Constants.HEAVY_WEIGHT_APP_ADJ;
 import static com.android.server.am.psc.Constants.HOME_APP_ADJ;
@@ -788,8 +783,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.resetCachedInfo();
             final UidRecordInternal uidRec = app.getUidRecord();
             if (uidRec != null) {
-                if (DEBUG_UID_OBSERVERS) {
-                    Slog.i(TAG_UID_OBSERVERS, "Starting update of " + uidRec);
+                if (DEBUG) {
+                    Slog.i(TAG, "Starting update of " + uidRec);
                 }
                 uidRec.reset();
             }
@@ -1288,7 +1283,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         app.setAdjSource(null);
         app.setAdjTarget(null);
 
-        final boolean reportDebugMsgs = DEBUG_OOM_ADJ_REASON || mGlobalState.isDebugEnabled(app);
+        final boolean reportDebugMsgs = DEBUG || mGlobalState.isDebugEnabled(app);
 
         final ProcessServiceRecordInternal psr = app.getServices();
 
@@ -1296,7 +1291,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // The max adjustment doesn't allow this app to be anything
             // below foreground, so it is not worth doing work for it.
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making fixed: " + app);
+                reportOomAdjMessageLocked(TAG, "Making fixed: " + app);
             }
             app.setAdjType("fixed");
             app.setAdjSeq(mAdjSeq);
@@ -1372,7 +1367,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             procState = PROCESS_STATE_TOP;
             // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateTopPolicy)
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making top: " + app);
+                reportOomAdjMessageLocked(TAG, "Making top: " + app);
             }
             // LINT.IfChange(computeOomAdjLSP_isRunningRemoteAnimation)
         } else if (app.isRunningRemoteAnimation()) {
@@ -1383,7 +1378,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // LINT.ThenChange(
             //     ProcStateController.java:ProcessEdge_evaluateRunningRemoteAnimationPolicy)
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making running remote anim: " + app);
+                reportOomAdjMessageLocked(TAG, "Making running remote anim: " + app);
             }
 
             // LINT.IfChange(computeOomAdjLSP_hasActiveInstrumentation)
@@ -1397,7 +1392,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // LINT.ThenChange(
             //     ProcStateController.java:ProcessEdge_evaluateActiveInstrumentationPolicy)
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making instrumentation: " + app);
+                reportOomAdjMessageLocked(TAG, "Making instrumentation: " + app);
             }
 
             // LINT.IfChange(computeOomAdjLSP_isReceivingBroadcast)
@@ -1417,7 +1412,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // LINT.ThenChange(
             //     ProcStateController.java:ProcessEdge_evaluateReceivingBroadcastPolicy)
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making broadcast: " + app);
+                reportOomAdjMessageLocked(TAG, "Making broadcast: " + app);
             }
 
             // LINT.IfChange(computeOomAdjLSP_hasExecutingServices)
@@ -1432,7 +1427,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             //     ProcStateController.java:ProcessEdge_evaluateHasExecutingServicesPolicy)
 
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making exec-service: " + app);
+                reportOomAdjMessageLocked(TAG, "Making exec-service: " + app);
             }
             // LINT.IfChange(computeOomAdjLSP_topAppAndTopSleepingState)
         } else if (app == topApp) {
@@ -1442,7 +1437,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             procState = PROCESS_STATE_CUR_TOP;
             // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateTopPolicy)
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making top (sleeping): " + app);
+                reportOomAdjMessageLocked(TAG, "Making top (sleeping): " + app);
             }
         } else {
             // As far as we know the process is empty.  We may change our mind later.
@@ -1452,7 +1447,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             procState = PROCESS_STATE_CACHED_EMPTY;
             app.setAdjType("cch-empty");
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making empty: " + app);
+                reportOomAdjMessageLocked(TAG, "Making empty: " + app);
             }
         }
 
@@ -1475,7 +1470,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             procState = PROCESS_STATE_CACHED_RECENT;
             app.setAdjType("cch-rec");
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to cached recent: " + app);
+                reportOomAdjMessageLocked(TAG, "Raise procstate to cached recent: " + app);
             }
         }
 
@@ -1535,7 +1530,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 schedGroup = SCHED_GROUP_DEFAULT;
 
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to " + adjType + ": "
+                    reportOomAdjMessageLocked(TAG, "Raise to " + adjType + ": "
                             + app + " ");
                 }
             }
@@ -1557,7 +1552,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjType("fg-service-short-act");
             }
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to recent fg: " + app);
+                reportOomAdjMessageLocked(TAG, "Raise to recent fg: " + app);
             }
             maybeSetProcessFollowUpUpdateLocked(app,
                     app.getLastTopTime() + mOomConstants.mTopToFgsGraceDuration, now);
@@ -1578,7 +1573,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // ALMOST_PERCEPTIBLE flag to work.
             app.setAdjType("top-ej-act");
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to recent fg for EJ: " + app);
+                reportOomAdjMessageLocked(TAG, "Raise to recent fg for EJ: " + app);
             }
             maybeSetProcessFollowUpUpdateLocked(app,
                     app.getLastTopTime() + mOomConstants.mTopToAlmostPerceptibleGraceDuration, now);
@@ -1600,7 +1595,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjSource(LEGACY_FORCED_IMPORTANT_TOKEN);
                 schedGroup = SCHED_GROUP_DEFAULT;
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to force imp: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise to force imp: " + app);
                 }
             }
         }
@@ -1614,7 +1609,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjSource(TOAST_TOKEN);
                 schedGroup = SCHED_GROUP_DEFAULT;
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to toast: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to toast: " + app);
                 }
             }
             if (procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
@@ -1622,7 +1617,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 // Schedgroup is not updated if the ADJ was good enough in consistency with other
                 // policies.
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to toast: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise procstate to toast: " + app);
                 }
             }
         }
@@ -1636,14 +1631,14 @@ public class OomAdjusterImpl extends OomAdjuster {
                 schedGroup = SCHED_GROUP_BACKGROUND;
                 app.setAdjType("heavy");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to heavy: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to heavy: " + app);
                 }
             }
             if (procState > ActivityManager.PROCESS_STATE_HEAVY_WEIGHT) {
                 procState = ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
                 app.setAdjType("heavy");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to heavy: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise procstate to heavy: " + app);
                 }
             }
         }
@@ -1658,14 +1653,14 @@ public class OomAdjusterImpl extends OomAdjuster {
                 schedGroup = SCHED_GROUP_BACKGROUND;
                 app.setAdjType("home");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to home: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to home: " + app);
                 }
             }
             if (procState > ActivityManager.PROCESS_STATE_HOME) {
                 procState = ActivityManager.PROCESS_STATE_HOME;
                 app.setAdjType("home");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to home: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise procstate to home: " + app);
                 }
             }
         }
@@ -1684,7 +1679,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 schedGroup = SCHED_GROUP_BACKGROUND;
                 app.setAdjType("previous-expired");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Expire prev adj: " + app);
+                    reportOomAdjMessageLocked(TAG, "Expire prev adj: " + app);
                 }
             } else {
                 if (adj > PREVIOUS_APP_ADJ) {
@@ -1692,14 +1687,14 @@ public class OomAdjusterImpl extends OomAdjuster {
                     schedGroup = SCHED_GROUP_BACKGROUND;
                     app.setAdjType("previous");
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to prev: " + app);
+                        reportOomAdjMessageLocked(TAG, "Raise adj to prev: " + app);
                     }
                 }
                 if (procState > PROCESS_STATE_LAST_ACTIVITY) {
                     procState = PROCESS_STATE_LAST_ACTIVITY;
                     app.setAdjType("previous");
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to prev: " + app);
+                        reportOomAdjMessageLocked(TAG, "Raise procstate to prev: " + app);
                     }
                 }
                 final long lastStateTime;
@@ -1726,21 +1721,21 @@ public class OomAdjusterImpl extends OomAdjuster {
         if (isBackupProcess(app)) {
             // If possible we want to avoid killing apps while they're being backed up
             if (adj > BACKUP_APP_ADJ) {
-                if (DEBUG_BACKUP) Slog.v(TAG_BACKUP, "oom BACKUP_APP_ADJ for " + app);
+                if (DEBUG) Slog.v(TAG, "oom BACKUP_APP_ADJ for " + app);
                 adj = BACKUP_APP_ADJ;
                 if (procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
                     procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
                 }
                 app.setAdjType("backup");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to backup: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to backup: " + app);
                 }
             }
             if (procState > ActivityManager.PROCESS_STATE_BACKUP) {
                 procState = ActivityManager.PROCESS_STATE_BACKUP;
                 app.setAdjType("backup");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to backup: " + app);
+                    reportOomAdjMessageLocked(TAG, "Raise procstate to backup: " + app);
                 }
             }
         }
@@ -1764,7 +1759,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     procState = PROCESS_STATE_SERVICE;
                     app.setAdjType("started-services");
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                        reportOomAdjMessageLocked(TAG,
                                 "Raise procstate to started service: " + app);
                     }
                 }
@@ -1788,7 +1783,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                             adj = SERVICE_ADJ;
                             app.setAdjType("started-services");
                             if (reportDebugMsgs) {
-                                reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                                reportOomAdjMessageLocked(TAG,
                                         "Raise adj to started service: " + app);
                             }
                             maybeSetProcessFollowUpUpdateLocked(app,
@@ -1857,7 +1852,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     app.setAdjType("ext-provider");
                     app.setAdjTarget(cpr.name);
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                        reportOomAdjMessageLocked(TAG,
                                 "Raise adj to external provider: " + app);
                     }
                 }
@@ -1865,7 +1860,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     procState = PROCESS_STATE_IMPORTANT_FOREGROUND;
                     app.setCurRawProcState(procState);
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                        reportOomAdjMessageLocked(TAG,
                                 "Raise procstate to external provider: " + app);
                     }
                 }
@@ -1880,7 +1875,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 schedGroup = SCHED_GROUP_BACKGROUND;
                 app.setAdjType("recent-provider");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise adj to recent provider: " + app);
                 }
                 maybeSetProcessFollowUpUpdateLocked(app,
@@ -1890,7 +1885,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 procState = PROCESS_STATE_LAST_ACTIVITY;
                 app.setAdjType("recent-provider");
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise procstate to recent provider: " + app);
                 }
                 maybeSetProcessFollowUpUpdateLocked(app,
@@ -2017,7 +2012,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         final @SchedGroup int prevSchedGroup = schedGroup;
         final @ProcessCapability int prevCapability = capability;
 
-        final boolean reportDebugMsgs = DEBUG_OOM_ADJ_REASON || mGlobalState.isDebugEnabled(app);
+        final boolean reportDebugMsgs = DEBUG || mGlobalState.isDebugEnabled(app);
 
         if (!dryRun) {
             app.setCurBoundByNonBgRestrictedApp(app.isCurBoundByNonBgRestrictedApp()
@@ -2291,7 +2286,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjSourceProcState(clientProcState);
                 app.setAdjTarget(cr.getService().instanceName);
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to " + adjType
+                    reportOomAdjMessageLocked(TAG, "Raise to " + adjType
                             + ": " + app + ", due to " + client
                             + " adj=" + adj + " procState="
                             + procStateToString(procState));
@@ -2331,7 +2326,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     app.setAdjSourceProcState(procState);
                     app.setAdjTarget(cr.getService().instanceName);
                     if (reportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                        reportOomAdjMessageLocked(TAG,
                                 "Raise to service w/activity: " + app);
                     }
                 }
@@ -2402,7 +2397,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         final int prevSchedGroup = schedGroup;
         final int prevCapability = capability;
 
-        final boolean reportDebugMsgs = DEBUG_OOM_ADJ_REASON || mGlobalState.isDebugEnabled(app);
+        final boolean reportDebugMsgs = DEBUG || mGlobalState.isDebugEnabled(app);
 
         // We always propagate PROCESS_CAPABILITY_BFSL to providers here,
         // but, right before actually setting it to the process,
@@ -2475,7 +2470,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setAdjSourceProcState(clientProcState);
             app.setAdjTarget(conn.getProvider().name);
             if (reportDebugMsgs) {
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to " + adjType
+                reportOomAdjMessageLocked(TAG, "Raise to " + adjType
                         + ": " + app + ", due to " + client
                         + " adj=" + adj + " procState="
                         + procStateToString(procState));

@@ -90,19 +90,11 @@ import static android.os.Process.THREAD_PRIORITY_TOP_APP_BOOST;
 import static com.android.internal.app.procstats.ProcessState.PROCESS_STATE_TO_STATE;
 import static com.android.internal.app.procstats.ProcessStats.STATE_COUNT;
 import static com.android.internal.app.procstats.ProcessStats.STATE_FROZEN;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_ALL;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_LRU;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_OOM_ADJ;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PSS;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_UID_OBSERVERS;
-import static com.android.server.am.ActivityManagerService.TAG_LRU;
-import static com.android.server.am.ActivityManagerService.TAG_OOM_ADJ;
-import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
-import static com.android.server.am.AppProfiler.TAG_PSS;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_IMPORTANCE_LEVELS;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
+import static com.android.server.am.psc.Constants.DEBUG;
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.Constants.INVALID_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
@@ -132,7 +124,6 @@ import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_SYSTEM;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NONE;
 import static com.android.server.am.psc.ProcessStateController.FOLLOW_UP_UPDATE_MSG;
-import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_SWITCH;
 import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
 import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING;
 import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
@@ -1046,13 +1037,13 @@ public abstract class OomAdjuster {
 
         mCallback.onOomAdjUpdated(mAdjSeq);
 
-        if (DEBUG_OOM_ADJ) {
+        if (DEBUG) {
             final long duration = mInjector.getUptimeMillis() - now;
             if (false) {
-                Slog.d(TAG_OOM_ADJ, "Did OOM ADJ in " + duration + "ms",
+                Slog.d(TAG, "Did OOM ADJ in " + duration + "ms",
                         new RuntimeException("here"));
             } else {
-                Slog.d(TAG_OOM_ADJ, "Did OOM ADJ in " + duration + "ms");
+                Slog.d(TAG, "Did OOM ADJ in " + duration + "ms");
             }
         }
     }
@@ -1160,8 +1151,8 @@ public abstract class OomAdjuster {
                         app.setCurRawAdj(rawAdj);
                         app.setCurAdj(
                                 applyBindAboveClientToAdj(psr.hasBindAboveClient(), rawAdj));
-                        if (DEBUG_LRU) {
-                            Slog.d(TAG_LRU, "Assigning activity LRU #" + i
+                        if (DEBUG) {
+                            Slog.d(TAG, "Assigning activity LRU #" + i
                                     + " adj: " + app.getCurAdj()
                                     + " (curCachedAdj=" + curCachedAdj
                                     + " curCachedImpAdj=" + curCachedImpAdj + ")");
@@ -1188,8 +1179,8 @@ public abstract class OomAdjuster {
                         app.setCurRawAdj(curEmptyAdj);
                         app.setCurAdj(applyBindAboveClientToAdj(psr.hasBindAboveClient(),
                                 curEmptyAdj));
-                        if (DEBUG_LRU) {
-                            Slog.d(TAG_LRU, "Assigning empty LRU #" + i
+                        if (DEBUG) {
+                            Slog.d(TAG, "Assigning empty LRU #" + i
                                     + " adj: " + app.getCurAdj()
                                     + " (curEmptyAdj=" + curEmptyAdj
                                     + ")");
@@ -1462,8 +1453,8 @@ public abstract class OomAdjuster {
                         || uidRec.getProcAdjChanged()) {
                     int uidChange = 0;
                     final boolean shouldLog = mLogger.shouldLog(uidRec.getUid());
-                    if (DEBUG_UID_OBSERVERS) {
-                        Slog.i(TAG_UID_OBSERVERS, "Changes in " + uidRec
+                    if (DEBUG) {
+                        Slog.i(TAG, "Changes in " + uidRec
                                 + ": proc state from " + uidRec.getSetProcState() + " to "
                                 + uidRec.getCurProcState() + ", capability from "
                                 + uidRec.getSetCapability() + " to " + uidRec.getCurCapability()
@@ -1663,14 +1654,14 @@ public abstract class OomAdjuster {
                 mAdj = VISIBLE_APP_ADJ;
                 mAdjType = "vis-activity";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to vis-activity: " + mApp);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to vis-activity: " + mApp);
                 }
             }
             if (mProcState > mProcessStateCurTop) {
                 mProcState = mProcessStateCurTop;
                 mAdjType = "vis-activity";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise procstate to vis-activity (top): " + mApp);
                 }
             }
@@ -1706,14 +1697,14 @@ public abstract class OomAdjuster {
                 mAdj = PERCEPTIBLE_APP_ADJ;
                 mAdjType = "pause-activity";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to pause-activity: "  + mApp);
+                    reportOomAdjMessageLocked(TAG, "Raise adj to pause-activity: "  + mApp);
                 }
             }
             if (mProcState > mProcessStateCurTop) {
                 mProcState = mProcessStateCurTop;
                 mAdjType = "pause-activity";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise procstate to pause-activity (top): "  + mApp);
                 }
             }
@@ -1729,7 +1720,7 @@ public abstract class OomAdjuster {
                 mAdj = PERCEPTIBLE_APP_ADJ;
                 mAdjType = "stop-activity";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise adj to stop-activity: "  + mApp);
                 }
             }
@@ -1745,7 +1736,7 @@ public abstract class OomAdjuster {
                     mProcState = PROCESS_STATE_LAST_ACTIVITY;
                     mAdjType = "stop-activity";
                     if (mReportDebugMsgs) {
-                        reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                        reportOomAdjMessageLocked(TAG,
                                 "Raise procstate to stop-activity: " + mApp);
                     }
                 }
@@ -1764,7 +1755,7 @@ public abstract class OomAdjuster {
                 mProcState = PROCESS_STATE_CACHED_ACTIVITY;
                 mAdjType = "cch-act";
                 if (mReportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ,
+                    reportOomAdjMessageLocked(TAG,
                             "Raise procstate to cached activity: " + mApp);
                 }
             }
@@ -2167,7 +2158,7 @@ public abstract class OomAdjuster {
     protected void applyOomAdjLSP(ProcessRecordInternal state, boolean isBatchingOomAdj) {
         final UidRecordInternal uidRec = state.getUidRecord();
 
-        final boolean reportDebugMsgs = DEBUG_SWITCH || DEBUG_OOM_ADJ
+        final boolean reportDebugMsgs = DEBUG
                         || mGlobalState.isDebugEnabled(state);
 
         if (state.getCurRawAdj() != state.getSetRawAdj()) {
@@ -2189,7 +2180,7 @@ public abstract class OomAdjuster {
             if (reportDebugMsgs) {
                 String msg = "Set " + state.getPid() + " " + state.processName + " adj "
                         + state.getCurAdj() + ": " + state.getAdjType();
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, msg);
+                reportOomAdjMessageLocked(TAG, msg);
             }
             state.setSetAdj(state.getCurAdj());
             if (uidRec != null) {
@@ -2202,7 +2193,7 @@ public abstract class OomAdjuster {
     @GuardedBy({"mServiceLock", "mProcLock"})
     protected boolean applyResultsLSP(ProcessRecordInternal state, boolean doingAll, long now,
             long nowElapsed, @OomAdjReason int oomAdjReason, boolean isBatchingOomAdj) {
-        final boolean reportDebugMsgs = DEBUG_SWITCH || DEBUG_OOM_ADJ
+        final boolean reportDebugMsgs = DEBUG
                         || mGlobalState.isDebugEnabled(state);
         final @OomAdjust int oldOomAdj = state.getSetAdj();
         boolean success = true;
@@ -2221,7 +2212,7 @@ public abstract class OomAdjuster {
             if (reportDebugMsgs) {
                 String msg = "Setting sched group of " + state.processName
                         + " to " + curSchedGroup + ": " + state.getAdjType();
-                reportOomAdjMessageLocked(TAG_OOM_ADJ, msg);
+                reportOomAdjMessageLocked(TAG, msg);
             }
             int processGroup;
             switch (curSchedGroup) {
@@ -2284,7 +2275,7 @@ public abstract class OomAdjuster {
                     }
                 }
             } catch (Exception e) {
-                if (DEBUG_ALL) {
+                if (DEBUG) {
                     Slog.w(TAG, "Failed setting thread priority of " + state.getPid(), e);
                 }
             }
@@ -2306,8 +2297,8 @@ public abstract class OomAdjuster {
                         state.getCurProcState(), state.getSetProcState())) {
             state.setLastStateTime(now);
             forceUpdatePssTime = true;
-            if (DEBUG_PSS) {
-                Slog.d(TAG_PSS, "Process state change from "
+            if (DEBUG) {
+                Slog.d(TAG, "Process state change from "
                         + procStateToString(state.getSetProcState()) + " to "
                         + procStateToString(state.getCurProcState()) + " next pss in "
                         + (state.getNextPssTime() - now) + ": " + state);
