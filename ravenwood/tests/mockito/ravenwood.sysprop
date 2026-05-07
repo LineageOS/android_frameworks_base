@@ -1,0 +1,3 @@
+# Per-test system properties that can be read with SystemProperties
+
+ravenwood.enable_extended_mockito=1

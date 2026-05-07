@@ -17,21 +17,24 @@ android_ravenwood_test {
         "junit",
         "truth",
 
-        // Until we put "extended-mockito-wrapper" in ravenwood-runtime, we statically link it here,
-        // and disable strip_mockito.
-        "extended-mockito-wrapper",
+        // Add this library as static_libs to simulate device tests.
+        // This is used at build time, but will be removed by `strip_mockito: true`,
+        // so it's effectively used as a `libs`.
+        // At runtime, we use the "extended-mockito-wrapper" wrapper in
+        // ravenwood-runtime.
+        "mockito-target-extended-minus-junit4",
     ],
     ravenizer: {
-        strip_mockito: false,
+        strip_mockito: true,
     },
     libs: [
         "android.test.mock.stubs.system",
         "android.test.base.stubs.system",
         "android.test.runner.stubs.system",
-
-        //        "mockito-target-extended-minus-junit4", // We use it for compilation only. On Ravenwood, "extended-mockito-wrapper" is used at runtime.
     ],
-    auto_gen_config: true,
+    data: [
+        "ravenwood.sysprop",
+    ],
 }
 
 android_test {

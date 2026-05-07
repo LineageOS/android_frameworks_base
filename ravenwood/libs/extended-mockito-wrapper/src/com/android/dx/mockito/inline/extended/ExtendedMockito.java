@@ -26,7 +26,15 @@ import java.util.List;
 public class ExtendedMockito extends Mockito {
     private static final List<StaticMockitoSession> sSessions = new ArrayList<>();
 
+    private static void ensureEnabled() {
+        if (!"1".equals(System.getProperty(
+                "android.ravenwood.prop.ravenwood.enable_extended_mockito", ""))) {
+            throw new RuntimeException("ExtendedMockito wrapper is not enabled for this test.");
+        }
+    }
+
     static void addSession(StaticMockitoSession session) {
+        ensureEnabled();
         sSessions.add(session);
     }
 
@@ -35,6 +43,7 @@ public class ExtendedMockito extends Mockito {
     }
 
     static StaticMockitoSession getSession() {
+        ensureEnabled();
         if (sSessions.isEmpty()) {
             return null;
         }

@@ -5,6 +5,7 @@ ravenwood-framework.jar
 
 # Mockito
 mockito-ravenwood-prebuilt.jar
+extended-mockito-wrapper.jar
 
 # Framework
 framework-minus-apex.ravenwood.jar
