@@ -16,6 +16,7 @@
 package com.android.systemui.statusbar.notification.collection.coordinator
 
 import android.app.Notification.EXTRA_SUMMARIZED_CONTENT
+import android.content.applicationContext
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -47,6 +48,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations.initMocks
+import org.mockito.kotlin.any
+import org.mockito.kotlin.isNull
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -61,6 +65,13 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
     @Before
     fun setUp() {
         initMocks(this)
+
+        val summDecorator = SummarizationDecorator(kosmos.applicationContext)
+        val mockSummarizationDecorator = spy(summDecorator)
+        whenever(mockSummarizationDecorator.getIconRes()).thenAnswer { _ ->
+            AnimatedVectorDrawable() // be sure to construct a new AVD each time
+        }
+        kosmos.summarizationDecorator = mockSummarizationDecorator
         kosmos.summarizationCoordinator.attach(kosmos.mockNotifPipeline)
         notifCollectionListener = withArgCaptor {
             verify(kosmos.mockNotifPipeline).addCollectionListener(capture())
@@ -120,13 +131,9 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
                     )
                     .get(0)
                     .drawable
-            assert(drawable is AnimatedVectorDrawable)
             // The drawable that the span is decorated with is the same object
             // as the drawable stored in the repository.
-            assertEquals(
-                drawable as AnimatedVectorDrawable,
-                summarizationAnimationRepository.drawables[entry.key],
-            )
+            assertEquals(drawable, summarizationAnimationRepository.drawables[entry.key])
         }
 
     @Test
@@ -138,6 +145,7 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
             entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
 
             notifCollectionListener.onEntryAdded(entry)
+            verify(kosmos.summarizationDecorator).decorateSummarization(any(), isNull())
 
             val processedSummary =
                 entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT)

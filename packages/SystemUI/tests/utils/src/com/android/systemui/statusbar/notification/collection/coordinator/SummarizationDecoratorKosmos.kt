@@ -19,4 +19,4 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.summarizationDecorator by Kosmos.Fixture { SummarizationDecorator(testableContext) }
+var Kosmos.summarizationDecorator by Kosmos.Fixture { SummarizationDecorator(testableContext) }
