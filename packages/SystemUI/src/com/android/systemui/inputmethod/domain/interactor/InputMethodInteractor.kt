@@ -19,8 +19,10 @@ package com.android.systemui.inputmethod.domain.interactor
 import android.os.UserHandle
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.inputmethod.data.repository.InputMethodRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
@@ -48,6 +50,11 @@ constructor(
 
         return matchingInputMethods.count() > 1 ||
             repository.selectedInputMethodSubtypes(user).size > 1
+    }
+
+    /** Returns the currently selected input method subtype for the given user. */
+    fun selectedInputMethodSubtype(userId: Int): Flow<InputMethodModel.Subtype?> {
+        return repository.selectedInputMethodSubtype(UserHandle.of(userId))
     }
 
     /** Shows the system's input method picker dialog. */

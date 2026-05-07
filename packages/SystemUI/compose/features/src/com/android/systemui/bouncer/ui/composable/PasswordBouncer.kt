@@ -35,6 +35,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,18 +55,20 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.PlatformIconButton
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.common.ui.compose.SelectedUserAwareLocalContext
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
@@ -97,6 +100,7 @@ internal fun ContentScope.PasswordBouncer(
 
     val isImeSwitcherButtonVisible by
         viewModel.isImeSwitcherButtonVisible.collectAsStateWithLifecycle()
+    val imeSubtype = viewModel.imeSubtype
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
     val selectedUserId: Int = viewModel.selectedUserId
 
@@ -154,6 +158,7 @@ internal fun ContentScope.PasswordBouncer(
                                     color,
                                     isImeSwitcherButtonVisible,
                                     isPasswordRevealed,
+                                    imeSubtype,
                                 )
                             }
                         } else null,
@@ -186,17 +191,18 @@ private fun trailingIcons(
     color: Color,
     isImeSwitcherButtonVisible: Boolean,
     isPasswordRevealed: Boolean,
+    subtype: InputMethodModel.Subtype?,
 ) {
     if (!viewModel.isMoreIndicatorsAndButtonsEnabled) {
         if (isImeSwitcherButtonVisible) {
-            ImeSwitcherButton(viewModel, color)
+            ImeSwitcherButton(viewModel, color, subtype)
         }
         return
     }
 
     Row() {
         if (isImeSwitcherButtonVisible) {
-            ImeSwitcherButton(viewModel, color)
+            ImeSwitcherButton(viewModel, color, subtype)
         }
         IconButton(
             onClick = {
@@ -225,18 +231,50 @@ private fun trailingIcons(
 
 /** Button for changing the password input method (IME). */
 @Composable
-private fun ImeSwitcherButton(viewModel: PasswordBouncerViewModel, color: Color) {
+private fun ImeSwitcherButton(
+    viewModel: PasswordBouncerViewModel,
+    color: Color,
+    subtype: InputMethodModel.Subtype?,
+) {
     val context = LocalContext.current
-    PlatformIconButton(
+    val subtypeIcon =
+        subtype?.icon?.let { icon ->
+            android.graphics.drawable.Icon.createWithResource(icon.packageName, icon.resId)
+                .loadDrawable(context)
+        }
+
+    IconButton(
         onClick = { viewModel.onImeSwitcherButtonClicked(context.displayId) },
-        iconResource = R.drawable.ic_lockscreen_ime,
-        contentDescription = stringResource(R.string.accessibility_ime_switch_button),
         colors =
             IconButtonDefaults.filledIconButtonColors(
                 contentColor = color,
                 containerColor = Color.Transparent,
             ),
-    )
+    ) {
+        when {
+            subtypeIcon != null -> {
+                Icon(
+                    painter = rememberDrawablePainter(subtypeIcon),
+                    contentDescription = stringResource(R.string.accessibility_ime_switch_button),
+                    tint = color,
+                )
+            }
+            !subtype?.shortLabel.isNullOrBlank() -> {
+                Text(
+                    text = subtype.shortLabel!!,
+                    color = color,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            else -> {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_lockscreen_ime),
+                    contentDescription = stringResource(R.string.accessibility_ime_switch_button),
+                    tint = color,
+                )
+            }
+        }
+    }
 }
 
 /**
