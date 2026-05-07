@@ -28,8 +28,11 @@ public final class CpuCyclePowerStatsLayout extends PowerStatsLayout {
     private static final int ENERGY_CONSUMER_INDEX = 0;
 
     public CpuCyclePowerStatsLayout() {
+        addDeviceSectionUsageDuration();
         addDeviceSectionEnergyConsumers(1);
         addDeviceSectionPowerEstimate();
+        // UID-level usage duration is intentionally omitted because CPU cycle
+        // attribution relies strictly on energy and cycle counts, not time-in-state.
         addUidSectionEnergyConsumers(1);
         addUidSectionPowerEstimate();
     }
@@ -47,7 +50,8 @@ public final class CpuCyclePowerStatsLayout extends PowerStatsLayout {
      *
      * <ul>
      *   <li><b>Power Component:</b> {@link android.os.BatteryConsumer#POWER_COMPONENT_CPU}</li>
-     *   <li><b>Device-level stats:</b> Contains energy (1 value) and power estimate (1 value).</li>
+     *   <li><b>Device-level stats:</b> Contains energy (1 value), usage duration (1 value),
+     *       and power estimate (1 value).</li>
      *   <li><b>UID-level stats:</b> Contains energy (1 value) and power estimate (1 value).</li>
      * </ul>
      */
