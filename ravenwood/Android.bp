@@ -673,6 +673,7 @@ android_ravenwood_libgroup {
         "icu4j-icudata-jarjar",
         "icu4j-icutzdata-jarjar",
         "mockito-ravenwood-prebuilt",
+        "extended-mockito-wrapper",
         "framework-updatable-stubs-module_libs_api-for-host",
         "all-modules-system-stubs-for-host",
     ],

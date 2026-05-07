@@ -183,8 +183,15 @@ public class RavenwoodSystemProperties {
             }
         }
 
-        // Actually set the system properties
-        sDefaultValues.forEach(RavenwoodRuntimeNative::setSystemProperty);
+        sDefaultValues.forEach((k, v) -> {
+            // Actually set the system properties
+            RavenwoodRuntimeNative.setSystemProperty(k, v);
+
+            // Also set it to Java properties, so we can access them without
+            // using Android APIs.
+            // TODO: We should intercept SystemProperties.set() and do it too.
+            System.setProperty("android.ravenwood.prop." + k, v);
+        });
     }
 
     private static boolean checkAllowedInner(String key, Set<String> allowed) {
