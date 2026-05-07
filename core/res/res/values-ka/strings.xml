@@ -289,8 +289,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"ხარვეზის ანგარიში"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"გამოხმაურება"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"სესიის დასრულება"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"სტუმრის რეჟიმიდან გასვლა"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"ეკრანის ანაბეჭდი"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"მოლოდინის რეჟიმი"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"ხარვეზის ანგარიში"</string>

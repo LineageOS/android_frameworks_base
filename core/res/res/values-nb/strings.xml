@@ -660,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Lar appen bruke andre apper via loopback-grensesnittet"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"tving bruk av loopback-grensesnitt"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Lar appen bruke andre apper via loopback-grensesnittet uten at den andre appen trenger loopback-tillatelser"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"Relativ posisjon mellom enheter i nærheten"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"fastslå relativ posisjon mellom enheter i nærheten"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Tillat at appen avgjør den relative posisjonen mellom enheter i nærheten"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informasjon om prioritert NFC-betalingstjeneste"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Gir appen tilgang til informasjon om prioritert NFC-betalingstjeneste, for eksempel registrerte hjelpemidler og destinasjon."</string>

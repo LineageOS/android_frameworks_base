@@ -660,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Loopback interfazearen bidez beste aplikazio batzuekin interakzioan aritzeko baimena ematen die aplikazioei"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"behartu loopback interfazea erabiltzera"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Loopback interfazearen bidez beste aplikazio batzuekin interakzioan aritzeko baimena ematen die aplikazioei, beste aplikazioak interfazea erabiltzeko baimenik ez badu ere"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"zehaztu inguruko gailuen arteko distantzia erlatiboa"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"inguruko gailuen arteko distantzia erlatiboa zehaztu"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Inguruko gailuen arteko distantzia erlatiboa zehazteko baimena ematen die aplikazioei"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"NFC bidezko ordainketa-zerbitzu lehenetsiari buruzko informazioa"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"NFC bidezko ordainketa-zerbitzu lehenetsiari buruzko informazioa jasotzeko baimena ematen die aplikazioei, hala nola erregistratutako laguntzaileak eta ibilbidearen helmuga."</string>
@@ -708,10 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Atzeko planoan EHko datuak erabiltzeko baimena ematen die aplikazioei."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"kapturatu gakoak"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Sistemak sistemaren lasterbideak eta ekintzak prozesatu ahal izan baino lehen gakoak kapturatzeko baimena ematen die aplikazioei."</string>
-    <!-- no translation found for permlab_readHomeTimeZone (3237629359936018181) -->
-    <skip />
-    <!-- no translation found for permdesc_readHomeTimeZone (1617639728302246672) -->
-    <skip />
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"Etxeko ordu-zona irakurri."</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Etxeko ordu-zona irakurtzeko baimena ematen dio aplikazioari."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Erabili sistema biometrikoak"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Erabili sistema biometrikoak edo pantailaren blokeoa"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Egiaztatu zeu zarela"</string>

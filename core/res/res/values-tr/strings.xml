@@ -660,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Uygulamanın, loopback arayüzünden diğer uygulamalarla etkileşimde bulunmasına izin verir"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"loopback arayüzünü kullanmaya zorla"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Uygulamanın, loopback arayüzünden diğer uygulamalarla etkileşimde bulunmasına izin verir. Diğer uygulamaların loopback izinlerine sahip olması gerekmez"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"yakındaki cihazların göreli konumunu belirleme"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"yakındaki cihazların birbirine göre konumunu bul"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Uygulamanın, yakındaki cihazların birbirine göre konumunu belirlemesine izin verin"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Tercih Edilen NFC Ödeme Hizmeti Bilgileri"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Uygulamaya, kayıtlı yardımlar ve rota hedefi gibi tercih edilen NFC ödeme hizmeti bilgilerini alma izni verir."</string>

@@ -660,8 +660,8 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"앱이 루프백 인터페이스를 통해 다른 앱과 상호작용하도록 허용합니다."</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"루프백 인터페이스 강제 사용"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"다른 앱에 루프백 권한이 없어도 앱이 루프백 인터페이스를 통해 다른 앱과 상호작용하도록 허용합니다."</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"근처 기기 간 상대 위치 파악"</string>
-    <string name="permdesc_ranging" msgid="6703905535621521710">"앱이 근처 기기 간 상대 위치를 파악하도록 허용"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"근처 기기 간 상대적 위치 파악"</string>
+    <string name="permdesc_ranging" msgid="6703905535621521710">"앱이 근처 기기 간 상대적 위치를 파악하도록 허용"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"기본 NFC 결제 서비스 정보"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"앱이 등록된 AID와 경로 목적지 같은 기본 NFC 결제 서비스 정보를 확인하도록 허용합니다."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"NFC(Near Field Communication) 제어"</string>
