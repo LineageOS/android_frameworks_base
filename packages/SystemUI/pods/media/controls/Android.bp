@@ -24,10 +24,20 @@ android_library {
     libs: [
         // go/keep-sorted start
         "SettingsLib",
+        "SystemUI-res",
         "androidx.annotation_annotation",
         "androidx.core_core",
         "androidx.core_core-ktx",
         "com.android.systemui.util.time_api",
+        "guava-listenablefuture-prebuilt-jar",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.concurrent_concurrent-futures",
+        "androidx.concurrent_concurrent-futures-ktx",
+        "androidx.media3.media3-common",
+        "androidx.media3.media3-session",
         // go/keep-sorted end
     ],
 }

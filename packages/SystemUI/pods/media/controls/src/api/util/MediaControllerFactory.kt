@@ -25,10 +25,9 @@ import androidx.concurrent.futures.await
 import androidx.media3.session.MediaController as Media3Controller
 import androidx.media3.session.SessionToken
 import java.util.concurrent.ExecutionException
-import javax.inject.Inject
 
 /** Testable wrapper for media controller construction */
-open class MediaControllerFactory @Inject constructor(private val context: Context) {
+open class MediaControllerFactory(private val context: Context) {
     private val TAG = "MediaControllerFactory"
 
     /**
