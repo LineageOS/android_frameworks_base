@@ -461,7 +461,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
     @Override
     public List<Policy> getPolicies(@UserIdInt int userId) {
         enforceCallerCanGetPolicies();
-        return mSupervisionSettings.getUserData(userId).policies.getPolicies();
+        synchronized (getLockObject()) {
+            return getUserDataLocked(userId).policies.getPolicies();
+        }
     }
 
     @Override
@@ -471,6 +473,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             return;
         }
         synchronized (getLockObject()) {
+            requireSupervisionEnabledLocked(userId);
             validatePolicyLocked(userId, policy);
             policy.incrementVersion();
             getUserDataLocked(userId).policies.add(policy);
@@ -918,6 +921,14 @@ public class SupervisionService extends ISupervisionManager.Stub {
     @GuardedBy("getLockObject()")
     SupervisionUserData getUserDataLocked(@UserIdInt int userId) {
         return mSupervisionSettings.getUserData(userId);
+    }
+
+    @GuardedBy("getLockObject()")
+    private void requireSupervisionEnabledLocked(@UserIdInt int userId) {
+        SupervisionUserData data = getUserDataLocked(userId);
+        if (!data.supervisionEnabled) {
+            throw new IllegalStateException("Supervision is disabled for user " + userId);
+        }
     }
 
     /**

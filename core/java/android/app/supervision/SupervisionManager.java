@@ -471,7 +471,8 @@ public class SupervisionManager {
      *
      * @param policy the supervision policy to set
      * @see Policy
-     * @throws IllegalStateException if the policy is invalid
+     * @throws IllegalStateException if the policy is invalid, or if supervision is disabled for the
+     *     calling user
      * @throws SecurityException if the caller does not hold the required permissions
      * @hide
      */

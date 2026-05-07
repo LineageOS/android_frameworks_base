@@ -122,6 +122,7 @@ import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -1437,6 +1438,16 @@ class SupervisionServiceTest {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_supervisionDisabled_throwsIllegalStateException() {
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+
+        assertFailsWith<IllegalStateException> {
+            service.setPolicy(USER_ID, PACKAGE_POLICY_BLOCKED)
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun getPolicies_nonSystemCallerWithoutPermission_throwsSecurityException() {
         injector.setCallingUid(1234) // Non-system uid.
         context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
@@ -1475,6 +1486,7 @@ class SupervisionServiceTest {
     }
 
     private fun setAndVerifyPackagePolicy(policy: PackageUsagePolicy): PackageUsagePolicy {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
         service.setPolicy(USER_ID, policy)
         awaitServiceThreadIdle()
 
@@ -1495,6 +1507,7 @@ class SupervisionServiceTest {
             )
 
         verifySupervisionAppServiceEvent(USER_ID) {
+            verify(it).onSetSupervisionEnabled(eq(USER_ID), eq(true))
             // Supervision apps are notified of the policy change.
             verify(it).onPolicyChanged(eq(policy))
         }
@@ -1639,14 +1652,14 @@ class SupervisionServiceTest {
 
         // Verify the app binding service was called correctly.
         val consumerCaptor = argumentCaptor<Consumer<AppServiceConnection>>()
-        verify(mockAppBindingService)
+        verify(mockAppBindingService, atLeastOnce())
             .dispatchAppServiceEvent(
                 eq(SupervisionAppServiceFinder::class.java),
                 eq(userId),
                 consumerCaptor.capture(),
             )
-        // Simulate the app binding service callback.
-        consumerCaptor.firstValue.accept(fakeServiceConnection)
+        // Simulate the app binding service callback for all captured dispatches.
+        consumerCaptor.allValues.forEach { it.accept(fakeServiceConnection) }
 
         // Verify the listener was called correctly.
         verifyListener(mockSupervisionListener)
