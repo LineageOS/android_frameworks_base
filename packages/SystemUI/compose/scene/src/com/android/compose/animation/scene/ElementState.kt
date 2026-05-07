@@ -21,6 +21,8 @@ import com.android.compose.animation.scene.content.state.SceneTransitionLayoutSt
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig.logElementsVerbose
 import com.android.compose.animation.scene.debug.filterOutElementExclusive
+import com.android.compose.animation.scene.util.fastAny
+import com.android.compose.animation.scene.util.fastForEach
 
 /** The [TransitionState] that we should consider for [element]. */
 internal fun elementStateWithInterruption(
@@ -209,7 +211,7 @@ private fun searchInIdle(
             }
             return idleState
         }
-        idleState.currentOverlays.any { isComposedInContent(stateByContent, it) } -> {
+        idleState.currentOverlays.fastAny { isComposedInContent(stateByContent, it) } -> {
             trace.appendTrace {
                 " >> Returning $idleState as element is locally composed in an active overlay " +
                     "${idleState.currentOverlays}"
@@ -230,7 +232,7 @@ private fun searchInIdle(
         )
     }
 
-    idleState.currentOverlays.forEach { overlayKey ->
+    idleState.currentOverlays.fastForEach { overlayKey ->
         if (isComposedInNestedContent(stateByContent, overlayKey)) {
             trace.appendTrace {
                 " >> Recursing for currentOverlays because element is composed in nestedSTL of overlay=$overlayKey"
@@ -263,8 +265,7 @@ private fun searchInCurrentContent(
             // TODO: We need to cache this idle state as we shouldn't allocate it here (too hot)
             return TransitionState.Idle(stlState.currentScene, stlState.currentOverlays)
         }
-        // TODO: no zero-allocation iteration over a set is available. Use ScatterSet?
-        stlState.currentOverlays.any { isComposedInContent(stateByContent, it) } -> {
+        stlState.currentOverlays.fastAny { isComposedInContent(stateByContent, it) } -> {
             trace.appendTrace {
                 " >> We couldn't find a match in the transition list, but the element is " +
                     "locally composed in currentOverlays ${stlState.currentOverlays} " +
@@ -287,8 +288,7 @@ private fun searchInCurrentContent(
         )
     }
 
-    // TODO: no zero-allocation iteration over a set is available. Use ScatterSet?
-    stlState.currentOverlays.forEach { overlayKey ->
+    stlState.currentOverlays.fastForEach { overlayKey ->
         if (isComposedInNestedContent(stateByContent, overlayKey)) {
             trace.appendTrace {
                 " >> Recursing as the element is composed in NestedSTL of currentOverlay (${overlayKey.debugName})"

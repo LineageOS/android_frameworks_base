@@ -16,6 +16,7 @@
 
 package com.android.compose.animation.scene.content.state
 
+import androidx.collection.ArraySet
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,6 +35,7 @@ import com.android.compose.animation.scene.TransformationSpec
 import com.android.compose.animation.scene.TransformationSpecImpl
 import com.android.compose.animation.scene.TransitionKey
 import com.android.compose.animation.scene.TransitionSpecImpl
+import com.android.compose.animation.scene.util.toArraySet
 import com.android.internal.jank.Cuj.CujType
 import com.android.mechanics.GestureContext
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +64,7 @@ sealed interface TransitionState {
      * @see MutableSceneTransitionLayoutState.hideOverlay
      * @see MutableSceneTransitionLayoutState.replaceOverlay
      */
-    val currentOverlays: Set<OverlayKey>
+    val currentOverlays: ArraySet<OverlayKey>
 
     /**
      * Whether we are idle. If [content] isn't `null`, return `true` if idle and current content
@@ -86,8 +88,14 @@ sealed interface TransitionState {
     /** The scene [currentScene] is idle. */
     data class Idle(
         override val currentScene: SceneKey,
-        override val currentOverlays: Set<OverlayKey> = emptySet(),
+        override val currentOverlays: ArraySet<OverlayKey> = ArraySet(),
     ) : TransitionState {
+
+        constructor(
+            currentScene: SceneKey,
+            currentOverlays: Set<OverlayKey>,
+        ) : this(currentScene, currentOverlays.toArraySet())
+
         override fun isIdle(content: ContentKey?): Boolean {
             return content == null || content == currentScene || currentOverlays.contains(content)
         }
@@ -115,7 +123,7 @@ sealed interface TransitionState {
             /** The transition that `this` transition is replacing, if any. */
             replacedTransition: Transition? = null,
         ) : Transition(fromScene, toScene, replacedTransition) {
-            final override val currentOverlays: Set<OverlayKey>
+            final override val currentOverlays: ArraySet<OverlayKey>
                 get() {
                     // The set of overlays does not change in a [ChangeCurrentScene] transition.
                     return currentOverlaysWhenTransitionStarted
@@ -144,11 +152,11 @@ sealed interface TransitionState {
             // Note: We use deriveStateOf() so that the computed set is cached and reused when the
             // inputs of the computations don't change, to avoid recomputing and allocating a new
             // set every time currentOverlays is called (which is every frame and for each element).
-            final override val currentOverlays: Set<OverlayKey> by derivedStateOf {
+            final override val currentOverlays: ArraySet<OverlayKey> by derivedStateOf {
                 computeCurrentOverlays()
             }
 
-            protected abstract fun computeCurrentOverlays(): Set<OverlayKey>
+            protected abstract fun computeCurrentOverlays(): ArraySet<OverlayKey>
         }
 
         /** The [overlay] is either showing from [fromOrToScene] or hiding into [fromOrToScene]. */
@@ -181,12 +189,15 @@ sealed interface TransitionState {
                 }
             }
 
-            final override fun computeCurrentOverlays(): Set<OverlayKey> {
-                return if (isEffectivelyShown) {
-                    currentOverlaysWhenTransitionStarted + overlay
+            final override fun computeCurrentOverlays(): ArraySet<OverlayKey> {
+                val set = ArraySet<OverlayKey>()
+                set.addAll(currentOverlaysWhenTransitionStarted)
+                if (isEffectivelyShown) {
+                    set.add(overlay)
                 } else {
-                    currentOverlaysWhenTransitionStarted - overlay
+                    set.remove(overlay)
                 }
+                return set
             }
 
             override fun toString(): String {
@@ -221,7 +232,7 @@ sealed interface TransitionState {
                 }
             }
 
-            final override fun computeCurrentOverlays(): Set<OverlayKey> {
+            final override fun computeCurrentOverlays(): ArraySet<OverlayKey> {
                 return when (effectivelyShownOverlay) {
                     fromOverlay ->
                         computeCurrentOverlays(include = fromOverlay, exclude = toOverlay)
@@ -237,12 +248,12 @@ sealed interface TransitionState {
             private fun computeCurrentOverlays(
                 include: OverlayKey,
                 exclude: OverlayKey,
-            ): Set<OverlayKey> {
-                return buildSet {
-                    addAll(currentOverlaysWhenTransitionStarted)
-                    remove(exclude)
-                    add(include)
-                }
+            ): ArraySet<OverlayKey> {
+                val set = ArraySet<OverlayKey>()
+                set.addAll(currentOverlaysWhenTransitionStarted)
+                set.remove(exclude)
+                set.add(include)
+                return set
             }
 
             override fun toString(): String {
@@ -256,8 +267,8 @@ sealed interface TransitionState {
          * when this transition is started in
          * [com.android.compose.animation.scene.MutableSceneTransitionLayoutStateImpl.startTransition].
          */
-        lateinit var currentSceneWhenTransitionStarted: SceneKey
-        lateinit var currentOverlaysWhenTransitionStarted: Set<OverlayKey>
+        internal lateinit var currentSceneWhenTransitionStarted: SceneKey
+        internal lateinit var currentOverlaysWhenTransitionStarted: ArraySet<OverlayKey>
 
         /**
          * The key of this transition. This should usually be null, but it can be specified to use a

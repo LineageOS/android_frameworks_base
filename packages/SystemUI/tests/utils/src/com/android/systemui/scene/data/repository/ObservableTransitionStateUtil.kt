@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
+@file:OptIn(com.android.compose.animation.scene.testing.VisibleForTestingStlApi::class)
+
 package com.android.systemui.scene.data.repository
 
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.testing.setCurrentOverlaysWhenTransitionStarted
+import com.android.compose.animation.scene.testing.setCurrentSceneWhenTransitionStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -54,7 +58,7 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
 
                             override fun freezeAndAnimateToCurrentState() {}
                         }
-                        .also { it.currentOverlaysWhenTransitionStarted = currentOverlays }
+                        .also { it.setCurrentOverlaysWhenTransitionStarted(currentOverlays) }
 
                 is ObservableTransitionState.Transition.ShowOrHideOverlay ->
                     object :
@@ -87,10 +91,10 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
                                 get() = true
                         }
                         .also {
-                            it.currentOverlaysWhenTransitionStarted = runBlocking {
-                                currentOverlays.first()
-                            }
-                            it.currentSceneWhenTransitionStarted = runBlocking { currentScene }
+                            it.setCurrentOverlaysWhenTransitionStarted(
+                                runBlocking { currentOverlays.first() }
+                            )
+                            it.setCurrentSceneWhenTransitionStarted(runBlocking { currentScene })
                         }
 
                 is ObservableTransitionState.Transition.ReplaceOverlay ->
@@ -120,10 +124,10 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
                                 get() = fromOverlay
                         }
                         .also {
-                            it.currentOverlaysWhenTransitionStarted = runBlocking {
-                                currentOverlays.first()
-                            }
-                            it.currentSceneWhenTransitionStarted = runBlocking { currentScene }
+                            it.setCurrentOverlaysWhenTransitionStarted(
+                                runBlocking { currentOverlays.first() }
+                            )
+                            it.setCurrentSceneWhenTransitionStarted(runBlocking { currentScene })
                         }
             }
         }

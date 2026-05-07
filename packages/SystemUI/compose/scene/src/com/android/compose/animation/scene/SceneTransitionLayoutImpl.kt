@@ -17,6 +17,7 @@
 package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
+import androidx.collection.ArraySet
 import androidx.collection.MutableScatterMap
 import androidx.collection.ScatterMap
 import androidx.compose.animation.core.DecayAnimationSpec
@@ -76,6 +77,7 @@ import com.android.compose.animation.scene.debug.debugStl
 import com.android.compose.animation.scene.debug.logElementsOnTransitionChange
 import com.android.compose.animation.scene.debug.withoutReadObservation
 import com.android.compose.animation.scene.mechanics.UserActionGestureScope
+import com.android.compose.animation.scene.util.fastForEach
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
@@ -358,7 +360,7 @@ internal class SceneTransitionLayoutImpl(
         }
 
         var overlay: Overlay? = null
-        currentOverlays.forEach { key ->
+        currentOverlays.fastForEach { key ->
             val previousZIndex = overlay?.zIndex
             val candidate = overlay(key)
             if (previousZIndex == null || candidate.zIndex > previousZIndex) {
@@ -861,7 +863,7 @@ internal class SceneTransitionLayoutImpl(
             }
 
             if (transitions.isEmpty()) {
-                state.transitionState.currentOverlays.forEach { maybeAdd(it) }
+                state.transitionState.currentOverlays.fastForEach { maybeAdd(it) }
             } else {
                 transitions.fastForEach { transition ->
                     when (transition) {
@@ -877,7 +879,7 @@ internal class SceneTransitionLayoutImpl(
                 }
 
                 // Make sure that all current overlays are composed.
-                transitions.last().currentOverlays.forEach { maybeAdd(it) }
+                transitions.last().currentOverlays.fastForEach { maybeAdd(it) }
             }
 
             overlaysToAlwaysCompose?.fastForEach { maybeAdd(it.key, isInvisible = true) }
@@ -895,7 +897,7 @@ internal class SceneTransitionLayoutImpl(
 
         when (hide) {
             HideCurrentOverlays.None -> {}
-            HideCurrentOverlays.All -> HashSet(state.currentOverlays).forEach { maybeHide(it) }
+            HideCurrentOverlays.All -> ArraySet(state.currentOverlays).fastForEach { maybeHide(it) }
             is HideCurrentOverlays.Some -> hide.overlays.forEach { maybeHide(it) }
         }
     }

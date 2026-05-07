@@ -16,6 +16,7 @@
 
 package com.android.compose.animation.scene.content.state
 
+import androidx.collection.ArraySet
 import androidx.collection.MutableScatterMap
 import androidx.collection.ScatterMap
 import com.android.compose.animation.scene.ContentKey
@@ -45,7 +46,7 @@ internal class SceneTransitionLayoutStateNode(
     val currentScene: SceneKey
         get() = transitionState.currentScene
 
-    val currentOverlays: Set<OverlayKey>
+    val currentOverlays: ArraySet<OverlayKey>
         get() = transitionState.currentOverlays
 
     val transitionState: TransitionState
