@@ -65,10 +65,10 @@ import org.mockito.MockitoAnnotations
 /**
  * Unit tests for [ContentRestrictionService].
  *
- * Build/Install/Run:
- * atest FrameworksMockingServicesTests:com.android.server.contentrestriction.ContentRestrictionServiceTest
+ * Build/Install/Run: atest
+ * FrameworksMockingServicesTests:com.android.server.contentrestriction.ContentRestrictionServiceTest
  */
- // TODO(b/469111708): Add the test directories to the `PREUPLOAD.cfg`.
+// TODO(b/469111708): Add the test directories to the `PREUPLOAD.cfg`.
 @RunWith(AndroidJUnit4::class)
 class ContentRestrictionServiceTest {
 
@@ -118,20 +118,29 @@ class ContentRestrictionServiceTest {
         whenever(mockContext.resources).thenReturn(context.resources)
         whenever(mockContext.mainExecutor).thenReturn(context.mainExecutor)
 
-        service = ContentRestrictionService(mockContext, mockAppBindingService, mockRoleManager, mockUserManagerInternal)
+        service =
+            ContentRestrictionService(
+                mockContext,
+                mockAppBindingService,
+                mockRoleManager,
+                mockUserManagerInternal,
+            )
 
         LocalServices.addService(ContentRestrictionManagerInternal::class.java, service.mInternal)
 
         val listenerCaptor = ArgumentCaptor.forClass(OnRoleHoldersChangedListener::class.java)
-        verify(mockRoleManager).addOnRoleHoldersChangedListenerAsUser(
+        verify(mockRoleManager)
+            .addOnRoleHoldersChangedListenerAsUser(
                 any(),
                 listenerCaptor.capture(),
-                eq(UserHandle.ALL))
+                eq(UserHandle.ALL),
+            )
         roleListener = listenerCaptor.value
 
         val userLifecycleListenerCaptor =
             ArgumentCaptor.forClass(UserManagerInternal.UserLifecycleListener::class.java)
-        verify(mockUserManagerInternal).addUserLifecycleListener(userLifecycleListenerCaptor.capture())
+        verify(mockUserManagerInternal)
+            .addUserLifecycleListener(userLifecycleListenerCaptor.capture())
         userLifecycleListener = userLifecycleListenerCaptor.value
 
         assertFalse(service.isContentRestrictionEnabledForUser(userId))
@@ -159,8 +168,7 @@ class ContentRestrictionServiceTest {
         service.requestClassification(userId, content, callback)
 
         verify(callback).onResult(true)
-        verify(mockAppBindingService, never())
-                .dispatchAppServiceEvent(any(), anyInt(), any())
+        verify(mockAppBindingService, never()).dispatchAppServiceEvent(any(), anyInt(), any())
     }
 
     @Test
@@ -170,29 +178,34 @@ class ContentRestrictionServiceTest {
         setServiceEnabled(true)
 
         val callback = mock<IContentRestrictionCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
         val connection = mock<AppServiceConnection>()
         val receivedContent = AtomicReference<ClassifiableContent>()
-        val appServiceStub = object : IContentRestrictionAppService.Stub() {
-            override fun onClassifyContent(
-                    c: ClassifiableContent, cb: IContentRestrictionCallback) {
-                receivedContent.set(c)
-                cb.onResult(true)
-            }
+        val appServiceStub =
+            object : IContentRestrictionAppService.Stub() {
+                override fun onClassifyContent(
+                    c: ClassifiableContent,
+                    cb: IContentRestrictionCallback,
+                ) {
+                    receivedContent.set(c)
+                    cb.onResult(true)
+                }
 
-            override fun onContentRestrictionEnabled(enabled: Boolean) {}
-        }
+                override fun onContentRestrictionEnabled(enabled: Boolean) {}
+            }
         whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
         whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
         whenever(connection.isConnected()).thenReturn(true)
 
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
-                .dispatchAppServiceEvent(
-                        eq(ContentRestrictionAppServiceFinder::class.java),
-                        eq(userId),
-                        consumerCaptor.capture(),
-                        eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS))
+            .dispatchAppServiceEvent(
+                eq(ContentRestrictionAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
 
         consumerCaptor.value.accept(connection)
 
@@ -210,26 +223,30 @@ class ContentRestrictionServiceTest {
         val callback = mock<IContentRestrictionCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
         val connection = mock<AppServiceConnection>()
-        val appServiceStub = object : IContentRestrictionAppService.Stub() {
-            @Throws(RemoteException::class)
-            override fun onClassifyContent(
-                    c: ClassifiableContent, cb: IContentRestrictionCallback) {
-                throw RemoteException("Test Exception")
-            }
+        val appServiceStub =
+            object : IContentRestrictionAppService.Stub() {
+                @Throws(RemoteException::class)
+                override fun onClassifyContent(
+                    c: ClassifiableContent,
+                    cb: IContentRestrictionCallback,
+                ) {
+                    throw RemoteException("Test Exception")
+                }
 
-            override fun onContentRestrictionEnabled(enabled: Boolean) {}
-        }
+                override fun onContentRestrictionEnabled(enabled: Boolean) {}
+            }
         whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
         whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
         whenever(connection.isConnected()).thenReturn(true)
 
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
-                .dispatchAppServiceEvent(
-                        eq(ContentRestrictionAppServiceFinder::class.java),
-                        eq(userId),
-                        consumerCaptor.capture(),
-                        eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS))
+            .dispatchAppServiceEvent(
+                eq(ContentRestrictionAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
 
         consumerCaptor.value.accept(connection)
 
@@ -250,11 +267,12 @@ class ContentRestrictionServiceTest {
         whenever(connection.isConnected()).thenReturn(true)
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
-                .dispatchAppServiceEvent(
-                        eq(ContentRestrictionAppServiceFinder::class.java),
-                        eq(userId),
-                        consumerCaptor.capture(),
-                        eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS))
+            .dispatchAppServiceEvent(
+                eq(ContentRestrictionAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
 
         consumerCaptor.value.accept(connection)
 
@@ -319,7 +337,7 @@ class ContentRestrictionServiceTest {
                 eq(ContentRestrictionAppServiceFinder::class.java),
                 eq(userId),
                 consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS)
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
             )
 
         consumerCaptor.value.accept(conn1)
@@ -378,7 +396,7 @@ class ContentRestrictionServiceTest {
                 eq(ContentRestrictionAppServiceFinder::class.java),
                 eq(userId),
                 consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS)
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
             )
 
         consumerCaptor.value.accept(conn1)

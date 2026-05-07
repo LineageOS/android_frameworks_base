@@ -69,15 +69,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
-/**
- * System service for handling content restrictions.
- */
+/** System service for handling content restrictions. */
 public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
     private static final String TAG = "ContentRestrictionService";
     private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 500;
-    @VisibleForTesting
-    static final long CONNECTION_TIMEOUT_MS = 200;
+    @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 200;
 
     private final Context mContext;
     private final AppBindingService mAppBindingService;
@@ -93,7 +90,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     private final Object mLock = new Object();
 
     public ContentRestrictionService(Context context) {
-        this(context,
+        this(
+                context,
                 LocalServices.getService(AppBindingService.class),
                 context.getSystemService(RoleManager.class),
                 LocalServices.getService(UserManagerInternal.class));
@@ -113,8 +111,11 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         mRoleObserver = new RoleObserver();
         mRoleObserver.register();
         mContentRestrictionSettings = new ContentRestrictionSettings();
-        mAllowBypassingContentSafetySandboxing = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_allowBypassingContentSafetySandboxing);
+        mAllowBypassingContentSafetySandboxing =
+                mContext.getResources()
+                        .getBoolean(
+                                com.android.internal.R.bool
+                                        .config_allowBypassingContentSafetySandboxing);
     }
 
     @Override
@@ -157,7 +158,6 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
             @UserIdInt int userId,
             ClassifiableContent content,
             IContentRestrictionCallback callback) {
-        // Query all active filters holding the role.
         final List<String> holders =
                 mRoleManager.getRoleHoldersAsUser(
                         RoleManager.ROLE_CONTENT_SAFETY, UserHandle.of(userId));
@@ -322,28 +322,26 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         return intent;
     }
 
-    private void dispatchIsContentAllowedCallback(IContentRestrictionCallback callback,
-            boolean isContentAllowed) {
+    private void dispatchIsContentAllowedCallback(
+            IContentRestrictionCallback callback, boolean isContentAllowed) {
         if (callback == null) {
             return;
         }
-        BackgroundThread.getExecutor().execute(() -> {
-            try {
-                callback.onResult(isContentAllowed);
-            } catch (RemoteException e) {
-                // Client died, the service should have logged it.
-            }
-        });
+        BackgroundThread.getExecutor()
+                .execute(
+                        () -> {
+                            try {
+                                callback.onResult(isContentAllowed);
+                            } catch (RemoteException e) {
+                                // Client died, the service should have logged it.
+                            }
+                        });
     }
 
     private void dispatchContentRestrictionAppServiceEvent(
-            @UserIdInt int userId,
-            @NonNull Consumer<AppServiceConnection> action) {
+            @UserIdInt int userId, @NonNull Consumer<AppServiceConnection> action) {
         mAppBindingService.dispatchAppServiceEvent(
-            ContentRestrictionAppServiceFinder.class,
-            userId,
-            action,
-            CONNECTION_TIMEOUT_MS);
+                ContentRestrictionAppServiceFinder.class, userId, action, CONNECTION_TIMEOUT_MS);
     }
 
     private void setContentRestrictionPackagesInternal(
@@ -373,8 +371,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         }
 
         final UserHandle userHandle = UserHandle.of(userId);
-        final List<String> currentPackages = mRoleManager.getRoleHoldersAsUser(
-                RoleManager.ROLE_CONTENT_SAFETY, userHandle);
+        final List<String> currentPackages =
+                mRoleManager.getRoleHoldersAsUser(RoleManager.ROLE_CONTENT_SAFETY, userHandle);
 
         final Set<String> packagesToAdd = new HashSet<>(allPackages);
         packagesToAdd.removeAll(currentPackages);
@@ -384,7 +382,10 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         for (String packageName : packagesToAdd) {
             mRoleManager.addRoleHolderAsUser(
-                    RoleManager.ROLE_CONTENT_SAFETY, packageName, 0, userHandle,
+                    RoleManager.ROLE_CONTENT_SAFETY,
+                    packageName,
+                    0,
+                    userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
                         if (!successful) {
@@ -395,7 +396,10 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         for (String packageName : packagesToRemove) {
             mRoleManager.removeRoleHolderAsUser(
-                    RoleManager.ROLE_CONTENT_SAFETY, packageName, 0, userHandle,
+                    RoleManager.ROLE_CONTENT_SAFETY,
+                    packageName,
+                    0,
+                    userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
                         if (!successful) {
@@ -431,8 +435,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         @Override
         public void onStart() {
             publishLocalService(
-                    ContentRestrictionManagerInternal.class,
-                    mContentRestrictionService.mInternal);
+                    ContentRestrictionManagerInternal.class, mContentRestrictionService.mInternal);
             publishBinderService(Context.CONTENT_RESTRICTION_SERVICE, mContentRestrictionService);
         }
     }
@@ -460,7 +463,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         void register() {
             mRoleManager.addOnRoleHoldersChangedListenerAsUser(
-                BackgroundThread.getExecutor(), this, UserHandle.ALL);
+                    BackgroundThread.getExecutor(), this, UserHandle.ALL);
         }
 
         @Override
@@ -484,7 +487,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     @Override
     @PermissionManuallyEnforced
     protected void dump(
-        @NonNull FileDescriptor fd, @NonNull PrintWriter printWriter, @Nullable String[] args) {
+            @NonNull FileDescriptor fd, @NonNull PrintWriter printWriter, @Nullable String[] args) {
         if (!DumpUtils.checkDumpPermission(mContext, TAG, printWriter)) {
             return;
         }
@@ -493,8 +496,9 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
             pw.println("ContentRestrictionService state:");
             pw.increaseIndent();
 
-            pw.println("allowBypassingContentSafetySandboxing: "
-                    + mAllowBypassingContentSafetySandboxing);
+            pw.println(
+                    "allowBypassingContentSafetySandboxing: "
+                            + mAllowBypassingContentSafetySandboxing);
             pw.println();
 
             synchronized (mLock) {
