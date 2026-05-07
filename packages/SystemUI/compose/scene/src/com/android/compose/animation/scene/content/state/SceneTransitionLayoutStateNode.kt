@@ -52,6 +52,13 @@ internal class SceneTransitionLayoutStateNode(
     val transitionState: TransitionState
         get() = transitionStates[transitionStates.lastIndex]
 
+    /**
+     * In some situations [transitionStates] won't contain an Idle state, but some elements are
+     * still composed by the Idle state. In this case we don't want to reallocate the same Idle
+     * object in hot code, therefore this serves as the idle representation that can be returned.
+     */
+    val idleRepresentation = TransitionState.Idle(currentScene, currentOverlays)
+
     override fun toString(): String {
         return buildString { buildStringTree(sb = this, depth = 0) }
     }
