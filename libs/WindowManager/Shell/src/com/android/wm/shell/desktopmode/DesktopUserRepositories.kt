@@ -23,6 +23,7 @@ import android.util.SparseArray
 import android.window.DesktopExperienceFlags
 import androidx.core.util.forEach
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentRepository
@@ -102,6 +103,7 @@ class DesktopUserRepositories(
     }
 
     /** Find the repositories that contains the specified desk; returns empty set if none found. */
+    @Deprecated("Use getUserIdForDeskId() instead.")
     fun getRepositoriesWithDeskId(deskId: Int): Set<DesktopRepository> {
         val repositories = mutableSetOf<DesktopRepository>()
         desktopRepoByUserId.forEach { _, desktopRepository ->
@@ -110,6 +112,23 @@ class DesktopUserRepositories(
             }
         }
         return repositories
+    }
+
+    /** Returns the user id of the desk with the given desk id, or null if none found. */
+    fun getUserIdForDeskId(deskId: Int): Int? {
+        if (!Flags.uniqueGlobalDeskIds()) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: there could be multiple users with the same desk id",
+                TAG,
+            )
+        }
+        desktopRepoByUserId.forEach { uid, desktopRepository ->
+            if (desktopRepository.getAllDeskIds().contains(deskId)) {
+                return uid
+            }
+        }
+        return null
     }
 
     /** Dumps [DesktopRepository] for each user. */

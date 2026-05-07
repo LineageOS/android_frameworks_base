@@ -28,6 +28,7 @@ import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
@@ -282,13 +283,23 @@ class DesksTransitionObserver(
     private fun handleChangeDeskDisplay(deskTransition: DeskTransition.ChangeDeskDisplay) {
         logD("handleChangeDeskDisplay: %s", deskTransition)
         val deskId = deskTransition.deskId
-        desktopUserRepositories.getRepositoriesWithDeskId(deskId).forEach { desktopRepository ->
-            desktopRepository.onDeskDisplayChanged(
-                deskId,
-                deskTransition.displayId,
-                deskTransition.uniqueDisplayId,
-            )
+        if (!Flags.uniqueGlobalDeskIds()) {
+            desktopUserRepositories.getRepositoriesWithDeskId(deskId).forEach { desktopRepository ->
+                desktopRepository.onDeskDisplayChanged(
+                    deskId,
+                    deskTransition.displayId,
+                    deskTransition.uniqueDisplayId,
+                )
+            }
+            return
         }
+        val userId = desktopUserRepositories.getUserIdForDeskId(deskId) ?: return
+        val desktopRepository = desktopUserRepositories.getProfile(userId)
+        desktopRepository.onDeskDisplayChanged(
+            deskId,
+            deskTransition.displayId,
+            deskTransition.uniqueDisplayId,
+        )
     }
 
     private fun handleRemoveDisplay(deskTransition: DeskTransition.RemoveDisplay) {
@@ -354,15 +365,11 @@ class DesksTransitionObserver(
                 logD("Not desk or wallpaper, skipping")
                 continue
             }
-            // The [change] userId can't be used here because the type of tasks being handled
-            // won't actually report the userId they're being used for right now (the current user)
-            // - DesktopWallpaperActivity is |showForAllUsers|, so its |userId| is that of the user
-            // that created it.
-            // - Desk root tasks are shared across users, so its |userId| is also that of the user
-            // that created it.
-            // Use the current user id instead.
-            val userId = shellController.currentUserId
             if (change in desktopWallpaperChanges) {
+                // The [change] userId can't be used here because the DesktopWallpaperActivity is
+                // |showForAllUsers|, so its |userId| is that of the user that created it, not the
+                // user that is using it. Use the current user id instead.
+                val userId = shellController.currentUserId
                 logD("Desktop wallpaper change, userId=%d", userId)
                 if (hasSeenDesk) {
                     logD("Saw desk change before desktop wallpaper change, skipping")
@@ -479,6 +486,18 @@ class DesksTransitionObserver(
                 continue
             }
             val displayId = change.endDisplayId
+            val userId = if (Flags.uniqueGlobalDeskIds()) {
+                desktopUserRepositories.getUserIdForDeskId(deskId)
+            } else {
+                // The [change] userId can't be used here because Desk root tasks are shared across
+                // users, so its |userId| is that of the user that created it, not the user that is
+                // using it. Use the current user id instead.
+                shellController.currentUserId
+            }
+            if (userId == null) {
+                ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: No user found for deskId=%d", TAG, deskId)
+                continue
+            }
             logD(
                 "Handle desk change for desk=%d in display=%d for userId=%d",
                 deskId,

@@ -19,6 +19,7 @@ import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.FullscreenRequestHandler.REQUEST_ALLOW_MODE_ENTER
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -116,6 +117,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     @Test fun testCreateDesk_createsDeskAndMinimizationRoots() = runTest { createDeskSuspending() }
 
     @Test
+    @DisableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
     fun testCreateDesk_rootExistsForOtherUser_reusesRoot() = runTest {
         val desk = createDeskSuspending(userId = PRIMARY_USER_ID)
 
@@ -526,6 +528,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
     fun testRemoveDesk_rootUsedByOtherUser_keepsDeskRoot() = runTest {
         val primaryUserDesk = createDeskSuspending(userId = PRIMARY_USER_ID)
         val secondaryUserDesk = createDeskSuspending(userId = SECONDARY_USER_ID)
@@ -1393,6 +1396,73 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
             assertThat(desk2Root.deskId).isEqualTo(desk2Task.taskId)
             assertThat(min2Root.rootId).isEqualTo(min2Task.taskId)
         }
+
+     @Test
+    @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
+    fun testUniqueGlobalDeskIds_warmUpBindsUserCorrectly() = runTest {
+        warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+
+        assertThat(organizer.deskRootsByDeskId.size()).isEqualTo(1)
+        val root = organizer.deskRootsByDeskId.valueAt(0)
+        assertThat(root.userId).isEqualTo(PRIMARY_USER_ID)
+        assertThat(root.isClaimed).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
+    fun testUniqueGlobalDeskIds_createDeskClaimsExclusively() = runTest {
+        warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+        createDeskSuspending(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+
+        assertThat(organizer.deskRootsByDeskId.size()).isEqualTo(1)
+        val root = organizer.deskRootsByDeskId.valueAt(0)
+        assertThat(root.userId).isEqualTo(PRIMARY_USER_ID)
+        assertThat(root.isClaimed).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
+    fun testUniqueGlobalDeskIds_newDeskRequestedByAnotherUser_doesNotReuse() = runTest {
+        warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+        createDeskSuspending(userId = SECONDARY_USER_ID, displayId = DEFAULT_DISPLAY)
+
+        val rootsList = organizer.deskRootsByDeskId.valueIterator().asSequence().toList()
+        val secondaryRoot = rootsList.firstOrNull { it.userId == SECONDARY_USER_ID }
+        assertThat(secondaryRoot).isNotNull()
+        assertThat(secondaryRoot!!.userId).isEqualTo(SECONDARY_USER_ID)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
+    fun testUniqueGlobalDeskIds_warmUpForDifferentUserOnSameDisplay_createsSeparateRoot()
+        = runTest {
+            warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+            warmUpDefaultDesk(userId = SECONDARY_USER_ID, displayId = DEFAULT_DISPLAY)
+
+            val rootsList = organizer.deskRootsByDeskId.valueIterator().asSequence().toList()
+            assertThat(rootsList.size).isEqualTo(2)
+            assertThat(rootsList.map { it.userId })
+                .containsExactly(PRIMARY_USER_ID, SECONDARY_USER_ID)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
+    fun testUniqueGlobalDeskIds_removeDesk_deletesRootImmediately() = runTest {
+        val deskUser1 =
+            createDeskSuspending(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+        val deskUser2 =
+            createDeskSuspending(userId = SECONDARY_USER_ID, displayId = DEFAULT_DISPLAY)
+        val wct = WindowContainerTransaction()
+
+        organizer.removeDesk(wct, deskUser2.deskRoot.deskId, PRIMARY_USER_ID)
+
+        assertThat(
+            wct.hierarchyOps.any { hop ->
+                hop.type == HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_ROOT_TASK &&
+                    hop.container == deskUser2.deskRoot.token.asBinder()
+            }
+        ).isTrue()
+    }
 
     private data class DeskRoots(
         val deskRoot: DeskRoot,
