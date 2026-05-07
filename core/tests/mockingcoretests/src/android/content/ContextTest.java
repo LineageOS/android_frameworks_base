@@ -47,19 +47,20 @@ public final class ContextTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testCache() {
+    public void testGetCacheDirNoCheck() {
         mockGetDataDir("/dev/null");
 
-        assertWithMessage("getCachePathNoCheck()").that(mSpyContext.getCachePathNoCheck())
+        assertWithMessage("getCacheDirNoCheck()")
+                .that(mSpyContext.getCacheDirNoCheck().getAbsolutePath())
                 .isEqualTo("/dev/null/cache");
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testCache_flagDisabled() {
+    public void testGetCacheDirNoCheck_flagDisabled() {
         mockGetDataDir("/dev/null");
 
-        assertThrows(UnsupportedOperationException.class, () -> mSpyContext.getCachePathNoCheck());
+        assertThrows(UnsupportedOperationException.class, () -> mSpyContext.getCacheDirNoCheck());
     }
 
     private void mockGetDataDir(String path) {

@@ -7903,13 +7903,13 @@ public final class ActivityThread extends ClientTransactionHandler
             // This cache location probably points at credential-encrypted
             // storage which may not be accessible yet; assign it anyway instead
             // of pointing at device-encrypted storage.
-            String tmpDir;
+            File cacheDir;
             if (Flags.improveMessageOnInvalidContextStorageAccess()) {
-                tmpDir = context.getCachePathNoCheck();
+                cacheDir = context.getCacheDirNoCheck();
             } else {
-                File cacheDir = context.getCacheDir();
-                tmpDir = cacheDir != null ? cacheDir.getAbsolutePath() : null;
+                cacheDir = context.getCacheDir();
             }
+            String tmpDir = cacheDir != null ? cacheDir.getAbsolutePath() : null;
             if (tmpDir != null) {
                 // Provide a usable directory for temporary files
                 System.setProperty("java.io.tmpdir", tmpDir);
