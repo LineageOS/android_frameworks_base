@@ -61,6 +61,7 @@ import java.util.zip.GZIPInputStream;
  */
 public final class ApplicationExitInfo implements Parcelable {
 
+    // LINT.IfChange(ReasonCodes)
     /**
      * Application process died due to unknown reason.
      */
@@ -189,7 +190,9 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_MEMORY_LIMITER_APP_EXITINFO)
     public static final int REASON_MEMORY_LIMITER = 17;
+    // LINT.ThenChange(:ReasonToString, :ReasonIntDef)
 
+    // LINT.IfChange(SubReasons)
     /**
      * Application process kills subreason is unknown.
      *
@@ -623,6 +626,7 @@ public final class ApplicationExitInfo implements Parcelable {
      * @hide
      */
     public static final int SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT = 49;
+    // LINT.ThenChange(:SubReasonToString, :SubReasonIntDef)
 
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
@@ -773,6 +777,7 @@ public final class ApplicationExitInfo implements Parcelable {
     @Nullable
     private AnrInfo mAnrInfo;
 
+    // LINT.IfChange(ReasonIntDef)
     /** @hide */
     @IntDef(prefix = { "REASON_" }, value = {
         REASON_UNKNOWN,
@@ -797,7 +802,9 @@ public final class ApplicationExitInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Reason {
     }
+    // LINT.ThenChange(:ReasonCodes)
 
+    // LINT.IfChange(SubReasonIntDef)
     /** @hide */
     @IntDef(prefix = { "SUBREASON_" }, value = {
         SUBREASON_UNKNOWN,
@@ -854,6 +861,7 @@ public final class ApplicationExitInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
     }
+    // LINT.ThenChange(:SubReasons)
 
     /**
      * The process id of the process that died.
@@ -1554,6 +1562,7 @@ public final class ApplicationExitInfo implements Parcelable {
     }
 
     /** @hide */
+    // LINT.IfChange(ReasonToString)
     @NonNull
     public static String reasonCodeToString(@Reason int reason) {
         switch (reason) {
@@ -1596,8 +1605,10 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "UNKNOWN";
         }
     }
+    // LINT.ThenChange(:ReasonCodes)
 
     /** @hide */
+    // LINT.IfChange(SubReasonToString)
     @NonNull
     public static String subreasonToString(@SubReason int subreason) {
         switch (subreason) {
@@ -1704,6 +1715,7 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "UNKNOWN";
         }
     }
+    // LINT.ThenChange(:SubReasons)
 
     /**
      * Write to a protocol buffer output stream.
