@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,7 +102,7 @@ fun ModeTile(
             when {
                 viewModel.enabled -> MaterialTheme.colorScheme.primary
                 type == ModeTileType.DEFAULT -> MaterialTheme.colorScheme.surfaceVariant
-                else -> MaterialTheme.colorScheme.primaryContainer
+                else -> colorResource(com.android.internal.R.color.customColorSurfaceEffect1)
             }
         )
     val contentColor: Color by
