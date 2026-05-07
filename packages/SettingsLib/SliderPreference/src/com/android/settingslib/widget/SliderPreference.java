@@ -122,8 +122,10 @@ public class SliderPreference extends Preference {
             if ((int) slider.getValue() != mSliderValue) {
                 syncValueInternal(slider);
 
-                // After slider is dragged, also update start and end buttons
-                notifyChanged();
+                // After slider is dragged, also update start and end buttons.
+                // Use post to avoid crash when this is called during a layout pass (e.g. density
+                // change).
+                slider.post(() -> notifyChanged());
             }
             if (mExtraTouchListener != null) {
                 mExtraTouchListener.onStopTrackingTouch(slider);
