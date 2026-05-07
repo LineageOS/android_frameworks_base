@@ -344,7 +344,6 @@ internal class DraggableHandler(
                             }
                             // all delegates need to wait on their gate, so that the remaining
                             // velocity can be routed to any of the delegates.
-                            // performFlingConsumedVelocity
                             (performFlingConsumedVelocity.await() ?: velocityFromDelegate)
                         }
                     }
@@ -370,11 +369,24 @@ internal class DraggableHandler(
                 .filterKeys { it != targetDelegate }
                 .forEach { it.value.performFlingConsumedVelocity.complete(null) }
 
-            // the targetDelegate will receive the actually consumed velocity from [performFling].
-            val targetDelegateJob = checkNotNull(applyToFlingByDelegate[targetDelegate])
-            targetDelegateJob.performFlingConsumedVelocity.complete(consumedVelocity)
-            // and wait for it to complete the animation.
-            targetDelegateJob.job.join()
+            val targetDelegateJob = applyToFlingByDelegate[targetDelegate]
+            if (targetDelegateJob != null) {
+                // The targetDelegate  will receive the actually consumed velocity from
+                // [performFling]...
+                targetDelegateJob.performFlingConsumedVelocity.complete(consumedVelocity)
+                // ... and wait for it to complete the animation.
+                targetDelegateJob.job.join()
+            } else {
+                // The `fromContent/toContent` `overscrollDelegate` have changed during the  time
+                // `performFlingResult` was awaited.  While the `currentContent` is guaranteed to
+                // still be either `fromContent` or `toContent` (even in case of an interruption),
+                // the `targetDelegate` for `currentContent` might not be the same instance anymore
+                // as captured in `applyToFlingByDelegate`.
+                //
+                // In this case, the current `targetDelegate` must handle the leftover
+                // velocity, which was not consumed by performFling.
+                targetDelegate.applyToFling(velocity, { consumedVelocity })
+            }
         }
 
         private val ContentKey.overscrollDelegate
