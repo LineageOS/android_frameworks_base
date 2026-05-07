@@ -35,13 +35,15 @@ constructor(@ShadeDisplayAware private val resources: Resources, val theme: Them
 
     override fun map(config: QSTileConfig, data: AirplaneModeTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            val iconRes =
+            val iconResId =
                 if (data.isEnabled) {
                     R.drawable.qs_airplane_icon_on
                 } else {
                     R.drawable.qs_airplane_icon_off
                 }
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             if (data.isEnabled) {
                 activationState = QSTileState.ActivationState.ACTIVE
             } else {
