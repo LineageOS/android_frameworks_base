@@ -339,7 +339,7 @@ fun Expandable(
                             interactionSource,
                         )
                     )
-                    .animatedBackground(color, shape = shape)
+                    .animatedBackground(color, shape = { shape })
                     .border(controller)
                     .onGloballyPositioned {
                         if (it.isAttached) {
@@ -415,7 +415,7 @@ private fun Modifier.expandable(
                 .then(
                     clickModifier(expandable, controller, onClick, onClickLabel, interactionSource)
                 )
-                .animatedBackground(controller.color, shape = controller.shape)
+                .animatedBackground(controller.color, shape = { controller.shape })
         }
         .registerSource(controller.transitionSource, expandable)
         .onPlaced { coords ->
