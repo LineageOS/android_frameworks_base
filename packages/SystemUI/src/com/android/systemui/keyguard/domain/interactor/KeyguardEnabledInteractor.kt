@@ -99,7 +99,7 @@ constructor(
             sceneInteractor
                 .get()
                 .transitionStateFlow
-                .map { it.isTransitioning(to = Scenes.Lockscreen) || it.isIdle(Scenes.Lockscreen) }
+                .map { it.isTransitioning(to = Scenes.Lockscreen) }
                 .distinctUntilChanged()
                 .map { !lockPatternUtils.isLockScreenDisabled(selectedUser) }
         }
