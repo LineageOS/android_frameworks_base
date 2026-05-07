@@ -88,6 +88,7 @@ filegroup {
         ":RobotoFlex",
         ":SourceSansPro",
         ":noto-fonts",
+        ":google-fonts",
     ] + select(release_flag("RELEASE_USE_ROBOTO_MONO_FONT"), {
         true: [
             ":RobotoMono",
@@ -103,6 +104,10 @@ genrule {
     tools: [":generate_fonts_xml"],
     tool_files: [
         "alias.json",
+        // Supplemental alias rules intended explicitly for desktop build configurations.
+        // These provide metric-compatible name mappings for standard proprietary web fonts
+        // to ensure rigorous font fallback parity and layout consistency across desktop web browsers.
+        "alias_desktop.json",
         "fallback_order.json",
     ],
     srcs: [":font_config_inputs"],
@@ -113,6 +118,13 @@ genrule {
     out: ["font_fallback.xml"],
     cmd: "$(location :generate_fonts_xml) " +
         "--alias=$(location alias.json) " +
+        select((
+            release_flag("RELEASE_ENABLE_SUPPLEMENTAL_FONT_FOR_DESKTOP"),
+            soong_config_variable("product_characteristics", "has_desktop"),
+        ), {
+            (true, true): "--alias=$(location alias_desktop.json) ",
+            (default, default): "",
+        }) +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
         "-o $(out)",
@@ -123,6 +135,7 @@ genrule {
     tools: [":generate_fonts_xml"],
     tool_files: [
         "alias.json",
+        "alias_desktop.json",
         "fallback_order.json",
     ],
     srcs: [":font_config_inputs"],
@@ -133,6 +146,13 @@ genrule {
     out: ["fonts.xml"],
     cmd: "$(location :generate_fonts_xml) " +
         "--alias=$(location alias.json) " +
+        select((
+            release_flag("RELEASE_ENABLE_SUPPLEMENTAL_FONT_FOR_DESKTOP"),
+            soong_config_variable("product_characteristics", "has_desktop"),
+        ), {
+            (true, true): "--alias=$(location alias_desktop.json) ",
+            (default, default): "",
+        }) +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
         "--output-legacy-xml " +
