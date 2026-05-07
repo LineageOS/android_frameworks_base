@@ -20,10 +20,10 @@ import com.android.internal.protolog.common.InvalidFormatStringException
 import com.android.internal.protolog.common.LogLevel
 import com.github.javaparser.StaticJavaParser
 import com.github.javaparser.ast.expr.MethodCallExpr
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import com.google.common.truth.Truth
+import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
+import org.junit.Test
 
 class ProtoLogCallProcessorImplTest {
     companion object {
@@ -38,27 +38,25 @@ class ProtoLogCallProcessorImplTest {
         val call: MethodCallExpr,
         val messageString: String,
         val level: LogLevel,
-        val group: LogGroup
+        val group: LogGroup,
     )
 
     private val groupMap: MutableMap<String, LogGroup> = mutableMapOf()
     private val calls: MutableList<LogCall> = mutableListOf()
-    private val visitor = ProtoLogCallProcessorImpl(
-        "org.example.ProtoLog",
-        "org.example.ProtoLogGroup",
-            groupMap
-    )
-    private val processor = object : ProtoLogCallVisitor {
-        override fun processCall(
-            call: MethodCallExpr,
-            messageString: String,
-            level: LogLevel,
-            group: LogGroup,
-            lineNumber: Int,
-        ) {
-            calls.add(LogCall(call, messageString, level, group))
+    private val visitor =
+        ProtoLogCallProcessorImpl("org.example.ProtoLog", "org.example.ProtoLogGroup", groupMap)
+    private val processor =
+        object : ProtoLogCallVisitor {
+            override fun processCall(
+                call: MethodCallExpr,
+                messageString: String,
+                level: LogLevel,
+                group: LogGroup,
+                lineNumber: Int,
+            ) {
+                calls.add(LogCall(call, messageString, level, group))
+            }
         }
-    }
 
     private fun checkCalls() {
         assertEquals(1, calls.size)
@@ -70,7 +68,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_samePackage() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -96,7 +95,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_imported() {
-        val code = """
+        val code =
+            """
             package org.example2;
 
             import org.example.ProtoLog;
@@ -115,7 +115,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_importedStatic() {
-        val code = """
+        val code =
+            """
             package org.example2;
 
             import static org.example.ProtoLog.d;
@@ -134,7 +135,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_groupNotImported() {
-        val code = """
+        val code =
+            """
             package org.example2;
 
             import org.example.ProtoLog;
@@ -154,7 +156,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_protoLogNotImported() {
-        val code = """
+        val code =
+            """
             package org.example2;
 
             import org.example.ProtoLogGroup;
@@ -172,7 +175,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_unknownGroup() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -189,7 +193,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_staticGroup() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -206,7 +211,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_badGroup() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -223,7 +229,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun process_invalidSignature() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -241,7 +248,8 @@ class ProtoLogCallProcessorImplTest {
     @Test
     fun process_disabled() {
         // Disabled groups are also processed.
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -257,7 +265,8 @@ class ProtoLogCallProcessorImplTest {
 
     @Test
     fun throws_clear_error_message_on_invalid_format_exception() {
-        val code = """
+        val code =
+            """
             package org.example;
 
             class Test {
@@ -268,51 +277,58 @@ class ProtoLogCallProcessorImplTest {
         """
         groupMap["TEST"] = LogGroup("TEST", false, true, "WindowManager", 1)
 
-        val processor = object : ProtoLogCallVisitor {
-            override fun processCall(
-                call: MethodCallExpr,
-                messageString: String,
-                level: LogLevel,
-                group: LogGroup,
-                lineNumber: Int,
-            ) {
-                throw InvalidFormatStringException("Invalid Protolog message format")
+        val processor =
+            object : ProtoLogCallVisitor {
+                override fun processCall(
+                    call: MethodCallExpr,
+                    messageString: String,
+                    level: LogLevel,
+                    group: LogGroup,
+                    lineNumber: Int,
+                ) {
+                    throw InvalidFormatStringException("Invalid Protolog message format")
+                }
             }
-        }
 
         val errors = visitor.process(StaticJavaParser.parse(code), processor, "MyTestFile.java")
         Truth.assertThat(errors).hasSize(1)
 
         val exception = errors.first()
-        Truth.assertThat(exception).hasMessageThat()
+        Truth.assertThat(exception)
+            .hasMessageThat()
             .contains("Code processing error in MyTestFile.java:6")
-        Truth.assertThat(exception.cause).hasMessageThat()
+        Truth.assertThat(exception.cause)
+            .hasMessageThat()
             .contains("Invalid Protolog message format")
     }
 
     @Test
     fun process_textBlockString() {
-        val code = """
-            package org.example;
+        val code =
+            """
+                package org.example;
 
-            class Test {
-                void test() {
-                    ProtoLog.d(ProtoLogGroup.TEST, ${"\"\"\""}
-            This is a multiline
-            text block with %s and %d${"\"\"\""},
-                    "params", 123);
+                class Test {
+                    void test() {
+                        ProtoLog.d(ProtoLogGroup.TEST, ${"\"\"\""}
+                This is a multiline
+                text block with %s and %d${"\"\"\""},
+                        "params", 123);
+                    }
                 }
-            }
-        """.trimIndent()
+            """
+                .trimIndent()
         groupMap["TEST"] = LogGroup("TEST", true, true, "WindowManager", 1)
         visitor.process(StaticJavaParser.parse(code), processor, "")
 
         assertEquals(1, calls.size)
         val c = calls[0]
-        val expectedMessage = """
+        val expectedMessage =
+            """
             This is a multiline
             text block with %s and %d
-            """.trimIndent()
+            """
+                .trimIndent()
         assertEquals(expectedMessage, c.messageString)
         assertEquals(groupMap["TEST"], c.group)
         assertEquals(LogLevel.DEBUG, c.level)

@@ -25,7 +25,7 @@ class BubbleLogCallDataExtractor : LogCallDataExtractor {
     override fun extractCall(
         context: JavaContext,
         node: UCallExpression,
-        method: PsiMethod
+        method: PsiMethod,
     ): ProtoLogCall? {
         if (!isLogCall(context, node, method)) return null
 
@@ -46,8 +46,11 @@ class BubbleLogCallDataExtractor : LogCallDataExtractor {
                 val param = mapping[arg]
                 if (param == formatParam) {
                     foundFormatArg = arg
-                } else if (param != null &&
-                    (param.name == "args" || param.name == "parameters" || param.isVarArgs ||
+                } else if (
+                    param != null &&
+                        (param.name == "args" ||
+                            param.name == "parameters" ||
+                            param.isVarArgs ||
                             param.type.canonicalText.contains("Array") ||
                             param.type.canonicalText == "java.lang.Object[]")
                 ) {
@@ -72,17 +75,14 @@ class BubbleLogCallDataExtractor : LogCallDataExtractor {
         return ProtoLogCall(node, formatStringArg, formatString, extractVarargs(formatArgs))
     }
 
-    private val supportedClasses = listOf(
-        "com.android.wm.shell.shared.bubbles.logging.BubbleLog",
-        "com.android.wm.shell.shared.bubbles.logging.DebugLogger",
-        "com.android.wm.shell.bubbles.logging.BubbleProtoLog"
-    )
+    private val supportedClasses =
+        listOf(
+            "com.android.wm.shell.shared.bubbles.logging.BubbleLog",
+            "com.android.wm.shell.shared.bubbles.logging.DebugLogger",
+            "com.android.wm.shell.bubbles.logging.BubbleProtoLog",
+        )
 
-    private fun isLogCall(
-        context: JavaContext,
-        node: UCallExpression,
-        method: PsiMethod
-    ): Boolean {
+    private fun isLogCall(context: JavaContext, node: UCallExpression, method: PsiMethod): Boolean {
         if (node.methodName !in listOf("v", "d", "i", "w", "e", "wtf", "log")) {
             return false
         }
@@ -101,14 +101,16 @@ class BubbleLogCallDataExtractor : LogCallDataExtractor {
             // Unwrap Kotlin named arguments
             if (arg.javaClass.simpleName == "KotlinUNamedExpression") {
                 var foundInnerCall: UExpression? = null
-                arg.accept(object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
-                    override fun visitCallExpression(node: UCallExpression): Boolean {
-                        if (foundInnerCall == null) {
-                            foundInnerCall = node
+                arg.accept(
+                    object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
+                        override fun visitCallExpression(node: UCallExpression): Boolean {
+                            if (foundInnerCall == null) {
+                                foundInnerCall = node
+                            }
+                            return true
                         }
-                        return true
                     }
-                })
+                )
                 if (foundInnerCall != null) {
                     arg = foundInnerCall!!
                 }
@@ -120,7 +122,7 @@ class BubbleLogCallDataExtractor : LogCallDataExtractor {
                 }
                 if (
                     arg.methodName != null &&
-                    (arg.methodName == "arrayOf" || arg.methodName!!.endsWith("ArrayOf"))
+                        (arg.methodName == "arrayOf" || arg.methodName!!.endsWith("ArrayOf"))
                 ) {
                     return arg.valueArguments
                 }

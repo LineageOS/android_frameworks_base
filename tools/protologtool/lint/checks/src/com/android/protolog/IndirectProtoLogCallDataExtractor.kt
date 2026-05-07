@@ -30,7 +30,7 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
     override fun extractCall(
         context: JavaContext,
         node: UCallExpression,
-        method: PsiMethod
+        method: PsiMethod,
     ): ProtoLogCall? {
         val internalCall = findInnerProtoLogCall(context, method) ?: return null
 
@@ -48,8 +48,7 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
 
         val mapping = context.evaluator.computeArgumentMapping(node, method)
 
-        val formatString =
-            evaluateSubstituted(internalFormatArg, node, method, mapping) as? String
+        val formatString = evaluateSubstituted(internalFormatArg, node, method, mapping) as? String
 
         val effectiveArgs = mutableListOf<UExpression>()
 
@@ -84,19 +83,21 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
 
     private fun checkDependsOnParameter(expression: UExpression, method: PsiMethod): Boolean {
         var depends = false
-        expression.accept(object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
-            override fun visitElement(node: UElement): Boolean {
-                if (depends) return true
-                if (node is UExpression) {
-                    val paramIndex = getParameterIndex(node, method)
-                    if (paramIndex != null) {
-                        depends = true
-                        return true
+        expression.accept(
+            object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
+                override fun visitElement(node: UElement): Boolean {
+                    if (depends) return true
+                    if (node is UExpression) {
+                        val paramIndex = getParameterIndex(node, method)
+                        if (paramIndex != null) {
+                            depends = true
+                            return true
+                        }
                     }
+                    return false
                 }
-                return false
             }
-        })
+        )
         return depends
     }
 
@@ -104,7 +105,7 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
         expression: UExpression,
         call: UCallExpression,
         method: PsiMethod,
-        mapping: Map<UExpression, PsiParameter>
+        mapping: Map<UExpression, PsiParameter>,
     ): Any? {
         var expr = expression
         while (expr is org.jetbrains.uast.UParenthesizedExpression) {
@@ -144,16 +145,18 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
             // Handle spread operator which might be wrapped in USpreadExpression
             // We scan children for the reference
             var foundRef: com.intellij.psi.PsiElement? = null
-            expr.accept(object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
-                override fun visitElement(node: UElement): Boolean {
-                    if (foundRef != null) return true
-                    if (node is org.jetbrains.uast.UReferenceExpression) {
-                        foundRef = node.resolve()
-                        return true
+            expr.accept(
+                object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
+                    override fun visitElement(node: UElement): Boolean {
+                        if (foundRef != null) return true
+                        if (node is org.jetbrains.uast.UReferenceExpression) {
+                            foundRef = node.resolve()
+                            return true
+                        }
+                        return false
                     }
-                    return false
                 }
-            })
+            )
             resolved = foundRef
         }
 
@@ -167,25 +170,24 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
         return null
     }
 
-    private fun findInnerProtoLogCall(
-        context: JavaContext,
-        method: PsiMethod
-    ): UCallExpression? {
+    private fun findInnerProtoLogCall(context: JavaContext, method: PsiMethod): UCallExpression? {
         val uMethod = method.toUElementOfType<UMethod>() ?: return null
         var foundCall: UCallExpression? = null
 
-        uMethod.accept(object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
-            override fun visitCallExpression(node: UCallExpression): Boolean {
-                if (foundCall != null) return true
+        uMethod.accept(
+            object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
+                override fun visitCallExpression(node: UCallExpression): Boolean {
+                    if (foundCall != null) return true
 
-                val resolved = node.resolve()
-                if (resolved != null && isDirectProtoLogCall(context, node, resolved)) {
-                    foundCall = node
-                    return true
+                    val resolved = node.resolve()
+                    if (resolved != null && isDirectProtoLogCall(context, node, resolved)) {
+                        foundCall = node
+                        return true
+                    }
+                    return false
                 }
-                return false
             }
-        })
+        )
         return foundCall
     }
 }

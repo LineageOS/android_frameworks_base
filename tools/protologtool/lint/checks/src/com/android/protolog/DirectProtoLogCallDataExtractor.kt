@@ -24,7 +24,7 @@ class DirectProtoLogCallDataExtractor : LogCallDataExtractor {
     override fun extractCall(
         context: JavaContext,
         node: UCallExpression,
-        method: PsiMethod
+        method: PsiMethod,
     ): ProtoLogCall? {
         if (!isDirectProtoLogCall(context, node, method)) {
             return null
@@ -45,7 +45,7 @@ class DirectProtoLogCallDataExtractor : LogCallDataExtractor {
         fun isDirectProtoLogCall(
             context: JavaContext,
             node: UCallExpression,
-            method: PsiMethod
+            method: PsiMethod,
         ): Boolean {
             if (node.methodName !in listOf("v", "d", "i", "w", "e", "wtf")) {
                 return false
