@@ -236,7 +236,14 @@ flag {
 flag {
   name: "physical_scrolling"
   namespace: "systemui"
-  description: "Enables physical scrolling via a kinematic simulation system"
+  description: "Enables physical scrolling API via a kinematic simulation system"
   is_exported: true
+  bug: "493889048"
+}
+
+flag {
+  name: "physical_scrolling_feature"
+  namespace: "systemui"
+  description: "Enables physical scrolling feature via a kinematic simulation system"
   bug: "493889048"
 }
