@@ -34,13 +34,17 @@ import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFingerprintAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
+import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel.Companion.UNLOCKED_DELAY_MS
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.TestScope
@@ -60,6 +64,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
     private lateinit var fingerprintPropertyRepository: FakeFingerprintPropertyRepository
     private lateinit var fingerprintAuthRepository: FakeDeviceEntryFingerprintAuthRepository
     private lateinit var deviceEntryIconTransition: FakeDeviceEntryIconTransition
+    private lateinit var sceneInteractor: SceneInteractor
     private lateinit var underTest: DeviceEntryIconViewModel
 
     @Before
@@ -68,6 +73,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
         fingerprintPropertyRepository = kosmos.fingerprintPropertyRepository
         fingerprintAuthRepository = kosmos.fakeDeviceEntryFingerprintAuthRepository
         deviceEntryIconTransition = kosmos.fakeDeviceEntryIconViewModelTransition
+        sceneInteractor = kosmos.sceneInteractor
         underTest = kosmos.deviceEntryIconViewModel
     }
 
@@ -121,7 +127,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
     fun deviceEntryViewAlpha_toAod() =
         testScope.runTest {
             val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
-            kosmos.sceneInteractor.changeScene(
+            sceneInteractor.changeScene(
                 toScene = Scenes.Lockscreen,
                 loggingReason = "test: deviceEntryViewAlpha_toAod",
             )
@@ -138,7 +144,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
     fun deviceEntryViewAlpha_toDozing() =
         testScope.runTest {
             val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
-            kosmos.sceneInteractor.changeScene(
+            sceneInteractor.changeScene(
                 toScene = Scenes.Lockscreen,
                 loggingReason = "test: deviceEntryViewAlpha_toDozing",
             )
@@ -152,13 +158,26 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
+    fun deviceEntryViewAlpha_fromAodToShade() =
+        testScope.runTest {
+            val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
+            sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
+            sceneInteractor.changeScene(toScene = Scenes.Shade, loggingReason = "test")
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.AOD,
+                to = KeyguardState.UNDEFINED,
+                testScope = testScope,
+            )
+            assertThat(deviceEntryViewAlpha).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableSceneContainer
     fun deviceEntryViewAlpha_fromAodToGone() =
         testScope.runTest {
             val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
-            kosmos.sceneInteractor.changeScene(
-                toScene = Scenes.Lockscreen,
-                loggingReason = "test: deviceEntryViewAlpha_toAod",
-            )
+            sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
+            unlockDeviceAndEnterToGone()
             kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
                 from = KeyguardState.AOD,
                 to = KeyguardState.UNDEFINED,
@@ -172,10 +191,8 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
     fun deviceEntryViewAlpha_fromDozingToGone() =
         testScope.runTest {
             val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
-            kosmos.sceneInteractor.changeScene(
-                toScene = Scenes.Lockscreen,
-                loggingReason = "test: deviceEntryViewAlpha_toDozing",
-            )
+            sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
+            unlockDeviceAndEnterToGone()
             kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
                 from = KeyguardState.DOZING,
                 to = KeyguardState.UNDEFINED,
@@ -189,7 +206,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
     fun deviceEntryViewAlpha_aodToLockscreen() =
         testScope.runTest {
             val deviceEntryViewAlpha by collectLastValue(underTest.deviceEntryViewAlpha)
-            kosmos.sceneInteractor.changeScene(
+            sceneInteractor.changeScene(
                 toScene = Scenes.Lockscreen,
                 loggingReason = "test: deviceEntryViewAlpha_aodToLockscreen",
             )
@@ -361,5 +378,18 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
             keyguardRepository.setHasTrust(true)
             advanceTimeBy(UNLOCKED_DELAY_MS * 2) // wait for unlocked delay
         }
+    }
+
+    private fun TestScope.unlockDeviceAndEnterToGone() {
+        val deviceUnlockStatus by
+            collectLastValue(kosmos.deviceUnlockedInteractor.deviceUnlockStatus)
+
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+        )
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        sceneInteractor.changeScene(Scenes.Gone, "reason")
+        runCurrent()
     }
 }

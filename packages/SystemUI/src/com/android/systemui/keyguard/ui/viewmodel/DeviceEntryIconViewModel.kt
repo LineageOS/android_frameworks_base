@@ -35,6 +35,7 @@ import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.customization.data.SensorLocation
 import dagger.Lazy
@@ -160,7 +161,8 @@ constructor(
                             step.to == KeyguardState.AOD || step.to == KeyguardState.DOZING
                         val leavingAodOrDozingForGone =
                             (step.from == KeyguardState.AOD || step.from == KeyguardState.DOZING) &&
-                                step.to == KeyguardState.UNDEFINED
+                                step.to == KeyguardState.UNDEFINED &&
+                                sceneInteractor.get().currentScene.value == Scenes.Gone
                         !goingToAodOrDozing && !leavingAodOrDozingForGone
                     }
                     .onStart { emit(true) }
