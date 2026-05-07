@@ -305,8 +305,13 @@ class DesktopTasksController(
                             DesktopWallpaperActivity.WALLPAPER_TOUCH_EXTRA_DISPLAY_ID,
                             INVALID_DISPLAY,
                         )
+                    val isSingleTap =
+                        intent.getBooleanExtra(
+                            DesktopWallpaperActivity.WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP,
+                            /* defaultValue= */ false,
+                        )
                     if (displayId != INVALID_DISPLAY) {
-                        onWallpaperTouch(displayId)
+                        onWallpaperTouch(displayId, isSingleTap)
                     }
                 }
             }
@@ -7137,9 +7142,17 @@ class DesktopTasksController(
         return true
     }
 
-    private fun onWallpaperTouch(displayId: Int) {
-        logD("onWallpaperTouch: displayId=%d", displayId)
-        // Moving a focused app or a wallpaper window on the touched display to forward to make
+    private fun onWallpaperTouch(displayId: Int, isSingleTap: Boolean) {
+        logD("onWallpaperTouch: displayId=%d, isSingleTap=%b", displayId, isSingleTap)
+        if (isSingleTap) {
+            peekHomeScreen(displayId)
+        } else {
+            moveFocusedTaskToFront(displayId)
+        }
+    }
+
+    private fun moveFocusedTaskToFront(displayId: Int) {
+        // Moving a focused app or a wallpaper window on the touched display to front to make
         // the display focused. (b/440655802)
         mainScopeImmediate.launch {
             val focusedTaskId = focusTransitionObserver.getFocusedTaskIdOnDisplay(displayId)
@@ -7155,6 +7168,11 @@ class DesktopTasksController(
                     transitions.startTransition(TRANSIT_TO_FRONT, wct, null)
                 }
             }
+        }
+    }
+
+    private fun peekHomeScreen(displayId: Int) {
+        mainScopeImmediate.launch {
             if (enableHomeScreenPeeking() && !desktopHomeScreenPeekController.isPeeking()) {
                 desktopHomeScreenPeekController.peek(displayId)
             }

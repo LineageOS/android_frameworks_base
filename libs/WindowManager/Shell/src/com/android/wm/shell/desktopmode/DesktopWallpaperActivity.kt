@@ -26,6 +26,7 @@ import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.util.Log
+import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.addCallback
@@ -82,6 +83,8 @@ class DesktopWallpaperActivity : FragmentActivity() {
             }
         }
 
+    private lateinit var gestureDetector: GestureDetector
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d(TAG, "onCreate")
@@ -110,6 +113,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
             wallpaperManager?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, currentUser)
         )
         initialDisplayId = displayId
+        gestureDetector = createWallpaperTouchGestureDetector()
     }
 
     override fun onResume() {
@@ -130,16 +134,34 @@ class DesktopWallpaperActivity : FragmentActivity() {
         finish()
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            Log.d(TAG, "onTouchEvent: " + event)
-            val intent = Intent(ACTION_WALLPAPER_TOUCH)
-            intent.putExtra(WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, displayId)
-            intent.setPackage(packageName)
-            sendBroadcast(intent)
-        }
-        return super.onTouchEvent(event)
-    }
+    override fun onTouchEvent(event: MotionEvent): Boolean =
+        gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+
+    private fun createWallpaperTouchGestureDetector() =
+        GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onDown(event: MotionEvent): Boolean {
+                    Log.d(TAG, "onDown: $event")
+                    processTouch(isSingleTap = false)
+                    return true
+                }
+
+                override fun onSingleTapUp(event: MotionEvent): Boolean {
+                    Log.d(TAG, "onSingleTapUp: $event")
+                    processTouch(isSingleTap = true)
+                    return true
+                }
+
+                private fun processTouch(isSingleTap: Boolean) {
+                    val intent = Intent(ACTION_WALLPAPER_TOUCH)
+                    intent.putExtra(WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, displayId)
+                    intent.putExtra(WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP, isSingleTap)
+                    intent.setPackage(packageName)
+                    sendBroadcast(intent)
+                }
+            },
+        )
 
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         Log.d(TAG, "onTopResumedActivityChanged: $isTopResumedActivity")
@@ -174,6 +196,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
         /** Action for the broadcast intent sent when the wallpaper is touched. */
         const val ACTION_WALLPAPER_TOUCH = "com.android.wm.shell.desktop.action.WALLPAPER_TOUCH"
         const val WALLPAPER_TOUCH_EXTRA_DISPLAY_ID = "display_id"
+        const val WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP = "is_single_tap"
 
         @JvmStatic
         val wallpaperActivityComponent =

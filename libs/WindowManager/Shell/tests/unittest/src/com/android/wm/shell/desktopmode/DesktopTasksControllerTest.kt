@@ -11046,6 +11046,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val intent = Intent(DesktopWallpaperActivity.ACTION_WALLPAPER_TOUCH)
         intent.putExtra(DesktopWallpaperActivity.WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, DEFAULT_DISPLAY)
+        intent.putExtra(
+            DesktopWallpaperActivity.WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP,
+            /* isSingleTap= */ true,
+        )
 
         val receiver = argumentCaptor<BroadcastReceiver>()
         verify(spyContext).registerReceiver(receiver.capture(), any(), anyInt())
