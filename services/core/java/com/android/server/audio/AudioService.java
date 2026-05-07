@@ -16480,10 +16480,12 @@ public class AudioService extends IAudioService.Stub
         }
 
         int addMixes(@NonNull ArrayList<AudioMix> mixes) {
+            final int virtualDeviceId = AudioPolicy.resolveAudioOwnerVirtualDeviceId(
+                    mContext, mAttributionSource.getDeviceId());
             synchronized (mMixes) {
                 for (AudioMix mix : mixes) {
                     setMixRegistration(mix);
-                    mix.setVirtualDeviceId(mAttributionSource.getDeviceId());
+                    mix.setVirtualDeviceId(virtualDeviceId);
                 }
 
                 int result = mAudioSystem.registerPolicyMixes(mixes, true);
@@ -16502,10 +16504,12 @@ public class AudioService extends IAudioService.Stub
         }
 
         @AudioSystem.AudioSystemError int connectMixes() {
+            final int virtualDeviceId = AudioPolicy.resolveAudioOwnerVirtualDeviceId(
+                    mContext, mAttributionSource.getDeviceId());
             final long identity = Binder.clearCallingIdentity();
             try {
                 for (AudioMix mix : mMixes) {
-                    mix.setVirtualDeviceId(mAttributionSource.getDeviceId());
+                    mix.setVirtualDeviceId(virtualDeviceId);
                 }
                 mAudioSystem.registerPolicyMixes(mMixes, false);
                 return mAudioSystem.registerPolicyMixes(mMixes, true);
@@ -16521,8 +16525,10 @@ public class AudioService extends IAudioService.Stub
             Objects.requireNonNull(mixesToUpdate);
             Objects.requireNonNull(updatedMixingRules);
 
+            final int virtualDeviceId = AudioPolicy.resolveAudioOwnerVirtualDeviceId(
+                    mContext, mAttributionSource.getDeviceId());
             for (AudioMix mix : mixesToUpdate) {
-                mix.setVirtualDeviceId(mAttributionSource.getDeviceId());
+                mix.setVirtualDeviceId(virtualDeviceId);
             }
             if (mixesToUpdate.length != updatedMixingRules.length) {
                 Log.e(TAG, "Provided list of audio mixes to update and corresponding mixing rules "
