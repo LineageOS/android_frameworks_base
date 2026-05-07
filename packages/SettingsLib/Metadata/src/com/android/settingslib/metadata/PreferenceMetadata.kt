@@ -25,6 +25,7 @@ import androidx.annotation.AnyThread
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
+import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
@@ -320,13 +321,12 @@ const val MUSTPASS_SET = "mustpass_set"
 fun PreferenceMetadata.accessPreconditionsAsString(context: Context): String? {
     val preconditions =
         if (this is ApiPreference<*, *>) {
-            listOfNotNull(
-                    screenPreconditions?.getDescription(context),
-                    preconditions?.getDescription(context),
-                )
-                .joinToString(", ")
+            val list = mutableListOf<String>()
+            list.addAll(screenPreconditions.map { it.getDescription(context) })
+            list.addAll(preconditions.map { it.getDescription(context) })
+            list.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: ""
         } else if (this is PreferencesApiScreen) {
-            screenPreconditions?.getDescription(context) ?: ""
+            screenPreconditions.map { it.getDescription(context) }.joinToString(", ")
         } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null) {
             getEnabledDescription() ?: ""
         } else if (this is PreferenceAvailabilityProvider) {
@@ -343,21 +343,23 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context
     return if (this is ApiPreference<*, *>) {
             val operationContext = getApiOperationContext(context)
 
-            val screenPreconditionsResult = screenPreconditions?.check(operationContext)
-            val preconditionsResult = preconditions?.check(operationContext)
-            val getPreconditionsResult = get?.preconditions?.check(operationContext)
+            val preconditionFailures = mutableListOf<String>()
+            val preconditionPasses = mutableListOf<String>()
 
-            val preconditionFailures = listOfNotNull(
-                if (screenPreconditionsResult is Disallowed) screenPreconditionsResult.getReason(context) else null,
-                if (preconditionsResult is Disallowed) preconditionsResult.getReason(context) else null,
-                if (getPreconditionsResult is Disallowed) getPreconditionsResult.getReason(context) else null,
-            )
+            suspend fun processPreconditions(configs: List<PreconditionConfig>) {
+                for (config in configs) {
+                    val result = config.check(operationContext)
+                    if (result is Disallowed) {
+                        preconditionFailures.add(result.getReason(context))
+                    } else if (result is Allowed) {
+                        preconditionPasses.add(config.getDescription(context))
+                    }
+                }
+            }
 
-            val preconditionPasses = listOfNotNull(
-                if (screenPreconditionsResult is Allowed) screenPreconditions?.getDescription(context) else null,
-                if (preconditionsResult is Allowed) preconditions?.getDescription(context) else null,
-                if (getPreconditionsResult is Allowed) get?.preconditions?.getDescription(context) else null,
-            )
+            processPreconditions(screenPreconditions)
+            processPreconditions(preconditions)
+            processPreconditions(get.preconditions)
 
             val preconditionFailuresString = if (preconditionFailures.isEmpty()) {
                 null
@@ -372,11 +374,11 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context
             }
 
             listOfNotNull(preconditionFailuresString, preconditionPassesString).joinToString(", ").takeIf { it.isNotEmpty() }
-        } else if (this is PreferencesApiScreen && screenPreconditions != null) {
+        } else if (this is PreferencesApiScreen && screenPreconditions.isNotEmpty()) {
             val screenPreconditionsResult = evaluatePreconditions(context)
 
             if (screenPreconditionsResult is Disallowed) "Failing screen access preconditions: ${screenPreconditionsResult.getReason(context)}"
-            else "Passing screen access preconditions: ${screenPreconditions?.getDescription(context)}"
+            else "Passing screen access preconditions: ${screenPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
         } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null) {
             // For screens, enabled means accessible
             if (isEnabled(context)) {
@@ -399,10 +401,14 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context
 suspend fun PreferenceMetadata.resolvedSetPreconditionsAsString(context: Context): String? {
     return if (this is ApiPreference<*, *>) {
             val operationContext = getApiOperationContext(context)
-            val setPreconditionsResult = set?.preconditions?.check(operationContext)
-            if (setPreconditionsResult is Disallowed) "Failing set preconditions: ${setPreconditionsResult.getReason(context)}"
-            else if (setPreconditionsResult is Allowed) "Passing set preconditions: ${set?.preconditions?.getDescription(context)}"
-            else null
+            val setPreconditions = set?.preconditions ?: emptyList()
+            val results = setPreconditions.map { it.check(operationContext) }
+            val failure = results.filterIsInstance<Disallowed>().firstOrNull()
+
+            if (failure != null) "Failing set preconditions: ${failure.getReason(context)}"
+            else if (results.all { it is Allowed } && setPreconditions.isNotEmpty()) {
+                "Passing set preconditions: ${setPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
+            } else null
         } else if (getEnabledDescription() != null && this !is PreferenceScreenMetadata) {
             // Screens are not settable so no need to communicate set preconditions.
             if (isEnabled(context)) {
@@ -439,19 +445,17 @@ suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(context:
 
 /** Returns a string describing the preconditions for reading the preference. */
 fun PreferenceMetadata.getPreconditionsAsString(context: Context): String? {
-    return (this as? ApiPreference<*, *>)?.get?.preconditions?.getDescription(context)?.let {
-        "Preconditions to getting: $it."
-    }
+    val list = (this as? ApiPreference<*, *>)?.get?.preconditions ?: emptyList()
+    return if (list.isEmpty()) null else "Preconditions to getting: ${list.map { it.getDescription(context) }.joinToString(", ")}."
 }
 
 /** Returns a string describing the preconditions for writing the preference. */
 fun PreferenceMetadata.setPreconditionsAsString(context: Context): String? {
     if (this is ApiPreference<*, *>) {
-        val preconditions = listOfNotNull(
-                set?.preconditions?.getDescription(context),
-                set?.valuePreconditions?.getDescription(context),
-            )
-            .joinToString(", ")
+        val list = mutableListOf<String>()
+        set?.preconditions?.map { it.getDescription(context) }?.let { list.addAll(it) }
+        set?.valuePreconditions?.map { it.getDescription(context) }?.let { list.addAll(it) }
+        val preconditions = list.joinToString(", ")
         return if (preconditions.isEmpty()) null else "Preconditions to setting: $preconditions."
     } else {
         if (this !is PreferenceScreenMetadata && getEnabledDescription() != null) {
@@ -465,7 +469,7 @@ fun PreferenceMetadata.setPreconditionsAsString(context: Context): String? {
 suspend fun PreferenceMetadata.stableSetPreconditionFailuresAsString(context: Context): String? {
     val preconditions =
         if (this is ApiPreference<*, *>) {
-            val failure = this.evaluatePreconditions(context, this.set?.preconditions)
+            val failure = this.evaluatePreconditions(context, this.set?.preconditions ?: emptyList())
             if (failure is Disallowed && failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
             } else ""
@@ -488,11 +492,11 @@ fun PreferenceMetadata.setWarningAsString(context: Context): String? {
                 val warningMessage = warningConfig.getWarning(context)
 
                 val preconditionsDescription = when {
-                    warningConfig.preconditions != null ->
-                        warningConfig.preconditions.getDescription(context)
+                    warningConfig.preconditions.isNotEmpty() ->
+                        warningConfig.preconditions.map { it.getDescription(context) }.joinToString(", ")
 
-                    warningConfig.valuePreconditions != null ->
-                        warningConfig.valuePreconditions.getDescription(context)
+                    warningConfig.valuePreconditions.isNotEmpty() ->
+                        warningConfig.valuePreconditions.map { it.getDescription(context) }.joinToString(", ")
 
                     else -> null
                 }

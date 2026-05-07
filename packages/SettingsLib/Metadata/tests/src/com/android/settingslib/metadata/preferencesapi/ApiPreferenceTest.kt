@@ -56,7 +56,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -81,7 +81,7 @@ class ApiPreferenceTest {
                 AnyBoolean,
                 USER(canManage = OWN_USER),
                 null,
-                null,
+                emptyList(),
                 { null },
                 getScreenParameters
             ).apply {
@@ -109,9 +109,11 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            PreconditionsConfig(
-                R.string.preconditions_description1
-            ) { Allowed },
+            listOf(
+                PreconditionConfig(
+                    R.string.preconditions_description1
+                ) { Allowed }
+            ),
             { null },
             getScreenParameters
         ).apply {
@@ -139,7 +141,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -167,7 +169,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -195,7 +197,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -223,7 +225,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -250,7 +252,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -277,13 +279,13 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
             get { execute { true } }
             set {
-                valuePreconditions(R.string.preconditions_description1) {
+                valuePrecondition(R.string.preconditions_description1) {
                     Custom(R.string.preconditions_description1, stability = PreconditionStability.UNSTABLE)
                 }
                 execute {}
@@ -310,7 +312,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -340,7 +342,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             getScreenParameters
         ).apply {
@@ -395,7 +397,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             { null }
         ).apply {
@@ -416,7 +418,7 @@ class ApiPreferenceTest {
             AnyBoolean,
             USER(canManage = OWN_USER),
             null,
-            null,
+            emptyList(),
             { null },
             { null }
         ).apply {

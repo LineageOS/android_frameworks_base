@@ -263,7 +263,7 @@ class PreferencesApiScreenTest {
                         type = AnyInt,
                         appliesTo = PROFILE_GROUP
                     ) {
-                        preconditions("Preference is available only if the user has profiles.") {
+                        precondition("Preference is available only if the user has profiles.") {
                             val userManager = context.getSystemService(UserManager::class.java)
                             val numProfiles = userManager?.getProfiles(userId)?.size ?: 0
 
@@ -287,7 +287,7 @@ class PreferencesApiScreenTest {
         val preference = preferenceScreen.preferences[0] as ApiPreference<Int, Int>
         assertThat(preference.key).isEqualTo("ApiPreference")
         runBlocking {
-            assertThat(preference.preconditions?.check?.invoke(apiOperationContext) is EnterpriseRestriction).isTrue()
+            assertThat(preference.preconditions.first().check(apiOperationContext) is EnterpriseRestriction).isTrue()
         }
     }
 
@@ -417,7 +417,7 @@ class PreferencesApiScreenTest {
                         type = AnyBoolean,
                     ) {
                         get {
-                            preconditions(R.string.preconditions_description1) {
+                            precondition(R.string.preconditions_description1) {
                                 when (preconditionsCase) {
                                     ALLOWED -> Allowed
                                     CUSTOM -> Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
@@ -448,7 +448,7 @@ class PreferencesApiScreenTest {
 
         // Check get preconditions description message
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(preference.get.preconditions?.getDescription(context))
+        assertThat(preference.get.preconditions.first().getDescription(context))
             .isEqualTo(context.getString(R.string.preconditions_description1))
 
         // Create the API operation context to be used in ApiPreference calls
@@ -465,14 +465,14 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().check(apiOperationContext) as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(context.getString(R.string.preconditions_custom_message))
                     }
                     ENTERPRISE_RESTRICTION -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as EnterpriseRestriction)
                                     .getReason(context)
                             )
@@ -484,7 +484,7 @@ class PreferencesApiScreenTest {
                     }
                     HARDWARE_UNSUPPORTED -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as HardwareUnsupported)
                                     .getReason(context)
                             )
@@ -496,7 +496,7 @@ class PreferencesApiScreenTest {
                     }
                     INVALID_PREFERENCE -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as InvalidPreference)
                                     .getReason(context)
                             )
@@ -536,7 +536,7 @@ class PreferencesApiScreenTest {
                         type = AnyBoolean,
                     ) {
                         get {
-                            preconditions(preconditionDescription) {
+                            precondition(preconditionDescription) {
                                 when (preconditionsCase) {
                                     ALLOWED -> Allowed
                                     CUSTOM -> Custom(customPreconditionsMessage, stability = PreconditionStability.UNSTABLE)
@@ -565,7 +565,7 @@ class PreferencesApiScreenTest {
 
         // Check get preconditions description message
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(preference.get.preconditions?.getDescription(context))
+        assertThat(preference.get.preconditions.first().getDescription(context))
             .isEqualTo(preconditionDescription)
 
         // Create the API operation context to be used in ApiPreference calls
@@ -582,14 +582,14 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().check(apiOperationContext) as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(customPreconditionsMessage)
                     }
                     ENTERPRISE_RESTRICTION -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as EnterpriseRestriction)
                                     .getReason(context)
                             )
@@ -597,7 +597,7 @@ class PreferencesApiScreenTest {
                     }
                     HARDWARE_UNSUPPORTED -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as HardwareUnsupported)
                                     .getReason(context)
                             )
@@ -605,7 +605,7 @@ class PreferencesApiScreenTest {
                     }
                     INVALID_PREFERENCE -> {
                         assertThat(
-                                (preference.get.preconditions?.check(apiOperationContext)
+                                (preference.get.preconditions.first().check(apiOperationContext)
                                         as InvalidPreference)
                                     .getReason(context)
                             )
@@ -641,7 +641,7 @@ class PreferencesApiScreenTest {
                         get { execute { preferenceValue } }
 
                         set {
-                            valuePreconditions(
+                            valuePrecondition(
                                 R.string.value_preconditions_even_number_description
                             ) { value ->
                                 // Value's digits must add up to even number
@@ -785,7 +785,7 @@ class PreferencesApiScreenTest {
                             )
                         }
 
-                        preconditions(R.string.preconditions_description1) {
+                        precondition(R.string.preconditions_description1) {
                             HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
                         }
 
@@ -1009,41 +1009,41 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreenMultiplePreconditionsBlocks_fails() {
+    fun createPreferencesApiScreenMultiplePreconditionsBlocks_succeeds() {
         val preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
-                    ) {
-                    init {
-                        preconditions(R.string.preconditions_description1) {
-                            HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
-                        }
-                        preconditions(R.string.preconditions_description2) {
-                            EnterpriseRestriction(
-                                R.string.preconditions_enterprise_restriction_message
-                            )
-                        }
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    precondition(R.string.preconditions_description1) {
+                        HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
+                    }
+                    precondition(R.string.preconditions_description2) {
+                        EnterpriseRestriction(
+                            R.string.preconditions_enterprise_restriction_message
+                        )
+                    }
 
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            get { execute { preferenceValue } }
-                        }
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
+                    ) {
+                        get { execute { preferenceValue } }
                     }
                 }
             }
 
-        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleDefines("preconditions"))
+        assertThat(preferenceScreen.screenPreconditions.size).isEqualTo(2)
+        assertThat(preferenceScreen.screenPreconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
+        assertThat(preferenceScreen.screenPreconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1079,43 +1079,44 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreenPreferenceWithMultiplePreconditionsBlocks_fails() {
+    fun createPreferencesApiScreenPreferenceWithMultiplePreconditionsBlocks_succeeds() {
         var preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
                     ) {
-                    init {
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            preconditions(R.string.preconditions_description1) {
-                                HardwareUnsupported(
-                                    R.string.preconditions_hardware_unsupported_message
-                                )
-                            }
-                            preconditions(R.string.preconditions_description1) {
-                                EnterpriseRestriction(
-                                    R.string.preconditions_enterprise_restriction_message
-                                )
-                            }
-
-                            get { execute { preferenceValue } }
+                        precondition(R.string.preconditions_description1) {
+                            HardwareUnsupported(
+                                R.string.preconditions_hardware_unsupported_message
+                            )
                         }
+                        precondition(R.string.preconditions_description2) {
+                            EnterpriseRestriction(
+                                R.string.preconditions_enterprise_restriction_message
+                            )
+                        }
+
+                        get { execute { preferenceValue } }
                     }
                 }
             }
 
-        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleDefines("preconditions"))
+        val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
+        assertThat(preference.preconditions.size).isEqualTo(2)
+        assertThat(preference.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1269,7 +1270,7 @@ class PreferencesApiScreenTest {
                             get { execute { preferenceValue } }
 
                             permissions(Manifest.permission.ACCESS_FINE_LOCATION)
-                            preconditions(R.string.preconditions_description1) {
+                            precondition(R.string.preconditions_description1) {
                                 HardwareUnsupported(
                                     R.string.preconditions_hardware_unsupported_message
                                 )
@@ -1309,7 +1310,7 @@ class PreferencesApiScreenTest {
 
                                 execute { preferenceValue }
 
-                                preconditions(R.string.preconditions_description1) {
+                                precondition(R.string.preconditions_description1) {
                                     HardwareUnsupported(
                                         R.string.preconditions_hardware_unsupported_message
                                     )
@@ -1358,45 +1359,46 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreenPreferenceWithGetter_withMultiplePreconditions_fails() {
+    fun createPreferencesApiScreenPreferenceWithGetter_withMultiplePreconditions_succeeds() {
         var preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
                     ) {
-                    init {
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            get {
-                                preconditions(R.string.preconditions_description1) {
-                                    HardwareUnsupported(
-                                        R.string.preconditions_hardware_unsupported_message
-                                    )
-                                }
-                                preconditions(R.string.preconditions_description2) {
-                                    EnterpriseRestriction(
-                                        R.string.preconditions_enterprise_restriction_message
-                                    )
-                                }
-
-                                execute { preferenceValue }
+                        get {
+                            precondition(R.string.preconditions_description1) {
+                                HardwareUnsupported(
+                                    R.string.preconditions_hardware_unsupported_message
+                                )
                             }
+                            precondition(R.string.preconditions_description2) {
+                                EnterpriseRestriction(
+                                    R.string.preconditions_enterprise_restriction_message
+                                )
+                            }
+
+                            execute { preferenceValue }
                         }
                     }
                 }
             }
 
-        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleDefines("preconditions"))
+        val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
+        assertThat(preference.get.preconditions.size).isEqualTo(2)
+        assertThat(preference.get.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.get.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1496,7 +1498,7 @@ class PreferencesApiScreenTest {
                         ) {
                             set {
                                 warning {
-                                    preconditions(R.string.warning_preconditions_description1) {
+                                    precondition(R.string.warning_preconditions_description1) {
                                         Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                     }
                                 }
@@ -1513,45 +1515,45 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreenPreferenceWithSetter_withMultiplePreconditionsInWarning_fails() {
+    fun createPreferencesApiScreenPreferenceWithSetter_withMultiplePreconditionsInWarning_succeeds() {
         var preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
                     ) {
-                    init {
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            set {
-                                warning {
-                                    preconditions(R.string.warning_preconditions_description1) {
-                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
-                                    }
-                                    valuePreconditions(R.string.warning_preconditions_description1) { value ->
-                                        Allowed
-                                    }
-                                    warn(R.string.warning_message1)
+                        get { execute { false } }
+                        set {
+                            warning {
+                                precondition(R.string.warning_preconditions_description1) {
+                                    Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                 }
-
-                                execute { value -> preferenceValue = value }
+                                valuePrecondition(R.string.warning_preconditions_description1) { value ->
+                                    Allowed
+                                }
+                                warn(R.string.warning_message1)
                             }
+
+                            execute { value -> preferenceValue = value }
                         }
                     }
                 }
             }
 
-        assertThat(exception.message)
-            .isEqualTo(getExceptionMessageAlreadyDefined("preconditions or valuePreconditions"))
+        val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
+        assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(1)
+        assertThat(preference.set!!.warning!!.valuePreconditions.size).isEqualTo(1)
     }
 
     @Test
@@ -1577,7 +1579,7 @@ class PreferencesApiScreenTest {
                             set {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
 
-                                preconditions(R.string.preconditions_description1) {
+                                precondition(R.string.preconditions_description1) {
                                     HardwareUnsupported(
                                         R.string.preconditions_hardware_unsupported_message
                                     )
@@ -1585,7 +1587,7 @@ class PreferencesApiScreenTest {
 
                                 execute { value -> preferenceValue = value }
 
-                                valuePreconditions(R.string.value_preconditions_description1) {
+                                valuePrecondition(R.string.value_preconditions_description1) {
                                     value ->
                                     Allowed
                                 }
@@ -1621,7 +1623,7 @@ class PreferencesApiScreenTest {
                             set {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
 
-                                preconditions(R.string.preconditions_description1) {
+                                precondition(R.string.preconditions_description1) {
                                     HardwareUnsupported(
                                         R.string.preconditions_hardware_unsupported_message
                                     )
@@ -1630,7 +1632,7 @@ class PreferencesApiScreenTest {
                                 execute { value -> preferenceValue = value }
 
                                 warning {
-                                    preconditions(R.string.warning_preconditions_description1) {
+                                    precondition(R.string.warning_preconditions_description1) {
                                         Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                     }
                                     warn(R.string.warning_message1)
@@ -1679,86 +1681,89 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreenPreferenceWithSetter_withMultiplePreconditions_fails() {
+    fun createPreferencesApiScreenPreferenceWithSetter_withMultiplePreconditions_succeeds() {
         var preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
                     ) {
-                    init {
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            set {
-                                preconditions(R.string.preconditions_description1) {
-                                    HardwareUnsupported(
-                                        R.string.preconditions_hardware_unsupported_message
-                                    )
-                                }
-                                preconditions(R.string.preconditions_description2) {
-                                    EnterpriseRestriction(
-                                        R.string.preconditions_enterprise_restriction_message
-                                    )
-                                }
-
-                                execute { value -> preferenceValue = value }
+                        get { execute { false } }
+                        set {
+                            precondition(R.string.preconditions_description1) {
+                                HardwareUnsupported(
+                                    R.string.preconditions_hardware_unsupported_message
+                                )
                             }
+                            precondition(R.string.preconditions_description2) {
+                                EnterpriseRestriction(
+                                    R.string.preconditions_enterprise_restriction_message
+                                )
+                            }
+
+                            execute { value -> preferenceValue = value }
                         }
                     }
                 }
             }
 
-        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleDefines("preconditions"))
+        val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
+        assertThat(preference.set!!.preconditions.size).isEqualTo(2)
+        assertThat(preference.set!!.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.set!!.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
-    fun createPreferencesApiScreenPreferenceWithSetter_withMultipleValuePreconditions_fails() {
+    fun createPreferencesApiScreenPreferenceWithSetter_withMultipleValuePreconditions_succeeds() {
         var preferenceValue = false
         val preferenceKey = "ApiPreference"
 
-        val exception =
-            assertThrows(ApiDslValidationException::class.java) {
-                object :
-                    PreferencesApiScreen(
-                        key = SCREEN_KEY,
-                        topLevelSettingsCategory = Category.SYSTEM,
-                        fragment = PreferenceFragment::class,
-                        purpose = R.string.preference_screen_purpose,
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = preferenceKey,
+                        purpose = R.string.preference_purpose1,
+                        type = AnyBoolean,
                     ) {
-                    init {
-                        preference(
-                            key = preferenceKey,
-                            purpose = R.string.preference_purpose1,
-                            type = AnyBoolean,
-                        ) {
-                            set {
-                                valuePreconditions(R.string.value_preconditions_description1) {
-                                    value ->
-                                    Allowed
-                                }
-                                valuePreconditions(R.string.value_preconditions_description2) {
-                                    value ->
-                                    Allowed
-                                }
-
-                                execute { value -> preferenceValue = value }
+                        get { execute { false } }
+                        set {
+                            valuePrecondition(R.string.value_preconditions_description1) {
+                                value ->
+                                Allowed
                             }
+                            valuePrecondition(R.string.value_preconditions_description2) {
+                                value ->
+                                Allowed
+                            }
+
+                            execute { value -> preferenceValue = value }
                         }
                     }
                 }
             }
 
-        assertThat(exception.message)
-            .isEqualTo(getExceptionMessageMultipleDefines("valuePreconditions"))
+        val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
+        assertThat(preference.set!!.valuePreconditions.size).isEqualTo(2)
+        assertThat(preference.set!!.valuePreconditions[0].descriptionRes).isEqualTo(R.string.value_preconditions_description1)
+        assertThat(preference.set!!.valuePreconditions[1].descriptionRes).isEqualTo(R.string.value_preconditions_description2)
     }
 
     @Test
@@ -1783,14 +1788,14 @@ class PreferencesApiScreenTest {
                         ) {
                             set {
                                 warning {
-                                    preconditions(R.string.warning_preconditions_description1) {
+                                    precondition(R.string.warning_preconditions_description1) {
                                         Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                     }
                                     warn(R.string.warning_message1)
                                 }
 
                                 warning {
-                                    valuePreconditions(R.string.warning_preconditions_description1) { value ->
+                                    valuePrecondition(R.string.warning_preconditions_description1) { value ->
                                         Allowed
                                     }
                                     warn(R.string.warning_message1)
@@ -1889,7 +1894,7 @@ class PreferencesApiScreenTest {
                     purpose = R.string.preference_screen_purpose,
                 ) {
                 init {
-                    preconditions(R.string.preconditions_description1) {
+                    precondition(R.string.preconditions_description1) {
                         Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                     }
                 }
@@ -1909,7 +1914,7 @@ class PreferencesApiScreenTest {
                     purpose = R.string.preference_screen_purpose,
                 ) {
                 init {
-                    preconditions(R.string.preconditions_description1) { Allowed }
+                    precondition(R.string.preconditions_description1) { Allowed }
                 }
             }
 

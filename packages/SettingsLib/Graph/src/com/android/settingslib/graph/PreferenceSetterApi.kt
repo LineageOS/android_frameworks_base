@@ -174,7 +174,7 @@ class PreferenceSetterApiHandler(
                         runBlocking {
                             preference.evaluatePreconditions(
                                 application,
-                                preference.set?.preconditions
+                                preference.set?.preconditions ?: emptyList()
                             )
                         }
                     } else {
