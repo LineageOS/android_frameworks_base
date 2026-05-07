@@ -781,6 +781,40 @@ final class ContentRecorder implements WindowContainerListener {
 
     // WindowContainerListener
     @Override
+    public void onDisplayChanged(DisplayContent dc) {
+        // Update the mirrored pointer to the new display pointer overlay layer if it exists.
+        if (dc == null || mRecordedPointer == null) {
+            return;
+        }
+        if (mRecordedWindowContainer == null) {
+            mDisplayContent.mWmService.mTransactionFactory.get().remove(mRecordedPointer)
+                    .apply();
+            mRecordedPointer = null;
+            return;
+        }
+        SurfaceControl.Transaction transaction =
+                mRecordedWindowContainer.getSyncTransaction().remove(mRecordedPointer);
+        SurfaceControl sourceSurface = mRecordedWindowContainer.getSurfaceControl();
+        if (sourceSurface == null || !sourceSurface.isValid()) {
+            mRecordedPointer = null;
+            return;
+        }
+        mRecordedPointer = SurfaceControl.mirrorWithCrop(
+                dc.getPointerOverlayLayer(), sourceSurface);
+        if (mRecordedPointer != null && mRecordedPointer.isValid()) {
+            transaction.reparent(mRecordedPointer, mDisplayContent.getSurfaceControl())
+                    .setLayer(mRecordedPointer, Integer.MAX_VALUE)
+                    .setLayer(mRecordedSurface, Integer.MAX_VALUE - 1);
+        } else {
+            mRecordedPointer = null;
+        }
+        if (mLastRecordedBounds != null) {
+            updateMirroredSurface(transaction, mLastRecordedBounds, mLastConsumingSurfaceSize);
+        }
+    }
+
+    // WindowContainerListener
+    @Override
     public void onRemoved() {
         ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                 "Content Recording: Recorded task is removed, so stop recording on display %d",

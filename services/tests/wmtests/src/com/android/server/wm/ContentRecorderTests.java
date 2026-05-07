@@ -295,6 +295,32 @@ public class ContentRecorderTests extends WindowTestsBase {
     }
 
     @Test
+    @RequiresFlagsEnabled(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MIRROR_WITH_CROP)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SHOW_POINTER_IN_APP_RECORDING)
+    public void testOnDisplayChanged_updatesPointer() {
+        defaultInit();
+        mTask.setBounds(new Rect(0, 0, 100, 100));
+        mContentRecorder.setContentRecordingSession(mTaskSession);
+        mContentRecorder.updateRecording();
+
+        verify(mTransaction).reparent(eq(mRecordedPointer),
+                eq(mVirtualDisplayContent.getSurfaceControl()));
+
+        clearInvocations(mTransaction);
+
+        SurfaceControl oldPointer = mRecordedPointer;
+
+        DisplayContent newDisplayContent = createNewDisplay(createDefaultDisplayInfo());
+        mContentRecorder.onDisplayChanged(newDisplayContent);
+
+        // The previous pointer surface is removed.
+        verify(mTransaction).remove(eq(oldPointer));
+        // The new mirrored pointer is added to the content of the virtual display.
+        verify(mTransaction).reparent(eq(mRecordedPointer),
+                eq(mVirtualDisplayContent.getSurfaceControl()));
+    }
+
+    @Test
     public void testOnConfigurationChanged_neverRecording() {
         defaultInit();
         mContentRecorder.onConfigurationChanged(ORIENTATION_PORTRAIT, WINDOWING_MODE_FULLSCREEN);
