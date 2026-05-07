@@ -16,7 +16,6 @@
 
 package com.android.server.rollback;
 
-import android.content.pm.Flags;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.rollback.PackageRollbackInfo;
@@ -42,26 +41,16 @@ import java.util.List;
 public class AppDataRollbackHelper {
     private static final String TAG = "RollbackManager";
 
-    private final Installer mInstaller;
     private final ApexManager mApexManager;
     private final PackageManagerInternal mPmInternal;
 
-    AppDataRollbackHelper(Installer installer) {
-        mInstaller = installer;
+    AppDataRollbackHelper() {
         mApexManager = ApexManager.getInstance();
         mPmInternal = LocalServices.getService(PackageManagerInternal.class);
     }
 
     @VisibleForTesting
-    AppDataRollbackHelper(Installer installer, ApexManager apexManager) {
-        mInstaller = installer;
-        mApexManager = apexManager;
-        mPmInternal = null;
-    }
-
-    @VisibleForTesting
     AppDataRollbackHelper(ApexManager apexManager, PackageManagerInternal pmInternal) {
-        mInstaller = null;
         mPmInternal = pmInternal;
         mApexManager = apexManager;
     }
@@ -142,13 +131,8 @@ public class AppDataRollbackHelper {
         } else {
             // APK
             try {
-                if (Flags.wrapInstallerApis()) {
-                    return mPmInternal.snapshotAppData(
-                            packageRollbackInfo.getPackageName(), userId, rollbackId, flags);
-                } else {
-                    return mInstaller.snapshotAppData(
-                            packageRollbackInfo.getPackageName(), userId, rollbackId, flags);
-                }
+                return mPmInternal.snapshotAppData(
+                        packageRollbackInfo.getPackageName(), userId, rollbackId, flags);
             } catch (InstallerException ie) {
                 Slog.e(TAG, "Unable to create app data snapshot for: "
                         + packageRollbackInfo.getPackageName() + ", userId: " + userId, ie);
@@ -180,44 +164,23 @@ public class AppDataRollbackHelper {
             try {
                 switch (packageRollbackInfo.getRollbackDataPolicy()) {
                     case PackageManager.ROLLBACK_DATA_POLICY_WIPE:
-                        if (Flags.wrapInstallerApis()) {
-                            mPmInternal.clearAppData(
-                                    null,
-                                    packageRollbackInfo.getPackageName(),
-                                    userId,
-                                    flags,
-                                    /* ceDataInode= */ 0,
-                                    /* pccCeDataInode= */ 0);
-                        } else {
-                            mInstaller.clearAppData(
-                                    null,
-                                    packageRollbackInfo.getPackageName(),
-                                    userId,
-                                    flags,
-                                    /* ceDataInode= */ 0,
-                                    /* pccCeDataInode= */ 0);
-                        }
+                        mPmInternal.clearAppData(
+                                null,
+                                packageRollbackInfo.getPackageName(),
+                                userId,
+                                flags,
+                                /* ceDataInode= */ 0,
+                                /* pccCeDataInode= */ 0);
                         break;
                     case PackageManager.ROLLBACK_DATA_POLICY_RESTORE:
-                        if (Flags.wrapInstallerApis()) {
-                            mPmInternal.restoreAppDataSnapshot(
-                                    packageRollbackInfo.getPackageName(),
-                                    appId,
-                                    pccId,
-                                    seInfo,
-                                    userId,
-                                    rollbackId,
-                                    flags);
-                        } else {
-                            mInstaller.restoreAppDataSnapshot(
-                                    packageRollbackInfo.getPackageName(),
-                                    appId,
-                                    pccId,
-                                    seInfo,
-                                    userId,
-                                    rollbackId,
-                                    flags);
-                        }
+                        mPmInternal.restoreAppDataSnapshot(
+                                packageRollbackInfo.getPackageName(),
+                                appId,
+                                pccId,
+                                seInfo,
+                                userId,
+                                rollbackId,
+                                flags);
                         break;
                     default:
                         break;
@@ -241,19 +204,11 @@ public class AppDataRollbackHelper {
         try {
             // Delete both DE and CE snapshots if any
 
-            if (Flags.wrapInstallerApis()) {
-                mPmInternal.destroyAppDataSnapshot(
-                        packageRollbackInfo.getPackageName(),
-                        user,
-                        rollbackId,
-                        Installer.FLAG_STORAGE_DE | Installer.FLAG_STORAGE_CE);
-            } else {
-                mInstaller.destroyAppDataSnapshot(
-                        packageRollbackInfo.getPackageName(),
-                        user,
-                        rollbackId,
-                        Installer.FLAG_STORAGE_DE | Installer.FLAG_STORAGE_CE);
-            }
+            mPmInternal.destroyAppDataSnapshot(
+                    packageRollbackInfo.getPackageName(),
+                    user,
+                    rollbackId,
+                    Installer.FLAG_STORAGE_DE | Installer.FLAG_STORAGE_CE);
         } catch (InstallerException ie) {
             Slog.e(TAG, "Unable to delete app data snapshot for "
                         + packageRollbackInfo.getPackageName(), ie);
