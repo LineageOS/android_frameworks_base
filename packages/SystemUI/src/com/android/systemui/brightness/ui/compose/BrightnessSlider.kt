@@ -217,7 +217,6 @@ fun BrightnessSlider(
         modifier =
             modifier
                 .sysuiResTag("slider")
-                .height(dimensions.thumbHeight)
                 .semantics(mergeDescendants = true) {
                     this.text = AnnotatedString(contentDescription)
                 }
