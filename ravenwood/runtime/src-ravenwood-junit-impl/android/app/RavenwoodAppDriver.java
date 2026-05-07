@@ -73,7 +73,7 @@ public final class RavenwoodAppDriver {
      * Initialize the singleton instance.
      */
     public static void init() {
-        RavenwoodUtils.runOnMainThreadSync(() -> {
+        RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
             if (!sInstance.compareAndSet(null, new RavenwoodAppDriver())) {
                 throw new RuntimeException("RavenwoodAppDriver already initialized!");
             }
