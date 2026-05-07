@@ -625,7 +625,7 @@ public final class UsbPortStatus implements Parcelable {
     /**
      * Returns true if there is anything connected to the port.
      *
-     * @return {@code true} iff there is anything connected to the port.
+     * @return {@code true} if there is anything connected to the port.
      */
     public boolean isConnected() {
         return mCurrentMode != 0;
