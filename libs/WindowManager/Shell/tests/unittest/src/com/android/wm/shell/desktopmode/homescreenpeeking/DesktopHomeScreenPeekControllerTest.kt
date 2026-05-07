@@ -333,11 +333,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun unpeek_wallpaperActivityEnabled_restoresWallpaperActivity() {
-        val originalBounds = Rect(10, 10, 200, 200)
-        val desktopTask = createTask(originalBounds)
-        whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
-        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
-        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(mapOf(TASK_ID to originalBounds))
+        setUpPeekState()
 
         peekController.unpeek()
 
@@ -417,6 +413,43 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         peekController.unpeek()
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onDisplayConfigurationChanged_peeking_unpeeks() {
+        val listenerCaptor = argumentCaptor<DisplayController.OnDisplaysChangedListener>()
+        verify(displayController).addDisplayWindowListener(listenerCaptor.capture())
+        val listener = listenerCaptor.firstValue
+        setUpPeekState()
+
+        listener.onDisplayConfigurationChanged(DEFAULT_DISPLAY, android.content.res.Configuration())
+
+        verify(peekTransitionHandler).startTransition(eq(false), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onDisplayConfigurationChanged_differentDisplayChanges_doesNotUnpeek() {
+        val listenerCaptor = argumentCaptor<DisplayController.OnDisplaysChangedListener>()
+        verify(displayController).addDisplayWindowListener(listenerCaptor.capture())
+        val listener = listenerCaptor.firstValue
+        setUpPeekState()
+
+        listener.onDisplayConfigurationChanged(
+            /* displayId= */ 999,
+            android.content.res.Configuration(),
+        )
+
+        verify(peekTransitionHandler, never()).startTransition(eq(false), anyOrNull())
+    }
+
+    private fun setUpPeekState() {
+        val originalBounds = Rect(10, 10, 200, 200)
+        val desktopTask = createTask(originalBounds)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(mapOf(TASK_ID to originalBounds))
     }
 
     companion object {
