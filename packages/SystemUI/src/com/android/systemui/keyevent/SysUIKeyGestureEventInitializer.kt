@@ -124,7 +124,7 @@ constructor(
                 }
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR -> {
                     optionalContextualCursorInteractor.ifPresent {
-                        it.onUserTrigger(EntryPointType.KEYBOARD_SHORTCUT)
+                        it.onUserTrigger(EntryPointType.KEYBOARD_SHORTCUT, event.displayId)
                     }
                 }
                 else ->
