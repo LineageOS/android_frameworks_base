@@ -569,3 +569,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+  name: "offload_set_top_on_back_invoked"
+  namespace: "windowing_frontend"
+  description: "Offload setTopOnBackInvokedCallback to a background thread"
+  bug: "505289892"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

@@ -20,6 +20,7 @@ import static android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
 
+import static com.android.window.flags.Flags.FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_TIMESTAMP_API;
 
@@ -56,6 +57,8 @@ import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.android.internal.os.BackgroundThread;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -127,12 +130,26 @@ public class WindowOnBackInvokedDispatcherTest {
 
         mDispatcher = new WindowOnBackInvokedDispatcher(mContext, Looper.getMainLooper());
         mDispatcher.attachToWindow(mWindowSession, mWindow, null, mImeBackAnimationController);
+        waitForIdle();
+        clearInvocations(mWindowSession);
         clearInvocations(mCallback1);
         clearInvocations(mCallback2);
+        mCallbackInfoCalls = 0;
     }
 
     private void waitForIdle() {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        waitForBackground();
+    }
+
+    private void waitForBackground() {
+        CountDownLatch latch = new CountDownLatch(1);
+        BackgroundThread.getHandler().post(latch::countDown);
+        try {
+            assertTrue("Background thread timeout", latch.await(1, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private List<OnBackInvokedCallbackInfo> captureCallbackInfo() throws RemoteException {
@@ -146,6 +163,7 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     private OnBackInvokedCallbackInfo assertSetCallbackInfo() throws RemoteException {
+        waitForBackground();
         List<OnBackInvokedCallbackInfo> callbackInfos = captureCallbackInfo();
         int actual = callbackInfos.size();
         assertEquals("setOnBackInvokedCallbackInfo", ++mCallbackInfoCalls, actual);
@@ -153,6 +171,7 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     private void assertNoSetCallbackInfo() throws RemoteException {
+        waitForBackground();
         List<OnBackInvokedCallbackInfo> callbackInfos = captureCallbackInfo();
         int actual = callbackInfos.size();
         assertEquals("No setOnBackInvokedCallbackInfo", mCallbackInfoCalls, actual);
@@ -814,5 +833,21 @@ public class WindowOnBackInvokedDispatcherTest {
         assertCallbacksSize(/* default */ 2, /* overlay */ 0, /* observer */ 0);
         assertSetCallbackInfo();
         assertTopCallback(mImeCallback);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED)
+    public void testStaleCallbackIgnored() throws RemoteException {
+        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
+        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
+
+        mDispatcher.unregisterOnBackInvokedCallback(mCallback1);
+        waitForIdle();
+
+        // Simulate a back event for the unregistered callback
+        callbackInfo.getCallback().onBackInvoked();
+        waitForIdle();
+
+        verify(mCallback1, never()).onBackInvoked();
     }
 }
