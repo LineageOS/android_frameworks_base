@@ -20,6 +20,7 @@ import android.graphics.PointF;
 import android.graphics.Rect;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
+import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.KeyboardLayout;
@@ -36,7 +37,6 @@ import android.hardware.input.IVirtualGamepad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
 import android.hardware.input.KeyboardLayoutSelectionResult;
-import android.hardware.input.PeripheralCustomizationData;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.VirtualGamepadConfig;
 import android.hardware.input.VirtualKeyboardConfig;
@@ -396,7 +396,7 @@ interface IInputManager {
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
-    void addPeripheralCustomization(in PeripheralCustomizationData customization);
+    void addPeripheralCustomization(in AidlPeripheralCustomizationData customization);
 
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "

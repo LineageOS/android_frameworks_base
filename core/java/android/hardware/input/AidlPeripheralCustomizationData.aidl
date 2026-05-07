@@ -16,4 +16,16 @@
 
 package android.hardware.input;
 
-parcelable PeripheralCustomizationData;
+import android.hardware.input.AidlCustomizationTrigger;
+import android.hardware.input.AidlSystemAction;
+
+/**
+ * @hide
+ */
+@JavaDerive(equals=true, toString=true)
+parcelable AidlPeripheralCustomizationData {
+    int vendorId;
+    int productId;
+    AidlCustomizationTrigger trigger;
+    AidlSystemAction systemAction;
+}
