@@ -120,6 +120,12 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     private fun isValidEvent(ev: MotionEvent): Boolean {
         val action = ev.actionMasked
 
+        // ACTION_OUTSIDE events are delivered when a touch occurs outside the window bounds.
+        // We need to allow them to pass through to handle dismissal of overlays.
+        if (action == MotionEvent.ACTION_OUTSIDE) {
+            return true
+        }
+
         // Handle gestures that just started.
         if (action == MotionEvent.ACTION_DOWN) {
             val pointerId = ev.getPointerId(ev.actionIndex)
