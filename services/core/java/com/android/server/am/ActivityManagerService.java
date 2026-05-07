@@ -20741,7 +20741,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 // This process should be frozen.
                 if (immediate && !app.isFrozen()) {
                     // And it will be frozen immediately.
-                    mCachedAppOptimizer.freezeAppAsyncAtEarliestLSP(app);
+                    mCachedAppOptimizer.freezeAppAsyncImmediateLSP(app);
                 } else if (!app.isFrozen() && !app.isPendingFreeze()) {
                     mCachedAppOptimizer.freezeAppAsyncLSP(app);
                 }

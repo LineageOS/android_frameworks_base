@@ -397,7 +397,7 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
 
         if (clientApp.isFreezable()) {
             verify(mAms.getCachedAppOptimizer(), times(1))
-                    .freezeAppAsyncAtEarliestLSP(eq(clientApp));
+                    .freezeAppAsyncImmediateLSP(eq(clientApp));
             clearInvocations(mAms.getCachedAppOptimizer());
         }
 
