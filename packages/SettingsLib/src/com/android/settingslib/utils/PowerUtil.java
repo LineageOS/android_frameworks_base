@@ -234,7 +234,7 @@ public class PowerUtil {
         }
 
         // convert the time to a properly formatted string.
-        String skeleton = getTimeFormatStringPattern(context, targetTimeMs);
+        String skeleton = android.text.format.DateFormat.getTimeFormatString(context);
 
         DateFormat fmt = DateFormat.getInstanceForSkeleton(skeleton);
         Date date = Date.from(Instant.ofEpochMilli(targetTimeMs));
