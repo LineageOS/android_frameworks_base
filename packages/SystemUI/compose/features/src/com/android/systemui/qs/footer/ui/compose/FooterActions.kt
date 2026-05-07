@@ -194,7 +194,7 @@ fun FooterActions(viewModel: FooterActionsViewModel, modifier: Modifier = Modifi
             Modifier.animatedBackground(
                 { backgroundColor },
                 backgroundAlphaValue,
-                RoundedCornerShape(topStart = backgroundTopRadius, topEnd = backgroundTopRadius),
+                { RoundedCornerShape(topStart = backgroundTopRadius, topEnd = backgroundTopRadius) },
             )
         }
 

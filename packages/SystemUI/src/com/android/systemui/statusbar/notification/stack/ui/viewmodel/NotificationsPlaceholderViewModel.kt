@@ -18,7 +18,9 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -148,6 +150,20 @@ constructor(
                     .filter { it is ObservableTransitionState.Idle }
                     .collect { headsUpNotificationInteractor.onTransitionIdle() }
             }
+        }
+    }
+
+    /** @return a [RoundRect] matching the shape of the SingleShade NotificationScrim. */
+    fun singleShadeRoundedRect(cornerRadiusPx: Float): RoundRect? {
+        return scrimViewModel.scrimBoundsInWindow?.let { shape ->
+            RoundRect(
+                left = shape.left,
+                top = shape.top,
+                right = shape.right,
+                bottom = shape.bottom,
+                topLeftCornerRadius = CornerRadius(cornerRadiusPx),
+                topRightCornerRadius = CornerRadius(cornerRadiusPx),
+            )
         }
     }
 

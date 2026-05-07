@@ -536,7 +536,7 @@ private fun TransientSurface(
             }
         )
     val contentAlpha by animateFloatAsState(if (transient) 0f else 1f)
-    Box(modifier = modifier.animatedBackground(color = { surfaceBackground }, shape = shape)) {
+    Box(modifier = modifier.animatedBackground(color = { surfaceBackground }, shape = { shape })) {
         Box(content = content, modifier = Modifier.graphicsLayer { alpha = contentAlpha })
     }
 }
