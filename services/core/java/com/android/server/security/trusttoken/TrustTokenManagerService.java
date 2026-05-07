@@ -61,6 +61,7 @@ import com.google.android.security.trusttoken.TrustTokenPolicy;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.nio.ByteBuffer;
+import java.security.ProviderException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -447,8 +448,8 @@ public class TrustTokenManagerService extends SystemService {
                         Slog.i(TAG, "Refill cancelled");
                         callback.onError(e);
                         return;
-                    } catch (IllegalStateException e) {
-                        Slog.i(TAG, "Invalid system state when refilling tokens: " + e);
+                    } catch (ProviderException e) {
+                        Slog.i(TAG, "Attestation is not available: " + e);
                         callback.onError(e);
                         return;
                     }
