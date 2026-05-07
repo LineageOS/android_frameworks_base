@@ -14,6 +14,7 @@
 
 """Parser for Android.bp files with high-fidelity comment and structure preservation."""
 
+import abc
 from collections import OrderedDict
 import copy
 from enum import Enum, auto
@@ -152,8 +153,10 @@ class List(list):
     def __eq__(self, other):
         return isinstance(other, List) and list(self) == list(other)
 
-class ImmutableMapping(list):
+class ImmutableMapping(list, abc.ABC):
     """A read-only dict-like class for Modules and Maps.
+
+    This is an abstract base class and is not meant to be constructed directly.
 
     Importantly, this can store non-key-value pairs in its ordering, to allow for blank lines and
     comments inline in the map declaration.
@@ -218,6 +221,7 @@ class ImmutableMapping(list):
         raise TypeError("'ImmutableMapping' object is read-only")
 
 class Map(ImmutableMapping):
+    """Represents a list of key-value pairs with interleaved comments."""
     @property
     def value(self): return self
     def __repr__(self):
@@ -257,7 +261,15 @@ class VariableAppend:
                 self.value == other.value)
 
 class Module(ImmutableMapping):
-    """Represents a map ({...}) with dictionary-like access and interleaved metadata."""
+    """Represents a map ({...}) with dictionary-like access and interleaved metadata.
+
+    Unlike a Map, this also contains a required module_type that corresponds to its declaration
+    in an Android.bp:
+
+        module_type {
+            prop: "value"
+        }
+    """
     def __init__(self, module_type, items):
         self.module_type = module_type
         super().__init__(items)
@@ -362,10 +374,10 @@ def tokenize(s):
 class Parser:
     """Recursive descent parser for Android.bp tokens."""
     def __init__(self, tokens):
-        self.tokens = self._collsapse_newlines(tokens)
+        self.tokens = self._collapse_newlines(tokens)
         self.pos = 0
 
-    def _collsapse_newlines(self, tokens):
+    def _collapse_newlines(self, tokens):
         filtered = []
         i = 0
         tokens = list(tokens)
@@ -696,7 +708,8 @@ def parse(path):
         path: File system path to the Android.bp file.
     
     Returns:
-        A list of objects (Module, Variable, BlockComment, EndComment, or BlankLine).
+        A list of objects (Module, Variable, VariableAppend, BlockComment,
+        EndComment, or BlankLine).
     """
     if not os.path.exists(path):
         raise FileNotFoundError(f"File not found: {path}")
@@ -717,10 +730,23 @@ def parse_multiple(files):
     return res
 
 def find_module_with_name(files, name):
-    """Searches through supplied BP files for a module with the given name property."""
+    """Searches through supplied BP files for a module with the given name property.
+
+    It will match the first module it finds with either a String that matches the passed in name,
+    or a variable that has the passed in name. Note that it doesn't match the _value_ of the
+    variable but instead matches the name of the variable itself.
+
+    This is technically not correct as multiple modules could use the same variable name with
+    different values for the variable. Similarly, string concatenation is also allowable for the
+    name property, but we do not support that here.
+
+    Don't use this to handle weird edge cases. You're on your own for those.
+    """
     bps = parse_multiple(files)
     for bp in bps:
         for decl in bps[bp]:
-            if isinstance(decl, Module) and decl.get('name') == String(name):
+            if not isinstance(decl, Module) or "name" not in decl:
+                continue
+            if decl.get('name').value == String(name) or decl.get('name').value == Variable(name):
                 return (bp, decl)
     raise LookupError(f"Could not find {name} in supplied files")
