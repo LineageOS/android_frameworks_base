@@ -233,6 +233,16 @@ flag {
 }
 
 flag {
+    name: "enable_bubble_pin_over_task_reorganization"
+    namespace: "multitasking"
+    description: "Keep bubble expanded when a new task is launched or an existing task is brought to the foreground."
+    bug: "503240504"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_bubble_swipe_down_to_collapse"
     namespace: "multitasking"
     description: "Enables swipe down gesture on bubble bar expanded view to collapse it, and delays drag until threshold is met."
