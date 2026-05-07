@@ -24,6 +24,7 @@
     android:layout_gravity="top|end"
     android:contentDescription="@string/expand_button_content_description_collapsed"
     android:padding="@dimen/notification_margin"
+    android:defaultFocusHighlightEnabled="false"
     >
 
     <LinearLayout
