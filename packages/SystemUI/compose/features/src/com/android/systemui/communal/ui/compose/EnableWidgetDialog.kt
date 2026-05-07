@@ -42,7 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.phone.ComponentSystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 
@@ -54,17 +54,15 @@ fun EnableWidgetDialog(
     title: String,
     positiveButtonText: String,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
 ) {
-    var dialog: ComponentSystemUIDialog? by remember { mutableStateOf(null) }
+    var dialog: SystemUIDialog? by remember { mutableStateOf(null) }
     val context = LocalView.current.context
 
     DisposableEffect(isEnableWidgetDialogVisible) {
         if (isEnableWidgetDialogVisible) {
             dialog =
-                dialogFactory.create(
-                    context = context,
-                ) {
+                dialogFactory.create(context = context) {
                     DialogComposable(title, positiveButtonText, onConfirm, onCancel)
                 }
             dialog?.apply {
@@ -100,7 +98,7 @@ private fun DialogComposable(
         ) {
             Box(
                 modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().wrapContentHeight(),
-                contentAlignment = Alignment.TopStart
+                contentAlignment = Alignment.TopStart,
             ) {
                 Text(
                     text = title,
@@ -113,27 +111,14 @@ private fun DialogComposable(
 
             Box(
                 modifier = Modifier.padding(end = 12.dp).fillMaxWidth().wrapContentHeight(),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        contentPadding = PaddingValues(16.dp),
-                        onClick = onCancel,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                        )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(contentPadding = PaddingValues(16.dp), onClick = onCancel) {
+                        Text(text = stringResource(R.string.cancel))
                     }
-                    TextButton(
-                        contentPadding = PaddingValues(16.dp),
-                        onClick = onConfirm,
-                    ) {
-                        Text(
-                            text = positiveButtonText,
-                        )
+                    TextButton(contentPadding = PaddingValues(16.dp), onClick = onConfirm) {
+                        Text(text = positiveButtonText)
                     }
                 }
             }

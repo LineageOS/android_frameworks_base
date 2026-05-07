@@ -49,7 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.systemui.communal.ui.viewmodel.HubOnboardingViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.phone.ComponentSystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.createBottomSheet
 import javax.inject.Inject
@@ -97,7 +97,7 @@ private fun HubOnboardingBottomSheet(
     dialogFactory: SystemUIDialogFactory,
     onDismiss: () -> Unit,
 ) {
-    var dialog: ComponentSystemUIDialog? by remember { mutableStateOf(null) }
+    var dialog: SystemUIDialog? by remember { mutableStateOf(null) }
     var dismissingDueToCancel by remember { mutableStateOf(false) }
 
     DisposableEffect(shouldShowBottomSheet) {

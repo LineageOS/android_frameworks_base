@@ -34,7 +34,7 @@ import com.android.systemui.accessibility.shortcutchooser.ui.viewmodel.ShortcutC
 import com.android.systemui.accessibility.shortcutchooser.ui.viewmodel.ShortcutChooserDialogViewModel.DialogType
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.statusbar.phone.ComponentSystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import javax.inject.Inject
@@ -51,8 +51,8 @@ constructor(
 
     private val viewModel = viewModelFactory.create()
 
-    private var dialogInstance: ComponentSystemUIDialog? = null
-    private var warningDialogInstance: ComponentSystemUIDialog? = null
+    private var dialogInstance: SystemUIDialog? = null
+    private var warningDialogInstance: SystemUIDialog? = null
 
     override fun start() {
         if (
