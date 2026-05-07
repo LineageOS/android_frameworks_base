@@ -44,7 +44,7 @@ class LargeScreenRecordingChipViewModel
 @AssistedInject
 constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
-    private val popupViewModelFactory: LargeScreenStopRecordingPopupViewModel2.Factory,
+    private val popupViewModelFactory: LargeScreenStopRecordingPopupViewModel.Factory,
     private val systemClock: SystemClock,
 ) : StatusBarPopupChipViewModel, HydratedActivatable() {
 

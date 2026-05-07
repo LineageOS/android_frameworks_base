@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
-import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.LargeScreenStopRecordingPopupViewModel2
+import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.LargeScreenStopRecordingPopupViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LargeScreenStopRecordingPopup(
-    viewModel: LargeScreenStopRecordingPopupViewModel2,
+    viewModel: LargeScreenStopRecordingPopupViewModel,
     modifier: Modifier = Modifier,
 ) {
     Surface(
