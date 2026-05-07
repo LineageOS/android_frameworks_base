@@ -17,9 +17,9 @@
 package android.hardware.input;
 
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
-import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.keyboardGlyphMap;
+import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
@@ -1947,30 +1947,22 @@ public final class InputManager {
     public void addPeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
         try {
-            // TODO(b/508123325): add data validation to the type constructors instead of
-            //  switch method.
-            AidlPeripheralCustomizationData data = switch (action) {
-                case SystemAction systemAction -> createPeripheralCustomizationData(vendorId,
-                        productId, trigger, systemAction);
-                // TODO(b/433405394): Add support and validation for AppAction
-                //  and SystemActionWithData.
+            AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
+            data.vendorId = vendorId;
+            data.productId = productId;
+            data.trigger = trigger.getAidlTrigger();
+            data.action = switch (action) {
+                case SystemAction systemAction ->
+                        AidlCustomizationAction.systemAction(systemAction.getAidlSystemAction());
+                case AppAction appAction ->
+                        AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+                // TODO(b/433405394): Add support and validation SystemActionWithData.
                 default -> throw new IllegalArgumentException("Unexpected value: " + action);
             };
             mIm.addPeripheralCustomization(data);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
-    }
-
-    private AidlPeripheralCustomizationData createPeripheralCustomizationData(int vendorId,
-            int productId, @NonNull CustomizationTrigger trigger,
-            @NonNull SystemAction systemAction) {
-        AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
-        data.vendorId = vendorId;
-        data.productId = productId;
-        data.trigger = trigger.getAidlTrigger();
-        data.systemAction = systemAction.getAidlSystemAction();
-        return data;
     }
 
     /**
@@ -2078,10 +2070,17 @@ public final class InputManager {
         try {
             AidlPeripheralCustomizationData data =
                     mIm.getPeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
-            if (data == null || data.systemAction == null) {
+            if (data == null || data.action == null) {
                 return null;
             }
-            return new SystemAction(data.systemAction.actionType);
+            return switch (data.action.getTag()) {
+                case AidlCustomizationAction.systemAction ->
+                        new SystemAction(data.action.getSystemAction().actionType);
+                case AidlCustomizationAction.appAction ->
+                        new AppAction(data.action.getAppAction());
+                default -> throw new IllegalStateException(
+                        "Unknown CustomizationAction subclass");
+            };
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
@@ -2111,9 +2110,20 @@ public final class InputManager {
 
             Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
             for (AidlPeripheralCustomizationData data : list) {
+                if (data.action == null) {
+                    continue;
+                }
                 AidlCustomizationTrigger aidlTrigger = data.trigger;
                 CustomizationTrigger trigger = new KeyCustomizationTrigger(aidlTrigger.mCode);
-                map.put(trigger, new SystemAction(data.systemAction.actionType));
+                CustomizationAction action = switch (data.action.getTag()) {
+                    case AidlCustomizationAction.systemAction ->
+                            new SystemAction(data.action.getSystemAction().actionType);
+                    case AidlCustomizationAction.appAction ->
+                            new AppAction(data.action.getAppAction());
+                    default -> throw new IllegalStateException(
+                            "Unknown CustomizationAction subclass");
+                };
+                map.put(trigger, action);
             }
             return map;
         } catch (RemoteException ex) {
