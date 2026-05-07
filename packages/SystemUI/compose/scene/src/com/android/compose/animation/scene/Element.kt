@@ -378,43 +378,44 @@ internal class ElementNode(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        val currentTransitionStates =
-            if (Flags.redesignElementState()) {
-                currentTransitionStates() // TODO: emptyList() after syncAncestorElementState is
-                // adjusted
-            } else {
-                currentTransitionStates()
-            }
-
-        syncAncestorElementState(currentTransitionStates) // TODO: rewrite to use state
         val elementState =
-            elementStateWithInterruption(layoutImpl, element, currentTransitionStates)
-
-        if (!Flags.redesignElementState() && elementState == null) {
-            // If the element is not part of any transition, place it normally in its idle scene.
-            // This is the case if for example a transition between two overlays is ongoing where
-            // sharedElement isn't part of either but the element is still rendered as part of
-            // the underlying scene that is currently not being transitioned.
-            val currentState = currentTransitionStates.last().last()
-            val shouldPlaceInThisContent =
-                elementContentWhenIdle(
-                    layoutImpl,
-                    currentState,
-                    isInContent = { it in element.stateByContent },
-                ) == content.key
-            return if (shouldPlaceInThisContent) {
-                placeNormally(measurable, constraints)
+            if (Flags.redesignElementState()) {
+                syncAncestorElementState { layoutImpl.state.phaseSafeTransitionStates }
+                elementStateWithInterruption(layoutImpl, element)
             } else {
-                doNotPlace(measurable, constraints)
+                val currentTransitionStates = currentTransitionStates()
+                syncAncestorElementState { currentTransitionStates.last() }
+                val elementState =
+                    elementStateWithInterruption(layoutImpl, element, currentTransitionStates)
+
+                if (elementState == null) {
+                    // If the element is not part of any transition, place it normally in its idle
+                    // scene. This is the case if for example a transition between two overlays is
+                    // ongoing where sharedElement isn't part of either but the element is still
+                    // rendered as part of the underlying scene that is currently not being
+                    // transitioned.
+                    val currentState = currentTransitionStates.last().last()
+                    val shouldPlaceInThisContent =
+                        elementContentWhenIdle(
+                            layoutImpl,
+                            currentState,
+                            isInContent = { it in element.stateByContent },
+                        ) == content.key
+                    return if (shouldPlaceInThisContent) {
+                        placeNormally(measurable, constraints)
+                    } else {
+                        doNotPlace(measurable, constraints)
+                    }
+                }
+                elementState
             }
-        }
 
         val transition = elementState as? TransitionState.Transition
 
         val placeable =
             measure(layoutImpl, element, transition, stateInContent, measurable, constraints)
         stateInContent.lastSize = placeable.size()
-        return layout(placeable.width, placeable.height) { place(elementState!!, placeable) }
+        return layout(placeable.width, placeable.height) { place(elementState, placeable) }
     }
 
     private fun ApproachMeasureScope.doNotPlace(
@@ -623,12 +624,12 @@ internal class ElementNode(
      *
      * Both issues can be addressed by interpolating P1 in the future.
      */
-    private fun syncAncestorElementState(currentTransitionStates: List<List<TransitionState>>) {
+    private inline fun syncAncestorElementState(getLocalTransitions: () -> List<TransitionState>) {
         // every nested STL syncs only the level above it
         layoutImpl.ancestors.lastOrNull()?.also { ancestor ->
             val localTransition =
                 localElementState(
-                    currentTransitionStates.last(),
+                    getLocalTransitions(),
                     isInContent = { it in element.stateByContent },
                 )
             when (localTransition) {

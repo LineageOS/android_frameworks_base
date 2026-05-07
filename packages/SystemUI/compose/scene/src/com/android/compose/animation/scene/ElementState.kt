@@ -28,18 +28,19 @@ import com.android.compose.animation.scene.util.fastForEach
 internal fun elementStateWithInterruption(
     layoutImpl: SceneTransitionLayoutImpl,
     element: Element,
+): TransitionState {
+    val state = elementState(layoutImpl, element)
+    handlePotentialInterruption(state, element, layoutImpl)
+    return state
+}
+
+internal fun elementStateWithInterruption(
+    layoutImpl: SceneTransitionLayoutImpl,
+    element: Element,
     transitionStates: List<List<TransitionState>>,
 ): TransitionState? {
     val state =
-        if (Flags.redesignElementState()) {
-            elementState(layoutImpl, element)
-        } else {
-            elementState(
-                transitionStates,
-                element.key,
-                isInContent = { it in element.stateByContent },
-            )
-        }
+        elementState(transitionStates, element.key, isInContent = { it in element.stateByContent })
     handlePotentialInterruption(state, element, layoutImpl)
     return state
 }
