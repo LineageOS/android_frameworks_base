@@ -28,6 +28,7 @@ import com.android.systemui.locationbutton.LocationButtonRenderService;
 import com.android.systemui.recordissue.IssueRecordingService;
 import com.android.systemui.recordissue.IssueRecordingServiceLegacy;
 import com.android.systemui.screenrecord.RecordingService;
+import com.android.systemui.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2;
 import com.android.systemui.statusbar.phone.NotificationListenerWithPlugins;
 import com.android.systemui.wallpapers.ImageWallpaper;
 
@@ -114,4 +115,11 @@ public abstract class DefaultServiceBinder {
     @IntoMap
     @ClassKey(LocationButtonRenderService.class)
     public abstract Service bindLocationButtonRenderService(LocationButtonRenderService service);
+
+    /** Inject into SysUiSelectionToolbarRenderService2 */
+    @Binds
+    @IntoMap
+    @ClassKey(SysUiSelectionToolbarRenderService2.class)
+    public abstract Service bindSysUiSelectionToolbarRenderService2(
+            SysUiSelectionToolbarRenderService2 service);
 }

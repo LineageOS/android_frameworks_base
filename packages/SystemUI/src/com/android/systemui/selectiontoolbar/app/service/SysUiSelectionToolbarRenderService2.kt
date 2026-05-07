@@ -22,81 +22,96 @@ import android.util.IndentingPrintWriter
 import android.util.Log
 import android.util.Slog
 import android.view.selectiontoolbar.ShowInfo
-import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
+import com.android.systemui.selectiontoolbar.domain.interactor.SelectionToolbarInteractor
+import com.android.systemui.selectiontoolbar.ui.session.SelectionToolbarSession
+import com.android.systemui.selectiontoolbar.ui.viewmodel.SelectionToolbarViewModel
 import java.io.FileDescriptor
 import java.io.PrintWriter
+import javax.inject.Inject
 
-open class SysUiSelectionToolbarRenderService2 : SelectionToolbarRenderService2() {
+open class SysUiSelectionToolbarRenderService2
+@Inject
+constructor(
+    private val interactor: SelectionToolbarInteractor,
+    private val viewModelFactory: SelectionToolbarViewModel.Factory,
+) : SelectionToolbarRenderService2() {
 
-    // Only show one toolbar, dismiss the old ones and remove from cache
-    private val toolbarCache = mutableMapOf<Int, RemoteSelectionToolbar>()
+    // Map of UID to active session
+    private val sessions = mutableMapOf<Int, SelectionToolbarSession>()
 
     override fun onShow(uid: Int, showInfo: ShowInfo, callback: SelectionToolbarRenderCallback) {
-        val existingToolbar = toolbarCache[uid]
+        val existingSession = sessions[uid]
         // Only allow one package to create one toolbar
-        if (existingToolbar != null) {
-            verboseLog("Reshow for existing toolbar for uid: $uid showInfo=$showInfo")
-            existingToolbar.show(showInfo)
+        if (existingSession != null) {
+            verboseLog("Reshow for existing toolbar for uid: $uid")
+            existingSession.onUpdate(showInfo)
         } else {
-            verboseLog("Show new toolbar for uid: $uid showInfo=$showInfo")
-            val toolbar = RemoteSelectionToolbar(uid, this, showInfo, callback, ::onPasteAction)
-            toolbarCache[uid] = toolbar
-            toolbar.show(showInfo)
+            verboseLog("Show new toolbar for uid: $uid")
+            val session =
+                SelectionToolbarSession(
+                    this,
+                    threadHandler,
+                    uid,
+                    showInfo,
+                    callback,
+                    ::onPasteAction,
+                    interactor,
+                    viewModelFactory,
+                )
+            sessions[uid] = session
         }
     }
 
     override fun onUpdate(uid: Int, showInfo: ShowInfo) {
-        val toolbar = toolbarCache[uid]
-        if (toolbar != null) {
+        val session = sessions[uid]
+        if (session != null) {
             verboseLog("onUpdate() for uid: $uid")
-            toolbar.show(showInfo)
+            session.onUpdate(showInfo)
         }
     }
 
     override fun onHide(uid: Int) {
-        val toolbar = toolbarCache[uid]
-        if (toolbar != null) {
+        val session = sessions[uid]
+        if (session != null) {
             verboseLog("onHide() for uid: $uid")
-            toolbar.hide(uid)
+            session.onHide()
         }
     }
 
     override fun onClose(uid: Int) {
-        verboseLog("onDismiss() for uid: $uid")
-        removeAndDismissToolbar(uid)
+        verboseLog("onClose() for uid: $uid")
+        removeAndDismissSession(uid)
     }
 
     override fun onUidDied(uid: Int) {
         warnLog("onUidDied for uid: $uid")
-        removeAndDismissToolbar(uid)
+        removeAndDismissSession(uid)
     }
 
-    private fun removeAndDismissToolbar(uid: Int) {
-        val toolbar = toolbarCache[uid]
-        if (toolbar != null) {
-            toolbar.dismiss(uid)
-            toolbarCache -= uid
+    private fun removeAndDismissSession(uid: Int) {
+        val session = sessions[uid]
+        if (session != null) {
+            session.onDismiss()
+            sessions -= uid
         }
     }
 
     override fun dump(fd: FileDescriptor, pw: PrintWriter, args: Array<String>) {
         val ipw = IndentingPrintWriter(pw)
-        ipw.print("number selectionToolbar: ")
-        ipw.println(toolbarCache.size)
+        ipw.print("number selectionToolbar sessions: ")
+        ipw.println(sessions.size)
         ipw.increaseIndent()
-        toolbarCache.forEach {
-            val uid = it.key
-            val toolbar = it.value
+        sessions.forEach { (uid, session) ->
             ipw.print("uid: ")
             ipw.println(uid)
-            toolbar.dump("", ipw)
+            session.dump(ipw)
             ipw.println()
         }
         ipw.decreaseIndent()
     }
 
     companion object {
-        private const val TAG = "SysUiRemoteToolbarRenderService2"
+        private const val TAG = "SysUiSelectionToolbarRenderService2"
 
         private val VERBOSE_LOG = Log.isLoggable(TAG, Log.VERBOSE)
         private val WARN_LOG = Log.isLoggable(TAG, Log.WARN)
