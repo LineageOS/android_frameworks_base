@@ -1,18 +1,7 @@
 {
-  "presubmit": [
+  "imports": [
     {
-      "name": "PersonalContextTests"
-    },
-    {
-      "name": "CtsPersonalContextTestCases"
-    }
-  ],
-  "postsubmit": [
-    {
-      "name": "PersonalContextTests"
-    },
-    {
-      "name": "CtsPersonalContextTestCases"
+      "path": "frameworks/base/core/java/android/service/personalcontext"
     }
   ]
 }
