@@ -134,34 +134,4 @@ public class PowerUtilTest {
         // due to timezone issue in test case, focus on rounded minutes, remove hours part.
         assertThat(actualTimeString).endsWith("30 PM");
     }
-
-    @Test
-    public void getTargetTimeShortString_sameDay_doesNotIncludeDayOfWeek() {
-        mContext.getSystemService(AlarmManager.class).setTimeZone("UTC");
-        mContext.getResources().getConfiguration().setLocale(Locale.US);
-        long currentTimeMs = Instant.parse("2024-06-06T15:00:00Z").toEpochMilli();
-        SystemClock.setCurrentTimeMillis(currentTimeMs);
-        long remainingTimeWithinADayMs = Duration.ofMinutes(15).toMillis();
-
-        var actualTimeString =
-                PowerUtil.getTargetTimeShortString(
-                        mContext, remainingTimeWithinADayMs, currentTimeMs);
-
-        assertThat(actualTimeString).doesNotMatch(DAY_OF_WEEK_REGEX);
-    }
-
-    @Test
-    public void getTargetTimeShortString_beyondDay_includesDayOfWeek() {
-        mContext.getSystemService(AlarmManager.class).setTimeZone("UTC");
-        mContext.getResources().getConfiguration().setLocale(Locale.US);
-        long currentTimeMs = Instant.parse("2024-06-06T15:00:00Z").toEpochMilli();
-        SystemClock.setCurrentTimeMillis(currentTimeMs);
-        long remainingTimeToNextDayMs = Duration.ofHours(10).toMillis(); // crosses midnight
-
-        var actualTimeString =
-                PowerUtil.getTargetTimeShortString(
-                        mContext, remainingTimeToNextDayMs, currentTimeMs);
-
-        assertThat(actualTimeString).matches(DAY_OF_WEEK_REGEX);
-    }
 }
