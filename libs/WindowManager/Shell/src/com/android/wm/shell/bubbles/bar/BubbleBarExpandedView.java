@@ -29,6 +29,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
+import android.util.IntProperty;
 import android.view.LayoutInflater;
 import android.view.SurfaceControl;
 import android.view.View;
@@ -98,6 +99,20 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         @Override
         public Float get(BubbleBarExpandedView bbev) {
             return bbev.getCornerRadius();
+        }
+    };
+
+    /** A property wrapper around swipe down clip for the expanded view. */
+    public static final IntProperty<BubbleBarExpandedView> SWIPE_DOWN_CLIP = new IntProperty<>(
+            "swipeDownClip") {
+        @Override
+        public void setValue(BubbleBarExpandedView bbev, int clip) {
+            bbev.setSwipeDownClip(clip);
+        }
+
+        @Override
+        public Integer get(BubbleBarExpandedView bbev) {
+            return bbev.getSwipeDownClip();
         }
     };
 

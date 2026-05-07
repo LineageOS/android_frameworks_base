@@ -26,6 +26,7 @@ import static android.view.View.X;
 import static android.view.View.Y;
 
 import static com.android.wm.shell.bubbles.bar.BubbleBarExpandedView.CORNER_RADIUS;
+import static com.android.wm.shell.bubbles.bar.BubbleBarExpandedView.SWIPE_DOWN_CLIP;
 import static com.android.wm.shell.bubbles.bar.BubbleBarExpandedView.TASK_VIEW_ALPHA;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_NOISY;
@@ -590,13 +591,14 @@ public class BubbleBarAnimationHelper {
                 isOverflow, rect);
 
         AnimatorSet contentAnim = new AnimatorSet();
-        contentAnim.playTogether(
-                ObjectAnimator.ofFloat(bbev, X, rect.left),
-                ObjectAnimator.ofFloat(bbev, Y, rect.top),
-                ObjectAnimator.ofFloat(bbev, SCALE_X, 1f),
-                ObjectAnimator.ofFloat(bbev, SCALE_Y, 1f),
-                ObjectAnimator.ofFloat(bbev, CORNER_RADIUS, bbev.getRestingCornerRadius())
-        );
+        AnimatorSet.Builder builder = contentAnim.play(ObjectAnimator.ofFloat(bbev, X, rect.left))
+                .with(ObjectAnimator.ofFloat(bbev, Y, rect.top))
+                .with(ObjectAnimator.ofFloat(bbev, SCALE_X, 1f))
+                .with(ObjectAnimator.ofFloat(bbev, SCALE_Y, 1f))
+                .with(ObjectAnimator.ofFloat(bbev, CORNER_RADIUS, bbev.getRestingCornerRadius()));
+        if (Flags.enableBubbleSwipeDownToCollapse() && bbev.getSwipeDownClip() != 0) {
+            builder.with(ObjectAnimator.ofInt(bbev, SWIPE_DOWN_CLIP, 0));
+        }
         contentAnim.setDuration(EXPANDED_VIEW_ANIMATE_TO_REST_DURATION).setInterpolator(EMPHASIZED);
 
         ObjectAnimator handleAlphaAnim = ObjectAnimator.ofFloat(bbev.getHandleView(), ALPHA, 1f)
