@@ -33,6 +33,22 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * CpuPowerStatsProcessor calculates the power consumed by the CPU.
+ *
+ * <p>This processor supports two power attribution models:
+ * <ul>
+ *     <li><b>Time-in-State Model (Standard):</b> Used primarily on ARM architectures. This model
+ *         relies on detailed CPU frequency time-in-state data (the duration a UID spends executing
+ *         at specific CPU frequency buckets) and multiplies it by power profile constants to
+ *         estimate energy consumption. x86 CPUs generally do not support these frequency
+ *         buckets.</li>
+ *     <li><b>Cycle-Based Model:</b> Used on platforms where time-in-state data is not
+ *         available. This model relies on raw CPU cycles executed per UID, which are then used to
+ *         proportionally distribute the total SoC energy. This requires a hardware energy counter
+ *         (e.g., the RAPL register on x86/x64) for accurate power estimation.</li>
+ * </ul>
+ */
 class CpuPowerStatsProcessor extends PowerStatsProcessor {
     private static final String TAG = "CpuPowerStatsProcessor";
 
@@ -69,7 +85,7 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
     // Cached results of parsing of current PowerStats.Descriptor. Only refreshed when
     // mLastUsedDescriptor changes
     private CpuPowerStatsLayout mStatsLayout;
-    private boolean mIsFastPath;
+    private boolean mIsCycleBased;
     // Sequence of steps for power estimation and intermediate results.
     private PowerEstimationPlan mPlan;
 
@@ -116,7 +132,7 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
 
         mLastUsedDescriptor = descriptor;
         mStatsLayout = new CpuPowerStatsLayout(descriptor);
-        mIsFastPath = isFastPathToProvideDirectEnergy(mStatsLayout, descriptor);
+        mIsCycleBased = isCycleBasedModel(mStatsLayout, descriptor);
 
         mTmpDeviceStatsArray = new long[descriptor.statsArrayLength];
         mTmpUidStatsArray = new long[descriptor.uidStatsArrayLength];
@@ -127,7 +143,7 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
 
         if (verifyCpuCounts(mStatsLayout)) {
             initEnergyConsumerToPowerBracketMaps();
-        } else if (!mIsFastPath) {
+        } else if (!mIsCycleBased) {
             Log.e(TAG, "Skipping map-creation for power rail data due to mismatched CPU counts."
                     + " CPU scaling step count: " + mStatsLayout.getCpuScalingStepCount()
                     + ", expected: " + mCpuScalingStepCount
@@ -163,10 +179,10 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
     }
 
     /**
-     * Returns true if this case is eligible for the fast path for CpuCyclePerUidCollector
+     * Returns true if this case uses the cycle-based model (e.g. CpuCyclePerUidCollector)
      * which provides energy directly in uC, false otherwise.
      */
-    private boolean isFastPathToProvideDirectEnergy(CpuPowerStatsLayout statsLayout,
+    private boolean isCycleBasedModel(CpuPowerStatsLayout statsLayout,
             PowerStats.Descriptor descriptor) {
         return statsLayout.getCpuScalingStepCount() == 0
                 && descriptor.extras.containsKey(
@@ -194,8 +210,8 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
             mPlan = new PowerEstimationPlan(stats.getConfig());
         }
 
-        if (mIsFastPath) {
-            // Fast path for CpuCyclePerUidCollector which provides energy directly in uC
+        if (mIsCycleBased) {
+            // Cycle-based model for CpuCyclePerUidCollector which provides energy directly in uC
             computePowerFromEnergyConsumers(stats);
             return;
         }
@@ -229,8 +245,14 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
         mPlan.resetIntermediates();
     }
 
+    /**
+     * Compute power when energy consumers are available but scaling step data is missing.
+     * This is a fast path for platforms adopting the cycle-based model that provide
+     * energy directly in uC without detailed CPU frequency time-in-state data.
+     */
     private void computePowerFromEnergyConsumers(PowerComponentAggregatedPowerStats stats) {
         List<DeviceStateEstimation> deviceStateEstimations = mPlan.deviceStateEstimations;
+
         for (int i = deviceStateEstimations.size() - 1; i >= 0; i--) {
             DeviceStateEstimation deviceStateEstimation = deviceStateEstimations.get(i);
             if (!stats.getDeviceStats(mTmpDeviceStatsArray, deviceStateEstimation.stateValues)) {
@@ -238,6 +260,15 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
             }
 
             double power = uCtoMah(mStatsLayout.getConsumedEnergy(mTmpDeviceStatsArray, 0));
+            long totalDuration = mStatsLayout.getUsageDuration(mTmpDeviceStatsArray);
+            double totalBaselinePower = mPowerMultiplierForCpuActive * totalDuration;
+            power += totalBaselinePower;
+
+            // Note: Unlike the time-in-state model, we do not subtract wakelock power here.
+            // In the cycle-based model, cpu.idle is not defined in power_profile.xml,
+            // so the Wakelock component estimates zero power anyway. Thus, subtraction
+            // is omitted to avoid dead code.
+
             mStatsLayout.setDevicePowerEstimate(mTmpDeviceStatsArray, power);
             stats.setDeviceStats(deviceStateEstimation.stateValues, mTmpDeviceStatsArray);
         }
@@ -248,15 +279,42 @@ class CpuPowerStatsProcessor extends PowerStatsProcessor {
                 UidStateEstimate uidStateEstimate = mPlan.uidStateEstimates.get(i);
                 List<UidStateProportionalEstimate> proportionalEstimates =
                         uidStateEstimate.proportionalEstimates;
+
+                CombinedDeviceStateEstimate cdse = uidStateEstimate.combinedDeviceStateEstimate;
+
+                // Sum up total duration and energy across all device states in this combined state.
+                // This is used to attribute baseline power proportionally to UIDs based on their
+                // energy usage relative to the total energy in this combined state.
+                long totalDuration = 0;
+                long totalEnergy = 0;
+                for (DeviceStateEstimation dse : cdse.deviceStateEstimations) {
+                    if (stats.getDeviceStats(mTmpDeviceStatsArray, dse.stateValues)) {
+                        totalDuration += mStatsLayout.getUsageDuration(mTmpDeviceStatsArray);
+                        totalEnergy += mStatsLayout.getConsumedEnergy(mTmpDeviceStatsArray, 0);
+                    }
+                }
+
+                double totalBaselinePower = mPowerMultiplierForCpuActive * totalDuration;
+
                 for (int j = proportionalEstimates.size() - 1; j >= 0; j--) {
                     UidStateProportionalEstimate proportionalEstimate =
                             proportionalEstimates.get(j);
+
                     for (int k = uids.size() - 1; k >= 0; k--) {
                         int uid = uids.get(k);
                         if (stats.getUidStats(mTmpUidStatsArray, uid,
                                 proportionalEstimate.stateValues)) {
-                            double power = uCtoMah(mStatsLayout.getUidConsumedEnergy(
-                                    mTmpUidStatsArray, 0));
+                            long energy = mStatsLayout.getUidConsumedEnergy(mTmpUidStatsArray, 0);
+                            double power = uCtoMah(energy);
+
+                            // Attribute baseline power proportionally to the UID's energy usage
+                            // relative to total energy usage in this combined device state.
+                            if (totalBaselinePower != 0 && totalEnergy != 0) {
+                                power += (totalBaselinePower * energy) / totalEnergy;
+                            }
+
+                            // Note: Wakelock subtraction omitted here too (see note above).
+
                             if (power != 0) {
                                 mStatsLayout.setUidPowerEstimate(mTmpUidStatsArray, power);
                                 stats.setUidStats(uid, proportionalEstimate.stateValues,

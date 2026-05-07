@@ -33,6 +33,7 @@ import static org.junit.Assert.fail;
 
 import android.os.BatteryConsumer;
 import android.os.PersistableBundle;
+import android.text.format.DateUtils;
 import android.util.IntArray;
 import android.util.LongArray;
 
@@ -42,6 +43,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.internal.os.PowerProfile;
 import com.android.internal.os.PowerStats;
 import com.android.server.power.stats.BatteryUsageStatsRule;
+import com.android.server.power.stats.format.CpuCyclePowerStatsLayout;
 import com.android.server.power.stats.format.CpuPowerStatsLayout;
 import com.android.server.power.stats.format.WakelockPowerStatsLayout;
 
@@ -59,10 +61,11 @@ import java.util.Map;
 @SmallTest
 public class CpuPowerStatsProcessorTest {
     private static final int TIMESTAMP_MSEC = 10_000;
+    private static final double CPU_ACTIVE_POWER = 720.0;
 
     @Rule(order = 0)
     public final BatteryUsageStatsRule mStatsRule = new BatteryUsageStatsRule()
-            .setAveragePower(PowerProfile.POWER_CPU_ACTIVE, 720)
+            .setAveragePower(PowerProfile.POWER_CPU_ACTIVE, CPU_ACTIVE_POWER)
             .setCpuScalingPolicy(0, new int[]{0, 1}, new int[]{100, 200})
             .setCpuScalingPolicy(2, new int[]{2, 3}, new int[]{300})
             .setAveragePowerForCpuScalingPolicy(0, 360)
@@ -251,23 +254,28 @@ public class CpuPowerStatsProcessorTest {
     }
 
     @Test
-    public void fastPath_providesDirectEnergy() {
+    public void cycleBasedModel_providesDirectEnergy() {
         mStats = new MockPowerComponentAggregatedPowerStats(mAggregatedPowerStats,
-                mCpuPowerComponentConfig, /*useEnergyConsumers=*/ true, /*useFastPath=*/ true);
+                mCpuPowerComponentConfig, /*useEnergyConsumers=*/ true,
+                /*useCycleBasedModel=*/ true);
 
         mStats.start(0);
 
         // Device stats with only energy consumer data
         final long deviceEnergy = 4_500_000L;
-        final double devicePower = PowerStatsProcessor.uCtoMah(deviceEnergy);
+        final long deviceDuration = 3_500L;
+        double devicePower = PowerStatsProcessor.uCtoMah(deviceEnergy);
+        devicePower += (CPU_ACTIVE_POWER / DateUtils.HOUR_IN_MILLIS) * deviceDuration;
         mStats.setDeviceStats(
                 states(POWER_STATE_BATTERY, SCREEN_STATE_ON),
-                values(3_500L /* dummy value */, deviceEnergy),
+                values(deviceDuration, deviceEnergy),
                 devicePower);
 
         // UID stats with only energy consumer data
         final long uidEnergy = 1_800_000L;
-        final double uidPower = PowerStatsProcessor.uCtoMah(uidEnergy);
+        double uidPower = PowerStatsProcessor.uCtoMah(uidEnergy);
+        uidPower += ((CPU_ACTIVE_POWER / DateUtils.HOUR_IN_MILLIS) * deviceDuration)
+                * uidEnergy / deviceEnergy;
         mStats.setUidStats(/*uid=*/ 24,
                 states(POWER_STATE_BATTERY, SCREEN_STATE_ON, PROCESS_STATE_FOREGROUND),
                 values(4_000L /* dummy value */, 1_500L /* dummy value */, uidEnergy),
@@ -276,6 +284,76 @@ public class CpuPowerStatsProcessorTest {
         mStats.finish(TIMESTAMP_MSEC);
 
         mStats.verifyPowerEstimates();
+    }
+
+    @Test
+    public void energyConsumerModel_noScalingSteps() {
+        // Provide wakelock stats to verify they are ignored by the processor's cycle-based model
+        // since cpu.idle power is not defined for this architecture.
+        PowerComponentAggregatedPowerStats wakelockStats =
+                mAggregatedPowerStats.getPowerComponentStats(
+                        BatteryConsumer.POWER_COMPONENT_WAKELOCK);
+
+        wakelockStats.setPowerStatsDescriptor(mWakelockDescriptor);
+        long[] wakelockDeviceStats = new long[mWakelockDescriptor.statsArrayLength];
+        mWakelockStatsLayout.setDevicePowerEstimate(wakelockDeviceStats, 1.000);
+        wakelockStats.setDeviceStats(states(POWER_STATE_BATTERY, SCREEN_STATE_ON),
+                wakelockDeviceStats);
+        long[] wakelockUidStats = new long[mWakelockDescriptor.uidStatsArrayLength];
+        mWakelockStatsLayout.setUidPowerEstimate(wakelockUidStats, 0.100);
+        wakelockStats.setUidStats(42,
+                states(POWER_STATE_BATTERY, SCREEN_STATE_ON, PROCESS_STATE_BACKGROUND),
+                wakelockUidStats);
+
+        CpuCyclePowerStatsLayout layout = new CpuCyclePowerStatsLayout();
+        PersistableBundle extras = new PersistableBundle();
+        layout.toExtras(extras);
+        PowerStats.Descriptor descriptor = new PowerStats.Descriptor(
+                BatteryConsumer.POWER_COMPONENT_CPU,
+                layout.getDeviceStatsArrayLength(), null, 0,
+                layout.getUidStatsArrayLength(), extras);
+
+        PowerComponentAggregatedPowerStats stats =
+                new PowerComponentAggregatedPowerStats(mAggregatedPowerStats,
+                        mCpuPowerComponentConfig);
+        stats.setPowerStatsDescriptor(descriptor);
+        stats.start(0);
+
+        final long deviceEnergyUc = 5_000_000L;
+        final long deviceDurationMs = 5_000L;
+        long[] deviceStats = new long[descriptor.statsArrayLength];
+        layout.setDeviceCpuEnergy(deviceStats, deviceEnergyUc);
+        layout.setUsageDuration(deviceStats, deviceDurationMs);
+        stats.setDeviceStats(states(POWER_STATE_BATTERY, SCREEN_STATE_ON), deviceStats);
+
+        final long uidEnergyUc = 1_000_000L;
+        long[] uidStats = new long[descriptor.uidStatsArrayLength];
+        layout.setUidCpuEnergy(uidStats, uidEnergyUc);
+        stats.setUidStats(42, states(POWER_STATE_BATTERY, SCREEN_STATE_ON,
+                PROCESS_STATE_BACKGROUND), uidStats);
+
+        stats.finish(10_000);
+
+        CpuPowerStatsProcessor processor = new CpuPowerStatsProcessor(
+                mStatsRule.getPowerProfile(), mStatsRule.getCpuScalingPolicies());
+        processor.finish(stats, 10_000);
+
+        stats.getDeviceStats(deviceStats, states(POWER_STATE_BATTERY, SCREEN_STATE_ON));
+        double devicePower = layout.getDevicePowerEstimate(deviceStats);
+        // Expected power: Energy (5,000,000 uC) + Baseline (720 mA * 5000 ms)
+        // No wakelock subtraction in this path.
+        double expectedDevicePower = PowerStatsProcessor.uCtoMah(deviceEnergyUc)
+                + (CPU_ACTIVE_POWER / DateUtils.HOUR_IN_MILLIS) * deviceDurationMs;
+        assertThat(devicePower).isWithin(0.005).of(expectedDevicePower);
+
+        stats.getUidStats(uidStats, 42, states(POWER_STATE_BATTERY, SCREEN_STATE_ON,
+                PROCESS_STATE_BACKGROUND));
+        double uidPower = layout.getUidPowerEstimate(uidStats);
+        // Expected power: UID Energy (1,000,000 uC) + Proportional Baseline
+        double expectedUidPower = PowerStatsProcessor.uCtoMah(uidEnergyUc)
+                + ((CPU_ACTIVE_POWER / DateUtils.HOUR_IN_MILLIS) * deviceDurationMs)
+                * uidEnergyUc / deviceEnergyUc;
+        assertThat(uidPower).isWithin(0.005).of(expectedUidPower);
     }
 
     private int[] states(int... states) {
@@ -296,8 +374,8 @@ public class CpuPowerStatsProcessorTest {
         return all.toArray();
     }
 
-    private static class FastPathCpuPowerStatsLayout extends CpuPowerStatsLayout {
-        FastPathCpuPowerStatsLayout() {
+    private static class CycleBasedCpuPowerStatsLayout extends CpuPowerStatsLayout {
+        CycleBasedCpuPowerStatsLayout() {
             super(1, 0, new int[0]);
             addUidSectionEnergyConsumers(1);
         }
@@ -316,10 +394,10 @@ public class CpuPowerStatsProcessorTest {
 
         MockPowerComponentAggregatedPowerStats(AggregatedPowerStats aggregatedPowerStats,
                 AggregatedPowerStatsConfig.PowerComponent powerComponent,
-                boolean useEnergyConsumers, boolean useFastPath) {
+                boolean useEnergyConsumers, boolean useCycleBasedModel) {
             super(aggregatedPowerStats, powerComponent);
-            mStatsLayout = useFastPath
-                    ? new FastPathCpuPowerStatsLayout()
+            mStatsLayout = useCycleBasedModel
+                    ? new CycleBasedCpuPowerStatsLayout()
                     : new CpuPowerStatsLayout(
                             useEnergyConsumers ? 2 : 0, 2, new int[]{0, 1, 2});
             PersistableBundle extras = new PersistableBundle();
