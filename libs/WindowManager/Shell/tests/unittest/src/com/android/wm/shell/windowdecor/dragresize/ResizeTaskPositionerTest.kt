@@ -40,6 +40,8 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -318,6 +320,28 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         val expectedBounds = Rect(STARTING_BOUNDS.left, STARTING_BOUNDS.top, 200, 200)
         verify(mockWindowDecoration)
             .commitTaskCornerRadius(any(), eq(displayId), eq(expectedBounds), eq(null))
+    }
+
+    @Test
+    fun testOnDragPositioningMove_dragSessionNull_ignoresMove() = runOnUiThread {
+        val result = taskPositioner.onDragPositioningMove(0, 200f, 200f)
+
+        assertEquals(Rect(), result.repositionTaskBounds)
+        assertFalse(result.violatingSizeConstraints)
+
+        verifyNoInteractions(mockTaskResizer)
+        verifyNoInteractions(mockTaskMover)
+    }
+
+    @Test
+    fun testOnDragPositioningEnd_dragSessionNull_ignoresEnd() = runOnUiThread {
+        val result = taskPositioner.onDragPositioningEnd(0, 50f, 50f)
+
+        val expectedBounds = Rect(STARTING_BOUNDS)
+        assertEquals(expectedBounds, result)
+
+        verifyNoInteractions(mockTaskResizer)
+        verifyNoInteractions(mockTaskMover)
     }
 
     companion object {

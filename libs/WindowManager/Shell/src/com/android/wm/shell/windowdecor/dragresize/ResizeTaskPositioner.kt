@@ -180,7 +180,16 @@ class ResizeTaskPositioner(
             x,
             y,
         )
-        val session = checkNotNull(dragSession) { "DragSession must not be null during a move." }
+        val session =
+            dragSession
+                ?: run {
+                    logD(
+                        TAG,
+                        windowDecoration.taskInfo.taskId,
+                        "onDragPositioningMove: dragSession is null, ignoring move",
+                    )
+                    return onDragPositioningResult
+                }
 
         var violatingSizeConstraints = false
         if (isResizing) {
@@ -245,8 +254,17 @@ class ResizeTaskPositioner(
         // Reset violatingSizeConstraints at the end of the drag
         onDragPositioningResult.violatingSizeConstraints = false
 
+        val taskBounds = Rect(windowDecoration.taskInfo.configuration.windowConfiguration.bounds)
         val session =
-            checkNotNull(dragSession) { "DragSession must not be null when ending a drag." }
+            dragSession
+                ?: run {
+                    logD(
+                        TAG,
+                        windowDecoration.taskInfo.taskId,
+                        "onDragPositioningEnd: dragSession is null, ignoring end",
+                    )
+                    return Rect(taskBounds)
+                }
         if (isResizing) {
             val wct = taskResizer.onResizeEnd(session, x, y)
             wct?.let {
