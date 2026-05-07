@@ -175,6 +175,17 @@ private constructor(
                 else -> error("Expected Non-null default or desktop window decoration")
             }
 
+    val taskLayerPropertyHandoverTarget: TaskLayerPropertyHandoverTarget?
+        get() =
+            when {
+                defaultWindowDecor != null -> {
+                    requireDefaultWindowDecor().taskLayerPropertyHandoverTarget
+                }
+                desktopWindowDecor != null -> null // Unsupported in this context
+                captionWindowDecoration != null -> null // Unsupported in this context
+                else -> error("Expected a non-null window decoration")
+            }
+
     /**
      * Returns the valid drag area for this task associated with the window decor if the task can be
      * dragged. Otherwise, returns null.

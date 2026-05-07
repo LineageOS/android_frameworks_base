@@ -27,6 +27,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import com.android.wm.shell.transition.Transitions.TransitionHandler
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById
 import java.util.Optional
 import kotlin.jvm.optionals.getOrNull
 
@@ -43,6 +44,12 @@ class DesktopTasksTransitionHandler(
             shellInit.addInitCallback({ transitions.addHandler(this) }, this)
         }
     }
+
+    // The interface used to obtain the layer property handover target for a desktop task
+    val taskLayerPropertyHandoverTargetById: TaskLayerPropertyHandoverTargetById
+        get() =
+            desktopTasksController.getOrNull()?.taskLayerPropertyHandoverTargetById
+                ?: error("DesktopTaskController misses TaskLayerPropertyHandoverTargetById")
 
     override fun handleRequest(
         transition: IBinder,

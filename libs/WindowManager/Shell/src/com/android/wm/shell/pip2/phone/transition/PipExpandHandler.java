@@ -54,6 +54,7 @@ import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDesktopState;
 import com.android.wm.shell.common.pip.PipDisplayLayoutState;
 import com.android.wm.shell.desktopmode.RunOnTransitStart;
+import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.animation.PipAlphaAnimator;
 import com.android.wm.shell.pip2.animation.PipAnimator;
@@ -65,6 +66,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.transition.Transitions;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
 
 import java.util.Optional;
 
@@ -80,6 +82,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
     private final PipScheduler mPipScheduler;
     private final Optional<SplitScreenController> mSplitScreenControllerOptional;
     private final DisplayController mDisplayController;
+    private final DesktopTasksTransitionHandler mDesktopTasksTransitionHandler;
 
     @Nullable
     private Transitions.TransitionFinishCallback mFinishCallback;
@@ -106,7 +109,8 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
             PipInteractionHandler pipInteractionHandler,
             PipScheduler pipScheduler,
             Optional<SplitScreenController> splitScreenControllerOptional,
-            DisplayController displayController) {
+            DisplayController displayController,
+            DesktopTasksTransitionHandler desktopTasksTransitionHandler) {
         mContext = context;
         mPipBoundsState = pipBoundsState;
         mPipBoundsAlgorithm = pipBoundsAlgorithm;
@@ -118,6 +122,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
         mSplitScreenControllerOptional = splitScreenControllerOptional;
         mSurfaceTransactionHelper = pipSurfaceTransactionHelper;
         mDisplayController = displayController;
+        mDesktopTasksTransitionHandler = desktopTasksTransitionHandler;
 
         mPipExpandAnimatorSupplier = PipExpandAnimator::new;
         mPipExpandAlphaAnimatorSupplier = PipAlphaAnimator::new;
@@ -284,7 +289,8 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 mPipExpandAnimatorSupplier.get(mContext,
                 mSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, endBounds, startBounds, endBounds,
-                sourceRectHint, delta, mPipDesktopState.isPipInDesktopMode());
+                sourceRectHint, delta, getHandoverTarget(pipChange, parentBeforePip),
+                mPipDesktopState.isPipInDesktopMode());
         // For different displays, let's do alpha animation instead since trying to animate expand
         // across displays is very jarring.
         if (isDifferentDisplay) {
@@ -410,6 +416,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 mSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, endBounds, startBounds, endBounds,
                 null /* srcRectHint */, ROTATION_0 /* delta */,
+                getHandoverTarget(pipChange, parentBeforePip),
                 mPipDesktopState.isPipInDesktopMode());
 
 
@@ -516,6 +523,20 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
         mTransitionAnimator.start();
     }
 
+    private TaskLayerPropertyHandoverTarget getHandoverTarget(
+            TransitionInfo.Change pipChange, TransitionInfo.Change parentBeforePip) {
+        final ActivityManager.RunningTaskInfo targetTaskInfo;
+        if (pipChange.getTaskInfo() != null) {
+            targetTaskInfo = pipChange.getTaskInfo();
+        } else if (parentBeforePip != null && parentBeforePip.getTaskInfo() != null) {
+            targetTaskInfo = parentBeforePip.getTaskInfo();
+        } else {
+            return null;
+        }
+        return mDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById()
+                .getTarget(targetTaskInfo.taskId);
+    }
+
     @VisibleForTesting
     interface PipExpandAnimatorSupplier {
         PipExpandAnimator get(Context context,
@@ -528,6 +549,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 @NonNull Rect endBounds,
                 @Nullable Rect sourceRectHint,
                 @Surface.Rotation int rotation,
+                TaskLayerPropertyHandoverTarget desktopModePropertyHandoverTarget,
                 Boolean isPipInDesktopMode);
     }
 

@@ -593,6 +593,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 new DesktopModeOnTaskResizeAnimationListener());
         mDesktopTasksController.setOnTaskRepositionAnimationListener(
                 new DesktopModeOnTaskRepositionAnimationListener());
+        mDesktopTasksController.setTaskLayerPropertyHandoverTargetById(
+                new TaskLayerPropertyHandoverTargetByIdImpl());
         if (mPinnedLayerController != null) {
             mPinnedLayerController.setOnTaskRepositionAnimationListener(
                     new DesktopModeOnTaskRepositionAnimationListener()
@@ -2123,6 +2125,16 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             decoration.hideResizeVeil();
             decoration.setAnimatingTaskResizeOrReposition(false);
             decoration.requestFocusMaximizeButton();
+        }
+    }
+
+    private class TaskLayerPropertyHandoverTargetByIdImpl implements
+            TaskLayerPropertyHandoverTargetById {
+        @Override
+        public TaskLayerPropertyHandoverTarget getTarget(int taskId) {
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+            if (decoration == null) return null;
+            return decoration.getTaskLayerPropertyHandoverTarget();
         }
     }
 

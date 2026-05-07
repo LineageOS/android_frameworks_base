@@ -229,6 +229,17 @@ public class PipSurfaceTransactionHelper implements PipDisplayLayoutState.Displa
     }
 
     /**
+     * Operates the round corner radius on a given transaction and leash by the end of radius and
+     * fraction.
+     * @return same {@link PipSurfaceTransactionHelper} instance for method chaining
+     */
+    public PipSurfaceTransactionHelper round(SurfaceControl.Transaction tx, SurfaceControl leash,
+            float toRadius, float fraction) {
+        tx.setCornerRadius(leash, (toRadius - mCornerRadius) * fraction + mCornerRadius);
+        return this;
+    }
+
+    /**
      * Operates the shadow radius on a given transaction and leash
      * @return same {@link PipSurfaceTransactionHelper} instance for method chaining
      */

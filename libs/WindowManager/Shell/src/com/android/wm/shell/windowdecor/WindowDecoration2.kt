@@ -95,7 +95,7 @@ abstract class WindowDecoration2<T>(
     private val windowContainerTransactionSupplier: () -> WindowContainerTransaction = {
         WindowContainerTransaction()
     },
-) : AutoCloseable where T : View, T : TaskFocusStateConsumer {
+) : TaskLayerPropertyHandoverTarget, AutoCloseable where T : View, T : TaskFocusStateConsumer {
 
     @VisibleForTesting var captionController: CaptionController<T>? = null
     /** Returns the display associated with the task. */
@@ -150,12 +150,22 @@ abstract class WindowDecoration2<T>(
             .getInsetsState(taskInfo.displayId)
             ?.isVisible(WindowInsets.Type.statusBars()) ?: false
 
+    val taskLayerPropertyHandoverTarget: TaskLayerPropertyHandoverTarget?
+        get() =
+            if (Flags.enableRectMaximizedWindows()) {
+                this
+            } else {
+                null
+            }
+
     private val cornerRadiusPropertyAnimator =
         TaskSurfacePropertyAnimator.ofFloat(CORNER_RADIUS_PROPERTY, Interpolators.EMPHASIZED) {
             t,
             value ->
             t.setCornerRadius(taskSurface, value)
         }
+    override val targetCornerRadius
+        get() = cornerRadiusPropertyAnimator.targetValue
 
     /**
      * Used by the [DragPositioningCallback] associated with the implementing class to enforce drags
@@ -186,6 +196,16 @@ abstract class WindowDecoration2<T>(
         } else {
             null
         }
+
+    /**
+     * Sets the latest target corner radius to the given transaction.
+     *
+     * <p>This method is only suitable to set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius
+     */
+    override fun setTaskCornerRadiusAndHandOver(t: SurfaceControl.Transaction) {
+        commitTaskCornerRadius(t, cornerRadius = null)
+    }
 
     /**
      * Sets the latest target corner radius to the given transaction. If [cornerRadius] is given,
