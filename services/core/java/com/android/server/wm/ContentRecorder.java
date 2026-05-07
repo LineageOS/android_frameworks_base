@@ -560,7 +560,7 @@ final class ContentRecorder implements WindowContainerListener {
         if (wc.getWindowType() != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
             return false;
         }
-        if (wc.asWindowState().mOwnerUid != mContentRecordingSession.getRecordingOwnerUid()) {
+        if (wc.asWindowState().getUid() != mContentRecordingSession.getRecordingOwnerUid()) {
             return false;
         }
         if (Flags.recordingOverlayStopAtLayer()

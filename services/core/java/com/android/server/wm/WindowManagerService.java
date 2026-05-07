@@ -1910,7 +1910,7 @@ public class WindowManagerService extends IWindowManager.Stub
             }
 
             final WindowState win = new WindowState(this, session, client, token, parentWindow,
-                    appOp[0], attrs, viewVisibility, session.mUid, userId,
+                    appOp[0], attrs, viewVisibility, userId,
                     session.mCanAddInternalSystemWindow);
             final DisplayPolicy displayPolicy = displayContent.getDisplayPolicy();
             displayPolicy.adjustWindowParamsLw(win, win.mAttrs);
@@ -1978,7 +1978,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (addToastWindowRequiresToken
                         || (attrs.flags & FLAG_NOT_FOCUSABLE) == 0
                         || displayContent.mCurrentFocus == null
-                        || displayContent.mCurrentFocus.mOwnerUid != callingUid) {
+                        || displayContent.mCurrentFocus.getUid() != callingUid) {
                     mH.sendMessageDelayed(
                             mH.obtainMessage(H.WINDOW_HIDE_TIMEOUT, win),
                             win.mAttrs.hideTimeoutMilliseconds);
@@ -11448,7 +11448,7 @@ public class WindowManagerService extends IWindowManager.Stub
             final WindowToken wt = mRoot.getWindowToken(windowToken);
 
             // Validates against View tokens (w) OR unforgeable Context tokens (wt)
-            if ((w == null || w.mOwnerUid != callingUid) && wt == null) {
+            if ((w == null || w.getUid() != callingUid) && wt == null) {
                 Slog.w(TAG, "Attempted to dispatch engagement control for invalid token");
                 return;
             }

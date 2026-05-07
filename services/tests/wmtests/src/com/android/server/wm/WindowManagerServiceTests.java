@@ -89,6 +89,7 @@ import static org.mockito.Mockito.when;
 import android.app.ActivityManager;
 import android.app.ActivityThread;
 import android.app.IApplicationThread;
+import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -1360,26 +1361,39 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     public void addBlockScreenCaptureForApps_appNotInForeground_invalidateSnapshot() {
         spyOn(mWm.mTaskSnapshotController);
 
-        // createAppWindow uses package name of "test" and uid of "0"
-        String testPackage = "test";
-        int ownerId1 = 0;
+        final String testPackage = "test";
+        final int testUid = UserHandle.getUid(200, Process.FIRST_APPLICATION_UID + 456);
+        final int testUserId = UserHandle.getUserId(testUid);
 
         final Task task = createTask(mDisplayContent);
-        final WindowState win = createAppWindow(task, ACTIVITY_TYPE_STANDARD, "appWindow");
+        task.mUserId = testUserId;
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setOnTop(true)
+                .setComponent(new ComponentName(testPackage, "SnapshotActivity"))
+                .setUid(testUid)
+                .build();
+        postCreateActivitySetup(activity, mDisplayContent);
+        task.addChild(activity);
+
+        final WindowState win = newWindowBuilder("appWindow", ACTIVITY_TYPE_STANDARD)
+                .setWindowToken(activity)
+                .build();
         mWm.mWindowMap.put(win.mClient.asBinder(), win);
-        final ActivityRecord activity = win.mActivityRecord;
+
         activity.setVisibleRequested(false);
         activity.setVisible(false);
         win.setHasSurface(false);
 
-        PackageInfo blockedPackage = new PackageInfo(testPackage, ownerId1);
+        PackageInfo blockedPackage = new PackageInfo(testPackage, testUid);
         ArraySet<PackageInfo> blockedPackages = new ArraySet();
         blockedPackages.add(blockedPackage);
 
         WindowManagerInternal wmInternal = LocalServices.getService(WindowManagerInternal.class);
         wmInternal.addBlockScreenCaptureForApps(blockedPackages);
 
-        verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(anyInt(), eq(ownerId1));
+        verify(mWm.mTaskSnapshotController)
+                .removeAndDeleteSnapshot(eq(task.mTaskId), eq(testUserId));
     }
 
     @Test

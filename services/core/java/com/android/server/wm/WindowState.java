@@ -297,12 +297,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     final Session mSession;
     final IWindow mClient;
     final int mAppOp;
-    // UserId and appId of the owner. Don't display windows of non-current user.
-    final int mOwnerUid;
     /**
-     * Requested userId, if this is not equals with the userId from mOwnerUid, then this window is
-     * created for secondary user.
-     * Use this member instead of get userId from mOwnerUid while query for visibility.
+     * Requested userId, if this does not equal the userId from {@link #getUid()}, then this window
+     * is created for showing in another user.
+     * Use this member instead of {@link #getUid()} while querying for visibility.
      */
     final int mShowUserId;
     /** The owner has {@link android.Manifest.permission#INTERNAL_SYSTEM_WINDOW} */
@@ -1071,7 +1069,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     WindowState(WindowManagerService service, Session s, IWindow c, WindowToken token,
             WindowState parentWindow, int appOp, WindowManager.LayoutParams a, int viewVisibility,
-            int ownerId, int showUserId, boolean ownerCanAddInternalSystemWindow) {
+            int showUserId, boolean ownerCanAddInternalSystemWindow) {
         super(service);
         mTmpTransaction = service.mTransactionFactory.get();
         mSession = s;
@@ -1080,7 +1078,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         mToken = token;
         mDisplayContent = token.mDisplayContent;
         mActivityRecord = mToken.asActivityRecord();
-        mOwnerUid = ownerId;
         mShowUserId = showUserId;
         mOwnerCanAddInternalSystemWindow = ownerCanAddInternalSystemWindow;
         mWindowId = new WindowId(this);
@@ -1177,7 +1174,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         if (mWmService.mDisableSynchronizedInsetsAnimation) {
             return false;
         }
-        if (mOwnerUid == android.os.Process.SYSTEM_UID) {
+        if (getUid() == android.os.Process.SYSTEM_UID) {
             return true;
         }
 
@@ -1343,7 +1340,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     /** Returns the uid of the app that owns this window. */
     int getOwningUid() {
-        return mOwnerUid;
+        return getUid();
     }
 
     @Override
@@ -2808,7 +2805,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             setPolicyVisibilityFlag(VISIBLE_FOR_USER);
         } else {
             if (DEBUG_VISIBILITY) Slog.w(TAG_WM, "user changing, hiding " + this
-                    + ", attrs=" + mAttrs.type + ", belonging to " + mOwnerUid);
+                    + ", attrs=" + mAttrs.type + ", belonging to " + getUid());
             clearPolicyVisibilityFlag(VISIBLE_FOR_USER);
         }
     }
@@ -3428,7 +3425,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 final CharSequence tag = getWindowTag();
                 mDrawLock = mWmService.mPowerManager.newWakeLock(DRAW_WAKE_LOCK, "Window:" + tag);
                 mDrawLock.setReferenceCounted(false);
-                mDrawLock.setWorkSource(new WorkSource(mOwnerUid, mAttrs.packageName));
+                mDrawLock.setWorkSource(new WorkSource(getUid(), mAttrs.packageName));
             }
             // Each call to acquire resets the timeout.
             if (DEBUG_POWER) {
@@ -3637,7 +3634,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 && mAttrs.type != TYPE_PRIVATE_PRESENTATION
                 && !(mAttrs.type == TYPE_PRESENTATION && isOnVirtualDisplay())
         ) {
-            mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(mOwnerUid,
+            mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
                     mAttrs.type, shown);
         }
     }
@@ -4448,7 +4445,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         }
         pw.println(" mSession=" + mSession
                 + " mClient=" + mClient.asBinder());
-        pw.println(prefix + "mOwnerUid=" + mOwnerUid
+        pw.println(prefix + "mOwnerUid=" + getUid()
                 + " showForAllUsers=" + showForAllUsers()
                 + " package=" + mAttrs.packageName
                 + " appop=" + AppOpsManager.opToName(mAppOp));
@@ -4743,7 +4740,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     // This must be called while inside a transaction.
     boolean performShowLocked() {
         if (!showToCurrentUser()) {
-            if (DEBUG_VISIBILITY) Slog.w(TAG, "hiding " + this + ", belonging to " + mOwnerUid);
+            if (DEBUG_VISIBILITY) Slog.w(TAG, "hiding " + this + ", belonging to " + getUid());
             clearPolicyVisibilityFlag(VISIBLE_FOR_USER);
             return false;
         }

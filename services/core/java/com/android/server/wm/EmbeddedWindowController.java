@@ -263,7 +263,7 @@ class EmbeddedWindowController {
         if (!isValidTouchGestureParams(hostWindowState, ew)) {
             return false;
         }
-        if (callingUid != hostWindowState.mOwnerUid) {
+        if (callingUid != hostWindowState.getUid()) {
             throw new SecurityException(
                     "Transfer request must originate from owner of transferFromToken");
         }

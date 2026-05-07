@@ -897,9 +897,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     };
 
     private final Consumer<WindowState> mScheduleToastTimeout = w -> {
-        final int lostFocusUid = mTmpWindow.mOwnerUid;
+        final int lostFocusUid = mTmpWindow.getUid();
         final Handler handler = mWmService.mH;
-        if (w.mAttrs.type == TYPE_TOAST && w.mOwnerUid == lostFocusUid) {
+        if (w.mAttrs.type == TYPE_TOAST && w.getUid() == lostFocusUid) {
             if (!handler.hasMessages(WINDOW_HIDE_TIMEOUT, w)) {
                 handler.sendMessageDelayed(handler.obtainMessage(WINDOW_HIDE_TIMEOUT, w),
                         w.mAttrs.hideTimeoutMilliseconds);
@@ -4304,18 +4304,18 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         // Also if the app is focused adding more than one toast at
         // a time for better backwards compatibility.
         final WindowState focusedWindowForUid = getWindow(w ->
-                w.mOwnerUid == uid && w.isFocused());
+                w.getUid() == uid && w.isFocused());
         if (focusedWindowForUid != null) {
             return true;
         }
         final WindowState win = getWindow(w ->
-                w.mAttrs.type == TYPE_TOAST && w.mOwnerUid == uid && !w.mPermanentlyHidden
+                w.mAttrs.type == TYPE_TOAST && w.getUid() == uid && !w.mPermanentlyHidden
                         && !w.mWindowRemovalAllowed);
         return win == null;
     }
 
     void scheduleToastWindowsTimeoutIfNeededLocked(WindowState oldFocus, WindowState newFocus) {
-        if (oldFocus == null || (newFocus != null && newFocus.mOwnerUid == oldFocus.mOwnerUid)) {
+        if (oldFocus == null || (newFocus != null && newFocus.getUid() == oldFocus.getUid())) {
             return;
         }
 
