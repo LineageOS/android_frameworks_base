@@ -23,7 +23,6 @@ import android.graphics.Rect
 import android.hardware.devicestate.DeviceStateManager
 import android.hardware.display.DisplayManager
 import android.os.Handler
-import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
@@ -55,9 +54,11 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.StubContainer
-import com.android.wm.shell.hierarchy.modes.FormFactorModes
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.StubMode
+import com.android.wm.shell.hierarchy.modes.StubPresentationState
 import com.android.wm.shell.hierarchy.properties.DeviceState
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
@@ -76,7 +77,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -102,7 +102,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
     private val transitions = mock<Transitions>()
     private val displayInsetsController = mock<DisplayInsetsController>()
     private val deviceStateManager = mock<DeviceStateManager>()
-    private val formFactorModes = mock<FormFactorModes>()
+    private val formFactorCapabilities = mock<FormFactorCapabilities>()
     private val shellInit = mock<ShellInit>()
     private val testExecutor = TestSyncExecutor()
 
@@ -160,7 +160,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
                 displayInsetsController,
                 deviceStateManager,
                 hierarchy,
-                formFactorModes,
+                formFactorCapabilities,
                 shellInit,
                 testExecutor,
                 mock<Handler>(),
@@ -180,9 +180,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
@@ -196,7 +196,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // Add existing container in hierarchy
         val wct = WindowContainerToken.createProxy("test")
         val container = StubContainer(wct)
-        container.parent = hierarchy.root
+        container.parent = displayArea
 
         // Create a close transition
         val change = TransitionInfo.Change(wct, mock<SurfaceControl>()).apply {
@@ -207,9 +207,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
@@ -226,8 +226,8 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val container1 = StubContainer(token1)
         val token2 = WindowContainerToken.createProxy("test")
         val container2 = StubContainer(token2)
-        container1.parent = hierarchy.root
-        container2.parent = hierarchy.root
+        container1.parent = displayArea
+        container2.parent = displayArea
 
         // Create a to-front transition
         val change = TransitionInfo.Change(token1, mock<SurfaceControl>()).apply {
@@ -239,16 +239,16 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
 
         // Verify 1 moved to top
-        assertThat(hierarchy.root.children.indexOf(container1)).isGreaterThan(
-            hierarchy.root.children.indexOf(
+        assertThat(displayArea.children.indexOf(container1)).isGreaterThan(
+            displayArea.children.indexOf(
                 container2
             )
         )
@@ -261,8 +261,8 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val container1 = StubContainer(token1)
         val token2 = WindowContainerToken.createProxy("test")
         val container2 = StubContainer(token2)
-        container1.parent = hierarchy.root
-        container2.parent = hierarchy.root
+        container1.parent = displayArea
+        container2.parent = displayArea
 
         // Create a to-back transition
         val change = TransitionInfo.Change(token2, mock<SurfaceControl>()).apply {
@@ -274,16 +274,16 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
 
         // Verify 2 moved to back
-        assertThat(hierarchy.root.children.indexOf(container2)).isLessThan(
-            hierarchy.root.children.indexOf(
+        assertThat(displayArea.children.indexOf(container2)).isLessThan(
+            displayArea.children.indexOf(
                 container1
             )
         )
@@ -333,9 +333,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
             addChange(change)
         }
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
@@ -361,15 +361,59 @@ class HierarchyUpdaterTest : ShellTestCase() {
     }
 
     @Test
+    fun testNotifyModeAndStates_onDisplaysAddedRemoved() {
+        val displayId = 3
+        val localModeDefaultState = StubPresentationState("LocalModeDefault")
+        val localMode = object : StubMode("LocalMode") {
+            override fun getDefaultState(): PresentationState = localModeDefaultState
+        }
+        val globalState = StubPresentationState("Global")
+
+        // Stub formFactorCapabilities to return the modes and states
+        formFactorCapabilities.stub {
+            on { getAvailableModesForDisplay(displayId) } doAnswer { listOf(localMode) }
+            on { getAvailableStatesForDisplay(displayId) } doAnswer { listOf(globalState) }
+        }
+
+        // Add a display
+        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
+        val newDisplay = Container(
+            WindowContainerToken.createProxy("Display$displayId"),
+            DisplayContainerProperties(displayId)
+        )
+        newDisplay.parent = hierarchy.root
+
+        updater.notifyModes(Mode.UpdateContext(), snapshot)
+
+        // Verify prepareForDisplay was called for the mode, its default state, and any global
+        // states
+        assertThat(localMode.displaysAdded).contains(newDisplay)
+        assertThat(localModeDefaultState.displaysAdded).contains(newDisplay)
+        assertThat(globalState.displaysAdded).contains(newDisplay)
+
+        // Remove the display
+        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
+        newDisplay.parent = null
+
+        updater.notifyModes(Mode.UpdateContext(), snapshot2)
+
+        // Verify cleanupForDisplay was called for the mode, its default state, and any global
+        // states
+        assertThat(localMode.displaysRemoved).contains(newDisplay)
+        assertThat(localModeDefaultState.displaysRemoved).contains(newDisplay)
+        assertThat(globalState.displaysRemoved).contains(newDisplay)
+    }
+
+    @Test
     fun testNotifyMode_onChildAdded() {
         // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
-                    taskId = 1234
-                })
-            )
+        val newChild = Container(
+            WindowContainerToken.createProxy("new child"),
+            TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
+                taskId = 1234
+            })
+        )
+        newChild.state = child2Mode.getDefaultState()
 
         // Add it to the hierarchy and notify
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
@@ -377,29 +421,26 @@ class HierarchyUpdaterTest : ShellTestCase() {
         updater.notifyModes(Mode.UpdateContext(), snapshot)
 
         // Verify the container was attached to the associated ancestor mode
-        verify(child2Mode).containersChanged(any(), any(), any(), any(), any(), anyOrNull())
+        verify(child2Mode).containersChanged(any(), any(), any(), any(), any())
         assertThat(child2Mode.enteringContainers).contains(newChild)
         assertThat(child2Mode.changedContainers).contains(child2)
-        verify(child1Mode, never()).containersChanged(
-            any(),
-            any(),
-            any(),
-            any(),
-            any(),
-            anyOrNull()
-        )
+        verify(child1Mode, never()).containersChanged(any(), any(), any(), any(), any())
+
+        // Verify the container was attached to the default state
+        val defaultState = child2Mode.getDefaultState() as StubPresentationState
+        assertThat(defaultState.enteringContainers).contains(newChild)
     }
 
     @Test
     fun testNotifyMode_onChildRemoved() {
         // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
-                    taskId = 1234
-                })
-            )
+        val newChild = Container(
+            WindowContainerToken.createProxy("new child"),
+            TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
+                taskId = 1234
+            })
+        )
+        newChild.state = child2Mode.getDefaultState()
 
         // Add it to the hierarchy and notify
         val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
@@ -412,28 +453,33 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // Remove it from the hierarchy and notify
         val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
         newChild.parent = null
+        newChild.state = null // Clear state to trigger filter
         updater.notifyModes(Mode.UpdateContext(), snapshot2)
 
         // Verify the container was detached from the associated ancestor mode
-        verify(child2Mode).containersRemoved(any(), any(), any(), any(), anyOrNull())
+        verify(child2Mode).containersRemoved(any(), any(), any(), any())
         assertThat(child2Mode.removedContainers).contains(newChild)
-        verify(child1Mode, never()).containersRemoved(any(), any(), any(), any(), anyOrNull())
+        verify(child1Mode, never()).containersRemoved(any(), any(), any(), any())
+
+        // Verify default state cleanup
+        val defaultState = child2Mode.getDefaultState() as StubPresentationState
+        assertThat(defaultState.leavingContainers).contains(newChild)
+        assertThat(defaultState.removedContainers).contains(newChild)
     }
 
     @Test
     fun testNotifyMode_onChildReparented() {
         // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
-                    taskId = 1234
-                })
-            )
+        val newChild = Container(
+            WindowContainerToken.createProxy("new child"),
+            TaskContainerProperties(ActivityManager.RunningTaskInfo().apply {
+                taskId = 1234
+            })
+        )
+        newChild.parent = child1
 
         // Add it to the hierarchy under child1 and notify
         val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        newChild.parent = child1
         updater.notifyModes(Mode.UpdateContext(), snapshot1)
 
         reset(child1Mode)
@@ -445,13 +491,60 @@ class HierarchyUpdaterTest : ShellTestCase() {
         updater.notifyModes(Mode.UpdateContext(), snapshot2)
 
         // Verify the container was detached from the previous mode, and attached to the new mode
-        verify(child2Mode).containersChanged(any(), any(), any(), any(), any(), anyOrNull())
+        verify(child2Mode).containersChanged(any(), any(), any(), any(), any())
         assertThat(child2Mode.enteringContainers).contains(newChild)
         assertThat(child2Mode.changedContainers).contains(child2)
         assertThat(child2Mode.changedContainers).doesNotContain(newChild)
-        verify(child1Mode).containersRemoved(any(), any(), any(), any(), anyOrNull())
+        verify(child1Mode).containersRemoved(any(), any(), any(), any())
         assertThat(child1Mode.leavingContainers).contains(newChild)
         assertThat(child1Mode.removedContainers).isEmpty()
+
+        // Verify default states changes
+        val defaultState1 = child1Mode.getDefaultState() as StubPresentationState
+        val defaultState2 = child2Mode.getDefaultState() as StubPresentationState
+        assertThat(defaultState1.leavingContainers).contains(newChild)
+        assertThat(defaultState2.enteringContainers).contains(newChild)
+    }
+
+    @Test
+    fun testNotifyStateChange_fromDefaultToGlobalState() {
+        // Notify initial state
+        val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
+        updater.notifyModes(Mode.UpdateContext(), snapshot1)
+
+        // Reset the initial state for subsequent changes
+        val defaultState = child1Mode.getDefaultState() as StubPresentationState
+        defaultState.clear()
+
+        // Create a new global presentation state
+        val globalState = StubPresentationState("Global")
+
+        // Update child1 to use the new global state
+        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
+        child1.state = globalState
+        updater.notifyModes(Mode.UpdateContext(), snapshot2)
+
+        // Verify that the old state (default state) received containersRemoved
+        assertThat(defaultState.leavingContainers).contains(child1)
+        assertThat(defaultState.removedContainers).isEmpty()
+
+        // Verify that the new state (global state) received containersChanged
+        assertThat(globalState.enteringContainers).contains(child1)
+
+        // Reset the default state's lists and mock for the reverse check
+        defaultState.clear()
+        globalState.clear()
+
+        // Update child1 to use the default state again
+        val snapshot3 = HierarchySnapshot(hierarchy.toContainerList())
+        child1.state = null
+        updater.notifyModes(Mode.UpdateContext(), snapshot3)
+
+        // Verify that the global state received containersRemoved
+        assertThat(globalState.leavingContainers).contains(child1)
+
+        // Verify that the default state received containersChanged
+        assertThat(defaultState.enteringContainers).contains(child1)
     }
 
     @Test
@@ -487,9 +580,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
@@ -618,9 +711,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )
@@ -651,9 +744,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         // Notify the transition
-        updater.handleTransition(
-            mock<IBinder>(),
+        updater.observeTransition(
             mock<AnimationPlan>(),
+            info,
             info,
             mock<SurfaceControl.Transaction>(),
         )

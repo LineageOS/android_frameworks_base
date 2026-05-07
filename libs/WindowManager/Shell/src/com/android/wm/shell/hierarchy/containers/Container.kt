@@ -23,6 +23,8 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.NO_OP_PRESENTATION_STATE
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.properties.ActivityContainerProperties
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
@@ -71,6 +73,30 @@ open class Container(
                 return
             }
             field = value
+        }
+
+    // Associated state for this container, set this to `null` to restore to the default state for
+    // the associated mode. Unlike modes, descendant containers are not considered to be in the
+    // state of its parents.
+    var state: PresentationState? = null
+        set(value) {
+            // Notify the caller if they are trying to set the state to the mode's default
+            val mode = HierarchyUtils.getMode(this)
+            val modeState = mode?.getDefaultState() ?: NO_OP_PRESENTATION_STATE
+            if (value == NO_OP_PRESENTATION_STATE || value == modeState) {
+                throw IllegalArgumentException("Caller should set state to null to get the default")
+            }
+            field = value
+        }
+        get() {
+            // Return the explicitly set state...
+            if (field != null) {
+                return field
+            }
+            // or the mode's default if it is set (NO_OP -> null)
+            val mode = HierarchyUtils.getMode(this)
+            val defaultState = mode?.getDefaultState() ?: NO_OP_PRESENTATION_STATE
+            return if (defaultState != NO_OP_PRESENTATION_STATE) defaultState else null
         }
 
     // The parent of this container in the hierarchy

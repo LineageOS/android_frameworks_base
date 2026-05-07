@@ -19,6 +19,7 @@ import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_CHILDREN
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_MODE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_PARENT
+import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_STATE
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 
 /**
@@ -28,8 +29,8 @@ import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 class SavedContainerState(
     container: Container
 ) {
-    val modeContainer = HierarchyUtils.getModeContainer(container)
-    val mode = modeContainer?.mode
+    val mode = HierarchyUtils.getMode(container)
+    val state = container.state
     val props = container.props.copy()
     val parentToken = container.parent?.token
     val children = container.children.toList()
@@ -40,6 +41,7 @@ class SavedContainerState(
     fun diff(container: Container, chgs: HierarchyChangeFlags) {
         props.diff(container.props, chgs)
         chgs.compareAndSet(mode, HierarchyUtils.getMode(container), CHANGED_MODE)
+        chgs.compareAndSet(state, container.state, CHANGED_STATE)
         chgs.compareAndSet(parentToken, container.parent?.token, CHANGED_PARENT)
         chgs.compareAndSet(children, container.children, CHANGED_CHILDREN)
     }

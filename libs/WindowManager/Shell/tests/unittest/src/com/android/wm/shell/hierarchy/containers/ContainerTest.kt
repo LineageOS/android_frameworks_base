@@ -25,6 +25,9 @@ import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_MODES
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.hierarchy.ContainerHierarchy
+import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
+import com.android.wm.shell.hierarchy.modes.StubMode
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
@@ -233,5 +236,36 @@ class ContainerTest : ShellTestCase() {
 
         // Verify the new leash is a copy (different instance) of the transition leash
         assertThat(container.leash).isNotSameInstanceAs(changeLeash)
+    }
+
+    @Test
+    fun testGetState() {
+        val container = StubContainer()
+        val mockState = object : PresentationState {
+            override fun getId() = "MockState"
+        }
+
+        // Case 1: Setting a non-null state returns that state
+        container.state = mockState
+        assertThat(container.state).isEqualTo(mockState)
+
+        // Case 2: Null state returns default mode state if set
+        container.state = null
+        val defaultState = object : PresentationState {
+            override fun getId() = "DefaultState"
+        }
+        val modeWithDefault = object : StubMode() {
+            override fun getDefaultState() = defaultState
+        }
+        container.mode = modeWithDefault
+        assertThat(container.state).isEqualTo(defaultState)
+
+        // Case 3: Null state returns null if mode has no specified default state
+        container.mode = object : Mode {}
+        assertThat(container.state).isNull()
+
+        // Case 4: Null state returns null if mode is null
+        container.mode = null
+        assertThat(container.state).isNull()
     }
 }

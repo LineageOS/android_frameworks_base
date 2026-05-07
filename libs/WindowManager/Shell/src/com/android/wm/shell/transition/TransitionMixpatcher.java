@@ -22,6 +22,7 @@ import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 import static android.window.TransitionInfo.FLAG_NO_ANIMATION;
 
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MIXPATCHER;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TRANSITIONS;
 import static com.android.wm.shell.transition.Transitions.transitTypeToString;
 
 import android.annotation.NonNull;
@@ -151,6 +152,7 @@ public class TransitionMixpatcher {
      */
     private final ITransitionPlanner mInvisiblesPlanner = new InvisiblesPlanner();
     private ITransitionPlanner mKeyguardPlanner;
+    private ITransitionPlanner mHierarchyObserverPlanner;
     private ITransitionPlanner mSleepPlanner = new SleepPlanner();
 
     /** List of currently-animating containers. */
@@ -236,6 +238,14 @@ public class TransitionMixpatcher {
                 return "NoOpSleep";
             }
         };
+    }
+
+    /**
+     * Only to be used by the container hierarchy. This adds the given planner to mixpatcher to
+     * allow it to observe all transitions.
+     */
+    public void setHierarchyObserverPlanner(@NonNull ITransitionPlanner planner) {
+        mHierarchyObserverPlanner = planner;
     }
 
     private static int findTransition(@NonNull IBinder transition,
@@ -410,6 +420,10 @@ public class TransitionMixpatcher {
         // TODO: housekeeping / observer stuff
 
         // Some hard-coded always-first planners for universal situations.
+        if (mHierarchyObserverPlanner != null) {
+            addToPlan(plan, state.mBaseInfo, mHierarchyObserverPlanner, state.mTransition,
+                    state.mStartT);
+        }
         addToPlan(plan, state.mBaseInfo, mKeyguardPlanner, state.mTransition, state.mStartT);
         final boolean isSleep = addToPlan(plan, state.mBaseInfo, mSleepPlanner,
                 state.mTransition, state.mStartT);

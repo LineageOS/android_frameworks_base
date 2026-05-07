@@ -519,6 +519,18 @@ public class Transitions implements RemoteCallable<Transitions>,
         }
     }
 
+    /**
+     * Only to be used by the container hierarchy. This adds the given planner to mixpatcher to
+     * allow it to observe all transitions.
+     */
+    public void setHierarchyObserverPlanner(@NonNull ITransitionPlanner planner) {
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            throw new IllegalStateException("Only supported with mixpatcher");
+        }
+        ProtoLog.v(WM_SHELL_TRANSITIONS, "setHierarchyObserverPlanner: %s", planner.getDebugName());
+        mMixpatcher.setHierarchyObserverPlanner(planner);
+    }
+
     public ShellExecutor getMainExecutor() {
         return mMainExecutor;
     }

@@ -146,6 +146,8 @@ class RootContainerProperties : ContainerProperties() {
      * Updates the root of the hierarchy from any ongoing transition.
      */
     fun updateFromTransition(info: TransitionInfo) {
+        // TODO: Consider how this works with local transitions
+        // Only update focus state from WM
         focusTransitionObserver.updateFocusState(info)
         focusState.globallyFocusedDisplayId = focusTransitionObserver.globallyFocusedDisplayId
         focusState.globallyFocusedTaskId = focusTransitionObserver.globallyFocusedTaskId

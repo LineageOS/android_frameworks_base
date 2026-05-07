@@ -33,6 +33,7 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_PARENT
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_PIP_PARAMS
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_ROTATION
+import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_STATE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_TASK_DESCRIPTION
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_USER
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_USER_PROFILES
@@ -113,13 +114,15 @@ class HierarchyDebugUtils {
             val endModeColorTag = if (withColor != null) NONE else ""
             val modeStr = if (container.mode != null)
                 " ${startModeColorTag}${container.mode!!.getId()}${endModeColorTag}" else ""
+            val stateStr = if (container.state != null)
+                " [${container.state!!.getId()}]" else ""
             val changeFlagStr = if (!changeFlags.isEmpty) " changes=${flagsToStr(changeFlags)}"
                 else ""
             val branch = if (root == container) ""
                 else if (isLastChildInParent) "\u2514\u2500\u2500"
                 else "\u251C\u2500\u2500"
             output += "${rawPrefix}${branch}${startColorTag}${container.name}${endColorTag}" +
-                    "${modeStr}${changeFlagStr}\n"
+                    "${modeStr}${stateStr}${changeFlagStr}\n"
 
             // Account for the branch
             val prefix = if (root == container) rawPrefix
@@ -217,6 +220,7 @@ class HierarchyDebugUtils {
                     when (it) {
                         CHANGED_PARENT -> "parent"
                         CHANGED_MODE -> "mode"
+                        CHANGED_STATE -> "state"
                         CHANGED_CHILDREN -> "children"
                         CHANGED_BOUNDS -> "bounds"
                         CHANGED_ROTATION -> "rot"

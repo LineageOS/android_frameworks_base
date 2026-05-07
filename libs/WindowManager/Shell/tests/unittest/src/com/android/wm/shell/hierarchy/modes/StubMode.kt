@@ -19,7 +19,6 @@ import android.window.WindowContainerTransaction
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
-import com.android.wm.shell.transition.AnimationPlan
 
 /**
  * A test Mode for a container in the ContainerHierarchy.
@@ -33,9 +32,20 @@ open class StubMode(
     val changedContainers = mutableListOf<Container>()
     val requestedDisplayChanges = mutableListOf<DisplayContainerProperties>()
     var globalStateSnapshot: HierarchySnapshot? = null
+    val displaysAdded = mutableListOf<Container>()
+    val displaysRemoved = mutableListOf<Container>()
+    val defaultPresentationState = StubPresentationState(name)
 
     override fun getId(): String {
         return "TestMode_$name"
+    }
+
+    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+        displaysAdded.add(display)
+    }
+
+    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
+        displaysRemoved.add(display)
     }
 
     override fun containersChanged(
@@ -44,7 +54,6 @@ open class StubMode(
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?
     ) {
         this.enteringContainers.addAll(enteringContainers)
         this.changedContainers.addAll(changedContainers)
@@ -58,7 +67,6 @@ open class StubMode(
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?
     ) {
         this.leavingContainers.addAll(leavingContainers)
         this.removedContainers.addAll(removedContainers)
@@ -71,5 +79,9 @@ open class StubMode(
         wct: WindowContainerTransaction
     ) {
         requestedDisplayChanges.add(newProps)
+    }
+
+    override fun getDefaultState(): PresentationState {
+        return defaultPresentationState
     }
 }
