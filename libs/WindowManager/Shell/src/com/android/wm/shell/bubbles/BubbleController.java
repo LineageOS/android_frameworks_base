@@ -1450,8 +1450,7 @@ public class BubbleController implements ConfigurationChangeListener,
             }
         }
 
-        if (com.android.wm.shell.Flags.fixBubbleSwipeUpDismissBubbleBar() && mLayerView != null
-                && mLayerView.isExpanded()) {
+        if (mLayerView != null && mLayerView.isExpanded()) {
             BubbleLog.d("BubbleController.onNotificationPanelExpandedChanged() expanded=%b",
                     expanded);
             if (expanded) {
