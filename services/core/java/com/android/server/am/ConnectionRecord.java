@@ -143,7 +143,12 @@ final class ConnectionRecord extends ConnectionRecordInternal {
     }
 
     @Override
-    public ActivityServiceConnectionsHolder<ConnectionRecord> getActivity() {
+    public boolean isClientActivityVisible() {
+        return activity != null && activity.isActivityVisible();
+    }
+
+    @Override
+    public Object getActivityAdjSource() {
         return activity;
     }
 

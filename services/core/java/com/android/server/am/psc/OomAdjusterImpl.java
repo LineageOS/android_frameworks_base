@@ -114,7 +114,6 @@ import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
 import com.android.server.am.psc.ProcessGraph.SystemNode;
-import com.android.server.wm.ActivityServiceConnectionsHolder;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -2311,10 +2310,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjType("cch-as-act");
             }
         }
-        final ActivityServiceConnectionsHolder a = cr.getActivity();
         if (cr.hasFlag(Context.BIND_ADJUST_WITH_ACTIVITY)) {
-            if (a != null && adj > FOREGROUND_APP_ADJ
-                    && a.isActivityVisible()) {
+            if (adj > FOREGROUND_APP_ADJ && cr.isClientActivityVisible()) {
                 adj = FOREGROUND_APP_ADJ;
                 if (app.setCurRawAdj(adj, dryRun)) {
                     return true;
@@ -2330,7 +2327,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 if (!dryRun) {
                     app.setAdjType("service");
                     app.setAdjTypeCode(ActivityManager.RunningAppProcessInfo.REASON_SERVICE_IN_USE);
-                    app.setAdjSource(a);
+                    app.setAdjSource(cr.getActivityAdjSource());
                     app.setAdjSourceProcState(procState);
                     app.setAdjTarget(cr.getService().instanceName);
                     if (reportDebugMsgs) {

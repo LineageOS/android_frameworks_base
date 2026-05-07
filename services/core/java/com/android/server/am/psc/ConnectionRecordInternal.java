@@ -24,7 +24,6 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
 import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
-import com.android.server.wm.ActivityServiceConnectionsHolder;
 
 /**
  * An abstract base class encapsulating common internal properties and state for a single binding
@@ -46,8 +45,11 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
      */
     private final @Nullable ServiceBindingEdge mServiceBindingEdge;
 
-    /** Returns the {@link ActivityServiceConnectionsHolder} associated with this connection. */
-    public abstract ActivityServiceConnectionsHolder getActivity();
+    /** Returns true if the associated activity is currently visible. */
+    public abstract boolean isClientActivityVisible();
+
+    /** Returns the activity source Object for tracing and tracking. */
+    public abstract Object getActivityAdjSource();
 
     /** Returns the service associated with this connection. */
     public abstract ServiceRecordInternal getService();
