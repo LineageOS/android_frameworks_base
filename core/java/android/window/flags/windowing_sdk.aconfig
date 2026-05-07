@@ -124,15 +124,6 @@ flag {
     bug: "456621541"
 }
 
-flag {
-    namespace: "windowing_sdk"
-    name: "pause_activity_by_tf"
-    description: "Pause the activity via TF#startPausing"
-    bug: "445844186"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     namespace: "windowing_sdk"
