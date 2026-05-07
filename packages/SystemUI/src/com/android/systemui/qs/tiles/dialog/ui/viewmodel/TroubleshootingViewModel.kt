@@ -26,6 +26,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /** A view model to handle the troubleshooting UI data. */
 class TroubleshootingViewModel
@@ -37,18 +38,13 @@ constructor(private val repository: TroubleshootingRepository) : ExclusiveActiva
 
     override suspend fun onActivated() {
         coroutineScope {
-            repository.startListening()
-            try {
-                repository.uiState.collect { state -> _uiState.value = state }
-            } finally {
-                repository.stopListening()
-            }
+            launch { repository.activate() }
+            launch { repository.uiState.collect { _uiState.value = it } }
         }
     }
 
     /** To launch Wi-Fi troubleshooting page. */
     fun getWifiTroubleshootingPageIntent(ssid: String, networkId: Int): Intent? {
-        // Use the type-safe sealed class instead of raw String/Any
         return repository.getTroubleshootingIntent(
             NetworkTroubleshootingExtra.Wifi(ssid = ssid, networkId = networkId)
         )

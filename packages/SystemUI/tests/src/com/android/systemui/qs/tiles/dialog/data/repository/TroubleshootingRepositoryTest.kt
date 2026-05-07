@@ -17,6 +17,7 @@
 package com.android.systemui.qs.tiles.dialog.data.repository
 
 import android.content.pm.UserInfo
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.os.UserHandle
 import android.os.fakeExecutorHandler
@@ -27,6 +28,7 @@ import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoPr
 import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoProviderService.KEY_CLASS_NAME
 import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoProviderService.KEY_PACKAGE_NAME
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.qs.tiles.dialog.shared.model.EntryState
 import com.android.systemui.qs.tiles.dialog.shared.model.NetworkTroubleshootingExtra
 import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingServiceConnection
@@ -37,11 +39,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mock
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -51,9 +53,10 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val fakeUserRepository = kosmos.fakeUserRepository
 
-    private val mockConnection = mock<TroubleshootingServiceConnection>()
-    private val mockConnectionFactory = TroubleshootingServiceConnection.Factory { mockConnection }
+    @Mock private lateinit var connectivityManager: ConnectivityManager
+    @Mock private lateinit var connection: TroubleshootingServiceConnection
 
+    private val mockConnectionFactory = TroubleshootingServiceConnection.Factory { connection }
     private lateinit var troubleshootingRepository: TroubleshootingRepository
 
     @Before
@@ -66,14 +69,16 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
             fakeUserRepository.setSelectedUserInfo(userInfo)
         }
 
-        whenever(mockConnection.doesTroubleshootingServiceExists(any(), any())).thenReturn(true)
+        whenever(connection.doesTroubleshootingServiceExists(any(), any())).thenReturn(true)
 
         troubleshootingRepository =
             TroubleshootingRepository(
                 context = context,
                 bgHandler = kosmos.fakeExecutorHandler,
                 userRepository = fakeUserRepository,
+                connectivityManager = connectivityManager,
                 connectionFactory = mockConnectionFactory,
+                backgroundDispatcher = kosmos.testDispatcher,
             )
     }
 
@@ -81,7 +86,7 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
     fun startListening_serviceExists_bindsServiceWithCorrectUser() {
         troubleshootingRepository.startListening()
 
-        verify(mockConnection).bindService(eq(context), eq(UserHandle.of(0)))
+        verify(connection).bindService(eq(context), eq(UserHandle.of(0)))
     }
 
     @Test
@@ -90,7 +95,7 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
 
         troubleshootingRepository.stopListening()
 
-        verify(mockConnection).unbindService(context)
+        verify(connection).unbindService(context)
         assertThat(troubleshootingRepository.uiState.value.wifiState)
             .isInstanceOf(EntryState.Empty::class.java)
         assertThat(troubleshootingRepository.uiState.value.mobileState)
@@ -105,8 +110,7 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
                 putString(KEY_CLASS_NAME, "com.android.settings.TroubleActivity")
                 putString(KEY_ACTION_OF_PREFERENCE_UI_FOOTER, "com.android.settings.ACTION")
             }
-        whenever(mockConnection.diagnosticUiInfos)
-            .thenReturn(mapOf(ISSUE_SUBJECT_IS_WIFI to bundle))
+        whenever(connection.diagnosticUiInfos).thenReturn(mapOf(ISSUE_SUBJECT_IS_WIFI to bundle))
         troubleshootingRepository.startListening()
 
         val extra = NetworkTroubleshootingExtra.Wifi(ssid = "TestSSID", networkId = 123)
