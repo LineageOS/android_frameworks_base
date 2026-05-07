@@ -17,6 +17,7 @@ package com.android.ravenwoodtest.unittests;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
 import android.platform.test.ravenwood.RavenwoodEnablementChecker;
@@ -156,5 +157,26 @@ x@ # Invalid char, but this file should be ignored.
                 /* dumpTestsOnly= */ false
             );
         assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isTrue();
+    }
+
+    /**
+     * Make sure the raw checkr isn't overridden.
+     */
+    @Test
+    public void testRawCheckerNotOverridden() {
+        var rawChecker = RavenwoodEnablementChecker.getStandardChecker();
+        // In "also disabled" mode, disabled tests should run.
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.DisabledOnly, /* policyText= */ null,
+                /* overridingPattern= */ null,
+                /* ignoreLargeTests= */ false,
+                /* dumpTestsOnly= */ false
+        );
+        // Raw checker shouldn't be overridden.
+        assertSame(rawChecker, RavenwoodEnablementChecker.getStandardChecker());
+
+        assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isTrue();
+        assertThat(RavenwoodEnablementChecker.getStandardChecker().wouldRunDisabledTests())
+                .isFalse();
     }
 }

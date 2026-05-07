@@ -15,6 +15,7 @@
  */
 package android.platform.test.ravenwood;
 
+import android.platform.test.ravenwood.RavenwoodEnablementChecker.FailureFromDisabledTestAssumptionException;
 import android.util.Log;
 
 import org.junit.AssumptionViolatedException;
@@ -41,6 +42,8 @@ import java.util.Stack;
  *   to support @DisabledOnRavenwood on JUnit3 tests.
  */
 class RavenwoodRunNotifier extends RunNotifier {
+    private static final String TAG = RavenwoodAwareTestRunner.TAG;
+
     private final RunNotifier mRealNotifier;
 
     private final Stack<Description> mSuiteStack = new Stack<>();
@@ -163,6 +166,32 @@ class RavenwoodRunNotifier extends RunNotifier {
         if (failure.getException() instanceof AssumptionViolatedException) {
             fireTestAssumptionFailed(failure);
             return;
+        }
+
+        if (RavenwoodEnvironment.getInstance().shouldReportFailedDisabledTestAsSkip()) {
+            // If we get an exception from a disabled method *AND*
+            // $RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP is set, we treat it as
+            // assumption failure.
+            // (BUT In RavenwoodTestStats, we still record it as a failure.)
+
+            var desc = failure.getDescription();
+            final boolean isEnabledInStandardMode;
+            if (desc.isTest()) {
+                isEnabledInStandardMode = RavenwoodEnablementChecker.getStandardChecker()
+                        .shouldRunMethodOnRavenwood(desc);
+            } else {
+                // Class-level or suite-level failure
+                var testClass = RavenwoodImplUtils.getDescriptionTestClass(desc);
+                isEnabledInStandardMode = RavenwoodEnablementChecker.getStandardChecker()
+                        .shouldRunClassOnRavenwood(testClass);
+            }
+            if (!isEnabledInStandardMode) {
+                var th = failure.getException();
+                var f = new FailureFromDisabledTestAssumptionException(desc, th);
+                Log.i(TAG, f.getMessage() + ", which is expected.", th);
+                fireTestAssumptionFailed(new Failure(failure.getDescription(), f));
+                return;
+            }
         }
 
         Log.i(RavenwoodAwareTestRunner.TAG, "testFailure: " + failure);

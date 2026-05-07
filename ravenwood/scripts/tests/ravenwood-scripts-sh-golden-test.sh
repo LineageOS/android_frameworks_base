@@ -117,6 +117,9 @@ run_all_commands() {
 
     run_test "Help" run-ravenwood-tests-wrapper -h
 
+    # "--help" must be the first option, so don't add `-d` for dry-run.
+    run_test "Help (long option)" run-ravenwood-tests-wrapper-no-dry --help
+
     run_test "Smoke tests" run-ravenwood-tests-wrapper -s
 
     run_test "Exclude large tests" run-ravenwood-tests-wrapper -L
@@ -139,6 +142,8 @@ run_all_commands() {
     ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) " run-ravenwood-tests-wrapper -D
 
     run_test "Run with disabled tests" run-ravenwood-tests-wrapper -R
+
+    run_test "Run with disabled tests with ...SKIP=1" run-ravenwood-tests-wrapper -S
 
     RAVENWOOD_RUN_DISABLED_TESTS=xxx RAVENWOOD_FORCE_FILTER_REGEX=yyy run_test "Make sure env vars are printed" run-ravenwood-tests-wrapper
 

@@ -85,6 +85,51 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
    -r Only run tests under frameworks/base/ravenwood/
    -D Only run device tests under frameworks/base/ravenwood/
    -R Run disabled tests too
+   -S Run disabled tests too, but report failed disabled tests as "skip".
+   -X Run only disabled tests
+   -c Clean output -- don't show disabled tests in atest output
+   -P Dump tests only
+   -F Set enable filter regex
+   -I Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+   -m Specify target test mode
+   -E Do not enable experimental API
+   -h Show help
+
+Command finished: Status=0
+
+=========================================================================
+  Test: Help (long option)
+=========================================================================
+Running: run-ravenwood-tests-wrapper-no-dry --help
+
+
+run-ravenwood-tests.sh: Run all or specified ravenwood tests
+
+  Usage:
+     run-ravenwood-tests.sh [OPTIONS]
+        Run all ravenwood tests and relevant host side tests.
+
+     run-ravenwood-tests.sh [OPTIONS] TEST-MODULE-NAME...
+        Run specified test module
+
+  Note:
+     Tests with @FlakyTest are always ignored.
+
+  Options:
+   -s Remove slow tests
+   -x Take a PCRE from the arg, and use it as an exclusion filter. Example: -x '^(Cts|hoststub)' # Exclude CTS and hoststubgen tests.
+   -f Take a PCRE from the arg, and use it as an inclusion filter.
+   -d Dry run
+   -l Redirect log to terminal (live logcat)
+   -T Disable live logcat
+   -a Set atest options (e.g. "-t")
+   -t Run only, no building (i.e. "atest -t"). Non-ravenwood host tests may not work with this.
+   -w Enable the debugger (i.e. "atest -w")
+   -L Exclude large tests (@LargeTest and :large tests in the policy files)
+   -r Only run tests under frameworks/base/ravenwood/
+   -D Only run device tests under frameworks/base/ravenwood/
+   -R Run disabled tests too
+   -S Run disabled tests too, but report failed disabled tests as "skip".
    -X Run only disabled tests
    -c Clean output -- don't show disabled tests in atest output
    -P Dump tests only
@@ -473,6 +518,45 @@ Command finished: Status=0
 Running: run-ravenwood-tests-wrapper -R
 
 Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
+List test options: 
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  hoststubgentest
+  tiny-framework-dump-test
+  hoststubgen-invoke-test
+  ravenwood-stats-checker
+  ravenhelpertest
+  ravenwood-scripts-sh-golden-test
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+RAVENWOOD_RUN_DISABLED_TESTS=1
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=0
+RAVENWOOD_SKIP_LARGE_TESTS=
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests -- --module-arg RavenwoodCoreTest:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg RavenwoodCoreTest:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test1:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test1:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test2:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test2:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test3:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test3:exclude-annotation:androidx.test.filters.FlakyTest --module-arg SystemUiRavenTests:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg SystemUiRavenTests:exclude-annotation:androidx.test.filters.FlakyTest
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests -- --module-arg RavenwoodCoreTest:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg RavenwoodCoreTest:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test1:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test1:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test2:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test2:exclude-annotation:androidx.test.filters.FlakyTest --module-arg Test3:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg Test3:exclude-annotation:androidx.test.filters.FlakyTest --module-arg SystemUiRavenTests:exclude-annotation:android.platform.test.annotations.FlakyTest --module-arg SystemUiRavenTests:exclude-annotation:androidx.test.filters.FlakyTest
+Command finished: Status=0
+
+=========================================================================
+  Test: Run with disabled tests with ...SKIP=1
+=========================================================================
+Running: run-ravenwood-tests-wrapper -S
+
+Running: export RAVENWOOD_RUN_DISABLED_TESTS=1
+Running: export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS=0
 List test options: 
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT

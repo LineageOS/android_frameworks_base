@@ -380,6 +380,15 @@ public final class RavenwoodEnvironment {
     }
 
     /**
+     * If true, and when we're running disabled tests, a failure from a disabled test will be
+     * reported as "skip" in the result.
+     * (but it'll still be reported as "failure" in the test stats file.)
+     */
+    public boolean shouldReportFailedDisabledTestAsSkip() {
+        return getBoolEnvVar("RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP");
+    }
+
+    /**
      * If this is true, we skip all test methods, while still keeping the classes enabled.
      *
      * This is used to just dump all test names. If this is true, {@link #isHidingDisabledTests}

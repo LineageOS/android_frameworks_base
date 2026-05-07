@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.platform.test.annotations.internal.InnerRunner;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.DisabledOnRavenwoodAssumptionException;
+import android.platform.test.ravenwood.RavenwoodEnablementChecker.FailureFromDisabledTestAssumptionException;
 import android.util.Log;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
@@ -672,6 +673,20 @@ public class RavenwoodTestStats {
 
         @Override
         public void testAssumptionFailure(Failure failure) {
+            if (failure.getException() instanceof FailureFromDisabledTestAssumptionException) {
+                // Special case: Disabled tests threw, when running with
+                // $RAVENWOOD_RUN_DISABLED_TESTS
+                // In this case, we show it as "skip" in the atest result, but in the stats file,
+                // we still record it as failed.
+
+                // Create a new Failure with the original exception, and delegate to
+                // testFailure().
+                var f = new Failure(failure.getDescription(), failure.getException().getCause());
+                testFailure(f);
+
+                return;
+            }
+
             var description = failure.getDescription();
             addResultWithLogging(description.getClassName(),
                     description.getMethodName(),
