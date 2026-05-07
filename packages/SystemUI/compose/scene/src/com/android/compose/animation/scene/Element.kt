@@ -52,6 +52,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.lerp
+import com.android.compose.animation.scene.Element.State
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig
@@ -71,7 +72,7 @@ import com.android.compose.animation.scene.transformation.TransformationWithRang
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
-import com.android.systemui.Flags
+import com.android.systemui.Flags as SysUiFlags
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -172,7 +173,7 @@ internal fun Modifier.element(
     currentTransitionStates: () -> List<List<TransitionState>>,
 ): Modifier {
     val currentTransitionStates =
-        if (Flags.stlNoTransitionReadDuringElementComposition()) {
+        if (SysUiFlags.stlNoTransitionReadDuringElementComposition()) {
             currentTransitionStates
         } else {
             // Read the current transitions during composition. We use a TransitionStateProvider
@@ -377,13 +378,19 @@ internal class ElementNode(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        val currentTransitionStates = currentTransitionStates()
-        syncAncestorElementState(currentTransitionStates)
-        val elementState = elementState(layoutImpl, element, currentTransitionStates)
-        log {
-            "approachMeasure() elementState=$elementState, picked from currentTransitionState $currentTransitionStates"
-        }
-        if (elementState == null) {
+        val currentTransitionStates =
+            if (Flags.redesignElementState()) {
+                currentTransitionStates() // TODO: emptyList() after syncAncestorElementState is
+                // adjusted
+            } else {
+                currentTransitionStates()
+            }
+
+        syncAncestorElementState(currentTransitionStates) // TODO: rewrite to use state
+        val elementState =
+            elementStateWithInterruption(layoutImpl, element, currentTransitionStates)
+
+        if (!Flags.redesignElementState() && elementState == null) {
             // If the element is not part of any transition, place it normally in its idle scene.
             // This is the case if for example a transition between two overlays is ongoing where
             // sharedElement isn't part of either but the element is still rendered as part of
@@ -407,7 +414,7 @@ internal class ElementNode(
         val placeable =
             measure(layoutImpl, element, transition, stateInContent, measurable, constraints)
         stateInContent.lastSize = placeable.size()
-        return layout(placeable.width, placeable.height) { place(elementState, placeable) }
+        return layout(placeable.width, placeable.height) { place(elementState!!, placeable) }
     }
 
     private fun ApproachMeasureScope.doNotPlace(
@@ -545,7 +552,8 @@ internal class ElementNode(
                     }
 
                     val currentTransitionStates = currentTransitionStates()
-                    val elementState = elementState(layoutImpl, element, currentTransitionStates)
+                    val elementState =
+                        elementStateWithInterruption(layoutImpl, element, currentTransitionStates)
                     if (
                         elementState == null ||
                             !shouldPlaceElement(layoutImpl, content.key, element, elementState)
@@ -625,7 +633,7 @@ internal class ElementNode(
                 )
             when (localTransition) {
                 is TransitionState.Idle ->
-                    assignState(ancestor.inContent, localTransition.currentScene)
+                    assignState(ancestor.inContent, localTransition.currentScene, true)
                 is TransitionState.Transition.ChangeScene ->
                     assignState(ancestor.inContent, localTransition.currentScene)
                 is TransitionState.Transition.ReplaceOverlay ->
@@ -641,11 +649,21 @@ internal class ElementNode(
         }
     }
 
-    private fun assignState(toContent: ContentKey, fromContent: ContentKey) {
+    private fun assignState(
+        toContent: ContentKey,
+        fromContent: ContentKey,
+        allowRemove: Boolean = false,
+    ) {
         val fromState = element.stateByContent[fromContent]
         if (fromState != null) {
             element.stateByContent[toContent] = fromState
-        } else {
+        } else if (!Flags.redesignElementState()) {
+            element.stateByContent.remove(toContent)
+        } else if (allowRemove) {
+            // We allow removal of the ancestor state only when we settle in Idle. This is because
+            // during transitions we still want to keep the state visible in the ancestor even
+            // when currentScene does not contain the element anymore, but it can still be present
+            // in one of the transitioning contents.
             element.stateByContent.remove(toContent)
         }
     }
@@ -729,7 +747,7 @@ internal class ElementNode(
                         element.stateByContent[contentKey] == stateInContent
                 ) {
                     element.stateByContent.remove(contentKey)
-
+                    log(element.key) { "Removed stateByContent[${contentKey.debugName}]" }
                     // If the element is not composed in any content, remove it from the elements
                     // map.
                     if (
@@ -744,33 +762,6 @@ internal class ElementNode(
             stateInContent.contents.fastForEach { pruneForContent(it) }
         }
     }
-}
-
-/** The [TransitionState] that we should consider for [element]. */
-internal fun elementState(
-    layoutImpl: SceneTransitionLayoutImpl,
-    element: Element,
-    transitionStates: List<List<TransitionState>>,
-): TransitionState? {
-    val state =
-        elementState(transitionStates, element.key, isInContent = { it in element.stateByContent })
-
-    val transition = state as? TransitionState.Transition
-    val previousTransition = element.lastTransition
-    element.lastTransition = transition
-
-    if (transition != previousTransition && transition != null && previousTransition != null) {
-        // The previous transition was interrupted by another transition.
-        prepareInterruption(layoutImpl, element, transition, previousTransition)
-    } else if (transition == null && previousTransition != null) {
-        // The transition was just finished.
-        element.stateByContent.values.forEach {
-            it.clearValuesBeforeInterruption()
-            it.clearInterruptionDeltas()
-        }
-    }
-
-    return state
 }
 
 internal inline fun elementState(
@@ -795,7 +786,7 @@ internal inline fun elementState(
                 // ancestor transition would always claim priority even if the element is just
                 // sitting idle there - this would mask running child STL transitions.
                 if (
-                    isSharedElement(state, isInContent) ||
+                    elementKey.isSharedElement(state, isInContent) ||
                         isElementAffectedByTransition(state, elementKey, isInContent)
                 ) {
                     return state
@@ -850,33 +841,6 @@ private inline fun localElementState(
     return null
 }
 
-private inline fun isSharedElement(
-    state: TransitionState,
-    isInContent: (ContentKey) -> Boolean,
-): Boolean {
-    return state is TransitionState.Transition &&
-        isInContent(state.fromContent) &&
-        isInContent(state.toContent)
-}
-
-/**
- * Returns true if the given [elementKey] is affected by the provided [state] transition. An element
- * is affected if it has a transformation defined in either the [TransitionState.fromContent] or
- * [TransitionState.toContent] and is present in that content.
- */
-private inline fun isElementAffectedByTransition(
-    state: TransitionState,
-    elementKey: ElementKey,
-    isInContent: (ContentKey) -> Boolean,
-): Boolean {
-    if (state !is TransitionState.Transition) return false
-
-    return (state.transformationSpec.hasTransformation(elementKey, state.fromContent) &&
-        isInContent(state.fromContent)) ||
-        (state.transformationSpec.hasTransformation(elementKey, state.toContent) &&
-            isInContent(state.toContent))
-}
-
 internal inline fun elementContentWhenIdle(
     layoutImpl: SceneTransitionLayoutImpl,
     currentState: TransitionState,
@@ -906,7 +870,7 @@ internal inline fun elementContentWhenIdle(
     return currentOverlay ?: currentScene
 }
 
-private fun prepareInterruption(
+internal fun prepareInterruption(
     layoutImpl: SceneTransitionLayoutImpl,
     element: Element,
     transition: TransitionState.Transition,
@@ -1003,7 +967,7 @@ private fun reconcileStates(
     return null
 }
 
-private fun Element.State.selfUpdateValuesBeforeInterruption() {
+private fun State.selfUpdateValuesBeforeInterruption() {
     sizeBeforeInterruption = lastSize
 
     if (lastAlpha > 0f) {
@@ -1020,7 +984,7 @@ private fun Element.State.selfUpdateValuesBeforeInterruption() {
     }
 }
 
-private fun Element.State.updateValuesBeforeInterruption(lastState: Element.State) {
+private fun State.updateValuesBeforeInterruption(lastState: State) {
     offsetBeforeInterruption = lastState.offsetBeforeInterruption
     sizeBeforeInterruption = lastState.sizeBeforeInterruption
     scaleBeforeInterruption = lastState.scaleBeforeInterruption
@@ -1029,14 +993,14 @@ private fun Element.State.updateValuesBeforeInterruption(lastState: Element.Stat
     clearInterruptionDeltas()
 }
 
-private fun Element.State.clearInterruptionDeltas() {
+internal fun State.clearInterruptionDeltas() {
     offsetInterruptionDelta = Offset.Zero
     sizeInterruptionDelta = IntSize.Zero
     scaleInterruptionDelta = Scale.Zero
     alphaInterruptionDelta = 0f
 }
 
-private fun Element.State.clearValuesBeforeInterruption() {
+internal fun State.clearValuesBeforeInterruption() {
     offsetBeforeInterruption = Offset.Unspecified
     scaleBeforeInterruption = Scale.Unspecified
     alphaBeforeInterruption = Element.AlphaUnspecified

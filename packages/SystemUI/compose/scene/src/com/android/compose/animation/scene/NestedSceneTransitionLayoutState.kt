@@ -70,4 +70,8 @@ internal class NestedSceneTransitionLayoutState(
         action(delegate)
         ancestors.fastForEach { action(it) }
     }
+
+    override fun toString(): String {
+        return "NestedStlS($delegate)"
+    }
 }

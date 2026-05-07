@@ -869,7 +869,7 @@ internal fun SceneTransitionLayoutForTesting(
                     "transitions should be passed to rememberMutableSceneTransitionLayoutState() " +
                         "when the state is created during composition"
                 }
-
+                state.debugName = "${debugName}state"
                 state
             }
             is NestedSceneTransitionLayoutState ->
@@ -940,6 +940,9 @@ internal fun SceneTransitionLayoutForTesting(
     }
 
     layoutImpl.Content(modifier)
+
+    if (Flags.redesignElementState())
+        DisposableEffect(layoutImpl) { onDispose { layoutImpl.removeFromParent() } }
 
     if (DEBUG_STL) {
         val context = LocalContext.current.applicationContext

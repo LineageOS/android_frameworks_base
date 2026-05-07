@@ -504,13 +504,19 @@ private class AnimatedStateImpl<T, Delta>(
         val nestedTransitionStates = getAllNestedTransitionStates(layoutImpl)
         val transition =
             if (element != null) {
-                layoutImpl.elements[element]?.let { element ->
-                    elementState(
-                        nestedTransitionStates,
-                        elementKey = element.key,
-                        isInContent = { it in element.stateByContent },
-                    )
-                        as? TransitionState.Transition
+                if (Flags.redesignElementState()) {
+                    layoutImpl.elements[element]?.let { element ->
+                        elementState(layoutImpl, element) as? TransitionState.Transition
+                    }
+                } else {
+                    layoutImpl.elements[element]?.let { element ->
+                        elementState(
+                            nestedTransitionStates,
+                            elementKey = element.key,
+                            isInContent = { it in element.stateByContent },
+                        )
+                            as? TransitionState.Transition
+                    }
                 }
             } else {
                 nestedTransitionStates.fastFirstNotNullOfOrNull { transitionStates ->

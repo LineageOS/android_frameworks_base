@@ -21,6 +21,8 @@ package com.android.compose.animation.scene
 import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
+import androidx.collection.MutableScatterMap
+import androidx.collection.ScatterMap
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -530,6 +532,12 @@ internal class MutableSceneTransitionLayoutStateImpl(
     private val creationThread: Thread = Thread.currentThread()
 
     /**
+     * A state can be bound to multiple STL. This debugName currently reflects the last STL it was
+     * bound to.
+     */
+    var debugName: String = "UnboundState"
+
+    /**
      * The current [TransitionState]. This list will either be:
      * 1. A list with a single [TransitionState.Idle] element, when we are idle.
      * 2. A list with one or more [TransitionState.Transition], when we are transitioning.
@@ -557,6 +565,22 @@ internal class MutableSceneTransitionLayoutStateImpl(
                 return transitionStates as List<TransitionState.Transition>
             }
         }
+
+    /**
+     * From the perspective of the (this) parent this maps the parent content in which the NestedSTL
+     * appears in to its NestedSTL states. The NestedSTL states are organized in a map in itself,
+     * which maps the child's content to its state.
+     *
+     * So effectively to get to a child state you need to know which parent content it appears in
+     * and then know any of the content you look for in the child. e.g.: Lockscreen (parent content)
+     * contains a NestedSTL, and it has two contents: SmallClock and LargeClock. To get the nested
+     * State you query childContentToChild[Lockscreen][SmallClock]. The first map value will be
+     * unique while the inner map value is not unique as it maps all child contents to the same
+     * [MutableSceneTransitionLayoutStateImpl].
+     */
+    var nestedStateMap:
+        ScatterMap<ContentKey, ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>> by
+        mutableStateOf(MutableScatterMap())
 
     /** The transitions that are finished, i.e. for which [finishTransition] was called. */
     @VisibleForTesting internal val finishedTransitions = mutableSetOf<TransitionState.Transition>()
@@ -936,6 +960,41 @@ internal class MutableSceneTransitionLayoutStateImpl(
 
         animate()
     }
+
+    override fun toString(): String {
+        return buildString { buildStringTree(sb = this, depth = 0) }
+    }
+
+    private fun buildStringTree(sb: StringBuilder, depth: Int) {
+        sb.append("  ".repeat(depth))
+        sb.append("$debugName(currentScene=${currentScene.debugName}")
+        sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
+        sb.append(", transitionStates=$transitionStates)")
+
+        nestedStateMap.forEach { content, childContentToChild ->
+            sb.appendLine()
+            sb.append("  ".repeat(depth))
+            sb.append("└─ In content: ${content.debugName}")
+
+            val printedStates = mutableSetOf<MutableSceneTransitionLayoutStateImpl>()
+            childContentToChild.forEach { _, state ->
+                if (printedStates.add(state)) {
+                    sb.appendLine()
+                    state.buildStringTree(sb, depth + 2)
+                    sb.appendLine()
+                    sb.append("  ".repeat(depth + 2))
+                    sb.append("Child has content: ")
+                    childContentToChild.forEach { key, value ->
+                        if (state === value) {
+                            sb.append(key.debugName)
+                            sb.append(", ")
+                        }
+                    }
+                    sb.setLength(sb.length - 2)
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -1065,6 +1124,10 @@ internal class HoistedSceneTransitionLayoutStateImpl(
 
     override fun snapTo(scene: SceneKey, overlays: Set<OverlayKey>) {
         return mutableDelegate.snapTo(scene, overlays)
+    }
+
+    override fun toString(): String {
+        return "HoistedSceneTransitionLayoutState(delegate=$mutableDelegate)"
     }
 }
 
