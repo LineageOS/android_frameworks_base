@@ -19,6 +19,8 @@ package com.android.server.am;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -163,7 +165,8 @@ public class ProcessStartTimeTest {
                 eq(CALLER_PROCESS_NAME),
                 eq(hostingRecord.getHostingAuthority()),
                 eq(hostingRecord.isProviderStable()),
-                eq(HostingRecord.ZYGOTE_TYPE_REGULAR)
+                eq(HostingRecord.ZYGOTE_TYPE_REGULAR),
+                eq(PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY)
         ));
     }
 
@@ -201,7 +204,61 @@ public class ProcessStartTimeTest {
                 eq(CALLER_PROCESS_NAME),
                 eq(PROVIDER_AUTHORITY),
                 eq(stable),
-                eq(HostingRecord.ZYGOTE_TYPE_REGULAR)
+                eq(HostingRecord.ZYGOTE_TYPE_REGULAR),
+                eq(PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY)
+        ));
+    }
+
+    @Test
+    public void testProcessStartTimeLogged_forJavaAppZygoteService() throws Exception {
+        testProcessStartTimeLoggedForAppZygoteService(/* isNativeService */ false,
+                PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY);
+    }
+
+    @Test
+    public void testProcessStartTimeLogged_forNativeAppZygoteService() throws Exception {
+        testProcessStartTimeLoggedForAppZygoteService(/* isNativeService */ true,
+                PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private void testProcessStartTimeLoggedForAppZygoteService(boolean isNativeService,
+            int expectedZygoteVariant) throws Exception {
+        final ProcessRecord app = makeProcessRecord(PACKAGE, APP_UID, APP_PID);
+        final HostingRecord hostingRecord = HostingRecord.byAppZygote(
+                HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                new ComponentName(PACKAGE, "Service"),
+                PACKAGE, APP_UID, PACKAGE, isNativeService, CALLER_UID,
+                CALLER_PROCESS_NAME);
+        app.setHostingRecord(hostingRecord);
+        app.setStartSeq(START_SEQ);
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(APP_PID, app);
+        }
+
+        mAms.finishAttachApplication(START_SEQ, 0);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.PROCESS_START_TIME),
+                eq(APP_UID),
+                eq(APP_PID),
+                eq(PACKAGE),
+                eq(FrameworkStatsLog.PROCESS_START_TIME__TYPE__COLD),
+                anyLong(), // startElapsedTime
+                anyInt(),  // bindApplicationDelay
+                anyInt(),  // processStartDelay
+                eq(hostingRecord.getType()),
+                eq(hostingRecord.getName()),
+                any(),     // shortAction
+                eq(HostingRecord.getHostingTypeIdStatsd(hostingRecord.getType())),
+                eq(HostingRecord.getTriggerTypeForStatsd(hostingRecord.getTriggerType())),
+                eq(CALLER_UID),
+                eq(CALLER_PROCESS_NAME),
+                eq(hostingRecord.getHostingAuthority()),
+                eq(hostingRecord.isProviderStable()),
+                eq(HostingRecord.ZYGOTE_TYPE_APP),
+                eq(expectedZygoteVariant)
         ));
     }
 
