@@ -279,6 +279,29 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
     }
 
     @Test
+    fun testDetach_viaNewIntentAndFinish() {
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+        helper.newDeviceIntent(createDeviceIntent(usbDevice2))
+
+        // First detach usbDevice1
+        val intent1 = createDeviceIntent(usbDevice1)
+        intent1.putExtra(UsbAuthorizationHelper.EXTRA_DEVICE_DETACH, true)
+        helper.newDeviceIntent(intent1)
+
+        // Should update alert because Device 2 is still there
+        verify(alertUpdater).updateAlert()
+        verify(parentActivity, never()).finish()
+
+        // Then detach usbDevice2
+        val intent2 = createDeviceIntent(usbDevice2)
+        intent2.putExtra(UsbAuthorizationHelper.EXTRA_DEVICE_DETACH, true)
+        helper.newDeviceIntent(intent2)
+
+        // We should have finished the activity since we have no more devices.
+        verify(parentActivity).finish()
+    }
+
+    @Test
     fun testUnknownDeviceName_handlesGracefully() {
         whenever(usbDevice1.productName).thenReturn(null)
 
