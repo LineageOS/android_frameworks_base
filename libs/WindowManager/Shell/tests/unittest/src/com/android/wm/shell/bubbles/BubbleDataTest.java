@@ -1837,6 +1837,26 @@ public class BubbleDataTest extends ShellTestCase {
     }
 
     @Test
+    public void testDismissBubbleAndCollapse() {
+        sendUpdatedEntryAtTime(mEntryA1, 1000);
+        sendUpdatedEntryAtTime(mEntryA2, 2000);
+        mBubbleData.setExpanded(true);
+        mBubbleData.setListener(mListener);
+
+        mBubbleData.dismissBubbleAndCollapse(mEntryA1.getKey(), Bubbles.DISMISS_ADDING_CANCELED);
+
+        verifyUpdateReceived();
+        BubbleData.Update update = mUpdateCaptor.getValue();
+
+        assertThat(update.removedBubbles).hasSize(1);
+        assertThat(update.removedBubbles.get(0))
+                .isEqualTo(Pair.create(mBubbleA1, Bubbles.DISMISS_ADDING_CANCELED));
+        assertThat(update.expandedChanged).isTrue();
+        assertThat(update.expanded).isFalse();
+        assertThat(update.suppressAnimation).isTrue();
+    }
+
+    @Test
     public void getBubbleTaskIds_returnsOnlyActiveBubbles() {
         mBubbleData.setListener(mListener);
 

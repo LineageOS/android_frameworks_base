@@ -26,6 +26,7 @@ import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
+import static com.android.wm.shell.bubbles.Bubbles.DISMISS_ADDING_CANCELED;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getEnterBubbleTransaction;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
@@ -83,7 +84,6 @@ import com.android.wm.shell.bubbles.BubbleStackView;
 import com.android.wm.shell.bubbles.BubbleTaskViewFactory;
 import com.android.wm.shell.bubbles.BubbleViewInfoTask;
 import com.android.wm.shell.bubbles.BubbleViewProvider;
-import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView;
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView;
 import com.android.wm.shell.common.HomeIntentProvider;
@@ -1474,15 +1474,14 @@ public class BubbleTransitions {
         }
 
         private void cleanup() {
-            BubbleLog.d("LaunchOrConvertToBubble.cleanup(): removeCookie=%s",
-                    mLaunchCookie.binder);
+            BubbleLog.d(
+                    "LaunchOrConvertToBubble.cleanup(): removeCookie=%s",
+                    mLaunchCookie != null ? mLaunchCookie.binder : "null");
             mStartScale = 1.0f;
             if (!mHasPlayed) {
                 // Cleanup the new Bubble which is never used.
                 // This would happen when the animation is aborted.
-                // TODO(b/483107404): fix bubble expanded view flick
-                mBubbleData.dismissBubbleWithKey(
-                        mBubble.getKey(), Bubbles.DISMISS_REPLACE_BY_EXISTING);
+                mBubbleData.dismissBubbleAndCollapse(mBubble.getKey(), DISMISS_ADDING_CANCELED);
             }
             mBubble.setCurrentTransition(null);
             // Trigger finishCb after reset current transition as it will immediately kick off
@@ -1611,6 +1610,7 @@ public class BubbleTransitions {
                                 if (containers.get(i).equals(token)) {
                                     mHasPlayed = false;
                                     state = mExpandedViewAnimator.cancelAnimation();
+                                    cleanup();
                                 }
                                 if (state == null) {
                                     state = new WindowAnimationState();
