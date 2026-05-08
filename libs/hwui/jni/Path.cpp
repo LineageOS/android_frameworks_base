@@ -149,8 +149,12 @@ public:
     void setLastPt(float x, float y) { this->ensureBuilder().setLastPt(x, y); }
 
     void reset() {
-        mBuilder = SkPathBuilder();
-        mPath.reset();
+        // reset() must preserve the fill type
+        if (mState.load(std::memory_order_relaxed) == State::kBuilder) {
+            mBuilder = SkPathBuilder(mBuilder.fillType());
+        } else {
+            mPath = SkPath(mPath.getFillType());
+        }
     }
     void rewind() {
         mBuilder.reset();

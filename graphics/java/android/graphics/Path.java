@@ -73,11 +73,7 @@ public class Path {
      * This does NOT change the fill-type setting.
      */
     public void reset() {
-        // We promised not to change this, so preserve it around the native
-        // call, which does now reset fill type.
-        final FillType fillType = getFillType();
         nReset(mNativePath);
-        setFillType(fillType);
     }
 
     /**
