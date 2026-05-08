@@ -340,6 +340,7 @@ private fun ContentScope.SingleShade(
         animateContentDpAsState(
             value = targetScrimCornerRadius,
             key = Notifications.SharedValues.NotificationScrimCornerRadius,
+            canOverflow = false,
         )
 
     Box(modifier) {
