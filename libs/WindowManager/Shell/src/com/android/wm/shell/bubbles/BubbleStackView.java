@@ -94,6 +94,7 @@ import com.android.wm.shell.bubbles.animation.ExpandedViewAnimationController;
 import com.android.wm.shell.bubbles.animation.ExpandedViewAnimationControllerImpl;
 import com.android.wm.shell.bubbles.animation.PhysicsAnimationLayout;
 import com.android.wm.shell.bubbles.animation.StackAnimationController;
+import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.logging.BubbleSessionTracker;
 import com.android.wm.shell.bubbles.logging.BubbleSessionTracker.SessionEvent;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
@@ -241,6 +242,7 @@ public class BubbleStackView extends FrameLayout
     private final BubbleData mBubbleData;
     private final Bubbles.SysuiProxy.Provider mSysuiProxyProvider;
     private final BubbleSessionTracker mSessionTracker;
+    private final BubbleLogger mBubbleLogger;
     private StackViewState mStackViewState = new StackViewState();
 
     private final ValueAnimator mDismissBubbleAnimator;
@@ -328,11 +330,6 @@ public class BubbleStackView extends FrameLayout
      * Whether the last bubble is being removed when expanded, which impacts the collapse animation.
      */
     private boolean mRemovingLastBubbleWhileExpanded = false;
-
-    /**
-     * Whether sensitive notification protection should disable flyout
-     */
-    private boolean mSensitiveNotificationProtectionActive = false;
 
     /** Animator for animating the expanded view's alpha (including the TaskView inside it). */
     private final ValueAnimator mExpandedViewAlphaAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -644,6 +641,8 @@ public class BubbleStackView extends FrameLayout
                     } else if (clickedBubble.isTaskValidToBubbleOnSmallScreen()) {
                         mBubbleData.setExpanded(true);
                     } else {
+                        mBubbleLogger.log(clickedBubble,
+                                BubbleLogger.Event.BUBBLE_TRANSIT_TO_FULLSCREEN_INVALID_ON_PHONE);
                         clickedBubble.getTaskView().moveToFullscreen();
                     }
                 }
@@ -1025,7 +1024,8 @@ public class BubbleStackView extends FrameLayout
             FloatingContentCoordinator floatingContentCoordinator,
             Bubbles.SysuiProxy.Provider sysuiProxyProvider,
             ShellExecutor mainExecutor,
-            BubbleSessionTracker sessionTracker) {
+            BubbleSessionTracker sessionTracker,
+            BubbleLogger bubbleLogger) {
         super(context);
 
         mMainExecutor = mainExecutor;
@@ -1034,6 +1034,7 @@ public class BubbleStackView extends FrameLayout
         mBubbleData = data;
         mSysuiProxyProvider = sysuiProxyProvider;
         mSessionTracker = sessionTracker;
+        mBubbleLogger = bubbleLogger;
 
         Resources res = getResources();
         mBubbleSize = res.getDimensionPixelSize(R.dimen.bubble_size);
@@ -1720,6 +1721,10 @@ public class BubbleStackView extends FrameLayout
             fullscreenView.setOnClickListener(
                     view -> {
                         BubbleLog.d("BubbleStackView.onMoveToFullScreenClicked() CLICK");
+                        if (mExpandedBubble instanceof Bubble b) {
+                            mBubbleLogger.log(
+                                    b, BubbleLogger.Event.BUBBLE_TRANSIT_TO_FULLSCREEN_MENU);
+                        }
                         showManageMenu(false /* show */);
                         BubbleExpandedView expandedView = getExpandedView();
                         if (expandedView != null && expandedView.getTaskView() != null) {
