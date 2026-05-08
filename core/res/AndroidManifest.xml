@@ -10097,6 +10097,13 @@
         android:protectionLevel="signature|role"
         android:featureFlag="com.android.window.flags.manage_displays_role_permission" />
 
+    <!-- @hide Allows internal applications to access private displays.
+        <p>Not for use by third-party applications.
+        <p>Protection level: signature
+    -->
+    <permission android:name="android.permission.ACCESS_PRIVATE_DISPLAYS"
+        android:protectionLevel="signature" />
+
     <!-- @SystemApi Allows an app to track all preparations for a complete factory reset.
      <p>Protection level: signature|privileged
      @FlaggedApi("android.permission.flags.factory_reset_prep_permission_apis")

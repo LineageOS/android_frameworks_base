@@ -400,6 +400,10 @@
     <!-- Listen to (dis-)connection of external displays and enable / disable them. -->
     <uses-permission android:name="android.permission.MANAGE_DISPLAYS" />
 
+    <!-- Get a list of all displays, including private displays, so that they can be protected with
+         a lock screen. -->
+    <uses-permission android:name="android.permission.ACCESS_PRIVATE_DISPLAYS" />
+
     <!-- To be able to intercept meta key events, might need to be removed once b/358569822
          is ready -->
     <uses-permission android:name="android.permission.OVERRIDE_SYSTEM_KEY_BEHAVIOR_IN_FOCUSED_WINDOW" />

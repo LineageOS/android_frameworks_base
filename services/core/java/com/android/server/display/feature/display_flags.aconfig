@@ -319,6 +319,16 @@ flag {
 }
 
 flag {
+    name: "show_lock_screen_on_private_mirror_displays"
+    namespace: "display_manager"
+    description: "Show a secondary lock screen on private mirroring virtual displays, so that they cannot remotely unlock the device."
+    bug: "305740215"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "update_increase_brightness_ramp_speed"
     namespace: "display_manager"
     description: "Updates the brightness ramp increase max idle millis, so brightness ramp is faster"

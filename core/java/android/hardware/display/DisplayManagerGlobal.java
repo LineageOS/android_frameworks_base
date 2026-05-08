@@ -402,6 +402,17 @@ public final class DisplayManagerGlobal {
     }
 
     /**
+     * Check if the specified UID has the right permissions to access private displays.
+     */
+    public boolean canAccessPrivateDisplays(int uid) {
+        try {
+            return mDm.canAccessPrivateDisplays(uid);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Gets information about a logical display.
      *
      * The display metrics may be adjusted to provide compatibility

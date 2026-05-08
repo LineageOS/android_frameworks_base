@@ -62,6 +62,8 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 
+import com.android.server.display.feature.flags.Flags;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -2198,7 +2200,9 @@ public final class Display {
                 || uid == Process.SYSTEM_UID
                 || uid == 0
                 // Check if the UID is present on given display.
-                || DisplayManagerGlobal.getInstance().isUidPresentOnDisplay(uid, displayId);
+                || DisplayManagerGlobal.getInstance().isUidPresentOnDisplay(uid, displayId)
+                || (Flags.showLockScreenOnPrivateMirrorDisplays()
+                && DisplayManagerGlobal.getInstance().canAccessPrivateDisplays(uid));
     }
 
     /**
