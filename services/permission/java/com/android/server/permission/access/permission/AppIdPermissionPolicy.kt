@@ -1218,9 +1218,10 @@ class AppIdPermissionPolicy : SchemePolicy() {
             } else {
                 val wasGrantedByLegacy = newFlags.hasBits(PermissionFlags.LEGACY_GRANTED)
                 val hasImplicitFlag = newFlags.hasBits(PermissionFlags.IMPLICIT)
+                val shouldRetainByMask = newFlags.hasAnyBit(SYSTEM_OR_POLICY_FIXED_MASK)
                 if (wasGrantedByLegacy) {
                     newFlags = newFlags andInv PermissionFlags.LEGACY_GRANTED
-                    if (!hasImplicitFlag) {
+                    if (!hasImplicitFlag || shouldRetainByMask) {
                         newFlags = newFlags or PermissionFlags.RUNTIME_GRANTED
                     }
                 }
@@ -1251,20 +1252,11 @@ class AppIdPermissionPolicy : SchemePolicy() {
                         newFlags = newFlags or PermissionFlags.APP_OP_REVOKED
                     }
                 } else {
-                    newFlags = newFlags andInv PermissionFlags.IMPLICIT_GRANTED
-                    if (
-                        (wasGrantedByLegacy || wasGrantedByImplicit) &&
-                            newFlags.hasBits(PermissionFlags.APP_OP_REVOKED)
-                    ) {
-                        // The permission was granted from a compatibility grant or an implicit
-                        // grant, however this flag might still be set if the user denied this
-                        // permission in the settings. Hence upon app upgrade and when this
-                        // permission is no longer LEGACY_GRANTED or IMPLICIT_GRANTED and we revoke
-                        // the permission, we want to remove this flag so that the app can request
-                        // the permission again.
-                        newFlags =
-                            newFlags andInv
-                                (PermissionFlags.RUNTIME_GRANTED or PermissionFlags.APP_OP_REVOKED)
+                    if (wasGrantedByImplicit) {
+                        newFlags = newFlags andInv PermissionFlags.IMPLICIT_GRANTED
+                        if (!hasImplicitFlag || shouldRetainByMask) {
+                            newFlags = newFlags or PermissionFlags.RUNTIME_GRANTED
+                        }
                     }
                 }
                 if (!isImplicitPermission && hasImplicitFlag) {
@@ -1281,7 +1273,6 @@ class AppIdPermissionPolicy : SchemePolicy() {
                             PermissionFlags.isAppOpGranted(accessBackgroundLocationFlags) &&
                                 !accessBackgroundLocationFlags.hasBits(PermissionFlags.IMPLICIT)
                     }
-                    val shouldRetainByMask = newFlags.hasAnyBit(SYSTEM_OR_POLICY_FIXED_MASK)
                     if (shouldRetainAsBluetooth || shouldRetainByMask) {
                         if (wasGrantedByImplicit) {
                             newFlags = newFlags or PermissionFlags.RUNTIME_GRANTED
@@ -1293,6 +1284,23 @@ class AppIdPermissionPolicy : SchemePolicy() {
                                     PermissionFlags.USER_SET or
                                     PermissionFlags.USER_FIXED)
                     }
+                }
+                if (
+                    (wasGrantedByLegacy || wasGrantedByImplicit) &&
+                        !shouldGrantByImplicit &&
+                        newFlags.hasBits(PermissionFlags.APP_OP_REVOKED) &&
+                        !shouldRetainByMask
+                ) {
+                    // The permission was kept granted by LEGACY_GRANTED or IMPLICIT_GRANTED, and if
+                    // the user denies it in permission settings the APP_OP_REVOKED flag would have
+                    // been set instead. So upon app upgrade and when this permission is no longer
+                    // LEGACY_GRANTED or IMPLICIT_GRANTED, we should make sure the permission is
+                    // revoked (by clearing the RUNTIME_GRANTED flag) and remove the no longer
+                    // necessary APP_OP_REVOKED flag as well, so that we can keep respecting that
+                    // user choice.
+                    newFlags =
+                        newFlags andInv
+                            (PermissionFlags.RUNTIME_GRANTED or PermissionFlags.APP_OP_REVOKED)
                 }
             }
 
@@ -1532,20 +1540,22 @@ class AppIdPermissionPolicy : SchemePolicy() {
                         packageName,
                         permissionName,
                     )
-                } ?: permissionAllowlist.getProductSignatureAppAllowlistState(
-                    packageName,
-                    permissionName,
-                )
+                }
+                    ?: permissionAllowlist.getProductSignatureAppAllowlistState(
+                        packageName,
+                        permissionName,
+                    )
             packageState.isSystemExt ->
                 apexModuleName?.let {
                     permissionAllowlist.getApexSignatureAppAllowlistState(
                         packageName,
                         permissionName,
                     )
-                } ?: permissionAllowlist.getSystemExtSignatureAppAllowlistState(
-                    packageName,
-                    permissionName,
-                )
+                }
+                    ?: permissionAllowlist.getSystemExtSignatureAppAllowlistState(
+                        packageName,
+                        permissionName,
+                    )
             else ->
                 permissionAllowlist.getApexSignatureAppAllowlistState(packageName, permissionName)
                     ?: permissionAllowlist.getProductSignatureAppAllowlistState(
@@ -1654,9 +1664,7 @@ class AppIdPermissionPolicy : SchemePolicy() {
                     permissionAllowlist.getPrivilegedAppAllowlistState(packageName, permissionName)
             }
         val apexModuleName = packageState.apexModuleName
-        return if (
-            apexModuleName != null && !(packageState.isVendor || packageState.isOdm)
-        ) {
+        return if (apexModuleName != null && !(packageState.isVendor || packageState.isOdm)) {
             if (nonApexAllowlistState != null) {
                 // TODO(andreionea): Remove check as soon as all apk-in-apex
                 // permission allowlists are migrated.

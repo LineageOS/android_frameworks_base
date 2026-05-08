@@ -491,7 +491,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
      * that the app can request the permission.
      */
     @Test
-    fun testEvaluatePermissionState_noLongerLegacyOrImplicitGranted_canBeRequested() {
+    fun testEvaluatePermissionState_noLongerLegacyGranted_canBeRequested() {
         val oldFlags =
             PermissionFlags.LEGACY_GRANTED or
                 PermissionFlags.APP_OP_REVOKED or
@@ -501,9 +501,28 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
         val expectedNewFlags = 0
         assertWithMessage(
-                "After $action is called for a package that requests a runtime permission" +
-                    " that is no longer LEGACY_GRANTED or IMPLICIT_GRANTED, the actual permission" +
-                    " flags $actualFlags should match the expected flags $expectedNewFlags"
+                "After $action is called for a package that requests a runtime permission that is" +
+                    " no longer LEGACY_GRANTED, the actual permission flags $actualFlags should" +
+                    " match the expected flags $expectedNewFlags"
+            )
+            .that(actualFlags)
+            .isEqualTo(expectedNewFlags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_noLongerImplicitGranted_canBeRequested() {
+        val oldFlags =
+            PermissionFlags.IMPLICIT_GRANTED or
+                PermissionFlags.APP_OP_REVOKED or
+                PermissionFlags.RUNTIME_GRANTED
+        testEvaluatePermissionState(oldFlags, PermissionInfo.PROTECTION_DANGEROUS) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        val expectedNewFlags = 0
+        assertWithMessage(
+                "After $action is called for a package that requests a runtime permission that is" +
+                    " no longer IMPLICIT_GRANTED, the actual permission flags $actualFlags should" +
+                    " match the expected flags $expectedNewFlags"
             )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
@@ -555,6 +574,41 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                 "After $action is called for a package that requests a runtime nearby device" +
                     " permission that was granted by implicit, the actual permission flags" +
                     " $actualFlags should match the expected flags $expectedNewFlags"
+            )
+            .that(actualFlags)
+            .isEqualTo(expectedNewFlags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_noLongerImplicitWithoutImplicit_getsRuntimeGranted() {
+        val oldFlags = PermissionFlags.IMPLICIT_GRANTED
+        testEvaluatePermissionState(oldFlags, PermissionInfo.PROTECTION_DANGEROUS) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        val expectedNewFlags = PermissionFlags.RUNTIME_GRANTED
+        assertWithMessage(
+                "After $action is called for a package that requests a runtime permission that is" +
+                    " no longer implicit but wasn't IMPLICIT, the actual permission flags " +
+                    "$actualFlags should match the expected flags $expectedNewFlags"
+            )
+            .that(actualFlags)
+            .isEqualTo(expectedNewFlags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_noLongerImplicitSystemFixed_getsRuntimeGranted() {
+        val oldFlags =
+            PermissionFlags.IMPLICIT_GRANTED or
+                PermissionFlags.IMPLICIT or
+                PermissionFlags.SYSTEM_FIXED
+        testEvaluatePermissionState(oldFlags, PermissionInfo.PROTECTION_DANGEROUS) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        val expectedNewFlags = PermissionFlags.RUNTIME_GRANTED or PermissionFlags.SYSTEM_FIXED
+        assertWithMessage(
+                "After $action is called for a package that requests a runtime permission that is" +
+                    " no longer implicit but is SYSTEM_FIXED, the actual permission flags " +
+                    "$actualFlags should match the expected flags $expectedNewFlags"
             )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
