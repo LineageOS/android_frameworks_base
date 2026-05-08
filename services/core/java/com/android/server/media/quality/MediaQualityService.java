@@ -471,6 +471,64 @@ public class MediaQualityService extends SystemService {
             }
         }
 
+        @Override
+        public void updatePictureProfileVariant(
+                String id, String streamStatus, PersistableBundle params, int userId) {
+            if (DEBUG) {
+                Slog.d(TAG, "updatePictureProfileVariant for " + id + " variant: " + streamStatus);
+            }
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+            Long dbId = mPictureProfileTempIdMap.getKey(id);
+
+            synchronized (mPictureProfileLock) {
+                if (dbId == null) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updatePictureProfileVariant: dbId not found");
+                    return;
+                }
+
+                // 1. Fetch current accumulated state or DB baseline
+                PictureProfile currentBase = mBaseProfiles.getOrDefault(id,
+                        mMqDatabaseUtils.getPictureProfile(dbId));
+
+                if (currentBase == null) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updatePictureProfileVariant: profile not found");
+                    return;
+                }
+
+                // 2. Validate permissions
+                if (!hasPermissionToUpdatePictureProfile(
+                        currentBase, currentBase, callingUid, callingPid)) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                    mBaseProfiles.remove(id); // Safety cleanup
+                    return;
+                }
+
+                // 3. Accumulate changes and cache them
+                PictureProfile accumulatedProfile = new PictureProfile.Builder(currentBase)
+                        .setProfileId(id)
+                        .addStreamStatusVariant(streamStatus, params)
+                        .build();
+                mBaseProfiles.put(id, accumulatedProfile);
+
+                // 4. Synchronize the live memory cache immediately
+                syncMemoryCacheVariantImmediateLocked(dbId, streamStatus, params);
+
+                // 5. Notify HAL immediately
+                if (mPictureProfileForHal.contains(dbId)) {
+                    mHalNotifier.notifyHalOnPictureProfileVariantChange(dbId, streamStatus, params);
+                }
+
+                // 6. Schedule the heavy DB write
+                scheduleDatabaseCommitLocked(id, dbId, callingUid, callingPid);
+            }
+        }
+
         @GuardedBy("mPictureProfileLock")
         private void syncMemoryCacheImmediateLocked(Long dbId, PictureProfile accumulatedProfile) {
             Long originalHandle = mCurrentPictureHandleToOriginal.getValue(dbId);
@@ -488,6 +546,22 @@ public class MediaQualityService extends SystemService {
                 } else {
                     updatedCachedPp = accumulatedProfile;
                 }
+                mOriginalHandleToCurrentPictureProfile.put(originalHandle, updatedCachedPp);
+            }
+        }
+
+        @GuardedBy("mPictureProfileLock")
+        private void syncMemoryCacheVariantImmediateLocked(Long dbId, String streamStatus,
+                PersistableBundle params) {
+            Long originalHandle = mCurrentPictureHandleToOriginal.getValue(dbId);
+            if (originalHandle == null) return;
+
+            PictureProfile cachedPp = mOriginalHandleToCurrentPictureProfile.get(originalHandle);
+            if (cachedPp != null) {
+                PictureProfile updatedCachedPp = new PictureProfile.Builder(cachedPp)
+                        .setProfileId(cachedPp.getProfileId())
+                        .addStreamStatusVariant(streamStatus, params)
+                        .build();
                 mOriginalHandleToCurrentPictureProfile.put(originalHandle, updatedCachedPp);
             }
         }
@@ -2890,6 +2964,39 @@ public class MediaQualityService extends SystemService {
                             params, variants));
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to notify HAL on picture profile change.", e);
+                }
+            }
+        }
+
+        private void notifyHalOnPictureProfileVariantChange(Long dbId, String streamStatus,
+                PersistableBundle params) {
+            if (mPpChangedListener != null) {
+                try {
+                    Long idForHal = dbId;
+                    synchronized (mPictureProfileLock) {
+                        Long originalHandle = mCurrentPictureHandleToOriginal.getValue(dbId);
+                        if (originalHandle != null) {
+                            idForHal = originalHandle;
+                        }
+                    }
+                    byte halStreamStatus = mPictureProfileAdjListener.toHalStatus(streamStatus);
+                    PictureParameters pictureParameters = new PictureParameters();
+                    int halVersion = 1;
+                    if (mMediaQuality != null) {
+                        halVersion = mMediaQuality.getInterfaceVersion();
+                    }
+                    pictureParameters.pictureParameters =
+                            MediaQualityUtils.convertPersistableBundleToPictureParameterList(
+                                    params, halVersion);
+                    Parcel parcel = Parcel.obtain();
+                    if (params != null) {
+                        setVendorPictureParameters(pictureParameters, parcel, params);
+                    }
+                    parcel.recycle();
+                    mPpChangedListener.onPictureProfileVariantChanged(
+                            idForHal, halStreamStatus, pictureParameters);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify HAL on picture profile variant change.", e);
                 }
             }
         }
