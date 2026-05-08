@@ -16,6 +16,8 @@
 
 package com.android.server.locksettings;
 
+import static android.security.Flags.improveRorDebugability;
+
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,10 +39,12 @@ import android.provider.DeviceConfig;
 import android.service.resumeonreboot.IResumeOnRebootService;
 import android.service.resumeonreboot.ResumeOnRebootService;
 import android.util.IndentingPrintWriter;
+import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.utils.Slogf;
 
 import java.io.IOException;
 import java.util.List;
@@ -56,6 +60,8 @@ public class ResumeOnRebootServiceProvider {
     private static final String PROVIDER_REQUIRED_PERMISSION =
             Manifest.permission.BIND_RESUME_ON_REBOOT_SERVICE;
     private static final String TAG = "ResumeOnRebootServiceProvider";
+    @SuppressWarnings("IsLoggableTagLength") // TODO(b/487285689) not an issue after N
+    private static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);
 
     // The system property name that overrides the default service provider package name.
     static final String PROP_ROR_PROVIDER_PACKAGE =
@@ -70,6 +76,9 @@ public class ResumeOnRebootServiceProvider {
 
     @VisibleForTesting
     public ResumeOnRebootServiceProvider(Context context, PackageManager packageManager) {
+        if (improveRorDebugability() && DBG) {
+            Slogf.d(TAG, "ResumeOnRebootServiceConnection(): user=%d", context.getUserId());
+        }
         this.mContext = context;
         this.mPackageManager = packageManager;
     }
@@ -81,7 +90,11 @@ public class ResumeOnRebootServiceProvider {
         int queryFlag = PackageManager.GET_SERVICES;
         String testAppName = SystemProperties.get(PROP_ROR_PROVIDER_PACKAGE, "");
         if (!testAppName.isEmpty()) {
-            Slog.i(TAG, "Using test app: " + testAppName);
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, "Using test app: %s", testAppName);
+            } else {
+                Slog.i(TAG, "Using test app: " + testAppName);
+            }
             intent.setPackage(testAppName);
         } else {
             queryFlag |= PackageManager.MATCH_SYSTEM_ONLY;
@@ -124,6 +137,13 @@ public class ResumeOnRebootServiceProvider {
 
         private ResumeOnRebootServiceConnection(Context context,
                 @NonNull ComponentName componentName) {
+            if (improveRorDebugability() && DBG) {
+                Slogf.d(
+                        TAG,
+                        "ResumeOnRebootServiceConnection(user=%d, svc=%s)",
+                        context.getUserId(),
+                        componentName.flattenToShortString());
+            }
             mContext = context;
             mComponentName = componentName;
         }
@@ -159,8 +179,20 @@ public class ResumeOnRebootServiceProvider {
                         BackgroundThread.getHandler(), UserHandle.SYSTEM);
 
                 if (!success) {
-                    Slog.e(TAG, "Binding: " + mComponentName + " u" + UserHandle.SYSTEM
-                            + " failed.");
+                    if (improveRorDebugability()) {
+                        Slogf.e(
+                                TAG,
+                                "Binding: %s to system user failed.",
+                                mComponentName.flattenToShortString());
+                    } else {
+                        Slog.e(
+                                TAG,
+                                "Binding: "
+                                        + mComponentName
+                                        + " u"
+                                        + UserHandle.SYSTEM
+                                        + " failed.");
+                    }
                     return;
                 }
                 waitForLatch(connectionLatch, "serviceConnection", timeOut);
@@ -234,9 +266,13 @@ public class ResumeOnRebootServiceProvider {
 
         private void waitForLatch(CountDownLatch latch, String reason, long timeOut)
                 throws RemoteException, TimeoutException {
+            if (improveRorDebugability() && DBG) {
+                Slogf.d(TAG, "Waiting up to %ds: %s", timeOut, reason);
+            }
             try {
                 if (!latch.await(timeOut, TimeUnit.SECONDS)) {
-                    throw new TimeoutException("Latch wait for " + reason + " elapsed");
+                    throw new TimeoutException(
+                            "Latch wait (" + timeOut + "s) for " + reason + " elapsed");
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
