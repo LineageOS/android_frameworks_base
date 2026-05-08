@@ -35,11 +35,13 @@ import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -56,6 +58,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     private val animExecutor = TestShellExecutor()
     private val animHandler = mock<Handler>()
     private val transactionSupplier = mock<TransactionSupplier>()
+    private val desktopModeAnimationConfig = mock<DesktopModeAnimationConfig>()
     private val startTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTransaction =
@@ -66,6 +69,10 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     fun setUp() {
         whenever(transactionSupplier.get())
             .thenReturn(mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF))
+        whenever(desktopModeAnimationConfig.getMinimizeWindowDuration(any()))
+            .thenReturn(MINIMIZE_DURATION_MS)
+        whenever(desktopModeAnimationConfig.getMinimizeWindowTaskbarOffsetDp(any()))
+            .thenReturn(MINIMIZE_TASKBAR_OFFSET_DP)
         animation =
             DesktopToHomeAnimation(
                 context = mContext,
@@ -75,6 +82,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
                 animExecutor = animExecutor,
                 animHandler = animHandler,
                 transactionSupplier = transactionSupplier,
+                desktopModeAnimationConfig = desktopModeAnimationConfig,
             )
     }
 
@@ -196,5 +204,10 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
             }
 
         assertThat(result).isFalse()
+    }
+
+    private companion object {
+        const val MINIMIZE_DURATION_MS = 250L
+        const val MINIMIZE_TASKBAR_OFFSET_DP = 50L
     }
 }

@@ -79,14 +79,10 @@ object MinimizeAnimator {
         animationHandler: Handler,
         startAnimDelay: Duration = Duration.ZERO,
         targetPosition: PointF? = null,
+        durationOverrideMs: Long? = null,
     ): Animator {
         val useFullOpacityAnimation = targetPosition != null
-        val boundsAnimDef =
-            if (useFullOpacityAnimation) {
-                fullOpacityMinimizeBoundsAnimationDef
-            } else {
-                minimizeBoundsAnimationDef
-            }
+        val boundsAnimDef = getBoundsAnimDef(useFullOpacityAnimation, durationOverrideMs)
         val boundsAnimator =
             WindowAnimator.createBoundsAnimator(
                 context.resources.displayMetrics,
@@ -139,4 +135,21 @@ object MinimizeAnimator {
                     .apply()
             }
         }
+
+    private fun getBoundsAnimDef(
+        useFullOpacity: Boolean,
+        durationOverrideMs: Long?,
+    ): WindowAnimator.BoundsAnimationParams {
+        val base =
+            if (useFullOpacity) {
+                fullOpacityMinimizeBoundsAnimationDef
+            } else {
+                minimizeBoundsAnimationDef
+            }
+        return if (durationOverrideMs != null) {
+            base.copy(durationMs = durationOverrideMs)
+        } else {
+            base
+        }
+    }
 }

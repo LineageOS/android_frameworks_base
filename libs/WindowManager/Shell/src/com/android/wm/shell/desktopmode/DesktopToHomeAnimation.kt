@@ -25,6 +25,7 @@ import android.graphics.PointF
 import android.os.Handler
 import android.os.IBinder
 import android.util.TypedValue
+import android.view.Display
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
@@ -32,6 +33,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.shared.animation.MinimizeAnimator
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -53,6 +55,7 @@ constructor(
     @ShellAnimationThread private val animExecutor: ShellExecutor,
     @ShellAnimationThread private val animHandler: Handler,
     private val transactionSupplier: TransactionSupplier,
+    private val desktopModeAnimationConfig: DesktopModeAnimationConfig,
 ) {
 
     /**
@@ -140,19 +143,21 @@ constructor(
     ) {
         val animators = mutableListOf<Animator>()
         val tx = transactionSupplier.get()
+        val displayId =
+            fadingChanges.firstOrNull()?.endDisplayId?.takeIf { it != Display.INVALID_DISPLAY }
+                ?: Display.DEFAULT_DISPLAY
+        val duration = desktopModeAnimationConfig.getMinimizeWindowDuration(displayId)
+        val offsetDp =
+            desktopModeAnimationConfig.getMinimizeWindowTaskbarOffsetDp(displayId).toFloat()
 
         for (change in fadingChanges) {
             val leash = change.leash
             startTransaction.show(leash).setAlpha(leash, 1.0f)
             finishTransaction.setAlpha(leash, 0.0f)
 
-            val metrics = context.resources.displayMetrics
-            val offsetPx =
-                TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_DIP,
-                    TASKBAR_SETTLE_OFFSET_DP,
-                    metrics,
-                )
+            val displayContext = displayController.getDisplayContext(change.endDisplayId) ?: context
+            val metrics = displayContext.resources.displayMetrics
+            val offsetPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, offsetDp, metrics)
             val displayLayout = displayController.getDisplayLayout(change.endDisplayId)
             val targetPosition =
                 if (displayLayout != null) {
@@ -170,6 +175,7 @@ constructor(
                     interactionJankMonitor = interactionJankMonitor,
                     animationHandler = animHandler,
                     targetPosition = targetPosition,
+                    durationOverrideMs = duration,
                 )
             animators.add(minimizeAnim)
         }
@@ -186,9 +192,5 @@ constructor(
         )
 
         animExecutor.execute { animatorSet.start() }
-    }
-
-    private companion object {
-        private const val TASKBAR_SETTLE_OFFSET_DP = 50f
     }
 }

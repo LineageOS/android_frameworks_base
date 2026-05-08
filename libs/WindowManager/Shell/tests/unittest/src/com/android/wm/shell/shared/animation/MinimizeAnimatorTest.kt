@@ -112,9 +112,21 @@ class MinimizeAnimatorTest {
             .begin(leash, context, animationHandler, CUJ_DESKTOP_MODE_MINIMIZE_WINDOW)
     }
 
+    @Test
+    fun create_customDuration_overridesBoundsAnimatorDuration() {
+        val change = TransitionInfo.Change(mock<WindowContainerToken>(), leash)
+
+        val animator = createAnimator(change, durationMs = 500L)
+
+        assertThat(animator).isInstanceOf(AnimatorSet::class.java)
+        val animatorSet = animator as AnimatorSet
+        assertThat(animatorSet.childAnimations[0].duration).isEqualTo(500L)
+    }
+
     private fun createAnimator(
         change: TransitionInfo.Change,
         targetPosition: PointF? = null,
+        durationMs: Long? = null,
     ): Animator =
         MinimizeAnimator.create(
             context,
@@ -124,6 +136,7 @@ class MinimizeAnimatorTest {
             interactionJankMonitor,
             animationHandler,
             targetPosition = targetPosition,
+            durationOverrideMs = durationMs,
         )
 
     private fun assertIsDefaultBoundsAnimator(animator: Animator) {
