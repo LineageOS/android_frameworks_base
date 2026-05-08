@@ -234,6 +234,14 @@ public final class ComputerControlSessionProcessor {
      * {@code callback} will be invoked.
      */
     public void processNewSessionRequest(@NonNull ComputerControlSessionRequest request) {
+        if (android.companion.virtualdevice.flags.Flags.computerControlSupportV5()
+                && android.companion.virtualdevice.flags.Flags.computerControlRequireV5()
+                && request.params().getTargetComputerControlVersion() < 5) {
+            Slog.w(TAG, "Target ComputerControl version must be at least 5");
+            dispatchSessionCreationFailed(request,
+                    ComputerControlSession.ERROR_UNKNOWN);
+            return;
+        }
         validateRequest(request);
         startHandlerThreadIfNeeded();
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();

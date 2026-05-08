@@ -313,3 +313,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "computer_control_require_v5"
+    namespace: "virtual_devices"
+    description: "Require a minimum target version of 5 for ComputerControl extensions"
+    bug: "489808412"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
