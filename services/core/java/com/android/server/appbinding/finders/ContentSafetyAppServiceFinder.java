@@ -16,8 +16,8 @@
 package com.android.server.appbinding.finders;
 
 import android.app.admin.DevicePolicyManagerInternal;
-import android.app.contentrestriction.ContentRestrictionAppService;
-import android.app.contentrestriction.IContentRestrictionAppService;
+import android.app.contentsafety.ContentSafetyAppService;
+import android.app.contentsafety.IContentSafetyAppService;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
 import android.content.Context;
@@ -39,15 +39,15 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
- * Finds the {@link ContentRestrictionAppService} implementation within the content restriction app.
+ * Finds the {@link ContentSafetyAppService} implementation within the content safety app.
  */
-public class ContentRestrictionAppServiceFinder
-        extends AppServiceFinder<ContentRestrictionAppService, IContentRestrictionAppService> {
+public class ContentSafetyAppServiceFinder
+        extends AppServiceFinder<ContentSafetyAppService, IContentSafetyAppService> {
 
     private final RoleManager mRoleManager;
     private final DevicePolicyManagerInternal mDevicePolicyManagerInternal;
 
-    public ContentRestrictionAppServiceFinder(
+    public ContentSafetyAppServiceFinder(
             Context context,
             BiConsumer<AppServiceFinder, Integer> listener,
             Handler callbackHandler) {
@@ -58,23 +58,23 @@ public class ContentRestrictionAppServiceFinder
 
     @Override
     protected boolean isEnabled(AppBindingConstants constants, int userId) {
-        return constants.CONTENT_RESTRICTION_APP_SERVICE_ENABLED;
+        return constants.CONTENT_SAFETY_APP_SERVICE_ENABLED;
     }
 
     @NonNull
     @Override
     public String getAppDescription() {
-        return "[Content restriction app]";
+        return "[Content safety app]";
     }
 
     @Override
-    protected Class<ContentRestrictionAppService> getServiceClass() {
-        return ContentRestrictionAppService.class;
+    protected Class<ContentSafetyAppService> getServiceClass() {
+        return ContentSafetyAppService.class;
     }
 
     @Override
-    public IContentRestrictionAppService asInterface(IBinder obj) {
-        return IContentRestrictionAppService.Stub.asInterface(obj);
+    public IContentSafetyAppService asInterface(IBinder obj) {
+        return IContentSafetyAppService.Stub.asInterface(obj);
     }
 
     @Override
@@ -89,7 +89,7 @@ public class ContentRestrictionAppServiceFinder
     @NonNull
     @Override
     protected String getServiceAction() {
-        return ContentRestrictionAppService.ACTION_CONTENT_SAFETY_APP_SERVICE;
+        return ContentSafetyAppService.ACTION_CONTENT_SAFETY_APP_SERVICE;
     }
 
     @NonNull
@@ -132,13 +132,13 @@ public class ContentRestrictionAppServiceFinder
 
     @Override
     public int getBindFlags(AppBindingConstants constants) {
-        return constants.CONTENT_RESTRICTION_APP_SERVICE_BIND_FLAGS;
+        return constants.CONTENT_SAFETY_APP_SERVICE_BIND_FLAGS;
     }
 
     private final OnRoleHoldersChangedListener mRoleHolderChangedListener =
             (role, user) -> {
                 if (RoleManager.ROLE_CONTENT_SAFETY.equals(role)) {
-                    mListener.accept(ContentRestrictionAppServiceFinder.this, user.getIdentifier());
+                    mListener.accept(ContentSafetyAppServiceFinder.this, user.getIdentifier());
                 }
             };
 }

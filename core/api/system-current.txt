@@ -2517,7 +2517,7 @@ package android.app.compat {
 
 package android.app.contentsafety {
 
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public final class ContentSafetyManager {
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSandboxedServicePackageName();
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteServicePackageName();
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSettingsServicePackageName();

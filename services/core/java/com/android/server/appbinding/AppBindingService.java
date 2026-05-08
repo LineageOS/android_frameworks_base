@@ -47,7 +47,7 @@ import com.android.server.am.PersistentConnection;
 import com.android.server.appbinding.finders.AllowlistProviderServiceFinder;
 import com.android.server.appbinding.finders.AppServiceFinder;
 import com.android.server.appbinding.finders.CarrierMessagingClientServiceFinder;
-import com.android.server.appbinding.finders.ContentRestrictionAppServiceFinder;
+import com.android.server.appbinding.finders.ContentSafetyAppServiceFinder;
 import com.android.server.appbinding.finders.SupervisionAppServiceFinder;
 import com.android.server.utils.Slogf;
 
@@ -61,7 +61,7 @@ import java.util.function.Consumer;
 /**
  * System server that keeps a binding to an app to keep it always running.
  *
- * <p>We only use it for the default SMS app, the Supervision App and the Content Restriction App.
+ * <p>We only use it for the default SMS app, the Supervision App and the Content Safety App.
  *
  * Relevant tests:
  * atest CtsAppBindingHostTestCases
@@ -298,8 +298,8 @@ public class AppBindingService extends Binder {
         mHandler = BackgroundThread.getHandler();
         mApps.add(new CarrierMessagingClientServiceFinder(context, this::onAppChanged, mHandler));
         mApps.add(new SupervisionAppServiceFinder(context, this::onAppChanged, mHandler));
-        if (android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
-            mApps.add(new ContentRestrictionAppServiceFinder(
+        if (android.app.contentsafety.flags.Flags.contentRestrictionApi()) {
+            mApps.add(new ContentSafetyAppServiceFinder(
                     context, this::onAppChanged, mHandler));
         }
         if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) {

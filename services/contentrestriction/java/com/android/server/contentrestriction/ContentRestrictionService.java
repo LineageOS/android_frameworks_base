@@ -27,11 +27,11 @@ import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
-import android.app.contentrestriction.ClassifiableContent;
-import android.app.contentrestriction.ContentRestrictionManager;
-import android.app.contentrestriction.IContentRestrictionAppService;
-import android.app.contentrestriction.IContentRestrictionCallback;
-import android.app.contentrestriction.IContentRestrictionManager;
+import android.app.contentsafety.ClassifiableContent;
+import android.app.contentsafety.ContentSafetyManager;
+import android.app.contentsafety.IContentSafetyAppService;
+import android.app.contentsafety.IContentSafetyCallback;
+import android.app.contentsafety.IContentRestrictionService;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
 import android.content.Context;
@@ -53,7 +53,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
 import com.android.server.appbinding.AppServiceConnection;
-import com.android.server.appbinding.finders.ContentRestrictionAppServiceFinder;
+import com.android.server.appbinding.finders.ContentSafetyAppServiceFinder;
 import com.android.server.pm.UserManagerInternal;
 
 import java.io.FileDescriptor;
@@ -70,7 +70,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 /** System service for handling content restrictions. */
-public class ContentRestrictionService extends IContentRestrictionManager.Stub {
+public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     private static final String TAG = "ContentRestrictionService";
     private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 500;
@@ -132,9 +132,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     @Override
     @PermissionManuallyEnforced
     public void requestClassification(
-            @UserIdInt int userId,
-            ClassifiableContent content,
-            IContentRestrictionCallback callback) {
+            @UserIdInt int userId, ClassifiableContent content, IContentSafetyCallback callback) {
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
         }
@@ -155,9 +153,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     }
 
     private void requestClassificationInternal(
-            @UserIdInt int userId,
-            ClassifiableContent content,
-            IContentRestrictionCallback callback) {
+            @UserIdInt int userId, ClassifiableContent content, IContentSafetyCallback callback) {
         final List<String> holders =
                 mRoleManager.getRoleHoldersAsUser(
                         RoleManager.ROLE_CONTENT_SAFETY, UserHandle.of(userId));
@@ -208,7 +204,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
             int userId,
             ClassifiableContent content,
             Map<String, CompletableFuture<Boolean>> packageFutureMap) {
-        dispatchContentRestrictionAppServiceEvent(
+        dispatchContentSafetyAppServiceEvent(
                 userId,
                 connection -> {
                     if (connection == null) {
@@ -232,8 +228,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
                         return;
                     }
 
-                    IContentRestrictionAppService service =
-                            (IContentRestrictionAppService) connection.getServiceBinder();
+                    IContentSafetyAppService service =
+                            (IContentSafetyAppService) connection.getServiceBinder();
                     if (service == null) {
                         future.complete(false);
                         return;
@@ -242,7 +238,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
                     try {
                         service.onClassifyContent(
                                 content,
-                                new IContentRestrictionCallback.Stub() {
+                                new IContentSafetyCallback.Stub() {
                                     @Override
                                     @RequiresNoPermission
                                     public void onResult(boolean allowed) {
@@ -269,7 +265,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
     /** Waits for all futures to complete, aggregates the results, and responds to the callback. */
     private void aggregateAndRespond(
-            List<CompletableFuture<Boolean>> futures, IContentRestrictionCallback callback) {
+            List<CompletableFuture<Boolean>> futures, IContentSafetyCallback callback) {
         CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
                 .thenRunAsync(
                         () -> {
@@ -318,12 +314,12 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     @RequiresNoPermission
     public Intent createContentRestrictedIntent(LocusId locusId) {
         Intent intent = new Intent(Settings.ACTION_SHOW_RESTRICTED_CONTENT);
-        intent.putExtra(ContentRestrictionManager.EXTRA_CONTENT_LOCUS_ID, locusId);
+        intent.putExtra(ContentSafetyManager.EXTRA_CONTENT_LOCUS_ID, locusId);
         return intent;
     }
 
     private void dispatchIsContentAllowedCallback(
-            IContentRestrictionCallback callback, boolean isContentAllowed) {
+            IContentSafetyCallback callback, boolean isContentAllowed) {
         if (callback == null) {
             return;
         }
@@ -338,10 +334,10 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
                         });
     }
 
-    private void dispatchContentRestrictionAppServiceEvent(
+    private void dispatchContentSafetyAppServiceEvent(
             @UserIdInt int userId, @NonNull Consumer<AppServiceConnection> action) {
         mAppBindingService.dispatchAppServiceEvent(
-                ContentRestrictionAppServiceFinder.class, userId, action, CONNECTION_TIMEOUT_MS);
+                ContentSafetyAppServiceFinder.class, userId, action, CONNECTION_TIMEOUT_MS);
     }
 
     private void setContentRestrictionPackagesInternal(
