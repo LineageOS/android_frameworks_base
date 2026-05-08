@@ -922,6 +922,26 @@ public class SecureLockDeviceServiceTest {
     }
 
     @Test
+    public void disableSecureLockDevice_reEnablesVoiceInteraction() throws RemoteException {
+        setupBiometricState(
+                true, /* deviceHasStrongBiometricSensor */
+                true, /* primaryUserHasStrongBiometricEnrollment */
+                false, /* otherUserHasStrongBiometricEnrollment */
+                true /* primaryUserHasEnabledBiometricsOnKeyguard */,
+                true /* otherUserHasEnabledBiometricsOnKeyguard */
+        );
+        when(mUserManagerInternal.isUserUnlocked(TEST_USER_ID)).thenReturn(true);
+        enableSecureLockDevice(mUser);
+
+        verify(mVoiceInteractionManagerService).setDisabled(eq(true));
+
+        clearInvocations(mVoiceInteractionManagerService);
+        disableSecureLockDevice(mUser);
+
+        verify(mVoiceInteractionManagerService).setDisabled(eq(false));
+    }
+
+    @Test
     public void testAllListenersNotified_onEnableSecureLockDevice() throws RemoteException {
         setupBiometricState(
                 true, /* deviceHasStrongBiometricSensor */
