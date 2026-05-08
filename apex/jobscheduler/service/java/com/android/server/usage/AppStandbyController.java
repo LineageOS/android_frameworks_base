@@ -131,7 +131,6 @@ import com.android.internal.util.IntPair;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.LocalServices;
-import com.android.server.deviceidle.Flags;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.usage.AppIdleHistory.AppUsageHistory;
 import com.android.tools.r8.keepanno.annotations.KeepItemKind;
@@ -3100,6 +3099,7 @@ public class AppStandbyController
         public static final long DEFAULT_SLICE_PINNED_TIMEOUT =
                 COMPRESS_TIME ? 12 * ONE_MINUTE : 2 * ONE_HOUR;
 
+        private static final int DEFAULT_NOTIFICATION_SEEN_PROMOTED_BUCKET = STANDBY_BUCKET_RARE;
         public static final boolean DEFAULT_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS = false;
         public static final boolean DEFAULT_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN = false;
         public static final long DEFAULT_SYSTEM_UPDATE_TIMEOUT =
@@ -3134,9 +3134,6 @@ public class AppStandbyController
                 true;
         private static final String DEFAULT_BROADCAST_RESPONSE_EXEMPTED_ROLES = "";
         private static final String DEFAULT_BROADCAST_RESPONSE_EXEMPTED_PERMISSIONS = "";
-        private int mDefaultNotificationSeenPromotedBucket =
-                Flags.removeNotificationSeenElevation()
-                ? STANDBY_BUCKET_RARE : STANDBY_BUCKET_WORKING_SET;
 
         private final TextUtils.SimpleStringSplitter mStringPipeSplitter =
                 new TextUtils.SimpleStringSplitter('|');
@@ -3205,7 +3202,7 @@ public class AppStandbyController
                         case KEY_NOTIFICATION_SEEN_PROMOTED_BUCKET:
                             mNotificationSeenPromotedBucket = properties.getInt(
                                     KEY_NOTIFICATION_SEEN_PROMOTED_BUCKET,
-                                    mDefaultNotificationSeenPromotedBucket);
+                                    DEFAULT_NOTIFICATION_SEEN_PROMOTED_BUCKET);
                             break;
                         case KEY_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS:
                             mRetainNotificationSeenImpactForPreTApps = properties.getBoolean(
