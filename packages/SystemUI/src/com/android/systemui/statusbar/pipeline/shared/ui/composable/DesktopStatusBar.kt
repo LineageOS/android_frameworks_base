@@ -362,7 +362,10 @@ private fun QuickSettingsChip(
 
         val contentDescription = stringResource(R.string.accessibility_desc_quick_settings)
         ShadeHighlightChip(
-            modifier = modifier.height(DesktopStatusBar.Dimensions.chipHeight()),
+            modifier =
+                modifier
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .padding(horizontal = 6.dp),
             onClick = viewModel::onQuickSettingsChipClicked,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
@@ -386,6 +389,7 @@ private fun QuickSettingsChip(
                     Alignment.Start,
                 ),
             isClickable = viewModel.isQuickSettingsChipClickable,
+            includePadding = false,
         ) {
             if (SystemStatusIconsInCompose.isEnabled) {
                 SystemStatusIcons(
