@@ -118,6 +118,7 @@ final class HsuDeviceProvisioner extends ContentObserver {
         Slogf.i(TAG, "Making changes when device is updating");
         //TODO(b/446947591):Remove check after OTA launch
         copySecureSettingFromFirstAdmin();
+        disableSetupWizardHomeForSystemUser();
     }
 
     private boolean isDeviceProvisioned() {

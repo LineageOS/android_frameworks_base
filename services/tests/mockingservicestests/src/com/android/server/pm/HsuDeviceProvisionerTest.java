@@ -159,6 +159,7 @@ public final class HsuDeviceProvisionerTest {
         mSpy.onDeviceUpgrading();
 
         verifyCopySecureSettingFromFirstAdminCalled();
+        verifyDisableSetupWizardHomeForSystemUserCalled();
     }
 
     @Test
