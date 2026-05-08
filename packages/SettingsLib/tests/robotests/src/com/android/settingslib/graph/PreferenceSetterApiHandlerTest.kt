@@ -830,7 +830,6 @@ class PreferenceSetterApiHandlerTest {
     @Test
     fun invoke_onStringPreferenceWithError_returnsInternalError() {
         val stringPreference = createPersistentPreference<String>(
-
             PersistentPreferenceConfig(
                 preferenceConfig = PreferenceConfig(
                     key = "preference_key",
@@ -839,9 +838,9 @@ class PreferenceSetterApiHandlerTest {
                 ),
                 valueType = String::class.javaObjectType,
                 writePermission = INTERACT_ACROSS_PROFILES,
-                writePermit = ReadWritePermit.REQUIRE_USER_AGREEMENT,
+                writePermit = ReadWritePermit.ALLOW,
                 defaultValue = "hello",
-                throwsError = true,
+                storage = GraphTestUtils.createStorage("hello", "preference_key", throwsError = true),
             )
         )
         setRegistryFactories(

@@ -59,8 +59,6 @@ object GraphTestUtils {
      * @property readPermit The permit level for reading.
      * @property writePermission Permission required for writing.
      * @property writePermit The permit level for writing.
-     * @property throwsError Whether an error should be thrown during certain operations (like write
-     * permit check).
      *
      */
     data class PersistentPreferenceConfig(
@@ -72,7 +70,6 @@ object GraphTestUtils {
         val readPermit: @ReadWritePermit Int = ReadWritePermit.ALLOW,
         val writePermission: String? = Manifest.permission.INTERACT_ACROSS_PROFILES,
         val writePermit: @ReadWritePermit Int? = ReadWritePermit.ALLOW,
-        val throwsError: Boolean = false,
     )
 
     /**
@@ -238,9 +235,7 @@ object GraphTestUtils {
             callingPid: Int,
             callingUid: Int
         ): @ReadWritePermit Int? =
-            if (!persistentPreferenceConfig.throwsError)
-                persistentPreferenceConfig.writePermit
-            else error("Write permit failed")
+            persistentPreferenceConfig.writePermit
 
         override val supportsWrite = true
 
@@ -374,9 +369,7 @@ object GraphTestUtils {
             callingPid: Int,
             callingUid: Int
         ): @ReadWritePermit Int? =
-            if (!persistentPreferenceConfig.throwsError)
-                persistentPreferenceConfig.writePermit
-            else error("Write permit failed")
+            persistentPreferenceConfig.writePermit
 
         override val supportsWrite = true
 
@@ -444,9 +437,10 @@ object GraphTestUtils {
      *
      * @param defaultValue The initial value to store.
      * @param defaultKey The key to use for getting and setting the value in this store.
+     * @property throwsError Whether an error should be thrown during set operation.
      * @return A simple [KeyValueStore] implementation.
      */
-    fun createStorage(defaultValue: Any? = null, defaultKey: String): KeyValueStore {
+    fun createStorage(defaultValue: Any? = null, defaultKey: String, throwsError: Boolean = false): KeyValueStore {
         return object : NoOpKeyedObservable<String>(), KeyValueStore {
             val hashMap = HashMap<String, Any>().also {
                 if (defaultValue != null)
@@ -468,6 +462,7 @@ object GraphTestUtils {
                 valueType: Class<T>,
                 value: T?
             ) {
+                if (throwsError) throw java.lang.RuntimeException("Storage error")
                 hashMap[defaultKey] = value as Any
             }
         }
