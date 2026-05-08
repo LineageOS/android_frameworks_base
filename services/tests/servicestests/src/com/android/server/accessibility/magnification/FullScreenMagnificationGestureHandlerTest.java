@@ -1224,6 +1224,197 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testSingleFingerOverscrollAtTopEdge_isWatch_flagOn_delegatesDownEvent() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF finger = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter SinglePanningState
+        send(downEvent(finger.x, finger.y));
+        finger.offset(0, -swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mSinglePanningState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        finger.offset(0, 2 * swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation (should synthesize DOWN)
+        finger.offset(0, swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+
+        // Send another move event to verify it is delegated
+        finger.offset(0, 10);
+        send(moveEvent(finger.x, finger.y));
+
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(2);
+        assertThat(eventCaptor.mEvents.get(0).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(eventCaptor.mEvents.get(1).getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testSingleFingerOverscrollAtTopEdge_isWatch_flagOff_doesNotDelegateDownEvent() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF finger = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter SinglePanningState
+        send(downEvent(finger.x, finger.y));
+        finger.offset(0, -swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mSinglePanningState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        finger.offset(0, 2 * swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation
+        finger.offset(0, swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+
+        // Send another move event to verify it is delegated
+        finger.offset(0, 10);
+        send(moveEvent(finger.x, finger.y));
+
+        // size is 1 because the last MOVE is delegated without the synthesized DOWN
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(1);
+        assertThat(eventCaptor.mEvents.getFirst().getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testTwoFingerOverscrollAtTopEdge_isWatch_flagOn_delegatesDownEvents() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF p0 = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+        PointF p1 = new PointF(centerX + 100, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter PanningScalingState
+        send(downEvent(p0.x, p0.y));
+        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[]{p0, p1}, 1));
+        fastForward(ViewConfiguration.getTapTimeout() + 10);
+        p0.offset(0, -swipeMinDistance);
+        p1.offset(0, -swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mPanningScalingState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        p0.offset(0, 2 * swipeMinDistance);
+        p1.offset(0, 2 * swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation (should synthesize DOWN + POINTER_DOWN)
+        p0.offset(0, swipeMinDistance);
+        p1.offset(0, swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // Send another move event to verify it is delegated
+        p0.offset(0, 10);
+        p1.offset(0, 10);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(3);
+        assertThat(eventCaptor.mEvents.get(0).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(eventCaptor.mEvents.get(1).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(eventCaptor.mEvents.get(2).getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testTwoFingerOverscrollAtTopEdge_isWatch_flagOff_doesNotDelegateDownEvents() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF p0 = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+        PointF p1 = new PointF(centerX + 100, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter PanningScalingState
+        send(downEvent(p0.x, p0.y));
+        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[]{p0, p1}, 1));
+        fastForward(ViewConfiguration.getTapTimeout() + 10);
+        p0.offset(0, -swipeMinDistance);
+        p1.offset(0, -swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mPanningScalingState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        p0.offset(0, 2 * swipeMinDistance);
+        p1.offset(0, 2 * swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation
+        p0.offset(0, swipeMinDistance);
+        p1.offset(0, swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // Send another move event to verify it is delegated
+        p0.offset(0, 10);
+        p1.offset(0, 10);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // size is 1 because the last MOVE is delegated without the synthesized DOWN + POINTER_DOWN
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(1);
+        assertThat(eventCaptor.mEvents.getFirst().getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
     @RequiresFlagsEnabled(Flags.FLAG_FULLSCREEN_FLING_GESTURE)
     public void testSingleFingerScrollAfterMagnified_startsFling() {
         assumeTrue(isWatch());

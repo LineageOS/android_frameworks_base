@@ -96,6 +96,16 @@ flag {
 }
 
 flag {
+    name: "fix_fullscreen_magnification_overscroll_delegation"
+    namespace: "accessibility"
+    description: "Synthesize down events when delegating overscroll."
+    bug: "500300162"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_touch_explorer_state_lockup_on_cancel"
     namespace: "accessibility"
     description: "Fix a state machine lockup where gesture detection stops working after the device is folded or a cancel event is received."

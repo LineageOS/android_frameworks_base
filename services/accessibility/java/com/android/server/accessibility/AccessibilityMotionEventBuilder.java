@@ -123,6 +123,30 @@ public final class AccessibilityMotionEventBuilder {
     }
 
     /**
+     * Updates properties and coords to include only the first {@code count} pointers.
+     *
+     * @param count The number of pointers to keep. Must be between 1 and the current pointer count.
+     * @return This builder.
+     */
+    @NonNull
+    public AccessibilityMotionEventBuilder keepFirstPointers(int count) {
+        if (count < 1 || count > mPointerCount) {
+            throw new IllegalArgumentException("Invalid pointer count: " + count);
+        }
+        if (count == mPointerCount) {
+            return this;
+        }
+        PointerProperties[] newProperties = new PointerProperties[count];
+        PointerCoords[] newCoords = new PointerCoords[count];
+        System.arraycopy(mPointerProperties, 0, newProperties, 0, count);
+        System.arraycopy(mPointerCoords, 0, newCoords, 0, count);
+        mPointerCount = count;
+        mPointerProperties = newProperties;
+        mPointerCoords = newCoords;
+        return this;
+    }
+
+    /**
      * Excludes a specific pointer from the event being built.
      *
      * @param pointerIndex The index of the pointer to exclude.

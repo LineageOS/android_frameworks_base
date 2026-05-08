@@ -21,6 +21,7 @@ import static android.view.MotionEvent.ACTION_CANCEL;
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_MOVE;
 import static android.view.MotionEvent.ACTION_POINTER_DOWN;
+import static android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT;
 import static android.view.MotionEvent.ACTION_POINTER_UP;
 import static android.view.MotionEvent.ACTION_UP;
 
@@ -313,8 +314,11 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         transitionTo(mDetectingState);
     }
 
+    private int mPolicyFlags;
+
     @Override
     void onMotionEventInternal(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
+        mPolicyFlags = policyFlags;
         if (event.getSource() == SOURCE_TOUCHSCREEN) {
             if (event.getActionMasked() == ACTION_DOWN) {
                 cancelFling();
@@ -562,7 +566,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         }
 
         @Override
-        public boolean onScroll(MotionEvent first, MotionEvent second,
+        public boolean onScroll(MotionEvent downEvent, MotionEvent moveEvent,
                 float distanceX, float distanceY) {
             if (mCurrentState != mPanningScalingState) {
                 return true;
@@ -571,11 +575,11 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                 Slog.i(mTag, "Panned content by scrollX: " + distanceX
                         + " scrollY: " + distanceY);
             }
-            onPan(second);
+            onPan(moveEvent);
             mFullScreenMagnificationController.offsetMagnifiedRegion(mDisplayId, distanceX,
                     distanceY, AccessibilityManagerService.MAGNIFICATION_GESTURE_HANDLER_ID);
             if (mOverscrollHandler != null) {
-                mOverscrollHandler.onScrollStateChanged(first, second);
+                mOverscrollHandler.onScrollStateChanged(downEvent, moveEvent);
             }
             return /* event consumed: */ true;
         }
@@ -1659,11 +1663,11 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
 
         @Override
         public boolean onScroll(
-                MotionEvent first, MotionEvent second, float distanceX, float distanceY) {
+                MotionEvent downEvent, MotionEvent moveEvent, float distanceX, float distanceY) {
             if (mCurrentState != mSinglePanningState) {
                 return true;
             }
-            onPan(second);
+            onPan(moveEvent);
             mFullScreenMagnificationController.offsetMagnifiedRegion(
                     mDisplayId,
                     distanceX,
@@ -1680,7 +1684,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                                 + mFullScreenMagnificationController.isAtEdge(mDisplayId));
             }
             if (mOverscrollHandler != null) {
-                mOverscrollHandler.onScrollStateChanged(first, second);
+                mOverscrollHandler.onScrollStateChanged(downEvent, moveEvent);
             }
             return /* event consumed: */ true;
         }
@@ -1718,8 +1722,8 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             mEdgeCooldown = false;
         }
 
-        protected boolean warpEffectReset(MotionEvent second) {
-            float scale = calculateOverscrollScale(second);
+        protected boolean warpEffectReset(MotionEvent event) {
+            float scale = calculateOverscrollScale(event);
             if (scale < 0) return false;
             mFullScreenMagnificationController.setScaleAndCenter(
                     /* displayId= */ mDisplayId,
@@ -1735,17 +1739,17 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             return false;
         }
 
-        private float calculateOverscrollScale(MotionEvent second) {
+        private float calculateOverscrollScale(MotionEvent event) {
             // if at left and overshootDistX is negative or if at right and overshootDistX is
             // positive then user is not in overscroll state anymore overscroll state. Reset
             // overscroll values by clearing
-            float overshootDistX = second.getX() - mReachedEdgeCoord.x;
+            float overshootDistX = event.getX() - mReachedEdgeCoord.x;
             if ((mOverscrollState == OVERSCROLL_LEFT_EDGE && overshootDistX < 0)
                     || (mOverscrollState == OVERSCROLL_RIGHT_EDGE && overshootDistX > 0)) {
                 clearEdgeState();
                 return -1.0f;
             }
-            float overshootDistY = second.getY() - mReachedEdgeCoord.y;
+            float overshootDistY = event.getY() - mReachedEdgeCoord.y;
             float overshootDist = (float) (Math.hypot(abs(overshootDistX), abs(overshootDistY)));
             Rect bounds = new Rect();
             mFullScreenMagnificationController.getMagnificationBounds(mDisplayId, bounds);
@@ -1812,21 +1816,21 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             }
         }
 
-        private void onScrollStateChanged(MotionEvent first, MotionEvent second) {
+        private void onScrollStateChanged(MotionEvent downEvent, MotionEvent moveEvent) {
             if (mFullScreenMagnificationController.isAtEdge(mDisplayId)) {
-                vibrateIfNeeded(second);
-                setPivotEdge(second);
+                vibrateIfNeeded(moveEvent);
+                setPivotEdge(moveEvent);
             }
             switch (mOverscrollState) {
                 case OVERSCROLL_NONE:
-                    onNoOverscroll(first, second);
+                    onNoOverscroll(downEvent, moveEvent);
                     break;
                 case OVERSCROLL_VERTICAL_EDGE:
-                    onVerticalOverscroll();
+                    onVerticalOverscroll(moveEvent);
                     break;
                 case OVERSCROLL_LEFT_EDGE:
                 case OVERSCROLL_RIGHT_EDGE:
-                    onHorizontalOverscroll(second);
+                    onHorizontalOverscroll(moveEvent);
                     break;
                 default:
                     Slog.d(mTag, "Invalid overscroll state");
@@ -1834,21 +1838,50 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             }
         }
 
-        public void onNoOverscroll(MotionEvent first, MotionEvent second) {
-            mOverscrollState = overscrollState(second, new PointF(first.getX(), first.getY()));
+        public void onNoOverscroll(MotionEvent downEvent, MotionEvent moveEvent) {
+            mOverscrollState =
+                    overscrollState(moveEvent, new PointF(downEvent.getX(), downEvent.getY()));
         }
 
-        public void onVerticalOverscroll() {
+        public void onVerticalOverscroll(MotionEvent event) {
             clearEdgeState();
+            if (Flags.fixFullscreenMagnificationOverscrollDelegation()) {
+                sendDownEventsForDelegation(event);
+            }
             transitionTo(mDelegatingState);
         }
 
-        public void onHorizontalOverscroll(MotionEvent second) {
-            boolean reset = warpEffectReset(second);
+        public void onHorizontalOverscroll(MotionEvent event) {
+            boolean reset = warpEffectReset(event);
             if (reset) {
                 mFullScreenMagnificationController.reset(mDisplayId, /* animate */ true);
                 clearEdgeState();
+                if (Flags.fixFullscreenMagnificationOverscrollDelegation()) {
+                    sendDownEventsForDelegation(event);
+                }
                 transitionTo(mDelegatingState);
+            }
+        }
+
+        /**
+         * Sends down events for all current pointers in the {@code ongoingEvent} to the
+         * {@link DelegatingState}. This is used when transitioning from an overscroll state
+         * to ensure that the delegated gesture starts with proper DOWN events.
+         *
+         * @param ongoingEvent The current motion event.
+         */
+        private void sendDownEventsForDelegation(MotionEvent ongoingEvent) {
+            int pointerCount = ongoingEvent.getPointerCount();
+            for (int i = 1; i <= pointerCount; i++) {
+                int action = i == 1
+                        ? ACTION_DOWN
+                        : (ACTION_POINTER_DOWN | ((i - 1) << ACTION_POINTER_INDEX_SHIFT));
+                MotionEvent tmp = AccessibilityMotionEventBuilder.fromBaseEvent(ongoingEvent)
+                        .setAction(action)
+                        .keepFirstPointers(i)
+                        .build();
+                handleTouchEventWith(mDelegatingState, tmp, tmp, mPolicyFlags);
+                tmp.recycle();
             }
         }
 
