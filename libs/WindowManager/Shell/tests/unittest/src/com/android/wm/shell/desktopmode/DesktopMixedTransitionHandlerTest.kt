@@ -754,7 +754,6 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun startAnimation_withMinimizingDesktopTask_callsMinimizationHandler() {
         val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
         val transition = Binder()
@@ -789,7 +788,6 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DisableFlags(Flags.FLAG_DESKTOP_MINIMIZE_LAST_TASK_BUGFIX)
     fun startAnimation_closingDesktop_dispatchesTransition() {
         val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
