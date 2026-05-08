@@ -45,6 +45,8 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.os.BackgroundThread;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
@@ -118,6 +120,32 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
 
     private Checker mChecker;
     private final Object mLock = new Object();
+
+    /**
+     * Runnable that sends the top callback to the window manager.
+     */
+    private final Runnable mScheduledOnBackInvokedCallbackUpdater = () -> {
+        OnBackInvokedCallbackInfo callbackInfo;
+        IWindowSession windowSession;
+        IWindow window;
+        OnBackInvokedCallback callback;
+        synchronized (mLock) {
+            callback = getTopCallback();
+            callbackInfo = createCallbackInfo(callback);
+            windowSession = mWindowSession;
+            window = mWindow;
+        }
+        if (windowSession == null || window == null) {
+            return;
+        }
+        try {
+            Log.d(TAG, "setOnBackInvokedCallbackInfo: " + callback);
+            windowSession.setOnBackInvokedCallbackInfo(window, callbackInfo);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to set OnBackInvokedCallback to WM. Error: " + e);
+        }
+    };
+
     // The threshold for back swipe full progress.
     private float mBackSwipeLinearThreshold;
     private float mNonLinearProgressFactor;
@@ -282,6 +310,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         }
     }
 
+    @GuardedBy("mLock")
     private void removeCallbackInternal(@NonNull OnBackInvokedCallback callback) {
         OnBackInvokedCallback previousTopCallback = getTopCallback();
         Integer priority = mAllCallbacks.get(callback);
@@ -391,6 +420,13 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
      */
     public void onBackStarted(OnBackInvokedCallback callback, BackEvent backEvent,
             boolean observerOnly) {
+        if (Flags.offloadSetTopOnBackInvoked()) {
+            synchronized (mLock) {
+                if (!mAllCallbacks.containsKey(callback)) {
+                    return;
+                }
+            }
+        }
         forEachObserverCallback((observerCallback) -> {
             if (observerCallback instanceof ObserverOnBackAnimationCallback) {
                 ((ObserverOnBackAnimationCallback) observerCallback).onBackStarted(backEvent);
@@ -409,6 +445,13 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
      * @param callback The callback to call {@link OnBackAnimationCallback#onBackCancelled} on.
      */
     public void onBackCancelled(OnBackInvokedCallback callback) {
+        if (Flags.offloadSetTopOnBackInvoked()) {
+            synchronized (mLock) {
+                if (!mAllCallbacks.containsKey(callback)) {
+                    return;
+                }
+            }
+        }
         forEachObserverCallback((observerCallback) -> {
             if (observerCallback instanceof ObserverOnBackAnimationCallback) {
                 ((ObserverOnBackAnimationCallback) observerCallback).onBackCancelled();
@@ -425,6 +468,13 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
      * @param callback The callback to call {@link OnBackInvokedCallback#onBackInvoked} on.
      */
     public void onBackInvoked(OnBackInvokedCallback callback) {
+        if (Flags.offloadSetTopOnBackInvoked()) {
+            synchronized (mLock) {
+                if (!mAllCallbacks.containsKey(callback)) {
+                    return;
+                }
+            }
+        }
         Integer callbackPriority = mAllCallbacks.getOrDefault(callback, null);
         final boolean isSystemOverride = callback instanceof SystemOverrideOnBackInvokedCallback;
         final boolean isSystemCallback = isSystemOverride
@@ -457,36 +507,46 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         }
     }
 
+    @GuardedBy("mLock")
     private void setTopOnBackInvokedCallback(@Nullable OnBackInvokedCallback callback) {
         if (mWindowSession == null || mWindow == null) {
             return;
         }
-        try {
-            OnBackInvokedCallbackInfo callbackInfo = null;
-            if (callback != null) {
-                int priority = mAllCallbacks.get(callback);
-                int overrideAnimation = OVERRIDE_UNDEFINED;
-                if (callback instanceof SystemOverrideOnBackInvokedCallback) {
-                    overrideAnimation = ((SystemOverrideOnBackInvokedCallback) callback)
-                            .overrideBehavior();
-                }
-
-                final WeakReference<OnBackInvokedCallback> weakRefCallback = new WeakReference<>(
-                        callback);
-                final IOnBackInvokedCallback iCallback = new OnBackInvokedCallbackWrapper(
-                        weakRefCallback, mTouchTracker, mProgressAnimator, mHandler,
-                        this::callOnKeyPreIme);
-                callbackInfo = new OnBackInvokedCallbackInfo(
-                        iCallback,
-                        priority,
-                        callback instanceof OnBackAnimationCallback,
-                        overrideAnimation);
+        Log.d(TAG, "setTopOnBackInvokedCallback (unwrapped): " + callback);
+        if (Flags.offloadSetTopOnBackInvoked()) {
+            BackgroundThread.getHandler().removeCallbacks(mScheduledOnBackInvokedCallbackUpdater);
+            BackgroundThread.getHandler().post(mScheduledOnBackInvokedCallbackUpdater);
+        } else {
+            try {
+                mWindowSession.setOnBackInvokedCallbackInfo(mWindow, createCallbackInfo(callback));
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to set OnBackInvokedCallback to WM. Error: " + e);
             }
-            Log.d(TAG, "setTopOnBackInvokedCallback (unwrapped): " + callback);
-            mWindowSession.setOnBackInvokedCallbackInfo(mWindow, callbackInfo);
-        } catch (RemoteException e) {
-            Log.e(TAG, "Failed to set OnBackInvokedCallback to WM. Error: " + e);
         }
+    }
+
+    @GuardedBy("mLock")
+    private OnBackInvokedCallbackInfo createCallbackInfo(@Nullable OnBackInvokedCallback callback) {
+        if (callback == null) {
+            return null;
+        }
+        int priority = mAllCallbacks.get(callback);
+        int overrideAnimation = OVERRIDE_UNDEFINED;
+        if (callback instanceof SystemOverrideOnBackInvokedCallback) {
+            overrideAnimation = ((SystemOverrideOnBackInvokedCallback) callback)
+                    .overrideBehavior();
+        }
+
+        final WeakReference<OnBackInvokedCallback> weakRefCallback = new WeakReference<>(
+                callback);
+        final IOnBackInvokedCallback iCallback = new OnBackInvokedCallbackWrapper(
+                weakRefCallback, mTouchTracker, mProgressAnimator, mHandler,
+                this::callOnKeyPreIme);
+        return new OnBackInvokedCallbackInfo(
+                iCallback,
+                priority,
+                callback instanceof OnBackAnimationCallback,
+                overrideAnimation);
     }
 
     public OnBackInvokedCallback getTopCallback() {
