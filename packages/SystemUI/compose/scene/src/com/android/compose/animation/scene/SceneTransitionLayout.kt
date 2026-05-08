@@ -937,12 +937,14 @@ internal fun SceneTransitionLayoutForTesting(
         layoutImpl.swipeDetector = swipeDetector
         layoutImpl.transitionInterceptionThreshold = transitionInterceptionThreshold
         layoutImpl.decayAnimationSpec = decayAnimationSpec
+        layoutImpl.syncParentWithCurrentContents()
     }
 
     layoutImpl.Content(modifier)
 
-    if (Flags.redesignElementState())
+    if (Flags.redesignElementState()) {
         DisposableEffect(layoutImpl) { onDispose { layoutImpl.removeFromParent() } }
+    }
 
     if (DEBUG_STL) {
         val context = LocalContext.current.applicationContext

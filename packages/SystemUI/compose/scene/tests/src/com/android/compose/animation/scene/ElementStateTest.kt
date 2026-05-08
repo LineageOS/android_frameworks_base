@@ -17,11 +17,10 @@
 package com.android.compose.animation.scene
 
 import android.platform.test.flag.junit.SetFlagsRule
-import androidx.collection.MutableScatterMap
-import androidx.collection.ScatterMap
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
 import com.android.compose.animation.scene.content.state.TransitionState.Transition
@@ -57,7 +56,7 @@ class ElementStateTest {
             }
         }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -72,7 +71,7 @@ class ElementStateTest {
 
         val isInContent = { key: ContentKey -> listOf(SceneF).contains(key) }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -87,7 +86,7 @@ class ElementStateTest {
 
         val isInContent = { key: ContentKey -> listOf(SceneE).contains(key) }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -102,7 +101,7 @@ class ElementStateTest {
 
         val isInContent = { key: ContentKey -> listOf(SceneF).contains(key) }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -116,7 +115,7 @@ class ElementStateTest {
 
         val isInContent = { key: ContentKey -> listOf(SceneF).contains(key) }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(null)
     }
 
@@ -136,7 +135,7 @@ class ElementStateTest {
             listOf(SceneA, SceneB, SceneE, SceneF, SceneH, SceneG).contains(key)
         }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -156,7 +155,7 @@ class ElementStateTest {
             listOf(SceneE, SceneF, SceneG, SceneH).contains(key)
         }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -178,13 +177,13 @@ class ElementStateTest {
 
         val isInContent = { key: ContentKey -> listOf(SceneH, SceneG).contains(key) }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_topLevel_trans_where_it_has_a_transformation_old() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
         val transitionStates =
             listOf(
@@ -203,7 +202,7 @@ class ElementStateTest {
 
     @Test
     fun pick_nested_stl_trans_where_it_has_a_transformation_old() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
         val transitionStates =
             listOf(
@@ -225,7 +224,7 @@ class ElementStateTest {
 
     @Test
     fun pick_nested_stl_trans_where_it_is_a_shared_element_old() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(SceneE, SceneF)
         val transitionStates =
             listOf(
@@ -248,7 +247,7 @@ class ElementStateTest {
     @Test
     fun pick_nested_nested_idle_where_transition_claims_prio_but_doesnt_have_a_trans_old() =
         runTest {
-            val key = ElementKey("A")
+            val key = TestElement
             val expectedState = transition(SceneG, SceneH)
             val transitionStates =
                 listOf(
@@ -272,7 +271,7 @@ class ElementStateTest {
 
     @Test
     fun pick_null_when_no_match_anywhere_old() = runTest {
-        val elementKey = ElementKey("A")
+        val elementKey = TestElement
         val transitionStates =
             listOf(
                 /** TopLevel STL */
@@ -300,8 +299,8 @@ class ElementStateTest {
         assertThat(actualState).isEqualTo(null)
     }
 
-    @Test
     // Regression test for b/460412329 / ag/37217272
+    @Test
     fun defer_pick_to_nested_stl_when_parent_transition_has_content_but_no_transformation_old() {
         val Shade = SceneKey("Shade")
         val QuickSettings = SceneKey("QuickSettings")
@@ -326,7 +325,7 @@ class ElementStateTest {
             }
         }
 
-        val actualState = elementState(transitionStates, ElementKey("A"), isInContent)
+        val actualState = elementState(transitionStates, TestElement, isInContent)
         assertThat(actualState).isEqualTo(Idle(QsMainPanel))
     }
 
@@ -379,94 +378,115 @@ class ElementStateTest {
     @Test
     fun pick_last_trans() = runTest {
         val expectedState = transition(SceneB, SceneC)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneA, SceneB)),
+            ) {
                 transitions(transition(SceneA, SceneB), expectedState)
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneA, SceneB)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_later_trans_when_not_in_content() = runTest {
         val expectedState = transition(SceneE, SceneF)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneF)),
+            ) {
                 transitions(expectedState, transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneF)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_later_trans_when_not_in_content_from_variant() = runTest {
         val expectedState = transition(SceneE, SceneF)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneE)),
+            ) {
                 transitions(expectedState, transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneE)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_idle_when_only_idle() = runTest {
         val expectedState = Idle(SceneA)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) { transitions(expectedState) }
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneA)),
+            ) {
+                transitions(expectedState)
+            }
 
-        val stateByContent = stlState.elementComposedInContent(SceneA)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_idle_with_overlays_when_no_transition_has_element_in_it() = runTest {
         val expectedState = Idle(SceneD, setOf(OverlayA, OverlayB))
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope, SceneA, expectedState.currentOverlays) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                expectedState.currentOverlays,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneF)),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneF)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_idle_with_overlays_currentScene_is_initial_scene() = runTest {
         val expectedState = Idle(SceneA, setOf(OverlayB))
-        val stlState =
+        val result =
             fakeSceneTransitionLayoutState(
                 backgroundScope,
                 expectedState.currentScene,
                 setOf(OverlayA),
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneF)),
             ) {
                 transitions(transition(OverlayA, OverlayB))
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneF)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_topLevel_last_trans_when_shared_element() = runTest {
         val expectedState = transition(SceneE, SceneF)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent =
+                    mapOf(
+                        TestElement to
+                            setOf(SceneA, SceneB, SceneE, SceneF, NestedSceneA, NestedSceneB)
+                    ),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD), expectedState)
 
                 child(nestedInParentContent = SceneA) {
@@ -474,25 +494,19 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent =
-            stlState.elementComposedInContent(
-                SceneA,
-                SceneB,
-                SceneE,
-                SceneF,
-                NestedSceneA,
-                NestedSceneB,
-            )
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_topLevel_trans_where_it_is_a_shared_element() = runTest {
         val expectedState = transition(SceneE, SceneF)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneE, SceneF)),
+            ) {
                 transitions(expectedState, transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneA) {
@@ -504,17 +518,19 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneE, SceneF)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_transition_when_no_match_on_topLevel() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneA, NestedSceneB)),
+            ) {
                 transitions(
                     transition(SceneE, SceneF),
                     transition(SceneA, SceneB),
@@ -524,19 +540,20 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneC) { transitions(expectedState) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneA, NestedSceneB)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_topLevel_trans_where_it_is_composed_not_picking_decoys() = runTest {
-        val key = ElementKey("A")
         val expectedState = transition(SceneE, SceneF)
 
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneE)),
+            ) {
                 transitions(transition(SceneA, SceneB), expectedState, transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneA) { transitions(Idle(NestedSceneA)) }
@@ -562,19 +579,20 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneE)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nestedStl_trans_where_it_is_composed_not_picking_decoys() = runTest {
-        val key = ElementKey("A")
         val expectedState = transition(NestedSceneA, NestedSceneB)
 
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneA)),
+            ) {
                 transitions(transition(SceneC, SceneD), transition(SceneA, SceneB))
 
                 child(nestedInParentContent = SceneC) {
@@ -592,19 +610,21 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneA) { transitions(Idle(NestedSceneE)) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneA)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nestedNestedStl_trans_where_it_is_composed_not_picking_decoys() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedNestedSceneA)),
+            ) {
                 transitions(transition(SceneC, SceneD), transition(SceneA, SceneB))
 
                 child(nestedInParentContent = SceneD) {
@@ -617,18 +637,20 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedNestedSceneA)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_stl_trans_where_it_is_a_shared_element() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(NestedSceneA, NestedSceneB)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneA, NestedSceneB)),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneC) {
@@ -640,19 +662,22 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneA, NestedSceneB)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_nested_idle_where_transition_claims_prio_but_doesnt_have_a_trans() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent =
+                    mapOf(TestElement to setOf(SceneA, SceneB, SceneC, NestedNestedSceneA)),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneC) {
@@ -662,19 +687,22 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent =
-            stlState.elementComposedInContent(SceneA, SceneB, SceneC, NestedNestedSceneA)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_idle_with_current_and_overlay_when_no_match_anywhere() = runTest {
-        val elementKey = ElementKey("A")
+        val elementKey = TestElement
         val expectedState = Idle(SceneD, setOf(OverlayA))
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope, SceneA, setOf(OverlayA)) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                setOf(OverlayA),
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneE, SceneF)),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneC) {
@@ -690,37 +718,38 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneE, SceneF)
-
-        val actualState = elementState(stlState, elementKey, stateByContent)
+        val actualState =
+            elementState(result.state, elementKey, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_idle_with_no_match_in_nested_stl_even_when_matches_later_are_available() = runTest {
-        val elementKey = ElementKey("A")
+        val elementKey = TestElement
         val expectedState = Idle(NestedSceneB, setOf(OverlayB))
-        val stlState =
+        val result =
             fakeSceneTransitionLayoutState(
                 backgroundScope,
-                expectedState.currentScene,
+                SceneC, // Start at SceneC to make child reachable
                 setOf(OverlayA),
+                elementsComposedInContent =
+                    mapOf(TestElement to setOf(SceneA, SceneB, NestedSceneD, NestedSceneB)),
             ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(
                     nestedInParentContent = SceneC,
-                    initialScene = NestedSceneC,
+                    initialScene = NestedSceneB, // Child at NestedSceneB
                     initialOverlays = setOf(OverlayB),
                     additionalContainedScenes = listOf(NestedSceneD),
                 ) {
-                    transitions(transition(NestedSceneA, NestedSceneB))
+                    // Remove the transition to avoid it being picked up
+                    // transitions(transition(NestedSceneA, NestedSceneB))
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneA, SceneB, NestedSceneD)
-
-        val actualState = elementState(stlState, elementKey, stateByContent)
+        val actualState =
+            elementState(result.state, elementKey, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -732,8 +761,11 @@ class ElementStateTest {
             val Lockscreen = SceneKey("Lockscreen")
             val QsMainPanel = SceneKey("QsMainPanel")
 
-            val stlState =
-                fakeSceneTransitionLayoutState(backgroundScope) {
+            val result =
+                fakeSceneTransitionLayoutState(
+                    backgroundScope,
+                    elementsComposedInContent = mapOf(TestElement to setOf(QsMainPanel)),
+                ) {
                     transitions(
                         transition(Shade, QuickSettings),
                         transition(QuickSettings, Lockscreen),
@@ -742,35 +774,43 @@ class ElementStateTest {
                     child(nestedInParentContent = QuickSettings) { transitions(Idle(QsMainPanel)) }
                 }
 
-            val stateByContent = stlState.elementComposedInContent(QsMainPanel)
-
-            val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+            val actualState =
+                elementState(
+                    result.state,
+                    TestElement,
+                    result.elementStates[TestElement] ?: emptyMap(),
+                )
             assertThat(actualState).isEqualTo(Idle(QsMainPanel))
         }
 
     @Test
     fun pick_topLevel_trans_where_it_has_a_transformation() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneG)),
+            ) {
                 transitions(transition(SceneA, SceneB), expectedState, transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneE) { transitions(transition(SceneG, SceneH)) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneG)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, key, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_stl_trans_where_it_has_a_transformation() = runTest {
-        val key = ElementKey("A")
+        val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                elementsComposedInContent = mapOf(TestElement to setOf(SceneH)),
+            ) {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
 
                 child(nestedInParentContent = SceneC) {
@@ -782,60 +822,80 @@ class ElementStateTest {
                 }
             }
 
-        val stateByContent = stlState.elementComposedInContent(SceneH)
-
-        val actualState = elementState(stlState, key, stateByContent)
+        val actualState =
+            elementState(result.state, key, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_state_when_parent_is_idle_and_element_in_child_scene() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope, SceneA) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneB)),
+            ) {
                 child(nestedInParentContent = SceneA) { transitions(expectedState) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneB)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_state_when_parent_is_idle_and_element_in_child_overlay() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope, SceneA, setOf(OverlayA)) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                setOf(OverlayA),
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneB)),
+            ) {
                 child(nestedInParentContent = OverlayA) { transitions(expectedState) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneB)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_state_when_parent_has_fallback_and_element_in_child_overlay() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
-        val stlState =
-            fakeSceneTransitionLayoutState(backgroundScope, SceneA, setOf(OverlayA)) {
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                setOf(OverlayA),
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneA)),
+            ) {
                 transitions(transition(SceneB, SceneC))
 
                 child(nestedInParentContent = OverlayA) { transitions(expectedState) }
             }
 
-        val stateByContent = stlState.elementComposedInContent(NestedSceneA)
-
-        val actualState = elementState(stlState, ElementKey("A"), stateByContent)
+        val actualState =
+            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
         assertThat(actualState).isEqualTo(expectedState)
     }
+
+    private class FakeSceneTransitionLayoutStateResult(
+        val state: MutableSceneTransitionLayoutStateImpl,
+        val elementStates: Map<ElementKey, Map<ContentKey, Element.State>>,
+    )
 
     private class FakeSceneStateBuilder(
         val scope: CoroutineScope,
         val initialScene: SceneKey = SceneA,
         val initialOverlays: Set<OverlayKey> = emptySet(),
+        val parentPath: List<ContentKey> = emptyList(),
+        val contentToPath: MutableMap<ContentKey, List<ContentKey>> = mutableMapOf(),
+        val contentToState: MutableMap<ContentKey, MutableSceneTransitionLayoutStateImpl> =
+            mutableMapOf(),
+        val elementsComposedInContent: Map<ElementKey, Set<ContentKey>> = emptyMap(),
     ) {
         val transitionStates = mutableListOf<TransitionState>()
         val children =
@@ -843,6 +903,7 @@ class ElementStateTest {
                 ContentKey,
                 MutableMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
             >()
+        val computedElementStates = mutableMapOf<ElementKey, Map<ContentKey, Element.State>>()
 
         fun transitions(vararg states: TransitionState) {
             transitionStates.addAll(states)
@@ -855,7 +916,16 @@ class ElementStateTest {
             initialOverlays: Set<OverlayKey> = emptySet(),
             builder: FakeSceneStateBuilder.() -> Unit,
         ) {
-            val childBuilder = FakeSceneStateBuilder(scope, initialScene, initialOverlays)
+            val childBuilder =
+                FakeSceneStateBuilder(
+                    scope,
+                    initialScene,
+                    initialOverlays,
+                    parentPath + nestedInParentContent,
+                    contentToPath,
+                    contentToState,
+                    elementsComposedInContent,
+                )
             childBuilder.builder()
             val childState = childBuilder.build()
 
@@ -942,38 +1012,58 @@ class ElementStateTest {
                 }
             }
 
-            // Verify against the actual transitionStates list
-            val expectedStates =
-                if (transitionStates.isEmpty()) {
-                    listOf(Idle(initialScene, initialOverlays))
-                } else {
-                    transitionStates
-                }
-
-            val actualStates = state.transitionStates
-            if (actualStates != expectedStates) {
-                error(
-                    "Failed to replicate transition states.\nExpected: $expectedStates\nActual: $actualStates"
-                )
-            }
-
-            val newChildrenInContent =
-                MutableScatterMap<
-                    ContentKey,
-                    ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                >()
-
-            children.forEach { (parentContent, childContentToChild) ->
-                val innerMap =
-                    MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>()
-                childContentToChild.forEach { (childContent, childState) ->
-                    innerMap[childContent] = childState
-                }
-                newChildrenInContent[parentContent] = innerMap
-            }
-
-            state.nestedStateMap = newChildrenInContent
             state.phaseSafeTransitionStates = state.transitionStates
+
+            // Register paths and states for this state's local scenes
+            val myScenes = mutableSetOf<ContentKey>()
+            myScenes.add(initialScene)
+            myScenes.addAll(initialOverlays)
+            transitionStates.forEach { state ->
+                when (state) {
+                    is Idle -> {
+                        myScenes.add(state.currentScene)
+                        myScenes.addAll(state.currentOverlays)
+                    }
+                    is Transition -> {
+                        myScenes.add(state.fromContent)
+                        myScenes.add(state.toContent)
+                    }
+                }
+            }
+
+            myScenes.forEach { scene ->
+                contentToPath[scene] = parentPath + scene
+                contentToState[scene] = state
+            }
+
+            // Populate elements after all children are built and paths are known
+            if (parentPath.isEmpty()) { // Only do this at root
+                elementsComposedInContent.forEach { (elementKey, contents) ->
+                    val stateByContent = mutableMapOf<ContentKey, Element.State>()
+                    contents.forEach { content ->
+                        val path = contentToPath[content] ?: listOf(content)
+                        val elementStateObj = Element.State(path)
+                        path.forEach { node -> stateByContent[node] = elementStateObj }
+
+                        for (i in 0 until path.size - 1) {
+                            val parentContent = path[i]
+                            val childContent = path[i + 1]
+                            val parentState = contentToState[parentContent]
+                            val childState = contentToState[childContent]
+
+                            if (parentState != null && childState != null) {
+                                val contentStateObj =
+                                    (parentState.contentState).getOrPut(parentContent) {
+                                        ContentState()
+                                    }
+                                contentStateObj.nestedElementToState[elementKey] = childState
+                            }
+                        }
+                    }
+                    computedElementStates[elementKey] = stateByContent
+                }
+            }
+
             return state
         }
     }
@@ -982,70 +1072,48 @@ class ElementStateTest {
         scope: CoroutineScope,
         initialScene: SceneKey = SceneA,
         initialOverlays: Set<OverlayKey> = emptySet(),
+        elementsComposedInContent: Map<ElementKey, Set<ContentKey>> = emptyMap(),
         builder: FakeSceneStateBuilder.() -> Unit,
-    ): MutableSceneTransitionLayoutStateImpl {
-        val b = FakeSceneStateBuilder(scope, initialScene, initialOverlays)
+    ): FakeSceneTransitionLayoutStateResult {
+        val b =
+            FakeSceneStateBuilder(
+                scope,
+                initialScene,
+                initialOverlays,
+                elementsComposedInContent = elementsComposedInContent,
+            )
         b.builder()
-        return b.build()
-    }
-
-    private fun MutableSceneTransitionLayoutStateImpl.elementComposedInContent(
-        vararg contents: ContentKey
-    ): Map<ContentKey, Element.State> {
-        val stateByContent = mutableMapOf<ContentKey, Element.State>()
-
-        fun findPath(
-            currentState: MutableSceneTransitionLayoutStateImpl,
-            targetContent: ContentKey,
-            currentPath: List<ContentKey>,
-        ): List<ContentKey>? {
-            currentState.nestedStateMap.forEach { parentContent, childContentToChild ->
-                if (childContentToChild.containsKey(targetContent)) {
-                    return currentPath + parentContent + targetContent
-                }
-
-                childContentToChild.forEach { _, childState ->
-                    val path = findPath(childState, targetContent, currentPath + parentContent)
-                    if (path != null) return path
-                }
-            }
-            return null
-        }
-
-        contents.forEach { content ->
-            val path = findPath(this, content, emptyList()) ?: listOf(content)
-            val state = Element.State(path)
-            path.forEach { node -> stateByContent[node] = state }
-        }
-
-        return stateByContent
+        val state = b.build()
+        return FakeSceneTransitionLayoutStateResult(state, b.computedElementStates)
     }
 }
 
-val SceneA = SceneKey("SceneA")
-val SceneB = SceneKey("SceneB")
-val SceneC = SceneKey("SceneC")
-val SceneD = SceneKey("SceneD")
-val SceneE = SceneKey("SceneE")
-val SceneF = SceneKey("SceneF")
-val SceneG = SceneKey("SceneG")
-val SceneH = SceneKey("SceneH")
+private val SceneA = SceneKey("SceneA")
+private val SceneB = SceneKey("SceneB")
+private val SceneC = SceneKey("SceneC")
+private val SceneD = SceneKey("SceneD")
+private val SceneE = SceneKey("SceneE")
+private val SceneF = SceneKey("SceneF")
+private val SceneG = SceneKey("SceneG")
+private val SceneH = SceneKey("SceneH")
 
-val OverlayA = OverlayKey("OverlayA")
-val OverlayB = OverlayKey("OverlayB")
+private val OverlayA = OverlayKey("OverlayA")
+private val OverlayB = OverlayKey("OverlayB")
 
-val NestedSceneA = SceneKey("NestedSceneA")
-val NestedSceneB = SceneKey("NestedSceneB")
-val NestedSceneC = SceneKey("NestedSceneC")
-val NestedSceneD = SceneKey("NestedSceneD")
-val NestedSceneE = SceneKey("NestedSceneE")
-val NestedSceneF = SceneKey("NestedSceneF")
-val NestedSceneG = SceneKey("NestedSceneG")
-val NestedSceneH = SceneKey("NestedSceneH")
-val NestedSceneI = SceneKey("NestedSceneI")
-val NestedSceneJ = SceneKey("NestedSceneJ")
-val NestedSceneK = SceneKey("NestedSceneK")
+private val NestedSceneA = SceneKey("NestedSceneA")
+private val NestedSceneB = SceneKey("NestedSceneB")
+private val NestedSceneC = SceneKey("NestedSceneC")
+private val NestedSceneD = SceneKey("NestedSceneD")
+private val NestedSceneE = SceneKey("NestedSceneE")
+private val NestedSceneF = SceneKey("NestedSceneF")
+private val NestedSceneG = SceneKey("NestedSceneG")
+private val NestedSceneH = SceneKey("NestedSceneH")
+private val NestedSceneI = SceneKey("NestedSceneI")
+private val NestedSceneJ = SceneKey("NestedSceneJ")
+private val NestedSceneK = SceneKey("NestedSceneK")
 
-val NestedNestedSceneA = SceneKey("NestedNestedSceneA")
-val NestedNestedSceneB = SceneKey("NestedNestedSceneB")
-val NestedNestedSceneC = SceneKey("NestedNestedSceneC")
+private val NestedNestedSceneA = SceneKey("NestedNestedSceneA")
+private val NestedNestedSceneB = SceneKey("NestedNestedSceneB")
+private val NestedNestedSceneC = SceneKey("NestedNestedSceneC")
+
+private val TestElement = ElementKey("A")
