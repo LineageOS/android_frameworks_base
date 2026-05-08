@@ -662,13 +662,13 @@ public class UsageStatsServiceTest {
      * Sets up the mocking state for binder calls, including the calling UID, PID, user,
      * and package information.
      *
-     * @param callingUid The UID of the calling process.
-     * @param userId The user ID associated with the call.
-     * @param callingPid The PID of the calling process.
-     * @param targetPkg The package name being targeted by the call.
+     * @param callingUid   The UID of the calling process.
+     * @param userId       The user ID associated with the call.
+     * @param callingPid   The PID of the calling process.
+     * @param targetPkg    The package name being targeted by the call.
      * @param packageAppId The app ID of the target package.
-     * @param name The name of the method being tested, used to configure specific mock behaviors.
-     * @throws Exception
+     * @param name         The name of the method being tested, used to configure specific mock
+     *                     behaviors.
      */
     private void setupCallingState(int callingUid, int userId, int callingPid, String targetPkg,
             int packageAppId, String name) throws Exception {
@@ -731,8 +731,10 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 eq(TEST_UID),
-                anyLong(),
-                longThat(timespan -> timespan >= 5000L)
+                anyInt(),
+                longThat(timeSpan -> timeSpan >= 5000L),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)
         ));
     }
 
@@ -747,6 +749,7 @@ public class UsageStatsServiceTest {
                 .thenReturn(AppOpsManager.MODE_ALLOWED);
 
         UsageEventsQuery query = new UsageEventsQuery.Builder(1000L, 2000L)
+                .setPackageNames(TEST_PKG)
                 .build();
 
         mService.new BinderService().queryEventsWithFilter(query, TEST_PKG);
@@ -754,8 +757,10 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 eq(TEST_UID),
-                anyLong(),
-                eq(1000L)
+                anyInt(),
+                eq(1000L),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)
         ));
     }
 
@@ -773,8 +778,10 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 eq(TEST_UID),
-                anyLong(),
-                eq(3000L)
+                anyInt(),
+                eq(3000L),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)
         ));
     }
 
@@ -794,7 +801,9 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 anyInt(),
+                anyInt(),
                 anyLong(),
+                anyInt(),
                 anyLong()
         ), never());
     }
@@ -816,7 +825,9 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 anyInt(),
+                anyInt(),
                 anyLong(),
+                anyInt(),
                 anyLong()
         ), never());
     }
@@ -832,7 +843,9 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 anyInt(),
+                anyInt(),
                 anyLong(),
+                anyInt(),
                 anyLong()
         ), never());
     }
@@ -851,8 +864,10 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 eq(TEST_UID),
-                anyLong(),
-                eq(3000L)
+                anyInt(),
+                eq(3000L),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)
         ));
     }
 
@@ -871,8 +886,10 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 eq(TEST_UID),
-                anyLong(),
-                eq(3000L)
+                anyInt(),
+                eq(3000L),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)
         ));
     }
 
@@ -891,8 +908,58 @@ public class UsageStatsServiceTest {
         verify(() -> FrameworkStatsLog.write(
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
                 anyInt(),
+                anyInt(),
                 anyLong(),
+                anyInt(),
                 anyLong()
         ), never());
+    }
+
+    /**
+     * Verifies that queryEvents logs time since last query correctly.
+     */
+    @Test
+    public void testQueryEvents_logsTimeSinceLastQuery() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID, "queryEvents");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        mService.new BinderService().queryEvents(1000L, 2000L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__FIRST_QUERY),
+                eq(0L)));
+
+        mService.new BinderService().queryEvents(5000L, 8000L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__CONTINUOUS),
+                eq(3000L)));
+
+        mService.new BinderService().queryEvents(4000L, 6000L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__OVERLAP),
+                eq(1000L))); // Accurate overlap duration: min(6000, 8000) - max(4000, 5000) = 1000
+
+        mService.new BinderService().queryEvents(100L, 500L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__CONTINUOUS),
+                eq(0L))); // Disjoint past query
+
+        // Contained query
+        mService.new BinderService().queryEvents(200L, 300L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__OVERLAP),
+                eq(100L))); // Overlap duration: min(300, 500) - max(200, 100) = 100
+
+        // Overlapping query with different magnitude
+        mService.new BinderService().queryEvents(250L, 350L, TEST_PKG);
+        verify(() -> FrameworkStatsLog.write(anyInt(), anyInt(), anyInt(),
+                anyLong(),
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__OVERLAP),
+                eq(50L))); // Overlap duration: min(350, 300) - max(250, 200) = 50
     }
 }
