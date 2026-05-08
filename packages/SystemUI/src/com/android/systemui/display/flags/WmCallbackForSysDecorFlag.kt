@@ -46,7 +46,8 @@ object WmCallbackForSysDecorFlag {
     /** Is the refactor enabled */
     @JvmStatic
     val isEnabled: Boolean
-        get() = FLAG.isTrue
+        get() =
+            FLAG.isTrue && DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()
 
     /**
      * Called to ensure code is only run when the flag is enabled. This protects users from the

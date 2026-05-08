@@ -35,6 +35,7 @@ import android.view.Display;
 import android.view.IWindowManager;
 import android.view.View;
 import android.view.WindowManagerGlobal;
+import android.window.DesktopExperienceFlags;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -355,7 +356,9 @@ public class NavigationBarControllerImpl implements
 
                 @Override
                 public void onDisplayAddSystemDecorations(int displayId) {
-                    updateHasNavBarForDisplay(displayId);
+                    if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
+                        updateHasNavBarForDisplay(displayId);
+                    }
                     Display display = mDisplayManager.getDisplay(displayId);
                     mIsLargeScreen = isLargeScreen(mContext);
                     if (mNavigationBars.get(displayId) == null) {
@@ -414,8 +417,9 @@ public class NavigationBarControllerImpl implements
         }
 
         // Taskbar on connected displays will be created by TaskbarManager through display
-        // decoration callback.
-        if (!isOnDefaultDisplay) {
+        // decoration callback when flag is on.
+        if (!isOnDefaultDisplay
+                && DesktopExperienceFlags.ENABLE_TASKBAR_CONNECTED_DISPLAYS.isTrue()) {
             return;
         }
 
