@@ -1174,14 +1174,33 @@ public final class AudioProductStrategy implements Parcelable {
      */
     public static void dump(@NonNull PrintWriter pw) {
         pw.println("- AUDIO PRODUCT STRATEGIES:");
-        getAudioProductStrategiesFromService(/* filterInternal= */ true).forEach(aps -> {
-            pw.printf("%s%s\n", INDENT, aps.toString(INDENT + INDENT));
-        });
+        List<AudioProductStrategy> strategies =
+                getAudioProductStrategiesFromService(/* filterInternal= */ false);
+        if (strategies.isEmpty()) {
+            pw.printf("%sEMPTY! (Empty product strategies)\n", INDENT);
+        } else {
+            strategies.forEach(aps -> {
+                String apsStr = aps.toString(INDENT + INDENT);
+                if (aps.isInternalStrategy()) {
+                    String[] lines = apsStr.split("\n");
+                    if (lines.length > 1) {
+                        lines[1] = lines[1] + " (Internal)";
+                        apsStr = String.join("\n", lines);
+                    }
+                }
+                pw.printf("%s%s\n", INDENT, apsStr);
+            });
+        }
         pw.println();
         pw.println("- AUDIO VOLUME GROUPS:");
-        AudioVolumeGroup.getAudioVolumeGroups().forEach(avg -> {
-            pw.printf("%s%s\n", INDENT, avg.toString(INDENT + INDENT));
-        });
+        List<AudioVolumeGroup> groups = AudioVolumeGroup.getAudioVolumeGroups();
+        if (groups.isEmpty()) {
+            pw.printf("%sEMPTY! (Empty volume groups)\n", INDENT);
+        } else {
+            groups.forEach(avg -> {
+                pw.printf("%s%s\n", INDENT, avg.toString(INDENT + INDENT));
+            });
+        }
         pw.println();
     }
 }

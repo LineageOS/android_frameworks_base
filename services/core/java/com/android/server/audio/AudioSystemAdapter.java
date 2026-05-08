@@ -84,11 +84,11 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
             mDevicesForAttrCache;
     @GuardedBy("sDeviceCacheLock")
     private long mDevicesForAttributesCacheClearTimeMs = System.currentTimeMillis();
-    private static final Object sAudioProductStrategiesLock = new Object();
-    @GuardedBy("sAudioProductStrategiesLock")
-    private static List<AudioProductStrategy> sAudioProductStrategies;
-    @GuardedBy("sAudioProductStrategiesLock")
-    private static List<AudioProductStrategy> sAudioProductStrategiesWithoutInternal;
+    private final Object mAudioProductStrategiesLock = new Object();
+    @GuardedBy("mAudioProductStrategiesLock")
+    private List<AudioProductStrategy> mAudioProductStrategies;
+    @GuardedBy("mAudioProductStrategiesLock")
+    private List<AudioProductStrategy> mAudioProductStrategiesWithoutInternal;
     private int[] mMethodCacheHit;
     /**
      * Map that stores all attributes + forVolume pairs that are registered for
@@ -765,38 +765,58 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * otherwise.
      */
     public List<AudioProductStrategy> getAudioProductStrategies(boolean filterInternal) {
-        if (filterInternal) {
-            synchronized (sAudioProductStrategiesLock) {
-                if (sAudioProductStrategiesWithoutInternal == null) {
-                    sAudioProductStrategiesWithoutInternal = AudioProductStrategy
-                            .filterNonInternalStrategies(getAllProductStrategies());
-                }
+        synchronized (mAudioProductStrategiesLock) {
+            if (!loadProductStrategies()) {
+                return Collections.emptyList();
             }
-            return sAudioProductStrategiesWithoutInternal;
+            return filterInternal ? mAudioProductStrategiesWithoutInternal
+                    : mAudioProductStrategies;
         }
-        return getAllProductStrategies();
     }
 
     /**
-     * Returns all audio product strategies
-     *
-     * @return the {@link AudioProductStrategy} discovered from the platform configuration file
+     * Centralized loader for product strategies.
+     * Loads from native, validates, and populates both raw and filtered caches.
+     * Returns false if loading failed or if the configuration is invalid (empty/internal-only).
      */
-    private List<AudioProductStrategy> getAllProductStrategies() {
-        synchronized (sAudioProductStrategiesLock) {
-            if (sAudioProductStrategies == null) {
-                ArrayList<AudioProductStrategy> strategies = new ArrayList<>();
-                int status = AudioProductStrategy.native_list_audio_product_strategies(strategies);
-                if (status != AudioSystem.SUCCESS) {
-                    Log.e(TAG, "Error while getting audio product strategies "
-                            + AudioSystem.audioSystemErrorToString(status));
-                    return Collections.emptyList();
-                }
-                sAudioProductStrategies = Collections.unmodifiableList(strategies);
-            }
+    @GuardedBy("mAudioProductStrategiesLock")
+    private boolean loadProductStrategies() {
+        if (mAudioProductStrategies != null) {
+            return true;
+        }
+        ArrayList<AudioProductStrategy> strategies = new ArrayList<>();
+        int status = AudioProductStrategy.native_list_audio_product_strategies(strategies);
+        if (status != AudioSystem.SUCCESS) {
+            Log.e(TAG, "Error while getting audio product strategies "
+                    + AudioSystem.audioSystemErrorToString(status));
+            return false;
         }
 
-        return sAudioProductStrategies;
+        // Filter out internal strategies (like REROUTING and PATCH)
+        List<AudioProductStrategy> publicStrategies =
+                AudioProductStrategy.filterNonInternalStrategies(strategies);
+
+        // Safety Check: If we have no public strategies, the configuration is broken.
+        // Do NOT cache it so we can retry later.
+        if (publicStrategies.isEmpty()) {
+            Log.w(TAG, "loadProductStrategies: returned empty or internal-only strategies list!");
+            return false;
+        }
+
+        mAudioProductStrategies = Collections.unmodifiableList(strategies);
+        mAudioProductStrategiesWithoutInternal = publicStrategies;
+        return true;
+    }
+
+    /**
+     * Clears the cached audio product strategies.
+     * Should be called when audioserver dies to force reloading strategies on restart.
+     */
+    public void clearAudioProductStrategies() {
+        synchronized (mAudioProductStrategiesLock) {
+            mAudioProductStrategies = null;
+            mAudioProductStrategiesWithoutInternal = null;
+        }
     }
 
     /**
