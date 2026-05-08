@@ -17,6 +17,7 @@
 package com.android.systemui.dreams.ui.viewmodel
 
 import android.content.ComponentName
+import com.android.systemui.dreams.ui.model.EdgeSwipeUiState
 import android.content.pm.UserInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -27,7 +28,6 @@ import com.android.systemui.dreams.data.repository.fake
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
@@ -38,7 +38,6 @@ import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
 import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -69,10 +68,10 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val claimed = underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
 
             assertThat(claimed).isTrue()
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.targetDream?.componentName)
+            val state = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(state.targetDream.componentName)
                 .isEqualTo(PREVIOUS_DREAM.componentName)
-            assertThat(underTest.uiState.isFromLeft).isTrue()
+            assertThat(state.isFromLeft).isTrue()
         }
 
     @Test
@@ -84,10 +83,10 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val claimed = underTest.onSwipeStarted(isFromLeft = false, startY = 100f)
 
             assertThat(claimed).isTrue()
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.targetDream?.componentName)
+            val state = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(state.targetDream.componentName)
                 .isEqualTo(NEXT_DREAM.componentName)
-            assertThat(underTest.uiState.isFromLeft).isFalse()
+            assertThat(state.isFromLeft).isFalse()
         }
 
     @Test
@@ -99,10 +98,10 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val claimed = underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
 
             assertThat(claimed).isTrue()
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.targetDream?.componentName)
+            val state = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(state.targetDream.componentName)
                 .isEqualTo(NEXT_DREAM.componentName)
-            assertThat(underTest.uiState.isFromLeft).isTrue()
+            assertThat(state.isFromLeft).isTrue()
         }
 
     @Test
@@ -114,10 +113,10 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val claimed = underTest.onSwipeStarted(isFromLeft = false, startY = 100f)
 
             assertThat(claimed).isTrue()
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.targetDream?.componentName)
+            val state = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(state.targetDream.componentName)
                 .isEqualTo(PREVIOUS_DREAM.componentName)
-            assertThat(underTest.uiState.isFromLeft).isFalse()
+            assertThat(state.isFromLeft).isFalse()
         }
 
     @Test
@@ -129,23 +128,7 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val claimed = underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
 
             assertThat(claimed).isFalse()
-            assertThat(underTest.uiState.isVisible).isFalse()
-        }
-
-    @Test
-    fun onSwipeAnimationFinished_noTargetDream_doesNothing() =
-        kosmos.runTest {
-            setDreamPlaylist(ACTIVE_DREAM, activeIndex = 0)
-
-            // Verify the initial state has no target dream
-            assertThat(underTest.uiState.targetDream).isNull()
-
-            // Call onSwipeAnimationFinished directly when targetDream is null
-            underTest.onSwipeAnimationFinished()
-
-            // Verify Active Dream NOT Switched
-            val dreamState by collectLastValue(dreamRepository.dreamState)
-            assertThat(dreamState?.activeDream?.componentName).isEqualTo(ACTIVE_DREAM.componentName)
+            assertThat(underTest.uiState).isInstanceOf(EdgeSwipeUiState.Idle::class.java)
         }
 
     @Test
@@ -157,7 +140,8 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val expectedStartY = 350f
             underTest.onSwipeStarted(isFromLeft = true, startY = expectedStartY)
 
-            assertThat(underTest.uiState.startY).isEqualTo(expectedStartY)
+            val state = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(state.startY).isEqualTo(expectedStartY)
         }
 
     @Test
@@ -187,7 +171,7 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             assertThat(dreamState?.activeDream?.componentName)
                 .isEqualTo(PREVIOUS_DREAM.componentName)
 
-            assertThat(underTest.uiState.isVisible).isFalse()
+            assertThat(underTest.uiState).isInstanceOf(EdgeSwipeUiState.Idle::class.java)
             assertThat(underTest.swipeProgress).isEqualTo(0f)
         }
 
@@ -199,8 +183,8 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
 
             underTest.onSwipeEnded(committed = false, velocityX = 0f)
 
-            assertThat(underTest.uiState.isReleasing).isTrue()
-            assertThat(underTest.uiState.isCommitted).isFalse()
+            val state = underTest.uiState as EdgeSwipeUiState.Settling
+            assertThat(state.isCommitted).isFalse()
 
             underTest.onSwipeAnimationFinished()
 
@@ -208,7 +192,7 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             val dreamState by collectLastValue(dreamRepository.dreamState)
             assertThat(dreamState?.activeDream?.componentName).isEqualTo(ACTIVE_DREAM.componentName)
 
-            assertThat(underTest.uiState.isVisible).isFalse()
+            assertThat(underTest.uiState).isInstanceOf(EdgeSwipeUiState.Idle::class.java)
             assertThat(underTest.swipeProgress).isEqualTo(0f)
         }
 
@@ -219,23 +203,25 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
 
             // Test exceeding positive maximum (4000f)
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
-            // Use committed = false so the ViewModel delays instead of resetting instantly
             underTest.onSwipeEnded(committed = false, velocityX = 5000f)
-            assertThat(underTest.uiState.releaseVelocityX).isEqualTo(4000f)
+            var state = underTest.uiState as EdgeSwipeUiState.Settling
+            assertThat(state.releaseVelocityX).isEqualTo(4000f)
 
             // Test exceeding negative minimum (-4000f)
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
             underTest.onSwipeEnded(committed = false, velocityX = -6000f)
-            assertThat(underTest.uiState.releaseVelocityX).isEqualTo(-4000f)
+            state = underTest.uiState as EdgeSwipeUiState.Settling
+            assertThat(state.releaseVelocityX).isEqualTo(-4000f)
 
             // Test normal velocity within bounds
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
             underTest.onSwipeEnded(committed = false, velocityX = 1234f)
-            assertThat(underTest.uiState.releaseVelocityX).isEqualTo(1234f)
+            state = underTest.uiState as EdgeSwipeUiState.Settling
+            assertThat(state.releaseVelocityX).isEqualTo(1234f)
         }
 
     @Test
-    fun onSwipeEnded_newSwipeStartsBeforeReset_preventsStaleReset() =
+    fun onSwipeEnded_newSwipeStartsBeforeAnimationFinishes_preventsStaleReset() =
         kosmos.runTest {
             setDreamPlaylist(PREVIOUS_DREAM, ACTIVE_DREAM, NEXT_DREAM, activeIndex = 1)
 
@@ -243,24 +229,23 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
             underTest.onSwipeEnded(committed = false, velocityX = 0f)
 
-            // At this point, a 250ms delayed reset is enqueued.
-            assertThat(underTest.uiState.isReleasing).isTrue()
+            // State is now Settling.
+            val state = underTest.uiState as EdgeSwipeUiState.Settling
+            assertThat(state.isCommitted).isFalse()
 
-            // 2. Start a second swipe BEFORE the 250ms delay finishes
-            advanceTimeBy(100.milliseconds)
+            // 2. Start a second swipe BEFORE the previous animation finishes
             underTest.onSwipeStarted(isFromLeft = false, startY = 200f)
 
             // Verify the state now reflects the new swipe
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.isReleasing).isFalse()
-            assertThat(underTest.uiState.startY).isEqualTo(200f)
+            val draggingState = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(draggingState.startY).isEqualTo(200f)
 
-            // 3. Advance time past the first swipe's 250ms delayed reset window
-            advanceTimeBy(200.milliseconds)
+            // 3. Simulate the first swipe's animation finishing
+            underTest.onSwipeAnimationFinished()
 
-            // 4. Verify the state was NOT wiped out by the stale first swipe's reset block
-            assertThat(underTest.uiState.isVisible).isTrue()
-            assertThat(underTest.uiState.startY).isEqualTo(200f)
+            // 4. Verify the state was NOT wiped out by the stale first swipe's callback
+            val finalState = underTest.uiState as EdgeSwipeUiState.Dragging
+            assertThat(finalState.startY).isEqualTo(200f)
         }
 
     private fun Kosmos.setLayoutDirection(isLeftToRight: Boolean) {
