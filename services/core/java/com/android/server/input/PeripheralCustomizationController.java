@@ -169,7 +169,7 @@ final class PeripheralCustomizationController {
             }
         }
         if (devices.isEmpty()) {
-            throw new IllegalArgumentException(String.format(
+            throw new IllegalStateException(String.format(
                     "Device '%04x:%04x' is not connected",
                     vendorId,
                     productId));
