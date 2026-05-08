@@ -4135,11 +4135,6 @@ public final class PowerManagerService extends SystemService
         return value >= PowerManager.BRIGHTNESS_MIN && value <= PowerManager.BRIGHTNESS_MAX;
     }
 
-    @VisibleForTesting
-    int getDreamsBatteryLevelDrain() {
-        return mDreamsBatteryLevelDrain;
-    }
-
     private final DisplayManagerInternal.DisplayPowerCallbacks mDisplayPowerCallbacks =
             new DisplayManagerInternal.DisplayPowerCallbacks() {
 
