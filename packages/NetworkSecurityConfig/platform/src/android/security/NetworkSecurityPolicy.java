@@ -20,8 +20,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 import android.security.net.config.ApplicationConfig;
+
+import com.android.org.conscrypt.ConscryptNetworkSecurityPolicy;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -47,6 +48,37 @@ public class NetworkSecurityPolicy {
     @NonNull
     public static NetworkSecurityPolicy getInstance() {
         return INSTANCE;
+    }
+
+    /**
+     * Creates a ConscryptNetworkSecurityPolicy based on this NetworkSecurityPolicy object.
+     *
+     * @return a ConscryptNetworkSecurityPolicy equivalent to this policy.
+     * @hide
+     */
+    public ConscryptNetworkSecurityPolicy toConscryptNetworkSecurityPolicy() {
+        final NetworkSecurityPolicy policy = this;
+        return new ConscryptNetworkSecurityPolicy(new libcore.net.NetworkSecurityPolicy() {
+            @Override
+            public boolean isCleartextTrafficPermitted() {
+                return policy.isCleartextTrafficPermitted();
+            }
+
+            @Override
+            public boolean isCleartextTrafficPermitted(String hostname) {
+                return policy.isCleartextTrafficPermitted(hostname);
+            }
+
+            @Override
+            public boolean isCertificateTransparencyVerificationRequired(String hostname) {
+                return policy.isCertificateTransparencyVerificationRequired(hostname);
+            }
+
+            @Override
+            public int getDomainEncryptionMode(@NonNull String hostname) {
+                return policy.getDomainEncryptionMode(hostname);
+            }
+        });
     }
 
     /**

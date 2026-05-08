@@ -539,6 +539,13 @@ java_library {
         default: [
             "framework-telecom.stubs.module_lib",
         ],
+    }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
+        true: [
+            "framework-conscrypt-nsc.stubs.module_lib",
+        ],
+        default: [
+            "framework-network-security-config.stubs.module_lib",
+        ],
     }),
     compile_dex: false,
     headers_only: true,
