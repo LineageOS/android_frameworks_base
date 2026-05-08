@@ -141,7 +141,7 @@ class TanhOverscrollDistanceConverter(
     }
 
     companion object {
-        val DefaultMaxDistance = 50.dp
+        val DefaultMaxDistance = 80.dp
         val DefaultTilt = 3f
 
         /**
