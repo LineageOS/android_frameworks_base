@@ -72,14 +72,23 @@ fun SystemStatusIcons(
                     item(key = iconViewModel.slotName) {
                         when (iconViewModel) {
                             is SystemStatusIconViewModel.Default ->
-                                iconViewModel.icon?.let { StatusBarIcon(icon = it) }
+                                iconViewModel.icon?.let {
+                                    StatusBarIcon(
+                                        icon = it,
+                                        iconHeightDp =
+                                            dimensionResource(iconViewModel.iconSpecs.heightRes),
+                                    )
+                                }
                             is SystemStatusIconViewModel.External ->
                                 ExternalSystemStatusIcon(iconViewModel)
                             is SystemStatusIconViewModel.Wifi -> WifiIcon(iconViewModel)
                             is SystemStatusIconViewModel.MobileIcons ->
                                 MobileIcons(
-                                    iconViewModel.mobileIcons,
-                                    iconViewModel.stackedMobileIconViewModel,
+                                    state = iconViewModel.mobileIcons,
+                                    stackedMobileIconViewModel =
+                                        iconViewModel.stackedMobileIconViewModel,
+                                    iconHeight =
+                                        dimensionResource(iconViewModel.iconSpecs.heightRes),
                                 )
                         }
                     }
@@ -103,6 +112,7 @@ private fun ExternalSystemStatusIcon(
     StatusBarIcon(
         icon = IconModel.Loaded(drawable = iconAsDrawable, contentDescription = contentDescription),
         modifier = modifier,
+        iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
     )
 }
 

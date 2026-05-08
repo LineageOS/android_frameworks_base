@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.lifecycle.rememberActivated
 import com.android.systemui.res.R
@@ -38,10 +39,11 @@ fun MobileIcons(
     state: MobileIconsState,
     stackedMobileIconViewModel: StackedMobileIconViewModel,
     modifier: Modifier = Modifier,
+    iconHeight: Dp = dimensionResource(R.dimen.status_bar_composable_icon_height),
 ) {
 
     // TODO(414653733): The icon size should always be the same as the battery.
-    val iconHeightDp = dimensionResource(R.dimen.status_bar_composable_icon_height)
+    val iconHeightDp = iconHeight
 
     val isStackable = state.isStackable
     if (isStackable) {
