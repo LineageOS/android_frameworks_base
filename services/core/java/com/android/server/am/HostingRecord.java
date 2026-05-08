@@ -427,9 +427,9 @@ public final class HostingRecord {
     }
 
     /**
-     * @return if the process should be spawned from the Native App Zygote
+     * @return whether the process should be spawned as a native service.
      */
-    public boolean usesNativeAppZygote() {
+    public boolean isNativeService() {
         return mIsNativeService;
     }
 

@@ -40,14 +40,14 @@ public final class HostingRecordTest {
     private static final String DEFINING_PROCESS_NAME = "proc";
 
     @Test
-    public void testUsesNativeAppZygote() {
+    public void testAppZygoteAndNativeService() {
         HostingRecord nativeServiceRecord = HostingRecord.byAppZygote(
                 HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
                 COMPONENT_NAME, PACKAGE_NAME, UID, PROCESS_NAME,
                 /*isNativeService=*/ true,
                 /*callerUid=*/ Process.INVALID_UID, /*callerProcessName=*/ null);
         assertThat(nativeServiceRecord.usesAppZygote()).isTrue();
-        assertThat(nativeServiceRecord.usesNativeAppZygote()).isTrue();
+        assertThat(nativeServiceRecord.isNativeService()).isTrue();
 
         HostingRecord managedAppZygoteRecord = HostingRecord.byAppZygote(
                 HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
@@ -55,7 +55,7 @@ public final class HostingRecordTest {
                 /*isNativeService=*/ false,
                 /*callerUid=*/ Process.INVALID_UID, /*callerProcessName=*/ null);
         assertThat(managedAppZygoteRecord.usesAppZygote()).isTrue();
-        assertThat(managedAppZygoteRecord.usesNativeAppZygote()).isFalse();
+        assertThat(managedAppZygoteRecord.isNativeService()).isFalse();
     }
 
     @Test
