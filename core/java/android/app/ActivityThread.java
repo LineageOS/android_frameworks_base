@@ -7926,8 +7926,15 @@ public final class ActivityThread extends ClientTransactionHandler
 
             // Setup a location to store generated/compiled graphics code.
             final Context deviceContext = context.createDeviceProtectedStorageContext();
-            final File codeCacheDir = deviceContext.getCodeCacheDir();
-            final File deviceCacheDir = deviceContext.getCacheDir();
+            final File codeCacheDir, deviceCacheDir;
+            if (Flags.improveMessageOnInvalidContextStorageAccess()) {
+                codeCacheDir = deviceContext.getCodeCacheDirNoCheck();
+                deviceCacheDir = deviceContext.getCacheDirNoCheck();
+            } else {
+                codeCacheDir = deviceContext.getCodeCacheDir();
+                deviceCacheDir = deviceContext.getCacheDir();
+            }
+
             if (codeCacheDir != null && deviceCacheDir != null) {
                 try {
                     int uid = Process.myUid();
