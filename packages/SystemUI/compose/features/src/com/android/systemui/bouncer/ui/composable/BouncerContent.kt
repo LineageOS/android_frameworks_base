@@ -75,7 +75,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -158,13 +157,11 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
-    val scale by viewModel.scale.collectAsStateWithLifecycle()
     Box(
         modifier =
             modifier
                 .onKeyEvent(viewModel::onKeyEvent)
                 .semantics { customActions = viewModel.accessibilityActions }
-                .scale(scale)
                 .pointerInput(Unit) { detectTapGestures { viewModel.backgroundTap() } }
     ) {
         when (layout) {
