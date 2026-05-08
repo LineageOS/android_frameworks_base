@@ -57,3 +57,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_deadlock_fix_in_set_enabled_api"
+    namespace: "app_function"
+    description: "Enable deadlock fix in set enabled api."
+    bug: "510837810"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
