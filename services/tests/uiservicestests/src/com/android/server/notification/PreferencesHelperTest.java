@@ -61,7 +61,6 @@ import static android.service.notification.Adjustment.TYPE_OTHER;
 import static android.service.notification.Adjustment.TYPE_PROMOTION;
 import static android.service.notification.Adjustment.TYPE_SOCIAL_MEDIA;
 
-import static com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags.PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS;
 import static com.android.internal.util.FrameworkStatsLog.PACKAGE_NOTIFICATION_PREFERENCES__FSI_STATE__DENIED;
 import static com.android.internal.util.FrameworkStatsLog.PACKAGE_NOTIFICATION_PREFERENCES__FSI_STATE__GRANTED;
 import static com.android.internal.util.FrameworkStatsLog.PACKAGE_NOTIFICATION_PREFERENCES__FSI_STATE__NOT_REQUESTED;
@@ -152,7 +151,6 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
-import com.android.internal.config.sysui.TestableFlagResolver;
 import com.android.internal.notification.NotificationChannelGroupsHelper;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -5740,9 +5738,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testUpdateConversationParent_updatesConversations() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, true);
-
         NotificationChannel parent =
                 new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
         mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
@@ -5788,9 +5783,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testUpdateConversationParent_updatesUnlockedFields() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, true);
-
         NotificationChannel parent =
                 new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
         mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
@@ -5836,8 +5828,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testUpdateConversationParent_doesNotUpdateLockedFields() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, true);
         NotificationChannel parent =
                 new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
         mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
@@ -5885,8 +5875,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testUpdateConversationParent_updatesDemotedConversation() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, true);
         NotificationChannel parent =
                 new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
         mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
@@ -5912,8 +5900,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testUpdateConversationParent_updatesDeletedConversation() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, true);
         NotificationChannel parent =
                 new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
         mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
@@ -5935,32 +5921,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         NotificationChannel updatedChild = mHelper.getNotificationChannel(PKG_O, UID_O,
                 "A", /* includeDeleted= */ true);
         assertThat(updatedChild.shouldVibrate()).isTrue();
-    }
-
-    @Test
-    public void testUpdateConversationParent_flagOff_doesNotUpdateConversations() {
-        SystemUiSystemPropertiesFlags.TEST_RESOLVER = new TestableFlagResolver()
-                .setFlagOverride(PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS, false);
-        NotificationChannel parent =
-                new NotificationChannel("messages", "Messages", IMPORTANCE_DEFAULT);
-        mHelper.createNotificationChannel(PKG_O, UID_O, parent, /* fromTargetApp= */ true,
-                /* hasDndAccess= */ false, UID_O, /* fromSystemOrSystemUi= */ false);
-        NotificationChannel convo = new NotificationChannel("A", "With A", IMPORTANCE_DEFAULT);
-        convo.setConversationId(parent.getId(), "A");
-        mHelper.createNotificationChannel(PKG_O, UID_O, convo, /* fromTargetApp= */ true,
-                /* hasDndAccess= */ false, UID_O, /* fromSystemOrSystemUi= */ false);
-        NotificationChannel originalChild = mHelper.getNotificationChannel(PKG_O, UID_O,
-                convo.getId(), /* includeDeleted= */ false);
-        assertThat(originalChild.shouldVibrate()).isFalse();
-
-        NotificationChannel parentUpdate = cloneChannel(parent);
-        parentUpdate.enableVibration(true);
-        mHelper.updateNotificationChannel(PKG_O, UID_O, parentUpdate, /* fromUser= */ true,
-                UID_O, /* fromSystemOrSystemUi= */ true);
-
-        NotificationChannel untouchedChild = mHelper.getNotificationChannel(PKG_O, UID_O,
-                "A", /* includeDeleted= */ false);
-        assertThat(untouchedChild.shouldVibrate()).isFalse();
     }
 
     @Test

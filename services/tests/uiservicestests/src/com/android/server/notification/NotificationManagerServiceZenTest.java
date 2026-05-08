@@ -156,7 +156,6 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
-import com.android.internal.config.sysui.TestableFlagResolver;
 import com.android.internal.logging.InstanceIdSequence;
 import com.android.internal.logging.InstanceIdSequenceFake;
 import com.android.internal.logging.testing.UiEventLoggerFake;
@@ -172,10 +171,10 @@ import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 import com.android.server.modes.ConditionProviders;
 import com.android.server.modes.ZenModeHelper;
+import com.android.server.modes.ZenModeHelper.Callback;
 import com.android.server.notification.NotificationManagerService.NotificationAssistants;
 import com.android.server.notification.NotificationManagerService.NotificationListeners;
 import com.android.server.notification.NotificationManagerService.PostNotificationTrackerFactory;
-import com.android.server.modes.ZenModeHelper.Callback;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;
@@ -347,7 +346,6 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
     NotificationRecordLoggerFake mNotificationRecordLogger = new NotificationRecordLoggerFake();
     TestableNotificationManagerService.StrongAuthTrackerFake mStrongAuthTracker;
 
-    TestableFlagResolver mTestFlagResolver = new TestableFlagResolver();
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private InstanceIdSequence mNotificationInstanceIdSequence = new InstanceIdSequenceFake(
@@ -574,7 +572,7 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
                 mActivityManager, mGroupHelper, mAm, mAtm, mAppUsageStats, mDevicePolicyManager,
                 mUgm, mUgmInternal, mAppOpsManager, mHistoryManager, mStatsManager, mAmi,
                 mToastRateLimiter, mPermissionHelper, mock(UsageStatsManagerInternal.class),
-                mTelecomManager, mLogger, mTestFlagResolver, mPermissionManager, mPowerManager,
+                mTelecomManager, mLogger, mPermissionManager, mPowerManager,
                 mock(PostNotificationTrackerFactory.class), mUiEventLogger, mBitmapOffloader,
                 new NotificationListenerStats(MAX_CHANNELS_CREATED_BY_NLS_FOR_TESTING),
                 mNotificationRecordLogger,

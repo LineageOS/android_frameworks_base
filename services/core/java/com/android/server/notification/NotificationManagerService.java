@@ -790,8 +790,6 @@ public class NotificationManagerService extends SystemService {
     private int mListenerHints;  // right now, all hints are global
     private int mInterruptionFilter = NotificationListenerService.INTERRUPTION_FILTER_UNKNOWN;
 
-    private SystemUiSystemPropertiesFlags.FlagResolver mFlagResolver;
-
     // used as a mutex for access to all active notifications & listeners
     final Object mNotificationLock = new Object();
     @GuardedBy("mNotificationLock")
@@ -3043,7 +3041,6 @@ public class NotificationManagerService extends SystemService {
             MultiRateLimiter toastRateLimiter, PermissionHelper permissionHelper,
             UsageStatsManagerInternal usageStatsManagerInternal,
             TelecomManager telecomManager, NotificationChannelLogger channelLogger,
-            SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
             PermissionManager permissionManager, PowerManager powerManager,
             PostNotificationTrackerFactory postNotificationTrackerFactory,
             UiEventLogger uiEventLogger, BitmapOffloadInternal bitmapOffloader,
@@ -3104,7 +3101,7 @@ public class NotificationManagerService extends SystemService {
         mNotificationListenerStats = notificationListenerStats;
         mNotificationManagerPrivate = new NotificationManagerPrivateImpl();
         mZenModeHelper = new ZenModeHelper(getContext(), mHandler.getLooper(), Clock.systemUTC(),
-                mConditionProviders, flagResolver);
+                mConditionProviders);
         mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
             @Override
             public void onConfigApplied() {
@@ -3255,15 +3252,13 @@ public class NotificationManagerService extends SystemService {
         mDefaultSearchSelectorPkg = getContext().getString(getContext().getResources()
                 .getIdentifier("config_defaultSearchSelectorPackageName", "string", "android"));
 
-        mFlagResolver = flagResolver;
-
         mStatsManager = statsManager;
 
         mToastRateLimiter = toastRateLimiter;
 
         mAttentionHelper = new NotificationAttentionHelper(getContext(), mNotificationLock,
                 lightsManager, mAccessibilityManager, mPackageManagerClient, mUm,
-                usageStats, mNotificationManagerPrivate, flagResolver,
+                usageStats, mNotificationManagerPrivate,
                 VibrationStatsWriter.getInstance(getContext()));
 
         // register for various Intents.
@@ -3445,7 +3440,7 @@ public class NotificationManagerService extends SystemService {
                         AppGlobals.getPermissionManager()),
                 LocalServices.getService(UsageStatsManagerInternal.class),
                 getContext().getSystemService(TelecomManager.class),
-                new NotificationChannelLoggerImpl(), SystemUiSystemPropertiesFlags.getResolver(),
+                new NotificationChannelLoggerImpl(),
                 getContext().getSystemService(PermissionManager.class),
                 getContext().getSystemService(PowerManager.class),
                 new PostNotificationTrackerFactory() {

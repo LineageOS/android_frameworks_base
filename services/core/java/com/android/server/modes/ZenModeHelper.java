@@ -120,7 +120,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -194,7 +193,6 @@ public class ZenModeHelper {
     @VisibleForTesting final SparseArray<ZenModeConfig> mConfigs = new SparseArray<>();
     private final Metrics mMetrics = new Metrics();
     private final ManagedServices.Config mServiceConfig;
-    private final SystemUiSystemPropertiesFlags.FlagResolver mFlagResolver;
     private final ZenModeEventLogger mZenModeEventLogger;
 
     @VisibleForTesting protected int mZenMode;
@@ -233,7 +231,6 @@ public class ZenModeHelper {
 
     public ZenModeHelper(Context context, Looper looper, Clock clock,
             ConditionProviders conditionProviders,
-            SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
             ZenModeEventLogger zenModeEventLogger) {
         mContext = context;
         mHandler = new H(looper);
@@ -258,14 +255,12 @@ public class ZenModeHelper {
         mFiltering = new ZenModeFiltering(mContext);
         mConditions = new ZenModeConditions(this, conditionProviders);
         mServiceConfig = conditionProviders.getConfig();
-        mFlagResolver = flagResolver;
         mZenModeEventLogger = zenModeEventLogger;
     }
 
     public ZenModeHelper(Context context, Looper looper, Clock clock,
-            ConditionProviders conditionProviders,
-            SystemUiSystemPropertiesFlags.FlagResolver flagResolver) {
-        this(context, looper, clock, conditionProviders, flagResolver,
+            ConditionProviders conditionProviders) {
+        this(context, looper, clock, conditionProviders,
                 new ZenModeEventLogger(context.getPackageManager()));
     }
 
@@ -2080,8 +2075,6 @@ public class ZenModeHelper {
     @GuardedBy("mConfigLock")
     private void updateConfigAndZenModeLocked(ZenModeConfig config, @ConfigOrigin int origin,
             String reason, boolean setRingerMode, int callingUid) {
-        final boolean logZenModeEvents = mFlagResolver.isEnabled(
-                SystemUiSystemPropertiesFlags.NotificationFlags.LOG_DND_STATE_EVENTS);
         // Store (a copy of) all config and zen mode info prior to any changes taking effect
         ZenModeEventLogger.ZenModeInfo prevInfo = new ZenModeEventLogger.ZenModeInfo(
                 mZenMode, mConfig, mConsolidatedPolicy);
@@ -2142,12 +2135,11 @@ public class ZenModeHelper {
         Global.putString(mContext.getContentResolver(), Global.ZEN_MODE_CONFIG_ETAG, val);
         evaluateZenModeLocked(origin, reason, setRingerMode);
         // After all changes have occurred, log if requested
-        if (logZenModeEvents) {
-            ZenModeEventLogger.ZenModeInfo newInfo = new ZenModeEventLogger.ZenModeInfo(
-                    mZenMode, mConfig, mConsolidatedPolicy);
-            mZenModeEventLogger.maybeLogZenChange(prevInfo, newInfo, callingUid,
-                    origin);
-        }
+
+        ZenModeEventLogger.ZenModeInfo newInfo = new ZenModeEventLogger.ZenModeInfo(
+                mZenMode, mConfig, mConsolidatedPolicy);
+        mZenModeEventLogger.maybeLogZenChange(prevInfo, newInfo, callingUid,
+                origin);
     }
 
     private int getZenModeSetting() {
