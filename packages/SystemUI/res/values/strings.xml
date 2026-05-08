@@ -1740,7 +1740,7 @@
     <!-- Content description for the button to open the screensaver settings to find more options. [CHAR LIMIT=50] -->
     <string name="dream_switcher_more_screensavers">More screen savers</string>
     <!-- Text for accessibility action to open the dream switcher dialog. [CHAR LIMIT=NONE] -->
-    <string name="dreams_switcher_accessibility_action">Open dream selection menu</string>
+    <string name="dreams_switcher_accessibility_action">Open screen saver selection menu</string>
 
     <!-- Related to user switcher --><skip/>
 
