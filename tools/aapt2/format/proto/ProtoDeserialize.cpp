@@ -538,6 +538,7 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
 
         if (config_value->value == nullptr) {
           return false;
@@ -565,6 +566,7 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
         if (config_value->value == nullptr) {
           return false;
         }
@@ -592,6 +594,7 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
         if (config_value->value == nullptr) {
           return false;
         }
