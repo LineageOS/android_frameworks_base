@@ -89,6 +89,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_pass_pending_task_bounds_on_desk_activation"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim when desk activation happens."
+    bug: "507521153"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "different_display_launch_focus_restriction"
     namespace: "lse_desktop_experience"
     description: "Limits launching tasks on different displays only to focused tasks."

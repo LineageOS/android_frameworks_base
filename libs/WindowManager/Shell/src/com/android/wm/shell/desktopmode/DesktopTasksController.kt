@@ -5702,7 +5702,23 @@ class DesktopTasksController(
             userId = userId,
         )
         desksOrganizer.activateDesk(wct, deskId)
-        desktopScrimController.updateDesktopScrimIfNeeded(displayId, userId, targetDeskId = deskId)
+        if (Flags.desktopScrimPassPendingTaskBoundsOnDeskActivation()) {
+            desktopScrimController.updateDesktopScrimIfNeeded(
+                displayId,
+                userId,
+                targetDeskId = deskId,
+                excludeTaskId = newTask?.taskId,
+                // TODO(b/510469226): Pass correct pendingTaskBounds if the caller updates the task
+                // bounds.
+                pendingTaskBounds = newTask?.configuration?.windowConfiguration?.bounds,
+            )
+        } else {
+            desktopScrimController.updateDesktopScrimIfNeeded(
+                displayId,
+                userId,
+                targetDeskId = deskId,
+            )
+        }
         val expandedTasksOrderedFrontToBack =
             repository.getExpandedTasksIdsInDeskOrdered(deskId = deskId)
         // If we're adding a new Task we might need to minimize an old one
