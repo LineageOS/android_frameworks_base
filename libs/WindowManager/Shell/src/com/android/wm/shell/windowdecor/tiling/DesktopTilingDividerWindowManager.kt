@@ -143,6 +143,9 @@ class DesktopTilingDividerWindowManager(
      */
     fun generateViewHost(relativeLeash: SurfaceControl) {
         logV("Generating tiling view host.")
+        if (this::viewHost.isInitialized) {
+            viewHost.release()
+        }
         val surfaceControlViewHost =
             SurfaceControlViewHost(
                 displayContext,

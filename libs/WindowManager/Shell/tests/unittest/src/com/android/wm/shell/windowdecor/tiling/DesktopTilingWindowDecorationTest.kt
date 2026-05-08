@@ -234,6 +234,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             BOUNDS,
             destinationBoundsOverride = null,
         )
+        tilingDecoration.isTilingManagerInitialised = true
         whenever(resources.getDimensionPixelSize(any())).thenReturn(3 * split_divider_width)
         assertThrows(NullPointerException::class.java) {
             tilingDecoration.onDisplayLayoutChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
@@ -955,6 +956,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+        tilingDecoration.isTilingManagerInitialised = true
         assertThrows(NullPointerException::class.java) {
             tilingDecoration.onDisplayLayoutChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
         }
@@ -1227,6 +1229,48 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                     it.includingParents()
             }
         assertThat(reorderOp).isNotNull()
+    }
+
+    @Test
+    @UiThreadTest
+    fun onDisplayLayoutChanged_updatesInitializationFlag() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayController.getDisplayContext(any())).thenReturn(context)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+        whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
+        whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
+        whenever(windowDecoration.taskSurface).thenReturn(mock())
+
+        // Initial setup
+        tilingDecoration.onAppTiled(
+            task1,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.LEFT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+        tilingDecoration.onAppTiled(
+            task2,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.RIGHT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        tilingDecoration.isTilingManagerInitialised = true
+
+        assertThrows(NullPointerException::class.java) {
+            tilingDecoration.onDisplayLayoutChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
+        }
+
+        assertThat(tilingDecoration.isTilingManagerInitialised).isTrue()
     }
 
     private fun createVisibleTask() =
