@@ -48,7 +48,6 @@ constructor(animationFlow: KeyguardTransitionAnimationFlow) : DeviceEntryIconTra
                     duration = DEFAULT_DURATION,
                     onStep = { null },
                     onFinish = { onFinishValue },
-                    onCancel = { onFinishValue },
                 )
             } else {
                 flowOf(null)
