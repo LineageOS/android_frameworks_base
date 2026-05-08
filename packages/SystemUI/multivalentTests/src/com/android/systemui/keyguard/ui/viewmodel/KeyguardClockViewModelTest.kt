@@ -277,16 +277,19 @@ class KeyguardClockViewModelTest(flags: FlagsParameterization) : SysuiTestCase()
         kosmos.runTest {
             mockConfiguration.fontScale = 1.0f
             mockConfiguration.screenWidthDp = 347
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result1 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result1).isTrue()
 
             mockConfiguration.fontScale = 1.2f
             mockConfiguration.screenWidthDp = 347
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result2 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result2).isTrue()
 
             mockConfiguration.fontScale = 1.7f
             mockConfiguration.screenWidthDp = 412
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result3 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result3).isTrue()
         }
@@ -297,16 +300,19 @@ class KeyguardClockViewModelTest(flags: FlagsParameterization) : SysuiTestCase()
             enableSingleShade()
             mockConfiguration.fontScale = 1.0f
             mockConfiguration.screenWidthDp = 310
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result1 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result1).isFalse()
 
             mockConfiguration.fontScale = 1.5f
             mockConfiguration.screenWidthDp = 347
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result2 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result2).isFalse()
 
             mockConfiguration.fontScale = 2.0f
             mockConfiguration.screenWidthDp = 411
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result3 by collectLastValue(underTest.shouldDateWeatherBeBelowLargeClock)
             assertThat(result3).isFalse()
         }
@@ -392,16 +398,19 @@ class KeyguardClockViewModelTest(flags: FlagsParameterization) : SysuiTestCase()
             enableSingleShade()
             mockConfiguration.fontScale = 1.0f
             mockConfiguration.screenWidthDp = 310
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result1 by collectLastValue(underTest.shouldDateWeatherBeBelowSmallClock)
             assertThat(result1).isTrue()
 
             mockConfiguration.fontScale = 1.5f
             mockConfiguration.screenWidthDp = 347
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result2 by collectLastValue(underTest.shouldDateWeatherBeBelowSmallClock)
             assertThat(result2).isTrue()
 
             mockConfiguration.fontScale = 2.0f
             mockConfiguration.screenWidthDp = 411
+            kosmos.fakeConfigurationRepository.onConfigurationChange(mockConfiguration)
             val result3 by collectLastValue(underTest.shouldDateWeatherBeBelowSmallClock)
             assertThat(result3).isTrue()
         }
