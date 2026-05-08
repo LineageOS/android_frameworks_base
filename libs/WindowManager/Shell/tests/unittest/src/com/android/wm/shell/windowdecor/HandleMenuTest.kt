@@ -388,6 +388,37 @@ class HandleMenuTest : ShellTestCase() {
         assertEquals((MENU_TOP_MARGIN + CAPTION_HEIGHT).toFloat(), handleMenu.handleMenuPosition.y)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testSplitRightFullscreenHeaderMenu_positionsAtEdge() = runTest {
+        createTaskInfo(WINDOWING_MODE_MULTI_WINDOW, SPLIT_POSITION_BOTTOM_OR_RIGHT)
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_BOTTOM_OR_RIGHT,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+            )
+        // Verify menu is created at coordinates that, when added to WindowManager,
+        // show at the top-start of the split task (SPLIT_RIGHT_BOUNDS.left for LTR).
+        val expected = Point(SPLIT_RIGHT_BOUNDS.left, MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testFullscreenHeaderMenu_withCaptionY_positionsWithOffset() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN, SPLIT_POSITION_UNDEFINED)
+        val captionY = 50
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_UNDEFINED,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+                captionY = captionY,
+            )
+        // Verify menu is created at coordinates that account for captionY (status bar height).
+        val expected = Point(0, captionY + MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
     private suspend fun createTaskInfo(
         windowingMode: Int,
         splitPosition: Int? = null,
@@ -435,6 +466,7 @@ class HandleMenuTest : ShellTestCase() {
         shouldShowWindowingPill: Boolean = true,
         shouldOffsetMenuBelowHeader: Boolean = false,
         layoutResId: Int? = null,
+        captionY: Int = 0,
     ): HandleMenu {
         val layoutId =
             layoutResId
@@ -488,7 +520,7 @@ class HandleMenuTest : ShellTestCase() {
                     captionWidth = HANDLE_WIDTH,
                     captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
-                    captionY = 0,
+                    captionY = captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
                 )
@@ -515,7 +547,7 @@ class HandleMenuTest : ShellTestCase() {
                     captionWidth = HANDLE_WIDTH,
                     captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
-                    captionY = 0,
+                    captionY = captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
                 )

@@ -383,19 +383,25 @@ private constructor(
             )
         )
         if (alignToStart) {
-            // Align the handle menu to the start of the header.
-            menuX =
-                if (context.isRtl()) {
-                    taskBounds.width() - menuWidth
-                } else {
-                    0
-                }
-            menuY =
-                if (Flags.enableHandleMenuBelowHeader() && shouldOffsetMenuBelowCaption) {
-                    captionY + captionHeight + marginMenuTop
-                } else {
-                    captionY + marginMenuTop
-                }
+            if (isViewAboveStatusBar && Flags.enableFullscreenWindowControls()) {
+                // Use the global position for fullscreen/split screen tasks.
+                menuX = globalMenuPosition.x
+                menuY = globalMenuPosition.y
+            } else {
+                // Align the handle menu to the start of the header.
+                menuX =
+                    if (context.isRtl()) {
+                        taskBounds.width() - menuWidth
+                    } else {
+                        0
+                    }
+                menuY =
+                    if (Flags.enableHandleMenuBelowHeader() && shouldOffsetMenuBelowCaption) {
+                        captionY + captionHeight + marginMenuTop
+                    } else {
+                        captionY + marginMenuTop
+                    }
+            }
         } else {
             if (DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) {
                 // In a focused decor, we use global coordinates for handle menu. Therefore we
