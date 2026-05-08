@@ -27,6 +27,7 @@
 #include <nativehelper/ScopedLocalRef.h>
 #include <utils/Looper.h>
 
+#include <expected>
 #include <optional>
 #include <unordered_map>
 
@@ -226,9 +227,10 @@ status_t NativeInputEventSender::processConsumerResponse(JNIEnv* env) {
     }
     bool skipCallbacks = false; // stop calling Java functions after an exception occurs
     for (;;) {
-        Result<InputPublisher::ConsumerResponse> result = mInputPublisher.receiveConsumerResponse();
+        std::expected<InputPublisher::ConsumerResponse, status_t> result =
+                mInputPublisher.receiveConsumerResponse();
         if (!result.has_value()) {
-            const status_t status = result.error().code();
+            const status_t status = result.error();
             if (status == WOULD_BLOCK) {
                 return OK;
             }
