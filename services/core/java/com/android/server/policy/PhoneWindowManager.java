@@ -627,11 +627,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     Intent mDeskDockIntent;
     Intent mVrHeadsetHomeIntent;
 
-    // support for activating the lock screen while the screen is on
-    private HashSet<Integer> mAllowLockscreenWhenOnDisplays = new HashSet<>();
-    int mLockScreenTimeout;
-    @GuardedBy("mScreenLockTimeout")
-    boolean mLockScreenTimerActive;
+    /**
+     * The set of display IDs where there is a window with
+     * {@link WindowManager.LayoutParams#FLAG_ALLOW_LOCK_WHILE_SCREEN_ON}.
+     */
+    private final HashSet<Integer> mAllowLockscreenWhenOnDisplays = new HashSet<>();
+
+    /** The timeout in milliseconds used when posting the {@link ScreenLockTimeout}. */
+    private int mLockScreenTimeoutMs;
 
     // Behavior of ENDCALL Button.  (See Settings.System.END_BUTTON_BEHAVIOR.)
     int mEndcallBehavior;
@@ -705,9 +708,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     private SingleKeyGestureDetector mSingleKeyGestureDetector;
     private GestureLauncherService mGestureLauncherService;
     private ButtonOverridePermissionChecker mButtonOverridePermissionChecker;
-
-    @GuardedBy("mScreenLockTimeout")
-    private boolean mLockNowPending = false;
 
     // Timeout for showing the keyguard after the screen is on, in case no "ready" is received.
     private int mKeyguardDrawnTimeoutMs = 1000;
@@ -2928,7 +2928,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             }
 
             // use screen off timeout setting as the timeout for the lockscreen
-            mLockScreenTimeout = Settings.System.getIntForUser(resolver,
+            mLockScreenTimeoutMs = Settings.System.getIntForUser(resolver,
                     Settings.System.SCREEN_OFF_TIMEOUT, 0, UserHandle.USER_CURRENT);
             String imId = Settings.Secure.getStringForUser(resolver,
                     Settings.Secure.DEFAULT_INPUT_METHOD, UserHandle.USER_CURRENT);
@@ -5375,7 +5375,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                             WindowManagerPolicyConstants.translateSleepReasonToOffReason(
                                     pmSleepReason)) + ")");
         }
-        MetricsLogger.histogram(mContext, "screen_timeout", mLockScreenTimeout / 1000);
+        MetricsLogger.histogram(mContext, "screen_timeout", mLockScreenTimeoutMs / 1000);
 
         mRequestedOrSleepingDefaultDisplay = false;
         mIsGoingToSleep = false;
@@ -5387,7 +5387,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // the wake lock and let the system suspend once this function returns.
         synchronized (mLock) {
             updateWakeGestureListenerLp();
-            updateLockScreenTimeout();
+            updateScreenLockTimeout();
         }
         mDefaultDisplayRotation.updateOrientationListener();
 
@@ -5429,7 +5429,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // may happen in a future call to goToSleep.
         synchronized (mLock) {
             updateWakeGestureListenerLp();
-            updateLockScreenTimeout();
+            updateScreenLockTimeout();
         }
         mDefaultDisplayRotation.updateOrientationListener();
 
@@ -6004,49 +6004,111 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (displayGroupId == DEFAULT_DISPLAY && event == PowerManager.USER_ACTIVITY_EVENT_TOUCH) {
             mDefaultDisplayPolicy.onUserActivityEventTouch();
         }
-        synchronized (mScreenLockTimeout) {
-            if (mLockScreenTimerActive) {
-                // reset the timer
-                mHandler.removeCallbacks(mScreenLockTimeout);
-                mHandler.postDelayed(mScreenLockTimeout, mLockScreenTimeout);
-            }
-        }
+        mScreenLockTimeout.resetInactivityTimeout();
     }
 
-    class ScreenLockTimeout implements Runnable {
-        Bundle options;
+    /**
+     * Runnable for locking the screen. This handles both inactivity timeouts after
+     * {@link #userActivity} and immediate lock requests from {@link #lockNow}.
+     */
+    private final class ScreenLockTimeout implements Runnable {
+
+        /** Whether the runnable is posted for {@link #lockNow}. */
+        @GuardedBy("this")
+        private boolean mLockNowPosted;
+
+        /** Whether the runnable is posted for the inactivity timeout. */
+        @GuardedBy("this")
+        private boolean mInactivityTimeoutPosted;
+
+        /** Extra options for locking the screen. */
+        @GuardedBy("this")
+        @Nullable
+        private Bundle mOptions;
 
         @Override
         public void run() {
-            synchronized (this) {
-                if (localLOGV) Log.v(TAG, "mScreenLockTimeout activating keyguard");
-                mKeyguardDelegate.doKeyguardTimeout(options);
-                mLockScreenTimerActive = false;
-                mLockNowPending = false;
-                options = null;
+            synchronized (ScreenLockTimeout.this) {
+                if (localLOGV) Log.v(TAG, "ScreenLockTimeout activating keyguard");
+                mKeyguardDelegate.doKeyguardTimeout(mOptions);
+                mLockNowPosted = false;
+                mInactivityTimeoutPosted = false;
+                mOptions = null;
             }
         }
 
-        public void setLockOptions(Bundle options) {
-            this.options = options;
+        /**
+         * Requests locking the screen immediately, by posting the runnable without a delay.
+         *
+         * @param options extra options for locking the screen.
+         */
+        void lockNow(@Nullable Bundle options) {
+            synchronized (ScreenLockTimeout.this) {
+                mHandler.removeCallbacks(this);
+                if (options != null) {
+                    // In case multiple calls are made to lockNow, we don't wipe out the options
+                    // until the runnable actually executes.
+                    mOptions = options;
+                }
+                mHandler.post(this);
+                mLockNowPosted = true;
+            }
+        }
+
+        /**
+         * Updates the inactivity timeout, either posting the runnable with a delay, or clearing it.
+         *
+         * @param shouldPost whether the runnable should be posted or cleared.
+         */
+        void updateInactivityTimeout(boolean shouldPost) {
+            synchronized (ScreenLockTimeout.this) {
+                if (mLockNowPosted) {
+                    Log.w(TAG, "lockNow posted, ignore updating ScreenLockTimeout");
+                    return;
+                }
+                if (mInactivityTimeoutPosted != shouldPost) {
+                    if (shouldPost) {
+                        if (localLOGV) Log.v(TAG, "posting ScreenLockTimeout");
+                        mHandler.removeCallbacks(this);
+                        mHandler.postDelayed(this, mLockScreenTimeoutMs);
+                    } else {
+                        if (localLOGV) Log.v(TAG, "clearing ScreenLockTimeout");
+                        mHandler.removeCallbacks(this);
+                    }
+                    mInactivityTimeoutPosted = shouldPost;
+                }
+            }
+        }
+
+        /**
+         * Resets the inactivity timeout by posting it with a delay again, if it is currently
+         * pending.
+         */
+        void resetInactivityTimeout() {
+            synchronized (ScreenLockTimeout.this) {
+                if (mInactivityTimeoutPosted) {
+                    mHandler.removeCallbacks(this);
+                    mHandler.postDelayed(this, mLockScreenTimeoutMs);
+                }
+            }
+        }
+
+        void dump(@NonNull PrintWriter pw) {
+            synchronized (ScreenLockTimeout.this) {
+                pw.print(" mLockNowPosted=");
+                pw.print(mLockNowPosted);
+                pw.print(" mInactivityTimeoutPosted=");
+                pw.println(mInactivityTimeoutPosted);
+            }
         }
     }
 
-    final ScreenLockTimeout mScreenLockTimeout = new ScreenLockTimeout();
+    private final ScreenLockTimeout mScreenLockTimeout = new ScreenLockTimeout();
 
     @Override
     public void lockNow(Bundle options) {
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER, null);
-        mHandler.removeCallbacks(mScreenLockTimeout);
-        if (options != null) {
-            // In case multiple calls are made to lockNow, we don't wipe out the options
-            // until the runnable actually executes.
-            mScreenLockTimeout.setLockOptions(options);
-        }
-        mHandler.post(mScreenLockTimeout);
-        synchronized (mScreenLockTimeout) {
-            mLockNowPending = true;
-        }
+        mScreenLockTimeout.lockNow(options);
     }
 
     // TODO (b/113840485): Move this logic to DisplayPolicy when lockscreen supports multi-display.
@@ -6063,30 +6125,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         } else {
             mAllowLockscreenWhenOnDisplays.remove(displayId);
         }
-        updateLockScreenTimeout();
+        updateScreenLockTimeout();
     }
 
-    private void updateLockScreenTimeout() {
-        synchronized (mScreenLockTimeout) {
-            if (mLockNowPending) {
-                Log.w(TAG, "lockNow pending, ignore updating lockscreen timeout");
-                return;
-            }
-            final boolean enable = !mAllowLockscreenWhenOnDisplays.isEmpty()
-                    && mDefaultDisplayPolicy.isAwake()
-                    && mKeyguardDelegate.isSecure(mCurrentUserId);
-            if (mLockScreenTimerActive != enable) {
-                if (enable) {
-                    if (localLOGV) Log.v(TAG, "setting lockscreen timer");
-                    mHandler.removeCallbacks(mScreenLockTimeout); // remove any pending requests
-                    mHandler.postDelayed(mScreenLockTimeout, mLockScreenTimeout);
-                } else {
-                    if (localLOGV) Log.v(TAG, "clearing lockscreen timer");
-                    mHandler.removeCallbacks(mScreenLockTimeout);
-                }
-                mLockScreenTimerActive = enable;
-            }
-        }
+    /**
+     * Updates the {@link ScreenLockTimeout}, either posting it or clearing it based on the current
+     * device state.
+     */
+    private void updateScreenLockTimeout() {
+        final boolean shouldPost = !mAllowLockscreenWhenOnDisplays.isEmpty()
+                && mDefaultDisplayPolicy.isAwake()
+                && mKeyguardDelegate.isSecure(mCurrentUserId);
+        mScreenLockTimeout.updateInactivityTimeout(shouldPost);
     }
 
     /** {@inheritDoc} */
@@ -6493,11 +6543,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     pw.print(" mPendingKeyguardOccluded="); pw.println(mPendingKeyguardOccluded);
             pw.print(prefix); pw.print("mAllowLockscreenWhenOnDisplays=");
                     pw.print(!mAllowLockscreenWhenOnDisplays.isEmpty());
-                    pw.print(" mLockScreenTimeout="); pw.print(mLockScreenTimeout);
-                    pw.print(" mLockScreenTimerActive=");
-            synchronized (mScreenLockTimeout) {
-                pw.println(mLockScreenTimerActive);
-            }
+                    pw.print(" mLockScreenTimeout="); pw.print(mLockScreenTimeoutMs);
+            mScreenLockTimeout.dump(pw);
             pw.print(prefix); pw.print("mKidsModeEnabled="); pw.println(mKidsModeEnabled);
 
             mGlobalKeyManager.dump(prefix, pw);
