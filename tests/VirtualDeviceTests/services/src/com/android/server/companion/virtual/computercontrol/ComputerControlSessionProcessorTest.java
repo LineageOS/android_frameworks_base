@@ -49,8 +49,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
-import android.companion.DeviceId;
-import android.companion.virtual.CompanionDeviceId;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
@@ -78,8 +76,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.security.authenticationpolicy.AuthenticationPolicyManager;
-import android.security.authenticationpolicy.IAuthenticationPolicyService;
 import android.view.Display;
 import android.view.Surface;
 import android.view.WindowManager;
@@ -128,11 +124,6 @@ public class ComputerControlSessionProcessorTest {
     private static final AppInteractionAttribution APP_INTERACTION_ATTRIBUTION =
             new AppInteractionAttribution.Builder(
                     AppInteractionAttribution.INTERACTION_TYPE_USER_QUERY).build();
-    private static final DeviceId COMP_DEVICE_ID = new DeviceId.Builder()
-            .setCustomId("test")
-            .build();
-    private static final CompanionDeviceId COMPANION_DEVICE_ID =
-            new CompanionDeviceId(COMP_DEVICE_ID);
     private static final String NOTIFICATION_CHANNEL_ID = "TEST_CHANNEL_ID";
     private static final int NOTIFICATION_ID = 5;
     private static final String NOTIFICATION_TAG = "TEST_NOTIFICATION_TAG";
@@ -153,8 +144,6 @@ public class ComputerControlSessionProcessorTest {
                     .build();
     private static final ComputerControlSessionParams DEFAULT_PARAMS =
             generateDefaultParamsBuilder().build();
-    private static final ComputerControlSessionParams CROSS_DEVICE_PARAMS =
-            generateDefaultParamsBuilder().setCompanionDeviceId(COMPANION_DEVICE_ID).build();
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -163,8 +152,6 @@ public class ComputerControlSessionProcessorTest {
     private IApplicationThread mAppThread;
     @Mock
     private KeyguardManager mKeyguardManager;
-    @Mock
-    private IAuthenticationPolicyService mAuthenticationPolicyService;
     @Mock
     private NotificationManager mNotificationManager;
     @Mock
@@ -262,8 +249,6 @@ public class ComputerControlSessionProcessorTest {
         doReturn(mWindowManager).when(displayContext).getSystemService(WindowManager.class);
 
         when(context.getSystemService(Context.KEYGUARD_SERVICE)).thenReturn(mKeyguardManager);
-        when(context.getSystemService(Context.AUTHENTICATION_POLICY_SERVICE))
-                .thenReturn(new AuthenticationPolicyManager(context, mAuthenticationPolicyService));
         when(context.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
         when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
@@ -303,9 +288,6 @@ public class ComputerControlSessionProcessorTest {
                 eq(TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
         when(mConsentController.getUserConsent(anyInt(), anyString(),
                 anyString())).thenReturn(ComputerControlConsentManager.ALLOWED);
-
-        when(mAuthenticationPolicyService.isAgentAuthorized(any(), anyInt(), any()))
-                .thenReturn(true);
 
         mProcessor = new ComputerControlSessionProcessor(
                 context, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
@@ -384,8 +366,6 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
     public void nonDefaultDevice_uidNotSeenOnDevice_fallbackToDefaultDevice() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -418,67 +398,6 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    @EnableFlags(
-            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
-    public void nonDefaultDevice_uidSeenOnDevice_sessionCreated() throws Exception {
-        when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
-                ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
-                .thenReturn(true);
-        when(mAuthenticationPolicyService.isAgentAuthorized(
-                any(), eq(NON_DEFAULT_DEVICE_ID), eq(COMP_DEVICE_ID))).thenReturn(true);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
-    }
-
-    @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    @EnableFlags(
-            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
-    public void sessionCreation_passesCompanionDeviceIdToPolicy() throws Exception {
-        when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
-                ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
-                .thenReturn(true);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread,
-                ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID),
-                CROSS_DEVICE_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mAuthenticationPolicyService, timeout(CALLBACK_TIMEOUT_MS)).isAgentAuthorized(
-                any(), eq(NON_DEFAULT_DEVICE_ID), eq(COMP_DEVICE_ID));
-    }
-
-    @Test
-    @DisableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    @EnableFlags(
-            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
-    public void nonDefaultDevice_uidSeenOnDevice_sessionCreated_flagDisabled() throws Exception {
-        when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
-                ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
-                .thenReturn(true);
-        when(mKeyguardManager.isDeviceLocked(CALLING_USER_ID, NON_DEFAULT_DEVICE_ID))
-                .thenReturn(false);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread,
-                ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID),
-                DEFAULT_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
-    }
-
-    @Test
     @EnableFlags(
             android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void nonDefaultDevice_uidOnDevice_keyguardLocked_sessionNotCreated() throws Exception {
@@ -494,57 +413,6 @@ public class ComputerControlSessionProcessorTest {
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_DEVICE_LOCKED);
-    }
-
-    @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void crossDeviceRequest_authorized_sessionCreated() throws Exception {
-        when(mAuthenticationPolicyService.isAgentAuthorized(
-                        any(UserHandle.class), eq(Context.DEVICE_ID_DEFAULT), eq(COMP_DEVICE_ID)))
-                .thenReturn(true);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread,
-                ATTRIBUTION_SOURCE,
-                CROSS_DEVICE_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
-    }
-
-    @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void crossDeviceRequest_notAuthorized_sessionNotCreated() throws Exception {
-        when(mAuthenticationPolicyService.isAgentAuthorized(
-                        any(UserHandle.class), eq(Context.DEVICE_ID_DEFAULT), eq(COMP_DEVICE_ID)))
-                .thenReturn(false);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread,
-                ATTRIBUTION_SOURCE,
-                CROSS_DEVICE_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
-    }
-
-    @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void crossDeviceRequest_passesCompanionDeviceIdToPolicy() throws Exception {
-        mProcessor.processNewSessionRequest(
-                mAppThread,
-                ATTRIBUTION_SOURCE,
-                CROSS_DEVICE_PARAMS,
-                mComputerControlSessionCallback);
-
-        verify(mAuthenticationPolicyService, timeout(CALLBACK_TIMEOUT_MS))
-                .isAgentAuthorized(
-                        any(UserHandle.class), eq(Context.DEVICE_ID_DEFAULT), eq(COMP_DEVICE_ID));
     }
 
     @Test

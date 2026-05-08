@@ -57,7 +57,6 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.util.ArraySet;
 import android.util.Slog;
 
@@ -114,10 +113,6 @@ public final class ComputerControlSessionProcessor {
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlAllowlistController mAllowlistController;
     private final ComputerControlConsentController mConsentController;
-
-    // Lazily initialized on-demand by getAuthenticationPolicyManager()
-    @Nullable
-    private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
@@ -603,31 +598,6 @@ public final class ComputerControlSessionProcessor {
             deviceId = Context.DEVICE_ID_DEFAULT;
         }
 
-        // For cross-device requests rely on AuthenticationPolicyManager
-        var authenticationPolicyManager = getAuthenticationPolicyManager();
-        if (android.companion.virtualdevice.flags.Flags.computerControlCrossDevice()
-                && android.companion.Flags.supportAiAgent()
-                && authenticationPolicyManager != null
-                && request.params().getCompanionDeviceId() != null) {
-            boolean crossDeviceAuthorized =
-                    Binder.withCleanCallingIdentity(
-                            () ->
-                                    authenticationPolicyManager.isAgentAuthorized(
-                                            request.ownerUserId(),
-                                            deviceId,
-                                            request.params().getCompanionDeviceId().getDeviceId()));
-            if (!crossDeviceAuthorized) {
-                Slog.e(
-                        TAG,
-                        "Agent app "
-                                + request.ownerPackageName()
-                                + " is not allowed to start cross-device automation.");
-                dispatchSessionCreationFailed(
-                        request, ComputerControlSession.ERROR_PERMISSION_DENIED);
-            }
-            return crossDeviceAuthorized;
-        }
-
         boolean isDeviceLocked =
                 Binder.withCleanCallingIdentity(
                         () -> mKeyguardManager.isDeviceLocked(request.ownerUserId(), deviceId));
@@ -679,15 +649,6 @@ public final class ComputerControlSessionProcessor {
             return mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(ownerUid, deviceId);
         }
         return mActivityTaskManagerInternal.isUidForeground(ownerUid);
-    }
-
-    @Nullable
-    private AuthenticationPolicyManager getAuthenticationPolicyManager() {
-        if (mAuthenticationPolicyManager == null) {
-            mAuthenticationPolicyManager =
-                    mContext.getSystemService(AuthenticationPolicyManager.class);
-        }
-        return mAuthenticationPolicyManager;
     }
 
     /** Notifies the client that session creation failed. */

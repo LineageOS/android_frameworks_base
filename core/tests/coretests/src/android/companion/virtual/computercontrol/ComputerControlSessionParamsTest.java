@@ -27,8 +27,6 @@ import static org.junit.Assert.assertThrows;
 import android.app.AppInteractionAttribution;
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.companion.DeviceId;
-import android.companion.virtual.CompanionDeviceId;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Parcel;
@@ -52,10 +50,6 @@ public class ComputerControlSessionParamsTest {
             new AppInteractionAttribution.Builder(
                     AppInteractionAttribution.INTERACTION_TYPE_USER_QUERY)
                     .build();
-    private static final DeviceId DEVICE_ID = new DeviceId.Builder()
-            .setCustomId(SESSION_NAME)
-            .build();
-    private static final CompanionDeviceId COMPANION_DEVICE_ID = new CompanionDeviceId(DEVICE_ID);
     private static final String NOTIFICATION_CHANNEL_ID = "TEST_CHANNEL_ID";
     private static final int NOTIFICATION_ID = 5;
     private static final String NOTIFICATION_TAG = "TEST_NOTIFICATION_TAG";
@@ -87,7 +81,6 @@ public class ComputerControlSessionParamsTest {
                         .setTargetPackageNames(TARGET_PACKAGE_NAMES)
                         .setPreviewIntent(PREVIEW_INTENT)
                         .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                        .setCompanionDeviceId(COMPANION_DEVICE_ID)
                         .setNotificationParams(NOTIFICATION_PARAMS)
                         .build();
         Parcel parcel = Parcel.obtain();
@@ -102,7 +95,6 @@ public class ComputerControlSessionParamsTest {
         assertThat(params.getTargetPackageNames()).containsExactlyElementsIn(TARGET_PACKAGE_NAMES);
         assertThat(params.getPreviewIntent()).isEqualTo(PREVIEW_INTENT);
         assertThat(params.getAppInteractionAttribution()).isEqualTo(APP_INTERACTION_ATTRIBUTION);
-        assertThat(params.getCompanionDeviceId().getDeviceId()).isEqualTo(DEVICE_ID);
         ComputerControlSessionParams.NotificationParams notificationParams =
                 params.getNotificationParams();
         assertThat(notificationParams.getNotificationId()).isEqualTo(NOTIFICATION_ID);
@@ -129,7 +121,6 @@ public class ComputerControlSessionParamsTest {
         assertThat(params.getName()).isEqualTo(SESSION_NAME);
         assertThat(params.getTargetPackageNames()).containsExactlyElementsIn(TARGET_PACKAGE_NAMES);
         assertThat(params.getPreviewIntent()).isNull();
-        assertThat(params.getCompanionDeviceId()).isNull();
     }
 
     @Test
@@ -250,23 +241,6 @@ public class ComputerControlSessionParamsTest {
     }
 
     @Test
-    public void build_withNullCompanionDeviceId_setsCompanionDeviceIdToNull() {
-        ComputerControlSessionParams params =
-                new ComputerControlSessionParams.Builder()
-                        .setName(SESSION_NAME)
-                        .setTargetComputerControlVersion(
-                                MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
-                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
-                        .setCompanionDeviceId(null)
-                        .setNotificationParams(NOTIFICATION_PARAMS)
-                        .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                        .setPreviewIntent(PREVIEW_INTENT)
-                        .build();
-
-        assertThat(params.getCompanionDeviceId()).isNull();
-    }
-
-    @Test
     public void build_withNullNotificationParams_setsNotificationParamsToNull() {
         ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
                 .setName(SESSION_NAME)
@@ -305,20 +279,6 @@ public class ComputerControlSessionParamsTest {
                                 .setTargetComputerControlVersion(
                                         MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
                                 .setPreviewIntent(PREVIEW_INTENT)
-                                .build());
-    }
-
-    @Test
-    public void build_withCompanionDeviceId_targetComputerControlVersionUnder5_throwsException() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                        new ComputerControlSessionParams.Builder()
-                                .setName(SESSION_NAME)
-                                .setTargetPackageNames(TARGET_PACKAGE_NAMES)
-                                .setTargetComputerControlVersion(
-                                        MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
-                                .setCompanionDeviceId(COMPANION_DEVICE_ID)
                                 .build());
     }
 
