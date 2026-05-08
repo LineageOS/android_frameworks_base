@@ -37,6 +37,7 @@ import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.permission.IPermissionManager;
 import android.util.Log;
+import android.view.Display;
 import android.view.IWindowManager;
 import android.view.InputDevice;
 import android.view.InputEvent;
@@ -713,7 +714,8 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
             if (mWindowManager.isRotationFrozen()) {
                 // Calling out with a lock held is fine since if the system
                 // process is gone the client calling in will be killed.
-                mInitialFrozenRotation = mWindowManager.getDefaultDisplayRotation();
+                int displayId = Display.DEFAULT_DISPLAY;
+                mInitialFrozenRotation = mWindowManager.getDisplayUserRotation(displayId);
             }
         } catch (RemoteException re) {
             /* ignore */
