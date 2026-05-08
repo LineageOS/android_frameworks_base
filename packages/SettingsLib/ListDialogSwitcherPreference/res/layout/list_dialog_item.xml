@@ -55,4 +55,13 @@
             android:importantForAccessibility="no" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/item_end_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/settingslib_expressive_space_extrasmall6"
+        android:scaleType="centerInside"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
 </LinearLayout>

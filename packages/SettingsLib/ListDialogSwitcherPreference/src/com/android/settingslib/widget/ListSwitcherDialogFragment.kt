@@ -170,11 +170,19 @@ class ListSwitcherDialogFragment : DialogFragment() {
         private val iconView: ImageView = itemView.findViewById(R.id.item_icon)
         private val titleView: TextView = itemView.findViewById(R.id.item_title)
         private val summaryView: TextView = itemView.findViewById(R.id.item_summary)
+        private val endIconView: ImageView = itemView.findViewById(R.id.item_end_icon)
 
         fun bind(item: ListDialogItemInfo, itemListener: (ListDialogItemInfo) -> Unit) {
             titleView.text = item.title
             summaryView.text = item.summary
             iconView.setCircularIcon(item.icon)
+            if (item.endIcon != null) {
+                endIconView.setImageDrawable(item.endIcon)
+                endIconView.visibility = View.VISIBLE
+            } else {
+                endIconView.setImageDrawable(null)
+                endIconView.visibility = View.GONE
+            }
             itemView.setOnClickListener { itemListener(item) }
         }
     }

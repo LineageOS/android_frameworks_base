@@ -29,5 +29,6 @@ data class ListDialogItemInfo(
     val id: String,
     val title: String,
     val summary: String?,
-    val icon: Drawable?
+    val icon: Drawable?,
+    val endIcon: Drawable? = null
 )
