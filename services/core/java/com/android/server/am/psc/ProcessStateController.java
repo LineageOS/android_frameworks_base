@@ -915,14 +915,12 @@ public class ProcessStateController {
      * Marks a process as having an active toast.
      *
      * @param isToastActive Whether the process has an active toast.
-     * @return {@code true} if the toast active state has changed.
      */
     @GuardedBy("mLock")
-    public boolean setIsToastActive(@NonNull ProcessRecordInternal proc,
-            boolean isToastActive) {
-        if (proc.isToastActive() == isToastActive) return false;
+    public void setIsToastActive(@NonNull ProcessRecordInternal proc, boolean isToastActive) {
+        if (proc.isToastActive() == isToastActive) return;
         proc.setToastActive(isToastActive);
-        return true;
+        runUpdate(proc, OOM_ADJ_REASON_UI_VISIBILITY);
     }
 
     /**

@@ -19129,9 +19129,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         return;
                     }
                 }
-                if (mProcessStateController.setIsToastActive(pr, isActive)) {
-                    mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
-                }
+                mProcessStateController.setIsToastActive(pr, isActive);
             }
         }
 
