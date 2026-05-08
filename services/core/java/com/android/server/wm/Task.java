@@ -3389,7 +3389,18 @@ class Task extends TaskFragment {
 
     @Override
     void updateSurfaceVisibility(SurfaceControl.Transaction t) {
-        t.setVisibility(mSurfaceControl, isVisible());
+        final boolean visible = isVisible();
+        if (!visible) {
+            final Transition collecting = mTransitionController.getCollectingTransition();
+            if (collecting != null && collecting.mChanges.containsKey(this)) {
+                // The caller (WindowAnimator) skips visibility updates for containers in a
+                // transition. However, if a descendant is being collected, this task is included
+                // in the transition's changes as an ancestor. Do not hide the task in case it has
+                // a visible child but the task visibility is not changed.
+                return;
+            }
+        }
+        t.setVisibility(mSurfaceControl, visible);
     }
 
     /**
