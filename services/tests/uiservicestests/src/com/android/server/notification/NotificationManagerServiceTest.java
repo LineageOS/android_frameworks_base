@@ -10700,7 +10700,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    public void backgroundSystemCustomToast_callsSetProcessImportantAsForegroundForToast() throws
+    public void backgroundSystemCustomToast_callsSetIsToastActiveAsTrueForToast() throws
             Exception {
         final String testPackage = "testPackageName";
         assertEquals(0, mService.mToastQueue.size());
@@ -10726,7 +10726,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    public void foregroundTextToast_callsSetProcessImportantAsNotForegroundForToast() throws
+    public void foregroundTextToast_callsSetIsToastActiveAsFalseForToast() throws
             Exception {
         final String testPackage = "testPackageName";
         assertEquals(0, mService.mToastQueue.size());
@@ -10750,7 +10750,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    public void backgroundTextToast_callsSetProcessImportantAsNotForegroundForToast() throws
+    public void backgroundTextToast_callsSetIsToastActiveAsFalseForToast() throws
             Exception {
         final String testPackage = "testPackageName";
         assertEquals(0, mService.mToastQueue.size());
