@@ -1244,7 +1244,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private final class LogoutAction extends SinglePressAction {
         private LogoutAction() {
             super(com.android.systemui.res.R.drawable.ic_global_actions_logout,
-                    R.string.global_action_logout);
+                    mUserTracker.getUserInfo().isGuest()
+                            ? R.string.global_action_exit_guest
+                            : R.string.global_action_logout);
         }
 
         @Override
