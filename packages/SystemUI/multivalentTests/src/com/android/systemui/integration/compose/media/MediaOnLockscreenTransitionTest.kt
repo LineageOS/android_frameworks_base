@@ -1,0 +1,227 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.systemui.media
+
+import android.platform.test.annotations.DisableFlags
+import android.provider.Settings
+import android.testing.TestableLooper
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.snapshot.ObserveReadsRoot
+import com.android.compose.theme.PlatformTheme
+import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
+import com.android.systemui.Flags
+import com.android.systemui.biometrics.authController
+import com.android.systemui.bouncer.ui.composable.bouncerOverlay
+import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.integration.compose.IntegrationTestBase
+import com.android.systemui.keyguard.data.repository.keyguardRepository
+import com.android.systemui.keyguard.ui.composable.lockscreenScene
+import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
+import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.qs.ui.composable.quickSettingsScene
+import com.android.systemui.scene.domain.startable.sceneContainerStartable
+import com.android.systemui.scene.sceneContainerTransitions
+import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
+import com.android.systemui.scene.ui.composable.SceneContainer
+import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
+import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
+import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.shade.ui.composable.WithStatusIconContext
+import com.android.systemui.shade.ui.composable.shadeScene
+import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
+import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
+import com.android.systemui.util.settings.fakeSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import platform.test.motion.compose.values.EnableMotionTestValueCollection
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+@TestableLooper.RunWithLooper
+@EnableSceneContainer
+@DisableFlags(Flags.FLAG_DUAL_SHADE)
+@SystemUiIntegrationTest
+class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
+    private val keyguardStatusBarViewComponentFactory: KeyguardStatusBarViewComponent.Factory =
+        kosmos.keyguardStatusBarViewComponentFactory
+
+    private val keyguardStatusBarViewComponent: KeyguardStatusBarViewComponent =
+        mock<KeyguardStatusBarViewComponent>()
+    private val keyguardStatusBarViewController: KeyguardStatusBarViewController =
+        mock<KeyguardStatusBarViewController>()
+
+    @Before
+    fun setup() {
+        whenever(keyguardStatusBarViewComponentFactory.build(any(), any()))
+            .thenReturn(keyguardStatusBarViewComponent)
+        whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
+            .thenReturn(keyguardStatusBarViewController)
+        whenever(kosmos.authController.scaleFactor).thenReturn(1.5f)
+    }
+
+    @Test
+    fun showingUmoOnLockscreen() {
+        kosmos.runTest {
+            keyguardRepository.setAodAvailable(true)
+            sceneContainerStartable.start()
+            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+            usingMediaInComposeFragment = true
+            enableSingleShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO show on Lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun doNotShowUmoOnLockscreen() {
+        kosmos.runTest {
+            fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
+            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+            usingMediaInComposeFragment = true
+            enableSingleShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO is not showing on Lockscreen.
+            composeTestRule
+                .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
+                .assertIsNotDisplayed()
+        }
+    }
+
+    @Test
+    fun transitBetweenLockscreenAndQuickSettings_umoVisibilityChanged() {
+        kosmos.runTest {
+            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+            usingMediaInComposeFragment = true
+            enableSingleShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO show on Lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            composeTestRule.swipeDownFromTopCenter()
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO show on QS.
+            composeTestRule
+                .onNodeWithContentDescription(EXPECTED_UMO_TITLE, substring = true)
+                .assertIsDisplayed()
+
+            // Changes the settings of UMO visibility on Lockscreen.
+            fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
+            runCurrent()
+
+            // Goes back to lockscreen.
+            composeTestRule.swipeUpFromCenter()
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO is not showing on Lockscreen.
+            composeTestRule
+                .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
+                .assertIsNotDisplayed()
+        }
+    }
+
+    @Composable
+    private fun sceneContainerForMediaTesting() {
+        val transitionState =
+            MutableStateFlow<ObservableTransitionState>(
+                ObservableTransitionState.Idle(Scenes.Shade)
+            )
+
+        PlatformTheme {
+            ObserveReadsRoot {
+                EnableMotionTestValueCollection {
+                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                        val vm =
+                            rememberViewModel("MediaTransitionTest") {
+                                kosmos.sceneContainerViewModelFactory.create() {}
+                            }
+
+                        SceneContainer(
+                            viewModel = vm,
+                            sceneByKey =
+                                mapOf(
+                                    Scenes.Shade to kosmos.shadeScene,
+                                    Scenes.QuickSettings to kosmos.quickSettingsScene,
+                                    Scenes.Lockscreen to kosmos.lockscreenScene,
+                                ),
+                            initialSceneKey = Scenes.Shade,
+                            transitionsBuilder = kosmos.sceneContainerTransitions,
+                            overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
+                            dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                            sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
+                            sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
+                            onTransitionStart = { _, _ -> },
+                            onSnap = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val EXPECTED_UMO_TITLE = "Fake song"
+        const val LOCKSCREEN_TAG = "element:lockscreen"
+    }
+}
