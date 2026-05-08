@@ -155,6 +155,9 @@ public interface Bubbles {
     /** Whether the specified {@code taskInfo} runs in a Bubble task. */
     boolean isAppBubbleTask(ActivityManager.RunningTaskInfo taskInfo);
 
+    /** Whether an active bubble task exists with {@code activityName} as its top class. */
+    boolean hasAppBubbleTaskWithActivityName(String activityName);
+
     /**
 `    * @return a {@link SynchronousScreenCaptureListener} after performing a screenshot that may
      * exclude the bubble layer, if one is present. The underlying

@@ -169,6 +169,7 @@ class BubbleControllerTest {
     private lateinit var sessionTracker: BubbleSessionTracker
     private lateinit var bubbleViewInfoTaskFactory: FakeBubbleViewInfoTaskFactory
     private lateinit var displayLayout: DisplayLayout
+    private lateinit var shellTaskOrganizer: ShellTaskOrganizer
 
     private var isStayAwakeOnFold = false
 
@@ -225,7 +226,7 @@ class BubbleControllerTest {
                 mainExecutor,
             )
 
-        val shellTaskOrganizer =
+        shellTaskOrganizer =
             ShellTaskOrganizer(
                 mock<ShellInit>(),
                 ShellCommandHandler(),
@@ -1174,6 +1175,111 @@ class BubbleControllerTest {
         displayChangingListener.onDisplayChange(0, ROTATION_0, ROTATION_0, null, wct)
 
         verify(wct, never()).setBounds(any(), any())
+    }
+
+    @Test
+    fun hasAppBubbleTaskWithActivityName_matchingBubbleTaskExists_shouldReturnTrue() {
+        getInstrumentation().runOnMainSync {
+            bubbleData.notificationEntryUpdated(
+                createBubble("key1", 1),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            bubbleData.notificationEntryUpdated(
+                createBubble("key2", 2),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+        }
+
+        val task1 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 1
+                topActivity = ComponentName("pkg1", "activity1")
+            }
+        val task2 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 2
+                topActivity = ComponentName("pkg2", "activity2")
+            }
+        getInstrumentation().runOnMainSync {
+            shellTaskOrganizer.onTaskAppeared(task1, mock<SurfaceControl>())
+            shellTaskOrganizer.onTaskAppeared(task2, mock<SurfaceControl>())
+        }
+
+        assertThat(bubbleController.hasAppBubbleTaskWithActivityName("activity2")).isTrue()
+    }
+
+    @Test
+    fun hasAppBubbleTaskWithActivityName_matchingTaskExists_noBubbleMatch_shouldReturnFalse() {
+        getInstrumentation().runOnMainSync {
+            bubbleData.notificationEntryUpdated(
+                createBubble("key1", 1),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            bubbleData.notificationEntryUpdated(
+                createBubble("key2", 2),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+        }
+
+        val task1 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 1
+                topActivity = ComponentName("pkg1", "activity1")
+            }
+        val task2 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 2
+                topActivity = ComponentName("pkg2", "activity2")
+            }
+        val task3 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 3
+                topActivity = ComponentName("pkg2", "activity3")
+            }
+        getInstrumentation().runOnMainSync {
+            shellTaskOrganizer.onTaskAppeared(task1, mock<SurfaceControl>())
+            shellTaskOrganizer.onTaskAppeared(task2, mock<SurfaceControl>())
+            shellTaskOrganizer.onTaskAppeared(task3, mock<SurfaceControl>())
+        }
+
+        assertThat(bubbleController.hasAppBubbleTaskWithActivityName("activity3")).isFalse()
+    }
+
+    @Test
+    fun hasAppBubbleTaskWithActivityName_noMatchingTaskExists_shouldReturnFalse() {
+        getInstrumentation().runOnMainSync {
+            bubbleData.notificationEntryUpdated(
+                createBubble("key1", 1),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            bubbleData.notificationEntryUpdated(
+                createBubble("key2", 2),
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+        }
+
+        val task1 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 1
+                topActivity = ComponentName("pkg1", "activity1")
+            }
+        val task2 =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 2
+                topActivity = ComponentName("pkg2", "activity2")
+            }
+        getInstrumentation().runOnMainSync {
+            shellTaskOrganizer.onTaskAppeared(task1, mock<SurfaceControl>())
+            shellTaskOrganizer.onTaskAppeared(task2, mock<SurfaceControl>())
+        }
+
+        assertThat(bubbleController.hasAppBubbleTaskWithActivityName("activity3")).isFalse()
     }
 
     private fun createBubbleEntry(bubbleKey: String = "key", pkgName: String): BubbleEntry {

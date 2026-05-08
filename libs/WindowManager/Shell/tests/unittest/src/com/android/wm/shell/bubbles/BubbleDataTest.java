@@ -1836,6 +1836,37 @@ public class BubbleDataTest extends ShellTestCase {
         assertThat(b.getIcon()).isEqualTo(expectedIcon);
     }
 
+    @Test
+    public void getBubbleTaskIds_returnsOnlyActiveBubbles() {
+        mBubbleData.setListener(mListener);
+
+        TaskInfo info1 = createTaskInfo();
+        info1.taskId = 1;
+        Bubble taskBubble1 = createTaskBubble(info1);
+        mBubbleData.notificationEntryUpdated(taskBubble1, /* suppressFlyout= */ true,
+                /* showInShade= */ false);
+        verifyUpdateReceived();
+
+        mBubbleData.dismissAll(Bubbles.DISMISS_USER_GESTURE);
+        verifyUpdateReceived();
+
+        TaskInfo info2 = createTaskInfo();
+        info2.taskId = 2;
+        Bubble taskBubble2 = createTaskBubble(info2);
+        mBubbleData.notificationEntryUpdated(taskBubble2, /* suppressFlyout= */ true,
+                /* showInShade= */ false);
+        verifyUpdateReceived();
+
+        TaskInfo info3 = createTaskInfo();
+        info3.taskId = 3;
+        Bubble taskBubble3 = createTaskBubble(info3);
+        mBubbleData.notificationEntryUpdated(taskBubble3, /* suppressFlyout= */ true,
+                /* showInShade= */ false);
+        verifyUpdateReceived();
+
+        assertThat(mBubbleData.getBubbleTaskIds()).containsExactly(3, 2);
+    }
+
     private void verifyUpdateReceived() {
         verify(mListener).applyUpdate(mUpdateCaptor.capture());
         reset(mListener);

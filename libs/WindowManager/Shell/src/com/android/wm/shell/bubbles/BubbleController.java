@@ -2050,6 +2050,28 @@ public class BubbleController implements ConfigurationChangeListener,
     }
 
     /**
+     * Indicates whether an active bubble task exist with a top class that matches the given
+     * {@code activityName}.
+     */
+    public boolean hasAppBubbleTaskWithActivityName(String activityName) {
+        List<ActivityManager.RunningTaskInfo> tasks = mTaskOrganizer.getRunningTasks();
+        return mBubbleData.getBubbleTaskIds().stream().anyMatch(taskId ->
+            tasks.stream()
+                    .filter(t -> t.taskId == taskId)
+                    .findFirst()
+                    .map(t -> taskHasTopActivity(t, activityName))
+                    .orElse(false));
+    }
+
+    private static boolean taskHasTopActivity(ActivityManager.RunningTaskInfo task,
+            String activityName) {
+        if (task.topActivity == null) {
+            return false;
+        }
+        return activityName.equals(task.topActivity.getClassName());
+    }
+
+    /**
      * Dismiss bubble if it exists and remove it from the stack
      */
     public void dismissBubble(Bubble bubble, @Bubbles.DismissReason int reason) {
@@ -3653,6 +3675,11 @@ public class BubbleController implements ConfigurationChangeListener,
         public boolean isAppBubbleTask(ActivityManager.RunningTaskInfo taskInfo) {
             // this only checks task properties so no need to cache it or synchronize the request
             return BubbleController.this.mBubbleHelper.isAppBubbleTask(taskInfo);
+        }
+
+        @Override
+        public boolean hasAppBubbleTaskWithActivityName(String activityName) {
+            return BubbleController.this.hasAppBubbleTaskWithActivityName(activityName);
         }
 
         @Override
