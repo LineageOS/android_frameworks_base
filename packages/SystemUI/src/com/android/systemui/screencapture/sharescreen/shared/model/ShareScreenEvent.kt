@@ -34,7 +34,13 @@ enum class ShareScreenEvent(private val id: Int) : UiEventEnum {
     @UiEvent(doc = "Shared an App") LARGE_SCREEN_SHARING_APP_SHARING_APPROVED(2735),
     @UiEvent(doc = "Shared Entire Screen") LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED(2736),
     @UiEvent(doc = "Clicked Stop sharing button in the privacy indicator")
-    LARGE_SCREEN_SHARING_SESSION_ENDED_VIA_PRIVACY_INDICATOR(2772);
+    LARGE_SCREEN_SHARING_SESSION_ENDED_VIA_PRIVACY_INDICATOR(2772),
+    @UiEvent(doc = "Closed the share screen UI by clicking the close button")
+    LARGE_SCREEN_SHARING_CANCEL_BY_CLOSE_BUTTON(2773),
+    @UiEvent(doc = "Closed the share screen UI by performing a back gesture")
+    LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION(2770),
+    @UiEvent(doc = "Closed the share screen UI when the activity is finishing")
+    LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH(2771);
 
     override fun getId(): Int = id
 }

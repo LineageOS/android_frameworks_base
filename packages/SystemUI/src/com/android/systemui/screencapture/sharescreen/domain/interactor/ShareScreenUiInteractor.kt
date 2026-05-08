@@ -29,9 +29,11 @@ import android.media.projection.StopReason
 import android.os.RemoteException
 import android.os.UserHandle
 import android.util.Log
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureRecentTaskInteractor
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.util.AsyncActivityLauncher
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,7 @@ constructor(
     private val asyncActivityLauncher: AsyncActivityLauncher,
     private val mediaProjectionHelper: MediaProjectionServiceHelperWrapper,
     @param:Application private val context: Context,
+    private val uiEventLogger: UiEventLogger,
 ) {
 
     sealed class SharingState {
@@ -298,7 +301,8 @@ constructor(
         }
     }
 
-    fun onClose() {
+    fun onClose(event: ShareScreenEvent) {
+        uiEventLogger.log(event, uid, packageName)
         mediaProjectionHelper.setReviewedConsentIfNeeded(
             ReviewGrantedConsentResult.RECORD_CANCEL,
             reviewGrantedConsentRequired,
