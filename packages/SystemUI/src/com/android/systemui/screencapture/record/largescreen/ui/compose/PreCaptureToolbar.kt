@@ -45,7 +45,7 @@ fun PreCaptureToolbar(
     viewModel: PreCaptureToolbarViewModel,
     selectedCaptureType: ScreenCaptureType,
     selectedCaptureRegion: ScreenCaptureRegion,
-    onCaptureTypeSelected: (ScreenCaptureType) -> Unit,
+    onCaptureTypeClicked: (ScreenCaptureType) -> Unit,
     onCaptureRegionSelected: (ScreenCaptureRegion) -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -78,7 +78,7 @@ fun PreCaptureToolbar(
                 icon = recordIcon,
                 label = recordButtonLabel,
                 isSelected = selectedCaptureType == ScreenCaptureType.RECORDING,
-                onClick = { onCaptureTypeSelected(ScreenCaptureType.RECORDING) },
+                onClick = { onCaptureTypeClicked(ScreenCaptureType.RECORDING) },
                 hasTooltip = false,
             ),
             RadioButtonGroupItem(
@@ -86,7 +86,7 @@ fun PreCaptureToolbar(
                 unselectedIcon = screenshotUnselectedIcon,
                 label = screenshotButtonLabel,
                 isSelected = selectedCaptureType == ScreenCaptureType.SCREENSHOT,
-                onClick = { onCaptureTypeSelected(ScreenCaptureType.SCREENSHOT) },
+                onClick = { onCaptureTypeClicked(ScreenCaptureType.SCREENSHOT) },
                 hasTooltip = false,
             ),
         )

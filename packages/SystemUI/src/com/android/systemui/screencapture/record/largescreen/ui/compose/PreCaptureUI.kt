@@ -124,7 +124,7 @@ fun PreCaptureUI(viewModel: PreCaptureViewModel) {
                     viewModel = viewModel.toolbarViewModel,
                     selectedCaptureType = viewModel.captureType,
                     selectedCaptureRegion = viewModel.captureRegion,
-                    onCaptureTypeSelected = viewModel::updateCaptureType,
+                    onCaptureTypeClicked = viewModel::onCaptureTypeClicked,
                     onCaptureRegionSelected = viewModel::updateCaptureRegion,
                     onCloseClick = { uiVisibilityState.targetState = false },
                     modifier = Modifier.padding(top = 36.dp).pointerHoverIcon(PointerIcon.Default),

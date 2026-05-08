@@ -23,6 +23,7 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.util.DisplayMetrics
+import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import com.android.app.tracing.coroutines.launchInTraced
@@ -153,6 +154,7 @@ constructor(
         }
     }
 
+    @VisibleForTesting
     fun updateCaptureType(selectedType: ScreenCaptureType) {
         // This fixes the crash when select partial capture region first and then click Record radio
         // button (b/458133150). We need to remove this code once region recording is supported.
@@ -169,6 +171,18 @@ constructor(
         uiEventLogger.log(
             ScreenCaptureEvent.fromRegionAndType(captureRegionSource.value, selectedType)
         )
+    }
+
+    /**
+     * Upon handling capture type radio button click, update the selected capture type or begin
+     * capture if the same type is selected twice.
+     */
+    fun onCaptureTypeClicked(selectedType: ScreenCaptureType) {
+        if (captureTypeSource.value == selectedType) {
+            beginCapture()
+            return
+        }
+        updateCaptureType(selectedType)
     }
 
     private suspend fun showDisclaimer(resId: Int) {
