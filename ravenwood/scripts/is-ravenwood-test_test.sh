@@ -51,6 +51,7 @@ run_test "SystemUiRavenTests" 0 || failures=$((failures + 1))
 run_test "RavenwoodUiTest_device" 1 || failures=$((failures + 1))
 run_test "RavenwoodMockitoTest_device" 1 || failures=$((failures + 1))
 run_test "hoststubgentest" 1 || failures=$((failures + 1))
+run_test "NoSuchRavenTest" 2 || failures=$((failures + 1))
 
 if [ $failures -eq 0 ]; then
     echo "All tests passed!"
