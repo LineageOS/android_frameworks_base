@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -506,5 +507,65 @@ class DesktopScrimControllerTest : ShellTestCase() {
                 ignoreVisibility = true,
             )
         )
+    }
+
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE,
+    )
+    fun handleToggleTaskSize_willMaximize_notCoveringAllSpace_noScrim() {
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        val taskInfo = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val destinationBounds = Rect(0, 250, 800, 650)
+
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = taskInfo,
+            shouldRestoreToSnap = false,
+            destinationBounds = destinationBounds,
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE,
+    )
+    fun handleToggleTaskSize_willMaximize_coversAllSpace_showScrim() {
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        val taskInfo = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val destinationBounds = Rect(0, 0, 1000, 1000)
+
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = taskInfo,
+            shouldRestoreToSnap = false,
+            destinationBounds = destinationBounds,
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE)
+    fun handleToggleTaskSize_flagDisabled_willMaximize_showScrim() {
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
+        val taskInfo = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val destinationBounds = Rect(0, 250, 800, 650)
+
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = taskInfo,
+            shouldRestoreToSnap = false,
+            destinationBounds = destinationBounds,
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
     }
 }

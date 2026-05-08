@@ -636,7 +636,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ),
         )
 
-        verify(desktopScrimController).handleToggleTaskSize(anyBoolean(), any(), anyBoolean())
+        verify(desktopScrimController)
+            .handleToggleTaskSize(anyBoolean(), any(), anyBoolean(), any())
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 resizeTrigger = ResizeTrigger.MAXIMIZE_BUTTON,
@@ -663,7 +664,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ),
         )
 
-        verify(desktopScrimController).handleToggleTaskSize(anyBoolean(), any(), anyBoolean())
+        verify(desktopScrimController)
+            .handleToggleTaskSize(anyBoolean(), any(), anyBoolean(), any())
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),

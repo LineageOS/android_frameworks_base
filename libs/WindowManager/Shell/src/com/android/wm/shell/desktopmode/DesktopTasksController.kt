@@ -3498,7 +3498,12 @@ class DesktopTasksController(
         logD("willMaximize = %b", willMaximize)
         logD("shouldRestoreToSnap = %b", shouldRestoreToSnap)
 
-        desktopScrimController.handleToggleTaskSize(willMaximize, taskInfo, shouldRestoreToSnap)
+        desktopScrimController.handleToggleTaskSize(
+            willMaximize,
+            taskInfo,
+            shouldRestoreToSnap,
+            destinationBounds,
+        )
         val wct = WindowContainerTransaction().setBounds(taskInfo.token, destinationBounds)
         interaction.uiEvent?.let { uiEvent -> desktopModeUiEventLogger.log(taskInfo, uiEvent) }
         desktopModeEventLogger.logTaskResizingEnded(

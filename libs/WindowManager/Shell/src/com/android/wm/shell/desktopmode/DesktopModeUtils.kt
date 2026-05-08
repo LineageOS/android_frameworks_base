@@ -193,7 +193,15 @@ fun calculateMaximizeBounds(displayLayout: DisplayLayout, taskInfo: RunningTaskI
                 activityAspectRatio,
                 captionInsets,
             )
-        return centerInArea(newSize, stableBounds, stableBounds.left, stableBounds.top)
+        return if (Flags.enableMaximizeNonResizableInPlace()) {
+            centerInBoundsAndOffset(
+                newSize,
+                taskInfo.configuration.windowConfiguration.bounds,
+                stableBounds,
+            )
+        } else {
+            centerInArea(newSize, stableBounds, stableBounds.left, stableBounds.top)
+        }
     }
 }
 
@@ -633,6 +641,26 @@ fun centerInArea(desiredSize: Size, areaBounds: Rect, leftStart: Int, topStart: 
     val newBottom = newTop + desiredSize.height
 
     return Rect(newLeft, newTop, newRight, newBottom)
+}
+
+/**
+ * Adjusts bounds to be positioned in the middle of the current bounds, and offset to stable bounds.
+ */
+fun centerInBoundsAndOffset(desiredSize: Size, currentBounds: Rect, stableBounds: Rect): Rect {
+    val idealLeft = currentBounds.centerX() - desiredSize.width / 2
+    val idealTop = currentBounds.centerY() - desiredSize.height / 2
+
+    val finalLeft =
+        idealLeft
+            .coerceAtLeast(stableBounds.left)
+            .coerceAtMost(stableBounds.right - desiredSize.width)
+
+    val finalTop =
+        idealTop
+            .coerceAtLeast(stableBounds.top)
+            .coerceAtMost(stableBounds.bottom - desiredSize.height)
+
+    return Rect(finalLeft, finalTop, finalLeft + desiredSize.width, finalTop + desiredSize.height)
 }
 
 private fun TaskInfo.hasPortraitTopActivity(screenOrientation: Int?): Boolean {
