@@ -157,8 +157,13 @@ public:
         }
     }
     void rewind() {
-        mBuilder.reset();
-        mPath.reset();
+        if (mState.load(std::memory_order_relaxed) == State::kBuilder) {
+            const auto ft = mBuilder.fillType();
+            mBuilder.reset();
+            mBuilder.setFillType(ft);
+        } else {
+            mPath = SkPath(mPath.getFillType());
+        }
     }
 
     SkPath& getPath() const { return this->ensurePath(); }
