@@ -121,6 +121,7 @@ import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopTasksLimiter;
 import com.android.wm.shell.desktopmode.DesktopTasksTransitionObserver;
+import com.android.wm.shell.desktopmode.DesktopToHomeAnimation;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler;
@@ -1846,7 +1847,9 @@ public abstract class WMShellModule {
             DeskSwitchTransitionHandler deskSwitchTransitionHandler,
             SlideToDeskFromFullscreenTransitionHandler slideToDeskFromFullscreenTransitionHandler,
             SlideInFromDeskToFullscreenHandler slideInFromDeskToFullscreenHandler,
-            @DynamicOverride DesksOrganizer desksOrganizer
+            @DynamicOverride DesksOrganizer desksOrganizer,
+            DesktopToHomeAnimation desktopToHomeAnimation,
+            TransactionSupplier transactionSupplier
     ) {
         if (!desktopState.canEnterDesktopMode()
                 && !desktopState.overridesShowAppHandle()) {
@@ -1872,7 +1875,9 @@ public abstract class WMShellModule {
                         deskSwitchTransitionHandler,
                         slideToDeskFromFullscreenTransitionHandler,
                         slideInFromDeskToFullscreenHandler,
-                        desksOrganizer));
+                        desksOrganizer,
+                        desktopToHomeAnimation,
+                        transactionSupplier));
     }
 
     @WMSingleton
