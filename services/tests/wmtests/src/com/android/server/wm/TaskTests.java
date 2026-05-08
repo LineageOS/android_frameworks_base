@@ -483,6 +483,23 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    public void testOnDescendantActivityAdded_updatesOverrides() {
+        if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) return;
+        final Task task = new TaskBuilder(mSupervisor).build();
+        task.setResizeMode(RESIZE_MODE_UNRESIZEABLE);
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+        final AppCompatResizeOverrides resizeOverrides =
+                activity.mAppCompatController.getResizeOverrides();
+        spyOn(activity);
+        spyOn(resizeOverrides);
+        doReturn(true).when(resizeOverrides).shouldOverrideForceResizeApp();
+
+        task.addChild(activity);
+
+        assertTrue(task.getTaskInfo().isResizeable);
+    }
+
+    @Test
     public void testIsResizeable_nonResizeable_forceResize_overridesEnabled_resizeable() {
         final Task task = new TaskBuilder(mSupervisor)
                 .setCreateActivity(true)

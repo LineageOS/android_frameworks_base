@@ -1020,14 +1020,8 @@ class Task extends TaskFragment {
             mCallingPackage = r.launchedFromPackage;
             mCallingFeatureId = r.launchedFromFeatureId;
             setIntent(intent != null ? intent : r.intent, info != null ? info : r.info);
-            updateForceResizeOverrides(r);
-            mIsCaptionInsetsExcluded = r.mAppCompatController.getSandboxingPolicy()
-                    .isCaptionExcludedFromAppBounds(isResizeable());
-            final AppCompatDisplayInsets compatInsets = r.getAppCompatDisplayInsets();
-            if (compatInsets != null) {
-                mCompatAspectRatio = compatInsets.mAspectRatio;
-            } else {
-                mCompatAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
+            if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
+                updateAppCompatProperties(r);
             }
         }
         setLockTaskAuth(r);
@@ -1668,6 +1662,9 @@ class Task extends TaskFragment {
             // Clamp to [1, max].
             maxRecents = Math.min(Math.max(r.info.maxRecents, 1),
                     ActivityTaskManager.getMaxAppRecentsLimitStatic());
+            if (Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
+                updateAppCompatProperties(r);
+            }
         } else {
             // Otherwise make all added activities match this one.
             r.setActivityType(activityType);
@@ -2022,6 +2019,18 @@ class Task extends TaskFragment {
                 || r.mAppCompatController.getAspectRatioOverrides()
                     .hasFullscreenOverride(mDisplayContent);
         mForceNonResizeOverride = resizeOverrides.shouldOverrideForceNonResizeApp();
+    }
+
+    private void updateAppCompatProperties(@NonNull ActivityRecord r) {
+        updateForceResizeOverrides(r);
+        mIsCaptionInsetsExcluded = r.mAppCompatController.getSandboxingPolicy()
+                .isCaptionExcludedFromAppBounds(isResizeable());
+        final AppCompatDisplayInsets compatInsets = r.getAppCompatDisplayInsets();
+        if (compatInsets != null) {
+            mCompatAspectRatio = compatInsets.mAspectRatio;
+        } else {
+            mCompatAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
+        }
     }
 
     /**

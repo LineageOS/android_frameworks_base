@@ -1450,6 +1450,16 @@ flag {
 }
 
 flag {
+    name: "update_app_compat_properties_on_root_change_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes an issue where app compat properties are not updated when tasks are created in split screen or other paths."
+    bug: "475680902"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "update_desktop_scrim_on_drag_resize_end"
     namespace: "lse_desktop_experience"
     description: "Updates the desktop scrim when drag resize is finihsed"

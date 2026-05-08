@@ -173,8 +173,13 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testIsCaptionExcludedFromAppBounds_flagDisabled_overrideNotAllowed() {
         runTestScenario((robot) -> {
-            robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
-            robot.prop().disable(PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS);
+            if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
+                robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
+                robot.prop().disable(PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS);
+            } else {
+                robot.prop().disable(PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS);
+                robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
+            }
 
             robot.checkIsCaptionExcludedFromAppBounds(/* expected */ false, /* isResizeable */
                     false);
