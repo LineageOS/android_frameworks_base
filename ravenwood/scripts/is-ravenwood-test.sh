@@ -49,6 +49,9 @@ TYPE=$("$SCRIPT_DIR/show_module_type.py" "$JSON_FILE" "$MODULE_NAME" 2>/dev/null
 
 if [ "$TYPE" == "android_ravenwood_test" ]; then
     exit 0
+elif [ "$TYPE" == "" ]; then
+    echo "Error: Module '$MODULE_NAME' not found. If it's a new test, run \`refreshmod\` to update the cache." >&2
+    exit 2
 else
     exit 1
 fi
