@@ -70,6 +70,9 @@ public final class AppFunctionDumpHelper {
 
         List<UserInfo> userInfos = userManager.getAliveUsers();
         for (UserInfo userInfo : userInfos) {
+            if (!userManager.isUserUnlockingOrUnlocked(userInfo.getUserHandle())) {
+                continue;
+            }
             pw.println(
                     "AppFunction state for user " + userInfo.getUserHandle().getIdentifier() + ":");
             pw.increaseIndent();
@@ -79,6 +82,7 @@ public final class AppFunctionDumpHelper {
                     isVerboseMode(args));
             pw.decreaseIndent();
         }
+        pw.println("Dumped all app functions for unlocked users.");
     }
 
     private static boolean isVerboseMode(String[] args) {
@@ -170,9 +174,7 @@ public final class AppFunctionDumpHelper {
         }
     }
 
-    /**
-     * Builds the search spec for app function metadata.
-     */
+    /** Builds the search spec for app function metadata. */
     private static SearchSpec buildAppFunctionMetadataSearchSpec(boolean isVerbose) {
         SearchSpec runtimeMetadataSearchSpec =
                 new SearchSpec.Builder()
