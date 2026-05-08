@@ -20,7 +20,7 @@ package android.hardware.hid;
  * Represents a HID report.
  * @hide
  */
-parcelable HidReport {
+parcelable AidlReport {
     /** The report id. Set to 0 if the device does not use report ids. */
     int reportId;
     /** The array of bytes representing the data of the report. */

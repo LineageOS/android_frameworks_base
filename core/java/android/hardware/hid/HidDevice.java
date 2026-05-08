@@ -423,8 +423,8 @@ public final class HidDevice implements AutoCloseable {
         }
         BackgroundThread.getExecutor().execute(() -> {
             try {
-                HidReport report = mService.getFeatureReport(mInfo, reportId);
-                notifyCallbackOfResult(executor, callback, Report.fromHidReport(report));
+                AidlReport report = mService.getFeatureReport(mInfo, reportId);
+                notifyCallbackOfResult(executor, callback, Report.fromAidlReport(report));
             } catch (ServiceSpecificException e) {
                 // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
                 // Currently, all ServiceSpecificExceptions during get feature report are treated

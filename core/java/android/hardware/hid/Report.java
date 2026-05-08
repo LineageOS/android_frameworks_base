@@ -88,9 +88,9 @@ public final class Report {
     }
 
     /** @hide */
-    public static Report fromHidReport(HidReport report) {
+    public static Report fromAidlReport(AidlReport report) {
         Objects.requireNonNull(report, "report must not be null");
-        Objects.requireNonNull(report.data, "HidReport data must not be null");
+        Objects.requireNonNull(report.data, "AidlReport data must not be null");
         return new Report(report.reportId, ByteBuffer.wrap(report.data));
     }
 

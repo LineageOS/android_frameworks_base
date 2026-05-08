@@ -165,7 +165,7 @@ public class HidDeviceTest {
         assertTrue(mDevice.isOpen());
 
         int reportId = 0x03;
-        HidReport mockAidlReport = new HidReport();
+        AidlReport mockAidlReport = new AidlReport();
         mockAidlReport.reportId = reportId;
         mockAidlReport.data = new byte[]{0x0F};
 
