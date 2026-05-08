@@ -46,10 +46,8 @@ class DesktopTasksTransitionHandler(
     }
 
     // The interface used to obtain the layer property handover target for a desktop task
-    val taskLayerPropertyHandoverTargetById: TaskLayerPropertyHandoverTargetById
-        get() =
-            desktopTasksController.getOrNull()?.taskLayerPropertyHandoverTargetById
-                ?: error("DesktopTaskController misses TaskLayerPropertyHandoverTargetById")
+    val taskLayerPropertyHandoverTargetById: TaskLayerPropertyHandoverTargetById?
+        get() = desktopTasksController.getOrNull()?.taskLayerPropertyHandoverTargetById
 
     override fun handleRequest(
         transition: IBinder,
