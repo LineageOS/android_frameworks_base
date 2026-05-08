@@ -17,10 +17,10 @@
 package com.android.systemui.dreams.ui.viewmodel
 
 import android.content.ComponentName
-import android.util.Log
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
@@ -28,16 +28,23 @@ import com.android.systemui.dreams.domain.interactor.DreamInteractor
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
-import com.android.systemui.dreams.ui.model.EdgeSwipeUiModel
+import com.android.systemui.dreams.ui.model.EdgeSwipeUiState
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.settings.UserTracker
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+interface JankTrackingCallback {
+    fun onBegin()
+
+    fun onEnd()
+
+    fun onCancel()
+}
 
 class DreamEdgeSwipeViewModel
 @AssistedInject
@@ -52,11 +59,13 @@ constructor(
         val SWITCH_TIMEOUT = 500.milliseconds
     }
 
-    private val _uiState = MutableStateFlow(EdgeSwipeUiModel())
-    val uiState: EdgeSwipeUiModel by _uiState.hydratedStateOf(initialValue = EdgeSwipeUiModel())
+    var uiState by mutableStateOf<EdgeSwipeUiState>(EdgeSwipeUiState.Idle)
+        private set
 
     var swipeProgress by mutableFloatStateOf(0f)
         private set
+
+    var jankTrackingCallback: JankTrackingCallback? = null
 
     private var isLtr: Boolean = true
     private var dreamsState: DreamPlaylistModel = DreamPlaylistModel.EMPTY
@@ -93,12 +102,10 @@ constructor(
         swipeGeneration++
         swipeProgress = 0f
 
-        _uiState.value =
-            EdgeSwipeUiModel(
-                isVisible = true,
+        val prevState = uiState
+        uiState =
+            EdgeSwipeUiState.Dragging(
                 isFromLeft = isFromLeft,
-                isReleasing = false,
-                isCommitted = false,
                 startY = startY,
                 targetDream =
                     DreamItemUiModel(
@@ -108,44 +115,64 @@ constructor(
                     ),
             )
 
+        if (prevState is EdgeSwipeUiState.Settling) {
+            if (prevState.isCommitted) {
+                jankTrackingCallback?.onEnd()
+            } else {
+                jankTrackingCallback?.onCancel()
+            }
+        }
+        jankTrackingCallback?.onBegin()
+
         return true
     }
 
     override fun onSwipeProgress(dx: Float, swipeThreshold: Float) {
-        val distance = if (_uiState.value.isFromLeft) dx else -dx
+        val state = uiState as? EdgeSwipeUiState.Dragging ?: return
+        val distance = if (state.isFromLeft) dx else -dx
         swipeProgress = (distance.coerceAtLeast(0f) / swipeThreshold).coerceIn(0f, 1.5f)
     }
 
     override fun onSwipeEnded(committed: Boolean, velocityX: Float) {
+        val state = uiState as? EdgeSwipeUiState.Dragging ?: return
+
         // Clamp extreme velocities so the spring animation doesn't overshoot wildly
         val clampedVelocity = velocityX.coerceIn(-4000f, 4000f)
 
-        _uiState.value =
-            _uiState.value.copy(
-                isReleasing = true,
+        uiState =
+            EdgeSwipeUiState.Settling(
+                isFromLeft = state.isFromLeft,
                 isCommitted = committed,
+                startY = state.startY,
                 releaseVelocityX = clampedVelocity,
+                targetDream = state.targetDream,
             )
     }
 
     fun onSwipeAnimationFinished() {
-        val targetDream = _uiState.value.targetDream
-        if (targetDream == null) {
-            Log.w(TAG, "No target dream on animation finished")
-            return
-        }
+        val state = uiState as? EdgeSwipeUiState.Settling ?: return
+        val targetDream = state.targetDream
+        val isCommitted = state.isCommitted
 
         val currentGeneration = swipeGeneration
 
-        enqueueOnActivatedScope {
-            if (_uiState.value.isCommitted) {
+        if (isCommitted) {
+            jankTrackingCallback?.onEnd()
+            enqueueOnActivatedScope {
                 interactor.setActiveDream(targetDream.componentName, userTracker.userHandle)
                 waitForDreamSwitch(targetDream.componentName)
-            }
 
+                // Only clear state if a new swipe hasn't already started
+                if (swipeGeneration == currentGeneration) {
+                    uiState = EdgeSwipeUiState.Idle
+                    swipeProgress = 0f
+                }
+            }
+        } else {
+            jankTrackingCallback?.onCancel()
             // Only clear state if a new swipe hasn't already started
             if (swipeGeneration == currentGeneration) {
-                _uiState.value = EdgeSwipeUiModel()
+                uiState = EdgeSwipeUiState.Idle
                 swipeProgress = 0f
             }
         }
