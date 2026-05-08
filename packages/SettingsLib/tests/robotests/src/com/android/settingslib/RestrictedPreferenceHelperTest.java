@@ -204,6 +204,27 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void setDisabledByAdmin_nullRestriction_restrictionNotUpdated() {
+        mHelper.setDisabledByAdmin(new RestrictedLockUtils.EnforcedAdmin());
+
+        assertThat(mHelper.mRestriction).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void setDisabledByAdmin_updatesRestriction() {
+        final String restriction = "some_restriction";
+        RestrictedLockUtils.EnforcedAdmin enforcedAdmin =
+                new RestrictedLockUtils.EnforcedAdmin(/* component */ null, restriction,
+                        /* userHandle */ null);
+        mHelper.setDisabledByAdmin(enforcedAdmin);
+
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
+    }
+
+    @Test
     public void setDisabledByAdmin_TopLevelRestrictedPreference_shouldNotDisablePreference() {
         mHelper = new RestrictedPreferenceHelper(mContext,
                 mRestrictedTopLevelPreference, /* attrs= */ null);
