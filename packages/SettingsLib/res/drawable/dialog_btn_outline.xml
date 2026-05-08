@@ -18,14 +18,29 @@
        xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
        android:insetTop="@dimen/dialog_button_vertical_inset"
        android:insetBottom="@dimen/dialog_button_vertical_inset">
-    <ripple android:color="?android:attr/colorControlHighlight">
+    <ripple android:color="?android:attr/colorControlHighlight"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
         <item android:id="@android:id/mask">
             <shape android:shape="rectangle">
                 <solid android:color="@android:color/white"/>
                 <corners android:radius="@dimen/button_corner_radius"/>
             </shape>
         </item>
-        <item>
+        <item android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+            <com.google.android.material.focus.FocusRingDrawable>
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/button_corner_radius"/>
+                    <solid android:color="@android:color/transparent"/>
+                    <stroke android:color="?androidprv:attr/colorAccent"
+                            android:width="1dp"/>
+                    <padding android:left="@dimen/dialog_button_horizontal_padding"
+                             android:top="@dimen/dialog_button_vertical_padding"
+                             android:right="@dimen/dialog_button_horizontal_padding"
+                             android:bottom="@dimen/dialog_button_vertical_padding"/>
+                </shape>
+            </com.google.android.material.focus.FocusRingDrawable>
+        </item>
+        <item android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only">
             <shape android:shape="rectangle">
                 <corners android:radius="@dimen/button_corner_radius"/>
                 <solid android:color="@android:color/transparent"/>

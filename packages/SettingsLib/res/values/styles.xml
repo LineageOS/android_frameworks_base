@@ -14,7 +14,8 @@
   ~ limitations under the License
   -->
 
-<resources xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+           xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
     <style name="TextAppearanceSmall">
         <item name="android:textAppearance">?android:attr/textAppearanceSmall</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
@@ -79,6 +80,9 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
+        <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
     </style>
 
 </resources>
