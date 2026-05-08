@@ -439,8 +439,7 @@ public class BubbleBarLayerView extends FrameLayout
 
                 @Override
                 public void onHandleMenuOpened() {
-                    if (Flags.fixBubblesHandleUserEducation()
-                            && mEducationViewController != null
+                    if (mEducationViewController != null
                             && mEducationViewController.isEducationVisible()) {
                         // If we were showing user education for the handle menu and it gets
                         // opened, dismiss the user education
