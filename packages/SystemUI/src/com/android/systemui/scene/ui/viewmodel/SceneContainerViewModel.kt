@@ -43,6 +43,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.viewmodel.BurnInMovementState
 import com.android.systemui.keyguard.ui.viewmodel.LightRevealScrimViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.navigation.domain.interactor.NavigationInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
 import com.android.systemui.res.R
@@ -101,6 +102,7 @@ constructor(
     @Assisted private val motionEventHandlerReceiver: (MotionEventHandler?) -> Unit,
     private val accessibilityInteractor: AccessibilityInteractor,
     lockscreenNotificationsShadeViewModelFactory: LockscreenNotificationsShadeViewModel.Factory,
+    private val navigationInteractor: NavigationInteractor,
 ) : HydratedActivatable() {
 
     /** The scene that should be rendered. */
@@ -124,6 +126,9 @@ constructor(
         keyguardTransitionInteractor.startedKeyguardTransitionStep
             .map { it.to == KeyguardState.DOZING || it.to == KeyguardState.AOD }
             .hydratedStateOf(initialValue = false)
+
+    val isGestureNavigation: Boolean by
+        navigationInteractor.isGesturalMode.hydratedStateOf(initialValue = true)
 
     /**
      * Whether to reject the transition to this ContentKey because the FalsingManager believes the
@@ -461,6 +466,7 @@ constructor(
         sceneKey: SceneKey,
         aodOrDozing: Boolean,
         hasAnyEnabledBackHandler: Boolean,
+        isGestureNavigation: Boolean,
     ) {
         if (windowInsetsController == null) {
             return
@@ -471,12 +477,17 @@ constructor(
             // Note: We cannot update windowInsetsController from a background thread because
             // showing and hiding navigation bars must be called from the main thread.
             launch {
+                // Always show gesture nav bar on lockscreen (but not aodOrDozing) to indicate
+                // to the user they can swipe up to the bouncer. We only do this for gesture
+                // navigation and not 3-button navigation.
+                val showGestureNavBarForLockscreen =
+                    isGestureNavigation && sceneKey == Scenes.Lockscreen && !aodOrDozing
                 val isNavigationBarVisible =
                     hasBackAction ||
                         hasAnyEnabledBackHandler ||
                         sceneKey == Scenes.Gone ||
                         sceneKey == Scenes.Communal ||
-                        (sceneKey == Scenes.Lockscreen && !aodOrDozing)
+                        showGestureNavBarForLockscreen
                 if (lastNavigationBarVisibleRequest != isNavigationBarVisible) {
                     lastNavigationBarVisibleRequest = isNavigationBarVisible
                     if (isNavigationBarVisible) {
