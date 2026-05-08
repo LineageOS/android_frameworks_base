@@ -1256,7 +1256,6 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             }
             if (DEBUG_DETECTING) Slog.i(mTag, "setShortcutTriggered(" + state + ")");
 
-            mCallback.onShortcutTriggerChanged(mDisplayId, getMode(), state);
             mShortcutTriggered = state;
         }
 

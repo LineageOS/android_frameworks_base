@@ -392,12 +392,6 @@ public class MagnificationController implements MagnificationConnectionManager.C
     }
 
     @Override
-    public void onShortcutTriggerChanged(int displayId, int mode, boolean isShortcutTrigger) {
-        mShouldHideModeSwitchButton = isShortcutTrigger;
-        updateMagnificationUIControls(displayId, mode);
-    }
-
-    @Override
     public void onPanMagnificationStart(int displayId,
             @MagnificationController.PanDirection int direction) {
         // Update the current panning state for any callbacks.
