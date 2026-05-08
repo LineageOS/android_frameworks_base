@@ -240,63 +240,55 @@
         },
         {
           "width": 150,
-          "height": 28
+          "height": 27.6
         },
         {
           "width": 150,
-          "height": 36
+          "height": 34
         },
         {
           "width": 150,
-          "height": 70.4
+          "height": 70
         },
         {
           "width": 150,
-          "height": 106.4
+          "height": 108.4
         },
         {
           "width": 150,
-          "height": 140.4
+          "height": 146
         },
         {
           "width": 150,
-          "height": 171.2
+          "height": 181.2
         },
         {
           "width": 150,
-          "height": 198
+          "height": 212
         },
         {
           "width": 150,
-          "height": 220.4
+          "height": 238.4
         },
         {
           "width": 150,
-          "height": 239.2
+          "height": 260.4
         },
         {
           "width": 150,
-          "height": 254
+          "height": 278
         },
         {
           "width": 150,
-          "height": 266
+          "height": 284.4
         },
         {
           "width": 150,
-          "height": 275.2
+          "height": 288.8
         },
         {
           "width": 150,
-          "height": 282.4
-        },
-        {
-          "width": 150,
-          "height": 287.6
-        },
-        {
-          "width": 150,
-          "height": 291.6
+          "height": 292
         },
         {
           "width": 150,
@@ -304,11 +296,15 @@
         },
         {
           "width": 150,
-          "height": 296.4
+          "height": 296
         },
         {
           "width": 150,
-          "height": 298
+          "height": 297.2
+        },
+        {
+          "width": 150,
+          "height": 298.4
         },
         {
           "width": 150,
@@ -316,11 +312,15 @@
         },
         {
           "width": 150,
+          "height": 299.2
+        },
+        {
+          "width": 150,
           "height": 299.6
         },
         {
           "width": 150,
-          "height": 300
+          "height": 299.6
         }
       ]
     },
