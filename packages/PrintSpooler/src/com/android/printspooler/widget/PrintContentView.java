@@ -258,13 +258,13 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
         // The content host must be maximally large size that fits entirely
         // on the screen when the options are collapsed.
         ViewGroup.LayoutParams params = mEmbeddedContentContainer.getLayoutParams();
-        params.height =
-                heightSize
+        params.height = Math.max(0,
+                heightSize - mPaddingTop - mPaddingBottom
                         - mStaticContent.getMeasuredHeight()
                         - mSummaryContent.getMeasuredHeight()
                         - mDynamicContent.getMeasuredHeight()
                         - (Flags.updatedButtonLayout() ? mActionRow.getMeasuredHeight() : 0)
-                        + mDraggableContent.getMeasuredHeight();
+                        + mDraggableContent.getMeasuredHeight());
 
         // The height of the draggable content may change and if that happens
         // we have to adjust the current offset to ensure the sliding area is
@@ -276,8 +276,9 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
             mOldDraggableHeight = mDraggableContent.getMeasuredHeight();
         }
 
-        // The content host can grow vertically as much as needed - we will be covering it.
-        final int hostHeightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        // Measure the content host with the exact calculated height that fits the screen.
+        final int hostHeightMeasureSpec = MeasureSpec.makeMeasureSpec(
+                params.height, MeasureSpec.EXACTLY);
         measureChild(mEmbeddedContentContainer, widthMeasureSpec, hostHeightMeasureSpec);
 
         setMeasuredDimension(resolveSize(MeasureSpec.getSize(widthMeasureSpec), widthMeasureSpec),
