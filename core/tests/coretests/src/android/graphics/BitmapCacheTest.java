@@ -24,6 +24,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -55,6 +56,7 @@ public class BitmapCacheTest {
         receivedBitmapCache = BitmapCache.getReceivedBitmapCache();
     }
 
+    @DisabledOnRavenwood(reason = "Ashmem unsupported")
     @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS)
     @Test
     public void testBasicShared() {
@@ -72,6 +74,7 @@ public class BitmapCacheTest {
         assertEquals("reference equality", bm1, bm2);
     }
 
+    @DisabledOnRavenwood(reason = "Ashmem unsupported")
     @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS)
     @Test
     public void testBasicScale() {
@@ -93,6 +96,7 @@ public class BitmapCacheTest {
         assertNotEquals("inequality by different max dimension", bm2, bm3);
     }
 
+    @DisabledOnRavenwood(reason = "Ashmem unsupported")
     @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS)
     @Test
     public void testGC() {
@@ -116,6 +120,7 @@ public class BitmapCacheTest {
         assertEquals(1, size);
     }
 
+    @DisabledOnRavenwood(reason = "Ashmem unsupported")
     @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS_IN_PARCELS)
     @Test
     public void testParcelAndUnparcel() {
@@ -189,6 +194,7 @@ public class BitmapCacheTest {
         assertNotEquals("reference equality", bm1, bm3);
     }
 
+    @DisabledOnRavenwood(reason = "Ashmem unsupported")
     @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS_IN_PARCELS)
     @Test
     public void testGC2() {
