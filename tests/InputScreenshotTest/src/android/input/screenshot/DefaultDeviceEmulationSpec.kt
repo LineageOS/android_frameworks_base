@@ -29,7 +29,7 @@ val DeviceEmulationSpec.Companion.PhoneAndTabletFull
     get() = PhoneAndTabletFullSpec
 
 private val PhoneAndTabletFullSpec =
-        DeviceEmulationSpec.forDisplays(Displays.Phone, Displays.Tablet)
+    DeviceEmulationSpec.forDisplays(Displays.Phone, Displays.Tablet)
 
 /**
  * The emulations specs of:
@@ -45,11 +45,9 @@ val DeviceEmulationSpec.Companion.PhoneAndTabletMinimal
 
 private val PhoneAndTabletMinimalSpec =
     DeviceEmulationSpec.forDisplays(Displays.Phone, isDarkTheme = false) +
-    DeviceEmulationSpec.forDisplays(Displays.Tablet, isDarkTheme = true, isLandscape = false)
+        DeviceEmulationSpec.forDisplays(Displays.Tablet, isDarkTheme = true, isLandscape = false)
 
-/**
- * This allows to test only single most important configuration.
- */
+/** This allows to test only single most important configuration. */
 val DeviceEmulationSpec.Companion.PhoneMinimal
     get() = PhoneMinimalSpec
 
@@ -57,19 +55,7 @@ private val PhoneMinimalSpec =
     DeviceEmulationSpec.forDisplays(Displays.Phone, isDarkTheme = false, isLandscape = false)
 
 object Displays {
-    val Phone =
-        DisplaySpec(
-            "phone",
-            width = 1440,
-            height = 3120,
-            densityDpi = 560,
-        )
+    val Phone = DisplaySpec("phone", naturalWidth = 1440, naturalHeight = 3120, densityDpi = 560)
 
-    val Tablet =
-        DisplaySpec(
-            "tablet",
-            width = 2560,
-            height = 1600,
-            densityDpi = 320,
-        )
+    val Tablet = DisplaySpec("tablet", naturalWidth = 2560, naturalHeight = 1600, densityDpi = 320)
 }

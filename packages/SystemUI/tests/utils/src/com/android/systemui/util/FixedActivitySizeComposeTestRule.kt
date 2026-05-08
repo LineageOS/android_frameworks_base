@@ -39,11 +39,13 @@ class FixedActivitySizeComposeTestRule(spec: DeviceEmulationSpec) : TestRule {
 
     private val deviceEmulationRule = DeviceEmulationRule(spec)
 
-    private val activityRule = ActivityScenarioRule(
-        ComponentActivity::class.java,
-        ActivityOptions.makeBasic()
-            .setLaunchBounds(Rect(0, 0, spec.display.width, spec.display.height)).toBundle()
-    )
+    private val activityRule =
+        ActivityScenarioRule(
+            ComponentActivity::class.java,
+            ActivityOptions.makeBasic()
+                .setLaunchBounds(Rect(0, 0, spec.display.naturalWidth, spec.display.naturalHeight))
+                .toBundle(),
+        )
 
     /**
      * [activityRule] needs to apply before [composeTestRule] to ensure the test activity configured
