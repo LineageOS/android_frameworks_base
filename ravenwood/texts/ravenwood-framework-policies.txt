@@ -253,6 +253,7 @@ class android.graphics.HardwareRenderer exp
     method nSetHighContrastText i   #experimental -- ignore native methods
     method preInitBufferAllocator i #experimental -- ignore native methods
     method nIsDrawingEnabledForProcess i #experimental -- ignore native methods
+    method nIsOoprEnabled i #experimental -- ignore native methods
 
 class android.hardware.input.InputSettings
     method isStylusPointerIconEnabled exp
