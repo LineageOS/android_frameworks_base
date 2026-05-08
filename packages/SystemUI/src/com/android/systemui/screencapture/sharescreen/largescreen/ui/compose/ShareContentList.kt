@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
-import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 
@@ -78,26 +77,19 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
         ) {
             targets?.let { targets ->
                 items(items = targets, key = { it.traceTag }) { target ->
-                    val isAppContent = target is ScreenCaptureAppContent
                     val targetViewModel =
                         rememberViewModel(
                             traceName = "ShareContentListItemViewModel#${target.traceTag}",
-                            // TODO(b/505779893) Update the app and display sharing at the follow
-                            // up cls.
-                            key = if (isAppContent) target.traceTag else target,
+                            key = target.traceTag,
                         ) {
                             viewModel.createViewModelFor(target)
                         }
-                    if (isAppContent) {
-                        targetViewModel.updateModel(target)
-                    }
+                    targetViewModel.updateModel(target)
 
                     val selectedViewModel by viewModel.selectedTarget
                     SelectorItem(
                         targetViewModel = targetViewModel,
-                        isSelected =
-                            if (isAppContent) targetViewModel == selectedViewModel
-                            else targetViewModel.model == selectedViewModel?.model,
+                        isSelected = targetViewModel == selectedViewModel,
                         onItemSelected = { viewModel.setSelectedTarget(targetViewModel) },
                         modifier = Modifier.animateItem(),
                     )

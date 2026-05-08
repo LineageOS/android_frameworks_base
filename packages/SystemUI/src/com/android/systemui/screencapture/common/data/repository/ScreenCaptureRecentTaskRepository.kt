@@ -16,6 +16,8 @@
 
 package com.android.systemui.screencapture.common.data.repository
 
+import android.app.ActivityManager.RunningTaskInfo
+import android.content.ComponentName
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.kairos.awaitClose
 import com.android.systemui.mediaprojection.appselector.data.RecentTask
@@ -57,6 +59,22 @@ constructor(
                 val listener =
                     object : TaskStackChangeListener {
                         override fun onTaskStackChanged() {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskCreated(taskId: Int, componentName: ComponentName?) {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskRemoved(taskId: Int) {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskMovedToFront(taskInfo: RunningTaskInfo?) {
+                            trySend(Unit)
+                        }
+
+                        override fun onRecentTaskListUpdated() {
                             trySend(Unit)
                         }
                     }

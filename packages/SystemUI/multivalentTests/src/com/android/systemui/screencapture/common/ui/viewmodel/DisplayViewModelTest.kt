@@ -16,11 +16,14 @@
 
 package com.android.systemui.screencapture.common.ui.viewmodel
 
+import android.graphics.Bitmap
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
@@ -29,6 +32,7 @@ import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDispl
 import com.android.systemui.screenshot.mockImageCapture
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -47,7 +51,7 @@ class DisplayViewModelTest : SysuiTestCase() {
     private val Kosmos.viewModel by
         Kosmos.Fixture {
             DisplayViewModel(
-                model = fakeDisplay,
+                initialModel = fakeDisplay,
                 thumbnailInteractor = screenCaptureThumbnailInteractor,
             )
         }
@@ -94,5 +98,54 @@ class DisplayViewModelTest : SysuiTestCase() {
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
             }
+        }
+
+    @Test
+    fun updateModel_doesNotFlicker_preservesOldThumbnailUntilNewOneLoads() =
+        kosmos.runTest {
+            // Arrange
+            val initialThumbnail = createBitmap(10, 10)
+            val updatedThumbnail = createBitmap(20, 20)
+            val initialDisplay = ScreenCaptureDisplay(1, "Display 1")
+            val updatedDisplay = ScreenCaptureDisplay(2, "Display 2")
+
+            mockImageCapture.stub {
+                on { captureDisplay(any(), anyOrNull(), any()) }
+                    .thenAnswer { invocation ->
+                        val displayId = invocation.arguments[0] as Int
+                        when (displayId) {
+                            1 -> initialThumbnail
+                            2 -> updatedThumbnail
+                            else -> null
+                        }
+                    }
+            }
+
+            val viewModel = DisplayViewModel(initialDisplay, screenCaptureThumbnailInteractor)
+            viewModel.activateIn(testScope)
+
+            // Record all states the thumbnail takes
+            val thumbnailStates = mutableListOf<Result<Bitmap>?>()
+            val job =
+                backgroundScope.launch {
+                    snapshotFlow { viewModel.thumbnail }
+                        .collect { state -> thumbnailStates.add(state) }
+                }
+            thumbnailStates.clear()
+
+            // Act
+            viewModel.updateModel(updatedDisplay)
+
+            // Assert
+            // 1. The label updated immediately
+            assertThat(viewModel.label?.getOrNull()).isEqualTo("Display 2")
+
+            // 2. The thumbnail updated to the new one (synchronously in unconfined test)
+            assertThat(viewModel.thumbnail?.getOrNull()?.sameAs(updatedThumbnail)).isTrue()
+
+            // 3. CRITICAL: The thumbnail never became null or transitioned through an empty state.
+            assertThat(thumbnailStates.all { it != null && it.isSuccess }).isTrue()
+
+            job.cancel()
         }
 }
