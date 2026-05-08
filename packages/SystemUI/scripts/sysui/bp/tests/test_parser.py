@@ -1,8 +1,5 @@
-import os
-import sys
 import traceback
 import unittest
-from collections import OrderedDict
 
 from .. import locate
 from ..parser import (
@@ -148,13 +145,16 @@ class TestParseAll(unittest.TestCase):
                                 Bool(False)),
                 BlankLine(),
                 Property(Identifier("l"), List([
-                    String("a", post_comments=[EndComment("Comment inside list", col=13)]),
+                    String("a", post_comma_comments=[EndComment("Comment inside list", col=13)]),
                     EndComment("Second comment inside list", col=13),
-                    String("b", post_comments=[EndComment("Comment at end of list", col=13)]),
+                    String("b", post_comma_comments=[EndComment("Comment at end of list", col=13)]),
                 ])),
                 BlankLine(),
                 Property(Identifier("m"), Map([
-                    Property(Identifier("x"), String("y", pre_comments=[BlockComment(" Comment before value ", col=11)], post_comments=[BlockComment(" Comment after value ", col=42), BlockComment(" Comment after comma ", col=69)])),
+                    Property(Identifier("x"), String("y",
+                        pre_comments=[BlockComment(" Comment before value ", col=11)],
+                        post_comments=[BlockComment(" Comment after value ", col=42)]),
+                        post_comma_comments=[BlockComment(" Comment after comma ", col=69)]),
                     BlockComment(" Comment on its own line ", col=8)
                 ])),
             ]),

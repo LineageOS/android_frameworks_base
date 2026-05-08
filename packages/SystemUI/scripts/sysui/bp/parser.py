@@ -47,15 +47,24 @@ class TokenKind(Enum):
 
 class Property:
     """Represents a key-value pair in a module or map, including inline comments."""
-    def __init__(self, name, value):
+    def __init__(
+            self,
+            name,
+            value,
+            post_comma_comments=None
+    ):
         self.name = name
         self.value = value
+        self.post_comma = post_comma_comments or []
     def __eq__(self, other):
         return (isinstance(other, Property) and
                 self.name == other.name and
-                self.value == other.value)
+                self.value == other.value and
+                self.post_comma == other.post_comma)
     def __repr__(self):
-        return f"Property({repr(self.name)}, {repr(self.value)})"
+        res = f"Property({repr(self.name)}, {repr(self.value)})"
+        if self.post_comma: res += f", post_comma={self.post_comma}, "
+        return res
 
 class Comment:
     """Base class for all comment types, storing text and start column."""
@@ -111,10 +120,17 @@ class Addition(list):
 
 class Primitive:
     """Base class for primitive values (String, Integer, Bool) with inline comments."""
-    def __init__(self, value, pre_comments=None, post_comments=None):
+    def __init__(
+            self,
+            value,
+            pre_comments=None,
+            post_comments=None,
+            post_comma_comments=None
+    ):
         self.value = value
         self.pre_comments = pre_comments or []
         self.post_comments = post_comments or []
+        self.post_comma = post_comma_comments or []
     def __eq__(self, other):
         return (type(self) is type(other) and
                 self.value == other.value and
@@ -125,6 +141,7 @@ class Primitive:
         if self.pre_comments: res += f"pre={self.pre_comments}, "
         res += repr(self.value)
         if self.post_comments: res += f", post={self.post_comments}"
+        if self.post_comma: res += f", post_comma={self.post_comma}, "
         res += ")"
         return res
 
@@ -315,7 +332,7 @@ def tokenize(s):
     kind_map = {f"KIND_{i}": kind for i, (kind, _) in enumerate(_TOKEN_SPECIFICATION)}
     tok_regex = '|'.join(
         '(?P<KIND_%d>%s)' % (i, spec[1]) for i, spec in enumerate(_TOKEN_SPECIFICATION))
-    
+
     raw_tokens = []
     line_start = 0
     for mo in re.finditer(tok_regex, s):
@@ -473,9 +490,9 @@ class Parser:
         if not trailing:
             return
         if isinstance(last_item, Primitive):
-            last_item.post_comments.extend(trailing)
+            last_item.post_comma.extend(trailing)
         elif isinstance(last_item, Property) and isinstance(last_item.value, Primitive):
-            last_item.value.post_comments.extend(trailing)
+            last_item.post_comma.extend(trailing)
 
     def _consume_comments(self, is_post=False):
         comments = []
@@ -706,7 +723,7 @@ def parse(path):
 
     Args:
         path: File system path to the Android.bp file.
-    
+
     Returns:
         A list of objects (Module, Variable, VariableAppend, BlockComment,
         EndComment, or BlankLine).
