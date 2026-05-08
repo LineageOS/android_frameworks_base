@@ -29,7 +29,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="8dp"
         android:paddingVertical="16dp"
         android:measureWithLargestChild="true"
         android:layout_gravity="center"
