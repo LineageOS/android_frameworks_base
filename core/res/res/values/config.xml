@@ -5127,6 +5127,9 @@
         -->
     </string-array>
 
+    <!-- The flattened component name of the Setup Wizard assistive options activity. -->
+    <string name="config_setupWizardAssistiveOptionsActivity" translatable="false"></string>
+
     <string-array translatable="false" name="config_forceInvertPackageBlocklist">
         <!--
         <item>com.example.package.first</item>
