@@ -5212,6 +5212,9 @@
     <!-- Title of autoclick feature, shown in the warning dialog about the accessibility shortcut. [CHAR LIMIT=none] -->
     <string name="autoclick_feature_name">Autoclick (dwell timing)</string>
 
+    <!-- Title of bounce keys feature, shown in the warning dialog about the bounce keys shortcut. [CHAR LIMIT=none] -->
+    <string name="bounce_keys_feature_name">Bounce keys</string>
+
     <!-- Title of mouse keys feature, shown in the warning dialog about the mouse keys shortcut. [CHAR LIMIT=none] -->
     <string name="mouse_keys_feature_name">Mouse keys</string>
 

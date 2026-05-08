@@ -29,6 +29,7 @@ import android.graphics.drawable.ColorDrawable
 import android.hardware.input.KeyGestureEvent
 import android.os.Build
 import android.os.fakeExecutorHandler
+import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.text.Annotation
 import android.text.Spanned
@@ -38,6 +39,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.accessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE_KEYS_COMPONENT_NAME
 import com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME
 import com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType
@@ -147,6 +149,34 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
                 .isEqualTo(
                     "Action icon + Alt + I is the keyboard shortcut to use color inversion. Color" +
                         " inversion turns light screens dark. It also turns dark screens light."
+                )
+        }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS)
+    fun getKeyGestureConfirmInfo_onBounceKeysTypeReceived_getExpectedInfo() =
+        kosmos.runTest {
+            val metaState = KeyEvent.META_META_ON or KeyEvent.META_ALT_ON
+            val type = KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS
+
+            val info =
+                underTest.getKeyGestureConfirmInfo(
+                    type,
+                    metaState,
+                    KeyEvent.KEYCODE_3,
+                    getTargetNameByType(type),
+                    DEFAULT_DISPLAY,
+                )
+
+            assertThat(info).isNotNull()
+            assertThat(info!!.title).isEqualTo("Turn on bounce keys keyboard shortcut?")
+            val contentText = info.contentText
+            assertThat(hasExpectedAnnotation(contentText)).isTrue()
+            // `contentText` here is an instance of SpannableStringBuilder, so we only need to
+            // compare its value here.
+            assertThat(contentText.toString())
+                .isEqualTo(
+                    "Action icon + Alt + 3 is the keyboard shortcut to use bounce keys. This allows your device to ignore quickly repeated presses of the same key."
                 )
         }
 
@@ -706,6 +736,8 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
         when (keyGestureType) {
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION ->
                 COLOR_INVERSION_COMPONENT_NAME.flattenToString()
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS ->
+                BOUNCE_KEYS_COMPONENT_NAME.flattenToString()
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION -> MAGNIFICATION_CONTROLLER_NAME
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK ->
                 mainResources.getString(

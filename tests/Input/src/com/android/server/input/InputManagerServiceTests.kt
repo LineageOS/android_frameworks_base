@@ -473,6 +473,9 @@ class InputManagerServiceTests {
     }
 
     @Test
+    @android.platform.test.annotations.DisableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS
+    )
     fun handleKeyGestures_a11yBounceKeysShortcut() {
         val toggleBounceKeysEvent =
             KeyGestureEvent.Builder()

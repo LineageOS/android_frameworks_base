@@ -224,3 +224,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_keyboard_a11y_confirmation_dialogs"
+    namespace: "accessibility"
+    description: "Enables confirmation dialogs for keyboard accessibility features"
+    bug: "381238971"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

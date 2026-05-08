@@ -21,6 +21,7 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_FLOATIN
 import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_GESTURE;
 import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_NAVIGATION_BAR;
 
+import static com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType.INVISIBLE_TOGGLE;
@@ -35,6 +36,7 @@ import static com.android.internal.accessibility.common.ShortcutConstants.UserSh
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.SOFTWARE;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.TOP_ROW_KEY;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.TRIPLETAP;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.NonNull;
@@ -433,6 +435,11 @@ public final class ShortcutUtils {
     public static String getLabelFromKeyCode(Context context, int keyCode) {
         String language =
             context.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (keyCode == KeyEvent.KEYCODE_3) {
+                return "3";
+            }
+        }
         return switch (keyCode) {
             case KeyEvent.KEYCODE_I -> "tr".equals(language) ? "\u0130" : "I";
             case KeyEvent.KEYCODE_M -> "M";
@@ -479,6 +486,12 @@ public final class ShortcutUtils {
             return KeyEvent.KEYCODE_M;
         }
 
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (targetName.equals(BOUNCE_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_3;
+            }
+        }
+
         final Map<String, Integer> serviceToKeyCodeMap = new LinkedHashMap<>();
         serviceToKeyCodeMap.put(getSelectToSpeakTargetName(context), KeyEvent.KEYCODE_S);
         serviceToKeyCodeMap.put(getScreenReaderTargetName(context), KeyEvent.KEYCODE_T);
@@ -512,6 +525,12 @@ public final class ShortcutUtils {
             return COLOR_INVERSION_COMPONENT_NAME.flattenToString();
         } else if (keyCode == KeyEvent.KEYCODE_M) {
             return MAGNIFICATION_CONTROLLER_NAME;
+        }
+
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (keyCode == KeyEvent.KEYCODE_3) {
+                return BOUNCE_KEYS_COMPONENT_NAME.flattenToString();
+            }
         }
 
         String feature = switch (keyCode) {

@@ -48,8 +48,10 @@ import static android.view.accessibility.Flags.allowA11yButtonOnLargeScreen;
 import static android.view.accessibility.Flags.enableA11yTopRowShortcut;
 
 import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
@@ -708,6 +710,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             supportedGestures.add(
                     KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY);
         }
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS);
+        }
         if (!supportedGestures.isEmpty()) {
             mInputManager.registerKeyGestureEventHandler(supportedGestures,
                     mKeyGestureEventHandler);
@@ -783,6 +788,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         if (gestureType == KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION) {
             return COLOR_INVERSION_COMPONENT_NAME.flattenToString();
         }
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (gestureType == KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS) {
+                return BOUNCE_KEYS_COMPONENT_NAME.flattenToString();
+            }
+        }
 
         String feature = switch (gestureType) {
             case KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK ->
@@ -825,6 +835,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION:
                 targetName = getTargetNameFromKeyGestureType(gestureType);
                 break;
+            case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS:
+                if (enableKeyboardA11yConfirmationDialogs()) {
+                    targetName = getTargetNameFromKeyGestureType(gestureType);
+                    break;
+                } else {
+                    return;
+                }
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION:
                 targetName = ShortcutUtils.getTargetFromKeyGestureEvent(mContext, event);
                 break;
