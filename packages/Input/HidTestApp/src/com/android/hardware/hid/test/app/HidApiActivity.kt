@@ -257,11 +257,11 @@ fun HidDeviceRow(device: HidDevice, state: DeviceState, error: String?, onClick:
         Column(modifier = Modifier.weight(1f)) {
             Text(text = "Name: ${device.name}", color = MaterialTheme.colorScheme.onBackground)
             Text(
-                text = "Vendor ID: ${device.vendorId}",
+                text = "Vendor ID: %04x".format(device.vendorId),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Product ID: ${device.productId}",
+                text = "Product ID: %04x".format(device.productId),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
