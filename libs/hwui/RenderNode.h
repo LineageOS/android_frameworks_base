@@ -25,6 +25,12 @@
 #include <utils/RefBase.h>
 #include <utils/String8.h>
 
+#define HAS_OOPR_INCLUDE __has_include(<android/ipcrenderbuffer/OoprClient.h>)
+
+#if HAS_OOPR_INCLUDE
+#include <android/ipcrenderbuffer/OoprClient.h>
+#endif
+
 #include <vector>
 
 #include "AnimatorManager.h"
@@ -33,7 +39,6 @@
 #include "DisplayList.h"
 #include "Matrix.h"
 #include "RenderProperties.h"
-#include "hwui/OutOfProcessRendering.h"
 #include "pipeline/skia/HolePunch.h"
 #include "pipeline/skia/SkiaDisplayList.h"
 #include "pipeline/skia/SkiaLayer.h"
@@ -306,9 +311,13 @@ private:
 
     // METHODS & FIELDS ONLY USED BY THE SKIA RENDERER
 public:
-#ifdef __ANDROID__
-    std::unique_ptr<OoprNode>& getOoprResources() { return mOoprResources; }
+#if HAS_OOPR_INCLUDE
+    OoprNodeHandle getOoprNodeHandle() const {
+        return OoprNodeHandle{.id = static_cast<uint64_t>(mUniqueId),
+                              .kind = kOoprNodeKind_RenderNode};
+    }
 #endif
+
     /**
      * Detach and transfer ownership of an already allocated displayList for use
      * in recording updated content for this renderNode
@@ -381,8 +390,8 @@ public:
     };
 
     std::optional<SnapshotResult> updateSnapshotIfRequired(GrRecordingContext* context,
-                                            const SkImageFilter* imageFilter,
-                                            const SkIRect& clipBounds);
+                                                           const SkImageFilter* imageFilter,
+                                                           const SkIRect& clipBounds);
 
     skiapipeline::SkiaLayer* getSkiaLayer() const { return mSkiaLayer.get(); }
 
@@ -407,10 +416,6 @@ private:
      *  3) It is detached and used to to record a new displayList for a later frame
      */
     std::unique_ptr<skiapipeline::SkiaDisplayList> mAvailableDisplayList;
-
-#ifdef __ANDROID__
-    std::unique_ptr<OoprNode> mOoprResources;
-#endif
 
     /**
      * An offscreen rendering target used to contain the contents this RenderNode

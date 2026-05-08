@@ -146,14 +146,26 @@ public class HardwareRenderer {
     public static final int FLAG_DUMP_ALL = FLAG_DUMP_FRAMESTATS;
 
     /** @hide */
-    @IntDef(flag = true, prefix = {"FLAG_DUMP_"}, value = {
-            FLAG_DUMP_FRAMESTATS,
-            FLAG_DUMP_RESET
-    })
+    @IntDef(flag = true, prefix = {"FLAG_DUMP_"},
+            value = {FLAG_DUMP_FRAMESTATS, FLAG_DUMP_RESET, FLAG_DUMP_ALL})
     @Retention(RetentionPolicy.SOURCE)
-    public @interface DumpFlags {
+    public @interface DumpFlags {}
+
+    /**
+     * Enables Out of Process Rendering for the application.
+     * @hide
+     */
+    public static void enableOopr() {
+        nEnableOopr();
     }
 
+    /**
+     * Checks if Out of Process Rendering is enabled for the application.
+     * @hide
+     */
+    public static boolean isOoprEnabled() {
+        return nIsOoprEnabled();
+    }
 
     /**
      * Trims all Skia caches.
@@ -1795,6 +1807,10 @@ public class HardwareRenderer {
     private static native void nSetProcessStatsBuffer(int fd);
 
     private static native int nGetRenderThreadTid(long nativeProxy);
+
+    private static native void nEnableOopr();
+
+    private static native boolean nIsOoprEnabled();
 
     private static native long nCreateRootRenderNode();
 

@@ -23,7 +23,9 @@
 #include <SkRect.h>
 #include <gui/TraceUtils.h>
 #include <include/effects/SkImageFilters.h>
+
 #ifdef __ANDROID__
+#include <android/ipcrenderbuffer/OoprClient.h>
 #include <include/gpu/ganesh/SkImageGanesh.h>
 #endif
 
@@ -33,7 +35,6 @@
 #include "SkiaDisplayList.h"
 #include "StretchMask.h"
 #include "TransformCanvas.h"
-#include "hwui/OutOfProcessRendering.h"
 
 namespace android {
 namespace uirenderer {
@@ -287,9 +288,10 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
                 snapshotImage = renderNode->getLayerSurface()->makeImageSnapshot();
                 if (imageFilter) {
                     auto subset = SkIRect::MakeWH(srcBounds.width(), srcBounds.height());
-
 #ifdef __ANDROID__
-                    if (recordingContext) {
+                    if (OoprClient::getInstance()->isEnabled()) {
+                        paint.setImageFilter(sk_ref_sp(imageFilter));
+                    } else if (recordingContext) {
                         snapshotImage = SkImages::MakeWithFilter(
                                 recordingContext, snapshotImage, imageFilter, subset,
                                 clipBounds.roundOut(), &srcBounds, &offset);

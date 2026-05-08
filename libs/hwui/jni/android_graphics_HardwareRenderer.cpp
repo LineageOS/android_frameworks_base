@@ -39,6 +39,7 @@
 #include <media/NdkImageReader.h>
 #include <nativehelper/JNIPlatformHelp.h>
 #ifdef __ANDROID__
+#include <android/ipcrenderbuffer/OoprClient.h>
 #include <pipeline/skia/PersistentGraphicsCache.h>
 #include <pipeline/skia/ShaderCache.h>
 #include <private/EGL/cache.h>
@@ -177,6 +178,20 @@ static jint android_view_ThreadedRenderer_getRenderThreadTid(JNIEnv* env, jobjec
         jlong proxyPtr) {
     RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
     return proxy->getRenderThreadTid();
+}
+
+static jboolean android_view_ThreadedRenderer_isOoprEnabled(JNIEnv* env, jobject clazz) {
+#ifdef __ANDROID__
+    return android::OoprClient::getInstance()->isEnabled() ? JNI_TRUE : JNI_FALSE;
+#else
+    return JNI_FALSE;
+#endif
+}
+
+static void android_view_ThreadedRenderer_enableOopr(JNIEnv* env, jobject clazz) {
+#ifdef __ANDROID__
+    android::OoprClient::getInstance()->enableOutOfProcessRendering();
+#endif
 }
 
 static jlong android_view_ThreadedRenderer_createRootRenderNode(JNIEnv* env, jobject clazz) {
@@ -1172,6 +1187,8 @@ static const JNINativeMethod gMethods[] = {
         {"nSetProcessStatsBuffer", "(I)V",
          (void*)android_view_ThreadedRenderer_setProcessStatsBuffer},
         {"nGetRenderThreadTid", "(J)I", (void*)android_view_ThreadedRenderer_getRenderThreadTid},
+        {"nIsOoprEnabled", "()Z", (void*)android_view_ThreadedRenderer_isOoprEnabled},
+        {"nEnableOopr", "()V", (void*)android_view_ThreadedRenderer_enableOopr},
         {"nCreateRootRenderNode", "()J", (void*)android_view_ThreadedRenderer_createRootRenderNode},
         {"nCreateProxy", "(ZJZ)J", (void*)android_view_ThreadedRenderer_createProxy},
         {"nDeleteProxy", "(J)V", (void*)android_view_ThreadedRenderer_deleteProxy},

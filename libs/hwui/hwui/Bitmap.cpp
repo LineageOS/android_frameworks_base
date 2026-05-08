@@ -21,7 +21,6 @@
 
 #include "FeatureFlags.h"
 #include "HardwareBitmapUploader.h"
-#include "OutOfProcessRendering.h"
 #include "Properties.h"
 #include "utils/Color.h"
 #ifdef __ANDROID__  // Layoutlib does not support render thread
@@ -324,6 +323,13 @@ Bitmap::Bitmap(void* address, size_t size, const SkImageInfo& info, size_t rowBy
     mPixelStorage.heap.address = address;
     mPixelStorage.heap.size = size;
     traceBitmapCreate();
+
+#ifdef __ANDROID__
+    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+        OoprNodeHandle handle = getOoprNodeHandle();
+        oopr->createNode(handle);
+    }
+#endif
 }
 
 Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
@@ -336,8 +342,8 @@ Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
     traceBitmapCreate();
 }
 
-Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info,
-               size_t rowBytes, uint64_t id)
+Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info, size_t rowBytes,
+               uint64_t id)
         : SkPixelRef(info.width(), info.height(), address, rowBytes)
         , mInfo(validateAlpha(info))
         , mPixelStorageType(PixelStorageType::Ashmem)
@@ -363,13 +369,25 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     setImmutable();  // HW bitmaps are always immutable
     mImage = SkImages::DeferredFromAHardwareBuffer(buffer, mInfo.alphaType(),
                                                    mInfo.refColorSpace());
-    uirenderer::OoprClient::getInstance()->registerBuffer(
-            GraphicBuffer::fromAHardwareBuffer(buffer), mImage);
+
     traceBitmapCreate();
+
+    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+        OoprNodeHandle handle = getOoprNodeHandle();
+        oopr->createNode(handle);
+        oopr->setNodeGraphicBuffer(handle, GraphicBuffer::fromAHardwareBuffer(buffer));
+        oopr->bindSkImage(mImage, {handle, kOoprNodeImageIndex_Raw});
+    }
 }
 #endif
 
 Bitmap::~Bitmap() {
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+    }
+#endif
+
     traceBitmapDelete();
     switch (mPixelStorageType) {
         case PixelStorageType::WrappedPixelRef:
@@ -384,13 +402,18 @@ Bitmap::~Bitmap() {
         case PixelStorageType::Heap:
             free(mPixelStorage.heap.address);
 #ifdef __ANDROID__
+            if (OoprClient::getInstance()->isEnabled()) {
+                OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+            }
             // Use a purge that will not block for a long time.
             mallopt(M_PURGE_FAST, 0);
 #endif
             break;
         case PixelStorageType::Hardware:
 #ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
-            uirenderer::OoprClient::getInstance()->deregisterBuffer(mImage);
+            if (OoprClient::getInstance()->isEnabled()) {
+                OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+            }
             auto buffer = mPixelStorage.hardware.buffer;
             AHardwareBuffer_release(buffer);
             mPixelStorage.hardware.buffer = nullptr;
@@ -480,11 +503,17 @@ sk_sp<SkImage> Bitmap::makeImage() {
         // internally and ~Bitmap won't be invoked.
         // TODO: refactor Bitmap to not derive from SkPixelRef, which would allow caching here.
 #ifdef __ANDROID__
-        // pinnable images are only supported with the Ganesh GPU backend compiled in.
-        image = SkImages::PinnableRasterFromBitmap(skiaBitmap);
 
-        if (mPixelStorageType == PixelStorageType::Heap) {
-            mOoprResources.createAndRegisterShadowBuffer(skiaBitmap, image);
+        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+            if (mPixelStorageType == PixelStorageType::Heap) {
+                image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
+                OoprNodeHandle handle = getOoprNodeHandle();
+                oopr->setNodeHeapBitmap(handle, skiaBitmap);
+                oopr->bindSkImage(image, {handle, kOoprNodeImageIndex_Raw});
+            }
+        } else {
+            // pinnable images are only supported with the Ganesh GPU backend compiled in.
+            image = SkImages::PinnableRasterFromBitmap(skiaBitmap);
         }
 #else
         image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);

@@ -8040,6 +8040,19 @@ public final class ActivityThread extends ClientTransactionHandler
         VMRuntime.setProcessPackageName(data.appInfo.packageName);
         mDdmSyncStageUpdater.next(Stage.Named);
 
+        // Early initialization for Out of Process Rendering (OOPR).
+        // Must happen before any RenderNodes or Bitmaps are created.
+        String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
+        if (!ooprPackages.isEmpty()) {
+            for (String pkg : ooprPackages.split(",")) {
+                pkg = pkg.trim();
+                if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
+                    android.graphics.HardwareRenderer.enableOopr();
+                    break;
+                }
+            }
+        }
+
         // Pass data directory path to ART. This is used for caching information and
         // should be set before any application code is loaded.
         VMRuntime.setProcessDataDirectory(data.appInfo.dataDir);

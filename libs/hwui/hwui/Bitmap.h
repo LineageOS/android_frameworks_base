@@ -28,10 +28,15 @@
 #include <mutex>
 #include <optional>
 
-#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
-#include <android/hardware_buffer.h>
+#ifdef __ANDROID__  // Layoutlib does not support hardware acceleration
 
-#include "OutOfProcessRendering.h"
+#define HAS_OOPR_INCLUDE __has_include(<android/ipcrenderbuffer/OoprClient.h>)
+
+#if HAS_OOPR_INCLUDE
+#include <android/ipcrenderbuffer/OoprClient.h>
+#endif
+
+#include <android/hardware_buffer.h>
 #endif
 
 class SkWStream;
@@ -117,6 +122,12 @@ public:
     uint64_t getId() const {
         return mId;
     }
+
+#if HAS_OOPR_INCLUDE
+    OoprNodeHandle getOoprNodeHandle() const {
+        return OoprNodeHandle{.id = mId, .kind = kOoprNodeKind_HwuiBitmap};
+    }
+#endif
 
     void getSkBitmap(SkBitmap* outBitmap);
 
@@ -258,10 +269,6 @@ private:
     static size_t mTotalBitmapCount;
     void traceBitmapCreate();
     void traceBitmapDelete();
-
-#ifdef __ANDROID__
-    uirenderer::OoprBitmap mOoprResources;
-#endif
 };
 
 }  // namespace android

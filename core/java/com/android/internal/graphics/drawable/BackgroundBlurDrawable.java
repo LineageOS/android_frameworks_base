@@ -288,7 +288,7 @@ public final class BackgroundBlurDrawable extends Drawable {
         @GuardedBy("mRtLock")
         private final LongSparseArray<ArraySet<Runnable>> mFrameRtUpdates = new LongSparseArray();
         private long mLastFrameNumber = 0;
-        private BlurRegion[] mLastFrameBlurRegions = null;
+        private BlurRegion[] mLastFrameBlurRegions = new BlurRegion[0];
         private final ViewRootImpl mViewRoot;
         private BlurRegion[] mTmpBlurRegionsForFrame = new BlurRegion[0];
         private boolean mHasUiUpdates;

@@ -67,12 +67,24 @@ RenderNode::RenderNode()
         , mDisplayList(nullptr)
         , mStagingDisplayList(nullptr)
         , mAnimatorManager(*this)
-        , mParentCount(0) {}
+        , mParentCount(0) {
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->createNode(getOoprNodeHandle());
+    }
+#endif
+}
 
 RenderNode::~RenderNode() {
     ImmediateRemoved observer(nullptr);
     deleteDisplayList(observer);
     LOG_ALWAYS_FATAL_IF(hasLayer(), "layer missed detachment!");
+
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+    }
+#endif
 }
 
 void RenderNode::setStagingDisplayList(DisplayList&& newData) {
@@ -130,7 +142,6 @@ int RenderNode::getAllocatedSize() {
     size += mDisplayList.getAllocatedSize();
     return size;
 }
-
 
 void RenderNode::prepareTree(TreeInfo& info) {
     ATRACE_CALL();
@@ -381,18 +392,14 @@ void RenderNode::pushStagingPropertiesChanges(TreeInfo& info) {
 }
 
 std::optional<RenderNode::SnapshotResult> RenderNode::updateSnapshotIfRequired(
-    GrRecordingContext* context,
-    const SkImageFilter* imageFilter,
-    const SkIRect& clipBounds
-) {
+        GrRecordingContext* context, const SkImageFilter* imageFilter, const SkIRect& clipBounds) {
     auto* layerSurface = getLayerSurface();
     if (layerSurface == nullptr) {
         return std::nullopt;
     }
 
     sk_sp<SkImage> snapshot = layerSurface->makeImageSnapshot();
-    const auto subset = SkIRect::MakeWH(properties().getWidth(),
-                                        properties().getHeight());
+    const auto subset = SkIRect::MakeWH(properties().getWidth(), properties().getHeight());
     uint32_t layerSurfaceGenerationId = layerSurface->generationID();
     // If we don't have an ImageFilter just return the snapshot
     if (imageFilter == nullptr) {
@@ -407,7 +414,30 @@ std::optional<RenderNode::SnapshotResult> RenderNode::updateSnapshotIfRequired(
                mTargetImageFilterLayerSurfaceGenerationId != layerSurfaceGenerationId) {
         // Otherwise create a new snapshot with the given filter and snapshot
 #ifdef __ANDROID__
-        if (context) {
+        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+            SkPaint p;
+            p.setImageFilter(sk_ref_sp(imageFilter));
+
+            // Calculate true bounds and offsets WITHOUT executing the filter
+            SkIRect outBounds = imageFilter->filterBounds(
+                    subset, SkMatrix::I(), SkImageFilter::kForward_MapDirection, &clipBounds);
+            SkIPoint calculatedOffset = SkIPoint::Make(outBounds.x(), outBounds.y());
+
+            OoprNodeHandle handle = getOoprNodeHandle();
+            oopr->setNodeSurfaceFilter(handle, subset, clipBounds, p);
+
+            // Create dummy SkImage for filtered result and bind it
+            static const uint8_t kNullData[1] = {0};
+            SkImageInfo info =
+                    SkImageInfo::MakeN32Premul(layerSurface->width(), layerSurface->height());
+            SkPixmap pixmap(info, kNullData, info.minRowBytes());
+            sk_sp<SkImage> filteredDummy = SkImages::RasterFromPixmap(pixmap, nullptr, nullptr);
+            oopr->bindSkImage(filteredDummy, {handle, kOoprNodeImageIndex_Filter});
+
+            mSnapshotResult.snapshot = filteredDummy;
+            mSnapshotResult.outSubset = SkIRect::MakeWH(outBounds.width(), outBounds.height());
+            mSnapshotResult.outOffset = calculatedOffset;
+        } else if (context) {
             mSnapshotResult.snapshot = SkImages::MakeWithFilter(
                     context, snapshot, imageFilter, subset, clipBounds, &mSnapshotResult.outSubset,
                     &mSnapshotResult.outOffset);
@@ -512,18 +542,14 @@ void RenderNode::handleForceDark(android::uirenderer::TreeInfo* info) {
     }
     auto usage = usageHint();
     FatVector<RenderNode*, 6> children;
-    mDisplayList.updateChildren([&children](RenderNode* node) {
-        children.push_back(node);
-    });
+    mDisplayList.updateChildren([&children](RenderNode* node) { children.push_back(node); });
     if (mDisplayList.hasText()) {
         usage = UsageHint::Foreground;
     }
     if (usage == UsageHint::Unknown) {
         if (children.size() > 1) {
             usage = UsageHint::Background;
-        } else if (children.size() == 1 &&
-                children.front()->usageHint() !=
-                        UsageHint::Background) {
+        } else if (children.size() == 1 && children.front()->usageHint() != UsageHint::Background) {
             usage = UsageHint::Background;
         }
     }
@@ -533,7 +559,8 @@ void RenderNode::handleForceDark(android::uirenderer::TreeInfo* info) {
         for (auto iter = children.rbegin(); iter != children.rend(); ++iter) {
             const auto& child = *iter;
             // We use stagingProperties here because we haven't yet sync'd the children
-            SkRect bounds = SkRect::MakeXYWH(child->stagingProperties().getX(), child->stagingProperties().getY(),
+            SkRect bounds = SkRect::MakeXYWH(
+                    child->stagingProperties().getX(), child->stagingProperties().getY(),
                     child->stagingProperties().getWidth(), child->stagingProperties().getHeight());
             if (bounds.contains(drawn)) {
                 // This contains everything drawn after it, so make it a background
@@ -695,8 +722,8 @@ template <typename... T>
 static void format(StringBuffer& buffer, const std::string_view& format, T... args) {
     buffer.resize(buffer.capacity());
     while (1) {
-        int needed = snprintf(buffer.data(), buffer.size(),
-                format.data(), std::forward<T>(args)...);
+        int needed =
+                snprintf(buffer.data(), buffer.size(), format.data(), std::forward<T>(args)...);
         if (needed < 0) {
             buffer[0] = '\0';
             buffer.resize(1);

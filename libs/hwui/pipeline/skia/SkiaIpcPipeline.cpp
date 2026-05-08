@@ -13,10 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 #include "pipeline/skia/SkiaIpcPipeline.h"
 
-#include <android/ipcrenderbuffer/IPCRecordingCanvas.h>
-#include <android/ipcrenderbuffer/RenderBufferOps.h>
+#include "DeviceInfo.h"
+#include "LightingInfo.h"
+#include "RenderNodeDrawable.h"
+#include "renderthread/Frame.h"
+#include "utils/Color.h"
+
+#undef LOG_TAG
+#define LOG_TAG "HWUI_OOPR"
+#include <android/ipcrenderbuffer/OoprClient.h>
 #include <com_android_graphics_libgui_flags.h>
 #include <gui/TraceUtils.h>
 #include <include/core/SkImage.h>
@@ -27,13 +35,6 @@
 #include <cstddef>
 #include <optional>
 
-#include "DeviceInfo.h"
-#include "LightingInfo.h"
-#include "RenderNodeDrawable.h"
-#include "hwui/OutOfProcessRendering.h"
-#include "renderthread/Frame.h"
-#include "utils/Color.h"
-
 using namespace android::uirenderer::renderthread;
 namespace android {
 namespace uirenderer {
@@ -41,9 +42,8 @@ namespace skiapipeline {
 
 SkiaIpcPipeline::SkiaIpcPipeline(renderthread::RenderThread& thread)
         : SkiaPipeline(thread), mOoprClient(OoprClient::getInstance()) {
-    mIPCRecordingCanvas = std::make_shared<IPCRecordingCanvas>(mOoprClient->getIPCResourceCache());
+    mIPCRecordingCanvas = std::make_shared<IPCRecordingCanvas>(*mOoprClient);
     mApplyToken = sp<BBinder>::make();
-    mOoprClient->enableOutOfProcessRendering();
 
     mCallbackHandler = std::make_shared<CallbackHandler>();
     mCallbackHandler->pipeline = this;
@@ -108,7 +108,9 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
 
         IPCRecordingCanvas* layerCanvas = mIPCRecordingCanvas.get();
 
-        layerCanvas->beginRenderTarget(layerNode->getOoprResources()->getBuffer()->getId());
+        // BEWARE! Beginning a render target redirects all contained commands
+        // to the PreDraw list
+        layerCanvas->beginRenderTarget(layerNode->getOoprNodeHandle());
 
         {
             SkAutoCanvasRestore saver(layerCanvas, true);
@@ -120,8 +122,8 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
 
         layerCanvas->endRenderTarget();
 
-        sk_sp<SkImage> layerImage = layerSurface->makeImageSnapshot();
-        layerNode->getOoprResources()->registerSnapshot(layerImage);
+        mOoprClient->bindSkImage(layerSurface->makeImageSnapshot(),
+                                 {layerNode->getOoprNodeHandle(), kOoprNodeImageIndex_Raw});
 
         layerNode->getSkiaLayer()->hasRenderedSinceRepaint = false;
     }
@@ -137,14 +139,13 @@ bool SkiaIpcPipeline::createOrUpdateLayer(RenderNode* node,
         return false;
     }
 
-    auto result = mOoprClient->createLayerSurface(node->getWidth(), node->getHeight(),
-                                                  mRenderThread.getGrContext());
-    if (!result.surface) {
+    auto surface = mOoprClient->setNodeSurface(node->getOoprNodeHandle(), node->getWidth(),
+                                               node->getHeight());
+    if (!surface) {
         return false;
     }
 
-    node->setLayerSurface(std::move(result.surface));
-    node->getOoprResources() = std::move(result.resources);
+    node->setLayerSurface(std::move(surface));
     return true;
 }
 
@@ -173,19 +174,18 @@ IRenderPipeline::DrawResult SkiaIpcPipeline::draw(
         return IRenderPipeline::DrawResult{.success = false};
     }
 
-    canvas->setRecordingMode(IPCRecordingCanvas::MODE_OFFSCREEN);
+    mOoprClient->updateNodes(canvas);
 
     renderLayersImpl(*layerUpdateQueue, opaque);
     layerUpdateQueue->clear();
 
-    canvas->setRecordingMode(IPCRecordingCanvas::MODE_MAIN);
+    mOoprClient->updateNodes(canvas);
+
     renderFrameImpl(dirty, renderNodes, true, contentDrawBounds, canvas, SkMatrix::I());
 
-    mOoprClient->flushCanvasRegistrations(canvas);
+    mOoprClient->updateNodes(canvas);
 
     canvas->endRecording();
-
-    mOoprClient->flushBinderRegistrations();
 
     return {true, IRenderPipeline::DrawResult::kUnknownTime, android::base::unique_fd{}};
 }
