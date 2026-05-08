@@ -1714,7 +1714,11 @@ public abstract class VibrationEffect implements Parcelable {
             if (firstEventStartTime > 0) {
                 VibrationEffect newRepeatingStart = VibrationEffect.createWaveform(
                         new long[] {firstEventStartTime}, new int[] {0}, -1);
-                addEvents(0, newRepeatingStart.getEvents());
+                // This padding segment must also be shifted by startTimeMillis to align with the
+                // rest of the repeating effect and avoid overlaps with any preamble already in the
+                // builder. It won't overlap with the rest of the repeating effect because the first
+                // event of the repeating effect's start time is as long as the padding duration.
+                addEvents(startTimeMillis, newRepeatingStart.getEvents());
             }
             addEvents(startTimeMillis, events);
             mRepeatIndex = repeatIndex;

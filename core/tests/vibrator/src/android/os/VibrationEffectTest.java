@@ -393,6 +393,109 @@ public class VibrationEffectTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_setRepeatingEffect_withStartDelayAndPreamble_noOverlap() {
+        VibrationEffect preamble = VibrationEffect.createOneShot(100, 100);
+        VibrationEffect repeating = new VibrationEffect.Builder()
+                .addPreset(50, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .build();
+
+        // Should not throw IllegalArgumentException
+        VibrationEffect effect = new VibrationEffect.Builder(preamble)
+                .setRepeatingEffect(100, repeating, 1000)
+                .build();
+
+        assertThat(effect).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) effect;
+        // Preamble (100ms) + Padding (50ms) + Click (12ms)
+        // Note: segments are [OneShot, Padding, Click]
+        assertThat(composed.getSegments()).hasSize(3);
+        assertThat(composed.getSegments().get(0).getDuration()).isEqualTo(100L);
+        assertThat(composed.getSegments().get(1).getStartTimeMillis()).isEqualTo(100L);
+        assertThat(composed.getSegments().get(1).getDuration()).isEqualTo(50L);
+        assertThat(composed.getSegments().get(2).getStartTimeMillis()).isEqualTo(150L);
+        assertThat(composed.getRepeatIndex()).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_setRepeatingEffect_durationTooShort_throwsException() {
+        VibrationEffect repeating = VibrationEffect.createOneShot(100, 100);
+        VibrationEffect.Builder builder = new VibrationEffect.Builder();
+        // durationMillis (50) < estimatedDuration (100)
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.setRepeatingEffect(0, repeating, 50));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_addEvents_overlapWithPreamble_throwsException() {
+        VibrationEffect preamble = VibrationEffect.createOneShot(100, 100);
+        VibrationEffect next = VibrationEffect.createOneShot(100, 100);
+        VibrationEffect.Builder builder = new VibrationEffect.Builder(preamble);
+        // Preamble ends at 100ms. Shifting next by 50ms makes it start at 50ms -> overlap.
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.addEvents(50, next.getEvents()));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void testCreateRepeatingEffect_withAnchoredRepeatingEffectAndPadding() {
+        VibrationEffect preamble = VibrationEffect.createOneShot(100, 100);
+        // Create an anchored effect with 50ms delay
+        VibrationEffect repeating = new VibrationEffect.Builder()
+                .addPreset(50, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .build();
+
+        // createRepeatingEffect(preamble, repeating)
+        // Preamble ends at 100ms.
+        // Repeating part should start at 100ms.
+        // It should have padding from 100ms to 150ms.
+        VibrationEffect mixed = VibrationEffect.createRepeatingEffect(preamble, repeating);
+
+        assertThat(mixed).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) mixed;
+        // Preamble(0-100), Padding(100-150), Click(150-...)
+        assertThat(composed.getSegments()).hasSize(3);
+        assertThat(composed.getSegments().get(0).getDuration()).isEqualTo(100L);
+        assertThat(composed.getSegments().get(1).getStartTimeMillis()).isEqualTo(100L);
+        assertThat(composed.getSegments().get(1).getDuration()).isEqualTo(50L);
+        assertThat(composed.getSegments().get(2).getStartTimeMillis()).isEqualTo(150L);
+        assertThat(composed.getRepeatIndex()).isEqualTo(1);
+        assertThat(composed.getRepeatingDurationMillis())
+                .isEqualTo(62L); // 50ms padding + 12ms click
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_addEvents_withLegacyEffect_convertsToAnchored() {
+        VibrationEffect legacy = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .compose();
+        VibrationEffect built = new VibrationEffect.Builder()
+                .addEvents(100, legacy.getEvents())
+                .build();
+
+        assertThat(built.isTimelineAnchored()).isTrue();
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) built;
+        assertThat(composed.getSegments().get(0).getStartTimeMillis()).isEqualTo(100L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testComposed_getEvents_withPresetSegment() {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(100, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .build();
+        List<VibrationEffect.Event> events = effect.getEvents();
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0).getStartTimeMillis()).isEqualTo(100L);
+        assertThat(events.get(0).getEffect()).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed eventEffect = (VibrationEffect.Composed) events.get(0).getEffect();
+        assertThat(eventEffect.getSegments().get(0)).isInstanceOf(PresetSegment.class);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testBuilder_validationFails() {
         VibrationEffect.Builder builder = new VibrationEffect.Builder();
         VibrationEffect effect = VibrationEffect.createOneShot(100, 100);
