@@ -161,3 +161,6 @@ per-file ITradeInMode.aidl = file:/TRADE_IN_MODE_OWNERS
 
 # Perfetto SDK
 per-file Perfetto*.java = file:/PERFETTO_OWNERS
+
+# API finalization
+per-file Build.java = file:/SDK_OWNERS
