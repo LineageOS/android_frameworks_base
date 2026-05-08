@@ -22,8 +22,8 @@ import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.bouncer.ui.composable.BouncerSceneContainer
+import com.android.systemui.scene.shared.model.BouncerScenes
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.SceneContainer
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +44,7 @@ class BouncerSceneTransitionCoordinator(private val viewModel: SceneContainerVie
     /** The state for the dedicated Bouncer STL. */
     val bouncerSceneContainerState =
         HoistedSceneTransitionLayoutState(
-            initialScene = Scenes.Gone,
+            initialScene = BouncerScenes.BouncerNotShowing,
             onTransitionStart = { transition ->
                 // Bridge: Gesture started on the Bouncer container -> Propagate to Main container.
                 // This allows the main container (and its interactor) to track the transition
@@ -85,7 +85,12 @@ class BouncerSceneTransitionCoordinator(private val viewModel: SceneContainerVie
                 transition =
                     DelegatingTransition.ShowOrHideOverlay(
                         delegate = transition,
-                        fromOrToScene = bouncerSceneContainerState.currentScene,
+                        fromOrToScene =
+                            if (viewModel.isDeviceUnlocked) {
+                                BouncerScenes.BouncerDismissed
+                            } else {
+                                BouncerScenes.BouncerNotShowing
+                            },
                         overlay = Overlays.Bouncer,
                     ),
             ) ?: Log.w(TAG, "onMainContainerTransitionStart: Bouncer uiBoundState is null")
@@ -103,12 +108,18 @@ class BouncerSceneTransitionCoordinator(private val viewModel: SceneContainerVie
             bouncerSceneContainerState.currentOverlays.contains(Overlays.Bouncer)
         if (isBouncerShowing != isBouncerCurrentlyShowing) {
             bouncerSceneContainerState.uiBoundState?.snapTo(
+                scene =
+                    if (viewModel.isDeviceUnlocked) {
+                        BouncerScenes.BouncerDismissed
+                    } else {
+                        BouncerScenes.BouncerNotShowing
+                    },
                 overlays =
                     if (isBouncerShowing) {
                         setOf(Overlays.Bouncer)
                     } else {
                         emptySet()
-                    }
+                    },
             ) ?: Log.w(TAG, "onMainContainerSnap: Bouncer uiBoundState is null")
         }
     }
