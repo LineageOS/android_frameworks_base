@@ -465,6 +465,11 @@ public class VibratorPerfTest {
         assertVibratorIdle();
         ManualBenchmarkState state = mStatusReporter.getBenchmarkState();
         try {
+            // TODO: Migrate from manual atrace instrumentation and inline string parsing to
+            // standard Perfetto trace collection decorators. This will require moving the custom
+            // metric calculations (like composition duration/gaps and latencies) to a
+            // post-processing step using Perfetto Trace Processor SQL metrics instead of reporting
+            // them synchronously.
             mTraceMethods = new TraceMarkParser(VIBRATION_TRACES);
             startAsyncAtrace();
             long elapsedTimeNs = 0;
@@ -579,11 +584,6 @@ public class VibratorPerfTest {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                // Filter out malformed trace lines that would cause TraceMarkParser to crash.
-                // TraceMarkParser expects a PID in parentheses, e.g. "task ( 123)".
-                if (line.contains(": tracing_mark_write: ") && !line.contains("(")) {
-                    continue;
-                }
                 mTraceMethods.visit(line);
             }
         } catch (IOException e) {
