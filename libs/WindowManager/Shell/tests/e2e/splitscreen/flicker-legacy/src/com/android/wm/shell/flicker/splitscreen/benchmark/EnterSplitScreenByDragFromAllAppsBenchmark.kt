@@ -48,7 +48,7 @@ abstract class EnterSplitScreenByDragFromAllAppsBenchmark(override val flicker: 
             transitions {
                 tapl.launcherProcessInfo.showTaskbarIfHidden()
                 tapl.launchedAppState.taskbar
-                    .openAllApps()
+                    .openAllAppsOnTaskbar()
                     .getAppIcon(secondaryApp.appName)
                     .dragToSplitscreen(secondaryApp.packageName, primaryApp.packageName)
                 SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)

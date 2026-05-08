@@ -67,7 +67,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
     open fun enterSplitScreenByDragFromAllApps() {
         tapl.launcherProcessInfo.showTaskbarIfHidden()
         tapl.launchedAppState.taskbar
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(secondaryApp.appName)
             .dragToSplitscreen(secondaryApp.packageName, primaryApp.packageName)
         SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)
