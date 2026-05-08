@@ -16,7 +16,7 @@
 
 package com.android.server.am;
 
-import static com.android.server.am.Flags.FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER;
+import static com.android.server.am.Flags.FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -94,7 +94,7 @@ public class ActivityManagerShellCommandTest {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER})
+    @EnableFlags({FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER})
     public void testRunGarbageCollect_exitsWithError_whenProcessIsNotFound() throws Exception {
         doReturn(null).when(mCommand).getProcessFromShell();
 
@@ -105,7 +105,7 @@ public class ActivityManagerShellCommandTest {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER})
+    @EnableFlags({FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER})
     public void testRunGarbageCollect_performsGc() throws Exception {
         ProcessRecord app = mock(ProcessRecord.class);
 
@@ -119,7 +119,7 @@ public class ActivityManagerShellCommandTest {
     }
 
     @Test
-    @DisableFlags({FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER})
+    @DisableFlags({FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER})
     public void testRunGarbageCollect_isDisabledByFlag() throws Exception {
         String[] args = {"gc", "com.android.test"};
         int result = mCommand.exec(mBinder, in, out, err, args, mShellCallback, mResultReceiver);
@@ -133,7 +133,7 @@ public class ActivityManagerShellCommandTest {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER})
+    @EnableFlags({FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER})
     public void testCapabilities_includesGc_whenFlagIsEnabled() {
         String[] args = {"capabilities"};
         mCommand.exec(mBinder, in, out, err, args, mShellCallback, mResultReceiver);
@@ -145,7 +145,7 @@ public class ActivityManagerShellCommandTest {
     }
 
     @Test
-    @DisableFlags({FLAG_ENABLE_GARBAGE_COLLECT_COMMAND_IN_ACTIVITY_MANAGER})
+    @DisableFlags({FLAG_ENABLE_GC_COMMAND_IN_ACTIVITY_MANAGER})
     public void testCapabilities_excludesGc_whenFlagIsDisabled() {
         String[] args = {"capabilities"};
         mCommand.exec(mBinder, in, out, err, args, mShellCallback, mResultReceiver);
