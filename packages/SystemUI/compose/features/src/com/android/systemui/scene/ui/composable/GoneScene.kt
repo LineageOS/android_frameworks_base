@@ -84,6 +84,7 @@ constructor(
         animateContentDpAsState(
             value = LocalScreenCornerRadius.current,
             key = Notifications.SharedValues.NotificationScrimCornerRadius,
+            canOverflow = false,
         )
         Spacer(modifier.fillMaxSize())
         SnoozableHeadsUpNotificationPlaceholder(

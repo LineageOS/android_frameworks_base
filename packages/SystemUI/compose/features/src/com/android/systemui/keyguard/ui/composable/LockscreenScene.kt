@@ -91,6 +91,7 @@ private fun ContentScope.LockscreenScene(
     animateContentDpAsState(
         value = LocalScreenCornerRadius.current,
         key = Notifications.SharedValues.NotificationScrimCornerRadius,
+        canOverflow = false,
     )
 
     with(lockscreenContent.get()) { Content(modifier = modifier.fillMaxSize()) }
