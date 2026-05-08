@@ -18,13 +18,16 @@ package android.text.method;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
+import android.test.mock.MockContentResolver;
 import android.text.ShowSecretsSetting;
 import android.util.PollingCheck;
 
@@ -32,6 +35,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.internal.util.GcUtils;
 import com.android.text.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
@@ -43,6 +47,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.RuleChain;
 import org.junit.rules.TestRule;
+
+import java.lang.ref.WeakReference;
 
 @SmallTest
 @DisabledOnRavenwood(
@@ -235,5 +241,44 @@ public class TextKeyListenerTest {
         prefs = listener.getPrefs(mContext);
         assertNotEquals(0, prefs & TextKeyListener.SHOW_PASSWORD);
         assertNotEquals(0, prefs & TextKeyListener.SHOW_PASSWORD_TOUCH);
+    }
+
+    @Test
+    @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
+    public void testGetPrefs_doesNotLeakContext() throws Exception {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            mSetFlagsRule.enableFlags(
+                                    Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL);
+
+                            Context simulatedActivityContext =
+                                    new ContextWrapper(mContext) {
+                                        private final ContentResolver mLeakyResolver =
+                                                new MockContentResolver(this);
+
+                                        @Override
+                                        public ContentResolver getContentResolver() {
+                                            return mLeakyResolver;
+                                        }
+
+                                        @Override
+                                        public Context getApplicationContext() {
+                                            return mContext.getApplicationContext();
+                                        }
+                                    };
+
+                            WeakReference<Context> weakActivityRef =
+                                    new WeakReference<>(simulatedActivityContext);
+
+                            TextKeyListener listener = TextKeyListener.getInstance();
+                            listener.getPrefs(simulatedActivityContext);
+
+                            simulatedActivityContext = null;
+
+                            GcUtils.runGcAndFinalizersSync();
+
+                            assertNull(weakActivityRef.get());
+                        });
     }
 }

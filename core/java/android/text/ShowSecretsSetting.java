@@ -126,19 +126,32 @@ public final class ShowSecretsSetting {
      * Registers a callback to be notified when show password settings change. The callback will be
      * invoked on the main thread.
      *
+     * <p>See {@link #registerCallback(Context, Executor, Runnable)} regarding context lifetime
+     * management.
+     *
      * @param context The context used to access settings.
      * @param callback The callback to invoke.
      * @return A runnable that unregisters the callback when run.
      */
     @SuppressLint("PairedRegistration")
     @NonNull
-    public static Runnable registerCallback(
-            @NonNull Context context, @NonNull Runnable callback) {
+    public static Runnable registerCallback(@NonNull Context context, @NonNull Runnable callback) {
         return registerCallback(context, context.getMainExecutor(), callback);
     }
 
     /**
      * Registers a callback to be notified when show password settings change.
+     *
+     * <p>Note: To avoid unintentionally extending the lifetime of the provided context, the actual
+     * observer registration is performed using the {@link Context#getApplicationContext()
+     * application context} (or a user-specific context derived from it), rather than holding a
+     * strong reference to the provided {@code context}. However, the user ID of the provided {@code
+     * context} is preserved to ensure the correct user's settings are monitored. As a fallback, if
+     * the application context is null (which typically only occurs in mocked contexts during tests
+     * or during very early process initialization), the provided context is used directly. Callers
+     * should ensure that in this fallback scenario, the provided context is not an Activity or
+     * other short-lived context, as it may result in extending its lifetime indefinitely if the
+     * returned runnable is kept alive.
      *
      * @param context The context used to access settings.
      * @param executor The executor on which to invoke the callback.
@@ -161,7 +174,18 @@ public final class ShowSecretsSetting {
                         executor.execute(callback);
                     }
                 };
-        ContentResolver resolver = context.getContentResolver();
+
+        Context appContext = context.getApplicationContext();
+        Context userAppContext = context;
+        if (appContext != null) {
+            if (appContext.getUser().equals(context.getUser())) {
+                userAppContext = appContext;
+            } else {
+                userAppContext = appContext.createContextAsUser(context.getUser(), 0);
+            }
+        }
+
+        ContentResolver resolver = userAppContext.getContentResolver();
         resolver.registerContentObserver(
                 Secure.getUriFor(Secure.TEXT_SHOW_PASSWORD_TOUCH), true, observer);
         resolver.registerContentObserver(
