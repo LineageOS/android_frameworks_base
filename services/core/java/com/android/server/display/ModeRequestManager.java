@@ -469,8 +469,11 @@ public class ModeRequestManager {
      * state.
      * @param displayId The displayId of the request
      */
-    void onSpecsSet(int displayId) {
+    void onSpecsSet(int displayId, DisplayModeDirector.DesiredDisplayModeSpecs specs) {
         if (isDisabled()) {
+            return;
+        }
+        if (specs.baseModeId <= 0) {
             return;
         }
         synchronized (mLock) {
@@ -588,6 +591,9 @@ public class ModeRequestManager {
     void setSpecs(int displayId, DisplayDevice device,
                   DisplayModeDirector.DesiredDisplayModeSpecs specs) {
         if (isDisabled()) {
+            return;
+        }
+        if (specs.baseModeId <= 0) {
             return;
         }
         synchronized (mLock) {
