@@ -303,3 +303,13 @@ flag {
     description: "Add APIs to block computer control agent interaction on a portion of the view"
     bug: "351021569"
 }
+
+flag {
+    name: "computer_control_from_virtual_devices"
+    namespace: "virtual_devices"
+    description: "Enable support for ComputerControl to be started from VirtualDevices"
+    bug: "351021569"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

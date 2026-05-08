@@ -592,6 +592,11 @@ public final class ComputerControlSessionProcessor {
         if (request.attributionSource().getDeviceId() != Context.DEVICE_ID_DEFAULT
                 && mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         request.ownerUid(), request.attributionSource().getDeviceId())) {
+            if (!android.companion.virtualdevice.flags.Flags.computerControlFromVirtualDevices()) {
+                dispatchSessionCreationFailed(
+                        request, ComputerControlSession.ERROR_PERMISSION_DENIED);
+                return false;
+            }
             deviceId = request.attributionSource().getDeviceId();
         } else {
             deviceId = Context.DEVICE_ID_DEFAULT;

@@ -478,6 +478,8 @@ public class ComputerControlSessionProcessorTest {
     @Test
     @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
     @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
+    @EnableFlags(
+            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void nonDefaultDevice_uidSeenOnDevice_sessionCreated() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -496,6 +498,8 @@ public class ComputerControlSessionProcessorTest {
     @Test
     @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE)
     @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
+    @EnableFlags(
+            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void sessionCreation_passesCompanionDeviceIdToPolicy() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -513,6 +517,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     @DisableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
+    @EnableFlags(
+            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void nonDefaultDevice_uidSeenOnDevice_sessionCreated_flagDisabled() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -531,6 +537,8 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
+    @EnableFlags(
+            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void nonDefaultDevice_uidOnDevice_keyguardLocked_sessionNotCreated() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -598,6 +606,8 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
+    @EnableFlags(
+            android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
     public void callerWithoutVisibleWindow_nonDefaultDevice_sessionNotCreated() throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
