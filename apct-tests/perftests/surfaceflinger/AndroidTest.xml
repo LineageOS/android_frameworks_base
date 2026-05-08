@@ -54,6 +54,8 @@
         <option name="instrumentation-arg" key="profiling-duration-ms" value="5000" />
         <!-- Coefficient of Variation (CV) acceptance threshold -->
         <option name="instrumentation-arg" key="cv-threshold" value="0.01" />
+        <!-- Capture Perfetto trace for each simpleperf run -->
+        <option name="instrumentation-arg" key="capture-perfetto-per-run" value="false" />
 
         <!-- ProcLoadListener related arguments -->
         <!-- Wait for device last minute threshold to reach 3 with 2 minute timeout before starting the test run -->
