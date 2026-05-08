@@ -86,7 +86,6 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.HeadsUpContentPicker
 import com.android.compose.animation.scene.ValueKey
-import com.android.compose.animation.scene.animateContentDpAsState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.animatedBackground
@@ -627,12 +626,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
         },
         background = {
             // NotificationPanel background
-            val targetCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
-            val animatedCornerRadius by
-                animateContentDpAsState(
-                    value = targetCornerRadius,
-                    key = Notifications.SharedValues.NotificationScrimCornerRadius,
-                )
+            val scrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
             Box(
                 modifier =
                     // Use onPlaced/onUnplaced instead of onGloballyPositioned to avoid
@@ -659,9 +653,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 },
                                 color = { classicShadeNotificationScrimBgColor },
                                 shape = {
-                                    val scrimCornerRadius =
-                                        animatedScrimCornerRadius?.invoke() ?: targetCornerRadius
-                                    scrimRounding.value.toRoundedCornerShape(scrimCornerRadius)
+                                    val cornerRadius =
+                                        animatedScrimCornerRadius?.invoke() ?: scrimCornerRadius
+                                    scrimRounding.value.toRoundedCornerShape(cornerRadius)
                                 },
                             )
                         }
