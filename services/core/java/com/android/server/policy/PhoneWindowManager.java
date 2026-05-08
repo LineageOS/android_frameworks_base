@@ -6051,6 +6051,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     mOptions = options;
                 }
                 mHandler.post(this);
+                mInactivityTimeoutPosted = false;
                 mLockNowPosted = true;
             }
         }
