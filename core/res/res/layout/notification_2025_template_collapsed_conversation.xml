@@ -133,7 +133,7 @@
                             android:layout_marginEnd="@dimen/notification_2025_margin"
                             android:clipChildren="false"
                             android:clipToPadding="false"
-                            android:spacing="@dimen/notification_messaging_spacing" />
+                            android:spacing="@dimen/notification_2025_messaging_spacing" />
                     </LinearLayout>
 
                 </LinearLayout>
