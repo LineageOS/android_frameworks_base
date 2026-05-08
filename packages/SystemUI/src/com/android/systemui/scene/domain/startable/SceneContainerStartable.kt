@@ -439,7 +439,7 @@ constructor(
                 // Gone (we should never end up Occluded in this case).
                 if (
                     it == PowerButtonLaunchEvent.LAUNCH_FROM_ENTERED ||
-                        wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value
+                        wakeDirectlyToGoneInteractor.canWakeDirectlyToGone()
                 ) {
                     if (
                         deviceUnlockedInteractor.unlockNowForPowerButtonGesture(
@@ -498,7 +498,7 @@ constructor(
                         freezeAndAnimateToCurrentState = true,
                     )
                 } else {
-                    if (wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value) {
+                    if (wakeDirectlyToGoneInteractor.canWakeDirectlyToGone()) {
                         switchToScene(
                             targetSceneKey = Scenes.Gone,
                             loggingReason =
