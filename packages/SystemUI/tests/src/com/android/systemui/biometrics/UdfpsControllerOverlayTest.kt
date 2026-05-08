@@ -24,6 +24,8 @@ import android.hardware.biometrics.BiometricRequestConstants.RequestReason
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC
 import android.hardware.fingerprint.IUdfpsOverlayControllerCallback
+import android.os.Handler
+import android.os.fakeExecutorHandler
 import android.testing.TestableLooper.RunWithLooper
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -106,6 +108,8 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
     private lateinit var powerInteractor: PowerInteractor
     private lateinit var testScope: TestScope
     private lateinit var sceneInteractor: LegacySceneInteractor
+    private lateinit var udfpsUiHandler: Handler
+    private lateinit var mainHandler: Handler
 
     private val onTouch = { _: View, _: MotionEvent -> true }
     private var overlayParams: UdfpsOverlayParams = UdfpsOverlayParams()
@@ -123,6 +127,8 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
         keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
         keyguardTransitionInteractor = kosmos.keyguardTransitionInteractor
         sceneInteractor = kosmos.sceneInteractor
+        udfpsUiHandler = kosmos.udfpsUiHandler
+        mainHandler = kosmos.fakeExecutorHandler
         whenever(inflater.inflate(R.layout.udfps_touch_overlay, null, false))
             .thenReturn(mock(UdfpsTouchOverlay::class.java))
     }
@@ -153,6 +159,8 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                 powerInteractor,
                 testScope,
                 { sceneInteractor },
+                udfpsUiHandler,
+                mainHandler,
             )
         block()
     }

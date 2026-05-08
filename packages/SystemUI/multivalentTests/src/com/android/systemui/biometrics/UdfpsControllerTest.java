@@ -161,6 +161,7 @@ public class UdfpsControllerTest extends SysuiTestCase {
     @Mock private SelectedUserInteractor mSelectedUserInteractor;
     @Mock private Lazy<WakefulnessLifecycle> mWakefulnessLifecycle;
     @Mock private LegacySceneInteractor mLegacySceneInteractor;
+    @Mock private Handler mUdfpsUiHandler;
 
     // Capture listeners so that they can be used to send events
     @Captor private ArgumentCaptor<IUdfpsOverlayController> mOverlayCaptor;
@@ -286,7 +287,8 @@ public class UdfpsControllerTest extends SysuiTestCase {
                         UserActivityNotifierKosmosKt.getUserActivityNotifier(mKosmos),
                         mWakefulnessLifecycle,
                         mock(MSDLPlayer.class),
-                        () -> mLegacySceneInteractor);
+                        () -> mLegacySceneInteractor,
+                        mUdfpsUiHandler);
         verify(mFingerprintManager).setUdfpsOverlayController(mOverlayCaptor.capture());
         mOverlayController = mOverlayCaptor.getValue();
         verify(mScreenLifecycle).addObserver(mScreenObserverCaptor.capture());

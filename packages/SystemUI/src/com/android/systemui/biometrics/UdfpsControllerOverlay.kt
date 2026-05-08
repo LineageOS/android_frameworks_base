@@ -28,8 +28,9 @@ import android.hardware.biometrics.BiometricRequestConstants.RequestReason
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC
 import android.hardware.fingerprint.IUdfpsOverlayControllerCallback
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.RemoteException
-import android.os.Trace
 import android.util.Log
 import android.util.RotationUtils
 import android.view.LayoutInflater
@@ -40,8 +41,10 @@ import android.view.View.OnAttachStateChangeListener
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
+import com.android.app.tracing.coroutines.TrackTracer
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.biometrics.dagger.UdfpsUiThread
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.binder.UdfpsTouchOverlayBinder
@@ -50,6 +53,7 @@ import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayView
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel
 import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewModel
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -59,6 +63,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import dagger.Lazy
+import java.io.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -94,6 +99,9 @@ constructor(
     private val powerInteractor: PowerInteractor,
     @Application private val scope: CoroutineScope,
     sceneInteractor: Lazy<LegacySceneInteractor>,
+    // TODO: b/505275270 - Use this handler to move UDFPS window ops off the main thread.
+    @UdfpsUiThread private val udfpsUiHandler: Handler,
+    @Main private val mainHandler: Handler,
 ) {
     private val currentStateUpdatedToOffAodDozingOrDreaming: Flow<Unit> =
         merge(
@@ -119,6 +127,9 @@ constructor(
     private var listenForCurrentKeyguardState: Job? = null
     private var addViewRunnable: Runnable? = null
     private var overlayTouchView: UdfpsTouchOverlay? = null
+
+    private val udfpsTracer = TrackTracer("Udfps")
+    private var addViewTraceCloseable: Closeable? = null
 
     /**
      * Get the current UDFPS overlay touch view
@@ -240,12 +251,12 @@ constructor(
                     touchExplorationEnabled = accessibilityManager.isTouchExplorationEnabled
                     overlayTouchListener = TouchExplorationStateChangeListener {
                         if (accessibilityManager.isTouchExplorationEnabled) {
-                            setOnHoverListener { v, event -> onTouch(v, event) }
+                            setOnHoverListener { v, event -> wrapOnTouch(v, event) }
                             setOnTouchListener(null)
                             touchExplorationEnabled = true
                         } else {
                             setOnHoverListener(null)
-                            setOnTouchListener { v, event -> onTouch(v, event) }
+                            setOnTouchListener { v, event -> wrapOnTouch(v, event) }
                             touchExplorationEnabled = false
                         }
                     }
@@ -267,7 +278,7 @@ constructor(
     private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
         addViewRunnable =
             kotlinx.coroutines.Runnable {
-                Trace.setCounter("UdfpsAddView", 1)
+                addViewTraceCloseable = udfpsTracer.traceAsyncBegin("addView")
                 if (Build.IS_DEBUGGABLE) {
                     Log.d(TAG, "adding view=$view")
                 }
@@ -286,9 +297,13 @@ constructor(
     }
 
     private fun addViewIfPending() {
-        addViewRunnable?.let {
+        addViewRunnable?.let { runnable ->
             listenForCurrentKeyguardState?.cancel()
-            it.run()
+            if (UdfpsDedicatedWindowThread.isEnabled) {
+                udfpsUiHandler.post(runnable)
+            } else {
+                runnable.run()
+            }
         }
         addViewRunnable = null
     }
@@ -296,13 +311,19 @@ constructor(
     fun updateOverlayParams(updatedOverlayParams: UdfpsOverlayParams) {
         overlayParams = updatedOverlayParams
         sensorBounds = updatedOverlayParams.sensorBounds
-        getTouchOverlay()?.let {
+        getTouchOverlay()?.let { view ->
             if (addViewRunnable == null) {
                 // Only updateViewLayout if there's no pending view to add to WM.
                 // If there is a pending view, that means the view hasn't been added yet so there's
                 // no need to update any layouts. Instead the correct params will be used when the
                 // view is eventually added.
-                windowManager.updateViewLayout(it, coreLayoutParams.updateDimensions(null))
+                if (UdfpsDedicatedWindowThread.isEnabled) {
+                    udfpsUiHandler.post {
+                        windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
+                    }
+                } else {
+                    windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
+                }
             }
         }
     }
@@ -313,19 +334,13 @@ constructor(
         Log.d(TAG, "hideUdfpsControllerOverlay wasShowing=$wasShowing")
         udfpsOverlayInteractor.stopHandlingTouches()
         udfpsDisplayModeProvider.disable(null)
-        getTouchOverlay()?.apply {
-            if (this.parent != null) {
-                if (Build.IS_DEBUGGABLE) {
-                    Log.d(TAG, "removing view=$this")
+        getTouchOverlay()?.let { view ->
+            if (UdfpsDedicatedWindowThread.isEnabled) {
+                udfpsUiHandler.post {
+                    removeViewAndCleanUp(view)
                 }
-                windowManager.removeView(this)
-            }
-            Trace.setCounter("UdfpsAddView", 0)
-            setOnTouchListener(null)
-            setOnHoverListener(null)
-            overlayAttachStateListener?.let { removeOnAttachStateChangeListener(it) }
-            overlayTouchListener?.let {
-                accessibilityManager.removeTouchExplorationStateChangeListener(it)
+            } else {
+                removeViewAndCleanUp(view)
             }
         }
 
@@ -407,6 +422,23 @@ constructor(
         return this
     }
 
+    private fun removeViewAndCleanUp(view: View) {
+        if (view.parent != null) {
+            if (Build.IS_DEBUGGABLE) {
+                Log.d(TAG, "removing view=$view")
+            }
+            windowManager.removeView(view)
+        }
+        addViewTraceCloseable?.close()
+        addViewTraceCloseable = null
+        view.setOnTouchListener(null)
+        view.setOnHoverListener(null)
+        overlayAttachStateListener?.let { view.removeOnAttachStateChangeListener(it) }
+        overlayTouchListener?.let {
+            accessibilityManager.removeTouchExplorationStateChangeListener(it)
+        }
+    }
+
     private fun shouldRotate(): Boolean {
         if (!keyguardStateController.isShowing) {
             // always rotate view if we're not on the keyguard
@@ -415,6 +447,28 @@ constructor(
 
         // on the keyguard, make sure we don't rotate if we're going to sleep or not occluded
         return !(keyguardUpdateMonitor.isGoingToSleep || !keyguardStateController.isOccluded)
+    }
+
+    private fun assertIsUdfpsUiThread() {
+        if (UdfpsDedicatedWindowThread.isEnabled) {
+            check(android.os.Looper.myLooper() == udfpsUiHandler.looper) {
+                "Must be called on UdfpsUiThread"
+            }
+        }
+    }
+
+    private fun wrapOnTouch(v: View, event: MotionEvent): Boolean {
+        assertIsUdfpsUiThread()
+        if (UdfpsDedicatedWindowThread.isEnabled) {
+            val copy = MotionEvent.obtain(event)
+            mainHandler.post {
+                onTouch(v, copy)
+                copy.recycle()
+            }
+            return true
+        } else {
+            return onTouch(v, event)
+        }
     }
 }
 
