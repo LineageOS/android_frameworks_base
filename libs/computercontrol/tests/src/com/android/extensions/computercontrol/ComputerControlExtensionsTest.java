@@ -19,7 +19,6 @@ package com.android.extensions.computercontrol;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -119,6 +118,12 @@ public class ComputerControlExtensionsTest {
     @Test
     public void getInstance_returnsNonNull() {
         assertThat(ComputerControlExtensions.getInstance(mContext)).isNotNull();
+    }
+
+    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5, Flags.FLAG_COMPUTER_CONTROL_REQUIRE_V5})
+    @Test
+    public void getInstance_withRequireV5_isNotNull() {
+        assertThat(ComputerControlExtensions.getInstance(mContext, 4)).isNotNull();
     }
 
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ACCESS)
