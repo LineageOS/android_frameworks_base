@@ -2352,14 +2352,9 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int HIERARCHY_OP_TYPE_APP_COMPAT_REACHABILITY = 24;
         public static final int HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS = 25;
         public static final int HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE = 26;
-        // TODO - b/487350507: remove it along with the flag removal.
-        public static final int HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN = 27;
-        public static final int HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE = 28;
-        public static final int HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE = 29;
-        // TODO - b/487350507: remove it along with the flag removal.
-        public static final int HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN =
-                30;
-        public static final int HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH = 31;
+        public static final int HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE = 27;
+        public static final int HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE = 28;
+        public static final int HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH = 29;
 
         @IntDef(prefix = {"HIERARCHY_OP_TYPE_"}, value = {
                 HIERARCHY_OP_TYPE_REPARENT,
@@ -2389,10 +2384,8 @@ public final class WindowContainerTransaction implements Parcelable {
                 HIERARCHY_OP_TYPE_APP_COMPAT_REACHABILITY,
                 HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS,
                 HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE,
-                HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN,
                 HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE,
                 HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE,
-                HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN,
                 HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH,
         })
         @Retention(RetentionPolicy.SOURCE)
@@ -2483,10 +2476,6 @@ public final class WindowContainerTransaction implements Parcelable {
 
         @Nullable
         private Rect mSafeRegionBounds;
-
-        private boolean mDisallowOverrideBoundsForChildren;
-
-        private boolean mDisallowOverrideWindowingModeForChildren;
 
         private boolean mClearWindowingMode;
 
@@ -2695,9 +2684,6 @@ public final class WindowContainerTransaction implements Parcelable {
             mForciblyShowingInsetsTypes = copy.mForciblyShowingInsetsTypes;
             mForciblyHidingInsetsTypes = copy.mForciblyHidingInsetsTypes;
             mSafeRegionBounds = copy.mSafeRegionBounds;
-            mDisallowOverrideBoundsForChildren = copy.mDisallowOverrideBoundsForChildren;
-            mDisallowOverrideWindowingModeForChildren =
-                    copy.mDisallowOverrideWindowingModeForChildren;
             mClearWindowingMode = copy.mClearWindowingMode;
             mRemoveFromRecents = copy.mRemoveFromRecents;
             mKillProcess = copy.mKillProcess;
@@ -2731,8 +2717,6 @@ public final class WindowContainerTransaction implements Parcelable {
             mForciblyShowingInsetsTypes = in.readInt();
             mForciblyHidingInsetsTypes = in.readInt();
             mSafeRegionBounds = in.readTypedObject(Rect.CREATOR);
-            mDisallowOverrideBoundsForChildren = in.readBoolean();
-            mDisallowOverrideWindowingModeForChildren = in.readBoolean();
             mClearWindowingMode = in.readBoolean();
             mRemoveFromRecents = in.readBoolean();
             mKillProcess = in.readBoolean();
@@ -2870,14 +2854,6 @@ public final class WindowContainerTransaction implements Parcelable {
             return mSafeRegionBounds;
         }
 
-        public boolean getDisallowOverrideBoundsForChildren() {
-            return mDisallowOverrideBoundsForChildren;
-        }
-
-        public boolean getDisallowOverrideWindowingModeForChildren() {
-            return mDisallowOverrideWindowingModeForChildren;
-        }
-
         public boolean getClearWindowingMode() {
             return mClearWindowingMode;
         }
@@ -2924,12 +2900,8 @@ public final class WindowContainerTransaction implements Parcelable {
                 case HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS: return "setSafeRegionBounds";
                 case HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE:
                     return "setSystemBarVisibilityOverride";
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN:
-                    return "disallowOverrideBoundsForChildren";
                 case HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE: return "setAnimationDelegate";
                 case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE: return "setPackageUpdateHandled";
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN:
-                    return "disallowOverrideWindowingModeForChildren";
                 case HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH:
                     return "setPreserveLeafTaskIfRelaunch";
                 default: return "HOP(" + type + ")";
@@ -3050,21 +3022,11 @@ public final class WindowContainerTransaction implements Parcelable {
                             .append(" mForciblyHidingInsetsTypes=")
                             .append(WindowInsets.Type.toString(mForciblyHidingInsetsTypes));
                     break;
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN:
-                    sb.append(" container=").append(mContainer)
-                            .append(" mDisallowOverrideBoundsForChildren=")
-                            .append(mDisallowOverrideBoundsForChildren);
-                    break;
                 case HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE:
                     sb.append(" caller=").append(mCaller);
                     break;
                 case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE:
                     sb.append(" packageUpdateHandled=").append(mContainer);
-                    break;
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN:
-                    sb.append(" container=").append(mContainer)
-                            .append(" mDisallowOverrideWindowingModeForChildren=")
-                            .append(mDisallowOverrideWindowingModeForChildren);
                     break;
                 default:
                     sb.append("container=").append(mContainer)
@@ -3105,8 +3067,6 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeInt(mForciblyShowingInsetsTypes);
             dest.writeInt(mForciblyHidingInsetsTypes);
             dest.writeTypedObject(mSafeRegionBounds, flags);
-            dest.writeBoolean(mDisallowOverrideBoundsForChildren);
-            dest.writeBoolean(mDisallowOverrideWindowingModeForChildren);
             dest.writeBoolean(mClearWindowingMode);
             dest.writeBoolean(mRemoveFromRecents);
             dest.writeBoolean(mKillProcess);
@@ -3199,10 +3159,6 @@ public final class WindowContainerTransaction implements Parcelable {
 
             @Nullable
             private Rect mSafeRegionBounds;
-
-            private boolean mDisallowOverrideBoundsForChildren;
-
-            private boolean mDisallowOverrideWindowingModeForChildren;
 
             private boolean mClearWindowingMode;
 
@@ -3344,19 +3300,6 @@ public final class WindowContainerTransaction implements Parcelable {
                 return this;
             }
 
-            Builder setDisallowOverrideBoundsForChildren(
-                    boolean disallowOverrideBoundsForChildren) {
-                mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
-                return this;
-            }
-
-            Builder setDisallowOverrideWindowingModeForChildren(
-                    boolean disallowOverrideWindowingModeForChildren) {
-                mDisallowOverrideWindowingModeForChildren =
-                        disallowOverrideWindowingModeForChildren;
-                return this;
-            }
-
             Builder setClearWindowingMode(boolean clearWindowingMode) {
                 mClearWindowingMode = clearWindowingMode;
                 return this;
@@ -3405,10 +3348,7 @@ public final class WindowContainerTransaction implements Parcelable {
                 hierarchyOp.mForciblyShowingInsetsTypes = mForciblyShowingInsetsTypes;
                 hierarchyOp.mForciblyHidingInsetsTypes = mForciblyHidingInsetsTypes;
                 hierarchyOp.mSafeRegionBounds = mSafeRegionBounds;
-                hierarchyOp.mDisallowOverrideBoundsForChildren = mDisallowOverrideBoundsForChildren;
                 hierarchyOp.mClearWindowingMode = mClearWindowingMode;
-                hierarchyOp.mDisallowOverrideWindowingModeForChildren =
-                        mDisallowOverrideWindowingModeForChildren;
                 hierarchyOp.mRemoveFromRecents = mRemoveFromRecents;
                 hierarchyOp.mKillProcess = mKillProcess;
                 return hierarchyOp;
