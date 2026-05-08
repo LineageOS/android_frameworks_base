@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 import android.content.testableContext
 import com.android.systemui.keyguard.ui.composable.elements.ClockRegionElementProvider
 import com.android.systemui.keyguard.ui.viewmodel.keyguardClockViewModelWithImpl
+import com.android.systemui.keyguard.ui.viewmodel.keyguardSmartspaceViewModel
 import com.android.systemui.kosmos.Kosmos
 
 val Kosmos.clockRegionElementProvider by
@@ -26,5 +27,6 @@ val Kosmos.clockRegionElementProvider by
         ClockRegionElementProvider(
             context = testableContext,
             keyguardClockViewModel = keyguardClockViewModelWithImpl,
+            keyguardSmartspaceViewModel = keyguardSmartspaceViewModel,
         )
     }

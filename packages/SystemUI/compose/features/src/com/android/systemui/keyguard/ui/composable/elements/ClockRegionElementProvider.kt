@@ -33,9 +33,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.systemui.Flags
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
+import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
 import com.android.systemui.plugins.keyguard.VRectF
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
@@ -56,6 +58,7 @@ class ClockRegionElementProvider
 constructor(
     @param:ShadeDisplayAware private val context: Context,
     private val keyguardClockViewModel: KeyguardClockViewModel,
+    private val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy {
         listOf(SmallClockRegionElement(), LargeClockRegionElement())
@@ -110,8 +113,11 @@ constructor(
                         Modifier.padding(horizontal = smartspaceXPadding),
                     )
                 }
-
-                LockscreenElement(Smartspace.Cards)
+                if (keyguardSmartspaceViewModel.isSmartspaceEnabled) {
+                    LockscreenElement(Smartspace.Cards)
+                } else if (Flags.flexiglassAospSliceView()) {
+                    LockscreenElement(Smartspace.SliceView)
+                }
             }
         }
     }
@@ -146,15 +152,19 @@ constructor(
                         LockscreenElement(Smartspace.DWA.LargeClock.Above)
                     }
 
-                    LockscreenElement(
-                        Smartspace.Cards,
-                        // Always reserve space for smartspace cards, even if they're not
-                        // visible. This keeps the clock position stable when smartspace
-                        // enters/exits.
-                        Modifier.heightIn(
-                            min = dimensionResource(clocksR.dimen.enhanced_smartspace_height)
-                        ),
-                    )
+                    if (keyguardSmartspaceViewModel.isSmartspaceEnabled) {
+                        LockscreenElement(
+                            Smartspace.Cards,
+                            // Always reserve space for smartspace cards, even if they're not
+                            // visible. This keeps the clock position stable when smartspace
+                            // enters/exits.
+                            Modifier.heightIn(
+                                min = dimensionResource(clocksR.dimen.enhanced_smartspace_height)
+                            ),
+                        )
+                    } else if (Flags.flexiglassAospSliceView()) {
+                        LockscreenElement(Smartspace.SliceView)
+                    }
                 }
 
                 Column(

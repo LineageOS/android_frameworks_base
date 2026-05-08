@@ -17,6 +17,8 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import android.os.Handler
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import androidx.compose.animation.AnimatedVisibility
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -46,9 +49,18 @@ import androidx.core.view.isEmpty
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.compose.animation.scene.MovableElementKey
+import com.android.keyguard.KeyguardSliceView
+import com.android.keyguard.KeyguardSliceViewController
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.ui.binder.KeyguardSliceViewBinder
+import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.BcSmartspaceDataPlugin.SmartspaceTargetListener
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Smartspace
@@ -56,9 +68,11 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLockscreenElement
 import com.android.systemui.res.R
+import com.android.systemui.settings.DisplayTracker
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.R as sharedR
 import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
+import com.android.systemui.statusbar.policy.ConfigurationController
 import javax.inject.Inject
 
 @SysUISingleton
@@ -69,6 +83,14 @@ constructor(
     private val smartspaceController: LockscreenSmartspaceController,
     private val keyguardUnlockAnimationController: KeyguardUnlockAnimationController,
     private val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
+    @Main private val handler: Handler,
+    @Background private val bgHandler: Handler,
+    private val activityStarter: ActivityStarter,
+    private val configurationController: ConfigurationController,
+    private val dumpManager: DumpManager,
+    private val displayTracker: DisplayTracker,
+    private val keyguardInteractor: KeyguardInteractor,
+    private val aodBurnInViewModel: AodBurnInViewModel,
 ) : LockscreenElementProvider {
     override val elements: List<MovableLockscreenElement> by lazy {
         listOf(
@@ -77,6 +99,7 @@ constructor(
             DWARowElement(Smartspace.DWA.LargeClock.Above, isLargeClock = true),
             DWARowElement(Smartspace.DWA.LargeClock.Below, isLargeClock = true),
             CardsElement(),
+            SliceElement(),
         )
     }
 
@@ -242,6 +265,56 @@ constructor(
                             .nonAuthUI(),
                 )
             }
+        }
+    }
+
+    private inner class SliceElement : MovableLockscreenElement {
+        override val key = Smartspace.SliceView
+        override val context = this@SmartspaceElementProvider.context
+        override val source = ElementSource.STANDARD
+
+        @Composable
+        override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
+            val currentContext = LocalContext.current
+            val sliceView =
+                remember(currentContext) {
+                    LayoutInflater.from(currentContext).inflate(R.layout.keyguard_slice_view, null)
+                        as KeyguardSliceView
+                }
+
+            DisposableEffect(sliceView) {
+                val controller =
+                    KeyguardSliceViewController(
+                        handler,
+                        bgHandler,
+                        sliceView,
+                        activityStarter,
+                        configurationController,
+                        dumpManager,
+                        displayTracker,
+                    )
+                controller.setupUri(null)
+                controller.init()
+
+                val disposableHandle =
+                    KeyguardSliceViewBinder.bind(
+                        sliceView,
+                        keyguardInteractor,
+                        controller,
+                        aodBurnInViewModel,
+                    )
+                onDispose { disposableHandle.dispose() }
+            }
+
+            LookaheadAndroidView(
+                factory = { sliceView },
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            bottom = dimensionResource(R.dimen.keyguard_status_view_bottom_margin)
+                        )
+                        .nonAuthUI(),
+            )
         }
     }
 
