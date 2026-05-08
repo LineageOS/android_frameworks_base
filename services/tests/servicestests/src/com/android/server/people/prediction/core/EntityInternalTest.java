@@ -1,0 +1,139 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.people.prediction.core;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import android.app.people.EntityId;
+import android.app.people.Feature;
+import android.app.people.flags.Flags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.Arrays;
+import java.util.List;
+
+@SmallTest
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_PWM_SERVICE)
+@RunWith(AndroidJUnit4.class)
+public class EntityInternalTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Test
+    public void testBuilder() {
+        EntityId id = EntityId.name("test");
+        EntityInternal entityInternal = new EntityInternal.Builder(id).build();
+
+        assertThat(entityInternal.getCore().getId()).isEqualTo(id);
+        assertThat(entityInternal.getFeatures()).isEmpty();
+    }
+
+    @Test
+    public void testAddOrMergeFeature_newFeatures() {
+        EntityId id = EntityId.name("test");
+        Feature feature1 = Feature.stringFeature(List.of("val1"));
+        Feature feature2 = Feature.longFeature(List.of(100L));
+
+        EntityInternal entityInternal =
+                new EntityInternal.Builder(id)
+                        .addOrMergeFeature("f1", feature1)
+                        .addOrMergeFeature("f2", feature2)
+                        .build();
+
+        assertThat(entityInternal.getFeatures()).hasSize(2);
+        assertThat(entityInternal.getFeature("f1")).isEqualTo(feature1);
+        assertThat(entityInternal.getFeature("f2")).isEqualTo(feature2);
+    }
+
+    @Test
+    public void testAddOrMergeFeature_mergeSameKind() {
+        EntityId id = EntityId.name("test");
+
+        Feature stringFeature1 = Feature.stringFeature(List.of("s1"));
+        Feature stringFeature2 = Feature.stringFeature(List.of("s2"));
+
+        Feature longFeature1 = Feature.longFeature(List.of(1L));
+        Feature longFeature2 = Feature.longFeature(List.of(2L));
+
+        Feature doubleFeature1 = Feature.doubleFeature(List.of(1.1));
+        Feature doubleFeature2 = Feature.doubleFeature(List.of(2.2));
+
+        Feature booleanFeature1 = Feature.booleanFeature(List.of(true));
+        Feature booleanFeature2 = Feature.booleanFeature(List.of(false));
+
+        Feature bytesFeature1 = Feature.bytesFeature(List.of(new byte[] {1}));
+        Feature bytesFeature2 = Feature.bytesFeature(List.of(new byte[] {2}));
+
+        EntityInternal entityInternal =
+                new EntityInternal.Builder(id)
+                        .addOrMergeFeature("str", stringFeature1)
+                        .addOrMergeFeature("str", stringFeature2)
+                        .addOrMergeFeature("long", longFeature1)
+                        .addOrMergeFeature("long", longFeature2)
+                        .addOrMergeFeature("double", doubleFeature1)
+                        .addOrMergeFeature("double", doubleFeature2)
+                        .addOrMergeFeature("bool", booleanFeature1)
+                        .addOrMergeFeature("bool", booleanFeature2)
+                        .addOrMergeFeature("bytes", bytesFeature1)
+                        .addOrMergeFeature("bytes", bytesFeature2)
+                        .build();
+
+        assertThat(entityInternal.getFeature("str").getStringValues())
+                .containsExactlyElementsIn(List.of("s1", "s2"))
+                .inOrder();
+        assertThat(entityInternal.getFeature("long").getLongValues())
+                .containsExactlyElementsIn(List.of(1L, 2L))
+                .inOrder();
+        assertThat(entityInternal.getFeature("double").getDoubleValues())
+                .containsExactlyElementsIn(List.of(1.1, 2.2))
+                .inOrder();
+        assertThat(entityInternal.getFeature("bool").getBooleanValues())
+                .containsExactlyElementsIn(List.of(true, false))
+                .inOrder();
+
+        List<byte[]> mergedBytes = entityInternal.getFeature("bytes").getBytesValues();
+        assertThat(mergedBytes).hasSize(2);
+        assertThat(mergedBytes.get(0)).isEqualTo(new byte[] {1});
+        assertThat(mergedBytes.get(1)).isEqualTo(new byte[] {2});
+    }
+
+    @Test
+    public void testAddOrMergeFeature_typeMismatch() {
+        EntityId id = EntityId.name("test");
+        Feature feature1 = Feature.stringFeature(List.of("val1"));
+        Feature feature2 = Feature.longFeature(List.of(100L));
+
+        EntityInternal entityInternal =
+                new EntityInternal.Builder(id)
+                        .addOrMergeFeature("f", feature1)
+                        .addOrMergeFeature("f", feature2)
+                        .build();
+
+        // The second feature is a different kind, so it should be ignored.
+        assertThat(entityInternal.getFeature("f")).isEqualTo(feature1);
+    }
+}
