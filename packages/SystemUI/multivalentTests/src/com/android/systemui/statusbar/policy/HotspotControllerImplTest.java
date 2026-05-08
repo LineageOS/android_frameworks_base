@@ -91,7 +91,6 @@ public class HotspotControllerImplTest extends SysuiTestCase {
         mContext.addMockSystemService(TetheringManager.class, mTetheringManager);
         mContext.addMockSystemService(UserManager.class, mUserManager);
 
-        when(mUserManager.isUserAdmin(anyInt())).thenReturn(true);
         when(mTetheringInterfaceRegexps.getTetherableWifiRegexs()).thenReturn(
                 Collections.singletonList("test"));
 
