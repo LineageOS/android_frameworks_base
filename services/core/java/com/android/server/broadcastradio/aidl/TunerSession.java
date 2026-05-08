@@ -331,7 +331,7 @@ final class TunerSession extends ITuner.Stub {
         }
         for (int i = 0; i < chunks.size(); i++) {
             try {
-                if (!ConversionUtils.isAtLeastU(getUid())) {
+                if (!ConversionUtils.RadioVersionWrapper.isAtLeastU(getUid())) {
                     ProgramList.Chunk downgradedChunk =
                             ConversionUtils.convertChunkToTargetSdkVersion(chunks.get(i), getUid());
                     mCallback.onProgramListUpdated(downgradedChunk);
