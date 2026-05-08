@@ -77,12 +77,20 @@ final class SignedPackages {
             return false;
         }
 
+        if (signedPackage.skipCertificateCheck()) {
+            return true;
+        }
+
         if (preinstalled && signedPackage.matchAnyPreinstalled()) {
             return true;
         }
 
-        return signingDetails.hasAncestorOrSelfWithDigest(
-                Set.of(signedPackage.getCertificateDigest()));
+        String certificateDigest = signedPackage.getCertificateDigest();
+        if (certificateDigest == null) {
+            return false;
+        }
+
+        return signingDetails.hasAncestorOrSelfWithDigest(Set.of(certificateDigest));
     }
 
     @Override
