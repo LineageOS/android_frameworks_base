@@ -62,6 +62,7 @@ import android.window.InputTransferToken
 import com.android.internal.R
 import com.android.internal.util.Preconditions
 import com.android.internal.widget.floatingtoolbar.FloatingToolbar
+import com.android.server.clipboard.Flags
 import java.io.PrintWriter
 import java.util.Objects
 import kotlin.math.max
@@ -1412,9 +1413,12 @@ class RemoteSelectionToolbar(
             for (i in menuItems.indices) {
                 val menuItem = menuItems[i]
 
+                val title = menuItem.title?.toString()
                 transformedMenuItems.add(
-                    when (menuItem.itemId) {
-                        android.R.id.paste -> {
+                    when {
+                        menuItem.itemId == android.R.id.paste ||
+                            (Flags.titleBasedPasteDetectionEnabled() &&
+                                title == context.getString(R.string.paste)) -> {
                             val newMenuItem = ToolbarMenuItem()
 
                             newMenuItem.groupId = menuItem.groupId
@@ -1428,7 +1432,9 @@ class RemoteSelectionToolbar(
                             newMenuItem
                         }
 
-                        android.R.id.pasteAsPlainText -> {
+                        menuItem.itemId == android.R.id.pasteAsPlainText ||
+                            (Flags.titleBasedPasteDetectionEnabled() &&
+                                title == context.getString(R.string.paste_as_plain_text)) -> {
                             val newMenuItem = ToolbarMenuItem()
 
                             newMenuItem.groupId = menuItem.groupId
