@@ -16,6 +16,7 @@
 
 package android.view;
 
+import static android.view.ViewRootImplTestUtils.createTestViewRootImplWithView;
 import static android.view.WindowInsets.Type.ime;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
@@ -108,13 +109,7 @@ public class ImeBackAnimationControllerTest {
     public void setup() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-            // cannot mock ViewRootImpl since it's final.
-            mViewRoot = new ViewRootImpl(context, context.getDisplayNoVerify());
-            try {
-                mViewRoot.setView(new TextView(context), new WindowManager.LayoutParams(), null);
-            } catch (WindowManager.BadTokenException e) {
-                // activity isn't running, we will ignore BadTokenException.
-            }
+            mViewRoot = createTestViewRootImplWithView(context, new TextView(context));
             mViewRoot.setOnContentApplyWindowInsetsListener(
                     mock(Window.OnContentApplyWindowInsetsListener.class));
             mBackAnimationController = new ImeBackAnimationController(mViewRoot, mInsetsController);

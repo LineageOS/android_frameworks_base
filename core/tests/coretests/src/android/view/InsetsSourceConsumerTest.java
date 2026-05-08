@@ -19,6 +19,7 @@ package android.view;
 import static android.view.InsetsController.ANIMATION_TYPE_NONE;
 import static android.view.InsetsController.ANIMATION_TYPE_USER;
 import static android.view.InsetsSource.ID_IME;
+import static android.view.ViewRootImplTestUtils.createTestViewRootImplWithView;
 import static android.view.WindowInsets.Type.ime;
 import static android.view.WindowInsets.Type.statusBars;
 
@@ -38,8 +39,6 @@ import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.platform.test.annotations.Presubmit;
-import android.view.WindowManager.BadTokenException;
-import android.view.WindowManager.LayoutParams;
 import android.view.inputmethod.ImeTracker;
 import android.widget.TextView;
 
@@ -90,13 +89,7 @@ public class InsetsSourceConsumerTest {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         instrumentation.runOnMainSync(() -> {
             final Context context = instrumentation.getTargetContext();
-            // cannot mock ViewRootImpl since it's final.
-            mViewRoot = new ViewRootImpl(context, context.getDisplayNoVerify());
-            try {
-                mViewRoot.setView(new TextView(context), new LayoutParams(), null);
-            } catch (BadTokenException e) {
-                // activity isn't running, lets ignore BadTokenException.
-            }
+            mViewRoot = createTestViewRootImplWithView(context, new TextView(context));
             mState = new InsetsState();
             mSpyInsetsSource = Mockito.spy(new InsetsSource(ID_STATUS_BAR, statusBars()));
             mState.addSource(mSpyInsetsSource);

@@ -17,6 +17,7 @@
 package com.android.server.accessibility;
 
 
+import static android.view.ViewRootImplTestUtils.createTestViewRootImplWithView;
 import static android.view.accessibility.AccessibilityNodeInfo.FLAG_PREFETCH_ANCESTORS;
 import static android.view.accessibility.AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST;
 import static android.view.accessibility.AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_DEPTH_FIRST;
@@ -40,8 +41,6 @@ import android.content.Context;
 import android.os.RemoteException;
 import android.view.AccessibilityInteractionController;
 import android.view.View;
-import android.view.ViewRootImpl;
-import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeIdManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
@@ -118,7 +117,6 @@ public class AccessibilityInteractionControllerNodeRequestsTest {
 
         mInstrumentation.runOnMainSync(() -> {
             final Context context = mInstrumentation.getTargetContext();
-            final ViewRootImpl viewRootImpl = new ViewRootImpl(context, context.getDisplay());
 
             mTextView1 = new TestTextView(context, 1, TEXT_VIEW_1_DESCRIPTION);
             mTextView2 = new TestTextView(context, 2, TEXT_VIEW_2_DESCRIPTION);
@@ -157,12 +155,7 @@ public class AccessibilityInteractionControllerNodeRequestsTest {
                     mChildFrameLayout, mChildFrameLayout.getAccessibilityViewId());
             AccessibilityNodeIdManager.getInstance().registerViewWithId(
                     mTextView4, mTextView4.getAccessibilityViewId());
-            try {
-                viewRootImpl.setView(mRootFrameLayout, new WindowManager.LayoutParams(), null);
-
-            } catch (WindowManager.BadTokenException e) {
-                // activity isn't running, we will ignore BadTokenException.
-            }
+            final var viewRootImpl = createTestViewRootImplWithView(context, mRootFrameLayout);
 
             mAccessibilityInteractionController =
                     new AccessibilityInteractionController(viewRootImpl);
