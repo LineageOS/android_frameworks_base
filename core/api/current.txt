@@ -22081,10 +22081,48 @@ package android.hardware.input {
     field public static final int CUSTOMIZATION_TYPE_SYSTEM = 1; // 0x1
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class CustomizationTrigger {
-    method @NonNull public static android.hardware.input.CustomizationTrigger createTriggerForKey(int);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public abstract class CustomizationTrigger {
+    method public int getTriggerType();
+    field public static final int TRIGGER_TYPE_KEY = 1; // 0x1
+  }
+
+  public final class HostUsiVersion implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getMajorVersion();
+    method public int getMinorVersion();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.HostUsiVersion> CREATOR;
+  }
+
+  public final class InputManager {
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.CustomizationAction);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public java.util.Map<android.hardware.input.CustomizationTrigger, android.hardware.input.CustomizationAction> getAllPeripheralCustomizations(int, int);
+    method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
+    method @Nullable public android.view.InputDevice getInputDevice(int);
+    method public int[] getInputDeviceIds();
+    method @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
+    method @FloatRange(from=0, to=1) public float getMaximumObscuringOpacityForTouch();
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public android.hardware.input.CustomizationAction getPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public boolean isKeyAllowedForCustomization(int, int, int);
+    method public boolean isStylusPointerIconEnabled();
+    method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removeAllPeripheralCustomizations(int, int);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removePeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
+    method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);
+    method @Nullable public android.view.VerifiedInputEvent verifyInputEvent(@NonNull android.view.InputEvent);
+    field public static final String ACTION_QUERY_KEYBOARD_LAYOUTS = "android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS";
+    field public static final String META_DATA_KEYBOARD_LAYOUTS = "android.hardware.input.metadata.KEYBOARD_LAYOUTS";
+  }
+
+  public static interface InputManager.InputDeviceListener {
+    method public void onInputDeviceAdded(int);
+    method public void onInputDeviceChanged(int);
+    method public void onInputDeviceRemoved(int);
+  }
+
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class KeyCustomizationTrigger extends android.hardware.input.CustomizationTrigger {
+    ctor public KeyCustomizationTrigger(int);
     method public int getKeyCode();
-    method public int getType();
     field public static final int CUSTOMIZABLE_KEYCODE_ASSIST = 219; // 0xdb
     field public static final int CUSTOMIZABLE_KEYCODE_BACK = 4; // 0x4
     field public static final int CUSTOMIZABLE_KEYCODE_BOOKMARK = 174; // 0xae
@@ -22138,41 +22176,6 @@ package android.hardware.input {
     field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_DOWN = 25; // 0x19
     field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_MUTE = 164; // 0xa4
     field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_UP = 24; // 0x18
-    field public static final int TRIGGER_TYPE_KEY = 1; // 0x1
-  }
-
-  public final class HostUsiVersion implements android.os.Parcelable {
-    method public int describeContents();
-    method public int getMajorVersion();
-    method public int getMinorVersion();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.HostUsiVersion> CREATOR;
-  }
-
-  public final class InputManager {
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.CustomizationAction);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public java.util.Map<android.hardware.input.CustomizationTrigger, android.hardware.input.CustomizationAction> getAllPeripheralCustomizations(int, int);
-    method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
-    method @Nullable public android.view.InputDevice getInputDevice(int);
-    method public int[] getInputDeviceIds();
-    method @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
-    method @FloatRange(from=0, to=1) public float getMaximumObscuringOpacityForTouch();
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public android.hardware.input.CustomizationAction getPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public boolean isKeyAllowedForCustomization(int, int, int);
-    method public boolean isStylusPointerIconEnabled();
-    method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removeAllPeripheralCustomizations(int, int);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removePeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
-    method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);
-    method @Nullable public android.view.VerifiedInputEvent verifyInputEvent(@NonNull android.view.InputEvent);
-    field public static final String ACTION_QUERY_KEYBOARD_LAYOUTS = "android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS";
-    field public static final String META_DATA_KEYBOARD_LAYOUTS = "android.hardware.input.metadata.KEYBOARD_LAYOUTS";
-  }
-
-  public static interface InputManager.InputDeviceListener {
-    method public void onInputDeviceAdded(int);
-    method public void onInputDeviceChanged(int);
-    method public void onInputDeviceRemoved(int);
   }
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class SystemAction extends android.hardware.input.CustomizationAction {

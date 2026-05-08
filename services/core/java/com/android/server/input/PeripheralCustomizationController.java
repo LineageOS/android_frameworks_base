@@ -25,6 +25,7 @@ import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputManager;
+import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SystemAction;
 import android.os.UserHandle;
 import android.util.ArrayMap;
@@ -41,7 +42,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * A component of {@link InputManagerService} responsible for managing peripheral input device
@@ -53,66 +53,6 @@ import java.util.Set;
 // TODO(b/494451824): Enforce vendor restrictions.
 final class PeripheralCustomizationController {
     private static final String TAG = "PeripheralCustomizationController";
-
-    /**
-     * Set of key codes that are allowed to be customized.
-     */
-    // TODO(b/494437593): Optimize this with IntDef
-    private static final Set<Integer> CUSTOMIZABLE_KEY_CODES = Set.of(
-            KeyEvent.KEYCODE_F1,
-            KeyEvent.KEYCODE_F2,
-            KeyEvent.KEYCODE_F3,
-            KeyEvent.KEYCODE_F4,
-            KeyEvent.KEYCODE_F5,
-            KeyEvent.KEYCODE_F6,
-            KeyEvent.KEYCODE_F7,
-            KeyEvent.KEYCODE_F8,
-            KeyEvent.KEYCODE_F9,
-            KeyEvent.KEYCODE_F10,
-            KeyEvent.KEYCODE_F11,
-            KeyEvent.KEYCODE_F12,
-            KeyEvent.KEYCODE_F13,
-            KeyEvent.KEYCODE_F14,
-            KeyEvent.KEYCODE_F15,
-            KeyEvent.KEYCODE_F16,
-            KeyEvent.KEYCODE_F17,
-            KeyEvent.KEYCODE_F18,
-            KeyEvent.KEYCODE_F19,
-            KeyEvent.KEYCODE_F20,
-            KeyEvent.KEYCODE_F21,
-            KeyEvent.KEYCODE_F22,
-            KeyEvent.KEYCODE_F23,
-            KeyEvent.KEYCODE_F24,
-            KeyEvent.KEYCODE_ASSIST,
-            KeyEvent.KEYCODE_BACK,
-            KeyEvent.KEYCODE_BOOKMARK,
-            KeyEvent.KEYCODE_BRIGHTNESS_DOWN,
-            KeyEvent.KEYCODE_BRIGHTNESS_UP,
-            KeyEvent.KEYCODE_CALCULATOR,
-            KeyEvent.KEYCODE_CALENDAR,
-            KeyEvent.KEYCODE_CAMERA,
-            KeyEvent.KEYCODE_CONTACTS,
-            KeyEvent.KEYCODE_DICTATE,
-            KeyEvent.KEYCODE_ENVELOPE,
-            KeyEvent.KEYCODE_EXPLORER,
-            KeyEvent.KEYCODE_FORWARD,
-            KeyEvent.KEYCODE_FULLSCREEN,
-            KeyEvent.KEYCODE_MEDIA_EJECT,
-            KeyEvent.KEYCODE_MEDIA_NEXT,
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
-            KeyEvent.KEYCODE_MEDIA_STOP,
-            KeyEvent.KEYCODE_MENU,
-            KeyEvent.KEYCODE_MOVE_HOME,
-            KeyEvent.KEYCODE_MUSIC,
-            KeyEvent.KEYCODE_NEW,
-            KeyEvent.KEYCODE_SCREENSHOT,
-            KeyEvent.KEYCODE_SEARCH,
-            KeyEvent.KEYCODE_SYSRQ,
-            KeyEvent.KEYCODE_VOLUME_DOWN,
-            KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_VOLUME_UP
-            );
 
     private final Object mUserLock = new Object();
     private final @NonNull Context mContext;
@@ -199,7 +139,7 @@ final class PeripheralCustomizationController {
     }
 
     private void validateTrigger(int vendorId, int productId,
-            @NonNull AidlCustomizationTrigger trigger) {
+                                 @NonNull AidlCustomizationTrigger trigger) {
         if (trigger.mType == CustomizationTrigger.TRIGGER_TYPE_KEY) {
             if (!isKeyAllowedForCustomization(vendorId, productId, trigger.mCode)) {
                 throw new IllegalArgumentException(
@@ -221,12 +161,15 @@ final class PeripheralCustomizationController {
         }
         AidlCustomizationTrigger aidlTrigger = data.trigger;
         List<InputDevice> devices = validateAndGetDevices(data.vendorId, data.productId);
-        validateTrigger(data.vendorId, data.productId, aidlTrigger);
 
         int toKey = getKeyCodeForActionType(data.systemAction.actionType);
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
-            CustomizationTrigger trigger =
-                    CustomizationTrigger.createTriggerForKey(aidlTrigger.mCode);
+            KeyCustomizationTrigger trigger = new KeyCustomizationTrigger(aidlTrigger.mCode);
+            if (!devicesHaveKey(devices, aidlTrigger.mCode)) {
+                throw new IllegalArgumentException(
+                        KeyEvent.keyCodeToString(aidlTrigger.mCode)
+                                + " is not supported by device hardware");
+            }
             synchronized (mUserLock) {
                 PeripheralCustomizationRecord pData =
                         getOrCreateLocalCustomizationDataLocked(userId, data.vendorId,
@@ -283,7 +226,7 @@ final class PeripheralCustomizationController {
                 PeripheralCustomizationRecord record = userMap.get(modelKey);
                 if (record != null) {
                     record.keyRemappingMap()
-                            .remove(CustomizationTrigger.createTriggerForKey(trigger.mCode));
+                            .remove(new KeyCustomizationTrigger(trigger.mCode));
                     if (record.keyRemappingMap().isEmpty()) {
                         userMap.remove(modelKey);
                     }
@@ -326,17 +269,12 @@ final class PeripheralCustomizationController {
     }
 
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
-            @CustomizationTrigger.CustomizableKeyCode int keyCode) {
-        if (!CUSTOMIZABLE_KEY_CODES.contains(keyCode)) {
+            @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
+        if (!KeyCustomizationTrigger.isValidKeyCode(keyCode)) {
             return false;
         }
         List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
-        for (InputDevice device : devices) {
-            if (device.hasKeys(keyCode)[0]) {
-                return true;
-            }
-        }
-        return false;
+        return devicesHaveKey(devices, keyCode);
     }
 
     @Nullable
@@ -361,8 +299,7 @@ final class PeripheralCustomizationController {
                 return null;
             }
 
-            CustomizationTrigger searchTrigger =
-                    CustomizationTrigger.createTriggerForKey(trigger.mCode);
+            KeyCustomizationTrigger searchTrigger = new KeyCustomizationTrigger(trigger.mCode);
             CustomizationAction action = record.keyRemappingMap().get(searchTrigger);
             if (action == null) {
                 return null;
@@ -436,5 +373,15 @@ final class PeripheralCustomizationController {
             }
         }
         return customizations;
+    }
+
+    private boolean devicesHaveKey(@NonNull List<InputDevice> devices, int keyCode) {
+        for (int i = 0; i < devices.size(); i++) {
+            InputDevice device = devices.get(i);
+            if (device != null && device.hasKeys(keyCode)[0]) {
+                return true;
+            }
+        }
+        return false;
     }
 }
