@@ -23,7 +23,9 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -381,6 +383,9 @@ object SceneWindowRootViewBinder {
     ) {
         PlatformTheme {
             CompositionLocalProvider(
+                // TODO(b/507561771): The M3 focus ring config will be removed after the flag is
+                // enabled
+                LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
                 LocalScreenCornerRadius provides rememberScreenCornerRadius(),
                 LocalDisplayCutout provides rememberDisplayCutout { windowInsets.value },
                 LocalStatusIconContext provides rememberStatusIconContext(tintedIconManagerFactory),

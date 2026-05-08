@@ -41,11 +41,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
@@ -210,59 +207,53 @@ constructor(
             onDispose {}
         }
 
-        // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled
-        CompositionLocalProvider(
-            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+        Box(
+            modifier =
+                modifier
+                    .graphicsLayer { alpha = contentAlphaFromBrightnessMirror }
+                    .blur("QS-Overlay") { animatedBlurRadiusPx }
+                    .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
         ) {
-            Box(
-                modifier =
-                    modifier
-                        .graphicsLayer { alpha = contentAlphaFromBrightnessMirror }
-                        .blur("QS-Overlay") { animatedBlurRadiusPx }
-                        .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
-            ) {
-                OverlayShade(
-                    panelElement = QuickSettingsShade.Elements.Panel,
-                    alignmentOnWideScreens = Alignment.End,
-                    statusBarHeightPx = contentViewModel.statusBarHeightPx,
-                    enableTransparency = contentViewModel.isTransparencyEnabled,
-                    addShadow = contentViewModel.addShadow,
-                    onScrimClicked = contentViewModel::onScrimClicked,
-                    onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
-                        contentViewModel.onShadeOverlayBoundsChanged(bounds)
-                        contentViewModel.onPanelShapeInWindowChanged(
-                            ShadeScrimShape(
-                                bounds = ShadeScrimBounds(bounds),
-                                topRadius = topCornerRadius.roundToInt(),
-                                bottomRadius = bottomCornerRadius.roundToInt(),
-                            )
+            OverlayShade(
+                panelElement = QuickSettingsShade.Elements.Panel,
+                alignmentOnWideScreens = Alignment.End,
+                statusBarHeightPx = contentViewModel.statusBarHeightPx,
+                enableTransparency = contentViewModel.isTransparencyEnabled,
+                addShadow = contentViewModel.addShadow,
+                onScrimClicked = contentViewModel::onScrimClicked,
+                onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
+                    contentViewModel.onShadeOverlayBoundsChanged(bounds)
+                    contentViewModel.onPanelShapeInWindowChanged(
+                        ShadeScrimShape(
+                            bounds = ShadeScrimBounds(bounds),
+                            topRadius = topCornerRadius.roundToInt(),
+                            bottomRadius = bottomCornerRadius.roundToInt(),
                         )
-                    },
-                    header = {
-                        if (contentViewModel.showHeader) {
-                            val headerViewModel =
-                                quickSettingsContainerViewModel.shadeHeaderViewModel
-                            OverlayShadeHeader(
-                                viewModel = headerViewModel,
-                                notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                                quickSettingsHighlight = ChipHighlightModel.Strong,
-                                showClock = true,
-                                modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
-                            )
-                        }
-                    },
-                ) {
-                    QuickSettingsContainer(
-                        contentViewModel = contentViewModel,
-                        containerViewModel = quickSettingsContainerViewModel,
                     )
-                }
-                SnoozableHeadsUpNotificationPlaceholder(
-                    tag = "QSShadeOverlay",
-                    stackScrollView = notificationStackScrollView.get(),
-                    viewModel = hunPlaceholderViewModel,
+                },
+                header = {
+                    if (contentViewModel.showHeader) {
+                        val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
+                        OverlayShadeHeader(
+                            viewModel = headerViewModel,
+                            notificationsHighlight = headerViewModel.inactiveChipHighlight,
+                            quickSettingsHighlight = ChipHighlightModel.Strong,
+                            showClock = true,
+                            modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                        )
+                    }
+                },
+            ) {
+                QuickSettingsContainer(
+                    contentViewModel = contentViewModel,
+                    containerViewModel = quickSettingsContainerViewModel,
                 )
             }
+            SnoozableHeadsUpNotificationPlaceholder(
+                tag = "QSShadeOverlay",
+                stackScrollView = notificationStackScrollView.get(),
+                viewModel = hunPlaceholderViewModel,
+            )
         }
     }
 }
