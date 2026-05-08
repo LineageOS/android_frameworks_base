@@ -1095,7 +1095,10 @@ private fun BouncerOutlinedButton(
         border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         colors =
-            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
         content = content,
     )
 }
