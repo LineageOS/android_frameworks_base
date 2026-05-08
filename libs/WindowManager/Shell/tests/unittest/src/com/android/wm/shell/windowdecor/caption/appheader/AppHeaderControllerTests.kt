@@ -62,12 +62,14 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -81,6 +83,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -353,9 +356,54 @@ class AppHeaderControllerTests : ShellTestCase() {
         verify(mockLoader, never()).getNameAndHeaderIcon(any())
     }
 
+    @Test
+    fun createCaptionView_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(taskInfo)).thenReturn(Pair("Test", mock()))
+
+        val controller =
+            createAppHeaderController(
+                taskInfo,
+                taskResourceLoader = mockLoader,
+                mainScopeImmediate = immediateScope,
+            )
+
+        controller.relayout(taskInfo)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and call getNameAndHeaderIcon without waiting for the
+        // main test scheduler to advance.
+        verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(taskInfo)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createHandleMenu_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = false
+
+        val controller = createAppHeaderController(taskInfo, mainScopeImmediate = immediateScope)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and create the handle menu without waiting for the
+        // main test scheduler to advance.
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            appToWebData = { it != null && it.openInAppOrBrowserIntent == null }
+        )
+    }
+
     private fun createAppHeaderController(
         taskInfo: RunningTaskInfo,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
+        mainScopeImmediate: CoroutineScope = testScope,
     ) =
         AppHeaderController(
             taskInfo = taskInfo,
@@ -372,6 +420,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             mainHandler = testHandler,
             mainDispatcher = mock(),
             mainScope = testScope,
+            mainScopeImmediate = mainScopeImmediate,
             bgScope = testScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,

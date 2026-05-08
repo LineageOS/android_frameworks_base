@@ -53,6 +53,7 @@ import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
@@ -108,6 +109,7 @@ class AppHeaderController(
     @ShellMainThread private val mainHandler: Handler,
     @ShellMainThread private val mainDispatcher: MainCoroutineDispatcher,
     @ShellMainThread mainScope: CoroutineScope,
+    @ShellMainThreadImmediate mainScopeImmediate: CoroutineScope,
     @ShellBackgroundThread bgScope: CoroutineScope,
     private val syncQueue: SyncTransactionQueue,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
@@ -141,6 +143,7 @@ class AppHeaderController(
         taskOrganizer,
         bgScope,
         mainScope,
+        mainScopeImmediate,
     ),
     LayoutMenuController,
     HandleMenuController,
@@ -464,7 +467,7 @@ class AppHeaderController(
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
         handleMenuCreationJob =
-            mainControllerScope.launch {
+            mainControllerScopeImmediate.launch {
                 val isBrowserApp = isBrowserApp()
                 val appToWebIntent =
                     if (canShowAppLinks(display, desktopState)) {
@@ -670,7 +673,7 @@ class AppHeaderController(
             )
 
         viewHolder = appHeaderViewHolder
-        mainControllerScope.launch {
+        mainControllerScopeImmediate.launch {
             val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
             viewHolder.setAppName(name)
             viewHolder.setAppIcon(icon)

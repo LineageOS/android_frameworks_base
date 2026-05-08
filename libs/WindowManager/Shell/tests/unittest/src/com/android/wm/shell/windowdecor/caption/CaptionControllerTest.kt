@@ -31,13 +31,18 @@ import com.android.wm.shell.windowdecor.TaskFocusStateConsumer
 import com.android.wm.shell.windowdecor.WindowDecoration2
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -250,6 +255,34 @@ class CaptionControllerTest : ShellTestCase() {
             target.onAnimatingTaskRepositioningOrResize(true)
 
             assertTrue(target.onAnimatingTaskRepositioningOrResizeCalled)
+        }
+
+    @Test
+    fun constructor_mainScopeImmediateNonNull_linkedAndNotSame() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val immediateDispatcher = StandardTestDispatcher(testScheduler)
+            val immediateScope = CoroutineScope(immediateDispatcher)
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                    mainScopeImmediate = immediateScope,
+                )
+
+            assertNotSame(target.testMainControllerScope, target.testMainControllerScopeImmediate)
+
+            // Verify they are active
+            assertTrue(target.testMainControllerScope.isActive)
+            assertTrue(target.testMainControllerScopeImmediate.isActive)
+
+            // Cancel parent scope (testMainControllerScope) and verify immediate scope is also
+            // cancelled
+            target.testMainControllerScope.cancel()
+            assertFalse(target.testMainControllerScopeImmediate.isActive)
         }
 
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {

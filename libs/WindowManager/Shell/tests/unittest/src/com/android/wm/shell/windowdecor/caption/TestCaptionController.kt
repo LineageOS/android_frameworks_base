@@ -36,6 +36,7 @@ class TestCaptionController(
     taskOrganizer: ShellTaskOrganizer = mock(),
     testScope: CoroutineScope = mock(),
     bgScope: CoroutineScope = testScope,
+    mainScopeImmediate: CoroutineScope = testScope,
 ) :
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
@@ -43,7 +44,14 @@ class TestCaptionController(
         taskOrganizer,
         bgScope,
         testScope,
+        mainScopeImmediate,
     ) {
+
+    val testMainControllerScopeImmediate
+        get() = mainControllerScopeImmediate
+
+    val testMainControllerScope
+        get() = mainControllerScope
 
     override val occludingElements = listOf<OccludingElement>()
     var closed = false
