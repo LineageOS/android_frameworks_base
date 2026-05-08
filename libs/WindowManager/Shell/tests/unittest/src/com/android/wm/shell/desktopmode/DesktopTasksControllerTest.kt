@@ -11595,6 +11595,52 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .setTaskbarIconPositionLocator(eq(taskbarIconPositionLocator))
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_IGNORE_VIS_WHEN_DESK_ACTIVATION_BUGFIX)
+    fun moveTaskToDesk_activatesDesk_updatesScrimIgnoringVisibility() {
+        val transition = Binder()
+        whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
+        task.isVisible = true
+
+        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                displayId = eq(DEFAULT_DISPLAY),
+                userId = eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(deskId),
+                pendingTaskBounds = anyOrNull(),
+                ignoreVisibility = eq(true),
+            )
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_IGNORE_VIS_WHEN_DESK_ACTIVATION_BUGFIX)
+    fun moveTaskToDesk_activatesDesk_updatesScrimNotIgnoringVisibility() {
+        val transition = Binder()
+        whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
+        task.isVisible = true
+
+        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                displayId = eq(DEFAULT_DISPLAY),
+                userId = eq(DEFAULT_USER_ID),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(deskId),
+                pendingTaskBounds = anyOrNull(),
+                ignoreVisibility = eq(false),
+            )
+    }
+
     private companion object {
         const val SECOND_DISPLAY = 2
         const val SECOND_DISPLAY_ON_RECONNECT = 3

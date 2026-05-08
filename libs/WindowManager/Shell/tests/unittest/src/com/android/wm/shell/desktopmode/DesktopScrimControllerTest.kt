@@ -491,4 +491,30 @@ class DesktopScrimControllerTest : ShellTestCase() {
             )
         )
     }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_maximizedButInvisible_ignoreVisibilityTrue_returnTrue() {
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds, isVisible = false)
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                ignoreVisibility = true,
+            )
+        )
+    }
+
+    @Test
+    fun isAnyTaskMaximizedOrDoubleTiled_doubleTiledButInvisible_ignoreVisibilityTrue_returnTrue() {
+        setUpFreeformTask(taskId = 1, isLeftTiled = true, isVisible = false)
+        setUpFreeformTask(taskId = 2, isRightTiled = true, isVisible = false)
+        assertTrue(
+            controller.isAnyTaskMaximizedOrDoubleTiled(
+                displayId = DEFAULT_DISPLAY,
+                userId = DEFAULT_USER_ID,
+                ignoreVisibility = true,
+            )
+        )
+    }
 }
