@@ -573,6 +573,16 @@ flag {
 }
 
 flag {
+    name: "enable_drag_to_desktop_to_back_merge"
+    namespace: "lse_desktop_experience"
+    description: "Enables smooth merge of TO_BACK transition into drag-to-desktop transition."
+    bug: "498604163"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_drawing_app_handle"
     namespace: "lse_desktop_experience"
     description: "Enables app handle being drawn programmatically instead of using Drawables."
