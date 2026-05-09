@@ -947,6 +947,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
         @Override
         public void onDialogDismissed(int reason) {
+            mIsPromptShowing = false;
             // Check the reason and invoke OnClickListener(s) if necessary
             if (reason >= DISMISSED_REASON_FALLBACK_OPTION_BASE
                     && reason < DISMISSED_REASON_FALLBACK_OPTION_MAX) {
@@ -955,21 +956,23 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     mFallbackOptions[buttonIndex].executor.execute(() -> {
                         mFallbackOptions[buttonIndex].listener.onClick(null,
                                 DialogInterface.BUTTON_NEGATIVE);
-                        mIsPromptShowing = false;
                     });
                 } else {
-                    mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                            null /* errString */);
+                    mExecutor.execute(() -> {
+                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
+                                null /* errString */);
+                    });
                 }
             } else if (reason == DISMISSED_REASON_NEGATIVE) {
                 if (mNegativeButtonInfo != null) {
                     mNegativeButtonInfo.executor.execute(() -> {
                         mNegativeButtonInfo.listener.onClick(null, DialogInterface.BUTTON_NEGATIVE);
-                        mIsPromptShowing = false;
                     });
                 } else {
-                    mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                            null /* errString */);
+                    mExecutor.execute(() -> {
+                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
+                                null /* errString */);
+                    });
                 }
             } else if (reason == DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS) {
                 if (mContentViewMoreOptionsButtonInfo != null) {
@@ -979,7 +982,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 }
             } else {
-                mIsPromptShowing = false;
                 Log.e(TAG, "Unknown reason: " + reason);
             }
         }

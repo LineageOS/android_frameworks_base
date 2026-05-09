@@ -26,10 +26,12 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -70,6 +72,17 @@ public class BiometricPromptTest {
 
     @Before
     public void setUp() throws RemoteException {
+        Resources mockResources = mock(Resources.class);
+        when(mContext.getResources()).thenReturn(mockResources);
+        when(mockResources.getString(com.android.internal.R.string.biometric_error_canceled))
+                .thenReturn("Canceled");
+        when(mockResources.getString(com.android.internal.R.string.biometric_error_user_canceled))
+                .thenReturn("Canceled");
+        when(mContext.getString(com.android.internal.R.string.biometric_error_canceled))
+                .thenReturn("Canceled");
+        when(mContext.getString(com.android.internal.R.string.biometric_error_user_canceled))
+                .thenReturn("Canceled");
+
         mBiometricPrompt = new BiometricPrompt.Builder(mContext)
                 .setUseDefaultSubtitle()
                 .setUseDefaultTitle()
@@ -175,9 +188,52 @@ public class BiometricPromptTest {
 
         biometricServiceReceiverCaptor.getValue().onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_NEGATIVE);
+        mLooper.dispatchAll();
 
         verify(callback).onAuthenticationError(BiometricConstants.BIOMETRIC_ERROR_USER_CANCELED,
                 null /* errString */);
+    }
+
+    @Test
+    public void testIsPromptShowing_resetAfterDismissal() throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final BiometricPrompt.AuthenticationCallback callback =
+                mock(BiometricPrompt.AuthenticationCallback.class);
+        when(mContext.getString(com.android.internal.R.string.biometric_error_canceled))
+                .thenReturn("Canceled");
+
+        // First authentication session
+        mBiometricPrompt.authenticate(mCancellationSignal, mExecutor, callback);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        // Attempting a second concurrent authentication while showing should fail
+        BiometricPrompt.AuthenticationCallback callback2 =
+                mock(BiometricPrompt.AuthenticationCallback.class);
+        mBiometricPrompt.authenticate(new CancellationSignal(), mExecutor, callback2);
+        mLooper.dispatchAll();
+
+        verify(callback2).onAuthenticationError(
+                BiometricConstants.BIOMETRIC_ERROR_CANCELED,
+                "Canceled");
+
+        // Dismiss the dialog
+        biometricServiceReceiverCaptor.getValue().onDialogDismissed(
+                BiometricPrompt.DISMISSED_REASON_NEGATIVE);
+        mLooper.dispatchAll();
+
+        // Subsequent authentication after dismissal should succeed and not return -1
+        BiometricPrompt.AuthenticationCallback callback3 =
+                mock(BiometricPrompt.AuthenticationCallback.class);
+        mBiometricPrompt.authenticate(new CancellationSignal(), mExecutor, callback3);
+        mLooper.dispatchAll();
+
+        verify(callback3, never()).onAuthenticationError(
+                BiometricConstants.BIOMETRIC_ERROR_CANCELED,
+                "Canceled");
     }
 
     private String generateRandomString(int charNum) {
