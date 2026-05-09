@@ -19,6 +19,7 @@ package com.android.systemui.screencapture.sharescreen.ui.viewmodel
 import android.content.applicationContext
 import android.content.packageManager
 import android.view.accessibility.accessibilityManager
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
@@ -51,6 +52,7 @@ val Kosmos.screenCaptureShareScreenViewModelFactory by Fixture {
                 accessibilityManager,
                 applicationContext,
                 shareScreenPrivacyIndicatorInteractor,
+                uiEventLoggerFake,
             )
         }
     }

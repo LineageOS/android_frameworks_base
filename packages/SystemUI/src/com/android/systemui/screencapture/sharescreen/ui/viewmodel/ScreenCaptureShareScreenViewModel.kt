@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.launchTraced
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
@@ -40,6 +41,7 @@ import com.android.systemui.screencapture.common.ui.viewmodel.DisplaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewModel
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.statusbar.quickactions.sharescreen.domain.interactor.ShareScreenPrivacyIndicatorInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -62,6 +64,7 @@ constructor(
     private val accessibilityManager: AccessibilityManager,
     private val context: Context,
     private val shareScreenPrivacyIndicatorInteractor: ShareScreenPrivacyIndicatorInteractor,
+    private val uiEventLogger: UiEventLogger,
 ) :
     HydratedActivatable(enableEnqueuedActivations = true),
     DrawableLoaderViewModel by drawableLoaderViewModel {
@@ -137,13 +140,18 @@ constructor(
         currentTargetsModel =
             when (type) {
                 is ScreenCaptureTarget.App -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SELECTED)
                     mediaProjectionMetricsLogger.notifyAppSelectorDisplayed(
                         shareScreenUiInteractor.uid
                     )
                     recentTasksViewModel
                 }
-                is ScreenCaptureTarget.AppContent -> appContentsViewModel
+                is ScreenCaptureTarget.AppContent -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_CONTENT_SELECTED)
+                    appContentsViewModel
+                }
                 is ScreenCaptureTarget.Fullscreen -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SELECTED)
                     mediaProjectionMetricsLogger.notifyShareScreenDisplaySelected(
                         shareScreenUiInteractor.uid
                     )
@@ -166,6 +174,7 @@ constructor(
         when (val currentModel = currentTargetsModel) {
             is RecentTasksViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED)
                     enqueueOnActivatedScope {
                         shareScreenUiInteractor.onAppSharingApproved(it.model.taskId)
                     }
@@ -177,6 +186,17 @@ constructor(
             }
             is AppContentsViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    if (currentModel.captureAudio.value) {
+                        uiEventLogger.log(
+                            ShareScreenEvent
+                                .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITH_AUDIO
+                        )
+                    } else {
+                        uiEventLogger.log(
+                            ShareScreenEvent
+                                .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITHOUT_AUDIO
+                        )
+                    }
                     val callback = currentModel.projectionCallback.value?.get()
                     // The callback is retrieved from a [WeakReference] and may be null if it was
                     // garbage collected.
@@ -197,6 +217,9 @@ constructor(
             }
             is DisplaysViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    uiEventLogger.log(
+                        ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED
+                    )
                     shareScreenUiInteractor.onDisplaySharingApproved(it.model.displayId)
                     sharingLabel = it.label?.getOrNull()?.toString() ?: ""
                     sharingType = ShareScreenPrivacyIndicatorInteractor.SharingType.DISPLAY
