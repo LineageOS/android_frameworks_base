@@ -79,6 +79,7 @@ android_library {
         "aconfig_settingslib_flags_java_lib",
         "wifi_framework_aconfig_flags_lib",
         "device_policy_aconfig_flags_lib",
+        "telephony_flags_core_java_lib",
     ],
     plugins: ["androidx.room_room-compiler-plugin"],
     use_resource_processor: true,
@@ -124,7 +125,6 @@ java_defaults {
         "SettingsLib",
     ],
 }
-
 
 aconfig_declarations {
     name: "settingslib_catalyst_flags",
