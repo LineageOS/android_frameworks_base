@@ -1202,7 +1202,7 @@ public class ActivityManagerService extends IActivityManager.Stub
      * is the pid of the caller who requested it (we hold a death
      * link on it).
      */
-    abstract class ImportanceToken implements IBinder.DeathRecipient {
+    final class ImportanceToken implements IBinder.DeathRecipient {
         final int pid;
         final IBinder token;
         final String reason;
@@ -1228,9 +1228,31 @@ public class ActivityManagerService extends IActivityManager.Stub
             proto.write(ImportanceTokenProto.REASON, reason);
             proto.end(pToken);
         }
+
+        @Override
+        public void binderDied() {
+            synchronized (mGlobalLock) {
+                final ProcessRecord pr;
+                synchronized (mPidsSelfLocked) {
+                    ImportanceToken cur = mImportantProcesses.get(pid);
+                    if (cur != this) {
+                        return;
+                    }
+                    mImportantProcesses.remove(pid);
+                    pr = mPidsSelfLocked.get(pid);
+                    if (pr == null) {
+                        return;
+                    }
+                    mProcessStateController.setForcedToImportant(pr,
+                            /* forcedToImportant= */ false);
+                    clearProcessForegroundLocked(pr);
+                }
+                mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
+            }
+        }
     }
     @GuardedBy("this")
-    final SparseArray<ImportanceToken> mImportantProcesses = new SparseArray<ImportanceToken>();
+    final SparseArray<ImportanceToken> mImportantProcesses = new SparseArray<>();
 
     /** The processes that are allowed to use SCHED_FIFO prorioty. */
     @GuardedBy("mProcLock")
@@ -6796,27 +6818,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
-    void importanceTokenDied(ImportanceToken token) {
-        synchronized (mGlobalLock) {
-            ProcessRecord pr = null;
-            synchronized (mPidsSelfLocked) {
-                ImportanceToken cur
-                    = mImportantProcesses.get(token.pid);
-                if (cur != token) {
-                    return;
-                }
-                mImportantProcesses.remove(token.pid);
-                pr = mPidsSelfLocked.get(token.pid);
-                if (pr == null) {
-                    return;
-                }
-                mProcessStateController.setForcedToImportant(pr, /* forcedToImportant= */ false);
-                clearProcessForegroundLocked(pr);
-            }
-            mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
-        }
-    }
-
     /**
      * @deprecated Use {@link ActivityManagerInternal#setIsToastActive(int, boolean)} or create
      *             new dedicated state within {@link ProcessRecordInternal}. This method will be
@@ -6835,14 +6836,14 @@ public class ActivityManagerService extends IActivityManager.Stub
         synchronized(this) {
             boolean changed = false;
 
-            ProcessRecord pr = null;
+            final ProcessRecord pr;
             synchronized (mPidsSelfLocked) {
                 pr = mPidsSelfLocked.get(pid);
                 if (pr == null && isForeground) {
                     Slog.w(TAG, "setProcessForeground called on unknown pid: " + pid);
                     return;
                 }
-                ImportanceToken oldToken = mImportantProcesses.get(pid);
+                final ImportanceToken oldToken = mImportantProcesses.get(pid);
                 if (oldToken != null) {
                     oldToken.token.unlinkToDeath(oldToken, 0);
                     mImportantProcesses.remove(pid);
@@ -6853,12 +6854,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     changed = true;
                 }
                 if (isForeground && token != null) {
-                    ImportanceToken newToken = new ImportanceToken(pid, token, reason) {
-                        @Override
-                        public void binderDied() {
-                            importanceTokenDied(this);
-                        }
-                    };
+                    final ImportanceToken newToken = new ImportanceToken(pid, token, reason);
                     try {
                         token.linkToDeath(newToken, 0);
                         mImportantProcesses.put(pid, newToken);
