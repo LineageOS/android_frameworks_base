@@ -71,6 +71,9 @@ constructor(
     var packageName: String = ""
         private set
 
+    /** Task ID of the app that initiated the screen sharing request. */
+    private var hostTaskId: Int = -1
+
     private var initialDisplayId: Int = -1
 
     var config: MediaProjectionConfig? = null
@@ -82,6 +85,7 @@ constructor(
         hostUserHandle: UserHandle,
         uid: Int,
         packageName: String,
+        hostTaskId: Int,
         initialDisplayId: Int,
         config: MediaProjectionConfig?,
     ) {
@@ -92,6 +96,7 @@ constructor(
         this.hostUserHandle = hostUserHandle
         this.uid = uid
         this.packageName = packageName
+        this.hostTaskId = hostTaskId
         this.initialDisplayId = initialDisplayId
         this.config = config
     }
@@ -192,7 +197,7 @@ constructor(
             val projection =
                 getOrCreateProjection(initialDisplayId, MediaProjectionManager.TYPE_SCREEN_CAPTURE)
 
-            if (task.isForegroundTask && task.component?.packageName == packageName) {
+            if (task.isForegroundTask && taskId == hostTaskId) {
                 // The task is already in the foreground and belongs to the host app, so we don't
                 // need to launch it again. Directly approve the projection for this taskId.
                 try {
@@ -213,11 +218,14 @@ constructor(
 
             val options = ActivityOptions.makeBasic()
             options.launchCookie = launchCookie.binder
+            options.setLaunchTaskId(taskId)
 
             val launchIntent =
                 if (task.component?.packageName == packageName) {
                     // If it's the host app, use the standard launch intent to ensure it brings the
                     // existing task to the front correctly without triggering new window logic.
+                    // Combined with setLaunchTaskId(taskId), this ensures the correct task is
+                    // shared even if there are multiple windows of the same app.
                     val userContext = context.createContextAsUser(hostUserHandle, /* flags= */ 0)
                     userContext.packageManager.getLaunchIntentForPackage(packageName)
                 } else {
