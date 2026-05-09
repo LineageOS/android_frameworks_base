@@ -119,6 +119,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock lateinit var deskSwitchTransitionHandler: DeskSwitchTransitionHandler
     @Mock lateinit var desksTransitionObserver: DesksTransitionObserver
     @Mock private lateinit var desktopRepository: DesktopRepository
+    private val slideInFromDeskToFullscreenHandler = mock<SlideInFromDeskToFullscreenHandler>()
 
     private lateinit var desktopFullscreenRequestHandler: TestDesktopFullscreenRequestHandler
     private lateinit var mixedHandler: DesktopMixedTransitionHandler
@@ -167,6 +168,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 desksTransitionObserver,
                 deskSwitchTransitionHandler,
                 slideToDeskFromFullscreenTransitionHandler,
+                slideInFromDeskToFullscreenHandler,
             )
     }
 
@@ -956,6 +958,19 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         assertTrue("Should start animation", started)
         assertThat(desktopFullscreenRequestHandler.lastTransitionHandled).isEqualTo(transition)
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun startAnimation_slideFromDeskToFullscreenTransition_canBeAdded() {
+        val transition = Binder()
+
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(transition = transition)
+        )
+
+        assertThat(mixedHandler.pendingMixedTransitions.size).isEqualTo(1)
+        assertThat(mixedHandler.pendingMixedTransitions[0])
+            .isEqualTo(PendingMixedTransition.SlideFromDeskToFullscreen(transition = transition))
     }
 
     @Test

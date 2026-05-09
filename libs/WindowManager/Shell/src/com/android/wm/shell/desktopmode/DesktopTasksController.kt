@@ -4135,7 +4135,12 @@ class DesktopTasksController(
                     desktopFullscreenRequestHandler.handleRequest(transition, request)
                 // Check if fullscreen task should be updated
                 triggerTask.isFullscreen ->
-                    handleFullscreenTaskLaunch(triggerTask, transition, request.type)
+                    handleFullscreenTaskLaunch(
+                        triggerTask,
+                        transition,
+                        request.type,
+                        request.remoteTransition,
+                    )
                 // Check if the request is a task move request
                 request.requestedLocation != null ->
                     handleTaskLocationRequest(
@@ -4888,6 +4893,7 @@ class DesktopTasksController(
         task: RunningTaskInfo,
         transition: IBinder,
         @WindowManager.TransitionType requestType: Int,
+        remoteTransition: RemoteTransition? = null,
     ): WindowContainerTransaction? {
         logV("handleFullscreenTaskLaunch")
         val userId = task.userId
@@ -4972,8 +4978,45 @@ class DesktopTasksController(
                 )
             runOnTransitStart?.invoke(transition)
             return wct
+        } else if (
+            Flags.enableTaskbarDeskToFullscreenSwitch() &&
+                isSwitchingFromDeskToFullscreen(task, requestType, remoteTransition)
+        ) {
+            // This branch is reached when a fullscreen task is opening and not a subject to
+            // desktop-first policy, e.g. new or existing task launch desktop task into a
+            // fullscreen one. The branch itself handles existing fullscreen task launches, all
+            // other cases will be passed down to other handlers.
+            return createSlideFromDeskToFullscreenTransition(task, transition)
         }
         return null
+    }
+
+    private fun isSwitchingFromDeskToFullscreen(
+        triggerTask: RunningTaskInfo,
+        @WindowManager.TransitionType requestType: Int,
+        remoteTransition: RemoteTransition? = null,
+    ): Boolean {
+        return triggerTask.isFullscreen &&
+            TransitionUtil.isOpeningType(requestType) &&
+            desksController.isAnyDeskActive(triggerTask.displayId) &&
+            remoteTransition == null
+    }
+
+    private fun createSlideFromDeskToFullscreenTransition(
+        task: RunningTaskInfo,
+        transition: IBinder,
+    ): WindowContainerTransaction {
+        val wct = WindowContainerTransaction()
+        val runOnTransitStart =
+            addMoveToFullscreenChanges(wct = wct, taskInfo = task, willExitDesktop = true)
+
+        desktopMixedTransitionHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(transition)
+        )
+
+        runOnTransitStart?.invoke(transition)
+
+        return wct
     }
 
     private fun shouldFreeformTaskLaunchSwitchToFullscreen(task: RunningTaskInfo): Boolean =
