@@ -22,11 +22,9 @@ import androidx.collection.ScatterMap
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
 import com.android.compose.animation.scene.content.state.TransitionState.Transition
-import com.android.compose.animation.scene.content.state.toSceneTransitionStateHolder
 import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.Transformation
 import com.android.compose.animation.scene.transformation.TransformationMatcher
@@ -975,7 +973,7 @@ class ElementStateTest {
             }
 
             state.nestedStateMap = newChildrenInContent
-
+            state.phaseSafeTransitionStates = state.transitionStates
             return state
         }
     }
@@ -985,19 +983,19 @@ class ElementStateTest {
         initialScene: SceneKey = SceneA,
         initialOverlays: Set<OverlayKey> = emptySet(),
         builder: FakeSceneStateBuilder.() -> Unit,
-    ): SceneTransitionLayoutStateNode {
+    ): MutableSceneTransitionLayoutStateImpl {
         val b = FakeSceneStateBuilder(scope, initialScene, initialOverlays)
         b.builder()
-        return b.build().toSceneTransitionStateHolder()
+        return b.build()
     }
 
-    private fun SceneTransitionLayoutStateNode.elementComposedInContent(
+    private fun MutableSceneTransitionLayoutStateImpl.elementComposedInContent(
         vararg contents: ContentKey
     ): Map<ContentKey, Element.State> {
         val stateByContent = mutableMapOf<ContentKey, Element.State>()
 
         fun findPath(
-            currentState: SceneTransitionLayoutStateNode,
+            currentState: MutableSceneTransitionLayoutStateImpl,
             targetContent: ContentKey,
             currentPath: List<ContentKey>,
         ): List<ContentKey>? {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastForEach
+import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -520,7 +522,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
     // TODO(b/400688335): Turn on by default and remove this flag before flexiglass is released.
     internal var deferTransitionProgress: Boolean,
     private val uiDelegate: () -> UiDelegate,
-) : MutableSceneTransitionLayoutState {
+) : MutableSceneTransitionLayoutState, PhaseSafeStlState {
     interface UiDelegate {
         val coroutineScope: CoroutineScope
         // TODO(b/450236706): Make this a `val`.
@@ -536,7 +538,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
      * A state can be bound to multiple STL. This debugName currently reflects the last STL it was
      * bound to.
      */
-    var debugName: String = "UnboundState"
+    override var debugName: String = "UnboundState"
 
     /**
      * The current [TransitionState]. This list will either be:
@@ -575,13 +577,28 @@ internal class MutableSceneTransitionLayoutStateImpl(
      * So effectively to get to a child state you need to know which parent content it appears in
      * and then know any of the content you look for in the child. e.g.: Lockscreen (parent content)
      * contains a NestedSTL, and it has two contents: SmallClock and LargeClock. To get the nested
-     * State you query childContentToChild[Lockscreen][SmallClock]. The first map value will be
-     * unique while the inner map value is not unique as it maps all child contents to the same
+     * State you query `nestedStateMap[Lockscreen][SmallClock]`. The first map value will be unique
+     * while the inner map value is not unique as it maps all child contents to the same
      * [MutableSceneTransitionLayoutStateImpl].
      */
     var nestedStateMap:
         ScatterMap<ContentKey, ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>> by
         mutableStateOf(MutableScatterMap())
+
+    override var phaseSafeTransitionStates: List<TransitionState> by
+        mutableStateOf(transitionStates)
+
+    override fun getChildState(
+        parentContent: ContentKey,
+        childContent: ContentKey,
+    ): PhaseSafeStlState? {
+        return nestedStateMap[parentContent]?.get(childContent)
+    }
+
+    override val idleRepresentation: TransitionState.Idle by derivedStateOf {
+        val state = phaseSafeTransitionStates.last()
+        TransitionState.Idle(state.currentScene, state.currentOverlays)
+    }
 
     /** The transitions that are finished, i.e. for which [finishTransition] was called. */
     @VisibleForTesting internal val finishedTransitions = mutableSetOf<TransitionState.Transition>()
@@ -977,7 +994,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
             sb.append("  ".repeat(depth))
             sb.append("└─ In content: ${content.debugName}")
 
-            val printedStates = mutableSetOf<MutableSceneTransitionLayoutStateImpl>()
+            val printedStates = mutableSetOf<PhaseSafeStlState>()
             childContentToChild.forEach { _, state ->
                 if (printedStates.add(state)) {
                     sb.appendLine()
