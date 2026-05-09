@@ -6,7 +6,7 @@ from collections import OrderedDict
 
 from . import locate
 from .parser import (
-    parse, parse_multiple, tokenize, EndComment, BlockComment, BlankLine,
+    parse, parse_multiple, tokenize, find_module_with_name, EndComment, BlockComment, BlankLine,
     Identifier, Module, Property, String, Bool, Integer, List, Map,
     Addition, TokenKind, Variable, VariableAppend
 )
@@ -40,6 +40,7 @@ class TestParseAll(unittest.TestCase):
             EndComment("but we don't want it treated as one by the larger Android infrastructure.", col=1),
             EndComment("We just want to ensure we can parse it.", col=1),
             BlankLine(),
+            Variable("v", String("bar")),
             Module("rule_a", [
                 Property(Identifier("prop_string"), String("foo")),
                 Property(Identifier("prop_bool"), Bool(True)),
@@ -50,7 +51,8 @@ class TestParseAll(unittest.TestCase):
                     Property(Identifier("d"), Bool(False)),
                     Property(Identifier("e"), Integer(3)),
                     Property(Identifier("f"), List([String("baz")])),
-                    Property(Identifier("g"), Map([Property(Identifier("h"), String("i"))]))
+                    Property(Identifier("g"), Map([Property(Identifier("h"), String("i"))])),
+                    Property(Identifier("j"), Variable("v")),
                 ])),
                 Property(Identifier("prop_addition"), String(Addition([
                     String("abra"),
@@ -62,6 +64,7 @@ class TestParseAll(unittest.TestCase):
             Module("rule_a", []),
             BlankLine(),
             Module("rule_b", [
+                Property(Identifier("name"), Variable("v")),
                 Property(Identifier("another_prop"), Bool(False))
             ]),
         ]
@@ -192,6 +195,17 @@ class TestParseAll(unittest.TestCase):
             mod["a"] = String("c")
         with self.assertRaises(TypeError):
             mod.pop("a")
+
+    def test_FindModuleWithname(self):
+        result = find_module_with_name(["test_data/Good-Android-bp"], "v")
+        self.assertIsNotNone(result)
+
+        _, module = result
+
+        self.assertEqual(module["name"].value, Variable("v"))
+
+        with self.assertRaises(LookupError):
+            find_module_with_name(["test_data/Good-Android-bp"], "none")
 
 if __name__ == "__main__":
     unittest.main()

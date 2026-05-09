@@ -2,6 +2,7 @@
 // but we don't want it treated as one by the larger Android infrastructure.
 // We just want to ensure we can parse it.
 
+v = "bar"
 rule_a {
   prop_string: "foo",
   prop_bool: true,
@@ -11,7 +12,8 @@ rule_a {
              f: [
               "baz"
               ],
-             g: {h: "i"}
+             g: {h: "i"},
+             j: v,
              },
   prop_addition: "abra" + "ca" + "dabra"
 }
@@ -20,5 +22,6 @@ rule_a {
 }
 
 rule_b {
+  name: v,
   another_prop: false
 }
