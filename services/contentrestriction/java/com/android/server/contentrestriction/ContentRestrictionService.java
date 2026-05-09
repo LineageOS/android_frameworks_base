@@ -73,8 +73,8 @@ import java.util.function.Consumer;
 public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     private static final String TAG = "ContentRestrictionService";
-    private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 500;
-    @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 200;
+    private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 3000;
+    @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 500;
 
     private final Context mContext;
     private final AppBindingService mAppBindingService;
