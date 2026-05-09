@@ -23,7 +23,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.content.pm.ParceledListSlice;
-import android.credentials.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -96,31 +95,17 @@ public final class GetCredentialProviderData extends ProviderData implements Par
 
     private GetCredentialProviderData(@NonNull Parcel in) {
         super(in);
-        if (Flags.parceledCredentialFixEnabled()) {
-            ParceledListSlice<Entry> credentialEntriesSlice =
-                    in.readTypedObject(ParceledListSlice.CREATOR);
-            mCredentialEntries = credentialEntriesSlice.getList();
+        ParceledListSlice<Entry> credentialEntriesSlice =
+                in.readTypedObject(ParceledListSlice.CREATOR);
+        mCredentialEntries = credentialEntriesSlice.getList();
 
-            ParceledListSlice<Entry> actionChipsSlice =
-                    in.readTypedObject(ParceledListSlice.CREATOR);
-            mActionChips = actionChipsSlice.getList();
+        ParceledListSlice<Entry> actionChipsSlice =
+                in.readTypedObject(ParceledListSlice.CREATOR);
+        mActionChips = actionChipsSlice.getList();
 
-            ParceledListSlice<AuthenticationEntry> authenticationEntriesSlice =
-                    in.readTypedObject(ParceledListSlice.CREATOR);
-            mAuthenticationEntries = authenticationEntriesSlice.getList();
-        } else {
-            List<Entry> credentialEntries = new ArrayList<>();
-            in.readTypedList(credentialEntries, Entry.CREATOR);
-            mCredentialEntries = credentialEntries;
-
-            List<Entry> actionChips = new ArrayList<>();
-            in.readTypedList(actionChips, Entry.CREATOR);
-            mActionChips = actionChips;
-
-            List<AuthenticationEntry> authenticationEntries = new ArrayList<>();
-            in.readTypedList(authenticationEntries, AuthenticationEntry.CREATOR);
-            mAuthenticationEntries = authenticationEntries;
-        }
+        ParceledListSlice<AuthenticationEntry> authenticationEntriesSlice =
+                in.readTypedObject(ParceledListSlice.CREATOR);
+        mAuthenticationEntries = authenticationEntriesSlice.getList();
         AnnotationValidations.validate(NonNull.class, null, mCredentialEntries);
         AnnotationValidations.validate(NonNull.class, null, mActionChips);
         AnnotationValidations.validate(NonNull.class, null, mAuthenticationEntries);
@@ -131,15 +116,9 @@ public final class GetCredentialProviderData extends ProviderData implements Par
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         super.writeToParcel(dest, flags);
-        if (Flags.parceledCredentialFixEnabled()) {
-            dest.writeTypedObject(new ParceledListSlice<>(mCredentialEntries), flags);
-            dest.writeTypedObject(new ParceledListSlice<>(mActionChips), flags);
-            dest.writeTypedObject(new ParceledListSlice<>(mAuthenticationEntries), flags);
-        } else {
-            dest.writeTypedList(mCredentialEntries);
-            dest.writeTypedList(mActionChips);
-            dest.writeTypedList(mAuthenticationEntries);
-        }
+        dest.writeTypedObject(new ParceledListSlice<>(mCredentialEntries), flags);
+        dest.writeTypedObject(new ParceledListSlice<>(mActionChips), flags);
+        dest.writeTypedObject(new ParceledListSlice<>(mAuthenticationEntries), flags);
         dest.writeTypedObject(mRemoteEntry, flags);
     }
 
