@@ -57,6 +57,13 @@ public @interface ListOfStringPolicyDefinition {
      */
     boolean pureWhitespaceAllowed() default false;
 
+    /**
+     * By default a string that contains leading or trailing whitespace is not allowed. A string is
+     * considered unstripped if it starts or ends with characters for which {@link
+     * java.lang.String#isBlank()} returns true.
+     */
+    boolean unstrippedStringAllowed() default false;
+
     /** Indicates the conflict resolution mechanism used by this policy. */
     ListResolutionMechanism resolutionMechanism();
 

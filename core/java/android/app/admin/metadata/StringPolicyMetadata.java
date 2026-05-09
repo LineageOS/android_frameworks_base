@@ -31,6 +31,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
     private final boolean mEmptyStringAllowed;
     private final boolean mUnprintableCharactersAllowed;
     private final boolean mPureWhitespaceAllowed;
+    private final boolean mUnstrippedStringAllowed;
     private final int mMaxLength;
 
     public StringPolicyMetadata(
@@ -45,6 +46,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
             boolean emptyStringAllowed,
             boolean unprintableCharactersAllowed,
             boolean pureWhitespaceAllowed,
+            boolean unstrippedStringAllowed,
             int maxLength) {
         super(
                 id,
@@ -59,6 +61,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
         mEmptyStringAllowed = emptyStringAllowed;
         mUnprintableCharactersAllowed = unprintableCharactersAllowed;
         mPureWhitespaceAllowed = pureWhitespaceAllowed;
+        mUnstrippedStringAllowed = unstrippedStringAllowed;
         mMaxLength = maxLength;
     }
 
@@ -72,6 +75,10 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
 
     public boolean isPureWhitespaceAllowed() {
         return mPureWhitespaceAllowed;
+    }
+
+    public boolean isUnstrippedStringAllowed() {
+        return mUnstrippedStringAllowed;
     }
 
     public int getMaxLength() {

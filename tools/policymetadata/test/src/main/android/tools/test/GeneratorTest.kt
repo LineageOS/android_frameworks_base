@@ -21,6 +21,7 @@ import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.EnumPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import android.tools.policymetadata.Generator
 import org.junit.Test
 
@@ -37,6 +38,55 @@ class GeneratorTest {
                         TypeSpecificPolicyMetadata.BooleanPolicyMetadata.newBuilder()
                     )
             )
+
+    private fun stringTestPolicy(name: String): PolicyMetadata.Builder =
+        PolicyMetadata.newBuilder()
+            .setIdentifier(simpleNameToFieldName(name))
+            .setTypeSpecificMetadata(
+                TypeSpecificPolicyMetadata.newBuilder()
+                    .setStringMetadata(TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder())
+            )
+
+    @Test
+    fun test_stringPolicy_unstrippedStringAllowed_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                stringTestPolicy("test.package.PolicyContainer.MY_TEST_STRING_POLICY")
+                    .setTypeSpecificMetadata(
+                        TypeSpecificPolicyMetadata.newBuilder()
+                            .setStringMetadata(
+                                TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder()
+                                    .setUnstrippedStringAllowed(true)
+                            )
+                    )
+                    .addAllAllowedScopes(listOf(PolicyMetadata.PolicyScope.POLICY_SCOPE_DEVICE))
+                    .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
+            )
+
+        javaFile.assertContainsPolicy(
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_POLICY"),
+            code =
+                """
+                  policies.add(new StringPolicyMetadata(
+                      /* id= */ MY_TEST_STRING_POLICY,
+                      /* allowedScopes= */ Set.of(
+                          2
+                      ),
+                      /* affectedResource= */ 1,
+                      /* requiredPermission= */ null,
+                      /* requiredCrossUserPermission= */ null,
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ true,
+                      /* maxLength= */ Integer.MAX_VALUE
+                  ));
+                """,
+        )
+    }
 
     @Test
     fun test_twoPolicies_outputMatches() {

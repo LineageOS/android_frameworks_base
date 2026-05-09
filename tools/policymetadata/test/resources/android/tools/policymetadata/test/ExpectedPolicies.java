@@ -361,6 +361,7 @@ public class Policies {
             /* emptyStringAllowed= */ false,
             /* unprintableCharactersAllowed= */ true,
             /* pureWhitespaceAllowed= */ false,
+            /* unstrippedStringAllowed= */ false,
             /* maxLength= */ Integer.MAX_VALUE
         ));
         policies.add(new ListPolicyMetadata<String>(
@@ -379,6 +380,7 @@ public class Policies {
                 /* emptyStringAllowed= */ true,
                 /* unprintableCharactersAllowed= */ false,
                 /* pureWhitespaceAllowed= */ false,
+                /* unstrippedStringAllowed= */ false,
                 /* maxLength= */ Integer.MAX_VALUE
             ),
             /* resolutionMechanism= */ null,
@@ -400,6 +402,7 @@ public class Policies {
             /* emptyStringAllowed= */ false,
             /* unprintableCharactersAllowed= */ false,
             /* pureWhitespaceAllowed= */ false,
+            /* unstrippedStringAllowed= */ false,
             /* maxLength= */ 10
         ));
         policies.add(new PackagePolicyMetadata(

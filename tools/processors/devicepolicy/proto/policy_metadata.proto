@@ -154,6 +154,7 @@ message TypeSpecificPolicyMetadata {
     optional int32 max_length = 3;
     ResolutionMechanism resolution_mechanism = 4;
     bool pure_whitespace_allowed = 5;
+    bool unstripped_string_allowed = 6;
   }
 
   message ListPolicyMetadata {

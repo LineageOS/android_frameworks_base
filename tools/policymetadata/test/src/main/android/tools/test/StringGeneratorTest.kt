@@ -58,6 +58,7 @@ class StringGeneratorTest {
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
                       /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
                   ));
                 """,
@@ -89,6 +90,7 @@ class StringGeneratorTest {
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
                       /* pureWhitespaceAllowed= */ true,
+                      /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
                   ));
                 """,
@@ -121,8 +123,41 @@ class StringGeneratorTest {
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
                       /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
                   ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_unstrippedStringAllowed_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                stringTestPolicy("test.package.PolicyContainer.MY_TEST_STRING_POLICY").apply {
+                    typeSpecificMetadataBuilder.stringMetadataBuilder.unstrippedStringAllowed = true
+                }
+            )
+
+        javaFile.assertContainsPolicy(
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_POLICY"),
+            code =
+                """
+                    policies.add(new StringPolicyMetadata(
+                        /* id= */ MY_TEST_STRING_POLICY,
+                        /* allowedScopes= */ Set.of(),
+                        /* affectedResource= */ 0,
+                        /* requiredPermission= */ null,
+                        /* requiredCrossUserPermission= */ null,
+                        /* allowedDpcTypes= */ Set.of(),
+                        /* featureFlag= */ null,
+                        /* resolutionMechanism= */ null,
+                        /* emptyStringAllowed= */ false,
+                        /* unprintableCharactersAllowed= */ false,
+                        /* pureWhitespaceAllowed= */ false,
+                        /* unstrippedStringAllowed= */ true,
+                        /* maxLength= */ Integer.MAX_VALUE
+                    ));
                 """,
         )
     }
@@ -152,6 +187,7 @@ class StringGeneratorTest {
                         /* emptyStringAllowed= */ false,
                         /* unprintableCharactersAllowed= */ false,
                         /* pureWhitespaceAllowed= */ false,
+                        /* unstrippedStringAllowed= */ false,
                         /* maxLength= */ 10
                     ));
                 """,

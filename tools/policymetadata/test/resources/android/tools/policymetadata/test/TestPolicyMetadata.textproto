@@ -479,6 +479,7 @@ policy_metadata {
       empty_string_allowed: false
       unprintable_characters_allowed: true
       pure_whitespace_allowed: false
+      unstripped_string_allowed: false
       resolution_mechanism {
         custom: true
       }
@@ -504,6 +505,7 @@ policy_metadata {
         empty_string_allowed: true
         unprintable_characters_allowed: false
         pure_whitespace_allowed: false
+        unstripped_string_allowed: false
         resolution_mechanism {
           custom: true
         }

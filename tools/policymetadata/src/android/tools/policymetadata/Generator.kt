@@ -456,6 +456,7 @@ object Generator {
             stringMetadata.unprintableCharactersAllowed,
         )
         add("/* pureWhitespaceAllowed= */ \$L,\n", stringMetadata.pureWhitespaceAllowed)
+        add("/* unstrippedStringAllowed= */ \$L,\n", stringMetadata.unstrippedStringAllowed)
         val maxLength =
             if (stringMetadata.hasMaxLength()) {
                 CodeBlock.of("\$L", stringMetadata.maxLength)

@@ -95,6 +95,7 @@ class ListOfStringProcessor(processingEnv: ProcessingEnvironment) :
                 .setEmptyStringAllowed(annotation.emptyStringAllowed)
                 .setUnprintableCharactersAllowed(annotation.unprintableCharactersAllowed)
                 .setPureWhitespaceAllowed(annotation.pureWhitespaceAllowed)
+                .setUnstrippedStringAllowed(annotation.unstrippedStringAllowed)
         if (annotation.maxStringLength != Integer.MAX_VALUE) {
             builder.setMaxLength(annotation.maxStringLength)
         }
