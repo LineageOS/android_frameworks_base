@@ -2131,7 +2131,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private class TaskLayerPropertyHandoverTargetByIdImpl implements
             TaskLayerPropertyHandoverTargetById {
         @Override
-        public TaskLayerPropertyHandoverTarget getTarget(int taskId) {
+        public @Nullable TaskLayerPropertyHandoverTarget getTarget(int taskId) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
             if (decoration == null) return null;
             return decoration.getTaskLayerPropertyHandoverTarget();

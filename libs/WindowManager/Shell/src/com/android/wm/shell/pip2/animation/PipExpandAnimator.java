@@ -127,7 +127,7 @@ public class PipExpandAnimator extends PipAnimator {
             @NonNull Rect endBounds,
             @Nullable Rect sourceRectHint,
             @Surface.Rotation int rotation,
-            TaskLayerPropertyHandoverTarget desktopModeTaskLayerPropertyHandoverTarget,
+            @Nullable TaskLayerPropertyHandoverTarget desktopModeTaskLayerPropertyHandoverTarget,
             boolean isPipInDesktopMode) {
         mLeash = leash;
         mStartTransaction = startTransaction;
