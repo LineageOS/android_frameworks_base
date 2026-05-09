@@ -185,6 +185,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_OOM_ADJ;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_POWER;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESS_OBSERVERS;
+import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PSS;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_SERVICE;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_USAGE_STATS;
 import static com.android.server.am.ActivityManagerDebugConfig.LOG_WRITER_INFO;
@@ -200,6 +201,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_SERVICE;
 import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_UID_OBSERVERS;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.am.AppProfiler.TAG_PSS;
 import static com.android.server.am.CachedAppOptimizer.getUnfreezeReasonCodeFromOomAdjReason;
 import static com.android.server.am.Flags.FLAG_FGS_DELEGATE_SYSTEM_API;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
@@ -20690,11 +20692,23 @@ public class ActivityManagerService extends IActivityManager.Stub
                 @ActivityManager.ProcessState int newProcState,
                 @OomAdjust int newOomAdj,
                 @OomAdjust int curRawAdj,
-                long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
-                boolean reportDebugMsgs) {
+                long now, long nowElapsed, boolean doingAll, boolean reportDebugMsgs) {
             // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
             // so it's safe to cast the type.
             final ProcessRecord app = (ProcessRecord) appInternal;
+
+            boolean forceUpdatePssTime = false;
+            if (oldProcState == PROCESS_STATE_NONEXISTENT
+                    || ProcessList.procStatesDifferForMem(newProcState, oldProcState)) {
+                app.setLastStateTime(now);
+                forceUpdatePssTime = true;
+                if (DEBUG_PSS) {
+                    Slog.d(TAG_PSS, "Process state change from "
+                            + ActivityManager.procStateToString(oldProcState) + " to "
+                            + ActivityManager.procStateToString(newProcState) + " next pss in "
+                            + (app.getNextPssTime() - now) + ": " + app);
+                }
+            }
 
             synchronized (mAppProfiler.mProfilerLock) {
                 app.mProfile.updateProcState(app, newProcState, newOomAdj, curRawAdj);

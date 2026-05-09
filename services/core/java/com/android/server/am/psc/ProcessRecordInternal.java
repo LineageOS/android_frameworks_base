@@ -525,12 +525,6 @@ public abstract class ProcessRecordInternal {
     private @ProcessState int mSetProcState = PROCESS_STATE_NONEXISTENT;
 
     /**
-     * Last time mSetProcState changed.
-     */
-    @CompositeRWLock({"mServiceLock", "mProcLock"})
-    private long mLastStateTime;
-
-    /**
      * Previous priority value before switching to non-{@link Process#SCHED_OTHER}.
      *
      * When a process needs to be moved to a higher priority scheduling group, we first save
@@ -852,11 +846,10 @@ public abstract class ProcessRecordInternal {
         }
     }
 
-    /** Initializes the observers and the last time that the state of the process was changed. */
-    public void init(Observer observer, StartedServiceObserver startedServiceObserver, long now) {
+    /** Initializes the observers. */
+    public void init(Observer observer, StartedServiceObserver startedServiceObserver) {
         mObserver = observer;
         mStartedServiceObserver = startedServiceObserver;
-        mLastStateTime = now;
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
@@ -1186,15 +1179,7 @@ public abstract class ProcessRecordInternal {
         return mSetProcState;
     }
 
-    @GuardedBy({"mServiceLock", "mProcLock"})
-    void setLastStateTime(long lastStateTime) {
-        mLastStateTime = lastStateTime;
-    }
-
-    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public long getLastStateTime() {
-        return mLastStateTime;
-    }
+    public abstract long getLastStateTime();
 
     @GuardedBy({"mServiceLock", "mProcLock"})
     void setSavedPriority(int savedPriority) {

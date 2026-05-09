@@ -134,6 +134,11 @@ public class ProcessRecordInternalTest {
                     boolean asyncKPG) {
                 // Not needed.
             }
+
+            @Override
+            public long getLastStateTime() {
+                return 0;
+            }
         };
     }
 

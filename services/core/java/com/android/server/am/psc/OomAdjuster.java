@@ -35,7 +35,6 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
-import static android.app.ActivityManager.procStateToString;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ALLOWLIST;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
@@ -161,7 +160,6 @@ import com.android.server.ServiceThread;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.EventLogTags;
 import com.android.server.am.Flags;
-import com.android.server.am.ProcessList;
 import com.android.server.am.UidRecord;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
@@ -451,14 +449,12 @@ public abstract class OomAdjuster {
          * @param curRawAdj The process's current raw OOM adjustment value after the update.
          * @param now Current uptime.
          * @param nowElapsed Current elapsed time.
-         * @param forceUpdatePssTime Whether to force a PSS update.
          * @param doingAll Whether this is part of a full update.
          * @param reportDebugMsgs Whether to report debug messages.
          */
         void onProcStateUpdated(ProcessRecordInternal app, @ProcessState int oldProcState,
                 @ProcessState int newProcState, @OomAdjust int newOomAdj, @OomAdjust int curRawAdj,
-                long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
-                boolean reportDebugMsgs);
+                long now, long nowElapsed, boolean doingAll, boolean reportDebugMsgs);
 
         /** Notifies when the process group for an application process has been updated. */
         void onProcessGroupUpdated(ProcessRecordInternal app, int group);
@@ -2291,22 +2287,9 @@ public abstract class OomAdjuster {
             state.setReportedProcState(state.getCurProcState());
             state.setProcessStateToThread(state.getReportedProcState());
         }
-        boolean forceUpdatePssTime = false;
-        if (state.getSetProcState() == PROCESS_STATE_NONEXISTENT
-                || ProcessList.procStatesDifferForMem(
-                        state.getCurProcState(), state.getSetProcState())) {
-            state.setLastStateTime(now);
-            forceUpdatePssTime = true;
-            if (DEBUG) {
-                Slog.d(TAG, "Process state change from "
-                        + procStateToString(state.getSetProcState()) + " to "
-                        + procStateToString(state.getCurProcState()) + " next pss in "
-                        + (state.getNextPssTime() - now) + ": " + state);
-            }
-        }
         mCallback.onProcStateUpdated(state, state.getSetProcState(), state.getCurProcState(),
-                state.getCurAdj(), state.getCurRawAdj(), now, nowElapsed, forceUpdatePssTime,
-                doingAll, reportDebugMsgs);
+                state.getCurAdj(), state.getCurRawAdj(), now, nowElapsed, doingAll,
+                reportDebugMsgs);
 
         int oldProcState = state.getSetProcState();
         if (state.getSetProcState() != state.getCurProcState()) {
