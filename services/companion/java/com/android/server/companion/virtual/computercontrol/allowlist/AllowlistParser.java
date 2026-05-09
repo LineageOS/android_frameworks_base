@@ -16,6 +16,8 @@
 
 package com.android.server.companion.virtual.computercontrol.allowlist;
 
+import static com.android.server.companion.virtual.computercontrol.allowlist.SignedPackages.INCLUDE_EVERYTHING_WILDCARD;
+
 import android.annotation.NonNull;
 import android.text.TextUtils;
 import android.util.Slog;
@@ -30,7 +32,6 @@ final class AllowlistParser {
     private static final String TAG = "ComputerControlAllowlistParser";
     private static final String SIGNED_PACKAGE_SEPARATOR = ",";
     private static final String CERTIFICATE_SEPARATOR = ":";
-    private static final String INCLUDE_EVERYTHING_WILDCARD = "*";
 
     private AllowlistParser() {}
 

@@ -978,6 +978,127 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allAgentsAllowlistedInAllowlistManager_returnsFalse()
+            throws Exception {
+        final String packageName = "com.hello.any";
+        preparePackage(packageName, generateSignature((byte) 1));
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                "*", new byte[0]);
+        final Bundle automatableResponseData = new Bundle();
+        automatableResponseData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse automatableResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+                consumer.accept(automatableResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                packageName, mPackageManager, USER_HANDLE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allAppsAllowlistedInAllowlistManager_returnsTrue()
+            throws Exception {
+        final String packageName = "com.hello.any";
+        preparePackage(packageName, generateSignature((byte) 1));
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                "*", new byte[0]);
+        final Bundle automatableResponseData = new Bundle();
+        automatableResponseData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse automatableResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+                consumer.accept(automatableResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertTrue(mAllowlistController.isPackageAutomatable(
+                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
+                mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_denylistedAppWithAllAppsAllowlistedInAllowlistManager_returnsFalse()
+            throws Exception {
+        final String packageName = "com.hello.blocked";
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(packageName, signature);
+
+        final android.content.pm.SignedPackage pkgAllow = new android.content.pm.SignedPackage(
+                "*", new byte[0]);
+        final android.content.pm.SignedPackage pkgDeny = new android.content.pm.SignedPackage(
+                packageName, HexFormat.of().parseHex(certificateDigest));
+
+        final Bundle automatableResponseData = new Bundle();
+        automatableResponseData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkgAllow)));
+        final AllowlistResponse automatableResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
+
+        final Bundle denylistResponseData = new Bundle();
+        denylistResponseData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkgDeny)));
+        final AllowlistResponse denylistResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+                consumer.accept(automatableResponse);
+            } else if (req.getAllowlistId()
+                    == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS) {
+                consumer.accept(denylistResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
+                mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInAllowlistManager()
             throws Exception {
         final String packageName1 = "com.hello.app1";

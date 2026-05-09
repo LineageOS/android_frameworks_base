@@ -122,10 +122,11 @@ public final class ComputerControlAllowlistController implements
                     AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, mBackgroundExecutor);
             mAutomatableAppAllowlist = new AllowlistManagerRemoteList(mAllowlistManager,
                     AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL, mBackgroundExecutor,
-                    true /* skipCertificateChecks */);
+                    true /* skipCertificateChecks */, true /* supportWildcards */);
             mAutomatableAppDenylist = new AllowlistManagerRemoteList(mAllowlistManager,
                     AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
-                    mBackgroundExecutor, true /* skipCertificateChecks */);
+                    mBackgroundExecutor, true /* skipCertificateChecks */,
+                    true /* supportWildcards */);
         } else {
             mSessionOwnerAllowlist = new DeviceConfigRemoteList(agentAllowlistFile,
                     COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY);

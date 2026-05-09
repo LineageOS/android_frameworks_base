@@ -30,6 +30,7 @@ import java.util.Set;
  */
 final class SignedPackages {
     private static final String TAG = "SignedPackages";
+    static final String INCLUDE_EVERYTHING_WILDCARD = "*";
 
     private final List<SignedPackage> mSignedPackages;
     private final boolean mIncludeEverything;
