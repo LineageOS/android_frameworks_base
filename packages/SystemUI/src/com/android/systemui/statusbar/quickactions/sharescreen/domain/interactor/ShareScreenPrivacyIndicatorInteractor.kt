@@ -23,6 +23,7 @@ import android.media.projection.StopReason
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
@@ -34,6 +35,7 @@ import com.android.systemui.mediaprojection.MediaProjectionUtils
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepository
 import javax.inject.Inject
@@ -58,6 +60,7 @@ constructor(
     private val packageManager: PackageManager,
     private val accessibilityManager: AccessibilityManager,
     @Application private val context: Context,
+    private val uiEventLogger: UiEventLogger,
 ) : CoreStartable {
     enum class SharingType {
         APP,
@@ -136,6 +139,7 @@ constructor(
     }
 
     fun stopShare() {
+        uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_SESSION_ENDED_VIA_PRIVACY_INDICATOR)
         scope.launch { mediaProjectionRepository.stopProjecting(StopReason.STOP_PRIVACY_CHIP) }
     }
 

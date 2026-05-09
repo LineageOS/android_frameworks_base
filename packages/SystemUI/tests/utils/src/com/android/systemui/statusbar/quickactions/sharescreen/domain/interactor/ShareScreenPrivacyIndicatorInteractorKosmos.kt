@@ -20,6 +20,7 @@ import android.content.applicationContext
 import android.content.packageManager
 import android.content.res.mainResources
 import android.view.accessibility.accessibilityManager
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.common.ui.data.repository.configurationRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
@@ -37,5 +38,6 @@ val Kosmos.shareScreenPrivacyIndicatorInteractor: ShareScreenPrivacyIndicatorInt
             packageManager,
             accessibilityManager,
             applicationContext,
+            uiEventLogger,
         )
     }
