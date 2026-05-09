@@ -56,6 +56,7 @@ import android.app.usage.AppStandbyInfo;
 import android.app.usage.BroadcastResponseStatsList;
 import android.app.usage.ConfigurationStats;
 import android.app.usage.EventStats;
+import android.app.usage.Flags;
 import android.app.usage.IUsageStatsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
@@ -2338,7 +2339,8 @@ public class UsageStatsService extends SystemService implements
                     callingUserId);
             if (!isCallerFromSameUserAndApp(packageUid, callingUid, callingUserId)) {
                 throw new SecurityException("Calling uid " + callingUid
-                        + " cannot query events for package " + pkg);
+                        + " is not allowed to act on behalf of package " + pkg
+                        + " on user " + callingUserId);
             }
         }
 
@@ -3082,6 +3084,9 @@ public class UsageStatsService extends SystemService implements
         @Override
         public void reportPastUsageStart(IBinder activity, String token, long timeAgoMs,
                 String callingPackage) {
+            if (Flags.enforceCallerCheckOnUsageReporting()) {
+                checkCallerIsSameApp(callingPackage);
+            }
 
             final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
@@ -3112,6 +3117,10 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void reportUsageStop(IBinder activity, String token, String callingPackage) {
+            if (Flags.enforceCallerCheckOnUsageReporting()) {
+                checkCallerIsSameApp(callingPackage);
+            }
+
             final int callingUid = mInjector.getCallingUid();
             final int userId = UserHandle.getUserId(callingUid);
             final long binderToken = Binder.clearCallingIdentity();
