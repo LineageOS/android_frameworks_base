@@ -18,6 +18,7 @@ package com.android.server.audio;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioMixerAttributes;
@@ -855,6 +856,15 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      */
     public int registerAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback callback) {
         return AudioSystem.registerAudioVolumeGroupCallback(callback);
+    }
+
+    /**
+     * Same as {@link AudioSystem#getPlatformType(Context)}
+     * @param context for getting the platform type
+     * @return the platform type
+     */
+    public int getPlatformType(Context context) {
+        return AudioSystem.getPlatformType(context);
     }
 
     /**

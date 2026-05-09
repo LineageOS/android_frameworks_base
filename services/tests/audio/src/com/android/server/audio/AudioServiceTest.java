@@ -16,11 +16,15 @@
 package com.android.server.audio;
 
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC;
+import static android.media.AudioManager.ADJUST_MUTE;
 import static android.media.AudioManager.ADJUST_RAISE;
+import static android.media.AudioManager.ADJUST_UNMUTE;
 import static android.media.AudioManager.FLAG_ABSOLUTE_VOLUME;
 import static android.media.AudioManager.FLAG_BLUETOOTH_ABS_VOLUME;
 import static android.media.AudioManager.GET_DEVICES_INPUTS;
+import static android.media.AudioSystem.PLATFORM_PC;
 import static android.media.AudioSystem.STREAM_MUSIC;
+import static android.media.AudioSystem.STREAM_NOTIFICATION;
 import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -172,20 +176,20 @@ public class AudioServiceTest {
         final int ringMinVol = mAudioService.getStreamMinVolume(AudioSystem.STREAM_RING);
         final int ringVol = ringMinVol + 1;
         // set a value for NOTIFICATION so it's not at the target test value (ringMaxVol)
-        mAudioService.setStreamVolume(AudioSystem.STREAM_NOTIFICATION,
+        mAudioService.setStreamVolume(STREAM_NOTIFICATION,
                 ringVol, 0, "bla");
         mAudioService.setStreamVolume(AudioSystem.STREAM_RING, ringMaxVol, 0, "bla");
         mTestLooper.dispatchAll();
         Assert.assertEquals(ringMaxVol,
-                mAudioService.getStreamVolume(AudioSystem.STREAM_NOTIFICATION));
+                mAudioService.getStreamVolume(STREAM_NOTIFICATION));
 
         // test with no aliasing between RING and NOTIFICATION
         mAudioService.setNotifAliasRingForTest(false);
         mAudioService.setStreamVolume(AudioSystem.STREAM_RING, ringVol, 0, "bla");
-        mAudioService.setStreamVolume(AudioSystem.STREAM_NOTIFICATION, ringMaxVol, 0, "bla");
+        mAudioService.setStreamVolume(STREAM_NOTIFICATION, ringMaxVol, 0, "bla");
         Assert.assertEquals(ringVol, mAudioService.getStreamVolume(AudioSystem.STREAM_RING));
         Assert.assertEquals(ringMaxVol, mAudioService.getStreamVolume(
-                AudioSystem.STREAM_NOTIFICATION));
+                STREAM_NOTIFICATION));
     }
 
     @Test
@@ -420,5 +424,56 @@ public class AudioServiceTest {
         Assert.assertEquals(
                 "Volume should not change for non-abs device with FLAG_BLUETOOTH_ABS_VOLUME",
                 initialVolume, mAudioService.getStreamVolume(stream));
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC)
+    public void testMuteNotAliasedOnPc() throws Exception {
+        ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(PLATFORM_PC);
+        mTestLooper = new TestLooper();
+        mAudioService = new AudioService(mContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+        mAudioService.setMuteAffectedStreams(AudioSystem.DEFAULT_MUTE_STREAMS_AFFECTED);
+        mTestLooper.dispatchAll();
+
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_NOTIFICATION, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mAudioService.setStreamVolume(STREAM_MUSIC, /*index=*/10, /*flags=*/0, "test");
+        mAudioService.setStreamVolume(STREAM_NOTIFICATION, /*index=*/10, /*flags=*/0, "test");
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should not be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_NOTIFICATION, ADJUST_MUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, ADJUST_MUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted", mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_NOTIFICATION, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_NOTIFICATION should not be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertTrue("STREAM_MUSIC should be muted", mAudioService.isStreamMute(STREAM_MUSIC));
     }
 }

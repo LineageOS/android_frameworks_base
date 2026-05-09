@@ -87,6 +87,7 @@ import static com.android.media.audio.Flags.cameraShutterSound;
 import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
 import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
+import static com.android.media.audio.Flags.muteNotAliasedPc;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
 import static com.android.media.audio.Flags.ringerModeAffectsAlarm;
@@ -1542,7 +1543,7 @@ public class AudioService extends IAudioService.Stub
             Log.e(TAG, "AudioPolicy not available on AudioService start!");
         }
 
-        mPlatformType = AudioSystem.getPlatformType(context);
+        mPlatformType = mAudioSystem.getPlatformType(context);
 
         mBroadcastHandlerThread = new HandlerThread("AudioService Broadcast");
         mBroadcastHandlerThread.start();
@@ -3611,6 +3612,12 @@ public class AudioService extends IAudioService.Stub
         mVolumeController.loadSettings(cr);
     }
 
+    /** only public for mocking/spying, do not call outside of AudioService */
+    @VisibleForTesting
+    public void setMuteAffectedStreams(int muteAffectedStreams) {
+        mMuteAffectedStreams = muteAffectedStreams;
+    }
+
     private void updateUserMutableStreams() {
         mUserMutableStreams = mMuteAffectedStreams;
         mUserMutableStreams &= ~(1 << AudioSystem.STREAM_VOICE_CALL);
@@ -4522,7 +4529,7 @@ public class AudioService extends IAudioService.Stub
                 } else {
                     state = direction == AudioManager.ADJUST_MUTE;
                 }
-                muteAliasStreams(streamTypeAlias, state);
+                muteAliasStreams(streamType, state);
             } else if ((direction == AudioManager.ADJUST_RAISE)
                     && mSoundDoseHelper.raiseVolumeDisplaySafeMediaVolume(streamTypeAlias,
                             aliasIndex + step, deviceType, flags)) {
@@ -4537,7 +4544,7 @@ public class AudioService extends IAudioService.Stub
                     // Unmute the stream if it was previously muted
                     if (direction == AudioManager.ADJUST_RAISE) {
                         // unmute immediately for volume up
-                        muteAliasStreams(streamTypeAlias, false);
+                        muteAliasStreams(streamType, false);
                     } else if (direction == AudioManager.ADJUST_LOWER) {
                         if (mIsSingleVolume && !isPlatformPc()) {
                             sendMsg(mAudioHandler, MSG_UNMUTE_STREAM_ON_SINGLE_VOL_DEVICE,
@@ -4735,21 +4742,35 @@ public class AudioService extends IAudioService.Stub
      * It prevents to unnecessary {@see AudioSystem#setStreamVolume} done for each stream
      * and aliases before mute change changed and after.
      */
-    private void muteAliasStreams(int streamAlias, boolean state) {
+    private void muteAliasStreams(int streamType, boolean state) {
+        int streamAlias = sStreamVolumeAlias.get(streamType, /*valueIfKeyNotFound=*/streamType);
         // Locking mSettingsLock to avoid inversion when calling doMute -> updateVolumeGroupIndex
         synchronized (mSettingsLock) {
             synchronized (mVolumeStateLock) {
                 List<Integer> streamsToMute = new ArrayList<>();
-                for (int streamIdx = 0; streamIdx < mStreamStates.size(); streamIdx++) {
-                    final VolumeStreamState vss = mStreamStates.valueAt(streamIdx);
-                    if (vss != null && streamAlias == sStreamVolumeAlias.get(vss.getStreamType())
-                            && vss.isMutable()) {
-                        if (!(mCameraSoundForced.get() && (vss.getStreamType()
-                                == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
-                            boolean changed = vss.mute(state, /* apply= */ false,
-                                    "muteAliasStreams");
-                            if (changed) {
-                                streamsToMute.add(vss.getStreamType());
+
+                if (isPlatformPc() && muteNotAliasedPc()) {
+                    final VolumeStreamState vss = getVssForStream(streamType);
+                    if (vss != null && !(mCameraSoundForced.get() && (vss.getStreamType()
+                            == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
+                        boolean changed = vss.mute(state, /* apply= */ false,
+                                "muteAliasStreams");
+                        if (changed) {
+                            streamsToMute.add(streamType);
+                        }
+                    }
+                } else {
+                    for (int streamIdx = 0; streamIdx < mStreamStates.size(); streamIdx++) {
+                        final VolumeStreamState vss = mStreamStates.valueAt(streamIdx);
+                        if (vss != null && streamAlias == sStreamVolumeAlias.get(
+                                vss.getStreamType()) && vss.isMutable()) {
+                            if (!(mCameraSoundForced.get() && (vss.getStreamType()
+                                    == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
+                                boolean changed = vss.mute(state, /* apply= */ false,
+                                        "muteAliasStreams");
+                                if (changed) {
+                                    streamsToMute.add(vss.getStreamType());
+                                }
                             }
                         }
                     }
@@ -4905,7 +4926,7 @@ public class AudioService extends IAudioService.Stub
         // except for BT SCO stream where only explicit mute is allowed to comply to BT requirements
         if (!isStreamBluetoothSco(streamType) && canChangeMute) {
             // As adjustStreamVolume with muteAdjust flags mute/unmutes stream and aliased streams.
-            muteAliasStreams(stream, index == 0);
+            muteAliasStreams(streamType, index == 0);
         }
     }
 
@@ -5771,6 +5792,8 @@ public class AudioService extends IAudioService.Stub
         pw.println("\tcom.android.media.audio.equalScoLeaVcIndexRange:"
                 + equalScoLeaVcIndexRange());
         pw.println("\tcom.android.media.audio.persistModeAssistantVolumeCache - reverted");
+        pw.println("\tcom.android.media.audio.muteNotAliasedPc:"
+                + muteNotAliasedPc());
         pw.println("\tcom.android.media.audio.ringMyCar:"
                 + ringMyCar());
         pw.println("\tcom.android.media.audio.streamAssistantNotAliasedToMusic:"
