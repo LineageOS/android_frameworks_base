@@ -200,9 +200,6 @@ constructor(
     private val _isInputPreferredOnLeftSide = MutableStateFlow(false)
     val isInputPreferredOnLeftSide = _isInputPreferredOnLeftSide.asStateFlow()
 
-    /** How much the bouncer UI should be scaled. */
-    val scale: StateFlow<Float> = bouncerInteractor.scale
-
     /** Bouncer background color */
     val backgroundColor by
         windowRootViewBlurInteractor.isBlurCurrentlySupported
@@ -257,7 +254,6 @@ constructor(
         get() = isFoldSplitRequired(authMethodViewModel)
 
     override suspend fun onActivated(): Nothing {
-        bouncerInteractor.resetScale()
         coroutineScope {
             launch { message.activate() }
             launch {

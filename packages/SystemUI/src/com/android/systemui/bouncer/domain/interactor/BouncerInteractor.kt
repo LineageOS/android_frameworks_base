@@ -58,7 +58,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -189,9 +188,6 @@ constructor(
     /** X coordinate of the last recorded touch position on the lockscreen. */
     val lastRecordedLockscreenTouchPosition = repository.lastRecordedLockscreenTouchPosition
 
-    /** Value between 0-1 that specifies by how much the bouncer UI should be scaled down. */
-    val scale: StateFlow<Float> = repository.scale.asStateFlow()
-
     /** The scene to show when bouncer is dismissed. */
     val dismissDestination: Flow<SceneKey> =
         sceneBackInteractor.backScene.map { it ?: Scenes.Lockscreen }
@@ -279,22 +275,6 @@ constructor(
         // todo (b/375245685) investigate why this is not working as expected when it is
         //  wired up with SBKVM
         repository.recordLockscreenTouchPosition(x)
-    }
-
-    fun onBackEventProgressed(progress: Float) {
-        // this is applicable only for compose bouncer without flexiglass
-        SceneContainerFlag.assertInLegacyMode()
-        repository.scale.value = (mapBackEventProgressToScale(progress))
-    }
-
-    fun onBackEventCancelled() {
-        // this is applicable only for compose bouncer without flexiglass
-        SceneContainerFlag.assertInLegacyMode()
-        repository.scale.value = DEFAULT_SCALE
-    }
-
-    fun resetScale() {
-        repository.scale.value = DEFAULT_SCALE
     }
 
     /**
