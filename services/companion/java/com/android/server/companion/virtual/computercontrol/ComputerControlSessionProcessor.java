@@ -378,6 +378,8 @@ public final class ComputerControlSessionProcessor {
             return mAllowlistController.isPackageAllowedToCreateSession(ownerPackageName,
                     ownerPackageManager, ownerUser);
         } catch (SecurityException e) {
+            Slog.e(TAG, "Exception in"
+                    + " ComputerControlAllowlistController#isPackageAllowedToCreateSession", e);
             return false;
         }
     }
