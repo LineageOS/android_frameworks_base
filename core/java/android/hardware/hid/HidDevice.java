@@ -24,6 +24,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
+import android.content.Context;
 import android.os.DeadObjectException;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
@@ -95,6 +96,7 @@ public final class HidDevice implements AutoCloseable {
         OPENED,
     }
 
+    private final @NonNull Context mContext;
     private final @NonNull HidDeviceInfo mInfo;
     private final Object mDeviceLock = new Object();
     private final @NonNull CloseGuard mCloseGuard = new CloseGuard();
@@ -114,7 +116,8 @@ public final class HidDevice implements AutoCloseable {
     private @NonNull IHidManager mService;
 
     /** @hide */
-    public HidDevice(HidDeviceInfo info, @NonNull IHidManager manager) {
+    public HidDevice(@NonNull Context context, HidDeviceInfo info, @NonNull IHidManager manager) {
+        mContext = Objects.requireNonNull(context);
         mInfo = Objects.requireNonNull(info);
         mService = Objects.requireNonNull(manager);
 
@@ -304,7 +307,8 @@ public final class HidDevice implements AutoCloseable {
                 try {
                     // TODO(b/508113295): Update the service to include IBinder to detect the crash
                     // and cleanly close.
-                    mService.open(mInfo);
+                    String callingPackage = mContext.getOpPackageName();
+                    mService.open(mInfo, TextUtils.emptyIfNull(callingPackage));
 
                     synchronized (mDeviceLock) {
                         if (generation != mOpenGeneration) {

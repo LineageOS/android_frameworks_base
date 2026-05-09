@@ -44,7 +44,7 @@ interface IHidManager {
     /** Opens the HID device represented by HidDeviceInfo allowing the
         caller to send and receive HID reports from the device. */
     @PermissionManuallyEnforced
-    void open(in HidDeviceInfo info);
+    void open(in HidDeviceInfo info, String callingPackage);
 
     /** Closes the HID device represented by HidDeviceInfo such that no more
         HID reports can be sent nor received from it. */

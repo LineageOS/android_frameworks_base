@@ -22,11 +22,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.content.Context;
 import android.os.DeadObjectException;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
@@ -58,21 +61,23 @@ public class HidDeviceTest {
     public void setUp() {
         mService = mock(IHidManager.class);
         mInfo = createSampleInfo();
-        mDevice = new HidDevice(mInfo, mService);
+        Context context = mock(Context.class);
+        when(context.getOpPackageName()).thenReturn("com.example.app");
+        mDevice = new HidDevice(context, mInfo, mService);
     }
 
     @Test
     public void testOpen_Success() throws InterruptedException, RemoteException {
         Exception error = performOpen();
         assertNull("Open should not have returned an error", error);
-        verify(mService).open(any(HidDeviceInfo.class));
+        verify(mService).open(any(HidDeviceInfo.class), anyString());
         assertTrue(mDevice.isOpen());
     }
 
     @Test
     public void testOpen_NoPermission() throws InterruptedException, RemoteException {
         doThrow(new SecurityException("Permission denied"))
-                .when(mService).open(any(HidDeviceInfo.class));
+                .when(mService).open(any(HidDeviceInfo.class), anyString());
         Exception error = performOpen();
         // Verify the error is propagated and state remains CLOSED.
         assertTrue("Expected SecurityException", error instanceof SecurityException);
@@ -82,7 +87,7 @@ public class HidDeviceTest {
     @Test
     public void testOpen_Failure_ThrowsException() throws InterruptedException, RemoteException {
         doThrow(new ServiceSpecificException(-1, "Hardware error"))
-                .when(mService).open(any(HidDeviceInfo.class));
+                .when(mService).open(any(HidDeviceInfo.class), anyString());
 
         Exception error = performOpen();
 
