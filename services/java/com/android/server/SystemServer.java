@@ -3138,7 +3138,7 @@ public final class SystemServer implements Dumpable {
         mSystemServiceManager.startService(DynamicInstrumentationManagerService.class);
         t.traceEnd();
 
-        if (android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
+        if (android.app.contentsafety.flags.Flags.contentRestrictionApi()) {
             t.traceBegin("StartContentRestrictionService");
             mSystemServiceManager.startService(ContentRestrictionService.Lifecycle.class);
             t.traceEnd();

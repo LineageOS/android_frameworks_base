@@ -48,6 +48,7 @@ import android.app.blob.BlobStoreManagerFrameworkInitializer;
 import android.app.contentrestriction.ContentRestrictionManager;
 import android.app.contentrestriction.IContentRestrictionManager;
 import android.app.contentsafety.ContentSafetyManager;
+import android.app.contentsafety.IContentRestrictionService;
 import android.app.contentsafety.IContentSafetyManager;
 import android.app.contentsuggestions.ContentSuggestionsManager;
 import android.app.contentsuggestions.IContentSuggestionsManager;
@@ -473,13 +474,13 @@ public final class SystemServiceRegistry {
                                             Context.CONTENT_SAFETY_SERVICE);
                             IContentSafetyManager service =
                                     IContentSafetyManager.Stub.asInterface(b);
-                            if (android.app.contentrestriction.flags.Flags
+                            if (android.app.contentsafety.flags.Flags
                                     .contentRestrictionApi()) {
                                 IBinder b2 =
                                         ServiceManager.getService(
                                                 Context.CONTENT_RESTRICTION_SERVICE);
-                                IContentRestrictionManager restrictionService =
-                                        IContentRestrictionManager.Stub.asInterface(b2);
+                                IContentRestrictionService restrictionService =
+                                        IContentRestrictionService.Stub.asInterface(b2);
                                 return new ContentSafetyManager(ctx, service, restrictionService);
                             } else {
                                 return new ContentSafetyManager(ctx, service, null);

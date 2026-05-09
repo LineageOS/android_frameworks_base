@@ -9917,11 +9917,11 @@ package android.app.contentsafety {
     field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
   }
 
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public final class ContentSafetyManager {
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
     method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission("android.permission.CHECK_CONTENT_SAFETY") public void cancelClassification(@NonNull java.util.List<android.content.LocusId>);
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") @Nullable public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public boolean isContentSafetyEnabled();
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void requestClassification(@NonNull android.app.contentrestriction.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @Nullable public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public boolean isContentSafetyEnabled();
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
     field public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS = "android.app.contentsafety.action.SHOW_RESTRICTED_CONTENT_DETAILS";
     field public static final String EXTRA_CONTENT_LOCUS_ID = "android.app.contentsafety.extra.CONTENT_LOCUS_ID";
   }
@@ -12040,7 +12040,7 @@ package android.content {
     field public static final String CONNECTIVITY_SERVICE = "connectivity";
     field public static final String CONSUMER_IR_SERVICE = "consumer_ir";
     field @FlaggedApi("android.provider.user_keys") public static final String CONTACT_KEYS_SERVICE = "contact_keys";
-    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public static final String CONTENT_RESTRICTION_SERVICE = "content_restriction";
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final String CONTENT_RESTRICTION_SERVICE = "content_restriction";
     field public static final int CONTEXT_IGNORE_SECURITY = 2; // 0x2
     field public static final int CONTEXT_INCLUDE_CODE = 1; // 0x1
     field public static final int CONTEXT_RESTRICTED = 4; // 0x4

@@ -16,7 +16,7 @@
 
 package android.app.contentsafety;
 
-import static android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API;
+import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API;
 import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 
@@ -33,9 +33,6 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.annotation.UserIdInt;
-import android.app.contentrestriction.ClassifiableContent;
-import android.app.contentrestriction.IContentRestrictionCallback;
-import android.app.contentrestriction.IContentRestrictionManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.LocusId;
@@ -77,7 +74,7 @@ import java.util.function.Consumer;
 public final class ContentSafetyManager {
     private static final String TAG = "ContentSafety";
     private final IContentSafetyManager mService;
-    private final IContentRestrictionManager mRestrictionService;
+    private final IContentRestrictionService mRestrictionService;
     private final Context mContext;
 
     // IpcDataCache Configuration
@@ -123,7 +120,7 @@ public final class ContentSafetyManager {
     public ContentSafetyManager(
             Context context,
             IContentSafetyManager service,
-            IContentRestrictionManager restrictionService) {
+            IContentRestrictionService restrictionService) {
         mContext = context;
         mService = service;
         mRestrictionService = restrictionService;
@@ -634,7 +631,7 @@ public final class ContentSafetyManager {
             mRestrictionService.requestClassification(
                     mContext.getUserId(),
                     content,
-                    new IContentRestrictionCallback.Stub() {
+                    new IContentSafetyCallback.Stub() {
                         @Override
                         public void onResult(boolean isContentAllowed) {
                             final long token = Binder.clearCallingIdentity();

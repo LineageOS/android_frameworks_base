@@ -7318,12 +7318,12 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
-     * {@link android.app.contentrestriction.ContentRestrictionManager}.
+     * {@link android.app.contentsafety.ContentSafetyManager}.
      *
      * @see #getSystemService(String)
-     * @see android.app.contentrestriction.ContentRestrictionManager
+     * @see android.app.contentsafety.ContentSafetyManager
      */
-    @FlaggedApi(android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
+    @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final String CONTENT_RESTRICTION_SERVICE = "content_restriction";
 
     /**
