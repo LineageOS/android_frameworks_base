@@ -16,20 +16,14 @@
 
 package com.android.systemui.dreams.touch
 
-import android.content.Context
-import android.os.Handler
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.ambient.touch.TouchHandler
-import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dreams.DreamOverlayContainerView
 import com.android.systemui.dreams.ui.metrics.DreamSwitcherUiEvent
-import com.android.systemui.navigationbar.gestural.GestureNavigationSettingsObserverFactory
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.statusbar.VibratorHelper
@@ -41,35 +35,20 @@ class EdgeSwipeTouchHandler
 constructor(
     private val swipeDelegate: DreamSwipeDelegate,
     private val containerView: DreamOverlayContainerView,
-    @param:Main private val mainHandler: Handler,
-    @param:Background private val backgroundHandler: Handler,
-    @Application context: Context,
-    private val userContextProvider: UserContextProvider,
+    userContextProvider: UserContextProvider,
     private val vibratorHelper: VibratorHelper,
     private val logger: DreamTouchHandlerLogger,
     private val uiEventLogger: UiEventLogger,
-    gestureNavigationSettingsObserverFactory: GestureNavigationSettingsObserverFactory,
 ) : TouchHandler {
 
-    private var edgeWidthLeft: Float = 0f
-    private var edgeWidthRight: Float = 0f
+    private val edgeWidth: Float =
+        userContextProvider.userContext.resources
+            .getDimensionPixelSize(R.dimen.dream_switcher_swipe_edge_width)
+            .toFloat()
+
     private var velocityTracker: VelocityTracker? = null
 
-    private val gestureNavigationSettingsObserver =
-        gestureNavigationSettingsObserverFactory.create(
-            mainHandler,
-            backgroundHandler,
-            context,
-            this::updateEdgeWidths,
-        )
-
-    init {
-        updateEdgeWidths()
-        gestureNavigationSettingsObserver.register()
-    }
-
     override fun onDestroy() {
-        gestureNavigationSettingsObserver.unregister()
         velocityTracker?.recycle()
         velocityTracker = null
     }
@@ -87,15 +66,14 @@ constructor(
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDown(e: MotionEvent): Boolean {
                     gestureAccepted = false
-                    isLeftEdge = e.x < edgeWidthLeft
-                    isRightEdge = e.x > containerView.width - edgeWidthRight
+                    isLeftEdge = e.x < edgeWidth
+                    isRightEdge = e.x > containerView.width - edgeWidth
 
                     if (!isLeftEdge && !isRightEdge) {
                         logger.logEdgeSwipeIgnoredNonEdge(
                             e.x,
                             e.y,
-                            edgeWidthLeft,
-                            edgeWidthRight,
+                            edgeWidth,
                             containerView.width,
                         )
                         return false
@@ -111,12 +89,7 @@ constructor(
                     gestureAccepted = true
                     startX = e.x
                     activePointerId = e.getPointerId(0)
-                    swipeThreshold =
-                        if (isLeftEdge) {
-                            edgeWidthLeft * 2f
-                        } else {
-                            edgeWidthRight * 2f
-                        }
+                    swipeThreshold = edgeWidth * 2f
                     hapticPerformed = false
 
                     velocityTracker?.recycle()
@@ -199,26 +172,6 @@ constructor(
                 velocityTracker = null
                 session.pop()
             }
-        }
-    }
-
-    private fun updateEdgeWidths() {
-        val userResources = userContextProvider.userContext.resources
-        val defaultEdgeWidth =
-            userResources
-                .getDimensionPixelSize(R.dimen.dream_switcher_swipe_edge_width_default)
-                .toFloat()
-
-        edgeWidthLeft =
-            gestureNavigationSettingsObserver.getLeftSensitivity(userResources).toFloat()
-        if (edgeWidthLeft == 0f) {
-            edgeWidthLeft = defaultEdgeWidth
-        }
-
-        edgeWidthRight =
-            gestureNavigationSettingsObserver.getRightSensitivity(userResources).toFloat()
-        if (edgeWidthRight == 0f) {
-            edgeWidthRight = defaultEdgeWidth
         }
     }
 }

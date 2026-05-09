@@ -51,8 +51,7 @@ class DreamTouchHandlerLogger @Inject constructor(@param:CommunalTouchLog privat
     fun logEdgeSwipeIgnoredNonEdge(
         x: Float,
         y: Float,
-        edgeWidthLeft: Float,
-        edgeWidthRight: Float,
+        edgeWidth: Float,
         width: Int,
     ) {
         buffer.log(
@@ -61,14 +60,12 @@ class DreamTouchHandlerLogger @Inject constructor(@param:CommunalTouchLog privat
             {
                 int1 = x.roundToInt()
                 int2 = y.roundToInt()
-                long1 = edgeWidthLeft.roundToInt().toLong()
-                long2 = edgeWidthRight.roundToInt().toLong()
+                long1 = edgeWidth.roundToInt().toLong()
                 double1 = width.toDouble()
             },
             {
                 "onDown: ignored non-edge swipe (x=$int1, y=$int2, " +
-                    "edgeWidthLeft=$long1, " +
-                    "edgeWidthRight=$long2, " +
+                    "edgeWidth=$long1, " +
                     "containerView.width=${double1.toInt()})"
             },
         )

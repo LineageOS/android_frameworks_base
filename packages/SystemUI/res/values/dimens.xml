@@ -2052,7 +2052,7 @@
     <dimen name="dream_overlay_entry_y_offset">40dp</dimen>
     <dimen name="dream_overlay_exit_y_offset">40dp</dimen>
 
-    <dimen name="dream_switcher_swipe_edge_width_default">30dp</dimen>
+    <dimen name="dream_switcher_swipe_edge_width">48dp</dimen>
 
     <!-- Media output broadcast dialog QR code picture size -->
     <dimen name="media_output_qrcode_size">216dp</dimen>

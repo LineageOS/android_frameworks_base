@@ -16,16 +16,12 @@
 
 package com.android.systemui.dreams.touch
 
-import android.content.Context
-import android.os.Handler
-import android.os.fakeExecutorHandler
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.UiEventLogger
-import com.android.internal.policy.GestureNavigationSettingsObserver
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.ambient.touch.TouchHandler
 import com.android.systemui.dreams.DreamOverlayContainerView
@@ -36,7 +32,6 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.navigationbar.gestural.GestureNavigationSettingsObserverFactory
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.shared.system.InputChannelCompat
@@ -80,42 +75,15 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
             mock<UserContextProvider> { on { userContext } doReturn testCase.context }
         }
 
-    private val Kosmos.gestureNavigationSettingsObserver: GestureNavigationSettingsObserver by
-        Kosmos.Fixture {
-            mock {
-                on { getLeftSensitivity(any()) } doReturn EDGE_WIDTH_PX
-                on { getRightSensitivity(any()) } doReturn EDGE_WIDTH_PX
-            }
-        }
-
-    private val Kosmos.gestureNavigationSettingsObserverFactory:
-        GestureNavigationSettingsObserverFactory by
-        Kosmos.Fixture {
-            object : GestureNavigationSettingsObserverFactory {
-                override fun create(
-                    mainHandler: Handler,
-                    bgHandler: Handler,
-                    context: Context,
-                    onSettingsChanged: Runnable,
-                ): GestureNavigationSettingsObserver {
-                    return gestureNavigationSettingsObserver
-                }
-            }
-        }
-
     private val Kosmos.underTest: EdgeSwipeTouchHandler by
         Kosmos.Fixture {
             EdgeSwipeTouchHandler(
                 swipeDelegate = dreamSwipeDelegate,
                 containerView = containerView,
-                mainHandler = fakeExecutorHandler,
-                backgroundHandler = fakeExecutorHandler,
-                context = testCase.context,
                 userContextProvider = userContextProvider,
                 vibratorHelper = vibratorHelper,
                 logger = dreamTouchHandlerLogger,
                 uiEventLogger = uiEventLogger,
-                gestureNavigationSettingsObserverFactory = gestureNavigationSettingsObserverFactory,
             )
         }
 
@@ -123,7 +91,7 @@ class EdgeSwipeTouchHandlerTest : SysuiTestCase() {
     fun setUp() {
         // Set a default edge width resource to ensure consistent testing
         context.orCreateTestableResources.addOverride(
-            R.dimen.dream_switcher_swipe_edge_width_default,
+            R.dimen.dream_switcher_swipe_edge_width,
             EDGE_WIDTH_PX,
         )
     }
