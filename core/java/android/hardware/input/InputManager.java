@@ -1980,14 +1980,32 @@ public final class InputManager {
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void addPeripheralCustomization(int vendorId, int productId,
-            @NonNull CustomizationTrigger trigger, @NonNull SystemAction action) {
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
         try {
-            mIm.addPeripheralCustomization(
-                    new PeripheralCustomizationData(vendorId, productId, trigger.getAidlTrigger(),
-                            action));
+            // TODO(b/508123325): add data validation to the type constructors instead of
+            //  switch method.
+            AidlPeripheralCustomizationData data = switch (action) {
+                case SystemAction systemAction -> createPeripheralCustomizationData(vendorId,
+                        productId, trigger, systemAction);
+                // TODO(b/433405394): Add support and validation for AppAction
+                //  and SystemActionWithData.
+                default -> throw new IllegalArgumentException("Unexpected value: " + action);
+            };
+            mIm.addPeripheralCustomization(data);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
+    }
+
+    private AidlPeripheralCustomizationData createPeripheralCustomizationData(int vendorId,
+            int productId, @NonNull CustomizationTrigger trigger,
+            @NonNull SystemAction systemAction) {
+        AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
+        data.vendorId = vendorId;
+        data.productId = productId;
+        data.trigger = trigger.getAidlTrigger();
+        data.systemAction = systemAction.getAidlSystemAction();
+        return data;
     }
 
     /**

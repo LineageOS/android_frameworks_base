@@ -16,10 +16,11 @@
 package com.android.server.input
 
 import android.content.Context
+import android.hardware.input.AidlPeripheralCustomizationData
+import android.hardware.input.AidlSystemAction
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputManager
-import android.hardware.input.PeripheralCustomizationData
 import android.hardware.input.SystemAction
 import android.os.Looper
 import android.os.TestLooperManager
@@ -105,16 +106,18 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
-            PeripheralCustomizationData(
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                action,
-            )
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    }
+            },
         )
 
         val identifier = mInputDevice1.identifier
@@ -145,16 +148,18 @@ class PeripheralCustomizationControllerTest {
 
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
-            PeripheralCustomizationData(
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                action,
-            )
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP
+                    }
+            },
         )
 
         val identifier1 = mInputDevice1.identifier
@@ -179,17 +184,19 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_deviceNotConnected_throwsException() {
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalStateException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
                 USER_ID,
-                PeripheralCustomizationData(
-                    UNKNOWN_VENDOR_ID,
-                    UNKNOWN_PRODUCT_ID,
-                    trigger.getAidlTrigger(),
-                    action,
-                )
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = UNKNOWN_VENDOR_ID
+                    productId = UNKNOWN_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    systemAction =
+                        AidlSystemAction().apply {
+                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        }
+                },
             )
         }
     }
@@ -198,17 +205,19 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_unsupportedKeyTrigger_throwsException() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_A))).thenReturn(booleanArrayOf(true))
         val trigger = CustomizationTrigger.createTriggerForKey(KeyEvent.KEYCODE_A)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
                 USER_ID,
-                PeripheralCustomizationData(
-                    TEST_VENDOR_ID,
-                    TEST_PRODUCT_ID,
-                    trigger.getAidlTrigger(),
-                    action,
-                )
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = TEST_VENDOR_ID
+                    productId = TEST_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    systemAction =
+                        AidlSystemAction().apply {
+                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        }
+                },
             )
         }
     }
@@ -218,17 +227,19 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(false))
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
                 USER_ID,
-                PeripheralCustomizationData(
-                    TEST_VENDOR_ID,
-                    TEST_PRODUCT_ID,
-                    trigger.getAidlTrigger(),
-                    action,
-                )
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = TEST_VENDOR_ID
+                    productId = TEST_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    systemAction =
+                        AidlSystemAction().apply {
+                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        }
+                },
             )
         }
     }
@@ -313,16 +324,18 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             SECOND_USER_ID,
-            PeripheralCustomizationData(
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                action,
-            ),
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    }
+            },
         )
 
         verifyNoInteractions(mInputDeviceRemapper)
@@ -333,16 +346,18 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
         // Ensure there is at least one customization for the device.
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
-            PeripheralCustomizationData(
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                action,
-            ),
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    }
+            },
         )
 
         val identifier = mInputDevice1.identifier
@@ -369,16 +384,18 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
         // Ensure there is at least one customization for the device.
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
-            PeripheralCustomizationData(
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                action,
-            ),
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    }
+            },
         )
 
         val identifier = mInputDevice1.identifier

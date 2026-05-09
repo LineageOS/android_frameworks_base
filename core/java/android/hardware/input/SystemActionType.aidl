@@ -16,4 +16,27 @@
 
 package android.hardware.input;
 
-parcelable PeripheralCustomizationData;
+/**
+ * The type of system action to be performed.
+ * @hide
+ */
+@Backing(type="int")
+enum SystemActionType {
+    BACK = 1,
+    BRIGHTNESS_DOWN = 2,
+    BRIGHTNESS_UP = 3,
+    CALCULATOR = 4,
+    DICTATION = 5,
+    EMOJI_MENU = 6,
+    FORWARD = 7,
+    LOCK = 8,
+    MEDIA_NEXT = 9,
+    MEDIA_PLAY_PAUSE = 10,
+    MEDIA_PREVIOUS = 11,
+    PRINT_SCREEN = 12,
+    SCREEN_CAPTURE = 13,
+    SHOW_DESKTOP = 14,
+    VOLUME_DOWN = 15,
+    VOLUME_MUTE = 16,
+    VOLUME_UP = 17,
+}

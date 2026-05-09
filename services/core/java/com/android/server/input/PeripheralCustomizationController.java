@@ -20,9 +20,9 @@ import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.Context;
 import android.hardware.input.AidlCustomizationTrigger;
+import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputManager;
-import android.hardware.input.PeripheralCustomizationData;
 import android.hardware.input.SystemAction;
 import android.os.UserHandle;
 import android.view.InputDevice;
@@ -191,18 +191,18 @@ final class PeripheralCustomizationController {
     }
 
     public void addPeripheralCustomization(@UserIdInt int userId,
-            PeripheralCustomizationData data) {
+            AidlPeripheralCustomizationData data) {
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Persist customization once persistence is implemented.
                 return;
             }
         }
-        AidlCustomizationTrigger trigger = data.getTrigger();
-        List<InputDevice> devices = validateAndGetDevices(data.getVendorId(), data.getProductId());
-        validateTrigger(data.getVendorId(), data.getProductId(), trigger);
+        AidlCustomizationTrigger trigger = data.trigger;
+        List<InputDevice> devices = validateAndGetDevices(data.vendorId, data.productId);
+        validateTrigger(data.vendorId, data.productId, trigger);
 
-        int toKey = getKeyCodeForActionType(data.getSystemAction().getSystemActionType());
+        int toKey = getKeyCodeForActionType(data.systemAction.actionType);
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
             for (InputDevice device : devices) {
                 mInputDeviceRemapper.remapKey(userId, device.getIdentifier(),
@@ -211,7 +211,7 @@ final class PeripheralCustomizationController {
             }
         } else {
             throw new IllegalArgumentException("Unsupported system action type: "
-                    + data.getSystemAction().getSystemActionType());
+                   + data.systemAction.actionType);
         }
     }
 

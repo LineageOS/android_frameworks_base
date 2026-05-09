@@ -52,6 +52,7 @@ import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
+import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
@@ -82,7 +83,6 @@ import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.KeyGlyphMap;
 import android.hardware.input.KeyboardLayout;
 import android.hardware.input.KeyboardLayoutSelectionResult;
-import android.hardware.input.PeripheralCustomizationData;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.ViewBehaviorConfig;
 import android.hardware.input.VirtualDpadConfig;
@@ -3583,7 +3583,8 @@ public class InputManagerService extends IInputManager.Stub
 
     @Override
     @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
-    public void addPeripheralCustomization(@NonNull PeripheralCustomizationData customizationData) {
+    public void addPeripheralCustomization(
+            @NonNull AidlPeripheralCustomizationData customizationData) {
         super.addPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(customizationData);
         mPeripheralCustomizationController.addPeripheralCustomization(
