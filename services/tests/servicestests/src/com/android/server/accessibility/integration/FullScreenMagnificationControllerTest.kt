@@ -340,21 +340,43 @@ class FullScreenMagnificationControllerTest {
         @BeforeClass
         @JvmStatic
         fun setupBeforeClass() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
             // Disables showing an SDK version dialog to prevent it from interfering with the test.
             SystemUtil.runShellCommand(
-                InstrumentationRegistry.getInstrumentation(),
+                instrumentation,
                 "setprop debug.wm.disable_deprecated_target_sdk_dialog 1"
             )
+            // Polling check to confirm the property is updated to 1
+            PollingCheck.check(
+                "Wait for debug.wm.disable_deprecated_target_sdk_dialog to be 1",
+                MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+            ) {
+                SystemUtil.runShellCommand(
+                    instrumentation,
+                    "getprop debug.wm.disable_deprecated_target_sdk_dialog"
+                ).trim() == "1"
+            }
         }
 
         @AfterClass
         @JvmStatic
         fun teardownAfterClass() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
             // Re-enable SDK version dialog.
             SystemUtil.runShellCommand(
-                InstrumentationRegistry.getInstrumentation(),
+                instrumentation,
                 "setprop debug.wm.disable_deprecated_target_sdk_dialog 0"
             )
+            // Polling check to confirm the property is updated to 0
+            PollingCheck.check(
+                "Wait for debug.wm.disable_deprecated_target_sdk_dialog to be 0",
+                MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+            ) {
+                SystemUtil.runShellCommand(
+                    instrumentation,
+                    "getprop debug.wm.disable_deprecated_target_sdk_dialog"
+                ).trim() == "0"
+            }
         }
     }
 }
