@@ -50,7 +50,7 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         testApp.enterDesktopMode(wmHelper, device)
         // Create Desk 2, and return to Desk 1.
         Utils.switchToOverview(tapl, wmHelper)
-            .createDeskViaClickAddDesktopButton()
+            .createDesk()
             .getCurrentTask()
             .open()
         wmHelper.StateSyncBuilder().withFreeformApp(testApp).waitForAndVerify()
@@ -75,7 +75,7 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         testApp.enterDesktopMode(wmHelper, device)
         // Create Desk 2, and activate it.
         Utils.switchToOverview(tapl, wmHelper)
-            .createDeskViaClickAddDesktopButton()
+            .createDesk()
             .apply { flingBackward() }
             .getCurrentTask()
             .open()
@@ -107,8 +107,8 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         testApp.enterDesktopMode(wmHelper, device)
         // Create Desk 2 and Desk 3, and activate Desk 3.
         Utils.switchToOverview(tapl, wmHelper)
-            .createDeskViaClickAddDesktopButton()
-            .createDeskViaClickAddDesktopButton()
+            .createDesk()
+            .createDesk()
             .apply { flingBackward() }
             .getCurrentTask()
             .open()
@@ -137,7 +137,7 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         testApp.enterDesktopMode(wmHelper, device)
         // Create Desk 2, and activate it.
         Utils.switchToOverview(tapl, wmHelper)
-            .createDeskViaClickAddDesktopButton()
+            .createDesk()
             .apply { flingBackward() }
             .getCurrentTask()
             .open()

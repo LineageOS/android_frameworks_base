@@ -196,7 +196,7 @@ abstract class DesktopFirstPolicy(
             val overview =
                 tapl.workspace
                     .openOverviewFromActionPlusTabKeyboardShortcut()
-                    .createDeskViaClickAddDesktopButton()
+                    .createDesk()
 
             // Activate the newly created desk by flinging and opening it
             overview.flingBackward()
