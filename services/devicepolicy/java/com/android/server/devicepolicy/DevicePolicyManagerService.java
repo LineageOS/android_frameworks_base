@@ -335,7 +335,6 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.DevicePolicyStringResource;
-import android.app.admin.DeviceStateCache;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
@@ -1048,7 +1047,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final OverlayPackagesProvider mOverlayPackagesProvider;
 
     private final DevicePolicyCacheImpl mPolicyCache = new DevicePolicyCacheImpl();
-    private final DeviceStateCacheImpl mStateCache = new DeviceStateCacheImpl();
+    private final DeviceStateCache mStateCache = new DeviceStateCache();
     private final Object mESIDInitilizationLock = new Object();
     private EnterpriseSpecificIdCalculator mEsidCalculator;
     private final Object mSubscriptionsChangedListenerLock = new Object();
@@ -15420,8 +15419,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
-        protected DeviceStateCache getDeviceStateCache() {
-            return mStateCache;
+        public boolean isDeviceProvisioned() {
+            return mStateCache.isDeviceProvisioned();
+        }
+
+        @Override
+        public int getMultiuserManagedDeviceProvisioningState() {
+            return mStateCache.getMultiuserManagedDeviceProvisioningState();
+        }
+
+        @Override
+        public boolean hasAffiliationWithDevice(int userId) {
+            return mStateCache.hasAffiliationWithDevice(userId);
         }
 
         @Override
@@ -15653,12 +15662,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         @Override
         public boolean isUserOrganizationManaged(@UserIdInt int userHandle) {
-            return getDeviceStateCache().isUserOrganizationManaged(userHandle);
+            return mStateCache.isUserOrganizationManaged(userHandle);
         }
 
         @Override
         public boolean isDeviceOrganizationManaged() {
-            return getDeviceStateCache().isDeviceManaged();
+            return mStateCache.isDeviceManaged();
         }
 
         @Override

@@ -172,12 +172,7 @@ public abstract class DevicePolicyManagerInternal {
      */
     protected abstract DevicePolicyCache getDevicePolicyCache();
 
-    /**
-     * @return cached version of device state related to DPM that can be accessed without risking
-     * deadlocks.
-     * Do not call it directly. Use {@link DevicePolicyCache#getInstance()} instead.
-     */
-    protected abstract DeviceStateCache getDeviceStateCache();
+
 
     /**
      * Returns the combined set of the following:
@@ -340,6 +335,21 @@ public abstract class DevicePolicyManagerInternal {
      * True if the entire device is organization managed.
      */
     public abstract boolean isDeviceOrganizationManaged();
+
+    /**
+     * Returns whether the device is provisioned.
+     */
+    public abstract boolean isDeviceProvisioned();
+
+    /**
+     * Returns the multiuser managed device provisioning state.
+     */
+    public abstract int getMultiuserManagedDeviceProvisioningState();
+
+    /**
+     * Returns whether the user has affiliation with the device.
+     */
+    public abstract boolean hasAffiliationWithDevice(int userId);
 
     /**
      * Returns a map of admin to {@link Bundle} map of restrictions set by the admins for the

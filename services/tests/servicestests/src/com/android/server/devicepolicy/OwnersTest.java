@@ -46,7 +46,7 @@ public class OwnersTest extends DpmTestBase {
 
     private static final int TEST_PO_USER = 10;
     private static final String TESTDPC_PACKAGE = "com.afwsamples.testdpc";
-    private final DeviceStateCacheImpl mDeviceStateCache = new DeviceStateCacheImpl();
+    private final DeviceStateCache mDeviceStateCache = new DeviceStateCache();
 
     @Before
     public void setUp() throws Exception {

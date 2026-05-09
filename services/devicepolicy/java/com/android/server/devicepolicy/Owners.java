@@ -19,7 +19,7 @@ package com.android.server.devicepolicy;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_DEFAULT;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
 
-import static com.android.server.devicepolicy.DeviceStateCacheImpl.NO_DEVICE_OWNER;
+import static com.android.server.devicepolicy.DeviceStateCache.NO_DEVICE_OWNER;
 
 import android.annotation.Nullable;
 import android.app.ActivityManagerInternal;
@@ -74,7 +74,7 @@ class Owners {
     private final ActivityManagerInternal mActivityManagerInternal;
     private final UserManagerInternal mUserManagerInternal;
     private final RoleManager mRoleManager;
-    private final DeviceStateCacheImpl mDeviceStateCache;
+    private final DeviceStateCache mDeviceStateCache;
 
     @GuardedBy("mData")
     private final OwnersData mData;
@@ -88,7 +88,7 @@ class Owners {
             ActivityManagerInternal activityManagerInternal,
             UserManagerInternal userManagerInternal,
             RoleManager roleManager,
-            DeviceStateCacheImpl deviceStateCache,
+            DeviceStateCache deviceStateCache,
             PolicyPathProvider pathProvider) {
         mUserManager = userManager;
         mPackageManagerInternal = packageManagerInternal;

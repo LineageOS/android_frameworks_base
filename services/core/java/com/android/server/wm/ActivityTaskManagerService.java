@@ -178,7 +178,7 @@ import android.app.ProfilerInfo;
 import android.app.WaitResult;
 import android.app.WindowConfiguration;
 import android.app.admin.DevicePolicyCache;
-import android.app.admin.DeviceStateCache;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.app.assist.ActivityId;
 import android.app.assist.AssistContent;
 import android.app.assist.AssistStructure;
@@ -6358,8 +6358,13 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     }
 
     boolean isAffiliatedProfileOwner(int uid) {
-        return uid >= 0 && mProfileOwnerUids.contains(uid)
-            && DeviceStateCache.getInstance().hasAffiliationWithDevice(UserHandle.getUserId(uid));
+        if (uid < 0 || !mProfileOwnerUids.contains(uid)) {
+            return false;
+        }
+        // DPMI is not available in FACTORY_TEST_LOW_LEVEL mode.
+        DevicePolicyManagerInternal dpmi =
+                LocalServices.getService(DevicePolicyManagerInternal.class);
+        return dpmi != null && dpmi.hasAffiliationWithDevice(UserHandle.getUserId(uid));
     }
 
     void setProfileOwnerUids(Set<Integer> uids) {

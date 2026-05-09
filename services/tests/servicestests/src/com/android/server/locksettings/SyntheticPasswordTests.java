@@ -388,7 +388,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
 
     @Test
     public void testEscrowDataRetainedWhenManagedUserVerifiesCredential() throws RemoteException {
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(true);
 
         LockscreenCredential password = newPassword("password");
         initSpAndSetCredential(PRIMARY_USER_ID, password);
@@ -402,7 +402,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     public void testEscrowDataRetainedWhenIsEscrowTokenRequiredVerifiesCredential() throws
             RemoteException {
 
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(false);
         when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(true);
 
         LockscreenCredential password = newPassword("password");
@@ -416,7 +416,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     @Test
     public void testEscrowDataRetainedWhenUnmanagedTestUserVerifiesCredential()
             throws RemoteException {
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(false);
         when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(false);
 
         UserInfo userInfo = mUserManagerInternal.getUserInfo(PRIMARY_USER_ID);
@@ -432,7 +432,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
 
     @Test
     public void testEscrowDataDeletedWhenUnmanagedUserVerifiesCredential() throws RemoteException {
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(false);
         when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(false);
 
         LockscreenCredential password = newPassword("password");
@@ -517,8 +517,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     @Test
     public void testEscrowTokenCannotBeActivatedOnUnmanagedUser() {
         byte[] token = "some-high-entropy-secure-token".getBytes();
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(false);
-        when(mDeviceStateCache.isDeviceProvisioned()).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isDeviceProvisioned()).thenReturn(true);
         when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(false);
 
         mService.initializeSyntheticPassword(PRIMARY_USER_ID);
