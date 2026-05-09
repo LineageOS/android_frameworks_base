@@ -238,6 +238,9 @@ class WindowDecoration2Tests : ShellTestCase() {
             val cornerRadius = 20
             mContext.getOrCreateTestableResources().addOverride(cornerRadiusId, cornerRadius)
 
+            whenever(mockDisplayController.getDisplayContext(taskInfo.displayId))
+                .thenReturn(mockContext)
+
             TestWindowDecoration(taskInfo).use {
                 val mockStartT = spy(StubTransaction())
                 val mockFinishT = spy(StubTransaction())
@@ -272,6 +275,9 @@ class WindowDecoration2Tests : ShellTestCase() {
             val newCornerRadiusId = 124
             val newCornerRadius = 30
             mContext.getOrCreateTestableResources().addOverride(newCornerRadiusId, newCornerRadius)
+
+            whenever(mockDisplayController.getDisplayContext(taskInfo.displayId))
+                .thenReturn(mockContext)
 
             TestWindowDecoration(taskInfo).use {
                 it.relayout(
