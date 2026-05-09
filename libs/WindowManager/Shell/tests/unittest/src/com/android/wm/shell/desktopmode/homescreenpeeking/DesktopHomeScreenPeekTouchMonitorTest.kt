@@ -16,15 +16,16 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
+import android.content.Context
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
-import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
+import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
@@ -65,15 +66,16 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     private val desksOrganizer = mock<DesksOrganizer>()
 
     private lateinit var monitor: DesktopHomeScreenPeekTouchMonitor
+    private lateinit var spyContext: Context
 
     @Before
     fun setUp() {
-        val spyContext = spy(mContext)
+        spyContext = spy(mContext)
         val spyResources = spy(mContext.resources)
         doReturn(spyResources).whenever(spyContext).resources
         doReturn(10)
             .whenever(spyResources)
-            .getDimensionPixelSize(com.android.wm.shell.R.dimen.freeform_edge_handle_outset)
+            .getDimensionPixelSize(R.dimen.freeform_edge_handle_outset)
         doReturn(spyContext).whenever(spyContext).createDisplayContext(any())
 
         val transaction = spy(StubTransaction())
@@ -91,7 +93,7 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
                 shellExecutor,
                 peekController,
                 peekState,
-                Display.DEFAULT_DISPLAY,
+                DEFAULT_DISPLAY,
                 transactionSupplier,
                 desksOrganizer,
             )

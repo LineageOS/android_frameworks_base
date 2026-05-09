@@ -247,6 +247,8 @@ class DesktopHomeScreenPeekTouchMonitor(
                     else -> false
                 }
             }
+            contentDescription =
+                displayContext.getString(R.string.desktop_mode_peek_touch_region_description)
         }
 
     /**

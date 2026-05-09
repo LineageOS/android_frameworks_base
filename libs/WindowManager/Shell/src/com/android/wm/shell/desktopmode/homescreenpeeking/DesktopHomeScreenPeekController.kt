@@ -22,9 +22,13 @@ import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
+import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
@@ -34,7 +38,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.R as sharedR
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 
@@ -67,8 +71,11 @@ class DesktopHomeScreenPeekController(
 ) {
     private val peekAmount =
         context.resources.getDimensionPixelSize(
-            R.dimen.desktop_home_screen_peeking_visible_peek_amount
+            sharedR.dimen.desktop_home_screen_peeking_visible_peek_amount
         )
+
+    private val accessibilityManager =
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
 
     init {
         if (desktopState.canEnterDesktopMode) {
@@ -115,6 +122,19 @@ class DesktopHomeScreenPeekController(
                         )
                         unpeek()
                     }
+                }
+            }
+        )
+        desktopHomeScreenPeekState.addListener(
+            object : DesktopHomeScreenPeekState.OnPeekStateChangeListener {
+                override fun onPeekFinished(displayId: Int) {
+                    announceStateChangeForAccessibility(R.string.desktop_mode_talkback_state_peeked)
+                }
+
+                override fun onUnpeekFinished(displayId: Int) {
+                    announceStateChangeForAccessibility(
+                        R.string.desktop_mode_talkback_state_unpeeked
+                    )
                 }
             }
         )
@@ -325,6 +345,22 @@ class DesktopHomeScreenPeekController(
                 wct.reorder(wallpaperActivityToken, true)
             }
         }
+    }
+
+    private fun announceStateChangeForAccessibility(stringRes: Int) {
+        if (!accessibilityManager.isEnabled) {
+            return
+        }
+        // Note this is not displaying a Toast, but simply passing the message to Accessibility
+        // service so it announces the state change. TYPE_ANNOUNCE is deprecated, and we have no
+        // views to update, so this is the way we can notify the user of the state changing.
+        val event =
+            AccessibilityEvent(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED).apply {
+                packageName = context.packageName
+                text.add(context.getString(stringRes))
+                className = Toast::class.java.name
+            }
+        accessibilityManager.sendAccessibilityEvent(event)
     }
 
     companion object {
