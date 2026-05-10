@@ -28,7 +28,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Interface for WindowManager to delegate control of display areas.
- * @hide
  */
 @TestApi
 public class DisplayAreaOrganizer extends WindowOrganizer {

@@ -28,7 +28,6 @@ import android.os.Build;
  * <p>Should be used by system components. Use {@code adb logcat --buffer=system} to fetch the logs.
  *
  * @see Log
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

@@ -101,8 +101,6 @@ public final class DisplayHashManager {
     /**
      * Call to enable or disable the throttling when generating a display hash. This should only be
      * used for testing. Throttling is enabled by default.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.READ_FRAME_BUFFER)

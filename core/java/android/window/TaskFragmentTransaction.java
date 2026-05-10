@@ -40,7 +40,6 @@ import java.util.List;
  * Used to communicate information about what are changing on embedded TaskFragments belonging to
  * the same TaskFragmentOrganizer. A transaction can contain multiple changes.
  * @see TaskFragmentTransaction.Change
- * @hide
  */
 @TestApi
 public final class TaskFragmentTransaction implements Parcelable {

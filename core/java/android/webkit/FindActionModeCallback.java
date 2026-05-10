@@ -41,9 +41,6 @@ import com.android.internal.R;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * @hide
- */
 @SystemApi
 public class FindActionModeCallback implements ActionMode.Callback, TextWatcher,
         View.OnClickListener, WebView.FindListener {

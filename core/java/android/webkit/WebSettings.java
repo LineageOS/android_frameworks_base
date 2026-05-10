@@ -144,8 +144,6 @@ public abstract class WebSettings {
      * appropriate.
      *
      * Refer to {@link #setAlgorithmicDarkeningAllowed} for detail.
-     *
-     * @hide
      */
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.TIRAMISU)
@@ -161,8 +159,6 @@ public abstract class WebSettings {
      *
      * See https://developers.google.com/privacy-sandbox/protections/user-agent
      * for details related to User-Agent Reduction.
-     *
-     * @hide
      */
     @ChangeId
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.BAKLAVA)
@@ -305,7 +301,6 @@ public abstract class WebSettings {
      * is {@code false}.
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -318,7 +313,6 @@ public abstract class WebSettings {
      * @return whether dumping the navigation cache is enabled
      * @see #setNavDump
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -496,7 +490,6 @@ public abstract class WebSettings {
      * internal pattern. Default is {@code true}.
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -509,7 +502,6 @@ public abstract class WebSettings {
      *
      * @see #setUseWebViewBackgroundForOverscrollBackground
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -582,7 +574,6 @@ public abstract class WebSettings {
     /**
      * Sets policy for third party cookies.
      * Developers should access this via {@link CookieManager#setShouldAcceptThirdPartyCookies}.
-     * @hide Internal API.
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -591,7 +582,6 @@ public abstract class WebSettings {
     /**
      * Gets policy for third party cookies.
      * Developers should access this via {@link CookieManager#getShouldAcceptThirdPartyCookies}.
-     * @hide Internal API
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -719,7 +709,6 @@ public abstract class WebSettings {
      *
      * @param ua the integer code for the user-agent string
      * @deprecated Please use {@link #setUserAgentString} instead.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -738,7 +727,6 @@ public abstract class WebSettings {
      * @return the integer code for the user-agent string
      * @see #setUserAgent
      * @deprecated Please use {@link #getUserAgentString} instead.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -1110,7 +1098,6 @@ public abstract class WebSettings {
      * @param flag {@code true} if plugins should be enabled
      * @deprecated This method has been deprecated in favor of
      *             {@link #setPluginState}
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR2}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -1337,7 +1324,6 @@ public abstract class WebSettings {
      * @return {@code true} if plugins are enabled
      * @see #setPluginsEnabled
      * @deprecated This method has been replaced by {@link #getPluginState}
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR2}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -1537,7 +1523,6 @@ public abstract class WebSettings {
      * </ul>
      * This is not an exhaustive set of constraints and it may vary with new versions of the
      * WebView.
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -1548,7 +1533,6 @@ public abstract class WebSettings {
      *
      * @return {@code true} if WebView uses a video overlay for embedded encrypted video.
      * @see #setVideoOverlayForEmbeddedEncryptedVideoEnabled
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi

@@ -29,7 +29,6 @@ import android.os.Parcelable;
  * Window manager will dispatch TaskFragment information updates via this interface.
  * It is necessary because {@link ITaskFragmentOrganizer} aidl interface can not be used as a
  * {@link TestApi}.
- * @hide
  */
 @TestApi
 public final class TaskFragmentOrganizerToken implements Parcelable {

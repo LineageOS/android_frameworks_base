@@ -1327,8 +1327,6 @@ public abstract class Window {
      * <p>Note: Only for updateable system components (aka. mainline modules)
      *
      * @param flags The flag bits to add.
-     *
-     * @hide
      */
     @SystemApi
     public void addSystemFlags(@WindowManager.LayoutParams.SystemFlags int flags) {
@@ -2180,7 +2178,6 @@ public abstract class Window {
 
     /**
      * @return the status bar background view or null.
-     * @hide
      */
     @TestApi
     public @Nullable View getStatusBarBackgroundView() {
@@ -2189,7 +2186,6 @@ public abstract class Window {
 
     /**
      * @return the navigation bar background view or null.
-     * @hide
      */
     @TestApi
     public @Nullable View getNavigationBarBackgroundView() {

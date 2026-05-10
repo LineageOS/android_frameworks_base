@@ -63,8 +63,6 @@ import java.util.regex.Pattern;
  *     for a device because of TZDB version skew, or external indirect signals may available but
  *     do not match the properties of a known time zone ID.</li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneProviderStatus implements Parcelable {

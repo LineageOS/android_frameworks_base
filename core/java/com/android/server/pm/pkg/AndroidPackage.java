@@ -85,8 +85,6 @@ import java.util.UUID;
  *
  * The data available here is immutable and will throw {@link UnsupportedOperationException} if any
  * collection type is mutated.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable

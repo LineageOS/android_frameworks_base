@@ -570,8 +570,6 @@ public class CalendarView extends FrameLayout {
      * view. If the passed date is being currently displayed, this method returns true and
      * the caller can query the fields of the passed {@link Rect} object. Otherwise the
      * method returns false and does not touch the passed {@link Rect} object.
-     *
-     * @hide
      */
     @TestApi
     public boolean getBoundsForDate(long date, Rect outBounds) {

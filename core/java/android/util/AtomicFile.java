@@ -76,8 +76,6 @@ public class AtomicFile {
     /**
      * Internal constructor that also allows you to have the class
      * automatically log commit events.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("StreamFiles")

@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Result type for a callback in a call to
  * {@link TrustAgentService#grantTrust(CharSequence, long, int)}.
- *
- * @hide
  */
 @DataClass
 @SystemApi

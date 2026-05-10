@@ -76,8 +76,6 @@ import java.util.Objects;
 /**
  * Represents a collection of operations on some WindowContainers that should be applied all at
  * once.
- *
- * @hide
  */
 @TestApi
 public final class WindowContainerTransaction implements Parcelable {

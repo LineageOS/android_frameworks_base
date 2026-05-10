@@ -29,8 +29,6 @@ import com.android.internal.annotations.VisibleForTesting;
  * <code>525000 commit_sys_config_file (name|3),(time|2|3)</code>, where <code>name</code> is
  * a short unique name representing the type of configuration file and <code>time</code> is
  * duration in the {@link SystemClock#uptimeMillis()} time base.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

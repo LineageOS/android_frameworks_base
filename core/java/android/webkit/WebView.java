@@ -259,7 +259,7 @@ public class WebView extends AbsoluteLayout
         private String mExtra;
 
         /**
-         * @hide Only for use by WebViewProvider implementations
+         * Only for use by WebViewProvider implementations
          */
         @SystemApi
         public HitTestResult() {
@@ -267,7 +267,7 @@ public class WebView extends AbsoluteLayout
         }
 
         /**
-         * @hide Only for use by WebViewProvider implementations
+         * Only for use by WebViewProvider implementations
          */
         @SystemApi
         public void setType(int type) {
@@ -275,7 +275,7 @@ public class WebView extends AbsoluteLayout
         }
 
         /**
-         * @hide Only for use by WebViewProvider implementations
+         * Only for use by WebViewProvider implementations
          */
         @SystemApi
         public void setExtra(String extra) {
@@ -2437,8 +2437,6 @@ public class WebView extends AbsoluteLayout
      * Gets the WebViewProvider. Used by providers to obtain the underlying
      * implementation, e.g. when the application responds to
      * WebViewClient.onCreateWindow() request.
-     *
-     * @hide WebViewProvider is not public API.
      */
     @SystemApi
     public WebViewProvider getWebViewProvider() {
@@ -2448,7 +2446,6 @@ public class WebView extends AbsoluteLayout
     /**
      * Callback interface, allows the provider implementation to access non-public methods
      * and fields, and make super-class calls in this WebView instance.
-     * @hide Only for use by WebViewProvider implementations
      */
     @SystemApi
     public class PrivateAccess {

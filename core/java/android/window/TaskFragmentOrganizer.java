@@ -43,7 +43,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Interface for WindowManager to delegate control of {@code TaskFragment}.
- * @hide
  */
 @TestApi
 public class TaskFragmentOrganizer extends WindowOrganizer {

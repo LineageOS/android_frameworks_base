@@ -1566,7 +1566,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @param token The token to which a view root is added.
      *
      * @throws IllegalStateException If called from an AccessibilityService.
-     * @hide
      */
     @TestApi
     public void addChild(@NonNull IBinder token) {
@@ -4569,8 +4568,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Gets the id of the source node.
      *
      * @return The id.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -4646,7 +4643,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @param token The token.
      * @param viewId The accessibility view id.
-     * @hide
      */
     @TestApi
     public void setLeashedParent(@Nullable IBinder token, int viewId) {
@@ -4916,7 +4912,6 @@ public class AccessibilityNodeInfo implements Parcelable {
         // calls in IPCs we always recycle as soon as the instance is marshaled.
     }
 
-    /** @hide */
     @TestApi
     public void writeToParcelNoRecycle(Parcel parcel, int flags) {
         // Write bit set of indices of fields with values differing from default
@@ -8607,8 +8602,6 @@ public class AccessibilityNodeInfo implements Parcelable {
          *
          * @param region The region retrieved from {@link #getRegionAt(int)}.
          * @return The accessibility id of target node.
-         *
-         * @hide
          */
         @TestApi
         public long getAccessibilityIdForRegion(@NonNull Region region) {

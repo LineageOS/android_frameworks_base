@@ -442,7 +442,6 @@ public final class Log {
      *        the class or activity where the log call occurs.
      * @param message The message you would like logged.
      * @return A positive value if the message was loggable (see {@link #isLoggable}).
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static int logToRadioBuffer(@Level int priority, @Nullable String tag,

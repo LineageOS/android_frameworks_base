@@ -63,7 +63,6 @@ public class TimePicker extends FrameLayout {
      * {@link android.widget.NumberPicker}s.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_SPINNER = 1;
@@ -73,7 +72,6 @@ public class TimePicker extends FrameLayout {
      * face.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_CLOCK = 2;
@@ -164,7 +162,6 @@ public class TimePicker extends FrameLayout {
      * @return the picker's presentation mode, one of {@link #MODE_CLOCK} or
      *         {@link #MODE_SPINNER}
      * @attr ref android.R.styleable#TimePicker_timePickerMode
-     * @hide Visible for testing only.
      */
     @TimePickerMode
     @TestApi
@@ -345,25 +342,21 @@ public class TimePicker extends FrameLayout {
         return mDelegate.dispatchPopulateAccessibilityEvent(event);
     }
 
-    /** @hide */
     @TestApi
     public View getHourView() {
         return mDelegate.getHourView();
     }
 
-    /** @hide */
     @TestApi
     public View getMinuteView() {
         return mDelegate.getMinuteView();
     }
 
-    /** @hide */
     @TestApi
     public View getAmView() {
         return mDelegate.getAmView();
     }
 
-    /** @hide */
     @TestApi
     public View getPmView() {
         return mDelegate.getPmView();
@@ -406,16 +399,12 @@ public class TimePicker extends FrameLayout {
         boolean dispatchPopulateAccessibilityEvent(AccessibilityEvent event);
         void onPopulateAccessibilityEvent(AccessibilityEvent event);
 
-        /** @hide */
         @TestApi View getHourView();
 
-        /** @hide */
         @TestApi View getMinuteView();
 
-        /** @hide */
         @TestApi View getAmView();
 
-        /** @hide */
         @TestApi View getPmView();
     }
 

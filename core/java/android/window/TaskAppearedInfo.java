@@ -25,7 +25,6 @@ import android.view.SurfaceControl;
 
 /**
  * Data object for the task info provided when a task is presented to an organizer.
- * @hide
  */
 @TestApi
 public final class TaskAppearedInfo implements Parcelable {

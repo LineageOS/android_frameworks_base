@@ -664,7 +664,6 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Get the branding image view.
-     * @hide
      */
     @TestApi
     public @Nullable View getBrandingView() {

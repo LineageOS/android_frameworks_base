@@ -419,8 +419,6 @@ public class SpeechRecognizer {
     /**
      * Helper method to create on-device SpeechRecognizer in tests even when the device does not
      * support on-device speech recognition.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -563,7 +561,6 @@ public class SpeechRecognizer {
      *
      * @param componentName name of the component to set temporary replace speech recognizer. {@code
      *                      null} value resets the recognizer to default.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_SPEECH_RECOGNITION)

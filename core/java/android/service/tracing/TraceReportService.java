@@ -64,8 +64,6 @@ import java.util.UUID;
  *
  * Moreover, the package containing this service must hold the DUMP and PACKAGE_USAGE_STATS
  * permissions.
- *
- * @hide
  */
 @SystemApi(client = PRIVILEGED_APPS)
 public class TraceReportService extends Service {
@@ -81,8 +79,6 @@ public class TraceReportService extends Service {
 
     /**
      * Contains information about the trace which is being reported.
-     *
-     * @hide
      */
     @SystemApi(client = PRIVILEGED_APPS)
     public static final class TraceParams {

@@ -105,7 +105,6 @@ public class EventLog {
 
         /**
          * @return the UID which wrote the log entry
-         * @hide
          */
         @SystemApi
         public int getUid() {
@@ -397,7 +396,6 @@ public class EventLog {
      * @param timestamp timestamp allow logs before this time to be overwritten.
      * @param output container to add events into
      * @throws IOException if something goes wrong reading events
-     * @hide
      */
     @SystemApi
     @RavenwoodThrow

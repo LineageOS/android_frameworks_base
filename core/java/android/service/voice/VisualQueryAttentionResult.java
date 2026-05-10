@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a result supporting the visual query attention.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,

@@ -86,8 +86,6 @@ import java.util.concurrent.Executor;
 /**
  * A class that lets a VoiceInteractionService implementation interact with
  * always-on keyphrase detection APIs.
- *
- * @hide
  * TODO(b/168605867): Once Metalava supports expressing a removed public, but current system API,
  *                    mark and track it as such.
  */
@@ -607,8 +605,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
         /**
          * Builder class for {@link EventPayload} objects
-         *
-         * @hide
          */
         @TestApi
         public static final class Builder {
@@ -979,7 +975,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
      * {@link Callback#onAvailabilityChanged(int)} will be called to reflect the updated state.
      *
      * When this override is set, all system updates to availability will be ignored.
-     * @hide
      */
     @TestApi
     public void overrideAvailability(int availability) {
@@ -1002,7 +997,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
      * Test API for clearing an availability override set by {@link #overrideAvailability(int)}
      *
      * This method will restore the availability to the current system state.
-     * @hide
      */
     @TestApi
     public void resetAvailability() {
@@ -1015,8 +1009,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
     /**
      * Test API to simulate to trigger hardware recognition event for test.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {RECORD_AUDIO, CAPTURE_AUDIO_HOTWORD})

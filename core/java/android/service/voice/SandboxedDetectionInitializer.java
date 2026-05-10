@@ -29,8 +29,6 @@ import java.util.function.IntConsumer;
 
 /**
  * Provides common initialzation methods for sandboxed detection services.
- *
- * @hide
  */
 @SystemApi
 public interface SandboxedDetectionInitializer {

@@ -152,7 +152,6 @@ public class TransitionManager {
      * @return The Transition to be used for the given scene change. If no
      * Transition was specified for this scene change, the default transition
      * will be used instead.
-     * @hide
      */
     @TestApi
     public Transition getTransition(Scene scene) {

@@ -163,7 +163,6 @@ public final class UiTranslationManager {
     /**
      * @removed Use {@link #startTranslation(TranslationSpec, TranslationSpec, List, ActivityId,
      * UiTranslationSpec)} instead.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @Deprecated
@@ -186,7 +185,6 @@ public final class UiTranslationManager {
      * @param activityId        the identifier for the Activity which needs ui translation
      * @param uiTranslationSpec configuration for translation of the specified views
      * @throws IllegalArgumentException if the no {@link View}'s {@link AutofillId} in the list
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -219,7 +217,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -243,7 +240,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -267,7 +263,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi

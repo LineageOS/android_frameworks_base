@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  * sound trigger system service {@link com.android.server.soundtrigger.SoundTriggerService} and
  * {@link com.android.server.soundtrigger_middleware.SoundTriggerMiddlewareService}, and which
  * action that the application should take.
- *
- * @hide
  */
 @SystemApi
 public final class SoundTriggerFailure implements Parcelable {
@@ -77,9 +75,6 @@ public final class SoundTriggerFailure implements Parcelable {
     private final int mSuggestedAction;
     private final String mErrorMessage;
 
-    /**
-     * @hide
-     */
     @TestApi
     public SoundTriggerFailure(@SoundTriggerErrorCode int errorCode, @NonNull String errorMessage) {
         this(errorCode, errorMessage, getSuggestedActionBasedOnErrorCode(errorCode));

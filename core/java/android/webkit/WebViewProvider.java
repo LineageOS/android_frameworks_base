@@ -73,8 +73,6 @@ import java.util.function.Consumer;
  * the runtime behavior of that WebView.
  *
  * All methods must behave as per their namesake in {@link WebView}, unless otherwise noted.
- *
- * @hide Not part of the public API; only required by system implementors.
  */
 @SystemApi
 public interface WebViewProvider {

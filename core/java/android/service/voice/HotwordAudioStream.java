@@ -34,8 +34,6 @@ import java.util.Objects;
 
 /**
  * Represents an audio stream supporting the hotword detection.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,

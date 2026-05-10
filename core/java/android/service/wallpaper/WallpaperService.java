@@ -651,7 +651,6 @@ public abstract class WallpaperService extends Service {
         /**
          * Returns true if this engine is running in ambient mode -- that is,
          * it is being shown in low power mode, on always on display.
-         * @hide
          */
         @SystemApi
         public boolean isInAmbientMode() {
@@ -863,7 +862,6 @@ public abstract class WallpaperService extends Service {
          *
          * @see #isInAmbientMode()
          * @see WallpaperInfo#supportsAmbientMode()
-         * @hide
          */
         @SystemApi
         @MainThread

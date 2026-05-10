@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * A class that can be used to find time zones using information like country and offset.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
 @SystemApi(client = MODULE_LIBRARIES)

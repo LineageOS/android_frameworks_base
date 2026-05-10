@@ -163,8 +163,6 @@ public final class ContentInfo implements Parcelable {
     /**
      * If the content came from a source that supports proactive release of URI permissions
      * (e.g. IME), releases permissions; otherwise a no-op.
-     *
-     * @hide
      */
     @TestApi
     public void releasePermissions() {
@@ -250,8 +248,6 @@ public final class ContentInfo implements Parcelable {
      * content that matched the predicate, or null if none of the items matched. The pair's
      * second object will have the content that didn't match the predicate, or null if all of
      * the items matched.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -388,8 +384,6 @@ public final class ContentInfo implements Parcelable {
         /**
          * Set the {@link InputContentInfo} object if the content is coming from the IME. This can
          * be used for proactive cleanup of permissions.
-         *
-         * @hide
          */
         @TestApi
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -402,8 +396,6 @@ public final class ContentInfo implements Parcelable {
         /**
          * Set the {@link DragAndDropPermissions} object if the content is coming via drag-and-drop.
          * This can be used for proactive cleanup of permissions.
-         *
-         * @hide
          */
         @TestApi
         @SuppressLint("MissingGetterMatchingBuilder")

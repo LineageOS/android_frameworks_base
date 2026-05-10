@@ -31,8 +31,6 @@ import java.util.List;
  * The information here is very minimal, mostly used for loading a specific class, and most
  * important state is collected across all splits for a package into the parent
  * {@link AndroidPackage} values.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable

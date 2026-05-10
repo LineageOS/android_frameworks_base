@@ -23,7 +23,6 @@ import android.view.SurfaceControl;
 
 /**
  * See WindowOrganizer#applyTransaction.
- * @hide
  */
 @TestApi
 public abstract class WindowContainerTransactionCallback {

@@ -27,7 +27,6 @@ import android.os.Parcelable;
 /**
  * Interface for a window container to communicate with the window manager. This also acts as a
  * token.
- * @hide
  */
 @TestApi
 public final class WindowContainerToken implements Parcelable {

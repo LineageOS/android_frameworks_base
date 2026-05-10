@@ -44,8 +44,6 @@ import java.util.concurrent.Executor;
  * <p>This class allows capturing the screen content based on specified parameters and returns the
  * result asynchronously. It defines parameters for the capture via {@link ScreenCaptureParams} and
  * the result via {@link ScreenCaptureResult}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_READBACK_SCREENSHOT)

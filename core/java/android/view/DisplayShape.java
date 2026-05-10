@@ -162,9 +162,6 @@ public final class DisplayShape implements Parcelable {
         return Cache.getDisplayShape(displayWidth, displayHeight, isScreenRound);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @NonNull
     public static DisplayShape fromSpecString(@NonNull String spec,

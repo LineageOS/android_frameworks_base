@@ -106,8 +106,6 @@ public class AnimationUtils {
      * Have to add the method back because of b/307888459.
      * Remove this method once the lockAnimationClock(long, long) change
      * is landed to aosp/android14-tests-dev branch.
-     *
-     * @hide
      */
     @TestApi
     @RavenwoodIgnore
@@ -124,8 +122,6 @@ public class AnimationUtils {
     /**
      * Frees the time lock set in place by {@link #lockAnimationClock(long)}. Must be called
      * to allow the animation clock to self-update.
-     *
-     * @hide
      */
     @TestApi
     @RavenwoodIgnore

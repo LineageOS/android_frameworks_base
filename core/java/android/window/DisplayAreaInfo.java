@@ -28,8 +28,6 @@ import android.os.Parcelable;
  * Stores information about a particular {@link com.android.server.wm.DisplayArea}. This object will
  * be sent to registered {@link DisplayAreaOrganizer} to provide information when the DisplayArea
  * is added, removed, or changed.
- *
- * @hide
  */
 @TestApi
 public final class DisplayAreaInfo implements Parcelable {

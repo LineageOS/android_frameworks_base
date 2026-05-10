@@ -20,8 +20,6 @@ import android.annotation.TestApi;
 
 /**
  * Thrown when there is an error parsing protobuf data.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

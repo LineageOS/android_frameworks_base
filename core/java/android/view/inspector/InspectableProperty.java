@@ -38,7 +38,6 @@ import java.lang.annotation.Target;
  *
  * @see InspectionCompanion#mapProperties(PropertyMapper)
  * @see InspectionCompanion#readProperties(Object, PropertyReader)
- * @hide
  */
 @Target({METHOD, FIELD})
 @Retention(SOURCE)
@@ -108,7 +107,6 @@ public @interface InspectableProperty {
      * One entry in an enumeration packed into a primitive {int}.
      *
      * @see IntEnumMapping
-     * @hide
      */
     @Target({TYPE})
     @Retention(SOURCE)
@@ -133,7 +131,6 @@ public @interface InspectableProperty {
      * One flag value of many that may be packed into a primitive {int}.
      *
      * @see IntFlagMapping
-     * @hide
      */
     @Target({TYPE})
     @Retention(SOURCE)
@@ -169,23 +166,18 @@ public @interface InspectableProperty {
 
     /**
      * The type of value packed into a primitive {int}.
-     *
-     * @hide
      */
     @TestApi
     enum ValueType {
+
         /**
          * No special handling, property is considered to be a numeric value.
-         *
-         * @hide
          */
         @TestApi
         NONE,
 
         /**
          * The default the annotation processor infers the value type from context.
-         *
-         * @hide
          */
         @TestApi
         INFERRED,
@@ -196,7 +188,6 @@ public @interface InspectableProperty {
          * This is inferred if {@link #enumMapping()} is specified.
          *
          * @see EnumEntry
-         * @hide
          */
         @TestApi
         INT_ENUM,
@@ -207,7 +198,6 @@ public @interface InspectableProperty {
          * This is inferred if {@link #flagMapping()} is specified.
          *
          * @see FlagEntry
-         * @hide
          */
         @TestApi
         INT_FLAG,
@@ -219,7 +209,6 @@ public @interface InspectableProperty {
          * {@link android.annotation.ColorLong} on the getter method.
          *
          * @see android.graphics.Color
-         * @hide
          */
         @TestApi
         COLOR,
@@ -230,7 +219,6 @@ public @interface InspectableProperty {
          * This type is not inferred, and is non-trivial to represent using {@link FlagEntry}.
          *
          * @see android.view.Gravity
-         * @hide
          */
         @TestApi
         GRAVITY,
@@ -240,8 +228,6 @@ public @interface InspectableProperty {
          *
          * This type is inferred from the presence of a resource ID annotation such as
          * {@link android.annotation.AnyRes}.
-         *
-         * @hide
          */
         @TestApi
         RESOURCE_ID

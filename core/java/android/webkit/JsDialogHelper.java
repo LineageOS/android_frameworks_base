@@ -34,8 +34,6 @@ import java.net.URL;
 /**
  * Helper class to create JavaScript dialogs. It is used by
  * different WebView implementations.
- *
- * @hide
  */
 @SystemApi
 public class JsDialogHelper {

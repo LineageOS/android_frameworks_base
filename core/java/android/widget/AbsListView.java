@@ -2959,9 +2959,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public final boolean shouldDrawSelector() {
         return !mSelectorRect.isEmpty();

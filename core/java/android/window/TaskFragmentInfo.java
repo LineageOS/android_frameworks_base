@@ -36,7 +36,6 @@ import java.util.List;
 
 /**
  * Stores information about a particular TaskFragment.
- * @hide
  */
 @TestApi
 public final class TaskFragmentInfo implements Parcelable {

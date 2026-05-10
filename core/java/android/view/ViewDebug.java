@@ -936,7 +936,6 @@ public class ViewDebug {
      * that the callback may continue to receive another frame or two depending on thread timings.
      * Returns null if the capture stream cannot be started, such as if there's no
      * HardwareRenderer for the given view tree.
-     * @hide
      * @deprecated use {@link #startRenderingCommandsCapture(View, Executor, Callable)} instead.
      */
     @TestApi
@@ -1074,7 +1073,6 @@ public class ViewDebug {
      * that the callback may continue to receive another frame or two depending on thread timings.
      * Returns null if the capture stream cannot be started, such as if there's no
      * HardwareRenderer for the given view tree.
-     * @hide
      */
     @TestApi
     @Nullable

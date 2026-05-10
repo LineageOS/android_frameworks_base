@@ -84,8 +84,6 @@ import java.util.stream.Collectors;
  * TelephonyRegistryManager is intended for use on devices that implement
  * {@link android.content.pm.PackageManager#FEATURE_TELEPHONY FEATURE_TELEPHONY}. On devices
  * that do not implement this feature, the behavior is not reliable.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.TELEPHONY_REGISTRY_SERVICE)
@@ -434,7 +432,6 @@ public class TelephonyRegistryManager {
      *
      * @param state latest call state. e.g, offhook, ringing
      * @param incomingNumber incoming phone number or null in the case for OTT VOIP calls
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -674,7 +671,6 @@ public class TelephonyRegistryManager {
      * @param simSlotIndex Sender phone ID.
      * @param subscriptionId Sender subscription ID.
      * @param emergencyNumber Emergency number.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)

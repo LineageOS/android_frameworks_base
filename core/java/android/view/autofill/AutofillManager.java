@@ -350,8 +350,6 @@ public final class AutofillManager {
 
     /**
      * Autofill Hint to indicate that it can match any field.
-     *
-     * @hide
      */
     @TestApi
     public static final String ANY_HINT = "any";
@@ -489,16 +487,11 @@ public final class AutofillManager {
      */
     private static final int SYNC_CALLS_TIMEOUT_MS = 5000;
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final int MAX_TEMP_AUGMENTED_SERVICE_DURATION_MS = 1_000 * 60 * 2; // 2 minutes
 
     /**
      * Disables Augmented Autofill.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_SMART_SUGGESTION_OFF = 0x0;
@@ -506,8 +499,6 @@ public final class AutofillManager {
     /**
      * Displays the Augment Autofill window using the same mechanism (such as a popup-window
      * attached to the focused view) as the standard autofill.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_SMART_SUGGESTION_SYSTEM = 0x1;
@@ -3056,8 +3047,6 @@ public final class AutofillManager {
      *
      * <p><b>Note:</b> This method should only be called by the app providing the augmented autofill
      * service, and it's ignored if the caller isn't it.
-     *
-     * @hide
      */
     @SystemApi
     public void setAugmentedAutofillWhitelist(@Nullable Set<String> packages,
@@ -4300,7 +4289,6 @@ public final class AutofillManager {
      * This API is only expected to be used for CTS tests verifying the noise injection behaviors.
      *
      * @return The master seed, or {@code null} if the service is not available.
-     * @hide
      */
     @FlaggedApi(FLAG_STRING_REBUILD_API)
     @TestApi

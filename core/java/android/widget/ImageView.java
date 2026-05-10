@@ -1729,7 +1729,6 @@ public class ImageView extends View {
         stream.addProperty("layout:baseline", getBaseline());
     }
 
-    /** @hide */
     @Override
     @TestApi
     public boolean isDefaultFocusHighlightNeeded(Drawable background, Drawable foreground) {

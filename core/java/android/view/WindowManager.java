@@ -629,8 +629,6 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Display IME Policy: The IME should appear on the local display.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")  // promoting from @TestApi.
     @SystemApi
@@ -640,8 +638,6 @@ public interface WindowManager extends ViewManager {
      * Display IME Policy: The IME should appear on a fallback display.
      *
      * <p>The fallback display is always {@link Display#DEFAULT_DISPLAY}.</p>
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")  // promoting from @TestApi.
     @SystemApi
@@ -653,8 +649,6 @@ public interface WindowManager extends ViewManager {
      * <p>Setting this policy will prevent the IME from making a connection. This
      * will prevent any IME from receiving metadata about input and this display will effectively
      * have no IME.</p>
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")  // promoting from @TestApi.
     @SystemApi
@@ -863,7 +857,6 @@ public interface WindowManager extends ViewManager {
      * If the display {@link Configuration#smallestScreenWidthDp} is greater or equal to this value,
      * we will treat it as a large screen device, which will have some multi window features enabled
      * by default.
-     * @hide
      */
     @TestApi
     int LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP = 600;
@@ -1575,7 +1568,6 @@ public interface WindowManager extends ViewManager {
      *     android:value="true"/&gt;
      * &lt;/activity&gt;
      * </pre>
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE)
@@ -1676,7 +1668,6 @@ public interface WindowManager extends ViewManager {
      * Whether the WindowManager Extensions are enabled.
      * If {@code false}, the WM Jetpack will report most of its features as disabled.
      * @see #HAS_WINDOW_EXTENSIONS_ON_DEVICE
-     * @hide
      */
     @TestApi
     static boolean hasWindowExtensionsEnabled() {
@@ -1890,8 +1881,6 @@ public interface WindowManager extends ViewManager {
      *
      * @return The region of the IME that is accepting touch inputs, or null if there is no IME, no
      *         region or there was an error.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RESTRICTED_VR_ACCESS)
@@ -1905,7 +1894,6 @@ public interface WindowManager extends ViewManager {
      *                  is shown.
      * @see KeyguardManager#isDeviceSecure()
      * @see KeyguardManager#isDeviceLocked()
-     * @hide
      */
     @TestApi
     default void setShouldShowWithInsecureKeyguard(int displayId, boolean shouldShow) {
@@ -1918,7 +1906,6 @@ public interface WindowManager extends ViewManager {
      * </p>
      *
      * @param displayId The id of the display.
-     * @hide
      */
     @TestApi
     default boolean shouldShowSystemDecors(int displayId) {
@@ -1943,7 +1930,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param displayId Display ID.
      * @param imePolicy Indicates the policy for how the display should show IME.
-     * @hide
      */
     @TestApi
     default void setDisplayImePolicy(int displayId, @DisplayImePolicy int imePolicy) {
@@ -1954,7 +1940,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param displayId The id of the display.
      * @return The policy for how the display should show IME.
-     * @hide
      */
     @TestApi
     default @DisplayImePolicy int getDisplayImePolicy(int displayId) {
@@ -1966,7 +1951,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param keyCode the key code to check
      * @return {@code true} if the key will be handled globally.
-     * @hide
      */
     @TestApi
     default boolean isGlobalKey(int keyCode) {
@@ -3304,15 +3288,14 @@ public interface WindowManager extends ViewManager {
          */
         public static final int FLAG_LOCAL_FOCUS_MODE = 0x10000000;
 
-        /** Window flag: Enable touches to slide out of a window into neighboring
+        /**
+         * Window flag: Enable touches to slide out of a window into neighboring
          * windows in mid-gesture instead of being captured for the duration of
          * the gesture.
          *
          * This flag changes the behavior of touch focus for this window only.
          * Touches can slide out of the window but they cannot necessarily slide
          * back in (unless the other window with touch focus permits it).
-         *
-         * @hide
          */
         @UnsupportedAppUsage
         @TestApi
@@ -3496,12 +3479,12 @@ public interface WindowManager extends ViewManager {
         @RequiresPermission(permission.SYSTEM_APPLICATION_OVERLAY)
         public static final int PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY = 1 << 3;
 
-        /** In a multiuser system if this flag is set and the owner is a system process then this
+        /**
+         * In a multiuser system if this flag is set and the owner is a system process then this
          * window will appear on all user screens. This overrides the default behavior of window
          * types that normally only appear on the owning user's screen. Refer to each window type
          * to determine its default behavior.
-         *
-         * @hide */
+         */
         @SystemApi
         @RequiresPermission(permission.INTERNAL_SYSTEM_WINDOW)
         public static final int SYSTEM_FLAG_SHOW_FOR_ALL_USERS = 1 << 4;
@@ -3602,7 +3585,6 @@ public interface WindowManager extends ViewManager {
          * {@link #TYPE_TOAST} or that requires
          * {@link android.app.AppOpsManager#OP_SYSTEM_ALERT_WINDOW} permission should be hidden when
          * this window is visible.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS)
@@ -3759,7 +3741,6 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Control flags that are private to the platform.
-         * @hide
          */
         @UnsupportedAppUsage
         @ViewDebug.ExportedProperty(flagMapping = {
@@ -4404,7 +4385,6 @@ public interface WindowManager extends ViewManager {
          * The min display refresh rate while the window is in focus.
          *
          * This value is ignored if {@link #preferredDisplayModeId} is set.
-         * @hide
          */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         @TestApi
@@ -4414,7 +4394,6 @@ public interface WindowManager extends ViewManager {
          * The max display refresh rate while the window is in focus.
          *
          * This value is ignored if {@link #preferredDisplayModeId} is set.
-         * @hide
          */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         @TestApi
@@ -4842,8 +4821,6 @@ public interface WindowManager extends ViewManager {
         /**
          * The window title isn't kept in sync with what is displayed in the title bar, so we
          * separately track the currently shown title to provide to accessibility.
-         *
-         * @hide
          */
         @TestApi
         public CharSequence accessibilityTitle;
@@ -4953,8 +4930,6 @@ public interface WindowManager extends ViewManager {
          * Sets the insets to be provided by the window.
          *
          * @param insetsParams The parameters for the insets to be provided by the window.
-         *
-         * @hide
          */
         @SystemApi
         public void setInsetsParams(@NonNull List<InsetsParams> insetsParams) {
@@ -5066,7 +5041,6 @@ public interface WindowManager extends ViewManager {
          * When set on {@link LayoutParams#TYPE_APPLICATION_OVERLAY} windows they stay visible,
          * even if {@link LayoutParams#SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS} is set for
          * another visible window.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(permission.SYSTEM_APPLICATION_OVERLAY)
@@ -5085,7 +5059,6 @@ public interface WindowManager extends ViewManager {
          * <p>Note: the owner of the window must hold
          * {@link android.Manifest.permission#SYSTEM_APPLICATION_OVERLAY} for this to have any
          * effect.
-         * @hide
          */
         @SystemApi
         public boolean isSystemApplicationOverlay() {
@@ -5524,13 +5497,11 @@ public interface WindowManager extends ViewManager {
             return mBlurBehindRadius;
         }
 
-        /** @hide */
         @SystemApi
         public final void setUserActivityTimeout(long timeout) {
             userActivityTimeout = timeout;
         }
 
-        /** @hide */
         @SystemApi
         public final long getUserActivityTimeout() {
             return userActivityTimeout;
@@ -5540,8 +5511,6 @@ public interface WindowManager extends ViewManager {
          * Sets the {@link android.app.WindowContext} token.
          *
          * @see #getWindowContextToken()
-         *
-         * @hide
          */
         @TestApi
         public final void setWindowContextToken(@NonNull IBinder token) {
@@ -5558,8 +5527,6 @@ public interface WindowManager extends ViewManager {
          *
          * @see android.app.WindowTokenClient
          * @see Context#createWindowContext(Display, int, Bundle)
-         *
-         * @hide
          */
         @TestApi
         @Nullable
@@ -5761,7 +5728,7 @@ public interface WindowManager extends ViewManager {
         public static final int PREFERRED_DISPLAY_MODE_ID = 1 << 23;
         /** @hide */
         public static final int ACCESSIBILITY_ANCHOR_CHANGED = 1 << 24;
-        /** @hide */
+
         @TestApi
         public static final int ACCESSIBILITY_TITLE_CHANGED = 1 << 25;
         /** @hide */
@@ -6597,8 +6564,6 @@ public interface WindowManager extends ViewManager {
      *
      * @see WindowManager.LayoutParams#setInsetsParams(List)
      * @see android.graphics.Insets
-     *
-     * @hide
      */
     @SystemApi
     public static class InsetsParams {
@@ -6646,7 +6611,6 @@ public interface WindowManager extends ViewManager {
      * Intended for use by the tests that need to imitate lock contention.
      * The token should be obtained by
      * {@link android.content.pm.PackageManager#getHoldLockToken()}.
-     * @hide
      */
     @TestApi
     default void holdLock(IBinder token, int durationMs) {
@@ -6655,7 +6619,6 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Used for testing to check if the system supports TaskSnapshot mechanism.
-     * @hide
      */
     @TestApi
     default boolean isTaskSnapshotSupported() {
@@ -6673,8 +6636,6 @@ public interface WindowManager extends ViewManager {
      * @param taskId task id of the task.
      * @param executor Executor to execute the callback.
      * @param callback callback to be registered.
-     *
-     * @hide
      */
     @SystemApi
     default void registerTaskFpsCallback(@IntRange(from = 0) int taskId,
@@ -6686,8 +6647,6 @@ public interface WindowManager extends ViewManager {
      * {@link #registerTaskFpsCallback(Executor, int, TaskFpsCallback)}.
      *
      * @param callback callback to be unregistered.
-     *
-     * @hide
      */
     @SystemApi
     default void unregisterTaskFpsCallback(@NonNull TaskFpsCallback callback) {}
@@ -6700,8 +6659,6 @@ public interface WindowManager extends ViewManager {
      * @return a bitmap of the screenshot or {@code null} if it was unable to screenshot. The
      * screenshot can fail if the taskId is invalid or if there's no SurfaceControl associated with
      * that task.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -6716,7 +6673,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param displayId id of the display screenshot.
      * @return List of ComponentNames corresponding to the activities that were notified.
-     * @hide
      */
     @SystemApi
     default @NonNull List<ComponentName> notifyScreenshotListeners(int displayId) {
@@ -6730,8 +6686,6 @@ public interface WindowManager extends ViewManager {
      *
      * @return Whether it successfully created a mirror SurfaceControl and replaced the display
      * content with the mirror of the Window.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // The API is only used for tests.
     @TestApi
@@ -6746,8 +6700,6 @@ public interface WindowManager extends ViewManager {
      *
      * @return Whether it successfully created a mirror SurfaceControl and replaced the display
      * content with the mirror of the Window.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // The API is only used for tests.
     @TestApi
@@ -6918,8 +6870,6 @@ public interface WindowManager extends ViewManager {
      * <p>
      * This is helpful for testing to ensure the test waits for the layer to be registered with
      * SurfaceFlinger and Input before proceeding with the test.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -7079,8 +7029,6 @@ public interface WindowManager extends ViewManager {
      *
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_VISUALS_ON
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7093,8 +7041,6 @@ public interface WindowManager extends ViewManager {
      *
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_AUDIO_ON
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7114,8 +7060,6 @@ public interface WindowManager extends ViewManager {
 
     /**
      * A class that holds information about the display engagement mode.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7147,8 +7091,6 @@ public interface WindowManager extends ViewManager {
      * @param engagementModeFlags The engagement mode to set.
      * @see #ENGAGEMENT_MODE_FLAG_VISUALS_ON
      * @see #ENGAGEMENT_MODE_FLAG_AUDIO_ON
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7167,8 +7109,6 @@ public interface WindowManager extends ViewManager {
      * is not found.
      * @see #ENGAGEMENT_MODE_FLAG_VISUALS_ON
      * @see #ENGAGEMENT_MODE_FLAG_AUDIO_ON
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7185,8 +7125,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param executor The executor to run the callback on.
      * @param callback The callback to register.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7200,8 +7138,6 @@ public interface WindowManager extends ViewManager {
      * Unregisters a callback for display engagement mode changes.
      *
      * @param callback The callback to unregister.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
@@ -7252,8 +7188,6 @@ public interface WindowManager extends ViewManager {
      * Data object representing an engagement control request from an application.
      * Allows applications to request physical display state behaviors, such as keeping the
      * screen on for XR glasses.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @SystemApi
@@ -7299,8 +7233,6 @@ public interface WindowManager extends ViewManager {
      *
      * Allows applications to request physical display state behaviors, such as keeping the screen
      * on for XR glasses.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @SystemApi
@@ -7318,8 +7250,6 @@ public interface WindowManager extends ViewManager {
      *
      * Allows applications to request physical display state behaviors, such as keeping the screen
      * on for XR glasses.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @SystemApi

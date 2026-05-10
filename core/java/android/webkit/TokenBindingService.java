@@ -24,7 +24,6 @@ import android.annotation.SystemApi;
  *
  * All methods are required to be called on the UI thread where WebView is
  * attached to the View hierarchy.
- * @hide
  * @deprecated this is no longer supported.
  */
 @SystemApi

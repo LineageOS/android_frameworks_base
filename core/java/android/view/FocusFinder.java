@@ -881,8 +881,6 @@ public class FocusFinder {
 
     /**
      * Public for testing.
-     *
-     * @hide
      */
     @TestApi
     public static void sort(View[] views, int start, int end, ViewGroup root, boolean isRtl) {

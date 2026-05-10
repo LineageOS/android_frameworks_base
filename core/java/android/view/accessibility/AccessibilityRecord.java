@@ -220,8 +220,6 @@ public class AccessibilityRecord {
      * Sets the display id.
      *
      * @param displayId The displayId id.
-     *
-     * @hide
      */
     @TestApi
     public void setDisplayId(int displayId) {

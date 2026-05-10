@@ -28,7 +28,6 @@ import java.util.function.Consumer;
  *
  * @param <K> Any class
  * @param <V> Any class
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

@@ -40,13 +40,10 @@ import java.lang.reflect.InvocationTargetException;
 /**
  * Delegate used by the WebView provider implementation to access
  * the required framework functionality needed to implement a {@link WebView}.
- *
- * @hide
  */
 @SystemApi
 public final class WebViewDelegate {
 
-    /** @hide */
     @TestApi
     @UnsupportedAppUsage
     @FlaggedApi(Flags.FLAG_SELECTION_ACTION_MENU_CLIENT)

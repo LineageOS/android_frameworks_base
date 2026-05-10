@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * The information about the parent Task of a particular TaskFragment.
- *
- * @hide
  */
 @SuppressLint("UnflaggedApi") // @TestApi to replace legacy usages.
 @TestApi

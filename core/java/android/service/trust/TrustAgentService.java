@@ -77,8 +77,6 @@ import java.util.function.Consumer;
  * <pre>
  * &lt;trust-agent xmlns:android="http://schemas.android.com/apk/res/android"
  *          android:settingsActivity=".TrustAgentSettings" /></pre>
- *
- * @hide
  */
 @SystemApi
 public class TrustAgentService extends Service {

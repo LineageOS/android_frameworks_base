@@ -323,7 +323,6 @@ public final class Choreographer {
 
     /**
      * Callback type: Animation callback.  Runs before {@link #CALLBACK_INSETS_ANIMATION}.
-     * @hide
      */
     @TestApi
     public static final int CALLBACK_ANIMATION = 1;
@@ -499,7 +498,6 @@ public final class Choreographer {
      * </p>
      *
      * @return the requested time between frames, in milliseconds
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -520,7 +518,6 @@ public final class Choreographer {
      * </p>
      *
      * @param frameDelay the requested time between frames, in milliseconds
-     * @hide
      */
     @TestApi
     public static void setFrameDelay(long frameDelay) {
@@ -586,7 +583,6 @@ public final class Choreographer {
      * @param token The callback token, or null if none.
      *
      * @see #removeCallbacks
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -606,7 +602,6 @@ public final class Choreographer {
      * @param delayMillis The delay time in milliseconds.
      *
      * @see #removeCallback
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -695,7 +690,6 @@ public final class Choreographer {
      *
      * @see #postCallback
      * @see #postCallbackDelayed
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -841,7 +835,6 @@ public final class Choreographer {
      * @return The frame start time, in the {@link System#nanoTime()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
     @TestApi
     @UnsupportedAppUsage

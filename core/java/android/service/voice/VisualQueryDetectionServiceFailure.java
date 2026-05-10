@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * This class is used by the assistant application to know what went wrong during using
  * {@link VisualQueryDetectionService} and which action that the application should take.
- *
- * @hide
  */
 @SystemApi
 public final class VisualQueryDetectionServiceFailure implements Parcelable {
@@ -83,9 +81,6 @@ public final class VisualQueryDetectionServiceFailure implements Parcelable {
     private int mErrorCode = ERROR_CODE_UNKNOWN;
     private String mErrorMessage = "Unknown";
 
-    /**
-     * @hide
-     */
     @TestApi
     public VisualQueryDetectionServiceFailure(int errorCode, @NonNull String errorMessage) {
         if (TextUtils.isEmpty(errorMessage)) {

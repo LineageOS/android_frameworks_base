@@ -65,8 +65,6 @@ import java.util.concurrent.Executor;
  * To get a list of {@link AccessibilityServiceInfo}s that have populated {@link ComponentName}s and
  * {@link ResolveInfo}s, retrieve the list using {@link #getInstalledAndEnabledServices()} after
  * {@link #onProxyConnected()} has been called.
- *
- * @hide
  */
 @SystemApi
 public abstract class AccessibilityDisplayProxy {

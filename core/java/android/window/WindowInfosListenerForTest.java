@@ -42,8 +42,6 @@ import java.util.function.Consumer;
 
 /**
  * Wrapper class to provide access to WindowInfosListener within tests.
- *
- * @hide
  */
 @TestApi
 public class WindowInfosListenerForTest {

@@ -38,7 +38,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Interface for ActivityTaskManager/WindowManager to delegate control of tasks.
- * @hide
  */
 @TestApi
 public class TaskOrganizer extends WindowOrganizer {

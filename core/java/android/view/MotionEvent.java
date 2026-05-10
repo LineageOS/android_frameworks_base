@@ -576,7 +576,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Accessibility Tool OR a service using that API for purposes other than assisting users with
      * disabilities. Value = 0x800
      * @see #FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL
-     * @hide
      */
     @TestApi
     public static final int FLAG_IS_ACCESSIBILITY_EVENT = MotionEventFlag.IS_ACCESSIBILITY_EVENT;
@@ -2560,14 +2559,12 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         updateCursorPosition();
     }
 
-    /** @hide */
     @TestApi
     @Override
     public int getDisplayId() {
         return nativeGetDisplayId(mNativePtr);
     }
 
-    /** @hide */
     @TestApi
     @Override
     public void setDisplayId(int displayId) {
@@ -3168,7 +3165,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Sets the bitfield indicating which buttons are pressed.
      *
      * @see #getButtonState()
-     * @hide
      */
     @TestApi
     public final void setButtonState(int buttonState) {
@@ -3203,7 +3199,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Sets the action button for the event.
      *
      * @see #getActionButton()
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi

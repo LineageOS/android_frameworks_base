@@ -635,8 +635,6 @@ public final class AccessibilityWindowInfo implements Parcelable {
 
     /**
      * Specify a counter that will be incremented on obtain() and decremented on recycle()
-     *
-     * @hide
      */
     @TestApi
     public static void setNumInstancesInUseCounter(AtomicInteger counter) {

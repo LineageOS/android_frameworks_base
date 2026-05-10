@@ -681,7 +681,6 @@ public final class AccessibilityManager {
      * <p>This is only used for testing and must be permission-protected against non-system callers.
      * @param trustedAccessibilityService The component name to set as trusted, or
      *        {@code null} to clear.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_TRUSTED_ACCESSIBILITY_SERVICE_API)
@@ -705,7 +704,6 @@ public final class AccessibilityManager {
 
     /**
      * @see AccessibilityInteractionClient#hasAnyDirectConnection
-     * @hide
      */
     @TestApi
     public boolean hasAnyDirectConnection() {
@@ -1511,7 +1509,6 @@ public final class AccessibilityManager {
      * @return Accessibility window id for the window token.
      *   AccessibilityWindowInfo.UNDEFINED_WINDOW_ID if accessibility window id not available for
      *   the token.
-     * @hide
      */
     @SystemApi
     public int getAccessibilityWindowId(@Nullable IBinder windowToken) {
@@ -1698,8 +1695,6 @@ public final class AccessibilityManager {
 
     /**
      * Perform the accessibility shortcut if the caller has permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -1812,7 +1807,6 @@ public final class AccessibilityManager {
      * </p>
      * @param action The remote action to be registered with the given actionId as system action.
      * @param actionId The id uniquely identify the system action.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -1839,7 +1833,6 @@ public final class AccessibilityManager {
      * Unregister a system action with the given actionId
      *
      * @param actionId The id uniquely identify the system action to be unregistered.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -2005,7 +1998,6 @@ public final class AccessibilityManager {
      *
      * @param shortcutType The shortcut type.
      * @return The list of shortcut target names.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -2240,8 +2232,6 @@ public final class AccessibilityManager {
      * {@link android.view.Display#INVALID_DISPLAY}, or is already being proxy-ed.
      *
      * @throws SecurityException if the app does not hold the required permissions.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.MANAGE_ACCESSIBILITY,
@@ -2268,8 +2258,6 @@ public final class AccessibilityManager {
      * @return {@code true} if the proxy is successfully unregistered.
      *
      * @throws SecurityException if the app does not hold the required permissions.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.MANAGE_ACCESSIBILITY,
@@ -2302,7 +2290,6 @@ public final class AccessibilityManager {
      * @param context The context in which this manager operates.
      * @param reason The triggering reason of flash notification.
      * @return {@code true} if flash notification works properly.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_FLASH_NOTIFICATION_SYSTEM_API)
     @TestApi
@@ -2334,7 +2321,6 @@ public final class AccessibilityManager {
      *
      * @param context The context in which this manager operates.
      * @return {@code true} if flash notification stops properly.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_FLASH_NOTIFICATION_SYSTEM_API)
     @TestApi

@@ -188,7 +188,6 @@ public abstract class CookieManager {
      * @param privateBrowsing whether to use the private browsing cookie jar
      * @return value the cookies as a string, using the format of the 'Cookie'
      *               HTTP request header
-     * @hide Used by Browser and by WebViewProvider implementations.
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -201,7 +200,6 @@ public abstract class CookieManager {
      * @param uri the WebAddress for which the cookies are requested
      * @return value the cookies as a string, using the format of the 'Cookie'
      *               HTTP request header
-     * @hide Used by RequestHandle and by WebViewProvider implementations.
      */
     @SystemApi
     public synchronized String getCookie(WebAddress uri) {
@@ -265,7 +263,6 @@ public abstract class CookieManager {
      * See {@link #hasCookies()}.
      *
      * @param privateBrowsing whether to use the private browsing cookie jar
-     * @hide Used by Browser and WebViewProvider implementations.
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -299,8 +296,6 @@ public abstract class CookieManager {
 
     /**
      * Implements {@link #allowFileSchemeCookies()}.
-     *
-     * @hide Only for use by WebViewProvider implementations
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -335,8 +330,6 @@ public abstract class CookieManager {
 
     /**
      * Implements {@link #setAcceptFileSchemeCookies(boolean)}.
-     *
-     * @hide Only for use by WebViewProvider implementations
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi

@@ -501,9 +501,6 @@ public class SurfaceControlViewHost {
         setView(view, attrs.toWindowManagerLayoutParams());
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setView(@NonNull View view, @NonNull WindowManager.LayoutParams attrs) {
         Objects.requireNonNull(view);
@@ -560,9 +557,6 @@ public class SurfaceControlViewHost {
         mWm.setCompletionCallback(mViewRoot, callback);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void relayout(WindowManager.LayoutParams attrs) {
         mViewRoot.setLayoutParams(attrs, false);
