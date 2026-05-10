@@ -34,8 +34,6 @@ import java.util.Objects;
  * <p>The generated embeddings from this response are compatible with and can be stored and queried
  * in AppSearch. For more details on how to use embeddings in AppSearch, see
  * {@link android.app.appsearch.EmbeddingVector}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

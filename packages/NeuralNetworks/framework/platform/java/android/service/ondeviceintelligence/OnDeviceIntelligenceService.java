@@ -91,8 +91,6 @@ import java.util.function.LongConsumer;
  *          android:permission="android.permission.BIND_ON_DEVICE_INTELLIGENCE_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class OnDeviceIntelligenceService extends Service {

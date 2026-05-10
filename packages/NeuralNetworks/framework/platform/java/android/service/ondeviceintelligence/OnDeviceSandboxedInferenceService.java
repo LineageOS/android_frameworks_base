@@ -108,8 +108,6 @@ import java.util.function.Consumer;
  *          android:isolatedProcess="true">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class OnDeviceSandboxedInferenceService extends Service {
@@ -161,8 +159,6 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
      * {@link PersistableBundle} containing the device config flags matching the
      * configured device-config namespace under
      * {@link com.android.internal.R.string#config_defaultOnDeviceIntelligenceDeviceConfigNamespace}.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)
     @SystemApi
@@ -178,8 +174,6 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
 
     /**
      * Listener for inference service lifecycle events.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)

@@ -25,8 +25,6 @@ import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.ResponsePara
 /**
  * Streaming variant of {@link ProcessingCallback} to populate response while processing a given
  * request, possibly in chunks to provide a async processing behaviour to the caller.
- *
- * @hide
  */
 @SystemApi
 public interface StreamingProcessingCallback extends ProcessingCallback {

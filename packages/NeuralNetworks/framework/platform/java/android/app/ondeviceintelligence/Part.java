@@ -43,8 +43,6 @@ import java.util.Objects;
  * copying the data and directly operate on the underlying data. Without this approach, the caller
  * will encounter a {@link TransactionTooLargeException} if the payload exceeds the binder IPC data
  * size limit.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

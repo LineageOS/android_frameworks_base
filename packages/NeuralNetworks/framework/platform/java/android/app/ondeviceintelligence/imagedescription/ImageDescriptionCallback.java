@@ -27,8 +27,6 @@ import android.app.ondeviceintelligence.flags.Flags;
  *
  * <p>This callback allows for both streaming of partial results and receiving the final,
  * cumulative description.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

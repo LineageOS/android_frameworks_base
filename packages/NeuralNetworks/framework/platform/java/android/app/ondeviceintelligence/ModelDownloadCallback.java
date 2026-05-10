@@ -23,8 +23,6 @@ import android.app.ondeviceintelligence.flags.Flags;
 
 /**
  * Callback for monitoring the progress of a model download.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

@@ -32,8 +32,6 @@ import java.util.Objects;
  * Represents the response from an image descriptions generation request.
  *
  * <p>This class contains the generated {@link ImageDescription} for the input image.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

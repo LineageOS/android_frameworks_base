@@ -25,8 +25,6 @@ import android.annotation.SystemApi.Client;
 /**
  * Exposes APIs to {@code system_server} components outside of the module boundaries.
  * <p> This API should be access using {@link com.android.server.LocalManagerRegistry}. </p>
- *
- * @hide
  */
 @SystemApi(client = Client.SYSTEM_SERVER)
 @FlaggedApi(FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE)

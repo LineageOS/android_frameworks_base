@@ -41,8 +41,6 @@ import java.util.Objects;
 
 /**
  * Represents a request to generate embeddings for a specific input.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

@@ -29,8 +29,6 @@ import java.util.Objects;
 
 /**
  * Represents a typical feature associated with on-device intelligence.
- *
- * @hide
  */
 @SystemApi
 public final class Feature implements Parcelable {

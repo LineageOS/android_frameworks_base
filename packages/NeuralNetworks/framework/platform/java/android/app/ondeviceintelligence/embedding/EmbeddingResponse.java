@@ -39,8 +39,6 @@ import java.util.Objects;
  *
  * <p>This class contains a list of {@link EmbeddingVector} objects, one for each {@link Content}
  * input supplied in the {@link EmbeddingRequest}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

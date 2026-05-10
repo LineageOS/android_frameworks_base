@@ -32,8 +32,6 @@ import java.text.MessageFormat;
 
 /**
  * Represents a status of a requested {@link Feature}.
- *
- * @hide
  */
 @SystemApi
 public final class FeatureDetails implements Parcelable {

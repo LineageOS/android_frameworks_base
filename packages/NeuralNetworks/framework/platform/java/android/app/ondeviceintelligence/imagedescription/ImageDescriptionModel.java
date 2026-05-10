@@ -50,8 +50,6 @@ import java.util.concurrent.Executor;
  *
  * <p>This class provides methods to query model information, check availability, download the
  * model, and perform inference to generate descriptions for images.
- *
- * @hide
  */
 // <p> TODO(b/492256294): Add release date to the model metadata.
 @SystemApi

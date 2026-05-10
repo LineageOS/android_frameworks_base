@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Callback functions used for feature downloading via the
  * {@link OnDeviceIntelligenceManager#requestFeatureDownload}.
- *
- * @hide
  */
 @SystemApi
 public interface DownloadCallback {

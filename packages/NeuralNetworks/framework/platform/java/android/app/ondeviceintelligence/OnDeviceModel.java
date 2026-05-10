@@ -35,8 +35,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Common interface for all on-device models.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

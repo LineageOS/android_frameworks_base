@@ -95,7 +95,6 @@ public class WifiStateWorker {
      *
      * @param context  The Context this is associated with.
      * @param instance of {@link WifiStateWorker} object.
-     * @hide
      */
     @TestApi
     @VisibleForTesting

@@ -38,8 +38,6 @@ import java.util.Locale;
  *
  * <p>This class encapsulates the input image and an optional prompt to guide
  * the description generation.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
