@@ -780,8 +780,6 @@ final class InstallPackageHelper {
                     pkgSetting.setInstallReason(installReason, userId);
                     pkgSetting.setUninstallReason(PackageManager.UNINSTALL_REASON_UNKNOWN, userId);
                     pkgSetting.setFirstInstallTime(System.currentTimeMillis(), userId);
-                    // Clear any existing archive state.
-                    mPm.mInstallerService.mPackageArchiver.clearArchiveState(pkgSetting, userId);
                     mPm.mSettings.writePackageRestrictionsLPr(userId);
                     mPm.mSettings.writeKernelMappingLPr(pkgSetting);
                     installed = true;
@@ -794,6 +792,10 @@ final class InstallPackageHelper {
             }
 
             if (installed) {
+                // Clear archive state outside of mPm.mLock to avoid deadlock
+                // with PackageInstallerService.mSessions lock.
+                mPm.mInstallerService.mPackageArchiver.clearArchiveState(pkgSetting, userId);
+                mPm.scheduleWritePackageRestrictions(UserHandle.of(userId));
                 final String updateOwner = pkgSetting.getInstallSource().mUpdateOwnerPackageName;
                 final var dpmi = mInjector.getLocalService(DevicePolicyManagerInternal.class);
                 final boolean isFromManagedUserOrProfile =
@@ -2703,11 +2705,13 @@ final class InstallPackageHelper {
                     PackageManagerException.INTERNAL_ERROR_MISSING_USER));
             return;
         }
+        IntArray usersToClearArchive = new IntArray();
+        final PackageSetting ps;
         synchronized (mPm.mLock) {
             // For system-bundled packages, we assume that installing an upgraded version
             // of the package implies that the user actually wants to run that new code,
             // so we enable the package.
-            final PackageSetting ps = mPm.mSettings.getPackageLPr(pkgName);
+            ps = mPm.mSettings.getPackageLPr(pkgName);
             if (ps != null) {
                 // Retrieve the users that already have the package installed. This might include
                 // users that have just been created at the same time of this installation because
@@ -2772,7 +2776,7 @@ final class InstallPackageHelper {
                                 installerPackageName);
                     }
                     // Clear any existing archive state.
-                    mPm.mInstallerService.mPackageArchiver.clearArchiveState(ps, userId);
+                    usersToClearArchive.add(userId);
 
                     // Check for new user that was created at the same time of this installation
                     // and has no UserState if pkg is installed for first time.
@@ -2824,8 +2828,7 @@ final class InstallPackageHelper {
                                         installerPackageName);
                             }
                             // Clear any existing archive state.
-                            mPm.mInstallerService.mPackageArchiver.clearArchiveState(ps,
-                                    currentUserId);
+                            usersToClearArchive.add(currentUserId);
                         } else {
                             ps.setInstalled(false, currentUserId);
                         }
@@ -2935,6 +2938,14 @@ final class InstallPackageHelper {
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "writeSettings");
             mPm.writeSettingsLPrTEMP();
             Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
+        }
+
+        // Clear archive state for collected users outside of mPm.mLock
+        // to avoid deadlock with PackageInstallerService.mSessions lock.
+        for (int i = 0; i < usersToClearArchive.size(); i++) {
+            int userIdToClear = usersToClearArchive.get(i);
+            mPm.mInstallerService.mPackageArchiver.clearArchiveState(ps, userIdToClear);
+            mPm.scheduleWritePackageRestrictions(UserHandle.of(userIdToClear));
         }
 
         Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
