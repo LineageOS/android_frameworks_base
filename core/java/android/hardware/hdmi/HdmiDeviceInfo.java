@@ -29,8 +29,6 @@ import android.os.Parcelable;
  * device type, and additional information like vendor id and osd name. In terms of MHL device, this
  * container includes adopter id and device type. Otherwise, it keeps the information of other type
  * devices for which only port ID, physical address are meaningful.
- *
- * @hide
  */
 @SystemApi
 public class HdmiDeviceInfo implements Parcelable {

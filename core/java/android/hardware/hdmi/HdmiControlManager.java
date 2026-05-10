@@ -57,8 +57,6 @@ import java.util.stream.Collectors;
  * {@link HdmiTvClient} object if the system is configured to host one. Android system
  * can host more than one logical CEC devices. If multiple types are configured they
  * all work as if they were independent logical devices running in the system.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.HDMI_CONTROL_SERVICE)

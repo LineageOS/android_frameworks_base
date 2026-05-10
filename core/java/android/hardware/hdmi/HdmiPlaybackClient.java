@@ -26,8 +26,6 @@ import android.util.Log;
  *
  * <p>HdmiPlaybackClient provides methods that control, get information from TV/Display device
  * connected through HDMI bus.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiPlaybackClient extends HdmiClient {

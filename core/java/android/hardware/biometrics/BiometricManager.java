@@ -157,7 +157,6 @@ public class BiometricManager {
 
     /**
      * Constant representing fingerprint.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MOVE_FM_API_TO_BM)
@@ -165,7 +164,6 @@ public class BiometricManager {
 
     /**
      * Constant representing face.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MOVE_FM_API_TO_BM)
@@ -297,8 +295,6 @@ public class BiometricManager {
          * <p>This constant is intended for use by {@link android.provider.DeviceConfig} to adjust
          * the reported strength of a biometric sensor. It is not a valid parameter for any of the
          * public {@link android.hardware.biometrics} APIs.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(WRITE_DEVICE_CONFIG)
@@ -353,8 +349,6 @@ public class BiometricManager {
          * <p>This constant is intended for use by {@link android.provider.DeviceConfig} to adjust
          * the reported strength of a biometric sensor. It is not a valid parameter for any of the
          * public {@link android.hardware.biometrics} APIs.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(WRITE_DEVICE_CONFIG)
@@ -573,7 +567,6 @@ public class BiometricManager {
 
     /**
      * @return A list of {@link SensorProperties}
-     * @hide
      */
     @TestApi
     @NonNull
@@ -594,7 +587,6 @@ public class BiometricManager {
 
     /**
      * Retrieves a test session for BiometricManager/BiometricPrompt.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -611,7 +603,6 @@ public class BiometricManager {
 
     /**
      * Sets Identity Check status for testing purpose.
-     * @hide
      */
     @TestApi
     @RequiresPermission(TEST_BIOMETRIC)
@@ -629,7 +620,6 @@ public class BiometricManager {
 
     /**
      * Retrieves the package where BiometricPrompt's UI is implemented.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -752,8 +742,6 @@ public class BiometricManager {
      * enroll intent, when needed to allow users to enroll. That ensures that users are presented
      * with a consistent set of options across all of their apps and can be redirected to a
      * single system-managed settings surface.</p>
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(SET_BIOMETRIC_DIALOG_ADVANCED)

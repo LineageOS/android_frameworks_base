@@ -33,8 +33,6 @@ import android.os.Parcelable;
  * of {@link ContextHubManager#queryNanoApps(ContextHubInfo)}.
  *
  * See the chrePublishRpcServices() API for how this service is published by the nanoapp.
- *
- * @hide
  */
 @SystemApi
 public final class NanoAppRpcService implements Parcelable {

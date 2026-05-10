@@ -44,9 +44,10 @@ public abstract class LightsManager {
     // These enum values copy the values from {@link com.android.server.lights.LightsManager}
     // and the light HAL. Since 0-7 are lights reserved for system use, only the microphone light
     // and following types are available through this API.
-    /** Type for lights that indicate microphone usage
+
+    /**
+     * Type for lights that indicate microphone usage
      * @deprecated this has been moved to {@link android.hardware.lights.Light }
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -82,7 +83,6 @@ public abstract class LightsManager {
      * Returns the color sequence for a given light if the light is part of an effect.
      *
      * @return the color sequence the light is playing or null if the light has a permanent state.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_LIGHT_ANIMATIONS)
     @TestApi
@@ -99,8 +99,6 @@ public abstract class LightsManager {
      *
      * @param priority the larger this number, the higher the priority of this session when multiple
      *                 light state requests arrive simultaneously.
-     *
-     * @hide
      */
     @TestApi
     public abstract @NonNull LightsSession openSession(int priority);

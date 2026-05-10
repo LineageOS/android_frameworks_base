@@ -43,8 +43,6 @@ import java.time.LocalTime;
 
 /**
  * Manages the display's color transforms and modes.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.COLOR_DISPLAY_SERVICE)
@@ -60,31 +58,26 @@ public final class ColorDisplayManager {
 
     /**
      * The device does not support color transforms.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_NONE = 0x0;
+
     /**
      * The device can use GPU composition on protected content (layers whose buffers are protected
      * in the trusted memory zone).
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_PROTECTED_CONTENT = 0x1;
+
     /**
      * The device's hardware can efficiently apply transforms to the entire display.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_HARDWARE_ACCELERATION_GLOBAL = 0x2;
+
     /**
      * The device's hardware can efficiently apply transforms to a specific Surface (window) so
      * that apps can be transformed independently of one another.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_HARDWARE_ACCELERATION_PER_APP = 0x4;
@@ -101,28 +94,24 @@ public final class ColorDisplayManager {
      * be activated manually via {@link #setNightDisplayActivated(boolean)}.
      *
      * @see #setNightDisplayAutoMode(int)
-     *
-     * @hide
      */
     @SystemApi
     public static final int AUTO_MODE_DISABLED = 0;
+
     /**
      * Auto mode value to automatically activate Night display at a specific start and end time.
      *
      * @see #setNightDisplayAutoMode(int)
      * @see #setNightDisplayCustomStartTime(LocalTime)
      * @see #setNightDisplayCustomEndTime(LocalTime)
-     *
-     * @hide
      */
     @SystemApi
     public static final int AUTO_MODE_CUSTOM_TIME = 1;
+
     /**
      * Auto mode value to automatically activate Night display from sunset to sunrise.
      *
      * @see #setNightDisplayAutoMode(int)
-     *
-     * @hide
      */
     @SystemApi
     public static final int AUTO_MODE_TWILIGHT = 2;
@@ -229,8 +218,6 @@ public final class ColorDisplayManager {
      * Returns the current auto mode value controlling when Night display will be automatically
      * activated. One of {@link #AUTO_MODE_DISABLED}, {@link #AUTO_MODE_CUSTOM_TIME}, or
      * {@link #AUTO_MODE_TWILIGHT}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -255,8 +242,6 @@ public final class ColorDisplayManager {
      *
      * @param autoMode the new auto mode to use
      * @return {@code true} if new auto mode was set successfully
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -291,8 +276,6 @@ public final class ColorDisplayManager {
      *
      * @param startTime the local time to automatically activate Night display
      * @return {@code true} if the new custom start time was set successfully
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -323,8 +306,6 @@ public final class ColorDisplayManager {
      *
      * @param endTime the local time to automatically deactivate Night display
      * @return {@code true} if the new custom end time was set successfully
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -384,7 +365,6 @@ public final class ColorDisplayManager {
      *
      * @param saturationLevel 0-100 (inclusive), where 100 is full saturation
      * @return whether the saturation level change was applied successfully
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -396,7 +376,6 @@ public final class ColorDisplayManager {
      * Gets whether or not a non-default saturation level is currently applied to the display.
      *
      * @return {@code true} if the display is not at full saturation
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -410,7 +389,6 @@ public final class ColorDisplayManager {
      * @param packageName the package name of the app whose windows should be desaturated
      * @param saturationLevel 0-100 (inclusive), where 100 is full saturation
      * @return whether the saturation level change was applied successfully
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
@@ -574,8 +552,6 @@ public final class ColorDisplayManager {
 
     /**
      * Returns the available software and hardware color transform capabilities of this device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)

@@ -32,8 +32,6 @@ import android.os.SystemProperties;
  *
  * Verbose SQLite logging is enabled if the "log.tag.SQLiteLog" property is set to "V".
  * (per {@link SQLiteDebug#DEBUG_SQL_LOG}).
- *
- * @hide
  */
 @TestApi
 public final class SQLiteGlobal {

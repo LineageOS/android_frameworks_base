@@ -29,7 +29,6 @@ import java.util.Objects;
  * Data about a brightness settings change.
  *
  * @see DisplayManager#getBrightnessEvents()
- * @hide
  */
 @SystemApi
 public final class BrightnessChangeEvent implements Parcelable {

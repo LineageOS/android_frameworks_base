@@ -32,7 +32,6 @@ import java.util.Objects;
  * AmbientBrightnessDayStats stores and manipulates brightness stats over a single day.
  *
  * @see DisplayManager#getAmbientBrightnessStats()
- * @hide
  */
 @SystemApi
 public final class AmbientBrightnessDayStats implements Parcelable {

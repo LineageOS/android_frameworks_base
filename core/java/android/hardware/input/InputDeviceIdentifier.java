@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * Wrapper for passing identifying information for input devices.
- *
- * @hide
  */
 @TestApi
 @RavenwoodKeepWholeClass

@@ -34,8 +34,6 @@ import android.view.ViewConfiguration;
 
 /**
  * InputSettings encapsulates reading and writing settings related to input
- *
- * @hide
  */
 @TestApi
 public class InputSettings {
@@ -237,8 +235,6 @@ public class InputSettings {
      * <p>This value should be between 0 (inclusive) and 1 (inclusive).
      *
      * @see #getMaximumObscuringOpacityForTouch(Context)
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -814,8 +810,6 @@ public class InputSettings {
      * that allows the user to configure the device to ignore rapid, repeated keypresses of the
      * same key.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static int getAccessibilityBounceKeysThreshold(@NonNull Context context) {
@@ -834,8 +828,6 @@ public class InputSettings {
      * that allows the user to configure the device to ignore rapid, repeated keypresses of the
      * same key.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -875,8 +867,6 @@ public class InputSettings {
      * allows the user to specify the duration for which one must press-and-hold a key before the
      * system accepts the keypress.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static int getAccessibilitySlowKeysThreshold(@NonNull Context context) {
@@ -895,8 +885,6 @@ public class InputSettings {
      * allows the user to specify the duration for which one must press-and-hold a key before the
      * system accepts the keypress.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -923,8 +911,6 @@ public class InputSettings {
      * modifier key, such as Shift, Ctrl, Alt, or any other modifier key, and have it remain
      * active until any other key is pressed.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static boolean isAccessibilityStickyKeysEnabled(@NonNull Context context) {
@@ -942,8 +928,6 @@ public class InputSettings {
      * modifier key, such as Shift, Ctrl, Alt, or any other modifier key, and have it remain
      * active until any other key is pressed.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -962,8 +946,6 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static boolean isAccessibilityMouseKeysEnabled(@NonNull Context context) {
@@ -980,8 +962,6 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -1118,8 +1098,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      * between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static boolean isRepeatKeysEnabled(@NonNull Context context) {
@@ -1143,8 +1121,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      * between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static int getRepeatKeysTimeout(@NonNull Context context) {
@@ -1169,8 +1145,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      * between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     public static int getRepeatKeysDelay(@NonNull Context context) {
@@ -1188,8 +1162,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      * between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -1213,8 +1185,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      *  between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
@@ -1245,8 +1215,6 @@ public class InputSettings {
      * to configure the timeout before the key repeats begin as well as the delay
      * between successive key repeats.
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)

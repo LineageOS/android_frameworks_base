@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * An event describing a stylus button click interaction originating from a remote device.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualStylusButtonEvent implements Parcelable {

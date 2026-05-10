@@ -28,8 +28,6 @@ import android.view.InputEvent;
  * An event describing a mouse movement interaction originating from a remote device.
  *
  * See {@link android.view.MotionEvent}.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

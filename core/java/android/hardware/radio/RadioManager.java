@@ -58,7 +58,6 @@ import java.util.stream.Collectors;
  * It provides data structures and methods to query for available radio modules, list their
  * properties and open an interface to control tuning operations and receive callbacks when
  * asynchronous operations complete or events occur.
- * @hide
  */
 @SystemApi
 @SystemService(Context.RADIO_SERVICE)

@@ -35,8 +35,6 @@ import java.util.Map;
 
 /**
  * AmbientDisplayConfiguration encapsulates reading access to the configuration of ambient display.
- *
- * @hide
  */
 @TestApi
 public class AmbientDisplayConfiguration {
@@ -68,7 +66,6 @@ public class AmbientDisplayConfiguration {
 
     final SparseArray<Map<String, String>> mUsersInitialValues = new SparseArray<>();
 
-    /** @hide */
     @TestApi
     public AmbientDisplayConfiguration(Context context) {
         mContext = context;
@@ -245,8 +242,6 @@ public class AmbientDisplayConfiguration {
 
     /**
      * Returns if Always-on-Display functionality is enabled on the display for a specified user.
-     *
-     * @hide
      */
     @TestApi
     public boolean alwaysOnEnabled(int user) {
@@ -256,8 +251,6 @@ public class AmbientDisplayConfiguration {
 
     /**
      * Returns if Always-on-Display functionality is available on the display.
-     *
-     * @hide
      */
     @TestApi
     public boolean alwaysOnAvailable() {
@@ -267,8 +260,6 @@ public class AmbientDisplayConfiguration {
 
     /**
      * Returns if Always-on-Display functionality is available on the display for a specified user.
-     *
-     *  @hide
      */
     @TestApi
     public boolean alwaysOnAvailableForUser(int user) {
@@ -315,13 +306,11 @@ public class AmbientDisplayConfiguration {
         return Settings.Secure.getIntForUser(mContext.getContentResolver(), name, def, user) != 0;
     }
 
-    /** @hide */
     @TestApi
     public void disableDozeSettings(int userId) {
         disableDozeSettings(false /* shouldDisableNonUserConfigurable */, userId);
     }
 
-    /** @hide */
     @TestApi
     public void disableDozeSettings(boolean shouldDisableNonUserConfigurable, int userId) {
         Map<String, String> initialValues = mUsersInitialValues.get(userId);
@@ -343,7 +332,6 @@ public class AmbientDisplayConfiguration {
         mUsersInitialValues.put(userId, initialValues);
     }
 
-    /** @hide */
     @TestApi
     public void restoreDozeSettings(int userId) {
         final Map<String, String> initialValues = mUsersInitialValues.get(userId);

@@ -44,8 +44,6 @@ import java.util.concurrent.Executor;
  * request whenever the base (non-override) device state changes.
  *
  * @see DeviceStateManager
- *
- * @hide
  */
 @TestApi
 public final class DeviceStateRequest {

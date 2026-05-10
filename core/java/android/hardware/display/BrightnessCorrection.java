@@ -39,8 +39,6 @@ import java.io.IOException;
  * name and category) to corrections that need to be applied to the brightness within that context.
  * Corrections are currently done by the app that has the top activity of the focused stack, either
  * by its package name, or (if its package name is not mapped to any correction) by its category.
- *
- * @hide
  */
 @SystemApi
 public final class BrightnessCorrection implements Parcelable {

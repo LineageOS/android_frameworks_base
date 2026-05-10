@@ -24,7 +24,6 @@ import android.os.RemoteException;
 
 /**
  * This class allows the control of ADB-related functions.
- * @hide
  */
 @SystemApi
 @SystemService(Context.ADB_SERVICE)
@@ -155,7 +154,6 @@ public class AdbManager {
 
     /**
      * @return true if the device supports secure ADB over Wi-Fi.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_DEBUGGING)
@@ -170,7 +168,6 @@ public class AdbManager {
     /**
      * @return true if the device supports secure ADB over Wi-Fi and device pairing by
      * QR code.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_DEBUGGING)

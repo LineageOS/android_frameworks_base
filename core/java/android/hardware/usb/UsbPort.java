@@ -93,8 +93,6 @@ import java.util.function.Consumer;
 
 /**
  * Represents a physical USB port and describes its characteristics.
- *
- * @hide
  */
 @SystemApi
 public final class UsbPort {
@@ -409,7 +407,6 @@ public final class UsbPort {
      * Returns whether this USB port supports mode change
      *
      * @return true if mode change is supported.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)

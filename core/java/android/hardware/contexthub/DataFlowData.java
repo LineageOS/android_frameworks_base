@@ -30,8 +30,6 @@ import java.util.List;
  * Represents data which may be written to a data flow via a {@link DataFlowSource} or read from a
  * {@link DataFlowSink}. The contents of a {@link DataFlowData} depend on the data flow's {@link
  * DataFlowDataConfig}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

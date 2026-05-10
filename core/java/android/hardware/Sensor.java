@@ -537,16 +537,12 @@ public final class Sensor {
      * A sensor of this type triggers when the device face is tilted towards the user.
      * The only allowed return value is 1.0.
      * This sensor remains active until disabled.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      */
     @SystemApi
     public static final int TYPE_WRIST_TILT_GESTURE = 26;
 
     /**
      * A constant string describing a wrist tilt gesture sensor.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      * @see #TYPE_WRIST_TILT_GESTURE
      */
     @SystemApi
@@ -641,14 +637,13 @@ public final class Sensor {
      */
 
     public static final String STRING_TYPE_HEART_BEAT = "android.sensor.heart_beat";
+
     /**
      * A constant describing a dynamic sensor meta event sensor.
      *
      * A sensor event of this type is received when a dynamic sensor is added to or removed from
      * the system. This sensor type should always use special trigger report mode ({@code
      * SensorManager.REPORTING_MODE_SPECIAL_TRIGGER}).
-     *
-     * @hide This sensor is expected to be used only by system services.
      */
     @SystemApi
     public static final int TYPE_DYNAMIC_SENSOR_META = 32;
@@ -657,8 +652,6 @@ public final class Sensor {
      * A constant string describing a dynamic sensor meta event sensor.
      *
      * @see #TYPE_DYNAMIC_SENSOR_META
-     *
-     * @hide This sensor is expected to only be used by the system service
      */
     @SystemApi
     public static final String STRING_TYPE_DYNAMIC_SENSOR_META =
@@ -1185,8 +1178,6 @@ public final class Sensor {
      * sensor ID in the MSB and 0 in the LSB.
      *
      * @see getId
-     *
-     * @hide
      */
     @SystemApi
     public java.util.UUID getUuid() {
@@ -1210,7 +1201,6 @@ public final class Sensor {
         return mRequiredPermission;
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
     @TestApi
@@ -1299,7 +1289,6 @@ public final class Sensor {
      * @return <code>true</code> if the sensor supports data
      *         injection when the HAL is set in injection mode,
      *         false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isDataInjectionSupported() {

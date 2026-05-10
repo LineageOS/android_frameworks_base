@@ -34,8 +34,6 @@ import android.os.IBinder;
  * the developer should use {@link RequestToken#getToken()} to retrieve the token from request and
  * compare whether it is equal with the cached token using {@link RequestToken#equals(Object)}. Only
  * cancel the request when two tokens are the same.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -50,7 +48,6 @@ public final class RequestToken {
         return mToken;
     }
 
-    /** @hide */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
     public RequestToken(@NonNull IBinder token) {

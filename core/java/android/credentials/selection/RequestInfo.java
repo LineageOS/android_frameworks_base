@@ -39,8 +39,6 @@ import java.util.List;
 
 /**
  * Contains information about the request that initiated this UX flow.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -114,8 +112,6 @@ public final class RequestInfo implements Parcelable {
 
     /**
      * Creates new {@code RequestInfo} for a create-credential flow.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -131,8 +127,6 @@ public final class RequestInfo implements Parcelable {
 
     /**
      * Creates new {@code RequestInfo} for a get-credential flow.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

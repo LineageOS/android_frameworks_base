@@ -44,8 +44,6 @@ import java.util.Objects;
  *
  * <p>See: {@link android.hardware.location.ContextHubManager#findEndpoints} for how to retrieve
  * {@link HubEndpointInfo} for endpoints on a hub.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

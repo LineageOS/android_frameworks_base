@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>This includes data element size and alignment requirements, as well as whether elements in the
  * data flow are of variable or fixed size.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

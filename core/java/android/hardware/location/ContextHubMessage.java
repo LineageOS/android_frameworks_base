@@ -31,8 +31,6 @@ import java.util.Arrays;
  *             NanoAppMessage)} and receive messages with
  *             {@link android.hardware.location.ContextHubClientCallback#onMessageFromNanoApp(
  *             ContextHubClient, NanoAppMessage)}.
- *
- * @hide
  */
 @SystemApi
 @Deprecated

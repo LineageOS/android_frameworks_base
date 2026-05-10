@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * An event describing a mouse button click interaction originating from a remote device.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

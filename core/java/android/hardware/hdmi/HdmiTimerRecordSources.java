@@ -57,8 +57,6 @@ import android.util.Log;
  * DigitalServiceSource recordSource = HdmiRecordSource.ofDvb(...);
  * TimerRecordSource source = ofDigitalSource(timerInfo, recordSource);
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public class HdmiTimerRecordSources {
@@ -211,7 +209,6 @@ public class HdmiTimerRecordSources {
 
     /**
      * Place holder for time value.
-     * @hide
      */
     @SystemApi
     public static final class Time extends TimeUnit {
@@ -222,7 +219,6 @@ public class HdmiTimerRecordSources {
 
     /**
      * Place holder for duration value.
-     * @hide
      */
     @SystemApi
     public static final class Duration extends TimeUnit {
@@ -299,7 +295,6 @@ public class HdmiTimerRecordSources {
      * <li>[Duration]
      * <li>[Recording Sequence]
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class TimerInfo {
@@ -374,7 +369,6 @@ public class HdmiTimerRecordSources {
      * <li>{@link #ofExternalPlug} for external plug type
      * <li>{@link #ofExternalPhysicalAddress} for external physical address type.
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class TimerRecordSource {
@@ -433,7 +427,6 @@ public class HdmiTimerRecordSources {
      * Checks the byte array of timer record source.
      * @param sourcetype
      * @param recordSource
-     * @hide
      */
     @SystemApi
     public static boolean checkTimerRecordSource(int sourcetype, byte[] recordSource) {

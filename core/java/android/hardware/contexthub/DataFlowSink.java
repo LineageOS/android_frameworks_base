@@ -61,8 +61,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * HubEndpointDiscoveryCallback, long)}), or a call to any of the API methods fails with a {@link
  * RuntimeException}, indicating a lower-level error in communication that makes this data flow
  * unusable.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

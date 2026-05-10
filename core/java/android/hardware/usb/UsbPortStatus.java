@@ -36,8 +36,6 @@ import java.util.List;
 
 /**
  * Describes the status of a USB port.
- *
- * @hide
  */
 @Immutable
 @SystemApi

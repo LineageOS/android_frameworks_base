@@ -40,7 +40,6 @@ import com.android.internal.camera.flags.Flags;
  *
  * @see ExtensionConfiguration
  * @see ExtensionOutputConfiguration
- * @hide
  */
 @SystemApi
 public final class CameraOutputSurface {

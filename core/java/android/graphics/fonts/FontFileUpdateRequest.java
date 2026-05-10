@@ -24,8 +24,6 @@ import java.util.Objects;
 
 /**
  * Request for updating a font file on the system.
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

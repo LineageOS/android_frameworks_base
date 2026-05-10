@@ -27,8 +27,6 @@ import android.chre.flags.Flags;
  * HubEndpoint.Builder#setMessageCallback} method. Methods in this interface will only be called
  * when the endpoint is currently registered and has an open session. The endpoint will receive
  * session lifecycle callbacks through {@link HubEndpointLifecycleCallback}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

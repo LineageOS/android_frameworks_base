@@ -29,8 +29,6 @@ import java.util.Objects;
  * registered with {@link ContextHubManager#createClient(ContextHubInfo, PendingIntent, long)}.
  * This object can only be created through the factory method
  * {@link ContextHubIntentEvent#fromIntent(Intent)}.
- *
- * @hide
  */
 @SystemApi
 public class ContextHubIntentEvent {

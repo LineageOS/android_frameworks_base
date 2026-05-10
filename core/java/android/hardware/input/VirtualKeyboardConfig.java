@@ -27,8 +27,6 @@ import java.util.Objects;
 
 /**
  * Configurations to create virtual keyboard.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implements Parcelable {

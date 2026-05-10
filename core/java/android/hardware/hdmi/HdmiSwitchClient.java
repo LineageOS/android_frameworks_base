@@ -34,8 +34,6 @@ import java.util.concurrent.Executor;
  * <p>HdmiSwitchClient has a CEC device type of HdmiDeviceInfo.DEVICE_PURE_CEC_SWITCH, but it is
  * used by all Android devices that have multiple HDMI inputs, even if it is not a "pure" swicth
  * and has another device type like TV or Player.
- *
- * @hide
  */
 @SystemApi
 public class HdmiSwitchClient extends HdmiClient {
@@ -85,7 +83,6 @@ public class HdmiSwitchClient extends HdmiClient {
      * @see {@link android.media.tv.TvInputHardwareInfo#getHdmiPortId()}
      *     to get portId of a specific TV Input.
      * @param listener listener to get the result with
-     * @hide
      */
     @SystemApi
     public void selectPort(int portId, @NonNull OnSelectListener listener) {
@@ -133,7 +130,6 @@ public class HdmiSwitchClient extends HdmiClient {
      *
      * @param portId   HDMI port to select
      * @param listener listener to get the result with
-     * @hide
      */
     @SystemApi
     public void selectPort(
@@ -200,8 +196,6 @@ public class HdmiSwitchClient extends HdmiClient {
 
     /**
      * Listener interface used to get the result of {@link #deviceSelect} or {@link #portSelect}.
-     *
-     * @hide
      */
     @SystemApi
     public interface OnSelectListener {

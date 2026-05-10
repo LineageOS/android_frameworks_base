@@ -25,8 +25,6 @@ import android.os.Parcelable;
  * Configuration for creating a virtual rotary encoder.
  *
  * @see android.companion.virtual.VirtualDeviceManager.VirtualDevice#createVirtualRotaryEncoder
- *
- * @hide
  */
 @SystemApi
 public final class VirtualRotaryEncoderConfig extends VirtualInputDeviceConfig

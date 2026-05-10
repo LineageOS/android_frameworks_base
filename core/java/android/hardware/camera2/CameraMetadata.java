@@ -3986,7 +3986,6 @@ public abstract class CameraMetadata<TKey> {
      *
      * @see CaptureRequest#SENSOR_TEST_PATTERN_DATA
      * @see CaptureRequest#SENSOR_TEST_PATTERN_MODE
-     * @hide
      */
     @TestApi
     public static final int SENSOR_TEST_PATTERN_MODE_BLACK = 5;

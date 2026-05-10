@@ -437,7 +437,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * Standard camera operation mode.
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_NORMAL =
@@ -447,7 +446,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * Constrained high-speed operation mode.
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_CONSTRAINED_HIGH_SPEED =
@@ -457,7 +455,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * Shared camera operation mode.
      *
      * @see #CameraSharedCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_SHARED =
@@ -467,7 +464,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * First vendor-specific operating mode
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_VENDOR_START =
@@ -510,7 +506,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * @deprecated Please use {@link
      *      #createCaptureSession(android.hardware.camera2.params.SessionConfiguration)} for the
      *      full set of configuration options available.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -1592,7 +1587,6 @@ public abstract class CameraDevice implements AutoCloseable {
          * @param camera the camera device that has become opened
          * @param isPrimaryClient true if the client opening the camera is currently the primary
          *                             client.
-         * @hide
          */
         @SystemApi
         public void onOpenedInSharedMode(@NonNull CameraDevice camera, boolean isPrimaryClient) {
@@ -1613,7 +1607,6 @@ public abstract class CameraDevice implements AutoCloseable {
          *                        false if another higher priority client also opened the
          *                        camera and is now the new primary client and this client is
          *                        now a secondary client.
-         * @hide
          */
         @SystemApi
         public void onClientSharedAccessPriorityChanged(@NonNull CameraDevice camera,

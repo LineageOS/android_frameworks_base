@@ -215,8 +215,6 @@ public abstract class ContentObserver {
      * @param uris The Uris of the changed content.
      * @param flags Flags indicating details about this change.
      * @param user The corresponding {@link UserHandle} for the current notification.
-     *
-     * @hide
      */
     @SystemApi
     public void onChange(boolean selfChange, @NonNull Collection<Uri> uris,

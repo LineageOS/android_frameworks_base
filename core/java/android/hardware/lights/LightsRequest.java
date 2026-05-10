@@ -151,7 +151,6 @@ public final class LightsRequest {
          * @param light the light to modify
          * @param state the desired color and intensity of the light
          * @deprecated Use {@link #addLight(Light, LightState)} instead.
-         * @hide
          */
         @SystemApi
         @Deprecated

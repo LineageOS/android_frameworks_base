@@ -40,31 +40,26 @@ import java.util.function.Consumer;
 /**
  * Manages the state of the system for devices with user-configurable hardware like a foldable
  * phone.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_DEVICE_STATE_PROPERTY_API)
 @SystemService(Context.DEVICE_STATE_SERVICE)
 public final class DeviceStateManager {
+
     /**
      * Invalid device state.
-     *
-     * @hide
      */
     @TestApi
     public static final int INVALID_DEVICE_STATE_IDENTIFIER = -1;
 
     /**
      * The minimum allowed device state identifier.
-     * @hide
      */
     @TestApi
     public static final int MINIMUM_DEVICE_STATE_IDENTIFIER = 0;
 
     /**
      * The maximum allowed device state identifier.
-     * @hide
      */
     @TestApi
     public static final int MAXIMUM_DEVICE_STATE_IDENTIFIER = 10000;
@@ -132,7 +127,6 @@ public final class DeviceStateManager {
      * the {@link android.Manifest.permission#CONTROL_DEVICE_STATE} permission is held.
      *
      * @see DeviceStateRequest
-     * @hide
      */
     @SuppressLint("RequiresPermission") // Lint doesn't handle conditional permission checks today
     @TestApi
@@ -152,7 +146,6 @@ public final class DeviceStateManager {
      *
      * @throws SecurityException if the caller is neither the current top-focused activity nor if
      * the {@link android.Manifest.permission#CONTROL_DEVICE_STATE} permission is held.
-     * @hide
      */
     @SuppressLint("RequiresPermission") // Lint doesn't handle conditional permission checks today
     @TestApi
@@ -184,7 +177,6 @@ public final class DeviceStateManager {
      * @throws IllegalArgumentException if the requested state is unsupported.
      *
      * @see DeviceStateRequest
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.CONTROL_DEVICE_STATE)
@@ -199,8 +191,6 @@ public final class DeviceStateManager {
      * {@link #requestBaseStateOverride(DeviceStateRequest, Executor, DeviceStateRequest.Callback)}.
      * <p>
      * This method is noop if there is no base state request currently active.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_STATE)

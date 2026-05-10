@@ -37,7 +37,6 @@ import java.util.concurrent.Executor;
  *
  * Obtain a RadioTuner interface by calling {@link RadioManager#openTuner(int,
  * RadioManager.BandConfig, boolean, RadioTuner.Callback, Handler)}.
- * @hide
  */
 @SystemApi
 public abstract class RadioTuner {

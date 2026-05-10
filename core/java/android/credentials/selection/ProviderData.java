@@ -29,8 +29,6 @@ import com.android.internal.util.AnnotationValidations;
 
 /**
  * Super class for data structures that hold metadata and credential entries for a single provider.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

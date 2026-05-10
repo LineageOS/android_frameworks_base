@@ -751,8 +751,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
 
     /**
      * Builder class for creating {@link CameraCharacteristics} instances.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -6443,7 +6441,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      * shared capture session when camera is opened in shared mode. Android camera framework
      * will generate this tag if the camera device can be opened in shared mode.</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
-     * @hide
      */
     @SystemApi
     @NonNull

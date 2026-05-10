@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Configurations to specify the {@link InputDevice.ViewBehavior} for a virtual input device.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_VIRTUAL_INPUT_VIEW_BEHAVIOR)
@@ -125,8 +123,6 @@ public final class ViewBehaviorConfig implements Parcelable {
 
     /**
      * Builder for {@link ViewBehaviorConfig}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_VIRTUAL_INPUT_VIEW_BEHAVIOR)

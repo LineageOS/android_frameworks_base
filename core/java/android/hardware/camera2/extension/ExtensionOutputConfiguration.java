@@ -32,8 +32,6 @@ import java.util.List;
  * Helper class used to describe a single camera
  * output configuration that is intended to be configured
  * internally by the extension implementation.
- *
- * @hide
  */
 @SystemApi
 public class ExtensionOutputConfiguration {

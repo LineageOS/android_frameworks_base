@@ -24,8 +24,6 @@ import android.os.Parcelable;
 /**
  * @deprecated Use {@link android.hardware.location.ContextHubManager#queryNanoApps(ContextHubInfo)}
  *             to find loaded nanoapps, which doesn't require using this class as a parameter.
- *
- * @hide
  */
 @SystemApi
 @Deprecated

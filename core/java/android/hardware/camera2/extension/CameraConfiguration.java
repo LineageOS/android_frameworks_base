@@ -31,8 +31,6 @@ import java.util.Map;
  * Helper class used to describe a single camera
  * output configuration that is passed by the
  * camera client to the extension implementation.
- *
- * @hide
  */
 
 @FlaggedApi(Flags.FLAG_EFV_CAPTURE_LATENCY)

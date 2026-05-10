@@ -153,7 +153,6 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Retrieves a list of properties for all fingerprint sensors on the device.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -170,8 +169,6 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Retrieves a test session for FingerprintManager.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

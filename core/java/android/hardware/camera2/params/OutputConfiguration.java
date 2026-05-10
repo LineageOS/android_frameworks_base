@@ -123,32 +123,24 @@ public final class OutputConfiguration implements Parcelable {
 
     /**
      * Rotation constant: 0 degree rotation (no rotation)
-     *
-     * @hide
      */
     @SystemApi
     public static final int ROTATION_0 = 0;
 
     /**
      * Rotation constant: 90 degree counterclockwise rotation.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ROTATION_90 = 1;
 
     /**
      * Rotation constant: 180 degree counterclockwise rotation.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ROTATION_180 = 2;
 
     /**
      * Rotation constant: 270 degree counterclockwise rotation.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ROTATION_270 = 3;
@@ -517,8 +509,6 @@ public final class OutputConfiguration implements Parcelable {
      * When set, the colorSpace will override the default color spaces of the output targets,
      * or the color space implied by the dataSpace passed into an {@link ImageReader}'s
      * constructor.</p>
-     *
-     * @hide
      */
     @TestApi
     public void setColorSpace(@NonNull ColorSpace.Named colorSpace) {
@@ -527,8 +517,6 @@ public final class OutputConfiguration implements Parcelable {
 
     /**
      * Clear the color space, such that the default color space will be used.
-     *
-     * @hide
      */
     @TestApi
     public void clearColorSpace() {
@@ -561,7 +549,6 @@ public final class OutputConfiguration implements Parcelable {
      * Return the current color space.
      *
      * @return the currently set color space
-     * @hide
      */
     @TestApi
     @SuppressLint("MethodNameUnits")
@@ -589,7 +576,6 @@ public final class OutputConfiguration implements Parcelable {
      *          application should set rotation to {@code ROTATION_90} and make sure the
      *          corresponding Surface size is 720x1280. Note that {@link CameraDevice} might
      *          throw {@code IllegalArgumentException} if device cannot perform such rotation.
-     * @hide
      */
     @SystemApi
     public OutputConfiguration(@NonNull Surface surface, int rotation) {
@@ -615,7 +601,6 @@ public final class OutputConfiguration implements Parcelable {
      *          application should set rotation to {@code ROTATION_90} and make sure the
      *          corresponding Surface size is 720x1280. Note that {@link CameraDevice} might
      *          throw {@code IllegalArgumentException} if device cannot perform such rotation.
-     * @hide
      */
     @SystemApi
     public OutputConfiguration(int surfaceGroupId, @NonNull Surface surface, int rotation) {
@@ -1819,8 +1804,6 @@ public final class OutputConfiguration implements Parcelable {
      *
      * @return the rotation associated with this {@link OutputConfiguration}.
      *         Value will be one of ROTATION_[0, 90, 180, 270]
-     *
-     * @hide
      */
     @SystemApi
     public int getRotation() {

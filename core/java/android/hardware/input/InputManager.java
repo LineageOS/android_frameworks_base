@@ -199,8 +199,6 @@ public final class InputManager {
     /**
      * Prevent touches from being consumed by apps if these touches passed through a non-trusted
      * window from a different UID and are considered unsafe.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -564,8 +562,6 @@ public final class InputManager {
      * </p>
      *
      * @return The ids of all keyboard layouts which are supported by the specified input device.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -588,8 +584,6 @@ public final class InputManager {
      *
      * @param layoutDescriptor The layout descriptor of the queried layout
      * @return layout type of the queried layout
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -678,8 +672,6 @@ public final class InputManager {
      *
      * @param fromKey The modifier key getting remapped.
      * @param toKey The modifier key that it is remapped to.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REMAP_MODIFIER_KEYS)
@@ -694,8 +686,6 @@ public final class InputManager {
 
     /**
      * Clears all existing modifier key remappings
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REMAP_MODIFIER_KEYS)
@@ -712,8 +702,6 @@ public final class InputManager {
      *
      * @return a {fromKey, toKey} map that contains the existing modifier key remappings..
      * {@link RemappableModifierKey}
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -738,7 +726,6 @@ public final class InputManager {
      * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
      * @throws IllegalArgumentException if the provided toKeycode is not a valid gamepad keycode.
      * @see KeyEvent#isGamepadButton(int)
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -761,7 +748,6 @@ public final class InputManager {
      *                for the button.
      *
      * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -780,8 +766,6 @@ public final class InputManager {
      * Clears all existing controller button remappings for a given device.
      *
      * @param identifier The unique identifier for the device.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -800,8 +784,6 @@ public final class InputManager {
      *
      * @param identifier The unique identifier for the device.
      * @return a {fromButton, toKeycode} map that contains the existing controller button remapping.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -856,7 +838,6 @@ public final class InputManager {
      * @param fromButton The controller button getting remapped. This represents the positional code
      *     for the key.
      * @param toAxis The axis that it is mapped to.
-     * @hide
      */
     @TestApi // Effectively hidden, useful for being tested in isolation.
     @SuppressWarnings("UnflaggedApi")
@@ -884,7 +865,6 @@ public final class InputManager {
      * @param fromButton The controller button getting remapped. This represents the positional code
      *     for the button.
      * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
-     * @hide
      */
     @TestApi // Effectively hidden, useful for being tested in isolation.
     @SuppressWarnings("UnflaggedApi")
@@ -905,7 +885,6 @@ public final class InputManager {
      * possible controller buttons.
      *
      * @param identifier The unique identifier for the device.
-     * @hide
      */
     @TestApi // Effectively hidden, useful for being tested in isolation.
     @SuppressWarnings("UnflaggedApi")
@@ -928,7 +907,6 @@ public final class InputManager {
      *               to disable the axis.
      *
      * @throws IllegalArgumentException if the provided fromAxis or toAxis is not a valid axis
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -950,7 +928,6 @@ public final class InputManager {
      * @param fromAxis The controller axis getting remapped.
      *
      * @throws IllegalArgumentException if the provided fromAxis is not a valid axis
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -969,8 +946,6 @@ public final class InputManager {
      * Clears all existing controller axis remappings for a given device.
      *
      * @param identifier The unique identifier for the device.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -990,8 +965,6 @@ public final class InputManager {
      * @param identifier The unique identifier for the device.
      * @return a {fromAxis, toAxis} map that contains the existing controller axis remappings, where
      * fromAxis and toAxis are {@link MotionEvent.Axis}.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
@@ -1140,8 +1113,6 @@ public final class InputManager {
      *
      * <p> Note that while setting the mouse pointer speed, it's possible that the input reader has
      * only received this value and has not yet completed reconfiguring itself with this value.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // TestApi without associated feature.
     @TestApi
@@ -1328,8 +1299,6 @@ public final class InputManager {
      *
      * @param config the keyboard configuration
      * @return VirtualKeyboard a virtual keyboard device
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1365,8 +1334,6 @@ public final class InputManager {
      *
      * @param config the mouse configuration
      * @return VirtualMouse a virtual mouse device
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1533,7 +1500,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     @TestApi
@@ -1548,7 +1514,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     @TestApi
@@ -1567,7 +1532,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permissions.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @FlaggedApi(FLAG_DEVICE_ASSOCIATIONS)
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
@@ -1587,7 +1551,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permissions.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @FlaggedApi(FLAG_DEVICE_ASSOCIATIONS)
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
@@ -2077,8 +2040,6 @@ public final class InputManager {
 
     /**
      * Resets locked modifier state (i.e.. Caps Lock, Num Lock, Scroll Lock state)
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -2099,7 +2060,6 @@ public final class InputManager {
      * such as touchpads and styluses.
      *
      * Scaling is enabled by default on new displays until it is explicitly disabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -2121,7 +2081,6 @@ public final class InputManager {
      * `displayId`.
      *
      * <p>This method is inherently racy, and should only be used for test purposes.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.

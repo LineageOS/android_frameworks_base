@@ -33,8 +33,6 @@ import android.util.Log;
  * <li>External plug: {@link #ofExternalPlug(int)}
  * <li>External physical address: {@link #ofExternalPhysicalAddress(int)}.
  * <ul>
- *
- * @hide
  */
 @SystemApi
 public final class HdmiRecordSources {
@@ -55,7 +53,6 @@ public final class HdmiRecordSources {
 
     /**
      * Base class for each record source.
-     * @hide
      */
     @SystemApi
     public static abstract class RecordSource {
@@ -100,9 +97,6 @@ public final class HdmiRecordSources {
         return new OwnSource();
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final class OwnSource extends RecordSource {
         private static final int EXTRA_DATA_SIZE = 0;
@@ -489,7 +483,6 @@ public final class HdmiRecordSources {
      * <li>[Record Source Type] - 1 byte
      * <li>[Digital Identification] - 7 bytes
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class DigitalServiceSource extends RecordSource {
@@ -611,7 +604,6 @@ public final class HdmiRecordSources {
      * <li>[Analogue Frequency] - 2 bytes
      * <li>[Broadcast System] - 1 byte
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class AnalogueServiceSource extends RecordSource {
@@ -670,7 +662,6 @@ public final class HdmiRecordSources {
      * <li>[Record Source Type] - 1 byte
      * <li>[External Plug] - 1 byte
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class ExternalPlugData extends RecordSource {
@@ -715,7 +706,6 @@ public final class HdmiRecordSources {
      * <li>[Record Source Type] - 1 byte
      * <li>[Physical address] - 2 byte
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class ExternalPhysicalAddress extends RecordSource {
@@ -755,7 +745,6 @@ public final class HdmiRecordSources {
 
     /**
      * Checks the byte array of record source.
-     * @hide
      */
     @SystemApi
     public static boolean checkRecordSource(byte[] recordSource) {

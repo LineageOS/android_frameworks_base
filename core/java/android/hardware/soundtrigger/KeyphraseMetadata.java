@@ -29,8 +29,6 @@ import java.util.Set;
 
 /**
  * A Voice Keyphrase metadata read from the enrollment application.
- *
- * @hide
  */
 @TestApi
 @DataClass(

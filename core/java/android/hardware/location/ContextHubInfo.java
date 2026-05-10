@@ -27,9 +27,6 @@ import android.util.proto.ProtoOutputStream;
 import java.util.Arrays;
 import java.util.Objects;
 
-/**
- * @hide
- */
 @SystemApi
 public class ContextHubInfo implements Parcelable {
     private int mId;

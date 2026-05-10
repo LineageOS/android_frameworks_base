@@ -566,7 +566,6 @@ public final class DeviceProductInfo implements Parcelable {
         private final int mVersion;
         private final int mRevision;
 
-        /** @hide */
         @TestApi
         public EdidStructureMetadata(
                 @IntRange(from = 0) int version, @IntRange(from = 0) int revision) {

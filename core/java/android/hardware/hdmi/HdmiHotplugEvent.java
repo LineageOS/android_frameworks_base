@@ -22,8 +22,6 @@ import android.os.Parcelable;
 
 /**
  * A class that describes the HDMI port hotplug event.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiHotplugEvent implements Parcelable {

@@ -34,8 +34,6 @@ import android.hardware.location.ContextHubManager;
  *
  * <p>Application may use the values {@link #getHubServiceInfo()} to retrieve the {@link
  * HubServiceInfo} that describes the service that matches the query.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

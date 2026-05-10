@@ -41,8 +41,6 @@ import java.lang.annotation.RetentionPolicy;
  * versa). Events are injected into the uinput kernel module, which has no concept of cancelling
  * an action. The only way to state the intention that a pointer should not be handled as a pointer
  * is to change its tool type to TOOL_TYPE_PALM.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

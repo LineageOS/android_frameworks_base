@@ -36,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
  * releases the key, an {@code ACTION_UP} event should be reported.
  *
  * See {@link android.view.KeyEvent}.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

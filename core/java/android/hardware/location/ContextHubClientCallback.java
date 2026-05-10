@@ -34,8 +34,6 @@ import java.util.concurrent.Executor;
  *    or targeted to a specific client.
  * 2) Nanoapp or Context Hub events (the remaining callbacks) are broadcasted to all clients, and
  *    the client can choose to ignore the event by filtering through the parameters.
- *
- * @hide
  */
 @SystemApi
 public class ContextHubClientCallback {

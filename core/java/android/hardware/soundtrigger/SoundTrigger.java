@@ -70,8 +70,6 @@ import java.util.UUID;
 
 /**
  * The SoundTrigger class provides access to the service managing the sound trigger HAL.
- *
- * @hide
  */
 @SystemApi
 public class SoundTrigger {
@@ -161,7 +159,6 @@ public class SoundTrigger {
         @AudioCapabilities
         private final int mAudioCapabilities;
 
-        /** @hide */
         @TestApi
         public ModuleProperties(int id, @NonNull String implementor, @NonNull String description,
                 @NonNull String uuid, int version, @NonNull String supportedModelArch,
@@ -972,7 +969,6 @@ public class SoundTrigger {
          */
         private final int mEnd;
 
-        /** @hide */
         @TestApi
         public ModelParamRange(int start, int end) {
             this.mStart = start;
@@ -1081,13 +1077,12 @@ public class SoundTrigger {
 
     /**
      * See {@link ModelParams#INVALID}
-     * @hide
      */
     @TestApi
     public static final int MODEL_PARAM_INVALID = ModelParams.INVALID;
+
     /**
      * See {@link ModelParams#THRESHOLD_FACTOR}
-     * @hide
      */
     @TestApi
     public static final int MODEL_PARAM_THRESHOLD_FACTOR = ModelParams.THRESHOLD_FACTOR;
@@ -1251,7 +1246,6 @@ public class SoundTrigger {
         public final IBinder token;
 
 
-        /** @hide */
         @TestApi
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public RecognitionEvent(int status, int soundModelHandle, boolean captureAvailable,
@@ -1557,8 +1551,6 @@ public class SoundTrigger {
          *                              triggers.
          * @param keyphrases List of keyphrases in the sound model.
          * @param data Opaque data for use by system applications.
-         *
-         * @hide
          */
         @UnsupportedAppUsage
         @Deprecated
@@ -1911,9 +1903,6 @@ public class SoundTrigger {
         public final ConfidenceLevel[] confidenceLevels;
 
 
-        /**
-         * @hide
-         */
         @TestApi
         public KeyphraseRecognitionExtra(int id, @RecognitionModes int recognitionModes,
                 int coarseConfidenceLevel) {

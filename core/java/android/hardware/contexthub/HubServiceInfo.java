@@ -38,8 +38,6 @@ import java.util.Objects;
  *
  * <p>An endpoint session can be service-less or associated to one service.See {@link
  * HubEndpointSession#getServiceInfo()}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

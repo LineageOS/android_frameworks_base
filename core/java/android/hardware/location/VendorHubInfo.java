@@ -27,8 +27,6 @@ import android.os.ParcelableHolder;
  * Information about a VendorHub. VendorHub is similar to ContextHub, but it does not run the
  * Context Hub Runtime Environment (or nano apps). It provides a unified endpoint messaging API
  * through the ContextHub V4 HAL.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GET_HUBS_API)
 @SystemApi

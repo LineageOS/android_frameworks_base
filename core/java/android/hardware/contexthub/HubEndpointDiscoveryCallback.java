@@ -25,8 +25,6 @@ import java.util.List;
 
 /**
  * Interface for listening to updates about endpoint availability.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)
