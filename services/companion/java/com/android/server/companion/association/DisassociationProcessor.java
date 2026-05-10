@@ -304,8 +304,8 @@ public class DisassociationProcessor {
         for (AssociationInfo association : mAssociationStore.getAssociations()) {
             if (!association.isSelfManaged()) continue;
 
-            final boolean isInactive =
-                    currentTime - association.getLastTimeConnectedMs() >= removalWindow;
+            final long delta = currentTime - association.getLastTimeConnectedMs();
+            final boolean isInactive = delta >= 0 && delta >= removalWindow;
             if (!isInactive) continue;
 
             final int id = association.getId();

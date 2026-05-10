@@ -879,8 +879,12 @@ public class CompanionDeviceManagerService extends SystemService {
             if (association == null) {
                 return false;
             }
-            return System.currentTimeMillis() - association.getTimeApprovedMs()
-                    < PAIR_WITHOUT_PROMPT_WINDOW_MS;
+            // Clamp to a non-negative delta so wall-clock rollback cannot re-open
+            // an expired consent window. A persisted wall-clock timestamp cannot
+            // safely be compared with elapsedRealtime() across reboots, so the
+            // clamp is the minimal correct change.
+            final long delta = System.currentTimeMillis() - association.getTimeApprovedMs();
+            return delta >= 0 && delta < PAIR_WITHOUT_PROMPT_WINDOW_MS;
         }
 
         @Override
