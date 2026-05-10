@@ -69,7 +69,6 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * AudioPolicy provides access to the management of audio routing and audio focus.
  */
 @SystemApi
@@ -292,7 +291,6 @@ public class AudioPolicy {
         }
 
         /**
-         * @hide
          * Test method to declare whether this audio focus policy is for test purposes only.
          * Having a test policy registered will disable the current focus policy and replace it
          * with this test policy. When unregistered, the previous focus policy will be restored.
@@ -499,7 +497,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Configures the audio framework so that all audio streams originating from the given UID
      * can only come from a set of audio devices.
      * For this routing to be operational, a number of {@link AudioMix} instances must have been
@@ -547,7 +544,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Removes audio device affinity previously set by
      * {@link #setUidDeviceAffinity(int, java.util.List)}.
      * @param uid UID of the application affected.
@@ -571,7 +567,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Removes audio device affinity previously set by
      * {@link #setUserIdDeviceAffinity(int, java.util.List)}.
      * @param userId userId of the application affected, as obtained via
@@ -596,7 +591,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Configures the audio framework so that all audio streams originating from the given user
      * can only come from a set of audio devices.
      * For this routing to be operational, a number of {@link AudioMix} instances must have been
@@ -648,9 +642,6 @@ public class AudioPolicy {
         setRegistration(null);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @NonNull
     public List<AudioMix> getMixes() {
@@ -686,7 +677,6 @@ public class AudioPolicy {
      * @return {@link AudioManager#SUCCESS} if the update was successful,
      *     {@link AudioManager#ERROR} otherwise
      * @throws IllegalStateException if the audio policy is not registered
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -722,7 +712,6 @@ public class AudioPolicy {
      *     {@link AudioManager#ERROR} otherwise
      * @throws IllegalStateException if the audio policy is not registered
      * @see #setFadeManagerConfigurationForFocusLoss(FadeManagerConfiguration)
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -754,7 +743,6 @@ public class AudioPolicy {
      * @throws IllegalStateException if the audio policy is not registered
      * @see #setFadeManagerConfigurationForFocusLoss(FadeManagerConfiguration)
      * @see #clearFadeManagerConfigurationForFocusLoss()
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)

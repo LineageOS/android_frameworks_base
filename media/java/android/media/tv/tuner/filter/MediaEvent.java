@@ -31,8 +31,6 @@ import java.util.List;
 
 /**
  * Filter event sent from {@link Filter} objects with media type.
- *
- * @hide
  */
 @SystemApi
 public class MediaEvent extends FilterEvent {

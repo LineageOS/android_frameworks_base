@@ -993,7 +993,6 @@ public final class MediaCas implements AutoCloseable {
      * @param priority the new priority. Any negative value would cause no-op on priority setting
      *     and the API would only process nice value setting in that case.
      * @param niceValue the nice value.
-     * @hide
      */
     @FlaggedApi(FLAG_MEDIACAS_UPDATE_CLIENT_PROFILE_PRIORITY)
     @SystemApi
@@ -1013,7 +1012,6 @@ public final class MediaCas implements AutoCloseable {
      *@param enabled Set to {@code true} to allow the resource holder to retain ownership,
      *     or false to allow the resource challenger to acquire the resource.
      *     If not explicitly set, enabled is set to {@code false}.
-     * @hide
      */
     @FlaggedApi(FLAG_SET_RESOURCE_HOLDER_RETAIN)
     @SystemApi
@@ -1036,8 +1034,6 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Check if the HAL is an AIDL implementation. For CTS testing purpose.
-     *
-     * @hide
      */
     @TestApi
     public boolean isAidlHal() {
@@ -1482,7 +1478,6 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Release Cas session. This is primarily used as a test API for CTS.
-     * @hide
      */
     @TestApi
     public void forceResourceLost() {

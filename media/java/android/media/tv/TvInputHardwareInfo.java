@@ -32,8 +32,6 @@ import java.lang.annotation.Retention;
 /**
  * Simple container for information about TV input hardware.
  * Not for third-party developers.
- *
- * @hide
  */
 @SystemApi
 public final class TvInputHardwareInfo implements Parcelable {

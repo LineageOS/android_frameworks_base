@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
  * Utility class to check the currently running Tuner Hal implementation version.
  *
  * APIs that are not supported by the HAL implementation version would be no-op.
- *
- * @hide
  */
 @SystemApi
 public final class TunerVersionChecker {
@@ -92,7 +90,6 @@ public final class TunerVersionChecker {
      *
      * @return true if the current version is under the same major version as the given version
      * and has higher or the same minor version as the given version.
-     * @hide
      */
     @TestApi
     public static boolean supportTunerVersion(@TunerVersion int version) {
@@ -107,7 +104,6 @@ public final class TunerVersionChecker {
      * @param version the version to compare.
      *
      * @return true if the current version is higher or equal to the support version.
-     * @hide
      */
     @TestApi
     public static boolean isHigherOrEqualVersionTo(@TunerVersion int version) {
@@ -121,7 +117,6 @@ public final class TunerVersionChecker {
      * @param version the version to be checked.
      *
      * @return the major version number.
-     * @hide
      */
     @TestApi
     public static int getMajorVersion(@TunerVersion int version) {
@@ -134,7 +129,6 @@ public final class TunerVersionChecker {
      * @param version the version to be checked.
      *
      * @return the minor version number.
-     * @hide
      */
     @TestApi
     public static int getMinorVersion(@TunerVersion int version) {

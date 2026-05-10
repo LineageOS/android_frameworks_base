@@ -35,7 +35,6 @@ import java.util.Objects;
 /**
  * Contains information about a {@link TvInputService.Session} that is currently tuned to a channel
  * or pass-through input.
- * @hide
  */
 @SystemApi
 public final class TunedInfo implements Parcelable {

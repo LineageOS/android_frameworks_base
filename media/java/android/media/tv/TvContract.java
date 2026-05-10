@@ -91,7 +91,6 @@ public final class TvContract {
      *     integer.</li>
      *     <li>{@link #EXTRA_PACKAGE_NAME}: the package name of the requesting application.</li>
      * </ul>
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -183,7 +182,6 @@ public final class TvContract {
 
     /**
      * The key for a bundle parameter containing a package name as a string.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PACKAGE_NAME = "android.media.tv.extra.PACKAGE_NAME";
@@ -202,28 +200,24 @@ public final class TvContract {
      * @see #RESULT_OK
      * @see #RESULT_ERROR_IO
      * @see #RESULT_ERROR_INVALID_ARGUMENT
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_RESULT_CODE = "android.media.tv.extra.RESULT_CODE";
 
     /**
      * The result code for a successful execution without error.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_OK = 0;
 
     /**
      * The result code for a failure from I/O operation.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_ERROR_IO = 1;
 
     /**
      * The result code for a failure from invalid argument.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_ERROR_INVALID_ARGUMENT = 2;
@@ -241,7 +235,6 @@ public final class TvContract {
      *
      * @see ContentResolver#call(Uri, String, String, Bundle)
      * @see #EXTRA_EXISTING_COLUMN_NAMES
-     * @hide
      */
     @SystemApi
     public static final String METHOD_GET_COLUMNS = "get_columns";
@@ -271,7 +264,6 @@ public final class TvContract {
      * @see #EXTRA_DATA_TYPE
      * @see #EXTRA_DEFAULT_VALUE
      * @see #EXTRA_EXISTING_COLUMN_NAMES
-     * @hide
      */
     @SystemApi
     public static final String METHOD_ADD_COLUMN = "add_column";
@@ -290,7 +282,6 @@ public final class TvContract {
      * @see #EXTRA_BLOCKED_PACKAGES
      * @see #METHOD_BLOCK_PACKAGE
      * @see #METHOD_UNBLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_GET_BLOCKED_PACKAGES = "get_blocked_packages";
@@ -316,7 +307,6 @@ public final class TvContract {
      * @see #EXTRA_RESULT_CODE
      * @see #METHOD_GET_BLOCKED_PACKAGES
      * @see #METHOD_UNBLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_BLOCK_PACKAGE = "block_package";
@@ -343,7 +333,6 @@ public final class TvContract {
      * @see #EXTRA_RESULT_CODE
      * @see #METHOD_GET_BLOCKED_PACKAGES
      * @see #METHOD_BLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_UNBLOCK_PACKAGE = "unblock_package";
@@ -354,7 +343,6 @@ public final class TvContract {
      *
      * @see #METHOD_GET_COLUMNS
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EXISTING_COLUMN_NAMES =
@@ -365,7 +353,6 @@ public final class TvContract {
      * given table as a non-empty {@link CharSequence}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_COLUMN_NAME = "android.media.tv.extra.COLUMN_NAME";
@@ -376,7 +363,6 @@ public final class TvContract {
      * values: {@code "TEXT"}, {@code "INTEGER"}, {@code "REAL"}, or {@code "BLOB"}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DATA_TYPE = "android.media.tv.extra.DATA_TYPE";
@@ -387,7 +373,6 @@ public final class TvContract {
      * according to the data type provided with {@link #EXTRA_DATA_TYPE}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DEFAULT_VALUE = "android.media.tv.extra.DEFAULT_VALUE";
@@ -397,7 +382,6 @@ public final class TvContract {
      * {@link ArrayList} of {@link String}.
      *
      * @see #METHOD_GET_BLOCKED_PACKAGES
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_BLOCKED_PACKAGES = "android.media.tv.extra.BLOCKED_PACKAGES";
@@ -529,7 +513,6 @@ public final class TvContract {
      * @param browsableOnly If set to {@code true} the URI points to only browsable channels. If set
      *            to {@code false} the URI points to all channels regardless of whether they are
      *            browsable or not.
-     * @hide
      */
     @SystemApi
     public static Uri buildChannelsUriForInput(@Nullable String inputId,
@@ -552,7 +535,6 @@ public final class TvContract {
      * @param browsableOnly If set to {@code true} the URI points to only browsable channels. If set
      *            to {@code false} the URI points to all channels regardless of whether they are
      *            browsable or not.
-     * @hide
      */
     @SystemApi
     public static Uri buildChannelsUriForInput(@Nullable String inputId,
@@ -3425,7 +3407,6 @@ public final class TvContract {
      *
      * <p>By default, the query results will be sorted by
      * {@link WatchedPrograms#COLUMN_WATCH_START_TIME_UTC_MILLIS} in descending order.
-     * @hide
      */
     @SystemApi
     public static final class WatchedPrograms implements BaseTvColumns {

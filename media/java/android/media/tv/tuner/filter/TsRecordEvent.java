@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter event sent from {@link Filter} objects for TS record data.
- *
- * @hide
  */
 @SystemApi
 public class TsRecordEvent extends FilterEvent {

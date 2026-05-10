@@ -67,7 +67,6 @@ public class AudioDescriptor implements Parcelable {
     private final int mEncapsulationType;
 
     /**
-     * @hide
      * Constructor from standard, encapsulation type and descriptor
      * @param standard the standard of the audio descriptor
      * @param encapsulationType the encapsulation type of the audio descriptor

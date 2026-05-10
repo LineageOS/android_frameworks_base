@@ -271,7 +271,6 @@ public final class AudioFocusRequest {
     }
 
     /**
-     * @hide
      * Returns the focus change listener set for this {@code AudioFocusRequest}.
      * @return null if no {@link AudioManager.OnAudioFocusChangeListener} was set.
      */
@@ -332,7 +331,6 @@ public final class AudioFocusRequest {
     }
 
     /**
-     * @hide
      * Returns whether audio focus will be locked (i.e. focus cannot change) as a result of this
      * focus request being successful.
      * @return whether this request will lock focus.
@@ -531,7 +529,6 @@ public final class AudioFocusRequest {
         }
 
         /**
-         * @hide
          * Marks this focus request as locking audio focus so granting is temporarily disabled.
          * This feature can only be used by owners of a registered
          * {@link android.media.audiopolicy.AudioPolicy} in

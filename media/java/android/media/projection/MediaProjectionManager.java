@@ -248,7 +248,6 @@ public final class MediaProjectionManager {
      * testing.
      *
      * @param launchCookie the launch cookie corresponding to the task to record.
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi

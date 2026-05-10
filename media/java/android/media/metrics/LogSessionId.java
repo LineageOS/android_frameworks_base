@@ -33,7 +33,6 @@ public final class LogSessionId {
      */
     @NonNull public static final LogSessionId LOG_SESSION_ID_NONE = new LogSessionId("");
 
-    /** @hide */
     @TestApi
     public LogSessionId(@NonNull String id) {
         mSessionId = Objects.requireNonNull(id);

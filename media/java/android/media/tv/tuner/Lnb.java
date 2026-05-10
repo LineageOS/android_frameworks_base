@@ -41,8 +41,6 @@ import java.util.concurrent.Executor;
  * A Tuner LNB (low-noise block downconverter) is used by satellite frontend to receive the
  * microwave signal from the satellite, amplify it, and downconvert the frequency to a lower
  * frequency.
- *
- * @hide
  */
 @SystemApi
 public class Lnb implements AutoCloseable {

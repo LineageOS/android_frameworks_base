@@ -23,8 +23,6 @@ import android.annotation.SystemApi;
  *
  * <p>This event is only sent in Tuner 1.1 or higher version. Use
  * {@link TunerVersionChecker#getTunerVersion()} to get the version information.
- *
- * @hide
  */
 @SystemApi
 public final class ScramblingStatusEvent extends FilterEvent {

@@ -21,8 +21,6 @@ import android.media.tv.tuner.TunerVersionChecker;
 
 /**
  * ISDBT Capabilities.
- *
- * @hide
  */
 @SystemApi
 public class IsdbtFrontendCapabilities extends FrontendCapabilities {

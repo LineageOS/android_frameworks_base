@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for IPTV.
- *
- * @hide
  */
 @SystemApi
 public final class IptvFrontendSettings extends FrontendSettings {

@@ -336,7 +336,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     }
 
     /**
-     * @hide
      * Class constructor with {@link AudioAttributes} and {@link AudioFormat}.
      * @param attributes a non-null {@link AudioAttributes} instance. Use
      *     {@link AudioAttributes.Builder#setCapturePreset(int)} for configuring the audio
@@ -653,7 +652,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * To be only used by system components. Allows specifying non-public capture presets
          * @param attributes a non-null {@link AudioAttributes} instance that contains the capture
          *     preset to be used.
@@ -768,7 +766,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * To be only used by system components.
          *
          * Note, that if there's a device specific session id asociated with the context, explicitly
@@ -873,7 +870,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Specifies the maximum duration in the past of the this AudioRecord's capture buffer
          * that can be shared with another app by calling
          * {@link AudioRecord#shareAudioHistory(String, long)}.
@@ -881,7 +877,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          *                                    in milliseconds.
          * @return the same Builder instance.
          * @throws IllegalArgumentException
-         *
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_HOTWORD)
@@ -896,7 +891,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Indicates that this AudioRecord will use the audio history shared by another app's
          * AudioRecord. See {@link AudioRecord#shareAudioHistory(String, long)}.
          * The audio session ID set with {@link AudioRecord.Builder#setSessionId(int)} will be
@@ -924,7 +918,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Set to indicate that the requested AudioRecord object should produce the same type
          * of audio content that the hotword recognition model consumes. SoundTrigger hotword
          * recognition will not be disrupted. The source in the set AudioAttributes and the set
@@ -934,7 +927,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          *        hotword pipeline. false if AudioRecord should produce content captured outside
          *        the hotword pipeline.
          * @return the same Builder instance.
-         **/
+         */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_HOTWORD)
         public @NonNull Builder setRequestHotwordStream(boolean hotwordContent) {
@@ -943,7 +936,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Set to indicate that the requested AudioRecord object should produce the same type
          * of audio content that the hotword recognition model consumes and that the stream will
          * be able to provide buffered audio content from an unspecified duration prior to stream
@@ -957,7 +949,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          *        should not capture such content.
          * to stream open is requested.
          * @return the same Builder instance.
-         **/
+         */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_HOTWORD)
         public @NonNull Builder setRequestHotwordLookbackStream(boolean hotwordLookbackContent) {
@@ -1463,13 +1455,12 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     }
 
     /**
-     * @hide
      * Returns whether the AudioRecord object produces the same type of audio content that
      * the hotword recognition model consumes.
      * <br> If {@link isHotwordLookbackStream(boolean)} is true, this will return false
      * <br> See {@link Builder#setRequestHotwordStream(boolean)}
      * @return true if AudioRecord produces hotword content, false otherwise
-     **/
+     */
     @SystemApi
     public boolean isHotwordStream() {
         return ((mHalInputFlags & (1 << AudioInputFlags.HOTWORD_TAP)) != 0 &&
@@ -1477,14 +1468,13 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     }
 
     /**
-     * @hide
      * Returns whether the AudioRecord object produces the same type of audio content that
      * the hotword recognition model consumes, and includes capture content from prior to
      * stream open.
      * <br> See {@link Builder#setRequestHotwordLookbackStream(boolean)}
      * @return true if AudioRecord produces hotword capture content from
      * prior to stream open, false otherwise
-     **/
+     */
     @SystemApi
     public boolean isHotwordLookbackStream() {
         return ((mHalInputFlags & (1 << AudioInputFlags.HW_LOOKBACK)) != 0);
@@ -1973,7 +1963,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     private static final long MAX_SHARED_AUDIO_HISTORY_MS = 5000;
 
     /**
-     * @hide
      * returns the maximum duration in milliseconds of the audio history that can be requested
      * to be made available to other clients using the same session with
      * {@Link Builder#setMaxSharedAudioHistory(long)}.
@@ -1984,7 +1973,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     }
 
     /**
-     * @hide
      *
      * A privileged app with permission CAPTURE_AUDIO_HOTWORD can share part of its recent
      * capture history on a given AudioRecord with the following steps:
@@ -2627,7 +2615,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The native channel mask.
          * The value is a {@code long}.
-         * @hide
          */
         @TestApi
         public static final String CHANNEL_MASK = MM_PREFIX + "channelMask";
@@ -2637,7 +2624,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The port id of this input port in audioserver.
          * The value is an {@code int}.
-         * @hide
          */
         @TestApi
         public static final String PORT_ID = MM_PREFIX + "portId";
@@ -2646,7 +2632,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The buffer frameCount.
          * The value is an {@code int}.
-         * @hide
          */
         @TestApi
         public static final String FRAME_COUNT = MM_PREFIX + "frameCount";
@@ -2655,7 +2640,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The actual record track attributes used.
          * The value is a {@code String}.
-         * @hide
          */
         @TestApi
         public static final String ATTRIBUTES = MM_PREFIX + "attributes";
@@ -2664,7 +2648,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The buffer frameCount
          * The value is a {@code double}.
-         * @hide
          */
         @TestApi
         public static final String DURATION_MS = MM_PREFIX + "durationMs";
@@ -2673,7 +2656,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * Use for testing only. Do not expose.
          * The number of times the record track has started
          * The value is a {@code long}.
-         * @hide
          */
         @TestApi
         public static final String START_COUNT = MM_PREFIX + "startCount";

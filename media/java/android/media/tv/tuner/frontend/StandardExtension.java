@@ -24,8 +24,6 @@ import android.media.tv.flags.Flags;
 
 /**
  * Standard extension for the standard DVB-T and DVB-S series.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_TUNER_W_APIS)

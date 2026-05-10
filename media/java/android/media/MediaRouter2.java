@@ -299,7 +299,6 @@ public final class MediaRouter2 {
      * @return a proxy MediaRouter2 instance if {@code clientPackageName} exists or {@code null}.
      * @throws IllegalStateException if the caller only holds a revocable version of {@link
      *     Manifest.permission#MEDIA_ROUTING_CONTROL}.
-     * @hide
      */
     @SuppressWarnings("RequiresPermission")
     @RequiresPermission(
@@ -519,7 +518,6 @@ public final class MediaRouter2 {
      *
      * @see #stopScan()
      * @see #getInstance(Context, String)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -555,7 +553,6 @@ public final class MediaRouter2 {
      *
      * @see #startScan()
      * @see #getInstance(Context, String)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -717,7 +714,6 @@ public final class MediaRouter2 {
      * <p>This will return null for non-system media routers.
      *
      * @see #getInstance(Context, String)
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -1051,8 +1047,6 @@ public final class MediaRouter2 {
      * the client app.
      *
      * <p>This will return an empty list for non-system media routers.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1248,7 +1242,6 @@ public final class MediaRouter2 {
      *
      * @param controller a routing controller controlling media routing.
      * @param route the route you want to transfer the media to.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -2042,7 +2035,6 @@ public final class MediaRouter2 {
          * app.
          *
          * @param preferredFeatures the new preferred features set by the application
-         * @hide
          */
         @SystemApi
         public void onPreferredFeaturesChanged(@NonNull List<String> preferredFeatures) {}
@@ -2370,8 +2362,6 @@ public final class MediaRouter2 {
         /**
          * Gets the original session ID set by {@link RoutingSessionInfo.Builder#Builder(String,
          * String)}.
-         *
-         * @hide
          */
         @NonNull
         @TestApi

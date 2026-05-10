@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * Class to represent the attributes of an audio device: its type (speaker, headset...), address
  * (if known) and role (input, output).
  * <p>Unlike {@link AudioDeviceInfo}, the device
@@ -94,7 +93,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     private final @NonNull List<AudioDescriptor> mAudioDescriptors;
 
     /**
-     * @hide
      * Constructor from a valid {@link AudioDeviceInfo}
      * @param deviceInfo the connected audio device from which to obtain the device-identifying
      *                   type and address.
@@ -112,7 +110,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Constructor from role, device type and address
      * @param role indicates input or output role
      * @param type the device type, as defined in {@link AudioDeviceInfo}
@@ -125,7 +122,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Constructor with specification of all attributes
      * @param role indicates input or output role
      * @param type the device type, as defined in {@link AudioDeviceInfo}
@@ -260,7 +256,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the role of a device
      * @return the role
      */
@@ -270,7 +265,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the audio device type of a device
      * @return the type, as defined in {@link AudioDeviceInfo}
      */
@@ -280,7 +274,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the address of the audio device, or an empty string for devices without one
      * @return the device address
      */
@@ -299,7 +292,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the name of the audio device, or an empty string for devices without one
      * @return the device name
      */
@@ -318,7 +310,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the list of AudioProfiles supported by the device
      * @return the list of AudioProfiles
      */
@@ -328,7 +319,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the list of AudioDescriptors supported by the device
      * @return the list of AudioDescriptors
      */

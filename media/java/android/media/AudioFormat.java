@@ -683,13 +683,14 @@ public final class AudioFormat implements Parcelable {
     public static final int CHANNEL_OUT_FRONT_WIDE_LEFT = 0x4000000;
     /** Front wide right output channel (see FWR in channel diagram) */
     public static final int CHANNEL_OUT_FRONT_WIDE_RIGHT = 0x8000000;
-    /** @hide
+
+    /**
      * Haptic channels can be used by internal framework code. Use the same values as in native.
      */
     @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
     @TestApi
     public static final int CHANNEL_OUT_HAPTIC_B = 0x10000000;
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
     @TestApi
     public static final int CHANNEL_OUT_HAPTIC_A = 0x20000000;
@@ -946,7 +947,6 @@ public final class AudioFormat implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the number of channels from an input channel mask
      * @param mask a combination of the CHANNEL_IN_* definitions, even CHANNEL_IN_DEFAULT
      * @return number of channels for the mask
@@ -955,8 +955,8 @@ public final class AudioFormat implements Parcelable {
     public static int channelCountFromInChannelMask(int mask) {
         return Integer.bitCount(mask);
     }
+
     /**
-     * @hide
      * Return the number of channels from an output channel mask
      * @param mask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return number of channels for the mask
@@ -965,8 +965,8 @@ public final class AudioFormat implements Parcelable {
     public static int channelCountFromOutChannelMask(int mask) {
         return Integer.bitCount(mask);
     }
+
     /**
-     * @hide
      * Return the number of channels from Ambisonics channel mask
      * @param mask which is a packed integer with first 8 low-order bits specifying the number
      *             of channels used
@@ -1140,7 +1140,6 @@ public final class AudioFormat implements Parcelable {
     public static final int CHANNEL_IN_FRONT_BACK = CHANNEL_IN_FRONT | CHANNEL_IN_BACK;
     // CHANNEL_IN_ALL is not yet defined; if added then it should match AUDIO_CHANNEL_IN_ALL
 
-    /** @hide */
     @TestApi
     public static int getBytesPerSample(int audioFormat)
     {
@@ -1268,7 +1267,6 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
     @TestApi
     public static boolean isEncodingLinearPcm(int audioFormat)
     {

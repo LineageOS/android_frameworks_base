@@ -90,8 +90,6 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p> Each TvInputService Session should create one instance of this class.
  *
  * <p> This class controls the TIS interaction with Tuner HAL.
- *
- * @hide
  */
 @SystemApi
 public class Tuner implements AutoCloseable  {

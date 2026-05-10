@@ -74,14 +74,12 @@ public final class MediaSessionManager {
 
     /**
      * Used to indicate that the media key event isn't handled.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESULT_MEDIA_KEY_NOT_HANDLED = 0;
 
     /**
      * Used to indicate that the media key event is handled.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESULT_MEDIA_KEY_HANDLED = 1;
@@ -335,7 +333,6 @@ public final class MediaSessionManager {
      * @param notificationListener The enabled notification listener component. May be null.
      * @param userHandle The user handle to fetch sessions for.
      * @return A list of controllers for active sessions.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("UserHandle")
@@ -544,7 +541,6 @@ public final class MediaSessionManager {
      * @param userHandle The user handle to listen for changes on.
      * @param executor The executor on which the listener should be invoked
      * @param sessionListener The listener to add.
-     * @hide
      */
     @SuppressLint("UserHandle")
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -765,8 +761,6 @@ public final class MediaSessionManager {
      *
      * @param executor The executor on which the callback should be invoked
      * @param callback The volume controller callback to receive updates on.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void registerRemoteSessionCallback(
@@ -797,7 +791,6 @@ public final class MediaSessionManager {
      * Only for use by System UI and Settings application.
      *
      * @param callback The volume controller callback to receive updates on.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void unregisterRemoteSessionCallback(
@@ -825,7 +818,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the key event to send
      * @param needWakeLock true if a wake lock should be held while sending the key
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchMediaKeyEvent(@NonNull KeyEvent keyEvent, boolean needWakeLock) {
@@ -840,7 +832,6 @@ public final class MediaSessionManager {
      * from the hardware devices.
      *
      * @param keyEvent the key event to send
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchMediaKeyEventAsSystemService(@NonNull KeyEvent keyEvent) {
@@ -867,7 +858,6 @@ public final class MediaSessionManager {
      * @param keyEvent the key event to send
      * @param sessionToken the session token to which the key event should be dispatched
      * @return {@code true} if the event was sent to the session, {@code false} otherwise
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean dispatchMediaKeyEventToSessionAsSystemService(@NonNull KeyEvent keyEvent,
@@ -892,7 +882,6 @@ public final class MediaSessionManager {
      * @param keyEvent the volume key event to send
      * @param streamType type of stream
      * @param musicOnly true if key event should only be sent to music stream
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEvent(@NonNull KeyEvent keyEvent, int streamType,
@@ -914,7 +903,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the volume key event to send
      * @param streamType type of stream
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEventAsSystemService(@NonNull KeyEvent keyEvent, int streamType) {
@@ -941,7 +929,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the volume key event to send
      * @param sessionToken the session token to which the key event should be dispatched
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEventToSessionAsSystemService(@NonNull KeyEvent keyEvent,
@@ -1028,7 +1015,6 @@ public final class MediaSessionManager {
      * @param listener The volume key long-press listener. {@code null} to reset.
      * @param handler The handler on which the listener should be invoked, or {@code null}
      *            if the listener should be invoked on the calling thread's looper.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_VOLUME_KEY_LONG_PRESS_LISTENER)
@@ -1064,7 +1050,6 @@ public final class MediaSessionManager {
      * @param listener The media key listener. {@code null} to reset.
      * @param handler The handler on which the listener should be invoked, or {@code null}
      *            if the listener should be invoked on the calling thread's looper.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_MEDIA_KEY_LISTENER)
@@ -1092,7 +1077,6 @@ public final class MediaSessionManager {
      *
      * @param executor The executor on which the listener should be invoked
      * @param listener A {@link OnMediaKeyEventDispatchedListener}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1118,7 +1102,6 @@ public final class MediaSessionManager {
      * Remove a {@link OnMediaKeyEventDispatchedListener}.
      *
      * @param listener A {@link OnMediaKeyEventDispatchedListener}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1322,7 +1305,6 @@ public final class MediaSessionManager {
 
     /**
      * Listens the volume key long-presses.
-     * @hide
      */
     @SystemApi
     public interface OnVolumeKeyLongPressListener {
@@ -1335,7 +1317,6 @@ public final class MediaSessionManager {
 
     /**
      * Listens the media key.
-     * @hide
      */
     @SystemApi
     public interface OnMediaKeyListener {
@@ -1352,7 +1333,6 @@ public final class MediaSessionManager {
 
     /**
      * Listener to be called when the media session service dispatches a media key event.
-     * @hide
      */
     @SystemApi
     public interface OnMediaKeyEventDispatchedListener {
@@ -1396,8 +1376,6 @@ public final class MediaSessionManager {
      * Callback to receive changes in the existing remote sessions. A remote session is a
      * {@link MediaSession} that is connected to a remote player via
      * {@link MediaSession#setPlaybackToRemote(VolumeProvider)}
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public interface RemoteSessionCallback {

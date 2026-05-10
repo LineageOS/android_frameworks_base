@@ -37,8 +37,6 @@ import java.util.concurrent.Executor;
 
 /**
  * System service that manages music recognition.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.MUSIC_RECOGNITION_SERVICE)
@@ -127,8 +125,6 @@ public class MusicRecognitionManager {
      * @param recognitionRequest audio parameters for the stream to search
      * @param callbackExecutor where the callback is invoked
      * @param callback invoked when the result is available
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_MUSIC_RECOGNITION)

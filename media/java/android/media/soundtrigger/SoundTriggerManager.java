@@ -69,7 +69,6 @@ import java.util.concurrent.Executor;
  *
  * If no ST module is available, {@link getModuleProperties()} will return {@code null}, and all
  * other methods will throw {@link IllegalStateException}.
- * @hide
  */
 @SystemApi
 @SystemService(Context.SOUND_TRIGGER_SERVICE)
@@ -130,7 +129,6 @@ public final class SoundTriggerManager {
      *
      * @param moduleProperties - Properties representing the module to attach to
      * @return - A new {@link SoundTriggerManager} which interfaces with the test module.
-     * @hide
      */
     @TestApi
     @SuppressLint("ManagerLookup")
@@ -145,7 +143,6 @@ public final class SoundTriggerManager {
      * which is available for instrumentation through {@link attachInstrumentation}.
      *
      * @return - A new {@link SoundTriggerManager} which interfaces with the test module.
-     * @hide
      */
     @TestApi
     @SuppressLint("ManagerLookup")
@@ -190,7 +187,6 @@ public final class SoundTriggerManager {
      * Enumerate the available ST modules. Use {@link createManagerForModule(ModuleProperties)} to
      * receive a {@link SoundTriggerManager} attached to a specified ST module.
      * @return - List of available ST modules to attach to.
-     * @hide
      */
     @TestApi
     public static @NonNull List<ModuleProperties> listModuleProperties() {
@@ -411,7 +407,6 @@ public final class SoundTriggerManager {
         /**
          * Return a {@link SoundTrigger.SoundModel} view of the model for
          * test purposes.
-         * @hide
          */
         @TestApi
         public @NonNull SoundTrigger.SoundModel getSoundModel() {
@@ -757,7 +752,6 @@ public final class SoundTriggerManager {
      * @param executor - Executor to dispatch global callbacks on
      * @param callback - Callback for unsessioned events received by the fake STHAL
      * @return - A {@link SoundTriggerInstrumentation} for observation/injection.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_SOUND_TRIGGER)

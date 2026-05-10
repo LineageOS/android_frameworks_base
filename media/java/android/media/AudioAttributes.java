@@ -112,8 +112,8 @@ public final class AudioAttributes implements Parcelable {
      * or short Foley sounds.
      */
     public final static int CONTENT_TYPE_SONIFICATION = 4;
+
     /**
-     * @hide
      * Content type value to use when the content type is ultrasound.
      */
     @SystemApi
@@ -214,8 +214,8 @@ public final class AudioAttributes implements Parcelable {
      * utterances.
      */
     public final static int USAGE_ASSISTANT = 16;
+
     /**
-     * @hide
      * Usage value to use for assistant voice interaction with remote caller on Cell and VoIP calls.
      */
     @SystemApi
@@ -228,28 +228,27 @@ public final class AudioAttributes implements Parcelable {
     private static final int SYSTEM_USAGE_OFFSET = 1000;
 
     /**
-     * @hide
      * Usage value to use when the usage is an emergency.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_EMERGENCY = SYSTEM_USAGE_OFFSET;
+
     /**
-     * @hide
      * Usage value to use when the usage is a safety sound.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_SAFETY = SYSTEM_USAGE_OFFSET + 1;
+
     /**
-     * @hide
      * Usage value to use when the usage is a vehicle status.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_VEHICLE_STATUS = SYSTEM_USAGE_OFFSET + 2;
+
     /**
-     * @hide
      * Usage value to use when the usage is an announcement.
      */
     @SystemApi
@@ -257,7 +256,6 @@ public final class AudioAttributes implements Parcelable {
     public static final int USAGE_ANNOUNCEMENT = SYSTEM_USAGE_OFFSET + 3;
 
     /**
-     * @hide
      * Usage value to use when a system application plays a signal intended to clean up the
      * speaker transducers and free them of deposits of dust or water.
      */
@@ -267,7 +265,6 @@ public final class AudioAttributes implements Parcelable {
     public static final int USAGE_SPEAKER_CLEANUP = SYSTEM_USAGE_OFFSET + 4;
 
     /**
-     * @hide
      * Usage value to use when a system application plays a notification
      * vibration where the physical vibration is augmented with an auditory cue.
      */
@@ -277,7 +274,6 @@ public final class AudioAttributes implements Parcelable {
     public static final int USAGE_NOTIFICATION_VIBRATION = SYSTEM_USAGE_OFFSET + 5;
 
     /**
-     * @hide
      * Usage value to use when a system application plays a ringtone
      * vibration where the physical vibration is augmented with an auditory cue.
      */
@@ -390,9 +386,6 @@ public final class AudioAttributes implements Parcelable {
             USAGE_ASSISTANT,
     });
 
-    /**
-     * @hide
-     */
     @TestApi
     public static int[] getSdkUsages() {
         return SDK_USAGES.toArray();
@@ -427,8 +420,8 @@ public final class AudioAttributes implements Parcelable {
      * Internal use only for dealing with legacy STREAM_BLUETOOTH_SCO
      */
     public final static int FLAG_SCO = 0x1 << 2;
+
     /**
-     * @hide
      * Flag defining a behavior where the system ensures that the playback of the sound will
      * be compatible with its use as a broadcast for surrounding people and/or devices.
      * Ensures audibility with no or minimal post-processing applied.
@@ -442,7 +435,6 @@ public final class AudioAttributes implements Parcelable {
     public final static int FLAG_HW_AV_SYNC = 0x1 << 4;
 
     /**
-     * @hide
      * Flag requesting capture from the source used for hardware hotword detection.
      * To be used with capture preset MediaRecorder.AudioSource.HOTWORD or
      * MediaRecorder.AudioSource.VOICE_RECOGNITION.
@@ -451,14 +443,12 @@ public final class AudioAttributes implements Parcelable {
     public final static int FLAG_HW_HOTWORD = 0x1 << 5;
 
     /**
-     * @hide
      * Flag requesting audible playback even under limited interruptions.
      */
     @SystemApi
     public final static int FLAG_BYPASS_INTERRUPTION_POLICY = 0x1 << 6;
 
     /**
-     * @hide
      * Flag requesting audible playback even when the underlying stream is muted.
      */
     @SystemApi
@@ -649,7 +639,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the system usage.
      * @return one of the values that can be set in {@link Builder#setUsage(int)} or
      * {@link Builder#setSystemUsage(int)}
@@ -660,7 +649,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the capture preset.
      * @return one of the values that can be set in {@link Builder#setCapturePreset(int)} or a
      *    negative value if none has been set.
@@ -680,7 +668,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return all the flags, even the non-public ones.
      * Internal use only
      * @return a combined mask of all flags
@@ -691,7 +678,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the Bundle of data.
      * @return a copy of the Bundle for this instance, may be null.
      */
@@ -732,7 +718,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the test identifier value set with {@link Builder#setTestId(long)}.
      * @return the test ID value, or {@link #VALUE_TEST_ID_NONE} is none found
      */
@@ -980,7 +965,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the attribute describing what is the intended use of the audio signal for categories
          * of sounds restricted to the system, such as vehicle status or emergency.
          *
@@ -1028,7 +1012,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the attribute describing the content type of the audio signal, such as speech,
          * , music or ultrasound.
          * @param contentType the content type values.
@@ -1062,7 +1045,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Request for capture in hotword mode.
          *
          * Requests an audio path optimized for Hotword detection use cases from
@@ -1149,7 +1131,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Adds a Bundle of data
          * @param bundle a non-null Bundle
          * @return the same builder instance
@@ -1289,7 +1270,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the capture preset.
          * Use this audio attributes configuration method when building an {@link AudioRecord}
          * instance with {@link AudioRecord#AudioRecord(AudioAttributes, AudioFormat, int)}.
@@ -1320,7 +1300,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Same as {@link #setCapturePreset(int)} but authorizes the use of HOTWORD,
          * REMOTE_SUBMIX, RADIO_TUNER, VOICE_DOWNLINK, VOICE_UPLINK, VOICE_CALL, ECHO_REFERENCE
          * and ULTRASOUND
@@ -1385,7 +1364,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets a test identifier in the attributes
          * @param testId value of the identifier
          * @return the same Builder instance.
@@ -1421,8 +1399,8 @@ public final class AudioAttributes implements Parcelable {
      * Key in the Bundle to access the test ID value
      */
     private static final String KEY_TEST_ID = "key_test_id";
+
     /**
-     * @hide
      * Value when no test ID value was given in {@link Builder#setTestId(long)}
      * @see #getTestId()
      * @see Builder#setTestId(long)
@@ -1667,7 +1645,6 @@ public final class AudioAttributes implements Parcelable {
         }
     }
 
-    /** @hide **/
     @TestApi
     @NonNull
     public static String usageToXsdString(@AttributeUsage int usage) {
@@ -1750,7 +1727,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
 
-    /** @hide **/
     @TestApi
     public static @AttributeUsage int xsdStringToUsage(@NonNull String xsdUsage) {
         if (XsdHolder.sInstance.containsKey(xsdUsage)) {
@@ -1808,7 +1784,6 @@ public final class AudioAttributes implements Parcelable {
      * Returns whether the given usage can only be used by system-privileged components
      * @param usage one of {@link AttributeSystemUsage}.
      * @return boolean indicating if the usage is a system usage or not
-     * @hide
      */
     @SystemApi
     public static boolean isSystemUsage(@AttributeSystemUsage int usage) {

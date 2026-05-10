@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter configuration used to configure filters.
- *
- * @hide
  */
 @SystemApi
 public abstract class FilterConfiguration {

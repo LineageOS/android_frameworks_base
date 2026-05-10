@@ -68,7 +68,6 @@ public class AudioProfile implements Parcelable {
     private final int mEncapsulationType;
 
     /**
-     * @hide
      * Constructor from format, sampling rates, channel masks, channel index masks and
      * encapsulation type.
      * @param format the audio format

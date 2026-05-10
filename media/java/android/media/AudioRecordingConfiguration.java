@@ -77,9 +77,6 @@ public final class AudioRecordingConfiguration implements Parcelable {
 
     private final AudioEffect.Descriptor[] mDeviceEffects;
 
-    /**
-     * @hide
-     */
     @TestApi
     public AudioRecordingConfiguration(int uid, int session, int source, AudioFormat clientFormat,
             AudioFormat devFormat, int patchHandle, String packageName, int clientPortId,
@@ -99,9 +96,6 @@ public final class AudioRecordingConfiguration implements Parcelable {
         mDeviceEffects = deviceEffects;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public AudioRecordingConfiguration(int uid, int session, int source,
                                        AudioFormat clientFormat, AudioFormat devFormat,
@@ -233,8 +227,6 @@ public final class AudioRecordingConfiguration implements Parcelable {
      * permission.
      * @return the user id
      * @throws SecurityException Thrown if the caller is missing the MODIFY_AUDIO_ROUTING permission
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)

@@ -61,7 +61,6 @@ import java.util.concurrent.Executor;
  *
  * This class is hidden but public to allow CTS testing and verification
  * of the static methods and classes.
- * @hide
  */
 @TestApi
 @SuppressLint({"StaticUtils"})
@@ -75,14 +74,12 @@ public class Utils {
 
     /**
      * The vibration uri key parameter used to query its existence from the ringtone uri
-     * @hide
      */
     @TestApi
     public static final String VIBRATION_URI_PARAM = "vibration_uri";
 
     /**
      * The vibration uri path segment indicates the synchronized vibration
-     * @hide
      */
     @TestApi
     public static final String SYNCHRONIZED_VIBRATION = "synchronized";

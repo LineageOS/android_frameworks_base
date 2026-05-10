@@ -113,7 +113,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns whether spatialization is available for a given audio device
      * Reasons for spatialization being unavailable include situations where audio output is
      * incompatible with sound spatialization, such as the device being a monophonic speaker, or
@@ -137,7 +136,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns whether the given device has an associated headtracker
      * @param device the audio device to query
      * @return true if the device has a head tracker, false otherwise
@@ -155,7 +153,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Enables or disables the head tracker of the given device
      * @param enabled true to enable, false to disable
      * @param device the device whose head tracker state is changed
@@ -172,7 +169,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns whether the head tracker of the device is enabled
      * @param device the device to query
      * @return true if the head tracker is enabled, false if disabled or if there isn't one
@@ -293,7 +289,6 @@ public class Spatializer {
     public @interface HeadTrackingModeSupported {};
 
     /**
-     * @hide
      * Constant indicating head tracking is not supported by this {@code Spatializer}
      * @see #getHeadTrackingMode()
      */
@@ -302,7 +297,6 @@ public class Spatializer {
     public static final int HEAD_TRACKING_MODE_UNSUPPORTED = -2;
 
     /**
-     * @hide
      * Constant indicating head tracking is disabled on this {@code Spatializer}
      * @see #getHeadTrackingMode()
      */
@@ -311,7 +305,6 @@ public class Spatializer {
     public static final int HEAD_TRACKING_MODE_DISABLED = -1;
 
     /**
-     * @hide
      * Constant indicating head tracking is in a mode whose behavior is unknown. This is not an
      * error state but represents a customized behavior not defined by this API.
      * @see #getHeadTrackingMode()
@@ -321,7 +314,6 @@ public class Spatializer {
     public static final int HEAD_TRACKING_MODE_OTHER = 0;
 
     /**
-     * @hide
      * Constant indicating head tracking is tracking the user's position / orientation relative to
      * the world around them
      * @see #getHeadTrackingMode()
@@ -331,7 +323,6 @@ public class Spatializer {
     public static final int HEAD_TRACKING_MODE_RELATIVE_WORLD = 1;
 
     /**
-     * @hide
      * Constant indicating head tracking is tracking the user's position / orientation relative to
      * the device
      * @see #getHeadTrackingMode()
@@ -380,7 +371,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Enables / disables the spatializer effect.
      * Changing the enabled state will trigger the public
      * {@link OnSpatializerStateChangedListener#onSpatializerEnabledChanged(Spatializer, boolean)}
@@ -422,7 +412,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * An interface to be notified of changes to the head tracking mode, used by the spatializer
      * effect.
      * Changes to the mode may come from explicitly setting a different mode
@@ -468,7 +457,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * An interface to be notified of changes to the output stream used by the spatializer
      * effect.
      * @see #getOutput()
@@ -485,7 +473,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * An interface to be notified of updates to the head to soundstage pose, as represented by the
      * current head tracking mode.
      * @see #setOnHeadToSoundstagePoseUpdatedListener(Executor, OnHeadToSoundstagePoseUpdatedListener)
@@ -578,7 +565,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns the list of playback devices that are compatible with the playback of multichannel
      * audio through virtualization
      * @return a list of devices. An empty list indicates virtualization is not supported.
@@ -596,7 +582,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Adds a playback device to the list of devices compatible with the playback of multichannel
      * audio through spatialization.
      * @see #getCompatibleAudioDevices()
@@ -613,7 +598,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Remove a playback device from the list of devices compatible with the playback of
      * multichannel audio through spatialization.
      * @see #getCompatibleAudioDevices()
@@ -670,7 +654,6 @@ public class Spatializer {
 
 
     /**
-     * @hide
      * Return the current head tracking mode as used by the system.
      * Note this may differ from the desired head tracking mode. Reasons for the two to differ
      * include: a head tracking device is not available for the current audio output device,
@@ -692,7 +675,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Return the desired head tracking mode.
      * Note this may differ from the actual head tracking mode, reflected by
      * {@link #getHeadTrackingMode()}.
@@ -710,7 +692,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns the list of supported head tracking modes.
      * @return the list of modes that can be used in {@link #setDesiredHeadTrackingMode(int)} to
      *         enable head tracking. The list will be empty if {@link #getHeadTrackingMode()}
@@ -736,7 +717,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Sets the desired head tracking mode.
      * Note a set desired mode may differ from the actual head tracking mode.
      * @see #getHeadTrackingMode()
@@ -755,7 +735,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Recenters the head tracking at the current position / orientation.
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
@@ -769,7 +748,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Adds a listener to be notified of changes to the head tracking mode of the
      * {@code Spatializer}
      * @param executor the {@code Executor} handling the callbacks
@@ -786,7 +764,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Removes a previously added listener for changes to the head tracking mode of the
      * {@code Spatializer}.
      * @param listener the listener to unregister
@@ -800,7 +777,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Set the listener to receive head to soundstage pose updates.
      * @param executor the {@code Executor} handling the callbacks
      * @param listener the listener to register
@@ -830,7 +806,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Clears the listener for head to soundstage pose updates
      * @see #setOnHeadToSoundstagePoseUpdatedListener(Executor, OnHeadToSoundstagePoseUpdatedListener)
      */
@@ -850,7 +825,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Sets an additional transform over the soundstage.
      * The transform represents the pose of the soundstage, relative
      * to either the device (in {@link #HEAD_TRACKING_MODE_RELATIVE_DEVICE} mode), the world (in
@@ -874,7 +848,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Sets a parameter on the platform spatializer effect implementation.
      * This is to be used for vendor-specific configurations of their effect, keys and values are
      * not reuseable across implementations.
@@ -893,7 +866,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Retrieves a parameter value from the platform spatializer effect implementation.
      * This is to be used for vendor-specific configurations of their effect, keys and values are
      * not reuseable across implementations.
@@ -913,7 +885,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Returns the id of the output stream used for the spatializer effect playback.
      * This getter or associated listener {@link OnSpatializerOutputChangedListener} can be used for
      * handling spatializer output-specific configurations (e.g. disabling speaker post-processing
@@ -933,7 +904,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Sets the listener to receive spatializer effect output updates
      * @param executor the {@code Executor} handling the callbacks
      * @param listener the listener to register
@@ -966,7 +936,6 @@ public class Spatializer {
     }
 
     /**
-     * @hide
      * Clears the listener for spatializer effect output updates
      * @see #setOnSpatializerOutputChangedListener(Executor, OnSpatializerOutputChangedListener)
      */

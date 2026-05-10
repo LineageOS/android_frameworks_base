@@ -150,7 +150,6 @@ public class AudioEffect {
               .fromString("7261676f-6d75-7369-6364-28e2fd3ac39e");
 
     /**
-     * @hide
      * UUID for the Spatializer effect
      */
     @SuppressLint("UnflaggedApi") // Test API
@@ -169,7 +168,6 @@ public class AudioEffect {
 
     /**
      * Null effect UUID. See {@link AudioEffect(UUID, UUID, int, int)} for use.
-     * @hide
      */
     @TestApi
     public static final UUID EFFECT_TYPE_NULL = UUID
@@ -325,7 +323,6 @@ public class AudioEffect {
             this.implementor = implementor;
         }
 
-        /** @hide */
         @TestApi
         public Descriptor(Parcel in) {
             type = UUID.fromString(in.readString());
@@ -340,7 +337,6 @@ public class AudioEffect {
             return Objects.hash(type, uuid, connectMode, name, implementor);
         }
 
-        /** @hide */
         @TestApi
         public void writeToParcel(Parcel dest) {
             dest.writeString(type.toString());
@@ -497,7 +493,6 @@ public class AudioEffect {
      * @throws java.lang.IllegalArgumentException
      * @throws java.lang.UnsupportedOperationException
      * @throws java.lang.RuntimeException
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DEFAULT_AUDIO_EFFECTS)
@@ -572,7 +567,6 @@ public class AudioEffect {
      * @param uuid unique identifier of a particular effect implementation.
      * @param device the device the effect would be attached to.
      * @return true if possible, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DEFAULT_AUDIO_EFFECTS)
@@ -649,7 +643,6 @@ public class AudioEffect {
      * Checks if the device implements the specified effect type.
      * @param type the requested effect type.
      * @return true if the device implements the specified effect type, false otherwise.
-     * @hide
      */
     @TestApi
     public static boolean isEffectTypeAvailable(UUID type) {
@@ -702,7 +695,6 @@ public class AudioEffect {
      *         {@link #ERROR_NO_MEMORY}, {@link #ERROR_INVALID_OPERATION} or
      *         {@link #ERROR_DEAD_OBJECT} in case of failure
      * @throws IllegalStateException
-     * @hide
      */
     @TestApi
     public int setParameter(byte[] param, byte[] value)
@@ -715,7 +707,6 @@ public class AudioEffect {
      * Set effect parameter. The parameter and its value are integers.
      *
      * @see #setParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int setParameter(int param, int value) throws IllegalStateException {
@@ -729,7 +720,6 @@ public class AudioEffect {
      * short integer.
      *
      * @see #setParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int setParameter(int param, short value)
@@ -744,7 +734,6 @@ public class AudioEffect {
      * array of bytes.
      *
      * @see #setParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int setParameter(int param, byte[] value)
@@ -758,7 +747,6 @@ public class AudioEffect {
      * the value is also an array of 1 or 2 integers
      *
      * @see #setParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int setParameter(int[] param, int[] value)
@@ -811,7 +799,6 @@ public class AudioEffect {
      * the value is an array of bytes
      *
      * @see #setParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int setParameter(int[] param, byte[] value)
@@ -840,7 +827,6 @@ public class AudioEffect {
      *  {@link #ERROR_BAD_VALUE}, {@link #ERROR_NO_MEMORY}, {@link #ERROR_INVALID_OPERATION}
      *  or {@link #ERROR_DEAD_OBJECT} in case of failure.
      * @throws IllegalStateException
-     * @hide
      */
     @TestApi
     public int getParameter(byte[] param, byte[] value)
@@ -854,7 +840,6 @@ public class AudioEffect {
      * array of bytes.
      *
      * @see #getParameter(byte[], byte[])
-     * @hide
      */
     @TestApi
     public int getParameter(int param, byte[] value)
@@ -870,7 +855,6 @@ public class AudioEffect {
      *
      * @see #getParameter(byte[], byte[])
      * In case of success, returns the number of meaningful integers in value array.
-     * @hide
      */
     @TestApi
     public int getParameter(int param, int[] value)
@@ -902,7 +886,6 @@ public class AudioEffect {
      *
      * @see #getParameter(byte[], byte[])
      * In case of success, returns the number of meaningful short integers in value array.
-     * @hide
      */
     @TestApi
     public int getParameter(int param, short[] value)
@@ -969,7 +952,6 @@ public class AudioEffect {
      *
      * @see #getParameter(byte[], byte[])
      * In case of success, returns the number of meaningful short integers in value array.
-     * @hide
      */
     @TestApi
     public int getParameter(int[] param, short[] value)
@@ -1111,7 +1093,6 @@ public class AudioEffect {
      * Sets the listener AudioEffect notifies when a parameter is changed.
      *
      * @param listener
-     * @hide
      */
     @TestApi
     public void setParameterListener(OnParameterChangeListener listener) {
@@ -1173,7 +1154,6 @@ public class AudioEffect {
     /**
      * The OnParameterChangeListener interface defines a method called by the AudioEffect
      * when a parameter is changed in the effect engine by the controlling application.
-     * @hide
      */
     @TestApi
     public interface OnParameterChangeListener {
@@ -1467,17 +1447,11 @@ public class AudioEffect {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static boolean isError(int status) {
         return (status < 0);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static int byteArrayToInt(byte[] valueBuf) {
         return byteArrayToInt(valueBuf, 0);
@@ -1494,9 +1468,6 @@ public class AudioEffect {
 
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static byte[] intToByteArray(int value) {
         ByteBuffer converter = ByteBuffer.allocate(4);
@@ -1505,9 +1476,6 @@ public class AudioEffect {
         return converter.array();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static short byteArrayToShort(byte[] valueBuf) {
         return byteArrayToShort(valueBuf, 0);
@@ -1523,9 +1491,6 @@ public class AudioEffect {
 
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static byte[] shortToByteArray(short value) {
         ByteBuffer converter = ByteBuffer.allocate(2);

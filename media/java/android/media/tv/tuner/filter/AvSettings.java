@@ -27,8 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Filter Settings for a Video and Audio.
- *
- * @hide
  */
 @SystemApi
 public class AvSettings extends Settings {

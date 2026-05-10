@@ -59,8 +59,6 @@ import java.util.UUID;
  * {@link #onStopOperation(UUID, Bundle, int)} is called and the service is unbound.
  *
  * <p>The total amount of operations per day might be limited.
- *
- * @hide
  */
 @SystemApi
 public abstract class SoundTriggerDetectionService extends Service {

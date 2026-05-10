@@ -36,8 +36,6 @@ import java.util.List;
  *   <li>a range zone specifying how far away this device is from the device with the media route.
  *   </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class NearbyDevice implements Parcelable {

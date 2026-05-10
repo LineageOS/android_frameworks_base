@@ -22,7 +22,6 @@ import android.annotation.SystemApi;
  * DTMB Capabilities.
  *
  * <p>DTMB Frontend is only supported in Tuner HAL 1.1 or higher.
- * @hide
  */
 @SystemApi
 public final class DtmbFrontendCapabilities extends FrontendCapabilities {

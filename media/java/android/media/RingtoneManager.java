@@ -279,7 +279,6 @@ public class RingtoneManager {
     /**
      * Query parameter key used in a ringtone {@link Uri} to store the string representation of the
      * {@link ComponentName} of a {@link PhoneAccountHandle}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_SUPPORT_PER_PHONE_ACCOUNT_RINGTONE)
@@ -288,7 +287,6 @@ public class RingtoneManager {
     /**
      * Query parameter key used in a ringtone {@link Uri} to store the ID of a
      * {@link PhoneAccountHandle}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_SUPPORT_PER_PHONE_ACCOUNT_RINGTONE)
@@ -297,7 +295,6 @@ public class RingtoneManager {
     /**
      * Query parameter key used in a ringtone {@link Uri} to store the user ID of a
      * {@link PhoneAccountHandle}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_SUPPORT_PER_PHONE_ACCOUNT_RINGTONE)
@@ -857,7 +854,6 @@ public class RingtoneManager {
      *                        stream.
      * @return A {@link Ringtone} for the provided params, or null if there's an issue loading the
      * {@link Uri} and there are fallback options available.
-     * @hide
      */
     @FlaggedApi(com.android.media.flags.Flags.FLAG_RELEASE_RINGTONE_AS_API)
     @SystemApi
@@ -1416,8 +1412,6 @@ public class RingtoneManager {
      * should be called after the device has finished scanned all media on
      * {@link MediaStore#VOLUME_INTERNAL}, so that default ringtones can be
      * configured.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SETTINGS)

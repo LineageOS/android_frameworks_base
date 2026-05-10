@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for tune and scan operations.
- *
- * @hide
  */
 @SystemApi
 public abstract class FrontendSettings {

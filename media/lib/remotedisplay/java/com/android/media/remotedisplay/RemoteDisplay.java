@@ -24,8 +24,6 @@ import java.util.Objects;
 
 /**
  * Represents a remote display that has been discovered.
- *
- * @hide
  */
 @SystemApi
 public class RemoteDisplay {

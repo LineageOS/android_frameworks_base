@@ -2510,8 +2510,6 @@ public final class MediaCodecInfo {
              * Video frames are conceptually divided into 16-by-16 pixel blocks called macroblocks.
              * Most coding standards operate on these 16-by-16 pixel blocks; thus, codec performance
              * is characterized using such blocks.
-             *
-             * @hide
              */
             @TestApi
             public int getMaxMacroBlocks() {
@@ -2538,8 +2536,6 @@ public final class MediaCodecInfo {
 
             /**
              * Maximum frame rate in frames per second.
-             *
-             * @hide
              */
             @TestApi
             public int getMaxFrameRate() {
@@ -2548,8 +2544,6 @@ public final class MediaCodecInfo {
 
             /**
              * Maximum number of macroblocks processed per second.
-             *
-             * @hide
              */
             @TestApi
             public long getMaxMacroBlockRate() {
@@ -2607,8 +2601,6 @@ public final class MediaCodecInfo {
              *        width and height.
              *
              * @throws IllegalArgumentException if the blockSize dimensions are not powers of two.
-             *
-             * @hide
              */
             @TestApi
             public PerformancePoint(
@@ -2635,8 +2627,6 @@ public final class MediaCodecInfo {
              *
              * @param pp performance point
              * @param blockSize block size for codec implementation
-             *
-             * @hide
              */
             @TestApi
             public PerformancePoint(@NonNull PerformancePoint pp, @NonNull Size newBlockSize) {

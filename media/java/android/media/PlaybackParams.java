@@ -158,7 +158,6 @@ public final class PlaybackParams implements Parcelable {
     }
 
     /**
-     * @hide
      * Sets the audio stretch mode.
      * @param audioStretchMode
      * @return this <code>PlaybackParams</code> instance.
@@ -171,7 +170,6 @@ public final class PlaybackParams implements Parcelable {
     }
 
     /**
-     * @hide
      * Retrieves the audio stretch mode.
      * @return audio stretch mode
      * @throws IllegalStateException if the audio stretch mode is not set.

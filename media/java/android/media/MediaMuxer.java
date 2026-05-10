@@ -258,7 +258,7 @@ final public class MediaMuxer {
          * in include/media/stagefright/MediaMuxer.h!
          */
         private OutputFormat() {}
-        /** @hide */
+
         @SuppressLint("UnflaggedApi")
         @TestApi
         public static final int MUXER_OUTPUT_FIRST   = 0;
@@ -272,7 +272,7 @@ final public class MediaMuxer {
         public static final int MUXER_OUTPUT_HEIF   = MUXER_OUTPUT_FIRST + 3;
         /** Ogg media file format*/
         public static final int MUXER_OUTPUT_OGG   = MUXER_OUTPUT_FIRST + 4;
-        /** @hide */
+
         @SuppressLint("UnflaggedApi")
         @TestApi
         public static final int MUXER_OUTPUT_LAST   = MUXER_OUTPUT_OGG;

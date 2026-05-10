@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * The Settings for the record in DVR.
- *
- * @hide
  */
 @SystemApi
 public class RecordSettings extends Settings {

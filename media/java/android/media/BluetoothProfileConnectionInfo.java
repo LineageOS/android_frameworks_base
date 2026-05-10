@@ -28,7 +28,6 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Contains information about Bluetooth profile connection state changed
- * @hide
  */
 @RavenwoodKeepWholeClass
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

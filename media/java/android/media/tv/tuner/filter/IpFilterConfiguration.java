@@ -26,8 +26,6 @@ import android.media.tv.tuner.TunerVersionChecker;
 
 /**
  * Filter configuration for a IP filter.
- *
- * @hide
  */
 @SystemApi
 public final class IpFilterConfiguration extends FilterConfiguration {

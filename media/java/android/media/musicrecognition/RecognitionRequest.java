@@ -32,8 +32,6 @@ import android.os.Parcelable;
 
 /**
  * Encapsulates parameters for making music recognition queries via {@link MusicRecognitionManager}.
- *
- * @hide
  */
 @SystemApi
 public final class RecognitionRequest implements Parcelable {
@@ -76,8 +74,6 @@ public final class RecognitionRequest implements Parcelable {
 
     /**
      * Builder for constructing StreamSearchRequest objects.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

@@ -34,8 +34,6 @@ import java.util.List;
 
 /**
  * A Frontend Status class that contains the metrics of the active frontend.
- *
- * @hide
  */
 @SystemApi
 public class FrontendStatus {

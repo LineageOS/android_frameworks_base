@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Bits Settings for Section Filters.
- *
- * @hide
  */
 @SystemApi
 public class SectionSettingsWithSectionBits extends SectionSettings {

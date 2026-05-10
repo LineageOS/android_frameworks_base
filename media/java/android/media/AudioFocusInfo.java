@@ -26,7 +26,6 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import java.util.Objects;
 
 /**
- * @hide
  * A class to encapsulate information about an audio focus owner or request.
  */
 @SystemApi

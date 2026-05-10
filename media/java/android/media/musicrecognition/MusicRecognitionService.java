@@ -37,8 +37,6 @@ import android.util.Log;
 /**
  * Implemented by an app that wants to offer music search lookups. The system will start the
  * service and stream up to 16 seconds of audio over the given file descriptor.
- *
- * @hide
  */
 @SystemApi
 public abstract class MusicRecognitionService extends Service {

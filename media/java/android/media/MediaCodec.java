@@ -2149,8 +2149,6 @@ final public class MediaCodec {
      * @throws IllegalArgumentException if name is not valid.
      * @throws NullPointerException if name is null.
      * @throws SecurityException if the MEDIA_RESOURCE_OVERRIDE_PID permission is not granted.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -2318,7 +2316,6 @@ final public class MediaCodec {
     }
 
     /**
-     * @hide
      * Abstraction for the Global Codec resources.
      * This encapsulates all the available codec resources on the device.
      *
@@ -2356,7 +2353,6 @@ final public class MediaCodec {
     };
 
     /**
-     * @hide
      * Get a list of globally available codec resources.
      *
      * To be able to enforce and test the implementation of codec availability hal APIs,
@@ -2513,7 +2509,6 @@ final public class MediaCodec {
     }
 
     /**
-     * @hide
      * Abstraction for the resources associated with a codec instance.
      * This encapsulates the required codec resources for a configured codec instance.
      *
@@ -2551,7 +2546,6 @@ final public class MediaCodec {
     };
 
     /**
-     * @hide
      * Get a list of required codec resources for this configuration.
      *
      * To be able to enforce and test the implementation of codec availability hal APIs,
@@ -5960,7 +5954,6 @@ final public class MediaCodec {
         }
 
         /**
-         * @hide
          * Called when there is a change in the required resources for the codec.
          * <p>
          * Upon receiving this notification, the updated resource requirement

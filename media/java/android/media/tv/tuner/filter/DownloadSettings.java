@@ -23,8 +23,6 @@ import android.media.tv.tuner.TunerVersionChecker;
 
 /**
  * Filter Settings for a Download.
- *
- * @hide
  */
 @SystemApi
 public class DownloadSettings extends Settings {

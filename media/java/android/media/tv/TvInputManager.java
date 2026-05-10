@@ -1610,7 +1610,6 @@ public final class TvInputManager {
          * This is called when the information about current tuned information has been updated.
          *
          * @param tunedInfos a list of {@link TunedInfo} objects of new tuned information.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ACCESS_TUNED_INFO)
@@ -1688,8 +1687,6 @@ public final class TvInputManager {
 
     /**
      * Interface used to receive events from Hardware objects.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class HardwareCallback {
@@ -2283,7 +2280,6 @@ public final class TvInputManager {
      *         interfaces, or the caller doesn't hold the required permission for the extension
      *         interfaces supported by the given TV input.
      * @see #getExtensionInterface
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TIS_EXTENSION_INTERFACE)
@@ -2309,7 +2305,6 @@ public final class TvInputManager {
      *         given TV input doesn't support the given extension interface, or if the caller
      *         doesn't hold the required permission for the given extension interface.
      * @see #getAvailableExtensionInterfaceNames
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TIS_EXTENSION_INTERFACE)
@@ -2376,7 +2371,6 @@ public final class TvInputManager {
      * @param enabled The user's parental controls enabled state. {@code true} if the user enabled
      *            the parental controls, {@code false} otherwise.
      * @see #isParentalControlsEnabled
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2426,7 +2420,6 @@ public final class TvInputManager {
      * @param rating The content rating to block.
      * @see #isRatingBlocked
      * @see #removeBlockedRating
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2445,7 +2438,6 @@ public final class TvInputManager {
      * @param rating The content rating to unblock.
      * @see #isRatingBlocked
      * @see #addBlockedRating
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2460,7 +2452,6 @@ public final class TvInputManager {
 
     /**
      * Returns the list of all TV content rating systems defined.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_CONTENT_RATING_SYSTEMS)
@@ -2475,7 +2466,6 @@ public final class TvInputManager {
     /**
      * Notifies the TV input of the given preview program that the program's browsable state is
      * disabled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2494,7 +2484,6 @@ public final class TvInputManager {
     /**
      * Notifies the TV input of the given watch next program that the program's browsable state is
      * disabled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2512,7 +2501,6 @@ public final class TvInputManager {
 
     /**
      * Notifies the TV input of the given preview program that the program is added to watch next.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2554,8 +2542,6 @@ public final class TvInputManager {
      * @param sessionId a String of session id that is used to query the client pid.
      * @return the client pid when created the session. Returns {@link #UNKNOWN_CLIENT_PID}
      *         if the call fails.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2569,8 +2555,6 @@ public final class TvInputManager {
      * @param sessionId a String of session id that is used to query the client user id.
      * @return the client pid when created the session. Returns {@link #UNKNOWN_CLIENT_USER_ID}
      *         if the call fails.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_KIDS_MODE_TVDB_SHARING)
@@ -2590,8 +2574,6 @@ public final class TvInputManager {
      *
      * @return the use case priority value for the given use case type and the client's foreground
      *         or background status.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2613,8 +2595,6 @@ public final class TvInputManager {
      *
      * @return the use case priority value for the given use case type and the caller's foreground
      *         or background status.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2709,7 +2689,6 @@ public final class TvInputManager {
      * @param inputId The ID of the TV input.
      * @return List of {@link TvStreamConfig} which is available for capturing
      *   of the given TV input.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2728,7 +2707,6 @@ public final class TvInputManager {
      * @param surface the {@link Surface} to which the snapshot is captured.
      * @param config the {@link TvStreamConfig} which is used for capturing.
      * @return true when the {@link Surface} is ready to be captured.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2742,8 +2720,6 @@ public final class TvInputManager {
 
     /**
      * Returns true if there is only a single TV input session.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2757,8 +2733,6 @@ public final class TvInputManager {
 
     /**
      * Returns a list of TvInputHardwareInfo objects representing available hardware.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2780,8 +2754,6 @@ public final class TvInputManager {
      * @param callback A callback to receive updates on Hardware.
      * @param info The TV input which will use the acquired Hardware.
      * @return Hardware on success, {@code null} otherwise.
-     *
-     * @hide
      * @removed
      */
     @SystemApi
@@ -2807,8 +2779,6 @@ public final class TvInputManager {
      * @param info The TV input which will use the acquired Hardware.
      * @param callback A callback to receive updates on Hardware.
      * @return Hardware on success, {@code null} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2843,8 +2813,6 @@ public final class TvInputManager {
      * @return Hardware on success, {@code null} otherwise. When the TRM decides to not grant
      *         resource, null is returned and the {@link IllegalStateException} is thrown with
      *         "No enough resources".
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -2865,8 +2833,6 @@ public final class TvInputManager {
      * purpose.
      *
      * @param deviceId Id of the adding hardware device.
-     *
-     * @hide
      */
     @TestApi
     public void addHardwareDevice(int deviceId) {
@@ -2882,8 +2848,6 @@ public final class TvInputManager {
      * purpose.
      *
      * @param deviceId Id of the removing hardware device.
-     *
-     * @hide
      */
     @TestApi
     public void removeHardwareDevice(int deviceId) {
@@ -2934,8 +2898,6 @@ public final class TvInputManager {
      *
      * @param deviceId The device ID this Hardware was acquired for
      * @param hardware Hardware to release.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2951,7 +2913,6 @@ public final class TvInputManager {
      * Returns the list of currently available DVB frontend devices on the system.
      *
      * @return the list of {@link DvbDeviceInfo} objects representing available DVB devices.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DVB_DEVICE)
@@ -2976,7 +2937,6 @@ public final class TvInputManager {
      * @throws IllegalArgumentException if {@code deviceType} is invalid or the device is not found.
 
      * @see <a href="https://www.linuxtv.org/docs/dvbapi/dvbapi.html">Linux DVB API v3</a>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DVB_DEVICE)
@@ -3016,7 +2976,6 @@ public final class TvInputManager {
      * <p> Permission com.android.providers.tv.permission.ACCESS_WATCHED_PROGRAMS is required to get
      * the channel URIs. If the permission is not granted,
      * {@link TunedInfo#getChannelUri()} returns {@code null}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_TUNED_INFO)
@@ -4254,8 +4213,6 @@ public final class TvInputManager {
      * <p>TV hardware is physical hardware attached to the Android device; for example, HDMI ports,
      * Component/Composite ports, etc. Specifically, logical devices such as HDMI CEC logical
      * devices don't fall into this category.
-     *
-     * @hide
      */
     @SystemApi
     public final static class Hardware {

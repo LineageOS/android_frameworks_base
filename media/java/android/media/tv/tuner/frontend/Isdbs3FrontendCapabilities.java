@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * ISDBS-3 Capabilities.
- *
- * @hide
  */
 @SystemApi
 public class Isdbs3FrontendCapabilities extends FrontendCapabilities {

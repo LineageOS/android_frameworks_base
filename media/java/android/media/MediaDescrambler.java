@@ -223,8 +223,6 @@ public final class MediaDescrambler implements AutoCloseable {
 
     /**
      * Check if the underlying HAL is AIDL. For CTS testing purpose.
-     *
-     * @hide
      */
     @TestApi
     public boolean isAidlHal() {

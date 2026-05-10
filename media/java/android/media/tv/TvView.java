@@ -241,7 +241,6 @@ public class TvView extends ViewGroup {
      * <p>First tuned {@link TvView} becomes main automatically, and keeps to be main until either
      * {@link #reset} is called for the main {@link TvView} or {@code setMain()} is called for other
      * {@link TvView}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_HDMI_CEC_ACTIVE_SOURCE)
@@ -468,7 +467,6 @@ public class TvView extends ViewGroup {
      *
      * @param unblockedRating A TvContentRating to unblock.
      * @see TvInputService.Session#notifyContentBlocked(TvContentRating)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -731,8 +729,6 @@ public class TvView extends ViewGroup {
 
     /**
      * Sends TV messages to the session for testing purposes
-     *
-     * @hide
      */
     @TestApi
     public void notifyTvMessage(@TvInputManager.TvMessageType int type,
@@ -1271,8 +1267,6 @@ public class TvView extends ViewGroup {
          * @param eventType The type of the event, see {@link TvInputService.SessionEventType}
          *                  as reference.
          * @param eventArgs Optional arguments of the event.
-         *
-         * @hide
          */
         @SystemApi
         public void onEvent(String inputId, String eventType, Bundle eventArgs) {

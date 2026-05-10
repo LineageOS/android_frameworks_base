@@ -48,7 +48,6 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * @hide
  * AudioDeviceVolumeManager provides access to audio device volume control.
  */
 @SystemApi
@@ -63,16 +62,16 @@ public class AudioDeviceVolumeManager {
      * be returned by {@link #getDeviceVolumeBehavior(AudioDeviceAttributes)}.
      */
     public static final int DEVICE_VOLUME_BEHAVIOR_UNSET = -1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where a software attenuation is applied
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
      */
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_VARIABLE = 0;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is always set to provide no attenuation
      *     nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -80,8 +79,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FULL = 1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is either set to muted, or to provide
      *     no attenuation nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -89,8 +88,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FIXED = 2;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol such as BT AVRCP.
@@ -99,8 +98,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE = 3;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol (such as for hearing aids), based on the audio mode (e.g.
@@ -113,7 +112,6 @@ public class AudioDeviceVolumeManager {
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_MULTI_MODE = 4;
 
     /**
-     * @hide
      * A variant of {@link #DEVICE_VOLUME_BEHAVIOR_ABSOLUTE} where the host cannot reliably set
      * the volume percentage of the audio device. Specifically, {@link AudioManager#setStreamVolume}
      * will have no effect, or an unreliable effect.
@@ -220,7 +218,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Interface to receive volume changes on a device that behaves in absolute volume mode.
      * @see #setDeviceAbsoluteMultiVolumeBehavior(AudioDeviceAttributes, List, boolean, Executor,
      *          OnAudioDeviceVolumeChangedListener)
@@ -347,7 +344,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Sets the volume behavior for an audio output device.
      * @see #DEVICE_VOLUME_BEHAVIOR_VARIABLE
      * @see #DEVICE_VOLUME_BEHAVIOR_FULL
@@ -378,7 +374,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns the volume device behavior for the given audio device
      * @param device the audio device
      * @return the volume behavior for the device
@@ -404,7 +399,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns {@code true} if the volume device behavior is {@link #DEVICE_VOLUME_BEHAVIOR_FULL}.
      */
     @TestApi
@@ -435,7 +429,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model, and registers a listener for receiving
      * volume updates to apply on that device
      *
@@ -490,7 +483,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model applied to different volume types, and
      * registers a listener for receiving volume updates to apply on that device.
      *
@@ -600,7 +592,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Resets any set volume behavior to
      * {@link AudioDeviceVolumeManager#DEVICE_VOLUME_BEHAVIOR_VARIABLE} for the given device
      */
@@ -717,7 +708,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Changes the volume setting for an audio device, without affecting the current volume for the
      * corresponding use case, regardless of the current audio path.
      *
@@ -741,7 +731,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Sets the volume on the given audio device
      *
      * @param vi the volume information, only stream-based volumes are supported for now.
@@ -770,7 +759,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Adjusts the volume on the given audio device
      *
      * @param vi the volume information, only stream-based volume infos are supported
@@ -793,7 +781,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Notifies the audio framework that the volume on the given absolute volume device has changed.
      * @param vi the volume information, only stream-based volumes are supported
      * @param ada the device for which volume is to be modified. Must have been registered before
@@ -815,7 +802,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns the volume on the given audio device for the given volume information.
      * For instance if using a {@link VolumeInfo} configured for {@link AudioManager#STREAM_ALARM},
      * it will return the alarm volume. When no volume index has ever been set for the given

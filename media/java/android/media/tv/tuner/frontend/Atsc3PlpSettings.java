@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Physical Layer Pipe (PLP) settings for ATSC-3.
- *
- * @hide
  */
 @SystemApi
 public class Atsc3PlpSettings {

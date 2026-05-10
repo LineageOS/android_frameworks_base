@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter configuration for a TS filter.
- *
- * @hide
  */
 @SystemApi
 public final class TsFilterConfiguration extends FilterConfiguration {

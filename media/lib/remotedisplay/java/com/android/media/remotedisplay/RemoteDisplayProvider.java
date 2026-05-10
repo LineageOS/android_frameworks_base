@@ -89,8 +89,6 @@ import java.util.Collection;
  * IMPORTANT: This class is effectively a public API for unbundled applications, and
  * must remain API stable. See README.txt in the root of this package for more information.
  * </p>
- *
- * @hide
  */
 @SystemApi
 public abstract class RemoteDisplayProvider {

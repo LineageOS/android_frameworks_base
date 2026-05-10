@@ -25,8 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Listens for tune events.
- *
- * @hide
  */
 @SystemApi
 public interface OnTuneEventListener {

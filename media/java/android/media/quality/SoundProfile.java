@@ -402,8 +402,6 @@ public final class SoundProfile implements Parcelable {
 
         /**
          * Sets profile type.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -417,8 +415,6 @@ public final class SoundProfile implements Parcelable {
          * Sets input ID.
          *
          * @see SoundProfile#getInputId()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -432,8 +428,6 @@ public final class SoundProfile implements Parcelable {
          * Sets package name of the profile.
          *
          * @see SoundProfile#getPackageName()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)

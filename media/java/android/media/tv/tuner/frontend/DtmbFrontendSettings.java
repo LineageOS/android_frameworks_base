@@ -36,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>DTMB Frontend is only supported in Tuner HAL 1.1 or higher. Use {@link
  * android.media.tv.tuner.TunerVersionChecker#getTunerVersion()} to get the version information.
- *
- * @hide
  */
 @SystemApi
 public final class DtmbFrontendSettings extends FrontendSettings {

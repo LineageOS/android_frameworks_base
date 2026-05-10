@@ -463,7 +463,6 @@ public class TvRecordingClient {
          * @param inputId The ID of the TV input bound to this client.
          * @param eventType The type of the event.
          * @param eventArgs Optional arguments of the event.
-         * @hide
          */
         @SystemApi
         public void onEvent(String inputId, String eventType, Bundle eventArgs) {

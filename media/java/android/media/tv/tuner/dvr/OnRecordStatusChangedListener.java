@@ -21,8 +21,6 @@ import android.media.tv.tuner.filter.Filter;
 
 /**
  * Listener interface for receiving information from DVR recorder.
- *
- * @hide
  */
 @SystemApi
 public interface OnRecordStatusChangedListener {

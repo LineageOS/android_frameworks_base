@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for analog tuner.
- *
- * @hide
  */
 @SystemApi
 public class AnalogFrontendSettings extends FrontendSettings {

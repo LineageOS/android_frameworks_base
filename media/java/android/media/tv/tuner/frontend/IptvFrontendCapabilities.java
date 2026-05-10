@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * IPTV Capabilities.
- *
- * @hide
  */
 @SystemApi
 public class IptvFrontendCapabilities extends FrontendCapabilities {
