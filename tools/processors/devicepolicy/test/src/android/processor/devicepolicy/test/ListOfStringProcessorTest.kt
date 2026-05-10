@@ -451,6 +451,31 @@ class ListOfStringProcessorTest {
         assertThat(generatedStringMetadata?.pureWhitespaceAllowed).isFalse()
     }
 
+    @Test
+    fun test_unstrippedStringAllowed_addedToTextProto() {
+        val generatedStringMetadata =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** unstrippedStringAllowed=true.  */
+                        @ListOfStringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                unstrippedStringAllowed = true,
+                                resolutionMechanism = @ListResolutionMechanism(union=true)
+                        )
+                        public static final PolicyIdentifier<List<String>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getStringMetadata()
+
+        assertThat(generatedStringMetadata?.unstrippedStringAllowed).isTrue()
+    }
+
     private fun PolicyMetadataList.getStringMetadata(): StringPolicyMetadata? =
         this.getPolicyMetadataList()
             ?.getOrNull(0)

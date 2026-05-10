@@ -83,6 +83,7 @@ class StringProcessor(processingEnv: ProcessingEnvironment) :
                 .setUnprintableCharactersAllowed(definition.unprintableCharactersAllowed)
                 .setResolutionMechanism(getResolutionMechanism(definition, element))
                 .setPureWhitespaceAllowed(definition.pureWhitespaceAllowed)
+                .setUnstrippedStringAllowed(definition.unstrippedStringAllowed)
 
         if (definition.maxLength != Integer.MAX_VALUE) {
             builder.setMaxLength(definition.maxLength)

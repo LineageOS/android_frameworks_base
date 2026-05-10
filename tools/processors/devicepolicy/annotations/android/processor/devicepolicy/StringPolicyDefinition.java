@@ -52,6 +52,13 @@ public @interface StringPolicyDefinition {
     boolean pureWhitespaceAllowed() default false;
 
     /**
+     * By default a string that contains leading or trailing whitespace is not allowed. A string is
+     * considered unstripped if it starts or ends with characters for which {@link
+     * java.lang.String#isBlank()} returns true.
+     */
+    boolean unstrippedStringAllowed() default false;
+
+    /**
      * The maximum length allowed (inclusive) for the string. If not set, no maximum length is
      * enforced. The length is equal to the number of Unicode code units in the string.
      */

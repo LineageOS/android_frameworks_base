@@ -62,6 +62,7 @@ class ListOfStringGeneratorTest {
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
                           /* pureWhitespaceAllowed= */ false,
+                          /* unstrippedStringAllowed= */ false,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ null,
@@ -102,6 +103,7 @@ class ListOfStringGeneratorTest {
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
                           /* pureWhitespaceAllowed= */ true,
+                          /* unstrippedStringAllowed= */ false,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ null,
@@ -152,6 +154,7 @@ class ListOfStringGeneratorTest {
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
                           /* pureWhitespaceAllowed= */ false,
+                          /* unstrippedStringAllowed= */ false,
                           /* maxLength= */ 10
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
@@ -202,6 +205,7 @@ class ListOfStringGeneratorTest {
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
                           /* pureWhitespaceAllowed= */ false,
+                          /* unstrippedStringAllowed= */ false,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
@@ -242,6 +246,7 @@ class ListOfStringGeneratorTest {
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
                           /* pureWhitespaceAllowed= */ false,
+                          /* unstrippedStringAllowed= */ false,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
