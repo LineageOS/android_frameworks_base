@@ -35,8 +35,6 @@ import java.util.Objects;
  *
  * Contains the WiFi physical layer attributes and capabilities of the device.
  * It is used to collect these attributes from the device driver via wificond.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

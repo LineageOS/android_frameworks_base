@@ -35,8 +35,6 @@ import java.util.Set;
 
 /**
  * A data class representing a known Wi-Fi network.
- *
- * @hide
  */
 @SystemApi
 public final class KnownNetwork implements Parcelable {

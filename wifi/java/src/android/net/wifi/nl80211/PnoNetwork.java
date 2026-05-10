@@ -30,8 +30,6 @@ import java.util.Objects;
 /**
  * Configuration for a PNO (preferred network offload) network used in {@link PnoSettings}. A PNO
  * network allows configuration of a specific network to search for.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

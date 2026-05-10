@@ -35,8 +35,6 @@ import java.util.Objects;
 /**
  * Configuration for a PNO (preferred network offload). A mechanism by which scans are offloaded
  * from the host device to the Wi-Fi chip.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

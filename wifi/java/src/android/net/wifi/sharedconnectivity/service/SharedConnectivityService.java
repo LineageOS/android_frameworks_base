@@ -56,8 +56,6 @@ import java.util.concurrent.CountDownLatch;
  * Implementing application should extend this service and override the indicated methods.
  * Callers to the service should use {@link SharedConnectivityManager} to bind to the implemented
  * service as specified in the configuration overlay.
- *
- * @hide
  */
 @SystemApi
 public abstract class SharedConnectivityService extends Service {
@@ -257,12 +255,10 @@ public abstract class SharedConnectivityService extends Service {
         return serviceStub;
     }
 
-    /** @hide */
     @TestApi
     public void onBind() {
     }
 
-    /** @hide */
     @TestApi
     public final void setCountdownLatch(@Nullable CountDownLatch latch) {
         mCountDownLatch = latch;

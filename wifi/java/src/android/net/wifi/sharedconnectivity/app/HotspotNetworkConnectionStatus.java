@@ -30,8 +30,6 @@ import java.util.Objects;
 /**
  * The status of a connection to a hotspot network after the client called
  * {@link SharedConnectivityManager#connectHotspotNetwork}.
- *
- * @hide
  */
 @SystemApi
 public final class HotspotNetworkConnectionStatus implements Parcelable {
