@@ -1,0 +1,15 @@
+{
+  "extensions": [
+    {
+      "scope": "perfetto.protos.TrackEvent",
+      "ranges": [[2004, 2006], [2008, 2199]],
+      "allocations": [
+        {
+          "name": "unallocated",
+          "comment": ["Allocations land in a follow-up CL."],
+          "ranges": [[2004, 2006], [2008, 2199]]
+        }
+      ]
+    }
+  ]
+}
