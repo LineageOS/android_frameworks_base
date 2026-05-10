@@ -23,8 +23,6 @@ import android.nfc.Flags;
 
 /**
  * Class for performing registration for SE service.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)

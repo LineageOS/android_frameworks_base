@@ -34,8 +34,6 @@ import android.os.ServiceManager;
 /**
  * Provides a way to register and obtain the system service binder objects managed by the
  * SecureElement service.
- *
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -49,7 +47,6 @@ public class SeServiceManager {
 
     /**
      * A class that exposes the methods to register and obtain each system service.
-     * @hide
      */
     @SystemApi(client = Client.MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -112,7 +109,6 @@ public class SeServiceManager {
 
     /**
      * See {@link ServiceRegisterer#getOrThrow}.
-     * @hide
      */
     @SystemApi(client = Client.MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
