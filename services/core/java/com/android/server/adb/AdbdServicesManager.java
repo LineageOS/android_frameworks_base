@@ -103,7 +103,13 @@ public class AdbdServicesManager implements AdbdIServicesManager {
         serviceInfo.setServiceType(serviceType);
         serviceInfo.setPort(port);
         if (AdbDebuggingManager.wifiLifeCycleOverAdbdauthSupported()) {
-            serviceInfo.setAttribute("v", "2.0");
+            /*
+             * Versioning history for the "v" (version) attribute in mDNS serviceInfo:
+             *
+             * "2.0" : [advertise mdns using NsdManager]
+             * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6 addresses]
+             */
+            serviceInfo.setAttribute("v", "2.1");
             serviceInfo.setAttribute("name", SystemProperties.get("ro.product.model", ""));
             serviceInfo.setAttribute("api", SystemProperties.get("ro.build.version.sdk_full", ""));
             serviceInfo.setAttribute(

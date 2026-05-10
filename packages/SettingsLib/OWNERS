@@ -11,3 +11,7 @@ per-file *.xml=*
 
 # Notification-related utilities
 per-file **/notification/** = file:/packages/SystemUI/src/com/android/systemui/statusbar/notification/OWNERS
+
+# Owners for ADB
+per-file src/com/android/settingslib/development/Adb*=set noparent
+per-file src/com/android/settingslib/development/Adb*=file:platform/packages/modules/adb:/OWNERS

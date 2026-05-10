@@ -690,6 +690,22 @@
     <string name="adb_wireless_unavailable_not_allowed">Unavailable (Not allowed)</string>
     <!-- Text displayed when Adb Wireless isn't available due to no network connection-->
     <string name="adb_wireless_unavailable_disconnected">Unavailable (Wi\u2011Fi Disconnected)</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless device addresses title -->
+    <string name="adb_wireless_device_addresses_title">Device addresses &amp; Port</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless device addresses summary with more count. The first parameter is the first address, and the second parameter is the number of additional addresses. -->
+    <string name="adb_wireless_device_addresses_summary_more">{count, plural,
+        =1    {<xliff:g id="first_address" example="Android_2IWP4ZB.local:34103">{first_address}</xliff:g> and # more}
+        other {<xliff:g id="first_address" example="Android_2IWP4ZB.local:34103">{first_address}</xliff:g> and # more}
+        }
+    </string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless additional device addresses title -->
+    <string name="adb_wireless_additional_device_addresses">Additional device addresses</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless mDNS address type -->
+    <string name="adb_address_type_mdns" translatable="false">mDNS Hostname</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless IPv4 address type -->
+    <string name="adb_address_type_ipv4" translatable="false">IPv4</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless IPv6 address type -->
+    <string name="adb_address_type_ipv6" translatable="false">IPv6</string>
     <!-- [CHAR LIMIT=NONE] Adb Wireless QR code pairing scanner title -->
     <string name="adb_wireless_qrcode_pairing_title">Scan QR code</string>
     <!-- [CHAR LIMIT=NONE] Adb Wireless QR code pairing description -->
