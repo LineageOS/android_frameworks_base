@@ -1030,7 +1030,6 @@ public abstract class KeyProperties {
      * This value indicates the implicit keystore namespace of the calling application.
      * It is used by default. Only select system components can choose a different namespace
      * which it must be configured in SEPolicy.
-     * @hide
      */
     @SystemApi
     public static final int NAMESPACE_APPLICATION = -1;
@@ -1038,7 +1037,6 @@ public abstract class KeyProperties {
     /**
      * The namespace identifier for the WIFI Keystore namespace.
      * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
-     * @hide
      */
     @SystemApi
     public static final int NAMESPACE_WIFI = 102;

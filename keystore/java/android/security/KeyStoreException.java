@@ -316,8 +316,6 @@ public class KeyStoreException extends Exception {
 
     /**
      * Returns the internal error code. Only for use by the platform.
-     *
-     * @hide
      */
     @TestApi
     public int getErrorCode() {
@@ -476,9 +474,6 @@ public class KeyStoreException extends Exception {
     private static final Map<Integer, PublicErrorInformation> sErrorCodeToFailureInfo =
             new HashMap();
 
-    /**
-     * @hide
-     */
     @TestApi
     public static boolean hasFailureInfoForError(int internalErrorCode) {
         return sErrorCodeToFailureInfo.containsKey(internalErrorCode);
