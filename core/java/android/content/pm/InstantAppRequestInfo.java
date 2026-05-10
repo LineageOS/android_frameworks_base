@@ -28,7 +28,6 @@ import com.android.internal.util.DataClass;
 /**
  * Information exposed to {@link android.app.InstantAppResolverService} to complete
  * an instant application resolution request.
- * @hide
  */
 @SystemApi
 @DataClass(genParcelable = true, genConstructor = true, genAidl = true, genGetters = true)

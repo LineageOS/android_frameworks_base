@@ -38,8 +38,6 @@ import java.util.UUID;
  * These values for each domain can be modified through
  * {@link DomainVerificationManager#setDomainVerificationStatus(UUID,
  * Set, int)}.
- *
- * @hide
  */
 @SystemApi
 @DataClass(genAidl = true, genHiddenConstructor = true, genParcelable = true, genToString = true,

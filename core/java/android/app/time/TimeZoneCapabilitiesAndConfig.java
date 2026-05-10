@@ -27,8 +27,6 @@ import java.util.concurrent.Executor;
 
 /**
  * An object containing a user's {@link TimeZoneCapabilities} and {@link TimeZoneConfiguration}.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneCapabilitiesAndConfig implements Parcelable {

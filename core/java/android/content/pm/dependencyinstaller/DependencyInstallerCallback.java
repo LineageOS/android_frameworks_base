@@ -31,7 +31,6 @@ import android.os.RemoteException;
  * request given by the system server.
  *
  * @deprecated The automatic dependency installation feature is no longer supported.
- * @hide
  */
 @SystemApi
 @Deprecated

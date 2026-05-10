@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Holds the information for a Smartspace-card icon. Including the icon image itself, and an
  * optional content description as the icon's accessibility description.
- *
- * @hide
  */
 @SystemApi
 public final class Icon implements Parcelable {
@@ -128,8 +126,6 @@ public final class Icon implements Parcelable {
 
     /**
      * A builder for {@link Icon} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

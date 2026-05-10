@@ -35,8 +35,6 @@ import com.android.internal.util.AnnotationValidations;
  * for. Also, the UI should display some informational cancellation message (e.g. "Request is
  * cancelled by the app") before closing when the
  * {@link CancelSelectionRequest#shouldShowCancellationExplanation()} is true.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

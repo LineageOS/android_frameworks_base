@@ -162,8 +162,6 @@ public class OverlayManager {
      *
      * @throws SecurityException when caller is not allowed to enable {@code packageName}
      * @throws IllegalStateException when enabling fails otherwise
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -198,8 +196,6 @@ public class OverlayManager {
      *
      * @throws SecurityException when caller is not allowed to enable/disable {@code packageName}
      * @throws IllegalStateException when enabling/disabling fails otherwise
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -266,8 +262,6 @@ public class OverlayManager {
      * @param userHandle The user to get the OverlayInfos for.
      * @return An OverlayInfo object; if no overlays exist with the
      *         requested package name, null is returned.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -308,8 +302,6 @@ public class OverlayManager {
      * @param user The user to get the OverlayInfos for.
      * @return A list of OverlayInfo objects; if no overlays exist for the
      *         requested package, an empty list is returned.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {

@@ -190,8 +190,6 @@ public final class VirtualDeviceManager {
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch was
      * successful.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_SUCCESS = 0;
@@ -199,8 +197,6 @@ public final class VirtualDeviceManager {
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch failed
      * because the pending intent was canceled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_FAILURE_PENDING_INTENT_CANCELED = 1;
@@ -208,8 +204,6 @@ public final class VirtualDeviceManager {
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch failed
      * because no activity starts were detected as a result of calling the pending intent.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_FAILURE_NO_ACTIVITY = 2;
@@ -219,8 +213,6 @@ public final class VirtualDeviceManager {
      *
      * @see Context#DEVICE_ID_DEFAULT
      * @see VirtualDevice#getPersistentDeviceId()
-     *
-     * @hide
      */
     @SystemApi
     public static final String PERSISTENT_DEVICE_ID_DEFAULT =
@@ -256,8 +248,6 @@ public final class VirtualDeviceManager {
      * @param params The parameters for creating virtual devices. See {@link VirtualDeviceParams}
      *   for the available options.
      * @return The created virtual device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CREATE_VIRTUAL_DEVICE)
@@ -526,8 +516,6 @@ public final class VirtualDeviceManager {
      * {@link VirtualDeviceParams#DEVICE_POLICY_INVALID} is returned. If there's no explicitly
      * specified policy for that device and policy type, then
      * {@link VirtualDeviceParams#DEVICE_POLICY_DEFAULT} is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -575,8 +563,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Returns the ID of the device which owns the display with the given ID.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -606,7 +592,6 @@ public final class VirtualDeviceManager {
      *     the persistent ID is invalid or does not correspond to a virtual device.
      *
      * @see VirtualDevice#getPersistentDeviceId()
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -628,7 +613,6 @@ public final class VirtualDeviceManager {
      * exists, as long as one may have existed or can be created.
      *
      * @see VirtualDevice#getPersistentDeviceId()
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -674,8 +658,6 @@ public final class VirtualDeviceManager {
      *   {@link VirtualDeviceParams#DEVICE_POLICY_CUSTOM} and Virtual Audio Device
      *   is configured in context-aware mode. Otherwise
      *   {@link AudioManager#AUDIO_SESSION_ID_GENERATE} constant is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -700,8 +682,6 @@ public final class VirtualDeviceManager {
      *   {@link VirtualDeviceParams#DEVICE_POLICY_CUSTOM} and Virtual Audio Device
      *   is configured in context-aware mode. Otherwise
      *   {@link AudioManager#AUDIO_SESSION_ID_GENERATE} constant is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -731,8 +711,6 @@ public final class VirtualDeviceManager {
      *
      * @param deviceId - id of the virtual audio device
      * @param effectType the type of sound effect
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -770,8 +748,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Returns whether the given display is an auto-mirror display owned by a virtual device.
-     *
-     * @hide
      */
     @TestApi
     public boolean isVirtualDeviceOwnedMirrorDisplay(int displayId) {
@@ -835,8 +811,6 @@ public final class VirtualDeviceManager {
      *
      * <p class="note">Not to be confused with {@link android.companion.virtual.VirtualDevice},
      * which is a read-only representation exposing the properties of an existing virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public static class VirtualDevice implements AutoCloseable {
@@ -1557,8 +1531,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Listener for activity changes and other activity events on a virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public interface ActivityListener {
@@ -1671,8 +1643,6 @@ public final class VirtualDeviceManager {
      * VirtualDevice#registerIntentInterceptor}. When the interceptor is called after matching the
      * IntentFilter, the intended activity launch will be aborted and alternatively replaced by
      * the interceptor's receiver.
-     *
-     * @hide
      */
     @SystemApi
     public interface IntentInterceptorCallback {
@@ -1689,8 +1659,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Listener for system sound effect playback on virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public interface SoundEffectListener {

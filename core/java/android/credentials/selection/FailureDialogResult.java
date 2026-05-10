@@ -29,8 +29,6 @@ import android.os.Parcelable;
 
 /**
  * Result data when the selector UI has encountered a failure.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

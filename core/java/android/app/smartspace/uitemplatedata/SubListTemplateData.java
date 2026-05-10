@@ -36,8 +36,6 @@ import java.util.Objects;
  *     <li> sub-list text3 </li>
  *     ...
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class SubListTemplateData extends BaseTemplateData {
@@ -151,8 +149,6 @@ public final class SubListTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link SubListTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {

@@ -36,7 +36,6 @@ import java.util.List;
  *
  * @see SensorAdditionalInfo
  * @see VirtualSensorConfig.Builder#setAdditionalInfoSupported(boolean)
- * @hide
  */
 @FlaggedApi(Flags.FLAG_VIRTUAL_SENSOR_ADDITIONAL_INFO)
 @SystemApi

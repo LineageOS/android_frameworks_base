@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Failure or cancellation result encountered during a UI flow.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

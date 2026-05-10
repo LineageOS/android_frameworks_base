@@ -36,8 +36,6 @@ import java.nio.ByteBuffer;
 /**
  * Wrapper around {@link AudioTrack} that allows for the underlying {@link AudioTrack} to
  * be swapped out while playout is ongoing.
- *
- * @hide
  */
 // The stop() actually doesn't release resources, so should not force implementing Closeable.
 @SuppressLint("NotCloseable")

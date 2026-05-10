@@ -34,7 +34,6 @@ import java.util.List;
 /**
  * CacheQuoteService defines a service which accepts cache quota requests and processes them,
  * thereby filling out how much quota each request deserves.
- * @hide
  */
 @SystemApi
 public abstract class CacheQuotaService extends Service {

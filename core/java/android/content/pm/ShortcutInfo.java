@@ -1749,8 +1749,6 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Return the Persons set with {@link Builder#setPersons(Person[])}.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -2069,8 +2067,6 @@ public final class ShortcutInfo implements Parcelable {
      * When the system wasn't able to restore a shortcut, it'll still be registered to the system
      * but disabled, and such shortcuts will not be visible to the publisher. They're still visible
      * to launchers though.
-     *
-     * @hide
      */
     @TestApi
     public boolean isVisibleToPublisher() {

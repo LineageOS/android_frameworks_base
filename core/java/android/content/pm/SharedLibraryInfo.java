@@ -266,8 +266,6 @@ public final class SharedLibraryInfo implements Parcelable {
 
     /**
      * Tells whether this library is a native shared library or not.
-     *
-     * @hide
      */
     @TestApi
     public boolean isNative() {
@@ -312,8 +310,6 @@ public final class SharedLibraryInfo implements Parcelable {
      * Get all code paths for that library.
      *
      * @return All code paths.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull List<String> getAllCodePaths() {

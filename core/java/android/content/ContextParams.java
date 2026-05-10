@@ -81,7 +81,6 @@ public final class ContextParams {
 
     /**
      * @return The set of permissions to treat as renounced.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)
@@ -213,7 +212,6 @@ public final class ContextParams {
          * @param renouncedPermissions The set of permissions to treat as
          *            renounced, which is as if not granted.
          * @return This builder.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)

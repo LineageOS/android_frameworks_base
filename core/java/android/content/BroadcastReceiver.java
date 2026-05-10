@@ -707,8 +707,6 @@ public abstract class BroadcastReceiver {
      * <p>It can be used in a receiver registered by
      * {@link Context#registerReceiverForAllUsers Context.registerReceiverForAllUsers()}
      * to determine on which user the broadcast was sent.
-     *
-     * @hide
      */
     @SystemApi
     public final @NonNull UserHandle getSendingUser() {

@@ -166,8 +166,6 @@ public class SyncAdapterType implements Parcelable {
     /**
      * The package hosting the sync adapter.
      * @return The package name.
-     *
-     * @hide
      */
     @TestApi
     public @Nullable String getPackageName() {

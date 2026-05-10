@@ -118,7 +118,6 @@ public final class UsageStatsManager {
 
     /**
      * The app is exempted for some reason and the bucket cannot be changed.
-     * @hide
      */
     @SystemApi
     public static final int STANDBY_BUCKET_EXEMPTED = 5;
@@ -169,7 +168,6 @@ public final class UsageStatsManager {
 
     /**
      * The app has never been used.
-     * @hide
      */
     @SystemApi
     public static final int STANDBY_BUCKET_NEVER = 50;
@@ -372,7 +370,6 @@ public final class UsageStatsManager {
     /**
      * Observer id of the registered observer for the group of packages that reached the usage
      * time limit. Included as an extra in the PendingIntent that was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_OBSERVER_ID = "android.app.usage.extra.OBSERVER_ID";
@@ -381,7 +378,6 @@ public final class UsageStatsManager {
      * Original time limit in milliseconds specified by the registered observer for the group of
      * packages that reached the usage time limit. Included as an extra in the PendingIntent that
      * was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_TIME_LIMIT = "android.app.usage.extra.TIME_LIMIT";
@@ -389,7 +385,6 @@ public final class UsageStatsManager {
     /**
      * Actual usage time in milliseconds for the group of packages that reached the specified time
      * limit. Included as an extra in the PendingIntent that was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_TIME_USED = "android.app.usage.extra.TIME_USED";
@@ -412,14 +407,12 @@ public final class UsageStatsManager {
 
     /**
      * App usage observers will consider the task root package the source of usage.
-     * @hide
      */
     @SystemApi
     public static final int USAGE_SOURCE_TASK_ROOT_ACTIVITY = 1;
 
     /**
      * App usage observers will consider the visible activity's package the source of usage.
-     * @hide
      */
     @SystemApi
     public static final int USAGE_SOURCE_CURRENT_ACTIVITY = 2;
@@ -692,7 +685,6 @@ public final class UsageStatsManager {
 
     /**
      * Returns whether the app standby bucket feature is enabled.
-     * @hide
      */
     @TestApi
     public boolean isAppStandbyEnabled() {
@@ -766,7 +758,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Returns the current standby bucket of the specified app.
      *
      * @param packageName the package for which to fetch the current standby bucket.
@@ -783,7 +774,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Changes an app's standby bucket to the provided value. The caller can only set the standby
      * bucket for a different app than itself. The caller will not be able to change an app's
      * standby bucket if that app is in the {@link #STANDBY_BUCKET_RESTRICTED} bucket.
@@ -804,7 +794,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Returns the current standby bucket of every app that has a bucket assigned to it. The key
      * of the returned Map is the package name and the value is the bucket assigned to the package.
      * @see #getAppStandbyBucket()
@@ -829,7 +818,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Changes the app standby bucket for multiple apps at once. The Map is keyed by the package
      * name and the value is one of STANDBY_BUCKET_*. The caller will not be able to change an
      * app's standby bucket if that app is in the {@link #STANDBY_BUCKET_RESTRICTED} bucket.
@@ -881,7 +869,6 @@ public final class UsageStatsManager {
      * @param estimatedLaunchTimeMillis The next time the app is expected to be launched. Units are
      *                                  in milliseconds since epoch (the same as
      *                                  {@link System#currentTimeMillis()}).
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_APP_LAUNCH_TIME_ESTIMATE)
@@ -907,7 +894,6 @@ public final class UsageStatsManager {
      *
      * @param estimatedLaunchTimesMillis A map of package name to estimated launch time.
      * @see #setEstimatedLaunchTimeMillis(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_APP_LAUNCH_TIME_ESTIMATE)
@@ -939,7 +925,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Register an app usage limit observer that receives a callback on the provided intent when
      * the sum of usages of apps and tokens in the {@code observed} array exceeds the
      * {@code timeLimit} specified. The structure of a token is a String with the reporting
@@ -976,7 +961,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Unregister the app usage observer specified by the {@code observerId}. This will only apply
      * to any observer registered by this application. Unregistering an observer that was already
      * unregistered or never registered will have no effect.
@@ -1029,7 +1013,6 @@ public final class UsageStatsManager {
      *                                 #EXTRA_TIME_USED}. Can be null.
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.OBSERVE_APP_USAGE)
@@ -1056,7 +1039,6 @@ public final class UsageStatsManager {
      * @param sessionObserverId The id of the observer that was previously registered.
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.OBSERVE_APP_USAGE)
@@ -1108,7 +1090,6 @@ public final class UsageStatsManager {
      *                       {@code timeLimit}.
      * @throws SecurityException if the caller is neither the active supervision app nor does it
      *                           have both SUSPEND_APPS and OBSERVE_APP_USAGE permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1134,7 +1115,6 @@ public final class UsageStatsManager {
      * @param observerId The id of the observer that was previously registered.
      * @throws SecurityException if the caller is neither the active supervision app nor does it
      *                         have both SUSPEND_APPS and OBSERVE_APP_USAGE permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1207,7 +1187,6 @@ public final class UsageStatsManager {
      *
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
-     * @hide
      */
     @SystemApi
     public void reportUsageStart(@NonNull Activity activity, @NonNull String token) {
@@ -1232,7 +1211,6 @@ public final class UsageStatsManager {
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
      * @param timeAgoMs How long ago the start of usage took place
-     * @hide
      */
     @SystemApi
     public void reportUsageStart(@NonNull Activity activity, @NonNull String token,
@@ -1250,7 +1228,6 @@ public final class UsageStatsManager {
      *
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
-     * @hide
      */
     @SystemApi
     public void reportUsageStop(@NonNull Activity activity, @NonNull String token) {
@@ -1270,7 +1247,6 @@ public final class UsageStatsManager {
      *
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     public @UsageSource int getUsageSource() {
@@ -1283,7 +1259,6 @@ public final class UsageStatsManager {
 
     /**
      * Force the Usage Source be reread from global settings.
-     * @hide
      */
     @TestApi
     public void forceUsageSourceSettingRead() {
@@ -1452,7 +1427,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Temporarily allowlist the specified app for a short duration. This is to allow an app
      * receiving a high priority message to be able to access the network and acquire wakelocks
      * even if the device is in power-save mode or the app is currently considered inactive.
@@ -1477,7 +1451,6 @@ public final class UsageStatsManager {
     /**
      * Inform usage stats that the carrier privileged apps access rules have changed.
      * <p> The caller must have {@link android.Manifest.permission#BIND_CARRIER_SERVICES} </p>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BIND_CARRIER_SERVICES)
@@ -1523,7 +1496,6 @@ public final class UsageStatsManager {
      *
      * @param packageName The name of the package to be queried.
      * @return last time the queried package is used since the epoch.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1570,7 +1542,6 @@ public final class UsageStatsManager {
      *         and {@code id}.
      *
      * @see #clearBroadcastResponseStats(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)
@@ -1603,7 +1574,6 @@ public final class UsageStatsManager {
      *           {@link BroadcastOptions#recordResponseEventWhileInBackground(long)}.
      *
      * @see #queryBroadcastResponseStats(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)

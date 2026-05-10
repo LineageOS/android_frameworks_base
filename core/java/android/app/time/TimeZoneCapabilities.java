@@ -35,8 +35,6 @@ import java.util.Objects;
  * TimeManager#getTimeZoneCapabilitiesAndConfig()} and may be changed using {@link
  * TimeManager#updateTimeZoneConfiguration(TimeZoneConfiguration)} (if the user's capabilities
  * allow).
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneCapabilities implements Parcelable {

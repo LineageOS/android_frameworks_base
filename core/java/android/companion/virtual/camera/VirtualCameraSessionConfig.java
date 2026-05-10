@@ -34,8 +34,6 @@ import java.util.Objects;
 
 /**
  * The configuration for a virtual camera session.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualCameraSessionConfig implements Parcelable {

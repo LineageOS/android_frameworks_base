@@ -43,7 +43,6 @@ import android.os.IBinder;
  * <p></p>
  * Notice that the developer verifier agent app should also declare
  * {@code android:forceQueryable="true"} to make itself visible to the installers.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)

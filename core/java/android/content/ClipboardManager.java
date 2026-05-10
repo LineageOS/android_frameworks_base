@@ -139,8 +139,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * Determine if the Clipboard Access Notifications are enabled
      *
      * @return true if notifications are enabled, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
@@ -157,7 +155,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      *
      * Set the enable state of the Clipboard Access Notifications
      * @param enable Whether to enable notifications
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
@@ -201,8 +198,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * @param clip The clipped data item to set.
      * @param sourcePackage The package name of the app that is the source of the clip data.
      * @throws IllegalArgumentException if the clip is null or contains no items.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_CLIP_SOURCE)
@@ -377,8 +372,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
     /**
      * Returns the package name of the source of the current primary clip, or null if there is no
      * primary clip or if a source is not available.
-     *
-     * @hide
      */
     @TestApi
     @Nullable

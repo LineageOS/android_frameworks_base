@@ -25,9 +25,6 @@ import com.android.internal.util.DataClass;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * @hide
- */
 @SystemApi
 @DataClass(genParcelable = true, genEqualsHashCode = true, genAidl = true, genToString = true)
 public final class DomainOwner implements Parcelable {

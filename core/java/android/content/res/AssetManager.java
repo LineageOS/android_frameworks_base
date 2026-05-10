@@ -435,7 +435,6 @@ public final class AssetManager implements AutoCloseable {
         return sEmptyApkAssets;
     }
 
-    /** @hide */
     @TestApi
     public @NonNull String[] getApkPaths() {
         synchronized (this) {
@@ -928,8 +927,6 @@ public final class AssetManager implements AutoCloseable {
      * Default disabled.
      *
      * @param enabled Boolean indicating whether to enable or disable logging.
-     *
-     * @hide
      */
     @TestApi
     public void setResourceResolutionLoggingEnabled(boolean enabled) {
@@ -944,8 +941,6 @@ public final class AssetManager implements AutoCloseable {
      *
      * @return Formatted string containing last resource ID/name and steps taken to resolve final
      * entry, including configuration and package names.
-     *
-     * @hide
      */
     @TestApi
     public @Nullable String getLastResourceResolution() {
@@ -1663,9 +1658,6 @@ public final class AssetManager implements AutoCloseable {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @GuardedBy("this")
     public @Nullable String getOverlayablesToString(String packageName) {

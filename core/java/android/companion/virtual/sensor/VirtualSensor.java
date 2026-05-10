@@ -35,8 +35,6 @@ import android.os.RemoteException;
  * accelerometer or a gyroscope.
  *
  * <p>A virtual sensor device is registered with the sensor framework as a runtime sensor.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensor implements Parcelable {
@@ -71,9 +69,6 @@ public final class VirtualSensor implements Parcelable {
         mToken = token;
     }
 
-    /**
-     * @hide
-     */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public VirtualSensor(int handle, int type, @NonNull String name) {
@@ -91,8 +86,6 @@ public final class VirtualSensor implements Parcelable {
 
     /**
      * Returns the unique handle of the sensor.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

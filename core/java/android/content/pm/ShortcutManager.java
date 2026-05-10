@@ -123,9 +123,6 @@ public class ShortcutManager {
         mService = service;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public ShortcutManager(Context context) {
         this(context, IShortcutService.Stub.asInterface(
@@ -667,7 +664,6 @@ public class ShortcutManager {
      *
      * @param filter IntentFilter that will be used to retrieve the matching {@link ShortcutInfo}s.
      * @return List of {@link ShareShortcutInfo}s that match the given IntentFilter.
-     * @hide
      */
     @WorkerThread
     @NonNull
@@ -684,8 +680,6 @@ public class ShortcutManager {
 
     /**
      * Represents the result of a query return by {@link #getShareTargets(IntentFilter)}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class ShareShortcutInfo implements Parcelable {
@@ -752,7 +746,6 @@ public class ShortcutManager {
      *
      * @param packageName Package to check for share targets.
      * @return True if the package has any share target definitions, False otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasShareTargets(@NonNull String packageName) {

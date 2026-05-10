@@ -60,8 +60,6 @@ import java.util.Objects;
  *        patch when needed</p>.
  *   </li>
  * </ol>
- *
- * @hide
  */
 @TestApi
 @RavenwoodKeepWholeClass

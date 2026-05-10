@@ -35,8 +35,6 @@ import java.util.Set;
  * This class contains all info related to purposes for {@link
  * android.R.styleable#AndroidManifestUsesPermission &lt;uses-permission&gt;}. Used in {@link
  * android.content.pm.PackageInfo#requestedPermissionsPurposes PackageInfo}.
- *
- * @hide
  */
 // Fields are initialized so codegen can have default Builder constructor.
 @DataClass(genParcelable = true, genEqualsHashCode = true, genConstructor = false, genSetters = false)
@@ -85,7 +83,6 @@ public final class UsesPermissionPurposeInfo implements Parcelable {
      *   The set of enum strings listed using {@link
      *   android.R.styleable#AndroidManifestGeneralPurpose &lt;general-purpose&gt;} under {@link
      *   android.R.styleable#AndroidManifestUsesPermission &lt;uses-permission&gt;}
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_PPD_MANIFEST_ENABLED)

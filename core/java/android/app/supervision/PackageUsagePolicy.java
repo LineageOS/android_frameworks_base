@@ -44,8 +44,6 @@ import java.util.Objects;
  *       type was {@link #TYPE_BLOCKED}, the package is unhidden, and its usage is tracked and
  *       enforced. The package will be unusable once the time limit is reached.
  * </ul>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
@@ -215,8 +213,6 @@ public final class PackageUsagePolicy extends Policy {
 
     /**
      * Builder for {@link PackageUsagePolicy}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)

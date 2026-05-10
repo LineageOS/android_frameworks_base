@@ -23,7 +23,6 @@ import android.os.Parcelable;
 
 /**
  * Stats for a hibernating package.
- * @hide
  */
 @SystemApi
 public final class HibernationStats implements Parcelable {

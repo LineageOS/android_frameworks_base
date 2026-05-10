@@ -227,8 +227,6 @@ public final class VirtualDevice implements Parcelable {
 
     /**
      * Returns whether this device may have custom audio input device.
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasCustomAudioInputSupport() {
@@ -248,8 +246,6 @@ public final class VirtualDevice implements Parcelable {
      *
      * @see Context#getDeviceId()
      * @see Context#createDeviceContext(int)
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasCustomCameraSupport() {

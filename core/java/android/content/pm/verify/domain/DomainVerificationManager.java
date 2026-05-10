@@ -72,8 +72,6 @@ public final class DomainVerificationManager {
      * Extra field name for a {@link DomainVerificationRequest} for the requested packages. Passed
      * to an the domain verification agent that handles
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VERIFICATION_REQUEST =
@@ -81,8 +79,6 @@ public final class DomainVerificationManager {
 
     /**
      * Default return code for when a method has succeeded.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_OK = 0;
@@ -93,8 +89,6 @@ public final class DomainVerificationManager {
      * means the work being processed by the verification agent is outdated and a new request
      * should be scheduled, which should already be in progress as part of the
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_DOMAIN_SET_ID_INVALID = 1;
@@ -104,8 +98,6 @@ public final class DomainVerificationManager {
      * usually means the work being processed by the verification agent is outdated and a new
      * request should be scheduled, which should already be in progress as part of the
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_UNKNOWN_DOMAIN = 2;
@@ -114,8 +106,6 @@ public final class DomainVerificationManager {
      * The system was unable to select the domain for approval. This indicates another application
      * has been granted a higher approval, usually through domain verification, and the target
      * package is unable to override it.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_UNABLE_TO_APPROVE = 3;
@@ -194,7 +184,6 @@ public final class DomainVerificationManager {
      *
      * @see UriRelativeFilterGroup
      * @see android.content.IntentFilter
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DOMAIN_VERIFICATION_AGENT)
@@ -222,7 +211,6 @@ public final class DomainVerificationManager {
      * @param packageName The name of the package.
      * @param domains List of domains for which to retrieve group matches.
      * @return A map of domains to the lists of {@link UriRelativeFilterGroup}s that apply to them.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -258,7 +246,6 @@ public final class DomainVerificationManager {
      * usually a heavy workload and should be done infrequently.
      *
      * @return the current snapshot of package names with valid autoVerify URLs.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -277,7 +264,6 @@ public final class DomainVerificationManager {
      * @return the data for the package, or null if it does not declare any autoVerify domains
      * @throws NameNotFoundException If the package is unavailable. This is an unrecoverable error
      *                               and should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -314,7 +300,6 @@ public final class DomainVerificationManager {
      *                               a volume that is no longer mounted. This error is
      *                               unrecoverable until the package is available again, and
      *                               should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @CheckResult
     @SystemApi
@@ -345,8 +330,6 @@ public final class DomainVerificationManager {
      * with this enabled is not guaranteed to be the sole link handler for its domains.
      * <p>
      * By default, all apps are allowed to open links. Users must disable them explicitly.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DOMAIN_VERIFICATION_USER_SELECTION)
@@ -396,7 +379,6 @@ public final class DomainVerificationManager {
      *                               a volume that is no longer mounted. This error is
      *                               unrecoverable until the package is available again, and
      *                               should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @CheckResult
     @SystemApi
@@ -454,8 +436,6 @@ public final class DomainVerificationManager {
      * The set will be ordered from lowest to highest priority.
      *
      * @param domain The host to query for. An invalid domain will result in an empty set.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -488,8 +468,6 @@ public final class DomainVerificationManager {
      * information regarding various domain verification status.
      *
      * @param domain The host to query for. An invalid domain will result in an empty set.
-     *
-     * @hide
      */
     @FlaggedApi(android.view.flags.Flags.FLAG_REDACT_WEB_OTP_SMS_API)
     @SystemApi

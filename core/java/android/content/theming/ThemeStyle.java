@@ -33,8 +33,6 @@ import java.lang.annotation.Target;
 /**
  * A class defining the different styles available for theming.
  * This class replaces the previous enum implementation for improved performance and compatibility.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)

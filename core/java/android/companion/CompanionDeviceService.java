@@ -323,7 +323,6 @@ public abstract class CompanionDeviceService extends Service {
 
     /**
      * Used to track the state of Binder connection in CTS tests.
-     * @hide
      */
     @TestApi
     public void onBindCompanionDeviceService(@NonNull Intent intent) {

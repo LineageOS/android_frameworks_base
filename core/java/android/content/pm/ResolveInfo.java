@@ -190,8 +190,6 @@ public class ResolveInfo implements Parcelable {
     /**
      * Will be set to {@code true} if the {@link IntentFilter} responsible for intent
      * resolution is classified as a "browser".
-     *
-     * @hide
      */
     @SystemApi
     public boolean handleAllWebDataURI;

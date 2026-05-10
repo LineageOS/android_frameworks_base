@@ -45,8 +45,6 @@ import java.util.concurrent.Executor;
  * {@link CreateCredentialProviderInfo#getRemoteEntry()}) offered by this provider while clearly
  * associating them with the given provider using the provider icon, label, etc. derived from
  * {@link CreateCredentialProviderInfo#getProviderName()}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -94,8 +92,6 @@ public final class CreateCredentialProviderInfo {
 
     /**
      * Builder for {@link CreateCredentialProviderInfo}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

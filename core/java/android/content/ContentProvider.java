@@ -1920,7 +1920,6 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      *            {@link Intent#FLAG_GRANT_READ_URI_PERMISSION}.
      * @return {@link PackageManager#PERMISSION_GRANTED} if access is allowed,
      *         otherwise {@link PackageManager#PERMISSION_DENIED}.
-     * @hide
      */
     @Override
     @SystemApi
@@ -2901,8 +2900,6 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
 
     /**
      * Returns the user associated with the given URI.
-     *
-     * @hide
      */
     @TestApi
     @RavenwoodKeep
@@ -2952,8 +2949,6 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      *  <li>the given URI is already explicitly associated with a {@link UserHandle}, which is
      *  different than the given one.</li>
      *  </ul>
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

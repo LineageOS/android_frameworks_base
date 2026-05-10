@@ -26,8 +26,6 @@ import android.os.SystemClock;
 
 /**
  * A sensor event that originated from a virtual device's sensor.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensorEvent implements Parcelable {

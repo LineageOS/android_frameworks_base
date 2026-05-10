@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * Information about a rollback available for a particular package.
- *
- * @hide
  */
 @SystemApi
 public final class PackageRollbackInfo implements Parcelable {

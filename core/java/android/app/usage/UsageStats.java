@@ -166,9 +166,6 @@ public final class UsageStats implements Parcelable {
      */
     public SparseArray<SparseIntArray> mChooserCountsObfuscated = new SparseArray<>();
 
-    /**
-     * @hide
-     */
     @TestApi
     public UsageStats() {
     }
@@ -284,7 +281,6 @@ public final class UsageStats implements Parcelable {
      * bindings (e.g. broadcast receiver, service, content provider) and only when such a binding
      * would cause an app to leave the stopped state.
      * See {@link UsageEvents.Event#APP_COMPONENT_USED}
-     * @hide
      */
     @SystemApi
     @CurrentTimeMillisLong
@@ -306,7 +302,6 @@ public final class UsageStats implements Parcelable {
     /**
      * Returns the number of times the app was launched as an activity from outside of the app.
      * Excludes intra-app activity transitions.
-     * @hide
      */
     @SystemApi
     public int getAppLaunchCount() {
@@ -774,7 +769,6 @@ public final class UsageStats implements Parcelable {
         }
     };
 
-    /** @hide */
     // This class is used by the mainline test suite, so we have to keep these APIs around across
     // releases. Consider making this class public to help external developers to write tests as
     // well.

@@ -904,8 +904,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p>Input: Nothing.</p>
      * <p>Output: Nothing </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
@@ -1241,6 +1239,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_CALL = "android.intent.action.CALL";
+
     /**
      * Activity Action: Perform a call to an emergency number specified by the
      * data.
@@ -1253,11 +1252,11 @@ public class Intent implements Parcelable, Cloneable {
      * extra (if specified) and may be placed on another {@link PhoneAccount} with the
      * {@link PhoneAccount#CAPABILITY_PLACE_EMERGENCY_CALLS} capability, depending on external
      * factors, such as network conditions and Modem/SIM status.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_CALL_EMERGENCY = "android.intent.action.CALL_EMERGENCY";
+
     /**
      * Activity Action: Dial a emergency number specified by the data.  This shows a
      * UI with the number being dialed, allowing the user to explicitly
@@ -1265,18 +1264,17 @@ public class Intent implements Parcelable, Cloneable {
      * <p>Input: If nothing, an empty emergency dialer is started; else {@link #getData}
      * is a tel: URI of an explicit emergency phone number.
      * <p>Output: nothing.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_DIAL_EMERGENCY = "android.intent.action.DIAL_EMERGENCY";
+
     /**
      * Activity action: Perform a call to any number (emergency or not)
      * specified by the data.
      * <p>Input: {@link #getData} is URI of a phone number to be dialed or a
      * tel: URI of an explicit phone number.
      * <p>Output: nothing.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1490,7 +1488,6 @@ public class Intent implements Parcelable, Cloneable {
      * additional optional contextual information about where the user was when they
      * requested the voice assist.
      * Output: nothing.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1711,7 +1708,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * This will be sent directly to the registered receiver with the
      * android.permission.APPROVE_INCIDENT_REPORTS permission.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_PENDING_INCIDENT_REPORTS_CHANGED =
@@ -1728,8 +1724,6 @@ public class Intent implements Parcelable, Cloneable {
      * {@link IncidentManager#getIncidentReportList IncidentManager.getIncidentReportList(String)}
      * and then when the reports have been successfully uploaded, call
      * {@link IncidentManager#deleteIncidentReport IncidentManager.deleteIncidentReport(Uri)}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_INCIDENT_REPORT_READY =
@@ -1750,7 +1744,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>Output: Nothing.
      * @deprecated As of {@link android.os.Build.VERSION_CODES#M}, setup wizard can be identified
      * using {@link #ACTION_MAIN} and {@link #CATEGORY_SETUP_WIZARD}
-     * @hide
      * @removed
      */
     @Deprecated
@@ -1767,7 +1760,6 @@ public class Intent implements Parcelable, Cloneable {
      * same value.
      * <p>Input: Nothing.
      * <p>Output: Nothing.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1851,8 +1843,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1865,8 +1855,6 @@ public class Intent implements Parcelable, Cloneable {
      * The system will have a persistent connection to this service.
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
@@ -1879,8 +1867,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1948,7 +1934,6 @@ public class Intent implements Parcelable, Cloneable {
      * {@link #ACTION_VIEW} to indicate the uid of the package that initiated the install
      * Currently only a system app that hosts the provider authority "downloads" or holds the
      * permission {@link android.Manifest.permission#MANAGE_DOCUMENTS} can use this.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ORIGINATING_UID
@@ -1978,7 +1963,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * Package manager install result code.
-     * @hide because result codes are not yet ready to be exposed.
      */
     @SystemApi
     public static final String EXTRA_INSTALL_RESULT = "android.intent.extra.INSTALL_RESULT";
@@ -2005,7 +1989,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * Specify whether the package should be uninstalled for all users.
-     * @hide because these should not be part of normal application flow.
      */
     @SystemApi
     public static final String EXTRA_UNINSTALL_ALL_USERS
@@ -2016,8 +1999,6 @@ public class Intent implements Parcelable, Cloneable {
      * platform that was setup.
      *
      * @see #ACTION_UPGRADE_SETUP
-     *
-     * @hide
      */
     @SystemApi
     public static final String METADATA_SETUP_VERSION = "android.SETUP_VERSION";
@@ -2033,8 +2014,6 @@ public class Intent implements Parcelable, Cloneable {
      * </p>
      *
      * @see #EXTRA_PACKAGE_NAME
-     *
-     * @hide
      * @deprecated Use {@link android.provider.Settings#ACTION_APP_PERMISSIONS_SETTINGS}
      * instead.
      */
@@ -2070,8 +2049,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_PERMISSION_NAME
      * @see #EXTRA_PERMISSION_GROUP_NAME
      * @see #EXTRA_USER
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
@@ -2087,8 +2064,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2157,8 +2132,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_INTENT
      * @see #EXTRA_REMOTE_CALLBACK
      * @see #EXTRA_RESULT_NEEDED
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2233,8 +2206,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2251,8 +2222,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2267,8 +2236,6 @@ public class Intent implements Parcelable, Cloneable {
      * </p>
      *
      * @see android.app.role.RoleManager
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ROLE_NAME = "android.intent.extra.ROLE_NAME";
@@ -2281,8 +2248,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2295,8 +2260,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Type: IRemoteCallback
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_REMOTE_CALLBACK = "android.intent.extra.REMOTE_CALLBACK";
@@ -2354,8 +2317,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Type: boolean
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_RESULT_NEEDED = "android.intent.extra.RESULT_NEEDED";
@@ -2384,8 +2345,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * @see #EXTRA_PERMISSION_NAME
      * @see #EXTRA_PERMISSION_GROUP_NAME
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2397,8 +2356,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Type: String
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PERMISSION_NAME = "android.intent.extra.PERMISSION_NAME";
@@ -2447,8 +2404,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_PERMISSION_NAME
      * @see #EXTRA_PERMISSION_GROUP_NAME
      * @see #EXTRA_DURATION_MILLIS
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
@@ -2470,8 +2425,6 @@ public class Intent implements Parcelable, Cloneable {
      * </p>
      *
      * @see #EXTRA_PERMISSION_GROUP_NAME
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
@@ -2493,8 +2446,6 @@ public class Intent implements Parcelable, Cloneable {
      * </p>
      *
      * @see #EXTRA_DURATION_MILLIS
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
@@ -2510,8 +2461,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REVIEW_ACCESSIBILITY_SERVICES)
@@ -2551,8 +2500,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_START_TIME
      * @see #EXTRA_END_TIME
      * @see #EXTRA_SHOWING_ATTRIBUTION
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.START_VIEW_PERMISSION_USAGE)
@@ -2576,7 +2523,6 @@ public class Intent implements Parcelable, Cloneable {
      * android:name=app_features_preference_summary and android:resource=@string/<string name> will
      * be used to add a summary line for the "All Services" preference in settings.
      * </p>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.START_VIEW_APP_FEATURES)
@@ -2607,8 +2553,6 @@ public class Intent implements Parcelable, Cloneable {
      * This intent action requires the {@link android.Manifest.permission#GRANT_RUNTIME_PERMISSIONS}
      * permission.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
@@ -3040,20 +2984,19 @@ public class Intent implements Parcelable, Cloneable {
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_CANCEL_ENABLE_ROLLBACK =
             "android.intent.action.CANCEL_ENABLE_ROLLBACK";
+
     /**
      * Broadcast Action: A rollback has been committed.
      *
      * <p class="note">This is a protected intent that can only be sent
      * by the system. The receiver must hold MANAGE_ROLLBACK permission.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_ROLLBACK_COMMITTED =
             "android.intent.action.ROLLBACK_COMMITTED";
+
     /**
-     * @hide
      * Broadcast Action: Ask system services if there is any reason to
      * restart the given package.  The data contains the name of the
      * package.
@@ -3212,8 +3155,6 @@ public class Intent implements Parcelable, Cloneable {
      * PersistableBundle, String)
      * @see PackageManager#isPackageSuspended()
      * @see #ACTION_PACKAGES_SUSPENDED
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3241,7 +3182,6 @@ public class Intent implements Parcelable, Cloneable {
      * PersistableBundle, SuspendDialogInfo)
      * @see PackageManager#isPackageSuspended()
      * @see SuspendDialogInfo#BUTTON_ACTION_MORE_DETAILS
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3316,8 +3256,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      * @deprecated Superseded by domain verification APIs. See {@link DomainVerificationManager}.
      */
     @Deprecated
@@ -3333,8 +3271,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3462,8 +3398,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3542,8 +3476,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p class="note">
      * This broadcast requires {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_BATTERY_LEVEL_CHANGED =
@@ -4110,8 +4042,6 @@ public class Intent implements Parcelable, Cloneable {
      * CONFIGURE_FACTORY_RESET_PROTECTION signature|privileged permission.</p>
      *
      * <p class="note">This is a protected intent that can only be sent by the system.</p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -4154,8 +4084,6 @@ public class Intent implements Parcelable, Cloneable {
      * broadcast but before the {@link #ACTION_BOOT_COMPLETED} broadcast. It's
      * only sent when the {@link Build#FINGERPRINT} has changed, and it's only
      * sent to receivers in the system image.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_PRE_BOOT_COMPLETED =
@@ -4224,7 +4152,6 @@ public class Intent implements Parcelable, Cloneable {
      * user's user ID).
      * It is sent to all running users.
      * You must hold {@link android.Manifest.permission#MANAGE_USERS} to receive this broadcast.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_USER_ADDED =
@@ -4307,7 +4234,6 @@ public class Intent implements Parcelable, Cloneable {
      * received. For example, the user could have been removed, started or stopped already,
      * regardless of which broadcast you receive. Because of that, receivers should always check
      * the current state of the user.
-     * @hide
      */
     @TestApi
     public static final String ACTION_USER_STOPPED =
@@ -4323,7 +4249,6 @@ public class Intent implements Parcelable, Cloneable {
      * one that has been removed. The user will not be completely removed until all receivers have
      * handled the broadcast. You must hold
      * {@link android.Manifest.permission#MANAGE_USERS} to receive this broadcast.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_USER_REMOVED =
@@ -4345,7 +4270,6 @@ public class Intent implements Parcelable, Cloneable {
      * received. For example, the user could have been removed, started or stopped already,
      * regardless of which broadcast you receive. Because of that, receivers should always check
      * the current state of the user.
-     * @hide
      */
     /*
      * This broadcast is sent after the user switch is complete. In case a task needs to be done
@@ -4569,7 +4493,6 @@ public class Intent implements Parcelable, Cloneable {
      * Broadcast Action:  A global button was pressed.  Includes a single
      * extra field, {@link #EXTRA_KEY_EVENT}, containing the key event that
      * caused the broadcast.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_GLOBAL_BUTTON = "android.intent.action.GLOBAL_BUTTON";
@@ -4767,7 +4690,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * Deprecated - use ACTION_FACTORY_RESET instead.
-     * @hide
      * @removed
      */
     @Deprecated
@@ -4777,7 +4699,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * Broadcast intent sent by the RecoverySystem to inform listeners that a global clear (wipe)
      * is about to be performed.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -4806,8 +4727,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p>Not for use by third-party applications.
      *
      * @see #EXTRA_FORCE_FACTORY_RESET
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -4818,8 +4737,6 @@ public class Intent implements Parcelable, Cloneable {
      * reset even if {@link android.os.UserManager#DISALLOW_FACTORY_RESET} is set.
      *
      * <p>Not for use by third-party applications.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_FORCE_FACTORY_RESET =
@@ -4842,7 +4759,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see #EXTRA_SETTING_PREVIOUS_VALUE
      * @see #EXTRA_SETTING_NEW_VALUE
      * @see #EXTRA_SETTING_RESTORED_FROM_SDK_INT
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ActionValue")
@@ -4851,7 +4767,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
      * Contain the name of the restored setting.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ActionValue")
@@ -4861,7 +4776,6 @@ public class Intent implements Parcelable, Cloneable {
      * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
      * Contain the value of the {@link EXTRA_SETTING_NAME} settings entry prior to the restore
      * operation.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ActionValue")
@@ -4870,7 +4784,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * String intent extra to be used with {@link ACTION_SETTING_RESTORED}.
      * Contain the value of the {@link EXTRA_SETTING_NAME} settings entry being restored.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ActionValue")
@@ -4880,7 +4793,6 @@ public class Intent implements Parcelable, Cloneable {
      * Int intent extra to be used with {@link ACTION_SETTING_RESTORED}.
      * Contain the version of the SDK that the setting has been restored from (corresponds to
      * {@link android.os.Build.VERSION#SDK_INT}).
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ActionValue")
@@ -4907,8 +4819,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * @deprecated Use {@link android.telephony.TelephonyManager#ACTION_SIM_CARD_STATE_CHANGED} or
      * {@link android.telephony.TelephonyManager#ACTION_SIM_APPLICATION_STATE_CHANGED}
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -5093,7 +5003,6 @@ public class Intent implements Parcelable, Cloneable {
      * Requires the READ_PHONE_STATE permission.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable} and the helper
      * functions {@code ServiceStateTable.getUriForSubscriptionIdAndField} and
@@ -5116,8 +5025,6 @@ public class Intent implements Parcelable, Cloneable {
      * Data loader service providers must be privileged apps.
      * See {@link com.android.server.pm.PackageManagerShellCommandDataLoader} as an example of such
      * data loader service provider.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
@@ -5130,7 +5037,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see android.telephony.ServiceState#STATE_IN_SERVICE
      * @see android.telephony.ServiceState#STATE_OUT_OF_SERVICE
      * @see android.telephony.ServiceState#STATE_POWER_OFF
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_REG_STATE}.
      */
@@ -5144,7 +5050,6 @@ public class Intent implements Parcelable, Cloneable {
      * @see android.telephony.ServiceState#STATE_IN_SERVICE
      * @see android.telephony.ServiceState#STATE_OUT_OF_SERVICE
      * @see android.telephony.ServiceState#STATE_POWER_OFF
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_REG_STATE}.
      */
@@ -5155,7 +5060,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which indicates the voice roaming
      * type.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_ROAMING_TYPE}.
      */
@@ -5166,7 +5070,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which indicates the data roaming
      * type.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_ROAMING_TYPE}.
      */
@@ -5178,7 +5081,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered voice operator name in long alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_ALPHA_LONG}.
@@ -5191,7 +5093,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered voice operator name in short alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_ALPHA_SHORT}.
@@ -5204,7 +5105,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} containing the MCC
      * (Mobile Country Code, 3 digits) and MNC (Mobile Network code, 2-3 digits) for the mobile
      * network.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_NUMERIC}.
      */
@@ -5216,7 +5116,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered data operator name in long alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_ALPHA_LONG}.
@@ -5229,7 +5128,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered data operator name in short alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_ALPHA_SHORT}.
@@ -5242,7 +5140,6 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} containing the MCC
      * (Mobile Country Code, 3 digits) and MNC (Mobile Network code, 2-3 digits) for the
      * data operator.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_NUMERIC}.
      */
@@ -5254,7 +5151,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates whether the current
      * network selection mode is manual.
      * Will be {@code true} if manual mode, {@code false} if automatic mode.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_MANUAL_NETWORK_SELECTION}.
@@ -5266,7 +5162,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the current voice
      * radio technology.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#RIL_VOICE_RADIO_TECHNOLOGY}.
@@ -5278,7 +5173,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the current data
      * radio technology.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#RIL_DATA_RADIO_TECHNOLOGY}.
@@ -5291,7 +5185,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which represents concurrent service
      * support on CDMA network.
      * Will be {@code true} if support, {@code false} otherwise.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#CSS_INDICATOR}.
      */
@@ -5302,7 +5195,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the CDMA network
      * id. {@code Integer.MAX_VALUE} if unknown.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#NETWORK_ID}.
      */
@@ -5313,7 +5205,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the CDMA system id.
      * {@code Integer.MAX_VALUE} if unknown.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#SYSTEM_ID}.
      */
@@ -5324,7 +5215,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} represents the TSB-58 roaming
      * indicator if registered on a CDMA or EVDO system or {@code -1} if not.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#CDMA_ROAMING_INDICATOR}.
      */
@@ -5335,7 +5225,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} represents the default roaming
      * indicator from the PRL if registered on a CDMA or EVDO system {@code -1} if not.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#CDMA_DEFAULT_ROAMING_INDICATOR}.
@@ -5348,7 +5237,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates if under emergency
      * only mode.
      * {@code true} if in emergency only mode, {@code false} otherwise.
-     * @hide
      * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#IS_EMERGENCY_ONLY}.
      */
@@ -5360,7 +5248,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates whether data network
      * registration state is roaming.
      * {@code true} if registration indicates roaming, {@code false} otherwise
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_DATA_ROAMING_FROM_REGISTRATION}.
@@ -5374,7 +5261,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates if carrier
      * aggregation is in use.
      * {@code true} if carrier aggregation is in use, {@code false} otherwise.
-     * @hide
      * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_USING_CARRIER_AGGREGATION}.
@@ -5386,7 +5272,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} representing the offset which
      * is reduced from the rsrp threshold while calculating signal strength level.
-     * @hide
      * @removed
      */
     @Deprecated
@@ -5462,8 +5347,6 @@ public class Intent implements Parcelable, Cloneable {
      * downloaded and applied (packages installed, runtime resource overlays
      * enabled, xml files copied, ...), and that it is time for components that
      * need to for example clear their caches to do so now.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_DEVICE_CUSTOMIZATION_READY =
@@ -5601,8 +5484,6 @@ public class Intent implements Parcelable, Cloneable {
      * <p class="note">
      * This is a protected intent that can only be sent by the system.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -5648,7 +5529,6 @@ public class Intent implements Parcelable, Cloneable {
      * android.service.personalcontext.PersonalContextManager#isPersonalContextModeEnabled(String)}.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -5761,9 +5641,9 @@ public class Intent implements Parcelable, Cloneable {
      */
     @SdkConstant(SdkConstantType.INTENT_CATEGORY)
     public static final String CATEGORY_COMMUNAL_MODE = "android.intent.category.COMMUNAL_MODE";
+
     /**
      * Indicates a Leanback settings activity to be displayed in the Leanback launcher.
-     * @hide
      */
     @SystemApi
     public static final String CATEGORY_LEANBACK_SETTINGS = "android.intent.category.LEANBACK_SETTINGS";
@@ -6244,7 +6124,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p> Applications can use this extra to improve their permission usage explanation
      * experience. </p>
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SHOWING_ATTRIBUTION =
@@ -6530,7 +6409,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * A {@link IntentSender} to start after instant app installation success.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_SUCCESS =
@@ -6538,7 +6416,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * A {@link IntentSender} to start after instant app installation failure.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_FAILURE =
@@ -6546,7 +6423,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * The host name that triggered an instant app resolution.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_HOSTNAME =
@@ -6554,7 +6430,6 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * An opaque token to track instant app resolution.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_TOKEN =
@@ -6562,14 +6437,12 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * The action that triggered an instant application resolution.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_ACTION = "android.intent.extra.INSTANT_APP_ACTION";
 
     /**
      * An array of {@link Bundle}s containing details about resolved instant apps..
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_BUNDLES =
@@ -6580,7 +6453,6 @@ public class Intent implements Parcelable, Cloneable {
      * installed. This data is populated from the response to
      * {@link android.content.pm.InstantAppResolveInfo#getExtras()} as provided by the registered
      * instant application resolver.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_INSTANT_APP_EXTRAS =
@@ -6590,7 +6462,6 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean value indicating that the instant app resolver was unable to state with certainty
      * that it did or did not have an app for the sanitized {@link Intent} defined at
      * {@link #EXTRA_INTENT}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_UNKNOWN_INSTANT_APP =
@@ -6606,14 +6477,12 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * The version code of the app to install components from.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_LONG_VERSION_CODE = "android.intent.extra.LONG_VERSION_CODE";
 
     /**
      * The app that triggered the instant app installation.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALLING_PACKAGE
@@ -6622,7 +6491,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * Optional calling app provided bundle containing additional launch information the
      * installer may use.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VERIFICATION_BUNDLE
@@ -6977,8 +6845,6 @@ public class Intent implements Parcelable, Cloneable {
      * The user ID integer carried with broadcast intents related to addition,
      * removal and switching of users and managed profiles - {@link #ACTION_USER_ADDED},
      * {@link #ACTION_USER_REMOVED} and {@link #ACTION_USER_SWITCHED}.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -7103,7 +6969,6 @@ public class Intent implements Parcelable, Cloneable {
      * Intent extra: the reason that the operation associated with this intent is being performed.
      *
      * <p>Type: String
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_REASON = "android.intent.extra.REASON";
@@ -7891,6 +7756,7 @@ public class Intent implements Parcelable, Cloneable {
      * later receivers from seeing the broadcast.
      */
     public static final int FLAG_RECEIVER_NO_ABORT = 0x08000000;
+
     /**
      * If set, when sending a broadcast <i>before the system has fully booted up
      * (which is even before {@link #ACTION_LOCKED_BOOT_COMPLETED} has been sent)"</i> only
@@ -7904,8 +7770,6 @@ public class Intent implements Parcelable, Cloneable {
      * of boot completion.
      *
      * <p>This is useful to system server mainline modules
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT = 0x04000000;
@@ -7916,6 +7780,7 @@ public class Intent implements Parcelable, Cloneable {
      * @hide
      */
     public static final int FLAG_RECEIVER_BOOT_UPGRADE = 0x02000000;
+
     /**
      * If set, the broadcast will always go to manifest receivers in background (cached
      * or not running) apps, regardless of whether that would be done by default.  By
@@ -7924,8 +7789,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * NOTE: dumpstate uses this flag numerically, so when its value is changed
      * the broadcast code there must also be changed to match.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_RECEIVER_INCLUDE_BACKGROUND = 0x01000000;
@@ -8012,8 +7875,6 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * This flag is not normally set by application code, but set for you by the system if
      * an external intent does not match the receiving component's intent filter.
-     *
-     * @hide
      */
     @TestApi
     public static final int EXTENDED_FLAG_FILTER_MISMATCH = 1 << 0;
@@ -10281,8 +10142,6 @@ public class Intent implements Parcelable, Cloneable {
      * @return The currently set extended flags.
      * @see #addExtendedFlags
      * @see #removeExtendedFlags
-     *
-     * @hide
      */
     @TestApi
     public @ExtendedFlags int getExtendedFlags() {
@@ -11626,8 +11485,6 @@ public class Intent implements Parcelable, Cloneable {
      *         a single statement.
      * @see #getExtendedFlags
      * @see #removeExtendedFlags
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Intent addExtendedFlags(@ExtendedFlags int flags) {

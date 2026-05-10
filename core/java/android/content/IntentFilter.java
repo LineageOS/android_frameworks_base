@@ -612,13 +612,11 @@ public class IntentFilter implements Parcelable {
         return mPriority;
     }
 
-    /** @hide */
     @SystemApi
     public final void setOrder(int order) {
         mOrder = order;
     }
 
-    /** @hide */
     @SystemApi
     public final int getOrder() {
         return mOrder;

@@ -46,8 +46,6 @@ import java.util.List;
 
 /**
  * This class provides information about and manages supervision.
- *
- * @hide
  */
 @SystemService(Context.SUPERVISION_SERVICE)
 @SystemApi
@@ -123,8 +121,6 @@ public class SupervisionManager {
      * Activity#RESULT_OK}.
      *
      * <p>If supervision is already enabled, the operation will return a failure result.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -141,8 +137,6 @@ public class SupervisionManager {
      *
      * <p>If there are other apps that hold the role, then the role will still be removed from the
      * calling app, but supervision will remain enabled.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -206,8 +200,6 @@ public class SupervisionManager {
      *
      * <p>A result code of {@link android.app.Activity#RESULT_OK} indicates successful verification
      * of the supervision credentials.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -232,8 +224,6 @@ public class SupervisionManager {
 
     /**
      * Returns whether supervision is enabled for the current user.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -263,8 +253,6 @@ public class SupervisionManager {
 
     /**
      * Sets whether the supervision is enabled for the current user.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
@@ -310,7 +298,6 @@ public class SupervisionManager {
     /**
      * @return {@code true} if bypassing the qualification is allowed for the specified role based
      *     on the current state of the device.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_SYSTEM_SUPERVISION_ROLE_BEHAVIOR)
@@ -331,7 +318,6 @@ public class SupervisionManager {
      *
      * @param allowBypassing {@code true} if bypassing role qualification is allowed, {@code false}
      *     otherwise.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
@@ -447,7 +433,6 @@ public class SupervisionManager {
      * @return the list of policies
      * @see Policy
      * @throws SecurityException if the caller does not hold the required permissions
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
@@ -474,7 +459,6 @@ public class SupervisionManager {
      * @throws IllegalStateException if the policy is invalid, or if supervision is disabled for the
      *     calling user
      * @throws SecurityException if the caller does not hold the required permissions
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)

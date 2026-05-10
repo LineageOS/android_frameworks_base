@@ -38,8 +38,6 @@ import java.util.Random;
 
 /**
  * POJO to represent a package for a specific user ID.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

@@ -62,8 +62,6 @@ import java.util.function.ObjLongConsumer;
  * Configuration to create a new {@link VirtualCamera}.
  *
  * <p>Instance of this class are created using the {@link VirtualCameraConfig.Builder}.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualCameraConfig implements Parcelable {

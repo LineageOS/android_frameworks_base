@@ -41,8 +41,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Class holding the properties of a user that derive mostly from its user type.
- *
- * @hide
  */
 @SystemApi
 public final class UserProperties implements Parcelable {
@@ -139,31 +137,31 @@ public final class UserProperties implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ShowInLauncher {
     }
+
     /**
      * Indicates that the show in launcher value for this profile is unknown or unsupported.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // b/306636213
     public static final int SHOW_IN_LAUNCHER_UNKNOWN = -1;
+
     /**
      * Suggests that the launcher should show this user's apps in the main tab.
      * That is, either this user is a full user, so its apps should be presented accordingly, or, if
      * this user is a profile, then its apps should be shown alongside its parent's apps.
-     * @hide
      */
     @TestApi
     public static final int SHOW_IN_LAUNCHER_WITH_PARENT = 0;
+
     /**
      * Suggests that the launcher should show this user's apps, but separately from the apps of this
      * user's parent.
-     * @hide
      */
     @TestApi
     public static final int SHOW_IN_LAUNCHER_SEPARATE = 1;
+
     /**
      * Suggests that the launcher should not show this user.
-     * @hide
      */
     @TestApi
     public static final int SHOW_IN_LAUNCHER_NO = 2;
@@ -593,7 +591,6 @@ public final class UserProperties implements Parcelable {
      *    and {@link #SHOW_IN_LAUNCHER_NO}.
      *
      * @return whether, and how, a profile should be shown in the Launcher.
-     * @hide
      */
     @TestApi
     public @ShowInLauncher int getShowInLauncher() {
@@ -1398,7 +1395,6 @@ public final class UserProperties implements Parcelable {
     /**
      * Builder for the SystemServer's {@link UserProperties}; see that class for documentation.
      * Intended for building default values (and so all properties are present in the built object).
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // b/306636213
@@ -1430,9 +1426,6 @@ public final class UserProperties implements Parcelable {
         private @ProfileApiVisibility int mProfileApiVisibility = 0;
         private boolean mItemsRestrictedOnHomeScreen = false;
 
-        /**
-         * @hide
-         */
         @SuppressLint("UnflaggedApi") // b/306636213
         @TestApi
         public Builder() {}
@@ -1457,8 +1450,8 @@ public final class UserProperties implements Parcelable {
             return this;
         }
 
-        /** Sets the value for {@link #mShowInQuietMode}
-         * @hide
+        /**
+         * Sets the value for {@link #mShowInQuietMode}
          */
         @TestApi
         @SuppressLint("UnflaggedApi") // b/306636213
@@ -1468,8 +1461,8 @@ public final class UserProperties implements Parcelable {
             return this;
         }
 
-        /** Sets the value for {@link #mShowInSharingSurfaces}.
-         * @hide
+        /**
+         * Sets the value for {@link #mShowInSharingSurfaces}.
          */
         @TestApi
         @SuppressLint("UnflaggedApi") // b/306636213
@@ -1570,8 +1563,8 @@ public final class UserProperties implements Parcelable {
             return this;
         }
 
-        /** Sets the value for {@link #mCrossProfileContentSharingStrategy}
-         * @hide
+        /**
+         * Sets the value for {@link #mCrossProfileContentSharingStrategy}
          */
 
         @TestApi
@@ -1602,8 +1595,8 @@ public final class UserProperties implements Parcelable {
             return this;
         }
 
-        /** Builds a UserProperties object with *all* values populated.
-         * @hide
+        /**
+         * Builds a UserProperties object with *all* values populated.
          */
         @TestApi
         @SuppressLint("UnflaggedApi") // b/306636213

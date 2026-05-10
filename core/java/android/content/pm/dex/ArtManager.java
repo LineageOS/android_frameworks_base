@@ -39,8 +39,6 @@ import java.util.concurrent.Executor;
 /**
  * Class for retrieving various kinds of information related to the runtime artifacts of
  * packages that are currently installed on the device.
- *
- * @hide
  */
 @SystemApi
 public class ArtManager {

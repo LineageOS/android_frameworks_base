@@ -44,8 +44,6 @@ import android.os.Looper;
  *
  * <p>The service must be protected with the permission {@link
  * android.Manifest.permission#BIND_SUPERVISION_APP_SERVICE}.
- *
- * @hide
  */
 @SystemApi
 public class SupervisionAppService extends Service {
@@ -94,8 +92,6 @@ public class SupervisionAppService extends Service {
      * Called when the service is bound.
      *
      * <p>Used for testing since {@code onBind} is final.
-     *
-     * @hide
      */
     @TestApi
     @SuppressWarnings("UnflaggedApi")
@@ -103,16 +99,12 @@ public class SupervisionAppService extends Service {
 
     /**
      * Called when supervision is enabled.
-     *
-     * @hide
      */
     @SystemApi
     public void onSupervisionEnabled() {}
 
     /**
      * Called when supervision is disabled.
-     *
-     * @hide
      */
     @SystemApi
     public void onSupervisionDisabled() {}
@@ -122,7 +114,6 @@ public class SupervisionAppService extends Service {
      *
      * @param policy the {@link Policy} that was changed
      * @see Policy
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)

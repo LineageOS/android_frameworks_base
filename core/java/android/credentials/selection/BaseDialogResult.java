@@ -37,8 +37,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * Returned for simple use cases like cancellation. Can also be subclassed when more information
  * is needed, e.g. {@link UserSelectionDialogResult}.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

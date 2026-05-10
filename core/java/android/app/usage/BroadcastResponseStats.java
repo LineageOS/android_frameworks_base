@@ -31,7 +31,6 @@ import java.util.Objects;
  *
  * @see UsageStatsManager#queryBroadcastResponseStats(String, long)
  * @see UsageStatsManager#clearBroadcastResponseStats(String, long)
- * @hide
  */
 @SystemApi
 public final class BroadcastResponseStats implements Parcelable {

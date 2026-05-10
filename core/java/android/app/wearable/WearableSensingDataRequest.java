@@ -26,8 +26,6 @@ import java.time.Duration;
 
 /**
  * Data class for a data request for wearable sensing.
- *
- * @hide
  */
 @SystemApi
 public final class WearableSensingDataRequest implements Parcelable {

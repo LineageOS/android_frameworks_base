@@ -48,8 +48,6 @@ import java.lang.annotation.RetentionPolicy;
  *    <li>FLAG_PROFILE (profile users)</li>
  * </ul>
  * Users can have also have additional flags (such as FLAG_GUEST) as appropriate.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -436,7 +434,6 @@ public class UserInfo implements Parcelable {
         return (flags & FLAG_EPHEMERAL) == FLAG_EPHEMERAL;
     }
 
-    /** @hide */
     @TestApi
     public boolean isForTesting() {
         return (flags & FLAG_FOR_TESTING) == FLAG_FOR_TESTING;

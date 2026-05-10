@@ -39,8 +39,6 @@ import java.util.concurrent.Executor;
  * synchronizing lists of open tasks between a user's devices, as well as requesting to hand off a
  * task from one device to another. Handing a task off to a device will resume the application on
  * the receiving device, preserving the state of the task.
- *
- * @hide
  */
 @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
 @SystemService(Context.TASK_CONTINUITY_SERVICE)

@@ -87,22 +87,16 @@ public final class CredentialManager {
 
     /**
      * Returns both system and user credential providers.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_ALL_PROVIDERS = 0;
 
     /**
      * Returns system credential providers only.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_SYSTEM_PROVIDERS_ONLY = 1;
 
     /**
      * Returns user credential providers only.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_USER_PROVIDERS_ONLY = 2;
 
@@ -495,8 +489,6 @@ public final class CredentialManager {
     /**
      * Returns the list of CredentialProviderInfo for all discovered credential providers on this
      * device but will include test system providers as well.
-     *
-     * @hide
      */
     @NonNull
     @TestApi
@@ -537,8 +529,6 @@ public final class CredentialManager {
 
     /**
      * Returns whether the service is enabled.
-     *
-     * @hide
      */
     @TestApi
     public static boolean isServiceEnabled(@NonNull Context context) {

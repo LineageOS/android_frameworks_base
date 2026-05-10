@@ -27,8 +27,6 @@ import java.util.List;
 
 /**
  * Information about a set of packages that can be, or already have been rolled back together.
- *
- * @hide
  */
 @SystemApi
 public final class RollbackInfo implements Parcelable {

@@ -466,8 +466,6 @@ public class LauncherApps {
          * Populate the persons field in the result. See {@link ShortcutInfo#getPersons()}.
          *
          * <p>The caller must have the system {@code ACCESS_SHORTCUTS} permission.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ACCESS_SHORTCUTS)
@@ -478,8 +476,6 @@ public class LauncherApps {
          *
          * <p>The caller should make the query on a worker thread since accessing persistence layer
          * is considered asynchronous.
-         *
-         * @hide
          */
         @SystemApi
         public static final int FLAG_GET_PERSISTED_DATA = 1 << 12;
@@ -682,7 +678,6 @@ public class LauncherApps {
         mUserManager = context.getSystemService(UserManager.class);
     }
 
-    /** @hide */
     @TestApi
     public LauncherApps(Context context) {
         this(context, ILauncherApps.Stub.asInterface(
@@ -1422,7 +1417,6 @@ public class LauncherApps {
      * @return an {@link AppUsageLimit} object describing the app time limit containing
      * the given package with the smallest time remaining, or {@code null} if none exist.
      * @throws SecurityException when the caller is not the recents app.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -2786,7 +2780,6 @@ public class LauncherApps {
      * in this class.
      *
      * @see #getAppUsageLimit(String, UserHandle)
-     * @hide
      */
     @SystemApi
     public static final class AppUsageLimit implements Parcelable {

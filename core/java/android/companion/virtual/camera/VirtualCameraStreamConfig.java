@@ -29,8 +29,6 @@ import java.util.Objects;
 
 /**
  * The configuration of a single virtual camera stream.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualCameraStreamConfig implements Parcelable {

@@ -54,8 +54,6 @@ import java.util.Objects;
  * </ul>
  * System defaults are used whenever any of these are not provided, or any of the provided resource
  * ids cannot be resolved at the time of displaying the dialog.
- *
- * @hide
  * @see PackageManager#setPackagesSuspended(String[], boolean, PersistableBundle, PersistableBundle,
  * SuspendDialogInfo)
  * @see Builder

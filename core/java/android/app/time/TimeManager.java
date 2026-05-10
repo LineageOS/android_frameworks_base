@@ -85,8 +85,6 @@ public final class TimeManager {
 
     /**
      * Returns the calling user's time zone capabilities and configuration.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -104,8 +102,6 @@ public final class TimeManager {
 
     /**
      * Returns the calling user's time capabilities and configuration.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -142,7 +138,6 @@ public final class TimeManager {
      *
      * @return {@code true} if all the configuration settings specified have been set to the new
      *     values, {@code false} if none have
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -181,7 +176,6 @@ public final class TimeManager {
      *
      * @return {@code true} if all the configuration settings specified have been set to the new
      *     values, {@code false} if none have
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -198,8 +192,6 @@ public final class TimeManager {
 
     /**
      * An interface that can be used to listen for changes to the time zone detector behavior.
-     *
-     * @hide
      */
     @SystemApi
     @FunctionalInterface
@@ -218,8 +210,6 @@ public final class TimeManager {
     /**
      * Registers a listener that will be informed when something about the time zone detector
      * behavior changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -272,8 +262,6 @@ public final class TimeManager {
     /**
      * Removes a listener previously passed to {@link #addTimeZoneDetectorListener(Executor,
      * TimeZoneDetectorListener)}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -307,8 +295,6 @@ public final class TimeManager {
      * HAL. This time <em>may</em> be used to set the device system clock, depending on the device
      * configuration and user settings. This method call is processed asynchronously. See {@link
      * ExternalTimeSuggestion} for more details.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SUGGEST_EXTERNAL_TIME)
@@ -326,8 +312,6 @@ public final class TimeManager {
     /**
      * Returns a snapshot of the device's current system clock time state. See also {@link
      * #confirmTime(UnixEpochTime)} for how this information can be used.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -353,8 +337,6 @@ public final class TimeManager {
      * <p>Returns {@code false} if the confirmation is invalid, i.e. if the time being confirmed is
      * no longer the time the device is currently set to. Confirming a time in which the system
      * already has high confidence will return {@code true}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -377,8 +359,6 @@ public final class TimeManager {
      * capabilities prevents the time being accepted, e.g. if the device is currently set to
      * "automatic time detection". This method returns {@code true} if the time was accepted even if
      * it is the same as the current device time.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -402,8 +382,6 @@ public final class TimeManager {
      * Returns a snapshot of the device's current time zone state. See also {@link
      * #confirmTimeZone(String)} and {@link #setManualTimeZone(String)} for how this information may
      * be used.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -429,8 +407,6 @@ public final class TimeManager {
      * <p>Returns {@code false} if the confirmation is invalid, i.e. if the time zone ID being
      * confirmed is no longer the time zone ID the device is currently set to. Confirming a time
      * zone ID in which the system already has high confidence returns {@code true}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
@@ -453,8 +429,6 @@ public final class TimeManager {
      * capabilities prevents the time zone being accepted, e.g. if the device is currently set to
      * "automatic time zone detection". {@code true} is returned if the time zone is accepted. A
      * time zone that is accepted and matches the current device time zone returns {@code true}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)

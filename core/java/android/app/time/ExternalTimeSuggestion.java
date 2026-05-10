@@ -64,8 +64,6 @@ import java.util.Objects;
  * record why the suggestion exists and how it was entered. This information exists only to aid in
  * debugging and therefore is used by {@link #toString()}, but it is not for use in detection logic
  * and is not considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
 @SystemApi
 public final class ExternalTimeSuggestion implements Parcelable {

@@ -78,8 +78,6 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * @see android.hardware.SensorDirectChannel#configure
  * @see VirtualSensorDirectChannelCallback
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensorDirectChannelWriter implements AutoCloseable {

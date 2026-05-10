@@ -421,8 +421,6 @@ public final class AssociationRequest implements Parcelable {
 
     /**
      * Whether to skip the role grant, permission checks and consent dialog.
-     *
-     * @hide
      * @see Builder#setSkipRoleGrant(boolean)
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -857,8 +855,6 @@ public final class AssociationRequest implements Parcelable {
          *
          * <p>Requires that the device not to have secure lock screen and that there no locked SIM
          * card. See {@link KeyguardManager#isKeyguardSecure()}</p>
-         *
-         * @hide
          */
         @RequiresPermission(ASSOCIATE_COMPANION_DEVICES)
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.

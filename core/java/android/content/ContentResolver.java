@@ -1511,7 +1511,6 @@ public abstract class ContentResolver implements ContentInterface {
      *            {@link Intent#FLAG_GRANT_READ_URI_PERMISSION}.
      * @return {@link PackageManager#PERMISSION_GRANTED} if access is allowed,
      *         otherwise {@link PackageManager#PERMISSION_DENIED}.
-     * @hide
      */
     @Override
     @SystemApi
@@ -2790,7 +2789,6 @@ public abstract class ContentResolver implements ContentInterface {
      * @param observer             The object that receives callbacks when changes occur.
      * @param userHandle           The UserHandle of the user the content change notifications are
      *                             for.
-     * @hide
      * @see #unregisterContentObserver
      */
     @RequiresPermission(value = android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
@@ -3325,7 +3323,6 @@ public abstract class ContentResolver implements ContentInterface {
     }
 
     /**
-     * @hide
      * Returns the package names of syncadapters that match a given user and authority.
      */
     @TestApi
@@ -3840,8 +3837,6 @@ public abstract class ContentResolver implements ContentInterface {
      * <p>
      * The {@link Bundle} is automatically invalidated when a
      * {@link #notifyChange(Uri, ContentObserver)} event applies to the key.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CACHE_CONTENT)
@@ -3861,7 +3856,6 @@ public abstract class ContentResolver implements ContentInterface {
      * @return {@code null} if no cached object has been stored, or if the
      *         stored object has been invalidated due to a
      *         {@link #notifyChange(Uri, ContentObserver)} event.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CACHE_CONTENT)
@@ -4321,8 +4315,6 @@ public abstract class ContentResolver implements ContentInterface {
      * {@link ContentProvider} unaware code and redirect them to a
      * {@link ContentProvider} when they attempt to use {@code _DATA} columns
      * that are otherwise deprecated.
-     *
-     * @hide
      */
     @SystemApi
     // We can't accept an already-opened FD here, since these methods are
@@ -4341,8 +4333,6 @@ public abstract class ContentResolver implements ContentInterface {
      * {@link ContentProvider} unaware code and redirect them to a
      * {@link ContentProvider} when they attempt to use {@code _DATA} columns
      * that are otherwise deprecated.
-     *
-     * @hide
      */
     @SystemApi
     // We can't accept an already-opened FD here, since these methods are

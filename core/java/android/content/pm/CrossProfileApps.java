@@ -245,7 +245,6 @@ public class CrossProfileApps {
      *        deciding which task the new activity should belong to. If {@code null}, the activity
      *        will always be started in a new task.
      * @param options The activity options or {@code null}. See {@link android.app.ActivityOptions}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -283,7 +282,6 @@ public class CrossProfileApps {
      * @param targetUser The UserHandle of the profile, must be one of the users returned by
      *        {@link #getTargetUserProfiles()}, otherwise a {@link SecurityException} will
      *        be thrown.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -605,8 +603,6 @@ public class CrossProfileApps {
      *
      * <p>This differs from {@link #canRequestInteractAcrossProfiles()} since it will not return
      * {@code false} simply when the target profile is disabled.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware(

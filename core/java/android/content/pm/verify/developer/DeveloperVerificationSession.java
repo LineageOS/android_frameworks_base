@@ -42,7 +42,6 @@ import java.util.List;
  * This class is used by the system to describe the details about a developer verification request
  * sent to the verification agent, aka the verifier. It includes the interfaces for the verifier to
  * communicate back to the system.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
 @SystemApi

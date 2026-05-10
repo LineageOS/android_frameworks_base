@@ -45,8 +45,6 @@ import java.util.ArrayList;
 
 /**
  * Helpers for generating the intents and related extras parameters to launch the UI activities.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_PROPAGATE_USER_CONTEXT_FOR_INTENT_CREATION)

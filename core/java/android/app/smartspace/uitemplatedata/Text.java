@@ -28,8 +28,6 @@ import java.util.Objects;
 /**
  * Holds the information for a Smartspace-card text: the text content and
  * the truncate_at information.
- *
- * @hide
  */
 @SystemApi
 public final class Text implements Parcelable {
@@ -120,8 +118,6 @@ public final class Text implements Parcelable {
 
     /**
      * A builder for {@link Text} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

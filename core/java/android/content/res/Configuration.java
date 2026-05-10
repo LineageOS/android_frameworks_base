@@ -412,7 +412,6 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * Configuration relating to the windowing state of the object associated with this
      * Configuration. Contents of this field are not intended to affect resources, but need to be
      * communicated and propagated at the same time as the rest of Configuration.
-     * @hide
      */
     @TestApi
     public final WindowConfiguration windowConfiguration = new WindowConfiguration();
@@ -970,7 +969,6 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * signal to apps that the the assets for an Application have changed. A difference in these
      * between two Configurations will yield a diff flag of
      * {@link ActivityInfo#CONFIG_ASSETS_PATHS}.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi

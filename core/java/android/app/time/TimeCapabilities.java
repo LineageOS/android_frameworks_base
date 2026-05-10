@@ -34,8 +34,6 @@ import java.util.Objects;
  * <p>For configuration settings capabilities, the associated settings value can be found via {@link
  * TimeManager#getTimeCapabilitiesAndConfig()} and may be changed using {@link
  * TimeManager#updateTimeConfiguration(TimeConfiguration)} (if the user's capabilities allow).
- *
- * @hide
  */
 @SystemApi
 public final class TimeCapabilities implements Parcelable {

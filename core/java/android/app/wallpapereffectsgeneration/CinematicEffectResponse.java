@@ -32,8 +32,6 @@ import java.util.Objects;
 /**
  * A {@link CinematicEffectResponse} include textured meshes
  * and camera attributes of key frames.
- *
- * @hide
  */
 @SystemApi
 public final class CinematicEffectResponse implements Parcelable {
@@ -254,10 +252,9 @@ public final class CinematicEffectResponse implements Parcelable {
     public int hashCode() {
         return Objects.hash(mTaskId);
     }
+
     /**
      * Builder of {@link CinematicEffectResponse}
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -276,8 +273,6 @@ public final class CinematicEffectResponse implements Parcelable {
 
         /**
          * Constructor with task id and status code.
-         *
-         * @hide
          */
         @SystemApi
         public Builder(@CinematicEffectStatusCode int statusCode, @NonNull String taskId) {

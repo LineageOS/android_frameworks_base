@@ -29,8 +29,6 @@ import java.util.Objects;
 
 /**
  * Device-wide unique identifier for a shortcut (canonically defined as {@link ShortcutInfo}).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

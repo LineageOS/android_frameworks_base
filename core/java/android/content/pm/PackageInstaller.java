@@ -205,8 +205,6 @@ public class PackageInstaller {
     /**
      * Intent action to indicate that user action is required for current install. This action can
      * be used only by system apps.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_CONFIRM_INSTALL = "android.content.pm.action.CONFIRM_INSTALL";
@@ -214,8 +212,6 @@ public class PackageInstaller {
     /**
      * Activity Action: Intent sent to the installer when a session for requesting
      * user pre-approval, and user needs to confirm the installation.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_CONFIRM_PRE_APPROVAL =
@@ -226,7 +222,6 @@ public class PackageInstaller {
      * {@link android.content.pm.dependencyinstaller.DependencyInstallerService}.
      *
      * @deprecated The automatic dependency installation feature is no longer supported.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
     @Deprecated
@@ -237,8 +232,6 @@ public class PackageInstaller {
     /**
      * Intent sent to the installer to indicate user action is required to proceed with the
      * developer verification.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
@@ -341,25 +334,21 @@ public class PackageInstaller {
     /**
      * The status as used internally in the package manager. Refer to {@link PackageManager} for
      * a list of all valid legacy statuses.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_LEGACY_STATUS = "android.content.pm.extra.LEGACY_STATUS";
     /** @hide */
     public static final String EXTRA_LEGACY_BUNDLE = "android.content.pm.extra.LEGACY_BUNDLE";
+
     /**
      * The callback to execute once an uninstall is completed (used for both successful and
      * unsuccessful uninstalls).
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALLBACK = "android.content.pm.extra.CALLBACK";
+
     /**
      * Key for passing extra delete flags during archiving.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.content.pm.Flags.FLAG_ARCHIVING)
@@ -373,7 +362,6 @@ public class PackageInstaller {
      * See the individual types documentation for details.
      *
      * @see Intent#getIntExtra(String, int)
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DATA_LOADER_TYPE = "android.content.pm.extra.DATA_LOADER_TYPE";
@@ -382,8 +370,6 @@ public class PackageInstaller {
      * Path to the validated base APK for this session, which may point at an
      * APK inside the session (when the session defines the base), or it may
      * point at the existing base APK (when adding splits to an existing app).
-     *
-     * @hide
      * @deprecated Resolved base path of an install session should not be available to unauthorized
      * callers. Use {@link SessionInfo#getResolvedBaseApkPath()} instead.
      */
@@ -645,7 +631,6 @@ public class PackageInstaller {
      * Default value, non-streaming installation session.
      *
      * @see #EXTRA_DATA_LOADER_TYPE
-     * @hide
      */
     @SystemApi
     public static final int DATA_LOADER_TYPE_NONE = DataLoaderType.NONE;
@@ -654,7 +639,6 @@ public class PackageInstaller {
      * Streaming installation using data loader.
      *
      * @see #EXTRA_DATA_LOADER_TYPE
-     * @hide
      */
     @SystemApi
     public static final int DATA_LOADER_TYPE_STREAMING = DataLoaderType.STREAMING;
@@ -663,7 +647,6 @@ public class PackageInstaller {
      * Streaming installation using Incremental FileSystem.
      *
      * @see #EXTRA_DATA_LOADER_TYPE
-     * @hide
      */
     @SystemApi
     public static final int DATA_LOADER_TYPE_INCREMENTAL = DataLoaderType.INCREMENTAL;
@@ -672,7 +655,6 @@ public class PackageInstaller {
      * Target location for the file in installation session is /data/app/<packageName>-<id>.
      * This is the intended location for APKs.
      * Requires permission to install packages.
-     * @hide
      */
     @SystemApi
     public static final int LOCATION_DATA_APP = InstallationFileLocation.DATA_APP;
@@ -680,7 +662,6 @@ public class PackageInstaller {
     /**
      * Target location for the file in installation session is
      * /data/media/<userid>/Android/obb/<packageName>. This is the intended location for OBBs.
-     * @hide
      */
     @SystemApi
     public static final int LOCATION_MEDIA_OBB = InstallationFileLocation.MEDIA_OBB;
@@ -690,7 +671,6 @@ public class PackageInstaller {
      * /data/media/<userid>/Android/data/<packageName>.
      * This is the intended location for application data.
      * Can only be used by an app itself running under specific user.
-     * @hide
      */
     @SystemApi
     public static final int LOCATION_MEDIA_DATA = InstallationFileLocation.MEDIA_DATA;
@@ -748,8 +728,6 @@ public class PackageInstaller {
     /**
      * Indicate the user intervention is required when the installer attempts to commit the session.
      * This is the default case.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REASON_CONFIRM_PACKAGE_CHANGE = 0;
@@ -760,7 +738,6 @@ public class PackageInstaller {
      *
      * @see PackageInstaller.SessionParams#setRequestUpdateOwnership
      * @see InstallSourceInfo#getUpdateOwnerPackageName
-     * @hide
      */
     @SystemApi
     public static final int REASON_OWNERSHIP_CHANGED = 1;
@@ -771,7 +748,6 @@ public class PackageInstaller {
      *
      * @see PackageInstaller.SessionParams#setRequestUpdateOwnership
      * @see InstallSourceInfo#getUpdateOwnerPackageName
-     * @hide
      */
     @SystemApi
     public static final int REASON_REMIND_OWNERSHIP = 2;
@@ -913,36 +889,35 @@ public class PackageInstaller {
 
     /**
      * Do not block installs, regardless of developer verification status.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_POLICY_NONE = 0; // platform default
+
     /**
      * Only block installations when the developer verification status says the developer is not
      * verified, and ask the user if they'd like to install anyway when the verification cannot
      * complete for any other reason. In case of a network issue, the user also has the option to
      * retry the verification.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_OPEN = 1;
+
     /**
      * Only block installations when the developer verification result says the developer is not
      * verified, and ask the user if they'd like to install anyway when the verification cannot
      * complete for any other reason. In case of a network issue, the user also has the option to
      * retry the verification.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_WARN = 2;
+
     /**
      * Block installations when the developer verification result says the developer is not verified
      * or when the verification cannot be conducted because of unknown reasons. In case of a network
      * issue, the user has the option to retry the verification.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -963,31 +938,30 @@ public class PackageInstaller {
     /**
      * This response code indicates that there was some error while showing a user confirmation
      * dialog for developer verification.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_USER_RESPONSE_ERROR = 0;
+
     /**
      * This indicates that the user has confirmed not to proceed with the installation as a response
      * to the developer verification result.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_USER_RESPONSE_ABORT = 1;
+
     /**
      * For an incomplete developer verification with network error, the user has asked to retry the
      * verification if the developer verification policy for the session is fail_closed.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_USER_RESPONSE_RETRY = 2;
+
     /**
      * For an incomplete developer verification, the user has confirmed proceeding with the
      * installation anyway.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -1152,8 +1126,6 @@ public class PackageInstaller {
      * when a user action is required.
      *
      * @return details for the requested session, or {@code null} if the session does not exist.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -1421,7 +1393,6 @@ public class PackageInstaller {
         }
     }
 
-    /** @hide */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES)
     public void setPermissionsResult(int sessionId, boolean accepted) {
@@ -1776,8 +1747,6 @@ public class PackageInstaller {
      *     <li> The package set by the system as the developer verification service policy delegate.
      *     </li>
      * </ul>
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -1800,7 +1769,6 @@ public class PackageInstaller {
      *     </li>
      * </ul>
      * @return whether the new policy was successfully set.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -1837,7 +1805,6 @@ public class PackageInstaller {
      *
      * @return the package name of the delegate, or null if the delegate app is not specified by
      * the system, or is not available to the caller.
-     * @hide
      */
     @FlaggedApi(android.content.pm.Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -1854,8 +1821,6 @@ public class PackageInstaller {
     /**
      * Set user's response to an incomplete developer verification, regarding proceeding with the
      * installation.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
@@ -2108,7 +2073,6 @@ public class PackageInstaller {
 
         /**
          * @return data loader params or null if the session is not using one.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.USE_INSTALLER_V2)
@@ -2148,8 +2112,6 @@ public class PackageInstaller {
          * @throws IllegalStateException if called for non-streaming session
          *
          * @see android.content.pm.InstallationFile
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.USE_INSTALLER_V2)
@@ -2173,7 +2135,6 @@ public class PackageInstaller {
          * @throws SecurityException if called after the session has been
          *             sealed or abandoned
          * @throws IllegalStateException if called for non-DataLoader session
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.USE_INSTALLER_V2)
@@ -2367,8 +2328,6 @@ public class PackageInstaller {
          * @throws IllegalArgumentException if the {@code statusReceiver} from an immutable
          *             {@link android.app.PendingIntent} when caller has a target SDK of API
          *             35 or above.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES)
@@ -2692,8 +2651,6 @@ public class PackageInstaller {
          * @throws SecurityException if called from an installer that is not the instant app
          *                           installer of the device, or if called after the session has
          *                           been committed or abandoned.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_SET_PRE_VERIFIED_DOMAINS)
@@ -2715,7 +2672,6 @@ public class PackageInstaller {
          * @throws SecurityException if called from an installer that is not the owner of the
          *                           session, or if called after the session has been committed or
          *                           abandoned.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_SET_PRE_VERIFIED_DOMAINS)
@@ -2736,7 +2692,6 @@ public class PackageInstaller {
      * the package wrapped in {@link InstallInfo}.
      * @throws PackageParsingException if the package source file(s) provided is(are) not valid,
      * or the parser isn't able to parse the supplied source(s).
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -2756,7 +2711,6 @@ public class PackageInstaller {
      * the package wrapped in {@link InstallInfo}.
      * @throws PackageParsingException if the package source file(s) provided is(are) not valid,
      * or the parser isn't able to parse the supplied source(s).
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -2903,10 +2857,9 @@ public class PackageInstaller {
     // is a hidden class, and the consumers of this class. (e.g. InstallInstalling.java)
     // This is a part of an effort to remove dependency on hidden APIs and use SystemAPIs or
     // public APIs.
+
     /**
      * Install related details from an APK or a folder of APK(s).
-     *
-     * @hide
      */
     @SystemApi
     public static class InstallInfo {
@@ -2971,8 +2924,6 @@ public class PackageInstaller {
 
     /**
      * Generic exception class for using with parsing operations.
-     *
-     * @hide
      */
     @SystemApi
     public static class PackageParsingException extends Exception {
@@ -3397,7 +3348,6 @@ public class PackageInstaller {
          *
          * @deprecated Prefer {@link #setPermissionState(String, int)} instead starting in
          * {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}.
-         * @hide
          */
         @Deprecated
         @SystemApi
@@ -3581,7 +3531,6 @@ public class PackageInstaller {
          *
          * @param enable set to {@code true} to enable, {@code false} to disable
          * @see SessionParams#setEnableRollback(boolean, int)
-         * @hide
          */
         @SystemApi
         public void setEnableRollback(boolean enable) {
@@ -3600,7 +3549,6 @@ public class PackageInstaller {
          *
          * @param enable set to {@code true} to enable, {@code false} to disable
          * @param dataPolicy the rollback data policy for this session
-         * @hide
          */
         @SystemApi
         public void setEnableRollback(boolean enable,
@@ -3625,7 +3573,6 @@ public class PackageInstaller {
          * @param lifetimeMillis period after which rollback expires
          * @throws IllegalArgumentException if lifetimeMillis is negative or rollback is not
          * enabled via setEnableRollback.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_ROLLBACKS)
@@ -3649,8 +3596,6 @@ public class PackageInstaller {
          *     <li>{@link PackageManager#ROLLBACK_USER_IMPACT_HIGH} (1)</li>
          *     <li>{@link PackageManager#ROLLBACK_USER_IMPACT_ONLY_MANUAL} (2)</li>
          * </ul>
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_ROLLBACKS)
@@ -3664,7 +3609,6 @@ public class PackageInstaller {
 
         /**
          * @deprecated use {@link #setRequestDowngrade(boolean)}.
-         * @hide
          */
         @SystemApi
         @Deprecated
@@ -3672,7 +3616,6 @@ public class PackageInstaller {
             setRequestDowngrade(allowDowngrade);
         }
 
-        /** @hide */
         @SystemApi
         public void setRequestDowngrade(boolean requestDowngrade) {
             if (requestDowngrade) {
@@ -3719,7 +3662,6 @@ public class PackageInstaller {
             }
         }
 
-        /** @hide */
         @SystemApi
         public void setInstallAsInstantApp(boolean isInstantApp) {
             if (isInstantApp) {
@@ -3734,7 +3676,6 @@ public class PackageInstaller {
         /**
          * Sets the install as a virtual preload. Will only have effect when called
          * by the verifier.
-         * @hide
          */
         @SystemApi
         public void setInstallAsVirtualPreload() {
@@ -3757,7 +3698,6 @@ public class PackageInstaller {
             this.installReason = installReason;
         }
 
-        /** @hide */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ALLOCATE_AGGRESSIVE)
         public void setAllocateAggressive(boolean allocateAggressive) {
@@ -3768,9 +3708,6 @@ public class PackageInstaller {
             }
         }
 
-        /**
-         * @hide
-         */
         @TestApi
         public void setInstallFlagAllowTest() {
             installFlags |= PackageManager.INSTALL_ALLOW_TEST;
@@ -3814,8 +3751,6 @@ public class PackageInstaller {
          *
          * <p>If the parent session is staged or has rollback enabled, all children sessions
          * must have the same properties.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.INSTALL_PACKAGES)
@@ -3825,8 +3760,6 @@ public class PackageInstaller {
 
         /**
          * Set this session to be installing an APEX package.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.INSTALL_PACKAGES)
@@ -3845,8 +3778,6 @@ public class PackageInstaller {
          * staging folder.
          *
          * @see android.service.dataloader.DataLoaderService.DataLoader
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(allOf = {
@@ -4616,8 +4547,6 @@ public class PackageInstaller {
          * @return the path to the validated base APK for this session, which may point at an
          * APK inside the session (when the session defines the base), or it may
          * point at the existing base APK (when adding splits to an existing app).
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.READ_INSTALLED_SESSION_PATHS)
@@ -4628,8 +4557,6 @@ public class PackageInstaller {
 
         /**
          * Get the value set in {@link SessionParams#setGrantedRuntimePermissions(String[])}.
-         *
-         * @hide
          */
         @SystemApi
         public @Nullable String[] getGrantedRuntimePermissions() {
@@ -4640,8 +4567,6 @@ public class PackageInstaller {
          * Get the value set in {@link SessionParams#setWhitelistedRestrictedPermissions(Set)}.
          * Note that if all permissions are allowlisted this method returns {@link
          * SessionParams#RESTRICTED_PERMISSIONS_ALL}.
-         *
-         * @hide
          */
         @SystemApi
         public @NonNull Set<String> getWhitelistedRestrictedPermissions() {
@@ -4663,8 +4588,6 @@ public class PackageInstaller {
          * @see android.app.AppOpsManager#MODE_DEFAULT
          *
          * @return the status of auto-revoke for this package
-         *
-         * @hide
          */
         @SystemApi
         public int getAutoRevokePermissionsMode() {
@@ -4675,7 +4598,6 @@ public class PackageInstaller {
          * Get the value set in {@link SessionParams#setAllowDowngrade(boolean)}.
          *
          * @deprecated use {@link #getRequestDowngrade()}.
-         * @hide
          */
         @SystemApi
         @Deprecated
@@ -4685,8 +4607,6 @@ public class PackageInstaller {
 
         /**
          * Get the value set in {@link SessionParams#setRequestDowngrade(boolean)}.
-         *
-         * @hide
          */
         @SystemApi
         public boolean getRequestDowngrade() {
@@ -4709,8 +4629,6 @@ public class PackageInstaller {
          * called.
          *
          * @see #getInstallAsFullApp
-         *
-         * @hide
          */
         @SystemApi
         public boolean getInstallAsInstantApp(boolean isInstantApp) {
@@ -4726,8 +4644,6 @@ public class PackageInstaller {
          * called.
          *
          * @see #getInstallAsInstantApp
-         *
-         * @hide
          */
         @SystemApi
         public boolean getInstallAsFullApp(boolean isInstantApp) {
@@ -4736,8 +4652,6 @@ public class PackageInstaller {
 
         /**
          * Get if {@link SessionParams#setInstallAsVirtualPreload()} was called.
-         *
-         * @hide
          */
         @SystemApi
         public boolean getInstallAsVirtualPreload() {
@@ -4746,8 +4660,6 @@ public class PackageInstaller {
 
         /**
          * Return whether rollback is enabled or disabled for the given upgrade.
-         *
-         * @hide
          */
         @SystemApi
         public boolean getEnableRollback() {
@@ -4756,8 +4668,6 @@ public class PackageInstaller {
 
         /**
          * Get the value set in {@link SessionParams#setAllocateAggressive(boolean)}.
-         *
-         * @hide
          */
         @SystemApi
         public boolean getAllocateAggressive() {
@@ -4796,8 +4706,6 @@ public class PackageInstaller {
 
         /**
          * Return the data policy associated with the rollback for the given upgrade.
-         *
-         * @hide
          */
         @SystemApi
         @PackageManager.RollbackDataPolicy
@@ -4992,7 +4900,6 @@ public class PackageInstaller {
 
         /**
          * Return the reason for requiring the user action.
-         * @hide
          */
         @SystemApi
         public @UserActionReason int getPendingUserActionReason() {
@@ -5098,8 +5005,6 @@ public class PackageInstaller {
 
     /**
      * Details about an incomplete or failed developer verification that requires user intervention.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi

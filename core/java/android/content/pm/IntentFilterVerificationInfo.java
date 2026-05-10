@@ -43,8 +43,6 @@ import java.util.Set;
 /**
  * The {@link com.android.server.pm.PackageManagerService} maintains some
  * {@link IntentFilterVerificationInfo}s for each domain / package name.
- *
- * @hide
  */
 @SystemApi
 public final class IntentFilterVerificationInfo implements Parcelable {

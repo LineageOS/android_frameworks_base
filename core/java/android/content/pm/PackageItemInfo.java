@@ -72,7 +72,6 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_TRIM} instead
-     * @hide
      * @removed
      */
     @Deprecated
@@ -86,7 +85,6 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_SINGLE_LINE} instead
-     * @hide
      * @removed
      */
     @Deprecated
@@ -100,7 +98,6 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_FIRST_LINE} instead
-     * @hide
      * @removed
      */
     @Deprecated
@@ -111,8 +108,6 @@ public class PackageItemInfo {
 
     /**
      * Always use {@link #loadSafeLabel safe labels} when calling {@link #loadLabel}.
-     *
-     * @hide
      */
     @SystemApi
     public static void forceSafeLabels() {
@@ -246,7 +241,6 @@ public class PackageItemInfo {
     }
 
     /**
-     * @hide
      * @deprecated use loadSafeLabel(PackageManager, float, int) instead
      */
     @SystemApi
@@ -261,8 +255,6 @@ public class PackageItemInfo {
      * Calls {@link TextUtils#makeSafeForPresentation} for the label of this item.
      *
      * <p>For parameters see {@link TextUtils#makeSafeForPresentation}.
-     *
-     * @hide
     */
     @SystemApi
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = android.content.res.Resources.class)

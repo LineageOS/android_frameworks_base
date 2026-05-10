@@ -1177,7 +1177,6 @@ public class ContextWrapper extends Context {
         return mBase.createApplicationContext(application, flags);
     }
 
-    /** @hide */
     @Override
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -1325,7 +1324,6 @@ public class ContextWrapper extends Context {
         return mBase.createDeviceProtectedStorageContext();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public Context createCredentialProtectedStorageContext() {
@@ -1345,7 +1343,6 @@ public class ContextWrapper extends Context {
         return mBase.isDeviceProtectedStorage();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public boolean isCredentialProtectedStorage() {
@@ -1453,9 +1450,6 @@ public class ContextWrapper extends Context {
         return mBase == null ? null : mBase.getContentCaptureOptions();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void setContentCaptureOptions(@Nullable ContentCaptureOptions options) {

@@ -25,8 +25,6 @@ import android.os.Parcelable;
 
 /**
  * Representing the position and other parameters of camera of a single frame.
- *
- * @hide
  */
 @SystemApi
 public final class CameraAttributes implements Parcelable {
@@ -194,8 +192,6 @@ public final class CameraAttributes implements Parcelable {
 
     /**
      * Builder for {@link CameraAttributes}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -219,8 +215,6 @@ public final class CameraAttributes implements Parcelable {
          * @param anchorPointInOutputUvSpace where the anchor point should project to in the
          *  output image. The  float array contains 2 floats representing the u,v coordinates
          *  of the anchor point.
-         *
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull @Size(3) float[] anchorPointInWorldSpace,

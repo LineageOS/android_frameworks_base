@@ -35,8 +35,6 @@ import java.util.List;
 
 /**
  * {@link ServiceInfo} and meta-data about a credential provider.
- *
- * @hide
  */
 @TestApi
 public final class CredentialProviderInfo implements Parcelable {
@@ -121,8 +119,6 @@ public final class CredentialProviderInfo implements Parcelable {
 
     /**
      * Returns the settings activity.
-     *
-     * @hide
      */
     @Nullable
     @TestApi

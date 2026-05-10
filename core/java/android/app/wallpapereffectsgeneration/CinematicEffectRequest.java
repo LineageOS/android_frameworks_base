@@ -27,8 +27,6 @@ import java.util.Objects;
 /**
  * A {@link CinematicEffectRequest} is the data class having all the information
  * passed to wallpaper effects generation service.
- *
- * @hide
  */
 @SystemApi
 public final class CinematicEffectRequest implements Parcelable {

@@ -27,7 +27,6 @@ import android.annotation.SystemApi;
  * {@code PackageInstaller.Session#addFile}, when the file was first added into the session.
  *
  * @see android.content.pm.PackageInstaller.Session#addFile
- * @hide
  */
 @SystemApi
 public final class InstallationFile {
