@@ -84,7 +84,6 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
 
     /**
      * Mask path is defined inside device configuration in following dimension: [100 x 100]
-     * @hide
      */
     @TestApi
     public static final float MASK_SIZE = 100f;
@@ -432,7 +431,6 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         outline.setPath(mMask);
     }
 
-    /** @hide */
     @TestApi
     public Region getSafeZone() {
         Path mask = getIconMask();

@@ -311,9 +311,6 @@ public class ShapeDrawable extends Drawable {
         invalidateSelf();
     }
 
-    /**
-     * @hide
-     */
     @Override
     @TestApi
     public void setXfermode(@Nullable Xfermode mode) {

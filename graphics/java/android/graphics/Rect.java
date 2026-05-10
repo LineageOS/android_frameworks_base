@@ -714,7 +714,6 @@ public final class Rect implements Parcelable {
 
     /**
      * Splits this Rect into small rects of the same width.
-     * @hide
      */
     @TestApi
     public void splitVertically(@NonNull Rect ...splits) {
@@ -731,7 +730,6 @@ public final class Rect implements Parcelable {
 
     /**
      * Splits this Rect into small rects of the same height.
-     * @hide
      */
     @TestApi
     public void splitHorizontally(@NonNull Rect ...outSplits) {
