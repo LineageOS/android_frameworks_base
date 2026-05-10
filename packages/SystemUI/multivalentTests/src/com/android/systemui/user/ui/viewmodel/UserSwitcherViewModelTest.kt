@@ -111,9 +111,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     )
                 )
@@ -186,9 +184,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -367,9 +363,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -415,9 +409,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -452,6 +444,57 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
             job.cancel()
         }
 
+    @Test
+    fun guestSelected_selectedUserNameIsGuest() =
+        testScope.runTest {
+            val userInfos =
+                listOf(
+                    UserInfo(
+                        /* id= */ 0,
+                        /* name= */ "zero",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_SYSTEM,
+                    ),
+                    UserInfo(
+                        /* id= */ 1,
+                        /* name= */ "Guest",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_GUEST,
+                    ),
+                )
+
+            userRepository.setUserInfos(userInfos)
+            userRepository.setSelectedUserInfo(userInfos[1])
+
+            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
+
+            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("Guest"))
+        }
+
+    @Test
+    fun regularUserSelected_selectedUserNameIsName() =
+        testScope.runTest {
+            val userInfos =
+                listOf(
+                    UserInfo(
+                        /* id= */ 0,
+                        /* name= */ "zero",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_SYSTEM,
+                    ),
+                )
+
+            userRepository.setUserInfos(userInfos)
+            userRepository.setSelectedUserInfo(userInfos[0])
+
+            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
+
+            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("zero"))
+        }
+
     private suspend fun setUsers(count: Int): List<UserInfo> {
         val userInfos =
             (0 until count).map { index ->
@@ -461,7 +504,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                     /* iconPath= */ "",
                     /* flags= */ if (index == 0) {
                         // This is the primary user.
-                        UserInfo.FLAG_PRIMARY or UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL
+                        UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL
                     } else {
                         // This isn't the primary user.
                         UserInfo.FLAG_FULL

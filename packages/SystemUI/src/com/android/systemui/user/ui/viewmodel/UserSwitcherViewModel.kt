@@ -43,7 +43,7 @@ constructor(
 
     /** The currently selected user. */
     val selectedUser: Flow<UserViewModel> =
-        userSwitcherInteractor.selectedUser.map { user -> toViewModel(user) }
+        userSwitcherInteractor.selectedUser.map { user -> toViewModel(user, isSelection = true ) }
 
     /** On-device users. */
     val users: Flow<List<UserViewModel>> =
@@ -131,11 +131,12 @@ constructor(
 
     private fun toViewModel(
         model: UserModel,
+        isSelection: Boolean = false,
     ): UserViewModel {
         return UserViewModel(
             viewKey = model.id,
             name =
-                if (model.isGuest && model.isSelected) {
+                if (model.isGuest && model.isSelected && !isSelection) {
                     Text.Resource(com.android.settingslib.R.string.guest_exit_quick_settings_button)
                 } else {
                     model.name
