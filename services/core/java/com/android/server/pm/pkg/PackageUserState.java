@@ -39,8 +39,6 @@ import java.util.Map;
  * The parent of this class is {@link PackageState}, which handles non-user state and holds one or
  * many different {@link PackageUserState PackageUserStates}. This class is
  * accessed through {@link PackageState#getStateForUser(UserHandle)}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable

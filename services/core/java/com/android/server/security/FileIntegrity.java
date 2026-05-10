@@ -30,8 +30,6 @@ import java.io.IOException;
 
 /**
  * In-process API for server side FileIntegrity related infrastructure.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public final class FileIntegrity {
@@ -41,8 +39,6 @@ public final class FileIntegrity {
      * Enables fs-verity, if supported by the filesystem. This operation is atomic, i.e. it's either
      * enabled or not, even in case of power failure during or after the call.
      * @see <a href="https://www.kernel.org/doc/html/latest/filesystems/fsverity.html">
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     public static void setUpFsVerity(@NonNull File file) throws IOException {
@@ -57,8 +53,6 @@ public final class FileIntegrity {
      * @see <a href="https://www.kernel.org/doc/html/latest/filesystems/fsverity.html">
      *
      * @param parcelFileDescriptor an FD opened in {@link ParcelFileDescriptor#MODE_READ_ONLY}.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     public static void setUpFsVerity(@NonNull ParcelFileDescriptor parcelFileDescriptor)

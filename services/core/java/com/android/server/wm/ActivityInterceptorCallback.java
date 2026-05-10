@@ -33,7 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Callback to intercept activity starts and possibly block/redirect them. The callback methods will
  * be called with the WindowManagerGlobalLock held.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface ActivityInterceptorCallback {
@@ -174,7 +173,6 @@ public interface ActivityInterceptorCallback {
 
     /**
      * Data class for storing the various arguments needed for activity interception.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     final class ActivityInterceptorInfo {
@@ -426,7 +424,6 @@ public interface ActivityInterceptorCallback {
 
     /**
      * Data class for storing the intercept result.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     final class ActivityInterceptResult {

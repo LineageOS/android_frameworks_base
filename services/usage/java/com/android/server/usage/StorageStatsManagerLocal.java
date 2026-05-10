@@ -22,8 +22,6 @@ import android.os.UserHandle;
 
 /**
  * StorageStatsManager local system service interface.
- *
- * @hide Only for use within the system server.
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface StorageStatsManagerLocal {

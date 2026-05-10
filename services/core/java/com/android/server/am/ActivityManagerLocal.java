@@ -35,8 +35,6 @@ import android.os.RemoteException;
 /**
  * Interface for in-process calls into
  * {@link android.content.Context#ACTIVITY_SERVICE ActivityManager system service}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface ActivityManagerLocal {
@@ -205,7 +203,6 @@ public interface ActivityManagerLocal {
      * @param connection a service connection served as callback to the caller. If {@code null}, no
      *                   callbacks will be made to the caller.
      * @return true if delegate is started successfully, false otherwise.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     @FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
@@ -218,7 +215,6 @@ public interface ActivityManagerLocal {
      * {@link #startForegroundServiceDelegate}.
      *
      * @param params the foreground service delegate params.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     @FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
