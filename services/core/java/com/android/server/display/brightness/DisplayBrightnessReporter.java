@@ -361,15 +361,17 @@ public class DisplayBrightnessReporter {
     }
 
     public void stop() {
-        mBgHandler.post(() -> {
-            if (mLastWaitingEvent != null) {
-                mLastWaitingEvent = null;
-                mSensorManager.unregisterListener(mSensorListener);
-                mLightSensorRegistered = false;
-                mColorSensorRegistered = false;
-                mBgHandler.removeCallbacks(mTimeoutRunnable);
-            }
-        });
+        if (mAsyncSensorReadingEnabled) {
+            mBgHandler.post(() -> {
+                if (mLastWaitingEvent != null) {
+                    mLastWaitingEvent = null;
+                    mSensorManager.unregisterListener(mSensorListener);
+                    mLightSensorRegistered = false;
+                    mColorSensorRegistered = false;
+                    mBgHandler.removeCallbacks(mTimeoutRunnable);
+                }
+            });
+        }
     }
 
     private static class PendingEvent {
