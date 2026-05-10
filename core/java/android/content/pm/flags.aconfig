@@ -345,7 +345,7 @@ flag {
 
 flag {
     name: "protect_emergency_packages"
-    namespace: "emergency"
+    namespace: "package_manager_service"
     description: "Feature flag to enable protecting Emergency packages."
     bug: "461505124"
 }
