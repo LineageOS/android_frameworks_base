@@ -103,8 +103,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Change ID which is always enabled, for testing purposes.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -113,8 +111,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Change ID which is always disabled, for testing purposes.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -332,14 +328,12 @@ public class BroadcastOptions extends ComponentOptions {
         return opts;
     }
 
-    /** @hide */
     @TestApi
     public BroadcastOptions() {
         super();
         resetTemporaryAppAllowlist();
     }
 
-    /** @hide */
     @TestApi
     public BroadcastOptions(@NonNull Bundle opts) {
         super(opts);
@@ -389,7 +383,6 @@ public class BroadcastOptions extends ComponentOptions {
      * power allowlist when this broadcast is being delivered to it.
      * @param duration The duration in milliseconds; 0 means to not place on allowlist.
      * @deprecated use {@link #setTemporaryAppAllowlist(long, int, int,  String)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -406,7 +399,6 @@ public class BroadcastOptions extends ComponentOptions {
      * Set a duration for which the system should temporary place an application on the
      * power allowlist when this broadcast is being delivered to it, specify the temp allowlist
      * type.
-     * @hide
      *
      * @param duration the duration in milliseconds.
      *                 0 means to not place on allowlist, and clears previous call to this method.
@@ -449,7 +441,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Return {@link #setTemporaryAppAllowlist}.
-     * @hide
      */
     @TestApi
     public long getTemporaryAppAllowlistDuration() {
@@ -458,7 +449,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Return {@link #mTemporaryAppAllowlistType}.
-     * @hide
      */
     @TestApi
     public @TempAllowListType int getTemporaryAppAllowlistType() {
@@ -467,7 +457,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Return {@link #mTemporaryAppAllowlistReasonCode}.
-     * @hide
      */
     @TestApi
     public @ReasonCode int getTemporaryAppAllowlistReasonCode() {
@@ -476,7 +465,6 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Return {@link #mTemporaryAppAllowlistReason}.
-     * @hide
      */
     @TestApi
     public @Nullable String getTemporaryAppAllowlistReason() {
@@ -528,7 +516,6 @@ public class BroadcastOptions extends ComponentOptions {
      *             {@link #setRequireCompatChange(long, boolean)} instead,
      *             possibly combined with
      *             {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY}.
-     * @hide
      */
     @TestApi
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -546,7 +533,6 @@ public class BroadcastOptions extends ComponentOptions {
      *             {@link #setRequireCompatChange(long, boolean)} instead,
      *             possibly combined with
      *             {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY}.
-     * @hide
      */
     @TestApi
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -559,7 +545,6 @@ public class BroadcastOptions extends ComponentOptions {
      * Sets whether pending intent can be sent for an application with background restrictions
      * @param dontSendToRestrictedApps if true, pending intent will not be sent for an application
      * with background restrictions. Default value is {@code false}
-     * @hide
      */
     @SystemApi
     public void setDontSendToRestrictedApps(boolean dontSendToRestrictedApps) {
@@ -581,7 +566,6 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Sets the process will be able to start activities from background for the duration of
      * the broadcast dispatch. Default value is {@code false}
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.START_ACTIVITIES_FROM_BACKGROUND)
@@ -613,7 +597,6 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @param requiredPermissions a list of Strings of permission the receiver must have. Set to
      *                            null or an empty array to clear any previously set value.
-     * @hide
      */
     @SystemApi
     public void setRequireAllOfPermissions(@Nullable String[] requiredPermissions) {
@@ -631,7 +614,6 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @param excludedPermissions a list of Strings of permission the receiver must not have. Set to
      *                            null or an empty array to clear any previously set value.
-     * @hide
      */
     @SystemApi
     public void setRequireNoneOfPermissions(@Nullable String[] excludedPermissions) {
@@ -648,7 +630,6 @@ public class BroadcastOptions extends ComponentOptions {
      * <p>
      * This requirement applies to both manifest registered and runtime
      * registered receivers.
-     * @hide
      *
      * @param changeId the {@link ChangeId} to inspect
      * @param enabled the required enabled state of the inspected
@@ -669,7 +650,6 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Clear any previously defined requirement for this broadcast requested via
      * {@link #setRequireCompatChange(long, boolean)}.
-     * @hide
      */
     @SystemApi
     public void clearRequireCompatChange() {
@@ -768,8 +748,6 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Test if the given app meets the {@link ChangeId} state required by this
      * broadcast, if any.
-     *
-     * @hide
      */
     @TestApi
     @android.ravenwood.annotation.RavenwoodThrow
@@ -791,8 +769,6 @@ public class BroadcastOptions extends ComponentOptions {
      * @param id ID to be used for the response events corresponding to this broadcast. If the
      *           value is {@code 0} (default), then response events will not be recorded. Otherwise,
      *           they will be recorded with the ID provided.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)
@@ -1043,7 +1019,6 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @deprecated use #setPendingIntentBackgroundActivityStartMode(int) to set the full range
      * of states
-     * @hide
      */
     @SystemApi
     @Override
@@ -1058,7 +1033,6 @@ public class BroadcastOptions extends ComponentOptions {
      * @deprecated use {@link #getPendingIntentBackgroundActivityStartMode()} since for apps
      * targeting {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or higher this value might
      * not match the actual behavior if the value was not explicitly set.
-     * @hide
      */
     @SystemApi
     @Override
@@ -1075,7 +1049,6 @@ public class BroadcastOptions extends ComponentOptions {
      * methods. A privileged sender of a PendingIntent should only grant
      * MODE_BACKGROUND_ACTIVITY_START_ALLOWED if the PendingIntent is from a trusted source and/or
      * executed on behalf the user.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1091,7 +1064,6 @@ public class BroadcastOptions extends ComponentOptions {
      * to the PendingIntent.
      *
      * @see #setPendingIntentBackgroundActivityStartMode(int)
-     * @hide
      */
     @SystemApi
     @Override // to narrow down the return type

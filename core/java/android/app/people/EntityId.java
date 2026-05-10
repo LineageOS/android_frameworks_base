@@ -35,8 +35,6 @@ import java.util.Objects;
 
 /**
  * Wrapper for identifiers of different types of {@link Entity}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

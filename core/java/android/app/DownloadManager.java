@@ -182,7 +182,6 @@ public class DownloadManager {
     /** @hide */
     public static final String COLUMN_DESTINATION = Downloads.Impl.COLUMN_DESTINATION;
 
-    /** @hide */
     @TestApi
     public static final String COLUMN_MEDIASTORE_URI = Downloads.Impl.COLUMN_MEDIASTORE_URI;
 
@@ -342,7 +341,6 @@ public class DownloadManager {
      */
     public static final String EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS = "extra_click_download_ids";
 
-    /** @hide */
     @SystemApi
     public static final String ACTION_DOWNLOAD_COMPLETED =
             "android.intent.action.DOWNLOAD_COMPLETED";
@@ -1088,7 +1086,6 @@ public class DownloadManager {
      *
      * @param idToMime map from {@link BaseColumns#_ID} to
      *            {@link ContentResolver#getType(Uri)}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_MEDIA_STORAGE)

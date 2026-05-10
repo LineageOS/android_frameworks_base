@@ -145,8 +145,6 @@ public class ContentRestrictionManager {
 
     /**
      * Returns whether content safety sandbox bypassing is allowed.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
@@ -164,8 +162,6 @@ public class ContentRestrictionManager {
 
     /**
      * Sets whether content safety sandbox bypassing is allowed.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)

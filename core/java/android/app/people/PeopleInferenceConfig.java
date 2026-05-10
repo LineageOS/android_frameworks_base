@@ -31,8 +31,6 @@ import java.util.Objects;
  * Configures how the inference should be performed. For example, when {@link RankingSpec} is
  * specified, it configures the ranking function for filtering and scoring each candidate (e.g.
  * contact) to produce a ranked list of {@link Entity} (e.g. top 10 most relevant contacts).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -106,8 +104,6 @@ public final class PeopleInferenceConfig implements Parcelable {
 
     /**
      * Builder for {@link PeopleInferenceConfig}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

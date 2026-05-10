@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * A {@link SearchResponse} includes search results and associated meta information.
- *
- * @hide
  */
 @SystemApi
 public final class SearchResponse implements Parcelable {
@@ -113,14 +111,12 @@ public final class SearchResponse implements Parcelable {
 
     /**
      * Builder constructing SearchResponse.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
+
         /**
          * @param statusCode the search status code.
-         * @hide
          */
         @SystemApi
         public Builder(@SearchStatusCode int statusCode) {

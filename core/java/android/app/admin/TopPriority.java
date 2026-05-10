@@ -31,8 +31,6 @@ import java.util.Objects;
  * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
  *
  * <p>Priorities are defined based on the calling admin's {@link Authority}.
- *
- * @hide
  */
 @TestApi
 public final class TopPriority<V> extends ResolutionMechanism<V> {

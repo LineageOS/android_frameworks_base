@@ -34,8 +34,6 @@ import java.util.Objects;
  *     <li> first-competitor icon       second-competitor icon </li>
  *     <li> first-competitor text       second-competitor text </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class HeadToHeadTemplateData extends BaseTemplateData {
@@ -198,8 +196,6 @@ public final class HeadToHeadTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link HeadToHeadTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {

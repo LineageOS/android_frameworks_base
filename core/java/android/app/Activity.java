@@ -844,8 +844,8 @@ public class Activity extends ContextThemeWrapper
     /** @hide */ public static final String DUMP_ARG_AUTOFILL = "--autofill";
     /** @hide */ public static final String DUMP_ARG_CONTENT_CAPTURE = "--contentcapture";
     /** @hide */ public static final String DUMP_ARG_TRANSLATION = "--translation";
-    /** @hide */ @TestApi public static final String DUMP_ARG_LIST_DUMPABLES = "--list-dumpables";
-    /** @hide */ @TestApi public static final String DUMP_ARG_DUMP_DUMPABLE = "--dump-dumpable";
+    @TestApi public static final String DUMP_ARG_LIST_DUMPABLES = "--list-dumpables";
+    @TestApi public static final String DUMP_ARG_DUMP_DUMPABLE = "--dump-dumpable";
 
     private SparseArray<ManagedDialog> mManagedDialogs;
 
@@ -3418,7 +3418,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #onConfigurationChanged(Configuration)
      * @see View#onMovedToDisplay(int, Configuration)
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -6168,7 +6167,6 @@ public class Activity extends ContextThemeWrapper
      *                    onActivityResult() when the activity exits;
      *                    If < 0, no result will return when the activity exits.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -6207,7 +6205,6 @@ public class Activity extends ContextThemeWrapper
      * @param options     Additional options for how the Activity should be started. See {@link
      *                    android.content.Context#startActivity(Intent, Bundle)} for more details.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -6246,7 +6243,6 @@ public class Activity extends ContextThemeWrapper
      * @param options     Additional options for how the Activity should be started. See {@link
      *                    android.content.Context#startActivity(Intent, Bundle)} for more details.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -8413,8 +8409,6 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * See {@link android.util.DumpableContainer#addDumpable(Dumpable)}.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -8428,8 +8422,6 @@ public class Activity extends ContextThemeWrapper
     /**
      * This is the real method called by {@code ActivityThread}, but it's also exposed so
      * CTS can test for the special args cases.
-     *
-     * @hide
      */
     @TestApi
     @VisibleForTesting
@@ -8607,8 +8599,6 @@ public class Activity extends ContextThemeWrapper
      * @see #convertToTranslucent(android.app.Activity.TranslucentConversionListener,
      * ActivityOptions)
      * @see TranslucentConversionListener
-     *
-     * @hide
      */
     @SystemApi
     public void convertFromTranslucent() {
@@ -8644,8 +8634,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #convertFromTranslucent()
      * @see TranslucentConversionListener
-     *
-     * @hide
      */
     @SystemApi
     public boolean convertToTranslucent(TranslucentConversionListener callback,
@@ -8773,7 +8761,6 @@ public class Activity extends ContextThemeWrapper
      * @see #requestVisibleBehind(boolean)
      * @see #onVisibleBehindCanceled()
      * @see #onBackgroundVisibleBehindChanged(boolean)
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -8795,7 +8782,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #requestVisibleBehind(boolean)
      * @see #onVisibleBehindCanceled()
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -9701,9 +9687,6 @@ public class Activity extends ContextThemeWrapper
         onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
     }
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_NFC_MAINLINE)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -9873,8 +9856,6 @@ public class Activity extends ContextThemeWrapper
      * translucent again following a call to {@link
      * Activity#convertToTranslucent(android.app.Activity.TranslucentConversionListener,
      * ActivityOptions)}
-     *
-     * @hide
      */
     @SystemApi
     public interface TranslucentConversionListener {

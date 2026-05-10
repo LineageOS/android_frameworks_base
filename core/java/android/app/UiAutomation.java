@@ -190,8 +190,6 @@ public final class UiAutomation {
     /**
      * UiAutomation sets {@link AccessibilityServiceInfo#isAccessibilityTool()} true by default.
      * This flag provides the option to set this field false for tests exercising that property.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_NOT_ACCESSIBILITY_TOOL = 0x00000004;
@@ -199,8 +197,6 @@ public final class UiAutomation {
     /**
      * Returned by {@link #getAdoptedShellPermissions} to indicate that all permissions have been
      * adopted using {@link #adoptShellPermissionIdentity}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -510,8 +506,6 @@ public final class UiAutomation {
     /**
      * Destroy this UiAutomation. After calling this method, attempting to use the object will
      * result in errors.
-     *
-     * @hide
      */
     @TestApi
     public void destroy() {
@@ -544,7 +538,6 @@ public final class UiAutomation {
      *
      * @param node the node to check.
      * @return {@code true} if {@code node} is in the cache.
-     * @hide
      * @see AccessibilityService#isNodeInCache(AccessibilityNodeInfo)
      */
     @TestApi
@@ -647,8 +640,6 @@ public final class UiAutomation {
      * Returns a list of adopted shell permissions using {@link #adoptShellPermissionIdentity},
      * returns and empty set if no permissions are adopted and {@link #ALL_PERMISSIONS} if all
      * permissions are adopted.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -672,8 +663,6 @@ public final class UiAutomation {
      *
      * @see PackageManager#PERMISSION_GRANTED
      * @see PackageManager#PERMISSION_DENIED
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -691,8 +680,6 @@ public final class UiAutomation {
      *
      * @param uid The UID of the app whose permission is overridden
      * @param permission The permission whose state will no longer be overridden
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -709,8 +696,6 @@ public final class UiAutomation {
      * root user.
      *
      * @param uid The UID of the app whose permissions will no longer be overridden
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -724,8 +709,6 @@ public final class UiAutomation {
 
     /**
      * Clears all overridden permissions on the device. UiAutomation must be connected to root user.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -989,7 +972,6 @@ public final class UiAutomation {
      *   (com.android.cts.input.UinputDevice) or hid devices (com.android.cts.input.HidDevice).
      *   Alternatively, InjectInputInProcess (com.android.cts.input.InjectInputProcess) can be used
      *   for in-process injection.
-     * @hide
      */
     @TestApi
     @Deprecated  // Deprecated for CTS tests
@@ -1020,7 +1002,6 @@ public final class UiAutomation {
      *   (com.android.cts.input.UinputDevice) or hid devices (com.android.cts.input.HidDevice).
      *   Alternatively, InjectInputInProcess (com.android.cts.input.InjectInputProcess) can be used
      *   for in-process injection.
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1063,8 +1044,6 @@ public final class UiAutomation {
     /**
      * A request for WindowManagerService to wait until all animations have completed and input
      * information has been sent from WindowManager to native InputManager.
-     *
-     * @hide
      */
     @TestApi
     public void syncInputTransactions() {
@@ -1082,8 +1061,6 @@ public final class UiAutomation {
      *
      * @param waitForAnimations Whether to wait for all window container animations and surface
      *   operations to complete.
-     *
-     * @hide
      */
     @TestApi
     public void syncInputTransactions(boolean waitForAnimations) {
@@ -1333,7 +1310,6 @@ public final class UiAutomation {
      * a valid display.
      * @throws IOException If an error occurs while creating the screenshot or processing the
      * captured screenshot into a bitmap.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1626,7 +1602,6 @@ public final class UiAutomation {
     /**
      * @deprecated replaced by
      *             {@link #grantRuntimePermissionAsUser(String, String, UserHandle)}.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -1679,7 +1654,6 @@ public final class UiAutomation {
     /**
      * @deprecated replaced by
      *             {@link #revokeRuntimePermissionAsUser(String, String, UserHandle)}.
-     * @hide
      */
     @Deprecated
     @TestApi

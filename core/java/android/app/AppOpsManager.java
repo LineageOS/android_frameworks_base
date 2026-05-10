@@ -222,8 +222,6 @@ public class AppOpsManager {
      *
      * <p>To enable this change both the package calling {@link #noteOp} as well as the package
      * specified as parameter to the method need to have this change enable.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -354,8 +352,6 @@ public class AppOpsManager {
      * How many seconds we want for a drop in uid state from top to settle before applying it.
      *
      * <>Set a parameter to {@link android.provider.Settings.Global#APP_OPS_CONSTANTS}
-     *
-     * @hide
      */
     @TestApi
     public static final String KEY_TOP_STATE_SETTLE_TIME = "top_state_settle_time";
@@ -364,8 +360,6 @@ public class AppOpsManager {
      * How many second we want for a drop in uid state from foreground to settle before applying it.
      *
      * <>Set a parameter to {@link android.provider.Settings.Global#APP_OPS_CONSTANTS}
-     *
-     * @hide
      */
     @TestApi
     public static final String KEY_FG_SERVICE_STATE_SETTLE_TIME =
@@ -376,8 +370,6 @@ public class AppOpsManager {
      * it.
      *
      * <>Set a parameter to {@link android.provider.Settings.Global#APP_OPS_CONSTANTS}
-     *
-     * @hide
      */
     @TestApi
     public static final String KEY_BG_STATE_SETTLE_TIME = "bg_state_settle_time";
@@ -393,7 +385,6 @@ public class AppOpsManager {
 
     /**
      * Mode in which app op history is completely disabled.
-     * @hide
      */
     @TestApi
     public static final int HISTORICAL_MODE_DISABLED = 0;
@@ -401,7 +392,6 @@ public class AppOpsManager {
     /**
      * Mode in which app op history is enabled and app ops performed by apps would
      * be tracked. This is the mode in which the feature is completely enabled.
-     * @hide
      */
     @TestApi
     public static final int HISTORICAL_MODE_ENABLED_ACTIVE = 1;
@@ -411,7 +401,6 @@ public class AppOpsManager {
      * not be tracked and the only way to add ops to the history is via explicit calls
      * to dedicated APIs. This mode is useful for testing to allow full control of
      * the historical content.
-     * @hide
      */
     @TestApi
     public static final int HISTORICAL_MODE_ENABLED_PASSIVE = 2;
@@ -528,7 +517,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is a foreground persistent app. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_PERSISTENT = 100;
@@ -536,7 +524,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is top foreground app. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_TOP = 200;
@@ -546,7 +533,6 @@ public class AppOpsManager {
      * The lower the UID state the more important the UID is for the user.
      * This uid state is a counterpart to PROCESS_STATE_FOREGROUND_SERVICE_LOCATION which has been
      * deprecated.
-     * @hide
      * @deprecated Unusable as PROCESS_STATE_FOREGROUND_SERVICE_LOCATION has been removed.
      */
     @SystemApi
@@ -556,7 +542,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is running a foreground service. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_FOREGROUND_SERVICE = 400;
@@ -564,7 +549,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is a foreground app. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_FOREGROUND = 500;
@@ -579,7 +563,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is a background app. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_BACKGROUND = 600;
@@ -587,7 +570,6 @@ public class AppOpsManager {
     /**
      * Uid state: The UID is a cached app. The lower the UID
      * state the more important the UID is for the user.
-     * @hide
      */
     @SystemApi
     public static final int UID_STATE_CACHED = 700;
@@ -672,8 +654,6 @@ public class AppOpsManager {
      * Flag: non proxy operations. These are operations
      * performed on behalf of the app itself and not on behalf of
      * another one.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAG_SELF = 0x1;
@@ -682,8 +662,6 @@ public class AppOpsManager {
      * Flag: trusted proxy operations. These are operations
      * performed on behalf of another app by a trusted app.
      * Which is work a trusted app blames on another app.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAG_TRUSTED_PROXY = 0x2;
@@ -692,8 +670,6 @@ public class AppOpsManager {
      * Flag: untrusted proxy operations. These are operations
      * performed on behalf of another app by an untrusted app.
      * Which is work an untrusted app blames on another app.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAG_UNTRUSTED_PROXY = 0x4;
@@ -702,8 +678,6 @@ public class AppOpsManager {
      * Flag: trusted proxied operations. These are operations
      * performed by a trusted other app on behalf of an app.
      * Which is work an app was blamed for by a trusted app.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAG_TRUSTED_PROXIED = 0x8;
@@ -712,8 +686,6 @@ public class AppOpsManager {
      * Flag: untrusted proxied operations. These are operations
      * performed by an untrusted other app on behalf of an app.
      * Which is work an app was blamed for by an untrusted app.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAG_UNTRUSTED_PROXIED = 0x10;
@@ -723,8 +695,6 @@ public class AppOpsManager {
      * by {@link #OP_FLAG_SELF}, {@link #OP_FLAG_TRUSTED_PROXIED},
      * {@link #OP_FLAG_UNTRUSTED_PROXIED}, {@link #OP_FLAG_TRUSTED_PROXIED},
      * {@link #OP_FLAG_UNTRUSTED_PROXIED}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAGS_ALL =
@@ -738,8 +708,6 @@ public class AppOpsManager {
      * Flags: all trusted operations which is ones either the app did {@link #OP_FLAG_SELF},
      * or it was blamed for by a trusted app {@link #OP_FLAG_TRUSTED_PROXIED}, or ones the
      * app if untrusted blamed on other apps {@link #OP_FLAG_UNTRUSTED_PROXY}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int OP_FLAGS_ALL_TRUSTED = AppOpsManager.OP_FLAG_SELF
@@ -781,7 +749,6 @@ public class AppOpsManager {
      * passed to C, we call app A accessor, app B intermediary, and app C
      * receiver. If A accesses the data for itself, then it is the accessor
      * and the receiver.
-     * @hide
      */
     @TestApi
     public static final int ATTRIBUTION_FLAG_ACCESSOR = 0x1;
@@ -792,7 +759,6 @@ public class AppOpsManager {
      * passed to C, we call app A accessor, app B intermediary, and app C
      * receiver. If A accesses the data for itself, then it is the accessor
      * and the receiver.
-     * @hide
      */
     @TestApi
     public static final int ATTRIBUTION_FLAG_INTERMEDIARY = 0x2;
@@ -803,7 +769,6 @@ public class AppOpsManager {
      * passed to C, we call app A accessor, app B intermediary, and app C
      * receiver. If A accesses the data for itself, then it is the accessor
      * and the receiver.
-     * @hide
      */
     @TestApi
     public static final int ATTRIBUTION_FLAG_RECEIVER = 0x4;
@@ -817,14 +782,12 @@ public class AppOpsManager {
 
     /**
      * No attribution flags.
-     * @hide
      */
     @TestApi
     public static final int ATTRIBUTION_FLAGS_NONE = 0x0;
 
     /**
      * No attribution chain id.
-     * @hide
      */
     @TestApi
     public static final int ATTRIBUTION_CHAIN_ID_NONE = -1;
@@ -941,7 +904,10 @@ public class AppOpsManager {
     /** @hide No operation specified. */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int OP_NONE = AppOpEnums.APP_OP_NONE;
-    /** @hide Access to coarse location information. */
+
+    /**
+     * Access to coarse location information.
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final int OP_COARSE_LOCATION = AppOpEnums.APP_OP_COARSE_LOCATION;
@@ -1016,7 +982,10 @@ public class AppOpsManager {
     /** @hide */
     @UnsupportedAppUsage
     public static final int OP_WRITE_SETTINGS = AppOpEnums.APP_OP_WRITE_SETTINGS;
-    /** @hide Required to draw on top of other apps. */
+
+    /**
+     * Required to draw on top of other apps.
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final int OP_SYSTEM_ALERT_WINDOW = AppOpEnums.APP_OP_SYSTEM_ALERT_WINDOW;
@@ -1026,7 +995,7 @@ public class AppOpsManager {
     /** @hide */
     @UnsupportedAppUsage
     public static final int OP_CAMERA = AppOpEnums.APP_OP_CAMERA;
-    /** @hide */
+
     @UnsupportedAppUsage
     @TestApi
     public static final int OP_RECORD_AUDIO = AppOpEnums.APP_OP_RECORD_AUDIO;
@@ -1192,7 +1161,10 @@ public class AppOpsManager {
     /** @hide Create and Manage IPsec Tunnels */
     @UnsupportedAppUsage
     public static final int OP_MANAGE_IPSEC_TUNNELS = AppOpEnums.APP_OP_MANAGE_IPSEC_TUNNELS;
-    /** @hide Any app start foreground service. */
+
+    /**
+     * Any app start foreground service.
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final int OP_START_FOREGROUND = AppOpEnums.APP_OP_START_FOREGROUND;
@@ -2041,9 +2013,9 @@ public class AppOpsManager {
     /** Access to {@link android.app.usage.UsageStatsManager}. */
     public static final String OPSTR_GET_USAGE_STATS
             = "android:get_usage_stats";
+
     /**
      * Activate a VPN connection without user intervention.
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_ACTIVATE_VPN
@@ -2126,7 +2098,10 @@ public class AppOpsManager {
     /** Required to write/modify/update system settings. */
     public static final String OPSTR_WRITE_SETTINGS
             = "android:write_settings";
-    /** @hide Get device accounts. */
+
+    /**
+     * Get device accounts.
+     */
     @SystemApi
     public static final String OPSTR_GET_ACCOUNTS
             = "android:get_accounts";
@@ -2135,139 +2110,139 @@ public class AppOpsManager {
     /** Access to picture-in-picture. */
     public static final String OPSTR_PICTURE_IN_PICTURE
             = "android:picture_in_picture";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_INSTANT_APP_START_FOREGROUND
             = "android:instant_app_start_foreground";
     /** Answer incoming phone calls */
     public static final String OPSTR_ANSWER_PHONE_CALLS
             = "android:answer_phone_calls";
+
     /**
      * Accept call handover
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_ACCEPT_HANDOVER
             = "android:accept_handover";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_GPS = "android:gps";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_VIBRATE = "android:vibrate";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WIFI_SCAN = "android:wifi_scan";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_POST_NOTIFICATION = "android:post_notification";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_NEIGHBORING_CELLS = "android:neighboring_cells";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WRITE_SMS = "android:write_sms";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_RECEIVE_EMERGENCY_BROADCAST =
             "android:receive_emergency_broadcast";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_READ_ICC_SMS = "android:read_icc_sms";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WRITE_ICC_SMS = "android:write_icc_sms";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_ACCESS_NOTIFICATIONS = "android:access_notifications";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_PLAY_AUDIO = "android:play_audio";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_READ_CLIPBOARD = "android:read_clipboard";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WRITE_CLIPBOARD = "android:write_clipboard";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_TAKE_MEDIA_BUTTONS = "android:take_media_buttons";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_TAKE_AUDIO_FOCUS = "android:take_audio_focus";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_MASTER_VOLUME = "android:audio_master_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_VOICE_VOLUME = "android:audio_voice_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_RING_VOLUME = "android:audio_ring_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_MEDIA_VOLUME = "android:audio_media_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_ALARM_VOLUME = "android:audio_alarm_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_NOTIFICATION_VOLUME =
             "android:audio_notification_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_BLUETOOTH_VOLUME = "android:audio_bluetooth_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WAKE_LOCK = "android:wake_lock";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_MUTE_MICROPHONE = "android:mute_microphone";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_TOAST_WINDOW = "android:toast_window";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_PROJECT_MEDIA = "android:project_media";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_WRITE_WALLPAPER = "android:write_wallpaper";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_ASSIST_STRUCTURE = "android:assist_structure";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_ASSIST_SCREENSHOT = "android:assist_screenshot";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_TURN_SCREEN_ON = "android:turn_screen_on";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_RUN_IN_BACKGROUND = "android:run_in_background";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_AUDIO_ACCESSIBILITY_VOLUME =
             "android:audio_accessibility_volume";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_REQUEST_INSTALL_PACKAGES = "android:request_install_packages";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_RUN_ANY_IN_BACKGROUND = "android:run_any_in_background";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_CHANGE_WIFI_STATE = "android:change_wifi_state";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_REQUEST_DELETE_PACKAGES = "android:request_delete_packages";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_BIND_ACCESSIBILITY_SERVICE =
             "android:bind_accessibility_service";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_MANAGE_IPSEC_TUNNELS = "android:manage_ipsec_tunnels";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_START_FOREGROUND = "android:start_foreground";
     /** @hide */
@@ -2280,7 +2255,9 @@ public class AppOpsManager {
     /** @hide Use the BiometricPrompt/BiometricManager APIs. */
     public static final String OPSTR_USE_BIOMETRIC = "android:use_biometric";
 
-    /** @hide Recognize physical activity. */
+    /**
+     * Recognize physical activity.
+     */
     @TestApi
     public static final String OPSTR_ACTIVITY_RECOGNITION = "android:activity_recognition";
 
@@ -2288,66 +2265,99 @@ public class AppOpsManager {
     public static final String OPSTR_SMS_FINANCIAL_TRANSACTIONS =
             "android:sms_financial_transactions";
 
-    /** @hide Read media of audio type. */
+    /**
+     * Read media of audio type.
+     */
     @SystemApi
     public static final String OPSTR_READ_MEDIA_AUDIO = "android:read_media_audio";
-    /** @hide Write media of audio type. */
+
+    /**
+     * Write media of audio type.
+     */
     @SystemApi
     public static final String OPSTR_WRITE_MEDIA_AUDIO = "android:write_media_audio";
-    /** @hide Read media of video type. */
+
+    /**
+     * Read media of video type.
+     */
     @SystemApi
     public static final String OPSTR_READ_MEDIA_VIDEO = "android:read_media_video";
-    /** @hide Write media of video type. */
+
+    /**
+     * Write media of video type.
+     */
     @SystemApi
     public static final String OPSTR_WRITE_MEDIA_VIDEO = "android:write_media_video";
-    /** @hide Read media of image type. */
+
+    /**
+     * Read media of image type.
+     */
     @SystemApi
     public static final String OPSTR_READ_MEDIA_IMAGES = "android:read_media_images";
-    /** @hide Write media of image type. */
+
+    /**
+     * Write media of image type.
+     */
     @SystemApi
     public static final String OPSTR_WRITE_MEDIA_IMAGES = "android:write_media_images";
-    /** @hide Has a legacy (non-isolated) view of storage. */
+
+    /**
+     * Has a legacy (non-isolated) view of storage.
+     */
     @SystemApi
     public static final String OPSTR_LEGACY_STORAGE = "android:legacy_storage";
     /** @hide Read location metadata from media */
     public static final String OPSTR_ACCESS_MEDIA_LOCATION = "android:access_media_location";
 
-    /** @hide Interact with accessibility. */
+    /**
+     * Interact with accessibility.
+     */
     @SystemApi
     public static final String OPSTR_ACCESS_ACCESSIBILITY = "android:access_accessibility";
     /** @hide Read device identifiers */
     public static final String OPSTR_READ_DEVICE_IDENTIFIERS = "android:read_device_identifiers";
     /** @hide Query all packages on device */
     public static final String OPSTR_QUERY_ALL_PACKAGES = "android:query_all_packages";
-    /** @hide Access all external storage */
+
+    /**
+     * Access all external storage
+     */
     @SystemApi
     public static final String OPSTR_MANAGE_EXTERNAL_STORAGE =
             "android:manage_external_storage";
 
-    /** @hide Auto-revoke app permissions if app is unused for an extended period */
+    /**
+     * Auto-revoke app permissions if app is unused for an extended period
+     */
     @SystemApi
     public static final String OPSTR_AUTO_REVOKE_PERMISSIONS_IF_UNUSED =
             "android:auto_revoke_permissions_if_unused";
 
-    /** @hide Auto-revoke app permissions if app is unused for an extended period */
+    /**
+     * Auto-revoke app permissions if app is unused for an extended period
+     */
     @SystemApi
     public static final String OPSTR_AUTO_REVOKE_MANAGED_BY_INSTALLER =
             "android:auto_revoke_managed_by_installer";
 
-    /** @hide Communicate cross-profile within the same profile group. */
+    /**
+     * Communicate cross-profile within the same profile group.
+     */
     @SystemApi
     public static final String OPSTR_INTERACT_ACROSS_PROFILES = "android:interact_across_profiles";
-    /** @hide Start Platform VPN without user intervention */
+
+    /**
+     * Start Platform VPN without user intervention
+     */
     @SystemApi
     public static final String OPSTR_ACTIVATE_PLATFORM_VPN = "android:activate_platform_vpn";
-    /** @hide */
+
     @SystemApi
     public static final String OPSTR_LOADER_USAGE_STATS = "android:loader_usage_stats";
 
     /**
      * Grants an app access to the {@link android.telecom.InCallService} API to see
      * information about ongoing calls and to enable control of calls.
-     * @hide
      */
     @SystemApi
     @TestApi
@@ -2359,8 +2369,6 @@ public class AppOpsManager {
      *
      * <p>For example, holding this permission allows watches (via companion apps) to control the
      * routing of applications running on the phone.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.media.flags.Flags
@@ -2395,31 +2403,24 @@ public class AppOpsManager {
      *
      * <p>MediaProvider is the only component (outside of system server) that should care about this
      * app op, hence {@code SystemApi.Client.MODULE_LIBRARIES}.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final String OPSTR_NO_ISOLATED_STORAGE = "android:no_isolated_storage";
 
     /**
      * Phone call is using microphone
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_PHONE_CALL_MICROPHONE = "android:phone_call_microphone";
+
     /**
      * Phone call is using camera
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_PHONE_CALL_CAMERA = "android:phone_call_camera";
 
     /**
      * Audio is being recorded for hotword detection.
-     *
-     * @hide
      */
     @TestApi
     public static final String OPSTR_RECORD_AUDIO_HOTWORD = "android:record_audio_hotword";
@@ -2433,8 +2434,6 @@ public class AppOpsManager {
 
     /**
      * Allows to read device identifiers and use ICC based authentication like EAP-AKA.
-     *
-     * @hide
      */
     @TestApi
     public static final String OPSTR_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER =
@@ -2505,8 +2504,6 @@ public class AppOpsManager {
      * Activity recognition being accessed by an activity recognition source, which
      * is a component that already has access since it is the one that detects
      * activity recognition.
-     *
-     * @hide
      */
     @TestApi
     public static final String OPSTR_ACTIVITY_RECOGNITION_SOURCE =
@@ -2520,24 +2517,18 @@ public class AppOpsManager {
 
     /**
      * VPN app establishes a connection through the VpnService API.
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_ESTABLISH_VPN_SERVICE = "android:establish_vpn_service";
 
     /**
      * VPN app establishes a connection through the VpnManager API.
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_ESTABLISH_VPN_MANAGER = "android:establish_vpn_manager";
 
     /**
      * Limit user accessing restricted settings.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)
     @SystemApi
@@ -2546,16 +2537,13 @@ public class AppOpsManager {
 
     /**
      * Receive microphone audio from an ambient sound detection event
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_RECEIVE_AMBIENT_TRIGGER_AUDIO =
             "android:receive_ambient_trigger_audio";
+
     /**
      * Notify apps that they have been granted URI permission photos
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_READ_MEDIA_VISUAL_USER_SELECTED =
@@ -2563,8 +2551,6 @@ public class AppOpsManager {
 
     /**
      * An app op for reading/writing health connect data.
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_READ_WRITE_HEALTH_DATA =
@@ -2574,8 +2560,6 @@ public class AppOpsManager {
      * Record audio from near-field microphone (ie. TV remote)
      * Allows audio recording regardless of sensor privacy state,
      *  as it is an intentional user interaction: hold-to-talk
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("IntentName")
@@ -2636,8 +2620,6 @@ public class AppOpsManager {
      * Prevent an app from being placed into hibernation.
      *
      * Only to be used by the system.
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_SYSTEM_EXEMPT_FROM_HIBERNATION =
@@ -2647,8 +2629,6 @@ public class AppOpsManager {
      * Allows an application to start an activity while running in the background.
      *
      * Only to be used by the system.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // Exposing via @TestApi without associated new feature
@@ -2658,8 +2638,6 @@ public class AppOpsManager {
     /**
      * Allows an application to capture bugreport directly without consent dialog when using the
      * bugreporting API on userdebug/eng build.
-     *
-     * @hide
      */
     @SystemApi
     public static final String OPSTR_CAPTURE_CONSENTLESS_BUGREPORT_ON_USERDEBUG_BUILD =
@@ -2695,8 +2673,6 @@ public class AppOpsManager {
 
     /**
      * Creation of an overlay using accessibility services
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_CREATE_ACCESSIBILITY_OVERLAY_APP_OP_ENABLED)
@@ -2705,7 +2681,6 @@ public class AppOpsManager {
 
     /**
      * Indicate that the user has enabled or disabled mobile data
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_OP_ENABLE_MOBILE_DATA_BY_USER)
@@ -2715,8 +2690,6 @@ public class AppOpsManager {
     /**
      * Reserved for use by appop tests so that operations done legitimately by the platform don't
      * interfere with expected results. Platform code should never use this.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -2725,8 +2698,6 @@ public class AppOpsManager {
 
     /**
      * Rapid clearing of notifications by a notification listener
-     *
-     * @hide
      */
     // See b/289080543 for more details
     @SystemApi
@@ -2756,8 +2727,6 @@ public class AppOpsManager {
      * <p>This op is only used for tracking, not for permissions, so it is still the client's
      * responsibility to check the {@link Manifest.permission#LOCATION_BYPASS} permission
      * appropriately.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_LOCATION_BYPASS)
@@ -2768,26 +2737,33 @@ public class AppOpsManager {
      * information
      * <p>Apps with a NotificationListenerService without this permission will not be able
      * to view certain types of sensitive information contained in notifications
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_REDACT_SENSITIVE_NOTIFICATIONS_FROM_UNTRUSTED_LISTENERS)
     public static final String OPSTR_RECEIVE_SENSITIVE_NOTIFICATIONS =
             "android:receive_sensitive_notifications";
 
-    /** @hide Access to read heart rate sensor. */
+    /**
+     * Access to read heart rate sensor.
+     */
     @SystemApi
     public static final String OPSTR_READ_HEART_RATE = "android:read_heart_rate";
 
-    /** @hide Access to read oxygen saturation. */
+    /**
+     * Access to read oxygen saturation.
+     */
     @SystemApi
     public static final String OPSTR_READ_OXYGEN_SATURATION = "android:read_oxygen_saturation";
 
-    /** @hide Access to read skin temperature. */
+    /**
+     * Access to read skin temperature.
+     */
     @SystemApi
     public static final String OPSTR_READ_SKIN_TEMPERATURE = "android:read_skin_temperature";
 
-    /** @hide Access to ranging */
+    /**
+     * Access to ranging
+     */
     @SystemApi
     @FlaggedApi(Flags.FLAG_RANGING_PERMISSION_ENABLED)
     public static final String OPSTR_RANGING = "android:ranging";
@@ -2856,8 +2832,6 @@ public class AppOpsManager {
 
     /**
      * Access to read blood pressure.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
@@ -2865,8 +2839,6 @@ public class AppOpsManager {
 
     /**
      * Access to read heart rate variability.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
@@ -2875,8 +2847,6 @@ public class AppOpsManager {
 
     /**
      * Access to read respiratory rate.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
@@ -2884,8 +2854,6 @@ public class AppOpsManager {
 
     /**
      * Access to read VO2 max.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
@@ -2893,8 +2861,6 @@ public class AppOpsManager {
 
     /**
      * Access to continue an app across devices.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
@@ -2902,8 +2868,6 @@ public class AppOpsManager {
 
     /**
      * Access to screen and app context as voice interaction service.
-     *
-     * @hide
      */
     @SuppressLint("IntentName")
     @SystemApi
@@ -2916,8 +2880,6 @@ public class AppOpsManager {
      * <p>A message can be marked as restricted only by an app granted with
      * {@link #OPSTR_WRITE_RESTRICTED_MESSAGES}. A restricted message can only be read by an app
      * granted with this access. It is granted only to a limited set of roles.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -2928,8 +2890,6 @@ public class AppOpsManager {
      *
      * <p>A message can be marked as restricted only by an app granted with this access and can only
      * be read by an app granted with {@link #OPSTR_READ_RESTRICTED_MESSAGES}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -3851,7 +3811,6 @@ public class AppOpsManager {
 
     /**
      * Retrieve the permission associated with an operation, or null if there is not one.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -3863,8 +3822,6 @@ public class AppOpsManager {
      * Retrieve the permission associated with an operation, or null if there is not one.
 
      * @param op The operation name.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -3894,7 +3851,6 @@ public class AppOpsManager {
      * Retrieve the app op code for a permission, or null if there is not one.
      * This API is intended to be used for mapping runtime or appop permissions
      * to the corresponding app op.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -3933,8 +3889,6 @@ public class AppOpsManager {
      * @param appOp The app op name
      *
      * @return the default mode for the app op
-     *
-     * @hide
      */
     @SystemApi
     public static int opToDefaultMode(@NonNull String appOp) {
@@ -4069,7 +4023,6 @@ public class AppOpsManager {
 
     /**
      * Class holding all of the operation information associated with an app.
-     * @hide
      */
     @SystemApi
     public static final class PackageOps implements Parcelable {
@@ -4147,8 +4100,6 @@ public class AppOpsManager {
 
     /**
      * Proxy information for a {@link #noteOp} event
-     *
-     * @hide
      */
     @SystemApi
     // @DataClass(genHiddenConstructor = true, genHiddenCopyConstructor = true)
@@ -4546,8 +4497,6 @@ public class AppOpsManager {
     /**
      * Last {@link #noteOp} and {@link #startOp} events performed for a single op and a specific
      * {@link Context#createAttributionContext(String) attribution} for all uidModes and opFlags.
-     *
-     * @hide
      */
     @SystemApi
     @Immutable
@@ -5135,8 +5084,6 @@ public class AppOpsManager {
     /**
      * Last {@link #noteOp} and {@link #startOp} events performed for a single op for all uidModes
      * and opFlags.
-     *
-     * @hide
      */
     @Immutable
     @SystemApi
@@ -5771,8 +5718,6 @@ public class AppOpsManager {
      * discret accesses information - specific accesses with timestamp.
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
-     *
-     * @hide
      */
     @TestApi
     @SystemApi
@@ -5783,8 +5728,6 @@ public class AppOpsManager {
      * accesses with timestamps) and no aggregate information (counts over time).
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
-     *
-     * @hide
      */
     @TestApi
     @SystemApi
@@ -5793,8 +5736,6 @@ public class AppOpsManager {
     /**
      * Flag for querying app op history: assemble attribution chains, and attach the last visible
      * node in the chain to the start as a proxy info. This only applies to discrete accesses.
-     *
-     * @hide
      */
     @SystemApi
     public static final int HISTORY_FLAG_GET_ATTRIBUTION_CHAINS = 1 << 2;
@@ -5803,8 +5744,6 @@ public class AppOpsManager {
      * Flag for querying app op history: get all types of historical access information.
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
-     *
-     * @hide
      */
     @TestApi
     @SystemApi
@@ -5865,8 +5804,6 @@ public class AppOpsManager {
     /**
      * Request for getting historical app op usage. The request acts
      * as a filtering criteria when querying historical op usage.
-     *
-     * @hide
      */
     @Immutable
     @SystemApi
@@ -5898,8 +5835,6 @@ public class AppOpsManager {
 
         /**
          * Builder for creating a {@link HistoricalOpsRequest}.
-         *
-         * @hide
          */
         @SystemApi
         public static final class Builder {
@@ -6052,8 +5987,6 @@ public class AppOpsManager {
 
     /**
      * This class represents historical app op state of all UIDs for a given time interval.
-     *
-     * @hide
      */
     @SystemApi
     public static final class HistoricalOps implements Parcelable {
@@ -6061,7 +5994,6 @@ public class AppOpsManager {
         private long mEndTimeMillis;
         private @Nullable SparseArray<HistoricalUidOps> mHistoricalUidOps;
 
-        /** @hide */
         @TestApi
         public HistoricalOps(long beginTimeMillis, long endTimeMillis) {
             Preconditions.checkState(beginTimeMillis <= endTimeMillis);
@@ -6255,7 +6187,6 @@ public class AppOpsManager {
             return mEndTimeMillis - mBeginTimeMillis;
         }
 
-        /** @hide */
         @TestApi
         public void increaseAccessCount(int opCode, int uid, @NonNull String packageName,
                 @Nullable String attributionTag, @UidState int uidState,  @OpFlags int flags,
@@ -6266,7 +6197,6 @@ public class AppOpsManager {
             }
         }
 
-        /** @hide */
         @TestApi
         public void increaseRejectCount(int opCode, int uid, @NonNull String packageName,
                 @Nullable String attributionTag, @UidState int uidState, @OpFlags int flags,
@@ -6277,7 +6207,6 @@ public class AppOpsManager {
             }
         }
 
-        /** @hide */
         @TestApi
         public void increaseAccessDuration(int opCode, int uid, @NonNull String packageName,
                 @Nullable String attributionTag, @UidState int uidState, @OpFlags int flags,
@@ -6288,7 +6217,6 @@ public class AppOpsManager {
             }
         }
 
-        /** @hide */
         @TestApi
         public void addDiscreteAccess(int opCode, int uid, @NonNull String packageName,
                 @Nullable String attributionTag, @UidState int uidState, @OpFlags int opFlag,
@@ -6307,7 +6235,6 @@ public class AppOpsManager {
         }
 
 
-        /** @hide */
         @TestApi
         public void offsetBeginAndEndTime(long offsetMillis) {
             mBeginTimeMillis += offsetMillis;
@@ -6514,8 +6441,6 @@ public class AppOpsManager {
 
     /**
      * This class represents historical app op state for a UID.
-     *
-     * @hide
      */
     @SystemApi
     public static final class HistoricalUidOps implements Parcelable {
@@ -6777,8 +6702,6 @@ public class AppOpsManager {
 
     /**
      * This class represents historical app op information about a package.
-     *
-     * @hide
      */
     @SystemApi
     public static final class HistoricalPackageOps implements Parcelable {
@@ -7116,8 +7039,6 @@ public class AppOpsManager {
 
     /**
      * This class represents historical app op information about a attribution in a package.
-     *
-     * @hide
      */
     @SystemApi
     /* codegen verifier cannot deal with nested class parameters
@@ -7432,8 +7353,6 @@ public class AppOpsManager {
 
     /**
      * This class represents historical information about an app op.
-     *
-     * @hide
      */
     @SystemApi
     public static final class HistoricalOp implements Parcelable {
@@ -8338,7 +8257,6 @@ public class AppOpsManager {
          * @param active Whether the operation became active or inactive.
          * @param attributionFlags the attribution flags for this operation.
          * @param attributionChainId the unique id of the attribution chain this op is a part of.
-         * @hide
          */
         @TestApi
         default void onOpActiveChanged(@NonNull String op, int uid, @NonNull String packageName,
@@ -8381,8 +8299,6 @@ public class AppOpsManager {
 
     /**
      * Callback for notification of an app-op being noted.
-     *
-     * @hide
      */
     @SystemApi
     public interface OnOpNotedListener {
@@ -8802,7 +8718,6 @@ public class AppOpsManager {
      * {@link #noteOp(String, int, String, String, String)} if the effective mode is needed.
      *
      * @param ops The set of operations you are interested in, or null if you want all of them.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GET_APP_OPS_STATS)
@@ -8832,8 +8747,6 @@ public class AppOpsManager {
      *
      * @param ops The set of operations you are interested in, or null if you want all of them.
      * @param persistentDeviceId The device that the ops are attributed to.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)
@@ -8899,8 +8812,6 @@ public class AppOpsManager {
      * @deprecated The int op codes are not stable and you should use the string based op
      * names which are stable and namespaced. Use
      * {@link #getOpsForPackage(int, String, String...)})}.
-     *
-     * @hide
      * @removed
      */
     @Deprecated
@@ -8928,8 +8839,6 @@ public class AppOpsManager {
      * @param uid The uid of the application of interest.
      * @param packageName The name of the application of interest.
      * @param ops The set of operations you are interested in, or null if you want all of them.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GET_APP_OPS_STATS)
@@ -8962,8 +8871,6 @@ public class AppOpsManager {
      * @param callback Callback on which to deliver the result.
      *
      * @throws IllegalArgumentException If any of the argument contracts is violated.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GET_APP_OPS_STATS)
@@ -9002,8 +8909,6 @@ public class AppOpsManager {
      * @param callback Callback on which to deliver the result.
      *
      * @throws IllegalArgumentException If any of the argument contracts is violated.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -9031,8 +8936,6 @@ public class AppOpsManager {
 
     /**
      * Reloads the non historical state to allow testing the read/write path.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -9071,7 +8974,6 @@ public class AppOpsManager {
      * @param appOp The app op.
      * @param uid The UID for which to set the app.
      * @param mode The app op mode to set.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_APP_OPS_MODES)
@@ -9111,7 +9013,6 @@ public class AppOpsManager {
         }
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_APP_OPS_MODES)
@@ -9132,7 +9033,6 @@ public class AppOpsManager {
      * @param uid The user id of the application whose mode will be changed.
      * @param packageName The name of the application package name whose mode will
      * be changed.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_APP_OPS_MODES)
@@ -9560,8 +9460,6 @@ public class AppOpsManager {
      * @see #startWatchingNoted(String[], Executor, OnOpNotedListener)
      * @see #stopWatchingNoted(OnOpNotedListener)
      * @see #noteOp(String, int, String, String, String)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value=Manifest.permission.WATCH_APPOPS, conditional=true)
@@ -9594,8 +9492,6 @@ public class AppOpsManager {
      * @see #startWatchingNoted(String[], OnOpNotedListener)
      * @see #stopWatchingNoted(OnOpNotedListener)
      * @see #noteOp(String, int, String, String, String)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value=Manifest.permission.WATCH_APPOPS, conditional=true)
@@ -9710,8 +9606,6 @@ public class AppOpsManager {
      *
      * @see #startWatchingNoted(String[], OnOpNotedListener)
      * @see #noteOp(String, int, String, String, String)
-     *
-     * @hide
      */
     @SystemApi
     public void stopWatchingNoted(@NonNull OnOpNotedListener callback) {
@@ -9732,9 +9626,6 @@ public class AppOpsManager {
             sAppOpInfos[op].simpleName;
     }
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @TestApi
     public static int strOpToOp(@NonNull String op) {
@@ -9913,7 +9804,6 @@ public class AppOpsManager {
     /**
      * Returns the <em>raw</em> mode associated with the op.
      * Does not throw a security exception, does not translate {@link #MODE_FOREGROUND}.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -10089,8 +9979,6 @@ public class AppOpsManager {
 
     /**
      * @see #noteOp(String, int, String, String, String)
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -11114,8 +11002,6 @@ public class AppOpsManager {
      * the historical state.
      *
      * @param packageName The package to reset.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11258,8 +11144,6 @@ public class AppOpsManager {
      * <p> Delivered to caller via {@link #prefixParcelWithAppOpsIfNeeded}
      *
      * @param syncOp the op and attribution tag to note for
-     *
-     * @hide
      */
     @TestApi
     public static void collectNotedOpSync(@NonNull SyncNotedAppOp syncOp) {
@@ -11289,8 +11173,6 @@ public class AppOpsManager {
      * @param includeMicrophoneUsage whether to retrieve microphone usage
      * @return A list of permission groups currently or recently used by all apps by all users in
      * the current profile group.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -11597,12 +11479,11 @@ public class AppOpsManager {
     }
 
     // TODO moltmann: Remove
+
     /**
      * Will be removed before R ships, leave it just to not break apps immediately.
      *
      * @removed
-     *
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -11750,12 +11631,11 @@ public class AppOpsManager {
     }
 
     // TODO moltmann: Remove
+
     /**
      * Will be removed before R ships, leave it just to not break apps immediately.
      *
      * @removed
-     *
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -11840,8 +11720,7 @@ public class AppOpsManager {
      * @see #stopWatchingMode(OnOpChangedListener)
      * @see #finishOp(int, int, String, String)
      * @see #startOp(int, int, String, boolean, String, String)
-     *
-     * @hide */
+     */
     @TestApi
     // TODO: Uncomment below annotation once b/73559440 is fixed
     // @RequiresPermission(value=Manifest.permission.WATCH_APPOPS, conditional=true)
@@ -11866,8 +11745,6 @@ public class AppOpsManager {
      * @see #HISTORICAL_MODE_DISABLED
      * @see #HISTORICAL_MODE_ENABLED_ACTIVE
      * @see #HISTORICAL_MODE_ENABLED_PASSIVE
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11884,8 +11761,6 @@ public class AppOpsManager {
      * Offsets the history by the given duration.
      *
      * @param offsetMillis The offset duration.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11906,8 +11781,6 @@ public class AppOpsManager {
      *
      * @see #setHistoryParameters(int, long, int)
      * @see #HISTORICAL_MODE_ENABLED_PASSIVE
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11923,8 +11796,6 @@ public class AppOpsManager {
      * Resets the app ops persistence for testing.
      *
      * @see #setHistoryParameters(int, long, int)
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11938,8 +11809,6 @@ public class AppOpsManager {
 
     /**
      * Clears all app ops history.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11957,8 +11826,6 @@ public class AppOpsManager {
      * @param offlineDurationMillis The duration to wait between
      * tearing down and initializing the history. Must be greater
      * than or equal to zero.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_APPOPS)
@@ -11975,7 +11842,6 @@ public class AppOpsManager {
      * Returns null if no reports were collected since last call. There is no guarantee of report
      * collection, hence this method should be called periodically even if no report was collected
      * to pick different package and op to watch.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.GET_APP_OPS_STATS)
@@ -11989,7 +11855,6 @@ public class AppOpsManager {
 
     /**
      * Returns all supported operation names.
-     * @hide
      */
     @SystemApi
     public static String[] getOpStrs() {
@@ -12002,7 +11867,6 @@ public class AppOpsManager {
 
     /**
      * @return number of App ops
-     * @hide
      */
     @TestApi
     public static int getNumOps() {

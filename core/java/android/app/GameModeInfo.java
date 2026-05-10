@@ -47,8 +47,6 @@ import java.util.Map;
  *   android:allowGameFpsOverride="false"
  * />
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public final class GameModeInfo implements Parcelable {
@@ -67,8 +65,6 @@ public final class GameModeInfo implements Parcelable {
 
     /**
      * Builder for {@link GameModeInfo}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

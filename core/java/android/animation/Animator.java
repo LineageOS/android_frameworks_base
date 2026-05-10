@@ -104,8 +104,6 @@ public abstract class Animator implements Cloneable {
     /**
      * Sets the duration for delaying pausing animators when apps go into the background.
      * Used by AnimationHandler when requested to pause animators.
-     *
-     * @hide
      */
     @TestApi
     public static void setBackgroundPauseDelay(long value) {
@@ -115,8 +113,6 @@ public abstract class Animator implements Cloneable {
     /**
      * Gets the duration for delaying pausing animators when apps go into the background.
      * Used by AnimationHandler when requested to pause animators.
-     *
-     * @hide
      */
     @TestApi
     public static long getBackgroundPauseDelay() {
@@ -130,7 +126,6 @@ public abstract class Animator implements Cloneable {
      * system wide.
      *
      * @param enable Enable (default behavior) or disable background pausing behavior.
-     * @hide
      */
     @TestApi
     public static void setAnimatorPausingEnabled(boolean enable) {

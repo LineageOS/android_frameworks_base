@@ -287,9 +287,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      */
     public static final int INFINITE = -1;
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @TestApi
     @MainThread

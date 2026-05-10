@@ -447,7 +447,6 @@ public final class PictureInPictureParams implements Parcelable {
 
     /**
      * @return the aspect ratio. If none is set, return 0.
-     * @hide
      */
     @TestApi
     public float getAspectRatioFloat() {
@@ -478,7 +477,6 @@ public final class PictureInPictureParams implements Parcelable {
 
     /**
      * @return the expanded aspect ratio. If none is set, return 0.
-     * @hide
      */
     @TestApi
     public float getExpandedAspectRatioFloat() {
@@ -685,7 +683,6 @@ public final class PictureInPictureParams implements Parcelable {
      * @param aspectRatio {@link Rational} representation of aspect ratio, this check is not needed
      *                    if app provides a null aspect ratio.
      * @return {@code true} if the given {@link Rect} matches the aspect ratio.
-     * @hide
      */
     @SuppressWarnings("UnflaggedApi")
     @TestApi

@@ -48,8 +48,6 @@ import java.util.Objects;
  * other properties. (An exception is thrown if both are set.)
  * Else, if {@link mSliceUri} is set, it should be preferred over all other data properties.
  * Otherwise, the instance should be treated as a data object.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceTarget implements Parcelable {
@@ -584,8 +582,6 @@ public final class SmartspaceTarget implements Parcelable {
 
     /**
      * A builder for {@link SmartspaceTarget} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

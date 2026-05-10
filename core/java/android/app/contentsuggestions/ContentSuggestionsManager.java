@@ -43,8 +43,6 @@ import java.util.concurrent.Executor;
  * entities on those selections.
  *
  * <p>Only accessible to blessed components such as Overview.
- *
- * @hide
  */
 @SystemApi
 public final class ContentSuggestionsManager {
@@ -223,8 +221,6 @@ public final class ContentSuggestionsManager {
 
     /**
      * Resets the temporary service implementation to the default component.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_SUGGESTIONS)
@@ -248,8 +244,6 @@ public final class ContentSuggestionsManager {
      * @param serviceName name of the new component
      * @param duration how long the change will be valid (the service will be automatically reset
      *            to the default component after this timeout expires).
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_SUGGESTIONS)
@@ -269,8 +263,6 @@ public final class ContentSuggestionsManager {
 
     /**
      * Sets whether the default service should be used.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_SUGGESTIONS)

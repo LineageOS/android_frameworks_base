@@ -23,8 +23,6 @@ import android.os.Parcelable;
 
 /**
  * The id for a prediction target. See {@link AppTarget}.
- *
- * @hide
  */
 @SystemApi
 public final class AppTargetId implements Parcelable {
@@ -34,8 +32,6 @@ public final class AppTargetId implements Parcelable {
 
     /**
      * Creates a new id for a prediction target.
-     *
-     * @hide
      */
     @SystemApi
     public AppTargetId(@NonNull String id) {

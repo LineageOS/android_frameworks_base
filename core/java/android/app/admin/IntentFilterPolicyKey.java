@@ -42,8 +42,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain {@link IntentFilter}
  * (e.g. {@link DevicePolicyManager#addPersistentPreferredActivity}).
- *
- * @hide
  */
 @SystemApi
 public final class IntentFilterPolicyKey extends PolicyKey {
@@ -53,9 +51,6 @@ public final class IntentFilterPolicyKey extends PolicyKey {
     private static final String TAG_INTENT_FILTER_ENTRY = "filter";
     private final IntentFilter mFilter;
 
-    /**
-     * @hide
-     */
     @TestApi
     public IntentFilterPolicyKey(@NonNull String identifier, @NonNull IntentFilter filter) {
         super(identifier);

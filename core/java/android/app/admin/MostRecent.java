@@ -27,8 +27,6 @@ import android.os.Parcelable;
  * Class to identify a most-recent-setter wins resolution mechanism that is used to resolve the
  * enforced policy when being set by multiple admins (see
  * {@link PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 @TestApi
 public final class MostRecent<V> extends ResolutionMechanism<V> {

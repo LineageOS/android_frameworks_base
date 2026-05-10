@@ -374,7 +374,6 @@ public class WallpaperManager {
 
     /**
      * Portrait orientation of most screens
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -382,7 +381,6 @@ public class WallpaperManager {
 
     /**
      * Landscape orientation of most screens
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -390,7 +388,6 @@ public class WallpaperManager {
 
     /**
      * Portrait orientation with similar width and height (e.g. the inner screen of a foldable)
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -398,7 +395,6 @@ public class WallpaperManager {
 
     /**
      * Landscape orientation with similar width and height (e.g. the inner screen of a foldable)
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -408,7 +404,6 @@ public class WallpaperManager {
      * Converts a (width, height) screen size to a {@link ScreenOrientation}.
      * @param screenSize the dimensions of a screen
      * @return the corresponding {@link ScreenOrientation}.
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -1001,7 +996,6 @@ public class WallpaperManager {
      * TODO (b/305908217) remove
      * Temporary method for project b/197814683.
      * @return true if the lockscreen wallpaper always uses a wallpaperService, not a static image
-     * @hide
      */
     @TestApi
     public boolean isLockscreenLiveWallpaperEnabled() {
@@ -1019,7 +1013,6 @@ public class WallpaperManager {
      *
      * @see Configuration#isScreenWideColorGamut()
      * @return True if wcg should be enabled for this device.
-     * @hide
      */
     @TestApi
     public boolean shouldEnableWideColorGamut() {
@@ -1481,7 +1474,6 @@ public class WallpaperManager {
      *
      * @see #FLAG_LOCK
      * @see #FLAG_SYSTEM
-     * @hide
      */
     @TestApi
     public boolean wallpaperSupportsWcg(int which) {
@@ -1497,8 +1489,6 @@ public class WallpaperManager {
 
     /**
      * Like {@link #getDrawable()} but returns a Bitmap with default {@link Bitmap.Config}.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1546,7 +1536,6 @@ public class WallpaperManager {
      * Like {@link #getDrawable(int)} but returns a Bitmap for the provided user.
      *
      * @param which Specifies home or lock screen
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1576,7 +1565,6 @@ public class WallpaperManager {
      * Equivalent to {@link #peekBitmapDimensions(int)} with {@code which=}{@link #FLAG_SYSTEM}.
      *
      * @return the dimensions of system wallpaper
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1603,7 +1591,6 @@ public class WallpaperManager {
      *
      * @param which Wallpaper type. Must be either {@link #FLAG_SYSTEM} or {@link #FLAG_LOCK}.
      * @return the dimensions of specified wallpaper
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1654,7 +1641,6 @@ public class WallpaperManager {
      *          due to parallax. Return an empty list if the wallpaper is not an ImageWallpaper.
      *          Also return an empty list when called with which={@link #FLAG_LOCK} if there is a
      *          shared home + lock wallpaper.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -1703,8 +1689,6 @@ public class WallpaperManager {
      *          Return an empty map if the wallpaper is not an ImageWallpaper. Also return
      *          an empty map when called with which={@link #FLAG_LOCK} if there is a shared
      *          home + lock wallpaper.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -1736,7 +1720,6 @@ public class WallpaperManager {
      * @return A List of Rect where the Rect is within the bitmap, and corresponds to what is
      *          displayed for each display size. The Rect may have a larger width/height ratio than
      *          the display due to parallax.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -1973,7 +1956,6 @@ public class WallpaperManager {
      *                   ImageWallpaper. Also return {@code null} when called with
      *                   which={@link #FLAG_LOCK} if there is a shared home + lock wallpaper.
      * @throws SecurityException as described in {@link #getWallpaperFile(int)}
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)
     @UnsupportedAppUsage
@@ -2119,8 +2101,6 @@ public class WallpaperManager {
      * @param which Specifies wallpaper to request (home or lock).
      * @throws IllegalArgumentException if {@code which} is not exactly one of
      * {{@link #FLAG_SYSTEM},{@link #FLAG_LOCK}}.
-     *
-     * @hide
      */
     @Nullable
     @RequiresPermission(READ_WALLPAPER_INTERNAL)
@@ -2512,7 +2492,6 @@ public class WallpaperManager {
      *                  map is empty or some entries are missing, the system will apply a default
      *                  strategy to position the wallpaper for any unspecified screen dimensions.
      * @throws IllegalArgumentException if the Bitmap is null
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -2535,7 +2514,6 @@ public class WallpaperManager {
      *                    image for restore to a future device; {@code false} otherwise.
      * @param which       Flags indicating which wallpaper(s) to configure with the new imagery.
      * @throws IllegalArgumentException if the Bitmap is null
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)
     @UnsupportedAppUsage
@@ -2694,7 +2672,6 @@ public class WallpaperManager {
      *                  than the screen dimensions to apply a horizontal parallax effect. If the
      *                  map is empty or some entries are missing, the system will apply a default
      *                  strategy to position the wallpaper for any unspecified screen dimensions.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -2718,7 +2695,6 @@ public class WallpaperManager {
      * @param allowBackup {@code true} if the OS is permitted to back up this wallpaper
      *     image for restore to a future device; {@code false} otherwise.
      * @param which Flags indicating which wallpaper(s) to configure with the new imagery.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @SystemApi
@@ -2742,7 +2718,6 @@ public class WallpaperManager {
      *                    image for restore to a future device; {@code false} otherwise.
      * @param which       Flags indicating which wallpaper(s) to configure with the new imagery.
      * @return An integer ID assigned to the newly active wallpaper; or zero on failure.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER)
@@ -2974,7 +2949,6 @@ public class WallpaperManager {
      * it can be moved without leaving part of the display uncovered.
      * @param x The offset, in pixels, to apply to the left edge.
      * @param y The offset, in pixels, to apply to the top edge.
-     * @hide
      */
     @SystemApi
     public void setDisplayOffset(IBinder windowToken, int x, int y) {
@@ -3016,7 +2990,6 @@ public class WallpaperManager {
      * INTERACT_ACROSS_USERS_FULL permission to clear another user's
      * wallpaper, and must hold the SET_WALLPAPER permission in all
      * circumstances.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
@@ -3037,8 +3010,6 @@ public class WallpaperManager {
      * wallpaper, usually in order to set a live wallpaper.
      *
      * @param name Name of the component to use.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
@@ -3049,8 +3020,6 @@ public class WallpaperManager {
     /**
      * Sets the wallpaper dim amount between [0f, 1f] which would be blended with the system default
      * dimming. 0f doesn't add any additional dimming and 1f makes the wallpaper fully black.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(SET_WALLPAPER_DIM_AMOUNT)
@@ -3070,8 +3039,6 @@ public class WallpaperManager {
     /**
      * Gets the current additional dim amount set on the wallpaper. 0f means no application has
      * added any dimming on top of the system default dim amount.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(SET_WALLPAPER_DIM_AMOUNT)
@@ -3133,8 +3100,6 @@ public class WallpaperManager {
      *
      * @param name Name of the component to use.
      * @param which Specifies wallpaper destination (home and/or lock).
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
@@ -3178,8 +3143,6 @@ public class WallpaperManager {
      * @param description wallpaper component and metadata to set
      * @param which Specifies wallpaper destination (home and/or lock).
      * @return true on success, otherwise false
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {android.Manifest.permission.SET_WALLPAPER_COMPONENT,
@@ -3292,8 +3255,6 @@ public class WallpaperManager {
      * @param windowToken window requesting wallpaper zoom. Zoom level will only be applier while
      *                    such window is visible.
      * @param zoom from 0 to 1 (inclusive) where 1 means fully zoomed out, 0 means fully zoomed in
-     *
-     * @hide
      */
     @Keep
     @TestApi
@@ -3595,8 +3556,6 @@ public class WallpaperManager {
 
     /**
      * Is the current system wallpaper eligible for backup?
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)

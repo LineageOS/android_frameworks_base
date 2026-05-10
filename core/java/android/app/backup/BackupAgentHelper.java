@@ -81,8 +81,6 @@ public class BackupAgentHelper extends BackupAgent {
 
     /**
      * Run the delayed restore process on each of the configured handlers.
-     *
-     * @hide
      */
     @Override
     @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)

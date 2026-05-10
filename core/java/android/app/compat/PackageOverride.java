@@ -32,8 +32,6 @@ import java.util.Objects;
  * A package override contains a list of version ranges with the desired boolean value of
  * the override for the app in this version range. Ranges can be open ended in either direction.
  * An instance of PackageOverride gets created via {@link Builder} and is immutable once created.
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

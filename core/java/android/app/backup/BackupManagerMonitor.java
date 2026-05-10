@@ -29,8 +29,6 @@ import android.os.Bundle;
  * getting into details why. This callback runs on the thread it was called on because it can get
  * a bit spammy.
  * These callbacks will run on the binder thread.
- *
- * @hide
  */
 @SystemApi
 public class BackupManagerMonitor {

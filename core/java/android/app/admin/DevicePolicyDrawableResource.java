@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Used to pass in the required information for updating an enterprise drawable resource using
  * {@link DevicePolicyResourcesManager#setDrawables}.
- *
- * @hide
  */
 @SystemApi
 public final class DevicePolicyDrawableResource implements Parcelable {

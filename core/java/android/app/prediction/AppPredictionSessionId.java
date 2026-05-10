@@ -25,8 +25,6 @@ import java.util.Objects;
 
 /**
  * The id for an app prediction session. See {@link AppPredictor}.
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictionSessionId implements Parcelable {

@@ -96,7 +96,6 @@ public class LocaleManager {
      *
      * @param appPackageName the package name of the app for which to set the locales.
      * @param locales the desired locales for the specified app.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CHANGE_CONFIGURATION)
@@ -174,8 +173,6 @@ public class LocaleManager {
 
     /**
      * Sets the current system locales to the provided value.
-     *
-     * @hide
      */
     @TestApi
     public void setSystemLocales(@NonNull LocaleList locales) {

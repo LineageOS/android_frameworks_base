@@ -285,7 +285,6 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * @deprecated Use {@link #FLAG_IMMUTABLE} or {@link #FLAG_MUTABLE} instead.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -1202,8 +1201,6 @@ public final class PendingIntent implements Parcelable {
      *
      * @return true if the listener has been set successfully. false if the {@link PendingIntent}
      * has already been canceled.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1265,8 +1262,6 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Un-register a listener to when this pendingIntent is canceled.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1404,7 +1399,6 @@ public final class PendingIntent implements Parcelable {
      * this API will _not_ return any components.
      *
      * @param flags MATCH_* flags from {@link android.content.pm.PackageManager}.
-     * @hide
      */
     @RequiresPermission(permission.GET_INTENT_SENDER_INTENT)
     @SystemApi(client = Client.MODULE_LIBRARIES)
@@ -1428,8 +1422,6 @@ public final class PendingIntent implements Parcelable {
      *
      * @param other The other PendingIntent to compare against.
      * @return True if action, data, type, class, and categories on two intents are the same.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1577,8 +1569,6 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * A listener to when a pending intent is canceled
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi

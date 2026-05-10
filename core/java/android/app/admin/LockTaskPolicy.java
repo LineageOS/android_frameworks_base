@@ -30,8 +30,6 @@ import java.util.Set;
  * Class to represent a lock task policy, this is a combination of lock task packages (see
  * {@link DevicePolicyManager#setLockTaskPackages}) and lock task features (see
  * {@link DevicePolicyManager#setLockTaskFeatures}.
- *
- * @hide
  */
 @SystemApi
 public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {

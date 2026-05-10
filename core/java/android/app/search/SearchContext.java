@@ -30,8 +30,6 @@ import java.util.function.Consumer;
  * When {@link SearchSession} is created, {@link SearchContext} object is created
  * to pass the result types from the {@link SearchSession#query(Query, Executor, Consumer)}
  * method that the client wants.
- *
- * @hide
  */
 @SystemApi
 public final class SearchContext implements Parcelable {

@@ -32,8 +32,6 @@ import java.util.Objects;
 /**
  * Configuration for Contextual Search invocations. Typically the parameters added here are passed
  * to the Contextual Search provider app as specified by the device configuration.
- *
- * @hide
  */
 @SystemApi
 public final class ContextualSearchConfig implements Parcelable {

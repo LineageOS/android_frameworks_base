@@ -34,8 +34,6 @@ import java.time.Instant;
 /**
  * Represents a detected ambient event. Each event has a type, start time, end time,
  * plus some optional data.
- *
- * @hide
  */
 @SystemApi
 @DataClass(

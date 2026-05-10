@@ -61,8 +61,6 @@ import java.util.Objects;
  * service want to recommend how to combine multiple search target objects to render in a group
  * (e.g., same row), {@link #getParentId()} can be assigned on the sub targets of the group
  * using the primary search target's identifier.
- *
- * @hide
  */
 @SystemApi
 public final class SearchTarget implements Parcelable {
@@ -357,8 +355,6 @@ public final class SearchTarget implements Parcelable {
 
     /**
      * A builder for search target object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

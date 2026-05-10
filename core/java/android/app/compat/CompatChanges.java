@@ -35,8 +35,6 @@ import java.util.Set;
 
 /**
  * Compat Framework APIs
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

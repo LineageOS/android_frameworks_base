@@ -43,7 +43,6 @@ import com.android.internal.util.ClientListenerMultiplexer;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/** @hide */
 @SystemService(Context.DREAM_SERVICE)
 @TestApi
 public class DreamManager {
@@ -71,8 +70,6 @@ public class DreamManager {
 
     /**
      * Returns whether Settings.Secure.SCREENSAVER_ENABLED is enabled.
-     *
-     * @hide
      */
     @TestApi
     public boolean isScreensaverEnabled() {
@@ -82,8 +79,6 @@ public class DreamManager {
 
     /**
      * Sets whether Settings.Secure.SCREENSAVER_ENABLED is enabled.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(WRITE_SECURE_SETTINGS)
@@ -97,8 +92,6 @@ public class DreamManager {
 
     /**
      * Returns whether dreams are supported.
-     *
-     * @hide
      */
     @TestApi
     public boolean areDreamsSupported() {
@@ -117,8 +110,6 @@ public class DreamManager {
      *
      * @see DreamManager#setActiveDream(ComponentName)
      * @see DreamManager#setSystemDreamComponent(ComponentName)
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware
@@ -135,8 +126,6 @@ public class DreamManager {
      * Stops the dream service on the device if one is started.
      *
      * <p> This is only used for testing the dream service APIs.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
@@ -152,8 +141,6 @@ public class DreamManager {
      * Sets the active dream on the device to be "dreamComponent".
      *
      * <p>This is only used for testing the dream service APIs.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware
@@ -175,8 +162,6 @@ public class DreamManager {
      * <p>The system dream component, when set, will be shown instead of the user configured dream
      * when the system starts dreaming (not dozing). If the system is dreaming at the time the
      * system dream is set or cleared, it immediately switches dream.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
@@ -194,8 +179,6 @@ public class DreamManager {
      * Sets the active dream on the device to be "dreamComponent".
      *
      * <p>This is only used for testing the dream service APIs.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware
@@ -228,8 +211,6 @@ public class DreamManager {
      * Returns whether the device is Dreaming.
      *
      * <p> This is only used for testing the dream service APIs.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)

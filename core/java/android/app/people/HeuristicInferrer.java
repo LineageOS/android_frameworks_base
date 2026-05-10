@@ -34,8 +34,6 @@ import java.util.Objects;
 /**
  * Configures the heuristics for determining the set of desired {@link Entity}s (filtering) and how
  * each {@link Entity} should be scored (scoring).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -123,8 +121,6 @@ public final class HeuristicInferrer implements Parcelable {
 
     /**
      * Builder for {@link HeuristicInferrer}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

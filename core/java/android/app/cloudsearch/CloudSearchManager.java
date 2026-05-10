@@ -26,8 +26,6 @@ import java.util.concurrent.Executor;
 
 /**
  * A {@link CloudSearchManager} is the  class having all the information passed to search providers.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CLOUDSEARCH_SERVICE)
@@ -68,7 +66,6 @@ public class CloudSearchManager {
      * @param request          request to be searched.
      * @param callbackExecutor where the callback is invoked.
      * @param callback         invoked when the result is available.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CLOUDSEARCH)

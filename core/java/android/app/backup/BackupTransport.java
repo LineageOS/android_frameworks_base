@@ -37,8 +37,6 @@ import java.util.List;
 /**
  * Concrete class that provides a stable-API bridge between IBackupTransport
  * and its implementations.
- *
- * @hide
  */
 @SystemApi
 public class BackupTransport {

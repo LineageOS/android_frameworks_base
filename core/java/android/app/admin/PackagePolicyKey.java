@@ -39,8 +39,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain package
  * (e.g. {@link DevicePolicyManager#setUninstallBlocked}).
- *
- * @hide
  */
 @SystemApi
 public final class PackagePolicyKey extends PolicyKey {
@@ -48,9 +46,6 @@ public final class PackagePolicyKey extends PolicyKey {
 
     private final String mPackageName;
 
-    /**
-     * @hide
-     */
     @TestApi
     public PackagePolicyKey(@NonNull String key, @NonNull String packageName) {
         super(key);

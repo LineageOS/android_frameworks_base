@@ -30,8 +30,6 @@ import java.util.Objects;
  *    mSearchSession.createSearchSession(searchContext)
  *
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public final class SearchUiManager {

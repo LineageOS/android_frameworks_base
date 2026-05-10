@@ -130,8 +130,6 @@ public final class GameManager {
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
      * <p>
      * Also see {@link #getGameMode()} on how it handles SDK version compatibility.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware
@@ -177,8 +175,6 @@ public final class GameManager {
      * provided by the installer via
      * {@link android.content.pm.PackageManager#setApplicationCategoryHint(String, int)}.
      * <p>
-     *
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -199,7 +195,6 @@ public final class GameManager {
      * <p>
      * Setting the game mode on a non-game application or setting a game to
      * {@link #GAME_MODE_UNSUPPORTED} will have no effect.
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -237,8 +232,6 @@ public final class GameManager {
      * commands. Enabling ANGLE may improve the performance and/or reduce the power consumption of
      * applications.
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
@@ -285,7 +278,6 @@ public final class GameManager {
      * Sets the game service provider to the given package name for test only.
      *
      * <p>Passing in {@code null} will clear a previously set value.
-     * @hide
      */
     @TestApi
     public void setGameServiceProvider(@Nullable String packageName) {
@@ -304,7 +296,6 @@ public final class GameManager {
      *
      * @param packageName The package name of the game to update
      * @param gameModeConfig The configuration to use for game mode interventions
-     * @hide
      */
     @SystemApi
     @UserHandleAware

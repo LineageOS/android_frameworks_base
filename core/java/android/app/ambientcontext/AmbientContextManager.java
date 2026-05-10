@@ -47,8 +47,6 @@ import java.util.function.Consumer;
  * {@link PendingIntent} callback will receive the list of detected {@link AmbientContextEvent}s.
  * If it is {@link STATUS_ACCESS_DENIED}, the app can call {@link #startConsentActivity}
  * to load the consent screen.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.AMBIENT_CONTEXT_SERVICE)

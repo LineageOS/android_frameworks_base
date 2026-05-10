@@ -101,7 +101,6 @@ public interface BackupHelper {
      * @param data An open {@link BackupDataInputStream} from which the backup data can be read.
      * @param request The {@link DelayedRestoreRequest} request requested by this application, whose
      *     condition has been met.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)
     @SystemApi

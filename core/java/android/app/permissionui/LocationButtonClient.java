@@ -45,8 +45,6 @@ public interface LocationButtonClient {
      * This intent is handled by PermissionController to grant temporary location access. The
      * intent is created by the system component rendering the button and started by the host
      * application.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_LOCATION_BUTTON_ENABLED)
@@ -58,8 +56,6 @@ public interface LocationButtonClient {
      * <p>
      * Type: boolean
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_LOCATION_BUTTON_ENABLED)

@@ -32,8 +32,6 @@ import android.stats.devicepolicy.DevicePolicyEnums;
 /**
  * Params required to provision a managed profile, see
  * {@link DevicePolicyManager#createAndProvisionManagedProfile}.
- *
- * @hide
  */
 @SystemApi
 public final class ManagedProfileProvisioningParams implements Parcelable {

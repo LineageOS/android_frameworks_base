@@ -35,8 +35,6 @@ import java.util.Objects;
  * <ul>
  *     <li> sub-list card, sub-card card </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class CombinedCardsTemplateData extends BaseTemplateData {
@@ -121,8 +119,6 @@ public final class CombinedCardsTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link CombinedCardsTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {

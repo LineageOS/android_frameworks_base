@@ -26,8 +26,6 @@ import java.util.Objects;
 
 /**
  * The id for an search session. See {@link SearchSession}.
- *
- * @hide
  */
 @SystemApi
 public final class SearchSessionId implements Parcelable {

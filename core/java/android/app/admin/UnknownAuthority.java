@@ -28,8 +28,6 @@ import java.util.Objects;
  * Class used to identify a default value for the authority of the {@link EnforcingAdmin} setting
  * a policy, meaning it is not one of the other known subclasses of {@link Authority}, this would be
  * the case for example for a system component setting the policy.
- *
- * @hide
  */
 @SystemApi
 public final class UnknownAuthority extends Authority {
@@ -37,8 +35,6 @@ public final class UnknownAuthority extends Authority {
 
     /**
      * Object representing an unknown authority.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

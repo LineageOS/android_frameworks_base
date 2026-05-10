@@ -25,8 +25,6 @@ import android.os.Parcelable;
 /**
  * Descriptive information about a set of backed-up app data available for restore.
  * Used by IRestoreSession clients.
- *
- * @hide
  */
 @SystemApi
 public class RestoreSet implements Parcelable {

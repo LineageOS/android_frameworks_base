@@ -330,16 +330,13 @@ public class ActivityManager {
 
     /**
      * Callback object for {@link #registerUidFrozenStateChangedCallback}
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
     public interface UidFrozenStateChangedCallback {
+
         /**
          * Indicates that the UID was frozen.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -347,8 +344,6 @@ public class ActivityManager {
 
         /**
          * Indicates that the UID was unfrozen.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -373,8 +368,6 @@ public class ActivityManager {
          *               when the UID is frozen. When the UID is unfrozen,
          *               {@link UidFrozenStateChangedCallback#UID_FROZEN_STATE_UNFROZEN}
          *               will be set.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -392,8 +385,6 @@ public class ActivityManager {
      *                 UID changes will not be delivered. Only changes in state from the point of
      *                 registration onward will be reported.
      * @throws IllegalStateException if the {@code callback} is already registered.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -424,8 +415,6 @@ public class ActivityManager {
     /**
      * Unregister a {@link UidFrozenStateChangedCallback} callback.
      * @param callback The callback to be unregistered.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -455,8 +444,6 @@ public class ActivityManager {
      *               if the UID is frozen. If the UID is not frozen or not found,
      *               {@link UidFrozenStateChangedCallback#UID_FROZEN_STATE_UNFROZEN}
      *               will be set.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -793,8 +780,10 @@ public class ActivityManager {
     /** @hide Process is a persistent system process and is doing UI. */
     public static final int PROCESS_STATE_PERSISTENT_UI = ProcessStateEnum.PERSISTENT_UI;
 
-    /** @hide Process is hosting the current top activities.  Note that this covers
-     * all activities that are visible to the user. */
+    /**
+     * Process is hosting the current top activities.  Note that this covers
+     * all activities that are visible to the user.
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final int PROCESS_STATE_TOP = ProcessStateEnum.TOP;
@@ -802,12 +791,16 @@ public class ActivityManager {
     /** @hide Process is bound to a TOP app. */
     public static final int PROCESS_STATE_BOUND_TOP = ProcessStateEnum.BOUND_TOP;
 
-    /** @hide Process is hosting a foreground service. */
+    /**
+     * Process is hosting a foreground service.
+     */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
     public static final int PROCESS_STATE_FOREGROUND_SERVICE = ProcessStateEnum.FOREGROUND_SERVICE;
 
-    /** @hide Process is hosting a foreground service due to a system binding. */
+    /**
+     * Process is hosting a foreground service due to a system binding.
+     */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -898,7 +891,6 @@ public class ActivityManager {
 
     /**
      * Used to log FGS API events from CAMERA API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_CAMERA = 1;
@@ -906,49 +898,48 @@ public class ActivityManager {
     /**
      * Used to log FGS API events from BLUETOOTH API, used
      * with FGS type of CONNECTED_DEVICE
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_BLUETOOTH = 2;
+
     /**
      * Used to log FGS API events from Location API.
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_LOCATION = 3;
+
     /**
      * Used to log FGS API events from media playback API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_MEDIA_PLAYBACK = 4;
+
     /**
      * Used to log FGS API events from Audio API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_AUDIO = 5;
+
     /**
      * Used to log FGS API events from microphone API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_MICROPHONE = 6;
+
     /**
      * Used to log FGS API events from phone API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_PHONE_CALL = 7;
+
     /**
      * Used to log FGS API events from USB API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_USB = 8;
+
     /**
      * Used to log FGS API events from CDM API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_CDM = 9;
@@ -994,23 +985,33 @@ public class ActivityManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ForegroundServiceApiEvent {}
 
-    /** @hide Process does not have any capability */
+    /**
+     * Process does not have any capability
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_NONE = 0;
 
-    /** @hide Process can access location while in foreground */
+    /**
+     * Process can access location while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_LOCATION = 1 << 0;
 
-    /** @hide Process can access camera while in foreground */
+    /**
+     * Process can access camera while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_CAMERA = 1 << 1;
 
-    /** @hide Process can access microphone while in foreground */
+    /**
+     * Process can access microphone while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_MICROPHONE = 1 << 2;
 
-    /** @hide Process can access network despite any power saving restrictions */
+    /**
+     * Process can access network despite any power saving restrictions
+     */
     @TestApi
     public static final int PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK = 1 << 3;
 
@@ -1034,7 +1035,6 @@ public class ActivityManager {
     public static final int PROCESS_CAPABILITY_BFSL = 1 << 4;
 
     /**
-     * @hide
      * Process can access network at a high enough proc state despite any user restrictions.
      */
     @TestApi
@@ -1441,8 +1441,6 @@ public class ActivityManager {
      * Note that this is the more restrict version of {@link ActivityManager
      * #DROP_CLOSE_SYSTEM_DIALOGS} that expects the app to stop sending aforementioned intent once
      * it bumps its targetSdk to {@link Build.VERSION_CODES#S} or higher.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -1856,7 +1854,6 @@ public class ActivityManager {
      * Used by persistent processes to determine if they are running on a
      * higher-end device so should be okay using hardware drawing acceleration
      * (which tends to consume a lot more RAM).
-     * @hide
      */
     @TestApi
     static public boolean isHighEndGfx() {
@@ -1868,7 +1865,6 @@ public class ActivityManager {
 
     /**
      * Return the total number of bytes of RAM this device has.
-     * @hide
      */
     @TestApi
     public long getTotalRam() {
@@ -2432,7 +2428,6 @@ public class ActivityManager {
             return mIcon;
         }
 
-        /** @hide */
         @TestApi
         @Nullable
         public String getIconResourcePackage() {
@@ -2442,7 +2437,6 @@ public class ActivityManager {
             return "";
         }
 
-        /** @hide */
         @TestApi
         public int getIconResource() {
             if (mIcon != null && mIcon.getType() == Icon.TYPE_RESOURCE) {
@@ -2451,7 +2445,6 @@ public class ActivityManager {
             return 0;
         }
 
-        /** @hide */
         @TestApi
         public String getIconFilename() {
             return mIconFilename;
@@ -2483,7 +2476,6 @@ public class ActivityManager {
 
         /**
          * @return the icon badge for this task description.
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_ENABLE_DYNAMIC_ICONS_AND_BADGING)
@@ -3561,7 +3553,6 @@ public class ActivityManager {
     /**
      * Information you can retrieve about a particular connection to a
      * Service that is currently running in the system.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -3672,7 +3663,6 @@ public class ActivityManager {
      * records for.
      * @return Returns a list of ConnectionInfo records describing each of
      * the service connections.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -4182,8 +4172,6 @@ public class ActivityManager {
          * returned for apps with the target API level below {@link Build.VERSION_CODES#O}.
          * For apps targeting version {@link Build.VERSION_CODES#O} and later,
          * the correct value {@link #IMPORTANCE_CANT_SAVE_STATE} will be returned.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -4646,8 +4634,6 @@ public class ActivityManager {
      *
      * @return a list of {@link ApplicationStartInfo} records matching the criteria, sorted in
      *         the order from most recent to least recent.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -4887,8 +4873,6 @@ public class ActivityManager {
      *
      * If the caller does not hold {@link Manifest.permission#INTERACT_ACROSS_USERS_FULL}
      * permission, they can only query process state of UIDs running in the same user as the caller.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {
@@ -4909,8 +4893,6 @@ public class ActivityManager {
      * If the caller does not hold {@link Manifest.permission#INTERACT_ACROSS_USERS_FULL}
      * permission, they can only query process capabilities of UIDs running in the same user
      * as the caller.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {
@@ -4931,7 +4913,6 @@ public class ActivityManager {
      * in {@link RunningAppProcessInfo}, giving you the highest importance of all the
      * processes that this package has code running inside of.  If there are no processes
      * running its code, {@link RunningAppProcessInfo#IMPORTANCE_GONE} is returned.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -4951,7 +4932,6 @@ public class ActivityManager {
      * in {@link RunningAppProcessInfo}, giving you the highest importance of all the
      * processes that this uid has running.  If there are no processes
      * running its code, {@link RunningAppProcessInfo#IMPORTANCE_GONE} is returned.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -4976,8 +4956,6 @@ public class ActivityManager {
      * <p>Privileged system apps may prefer this API to {@link #getUidImportance(int)} to
      * avoid requesting the permission {@link Manifest.permission#PACKAGE_USAGE_STATS}, which
      * would allow access to APIs that return more senstive information.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_GET_BINDING_UID_IMPORTANCE)
     @SystemApi
@@ -4995,7 +4973,6 @@ public class ActivityManager {
     /**
      * Callback to get reports about changes to the importance of a uid.  Use with
      * {@link #addOnUidImportanceListener}.
-     * @hide
      */
     @SystemApi
     public interface OnUidImportanceListener {
@@ -5030,7 +5007,6 @@ public class ActivityManager {
      * @throws IllegalArgumentException If the listener is already registered.
      * @throws SecurityException If the caller does not hold
      * {@link android.Manifest.permission#PACKAGE_USAGE_STATS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -5056,7 +5032,6 @@ public class ActivityManager {
      * an {@link IllegalArgumentException}.</p>
      *
      * @throws IllegalArgumentException If the listener is already registered.
-     * @hide
      */
     @SystemApi
     @SuppressLint("SamShouldBeLast")
@@ -5094,7 +5069,6 @@ public class ActivityManager {
      * {@link #addOnUidImportanceListener}.
      *
      * @throws IllegalArgumentException If the listener is not registered.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -5206,8 +5180,6 @@ public class ActivityManager {
      * Kills the specified UID.
      * @param uid The UID to kill.
      * @param reason The reason for the kill.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.KILL_UID)
@@ -5251,7 +5223,6 @@ public class ActivityManager {
 
     /**
      * @see #forceStopPackageAsUser(String, int)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.FORCE_STOP_PACKAGES)
@@ -5298,8 +5269,6 @@ public class ActivityManager {
      * Sets the current locales of the device. Calling app must have the permission
      * {@code android.permission.CHANGE_CONFIGURATION} and
      * {@code android.permission.WRITE_SETTINGS}.
-     *
-     * @hide
      */
     @SystemApi
     public void setDeviceLocales(@NonNull LocaleList locales) {
@@ -5311,8 +5280,6 @@ public class ActivityManager {
      * selectable by the user, potentially including locales that the framework does not have
      * translated resources for. To get locales that the framework has translated resources for, use
      * {@code Resources.getSystem().getAssets().getLocales()} instead.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull Collection<Locale> getSupportedLocales() {
@@ -5458,8 +5425,6 @@ public class ActivityManager {
      * test harness.
      *
      * @param activity The component name of the activity to always show the warning for.
-     *
-     * @hide
      */
     @TestApi
     public void alwaysShowUnsupportedCompileSdkWarning(ComponentName activity) {
@@ -5634,7 +5599,6 @@ public class ActivityManager {
 
     /**
      * Gets the userId of the current foreground user. Requires system permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5665,7 +5629,6 @@ public class ActivityManager {
      * @param user the user to switch to.
      *
      * @throws IllegalArgumentException if the user is null.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5728,8 +5691,6 @@ public class ActivityManager {
      *
      * @throws UnsupportedOperationException if the device does not support background users on
      * secondary displays.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5750,8 +5711,6 @@ public class ActivityManager {
     /**
      * Gets the id of displays that can be used by
      * {@link #startUserInBackgroundOnSecondaryDisplay(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -5797,24 +5756,18 @@ public class ActivityManager {
 
     /**
      * Uses the value defined by the platform.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_DEFAULT = -1;
 
     /**
      * Overrides value defined by the platform and stop user on switch.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_TRUE = 1;
 
     /**
      * Overrides value defined by the platform and don't stop user on switch.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_FALSE = 0;
@@ -5833,8 +5786,6 @@ public class ActivityManager {
      * out.
      *
      * <p>Should only be used on tests. Doesn't apply to {@link UserHandle#SYSTEM system user}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5856,8 +5807,6 @@ public class ActivityManager {
      * @return true if the profile has been successfully started or if the profile is already
      * running, false if profile failed to start.
      * @throws IllegalArgumentException if {@code userHandle} is not a profile.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5879,8 +5828,6 @@ public class ActivityManager {
      * @return true if the profile has been successfully stopped or is already stopped. Otherwise
      * the exceptions listed below are thrown.
      * @throws IllegalArgumentException if {@code userHandle} is not a profile.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5902,7 +5849,6 @@ public class ActivityManager {
      * @throws IllegalArgumentException if mcc or mnc is null;
      * @return Returns {@code true} if the configuration was updated successfully;
      *         {@code false} otherwise.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -5924,8 +5870,6 @@ public class ActivityManager {
      * <p><b>NOTE:</b> on systems that support
      * {@link UserManager#isVisibleBackgroundUsersSupported() background users on secondary
      * displays}, this method will also unassign the user from the display it was started on.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -6076,9 +6020,6 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static void resumeAppSwitches() throws RemoteException {
         getService().resumeAppSwitches();
@@ -6290,7 +6231,6 @@ public class ActivityManager {
      *
      * @see android.os.Process#myTid()
      * @param tid tid of the VR thread
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.RESTRICTED_VR_ACCESS)
@@ -6302,9 +6242,6 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @RequiresPermission(Manifest.permission.CHANGE_CONFIGURATION)
     public void scheduleApplicationInfoChanged(List<String> packages, int userId) {
@@ -6350,8 +6287,6 @@ public class ActivityManager {
      *
      * @param pids The list of the pids to be killed
      * @param reason The reason of the kill
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.FORCE_STOP_PACKAGES)
@@ -6886,7 +6821,6 @@ public class ActivityManager {
      *
      * @param executor The executor on which the listener should be called.
      * @param listener The listener that is called when home visibility changes.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -6910,7 +6844,6 @@ public class ActivityManager {
      * Removes a listener that was previously added with {@link #addHomeVisibilityListener}.
      *
      * @param listener The listener that was previously added.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -6946,7 +6879,6 @@ public class ActivityManager {
     /**
      * Resets the state of the {@link com.android.server.am.AppErrors} instance.
      * This is intended for use with CTS only.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.RESET_APP_ERRORS)
@@ -6963,7 +6895,6 @@ public class ActivityManager {
      * This is intended for use by the tests that need to imitate lock contention.
      * The token should be obtained by
      * {@link android.content.pm.PackageManager#getHoldLockToken()}.
-     * @hide
      */
     @TestApi
     public void holdLock(IBinder token, int durationMs) {
@@ -6976,8 +6907,6 @@ public class ActivityManager {
 
     /**
      * Blocks until all broadcast queues become idle.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -7029,8 +6958,6 @@ public class ActivityManager {
      * FGS metrics logging. Is called by APIs that are
      * used with FGS to log an API event (eg when
      * the camera starts).
-     * @hide
-     *
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.LOG_FOREGROUND_RESOURCE_USE)
@@ -7048,8 +6975,6 @@ public class ActivityManager {
      * FGS metrics logging. Is called by APIs that are
      * used with FGS to log an API event (eg when
      * the camera starts).
-     * @hide
-     *
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.LOG_FOREGROUND_RESOURCE_USE)
@@ -7159,8 +7084,6 @@ public class ActivityManager {
      * have changed.
      *
      * @see SystemProperties#addChangeCallback
-     *
-     * @hide
      */
     @TestApi
     public void notifySystemPropertiesChanged() {

@@ -71,8 +71,6 @@ import java.util.function.Consumer;
  *    }
  *
  * }}</pre>
- *
- * @hide
  */
 @SystemApi
 public final class SearchSession implements AutoCloseable {

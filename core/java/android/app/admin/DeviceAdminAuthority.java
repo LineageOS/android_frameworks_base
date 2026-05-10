@@ -25,16 +25,12 @@ import android.os.Parcel;
 /**
  * Class used to identify that authority of the {@link EnforcingAdmin} setting a policy is a non-DPC
  * device admin.
- *
- * @hide
  */
 @SystemApi
 public final class DeviceAdminAuthority extends Authority {
 
     /**
      * Object representing a device admin authority.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

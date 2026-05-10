@@ -54,8 +54,6 @@ import java.util.Objects;
  *
  * <p>The test class is {@link com.android.server.wm.WindowConfigurationTests} which must be kept
  * up-to-date and ran anytime changes are made to this class.
- *
- * @hide
  */
 @TestApi
 @RavenwoodKeepWholeClass

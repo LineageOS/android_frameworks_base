@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * Generic representation of an expression (logical, arithmetic, etc.).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -125,8 +123,6 @@ public final class Expression implements Parcelable {
 
     /**
      * Builder for {@link Expression}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

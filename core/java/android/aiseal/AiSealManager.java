@@ -67,8 +67,6 @@ import android.util.Log;
  * support Android profile separation. Tenants have to route secondary users requests through the
  * primary user (with {@link android.Manifest.permission#INTERACT_ACROSS_USERS} permission) and
  * manage profile separation inside the AiSeal VM themselves.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_AISEAL_HOST_APIS)
 @SystemApi
@@ -108,7 +106,6 @@ public final class AiSealManager {
      *     configuration file and belong to the calling application.
      * @return The binder of the connected service.
      * @throws AiSealException if the AiSeal is not running or the connection failed.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_AISEAL_HOST_APIS)
     @WorkerThread

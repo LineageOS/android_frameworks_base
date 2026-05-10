@@ -45,7 +45,6 @@ import java.util.List;
 
 /**
  * Base class for implementing the resolver service.
- * @hide
  */
 @SystemApi
 public abstract class InstantAppResolverService extends Service {

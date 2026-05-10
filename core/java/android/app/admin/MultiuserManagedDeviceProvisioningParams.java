@@ -28,8 +28,6 @@ import java.util.Objects;
 /**
  * Params required to provision a multi-user managed device, see {@link
  * DevicePolicyManager#provisionMultiuserManagedDevice}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -57,8 +55,6 @@ public final class MultiuserManagedDeviceProvisioningParams {
 
     /**
      * Builder class for {@link MultiuserManagedDeviceProvisioningParams} objects.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)

@@ -338,7 +338,6 @@ public final class WallpaperInfo implements Parcelable {
      * @see WallpaperService.Engine#onAmbientModeChanged(boolean, boolean)
      * @see WallpaperService.Engine#isInAmbientMode()
      * @return {@code true} if wallpaper can draw when in ambient mode.
-     * @hide
      */
     @SystemApi
     public boolean supportsAmbientMode() {

@@ -22,7 +22,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Used to control aspects of a devices Virtual Reality (VR) capabilities.
- * @hide
  */
 @SystemApi
 @SystemService(Context.VR_SERVICE)

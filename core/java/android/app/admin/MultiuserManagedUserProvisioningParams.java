@@ -30,8 +30,6 @@ import android.stats.devicepolicy.DevicePolicyEnums;
 /**
  * Params required to provision a managed full user on a multi-user device. See
  * {@link DevicePolicyManager#provisionMultiuserManagedUser}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -97,8 +95,6 @@ public final class MultiuserManagedUserProvisioningParams {
 
     /**
      * Builder class for {@link MultiuserManagedUserProvisioningParams} objects.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)

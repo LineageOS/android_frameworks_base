@@ -74,7 +74,6 @@ public class BackupDataInput {
         int dataSize;
     }
 
-    /** @hide */
     @SystemApi
     public BackupDataInput(FileDescriptor fd) {
         if (fd == null) throw new NullPointerException();

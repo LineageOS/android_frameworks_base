@@ -32,8 +32,6 @@ import java.lang.annotation.Target;
 /**
  * Exception type to be used for errors related to the API
  * {@link android.app.contentsafety.ContentSafetyManager#isFeatureEnabled}
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CONTENT_SAFETY_SERVICE)

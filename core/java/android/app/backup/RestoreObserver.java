@@ -26,6 +26,7 @@ import android.app.backup.RestoreSet;
  * methods will all be called on your application's main thread.
  */
 public abstract class RestoreObserver {
+
     /**
      * Supply a list of the restore datasets available from the current transport.  This
      * method is invoked as a callback following the application's use of the
@@ -35,8 +36,6 @@ public abstract class RestoreObserver {
      *   describing all of the available datasets that are candidates for restoring to
      *   the current device.  If no applicable datasets exist, {@code result} will be
      *   {@code null}.
-     *
-     * @hide
      */
     @SystemApi
     public void restoreSetsAvailable(RestoreSet[] result) {

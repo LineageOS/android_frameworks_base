@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * Representation of an operand in an {@link Expression}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

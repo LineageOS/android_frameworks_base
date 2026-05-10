@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A representation of a smartspace event.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceTargetEvent implements Parcelable {
@@ -173,8 +171,6 @@ public final class SmartspaceTargetEvent implements Parcelable {
 
     /**
      * A builder for {@link SmartspaceTargetEvent}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

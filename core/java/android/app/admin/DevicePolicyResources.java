@@ -141,8 +141,6 @@ public final class DevicePolicyResources {
 
     /**
      * Class containing the identifiers used to update device management-related system strings.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Strings {

@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Display properties to be used by VR mode when creating a virtual display.
- *
- * @hide
  */
 @SystemApi
 public final class Vr2dDisplayProperties implements Parcelable {

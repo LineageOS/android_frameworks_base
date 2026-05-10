@@ -23,8 +23,6 @@ import java.util.Objects;
 
 /**
  * Class that provides methods to create prediction clients.
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictionManager {

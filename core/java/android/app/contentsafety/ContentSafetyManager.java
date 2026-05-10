@@ -136,8 +136,6 @@ public final class ContentSafetyManager {
      * Get package name configured for providing the remote implementation for the content safety
      * service.
      * @return empty string if the remote service is not configured or the package name.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -157,8 +155,6 @@ public final class ContentSafetyManager {
      * Get package name configured for providing the remote implementation for the sandboxed
      * service.
      * @return empty string if the remote service is not configured or the package name.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -177,8 +173,6 @@ public final class ContentSafetyManager {
     /**
      * Get package name configured for providing the remote implementation for the settings service.
      * @return empty string if the remote service is not configured or the package name.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -217,15 +211,12 @@ public final class ContentSafetyManager {
     @IntDef(value = {SENSITIVE_IMAGE, SENSITIVE_VIDEO})
     public @interface FeatureType { }
 
-    /** @hide */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_UNKNOWN = 0;
 
     /**
      * Indicates that the content check was successful and no sensitive content was detected.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -233,8 +224,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that the content check was successful and sensitive content was detected.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -242,8 +231,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that SANDBOXED service failed due to unspecified internal error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -251,8 +238,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that sandboxed service is not available and fail to connect.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -260,8 +245,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that getFeature remote call is returning failure error code due to internal error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -269,8 +252,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that loadFeature remote call is returning failure error code due to internal error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -278,8 +259,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that downloaded feature from remote service is not opened with read-only mode.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -288,8 +267,6 @@ public final class ContentSafetyManager {
     /**
      * Indicates that the input file descriptors provided by the client is not opened with read-only
      * mode.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -297,8 +274,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that the remote content safety service received a cancelled signal.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -307,8 +282,6 @@ public final class ContentSafetyManager {
     /**
      * Indicates that checkContent remote call failed due to internal error and return an error
      * code.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -316,8 +289,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that trying to invoke the remote call checkContent failed.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -325,8 +296,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that trying to invoke the remote call getFeature failed.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -334,8 +303,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that to invoke the remote call loadFeature failed.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -343,8 +310,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that the remote call getFeature failed due to internal error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -352,8 +317,6 @@ public final class ContentSafetyManager {
 
     /**
      * Indicates that the remote call loadFeature failed due to internal error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -407,8 +370,6 @@ public final class ContentSafetyManager {
      *                             The order should be maintained the same as it is received.
      * @throws IllegalArgumentException If the provided feature is invalid or failed to
      *     check content.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -501,8 +462,6 @@ public final class ContentSafetyManager {
      * @param callbackExecutor executor to run the callback on.
      * @param isFeatureEnabledOutcomeReceiver to populate either feature is enabled or failure
      *     status code .
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -543,8 +502,6 @@ public final class ContentSafetyManager {
      * Returns a list of supported MIME types.
      *
      * @return the list of supported MIME types.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
@@ -693,8 +650,6 @@ public final class ContentSafetyManager {
 
     /**
      * Returns whether content safety sandbox bypassing is allowed.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
@@ -713,8 +668,6 @@ public final class ContentSafetyManager {
 
     /**
      * Sets whether content safety sandbox bypassing is allowed.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)

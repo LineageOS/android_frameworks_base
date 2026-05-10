@@ -96,8 +96,6 @@ public class ContentSafetyAppService extends Service {
      * Called when the service is bound.
      *
      * <p>Used for testing since {@code onBind} is final.
-     *
-     * @hide
      */
     @TestApi
     public void onServiceBound(@Nullable Intent intent) {}

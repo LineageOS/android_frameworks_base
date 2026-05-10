@@ -57,7 +57,6 @@ import java.util.Objects;
  * Contains a set of filters to determine what notifications are affected, a set of conditions to
  * determine when a rule is active, and an action to apply when a notification matches a given
  * filter and when the user's context matches a given condition.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -212,7 +211,6 @@ public final class NotificationRule implements Parcelable {
 
     /**
      * Returns whether a 'turn off rule' affordance should be displayed in the rule edit UIs.
-     * @hide
      */
     @TestApi
     public boolean canBeDisabled() {
@@ -222,7 +220,6 @@ public final class NotificationRule implements Parcelable {
     /**
      * Returns the {@link Intent#getAction()} for the activity where this rule can be edited.
      * If null, this rule cannot be edited.
-     * @hide
      */
     @TestApi
     public @Nullable String getEditIntentAction() {
@@ -465,7 +462,6 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Sets the {@link Intent#getAction()} for the screen where this rule can be edited.
-         * @hide
          */
         @TestApi
         @NonNull
@@ -485,7 +481,6 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Sets whether a 'turn off rule' affordance should be displayed in the rule edit UIs.
-         * @hide
          */
         @TestApi
         @NonNull

@@ -28,8 +28,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A {@link SearchResult} includes all the information for one result item.
- *
- * @hide
  */
 @SystemApi
 public final class SearchResult implements Parcelable {
@@ -194,15 +192,13 @@ public final class SearchResult implements Parcelable {
 
     /**
      * Builder constructing SearchResult.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
+
         /**
          * @param title      the title to the search result.
          * @param extraInfos the extra infos associated with the search result.
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull String title, @NonNull Bundle extraInfos) {

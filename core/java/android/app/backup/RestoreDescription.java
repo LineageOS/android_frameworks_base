@@ -27,8 +27,6 @@ import android.os.Parcelable;
  * package.
  *
  * @see BackupTransport#nextRestorePackage()
- *
- * @hide
  */
 @SystemApi
 public class RestoreDescription implements Parcelable {

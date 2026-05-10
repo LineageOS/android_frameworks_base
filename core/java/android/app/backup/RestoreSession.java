@@ -31,7 +31,6 @@ import java.util.Set;
 
 /**
  * Interface for managing a restore session.
- * @hide
  */
 @SystemApi
 public class RestoreSession {

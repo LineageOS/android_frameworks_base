@@ -35,8 +35,6 @@ import java.util.Objects;
  * <ul>
  *     <li> carouselItem1, carouselItem2, carouselItem3... </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class CarouselTemplateData extends BaseTemplateData {
@@ -138,8 +136,6 @@ public final class CarouselTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link CarouselTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {
@@ -305,8 +301,6 @@ public final class CarouselTemplateData extends BaseTemplateData {
 
         /**
          * A builder for {@link CarouselItem} object.
-         *
-         * @hide
          */
         @SystemApi
         public static final class Builder {

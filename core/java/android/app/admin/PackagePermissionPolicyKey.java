@@ -40,8 +40,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain package and permission
  * (e.g. {@link DevicePolicyManager#setPermissionGrantState}).
- *
- * @hide
  */
 @SystemApi
 public final class PackagePermissionPolicyKey extends PolicyKey {
@@ -51,9 +49,6 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
     private final String mPackageName;
     private final String mPermissionName;
 
-    /**
-     * @hide
-     */
     @TestApi
     public PackagePermissionPolicyKey(@NonNull String identifier, @NonNull String packageName,
             @NonNull String permissionName) {

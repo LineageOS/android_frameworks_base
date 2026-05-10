@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Class to identify a most restrictive resolution mechanism that is used to resolve the enforced
  * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 @TestApi
 public final class MostRestrictive<V> extends ResolutionMechanism<V> {
