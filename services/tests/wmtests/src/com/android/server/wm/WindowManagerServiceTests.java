@@ -2796,4 +2796,90 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         assertNull(mDisplayContent.getWindowToken(params.token));
     }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void requestWindowFocus_missingFocusOnTouchFlag_doesNotChangeFocus() {
+        final Session session = createTestSession(
+                mAtm, 1234 /* pid */, android.os.Process.SYSTEM_UID);
+
+        // Create target win (Status Bar) without the flag!
+        final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.TYPE_STATUS_BAR);
+        params.packageName = "test";
+        // Clear the flag that was added by default in constructor
+        params.inputFeatures &= ~WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH;
+        final IWindow client = new TestIWindow();
+        final InputChannel outInputChannel = new InputChannel();
+        mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(), outInputChannel,
+                new WindowRelayoutResult());
+        final WindowState win;
+        synchronized (mWm.mGlobalLock) {
+            win = mWm.windowForClient(session, client);
+        }
+        assertThat(win).isNotNull();
+
+        // Create otherWin (App Window) to hold focus!
+        final WindowManager.LayoutParams paramsOther =
+                new WindowManager.LayoutParams(TYPE_APPLICATION);
+        paramsOther.packageName = "otherTest";
+        final IWindow clientOther = new TestIWindow();
+        mWm.addWindow(session, clientOther, paramsOther, View.VISIBLE, DEFAULT_DISPLAY,
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(), null,
+                new WindowRelayoutResult());
+        final WindowState otherWin;
+        synchronized (mWm.mGlobalLock) {
+            otherWin = mWm.windowForClient(session, clientOther);
+        }
+
+        // Set focus to otherWin!
+        mWm.mRoot.getDisplayContent(DEFAULT_DISPLAY).mCurrentFocus = otherWin;
+        assertThat(mWm.mRoot.getDisplayContent(DEFAULT_DISPLAY).mCurrentFocus).isEqualTo(otherWin);
+
+        // Emulate input detecting tap outside of focused window
+        mWm.mInputManagerCallback.onPointerDownOutsideFocus(win.mInputChannelToken);
+        waitUntilHandlersIdle();
+
+        // Verify focus did NOT change to 'win'!
+        assertThat(mWm.mRoot.getDisplayContent(DEFAULT_DISPLAY).mCurrentFocus).isEqualTo(otherWin);
+
+        outInputChannel.dispose();
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void addWindow_unsetFocusOnTouch_withoutPermission_throwsException() {
+        synchronized (mWm.mGlobalLock) {
+            final Session session = createTestSession(mAtm, 1234 /* pid */, 10123 /* uid */);
+            final WindowManager.LayoutParams params = new WindowManager.LayoutParams(TYPE_TOAST);
+            params.packageName = "test";
+
+            final ApplicationInfo appInfo = new ApplicationInfo();
+            appInfo.targetSdkVersion = android.os.Build.VERSION_CODES.O;
+            doReturn(appInfo)
+                    .when(mWm.mPmInternal)
+                    .getApplicationInfo(eq("test"), anyLong(), anyInt(), anyInt());
+            doReturn(true).when(mWm.mPmInternal).isSameApp(eq("test"), eq(10123), anyInt());
+
+            // Explicitly clear the flag
+            params.inputFeatures &= ~WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH;
+            final IWindow client = new TestIWindow();
+
+            final IBinder token = new Binder();
+            mWm.addWindowToken(token, TYPE_TOAST, DEFAULT_DISPLAY, null /* options */);
+            params.token = token;
+
+            // Mock permission denied
+            spyOn(mWm.mContext);
+            doReturn(PackageManager.PERMISSION_DENIED).when(mWm.mContext).checkPermission(
+                    eq(android.Manifest.permission.MANAGE_ACTIVITY_TASKS), anyInt(), anyInt());
+
+            assertThrows(SecurityException.class, () -> {
+                mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
+                        0 /* requestUserId */, WindowInsets.Type.defaultVisible(), null,
+                        new WindowRelayoutResult());
+            });
+        }
+    }
 }

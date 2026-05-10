@@ -4730,6 +4730,18 @@ public interface WindowManager extends ViewManager {
         public static final int INPUT_FEATURE_CAPTURE_KEYBOARD = 1 << 5;
 
         /**
+         * When a window with this flag set is touched, the system will attempt to provide focus
+         * to this window. Conversely, taps on a window without this flag set will not
+         * automatically trigger focus.
+         * <p>
+         * This will be ON by default, since that's the general behaviour expected of most windows.
+         * </p>
+         *
+         * @hide
+         */
+        public static final int INPUT_FEATURE_FOCUS_ON_TOUCH = 1 << 6;
+
+        /**
          * An internal annotation for flags that can be specified to {@link #inputFeatures}.
          *
          * NOTE: These are not the same as {@link android.os.InputConfig} flags.
@@ -4743,7 +4755,8 @@ public interface WindowManager extends ViewManager {
                 INPUT_FEATURE_SPY,
                 INPUT_FEATURE_SENSITIVE_FOR_PRIVACY,
                 INPUT_FEATURE_DISPLAY_TOPOLOGY_AWARE,
-                INPUT_FEATURE_CAPTURE_KEYBOARD
+                INPUT_FEATURE_CAPTURE_KEYBOARD,
+                INPUT_FEATURE_FOCUS_ON_TOUCH
         })
         public @interface InputFeatureFlags {
         }
@@ -5242,12 +5255,14 @@ public interface WindowManager extends ViewManager {
             super(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
             type = TYPE_APPLICATION;
             format = PixelFormat.OPAQUE;
+            applyDefaultFeatures();
         }
 
         public LayoutParams(int _type) {
             super(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
             type = _type;
             format = PixelFormat.OPAQUE;
+            applyDefaultFeatures();
         }
 
         public LayoutParams(int _type, int _flags) {
@@ -5255,6 +5270,7 @@ public interface WindowManager extends ViewManager {
             type = _type;
             flags = _flags;
             format = PixelFormat.OPAQUE;
+            applyDefaultFeatures();
         }
 
         public LayoutParams(int _type, int _flags, int _format) {
@@ -5262,6 +5278,7 @@ public interface WindowManager extends ViewManager {
             type = _type;
             flags = _flags;
             format = _format;
+            applyDefaultFeatures();
         }
 
         public LayoutParams(int w, int h, int _type, int _flags, int _format) {
@@ -5269,6 +5286,7 @@ public interface WindowManager extends ViewManager {
             type = _type;
             flags = _flags;
             format = _format;
+            applyDefaultFeatures();
         }
 
         public LayoutParams(int w, int h, int xpos, int ypos, int _type,
@@ -5279,6 +5297,11 @@ public interface WindowManager extends ViewManager {
             type = _type;
             flags = _flags;
             format = _format;
+            applyDefaultFeatures();
+        }
+
+        private void applyDefaultFeatures() {
+            inputFeatures |= INPUT_FEATURE_FOCUS_ON_TOUCH;
         }
 
         /**
@@ -6547,6 +6570,10 @@ public interface WindowManager extends ViewManager {
             if ((inputFeatures & INPUT_FEATURE_CAPTURE_KEYBOARD) != 0) {
                 inputFeatures &= ~INPUT_FEATURE_CAPTURE_KEYBOARD;
                 features.add("INPUT_FEATURE_CAPTURE_KEYBOARD");
+            }
+            if ((inputFeatures & INPUT_FEATURE_FOCUS_ON_TOUCH) != 0) {
+                inputFeatures &= ~INPUT_FEATURE_FOCUS_ON_TOUCH;
+                features.add("INPUT_FEATURE_FOCUS_ON_TOUCH");
             }
             if (inputFeatures != 0) {
                 features.add(Integer.toHexString(inputFeatures));
