@@ -739,8 +739,6 @@ public class AlarmManager {
      * expect any window smaller than 10 minutes to get elongated to 10 minutes.
      *
      * @see #setWindow(int, long, long, PendingIntent)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS)
@@ -794,7 +792,6 @@ public class AlarmManager {
      *         can only be used with one alarm at a time.
      * @param executor {@link Executor} on which to execute the listener's onAlarm()
      *         callback.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SCHEDULE_PRIORITIZED_ALARM)
@@ -976,7 +973,6 @@ public class AlarmManager {
                 null, null, (Handler) null, null, info);
     }
 
-    /** @hide */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS)
     public void set(@AlarmType int type, long triggerAtMillis, long windowMillis,
@@ -1047,8 +1043,6 @@ public class AlarmManager {
      *     <li>For alarms with {@code windowMillis = 0}, use
      *     {@link #setExact(int, long, String, Executor, WorkSource, OnAlarmListener)}</li>
      * </ul>
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1101,7 +1095,6 @@ public class AlarmManager {
      *                        battery-attribution.
      * @param workSource      A {@link WorkSource} object to attribute this alarm to the app that
      *                        requested this work.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.UPDATE_DEVICE_STATS)
@@ -1423,7 +1416,6 @@ public class AlarmManager {
      *                        battery-attribution.
      * @param workSource      A {@link WorkSource} object to attribute this alarm to the app that
      *                        requested this work.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.UPDATE_DEVICE_STATS)
@@ -1632,8 +1624,6 @@ public class AlarmManager {
      * {@link Manifest.permission#SCHEDULE_EXACT_ALARM}.
      *
      * <p><em>Note: This is only for use by system components.</em>
-     *
-     * @hide
      */
     @TestApi
     public boolean hasScheduleExactAlarm(@NonNull String packageName, int userId) {
@@ -1647,8 +1637,6 @@ public class AlarmManager {
     /**
      * Returns the minimum delay between two slots that an app can get for their prioritized alarms,
      * while the device is in doze.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

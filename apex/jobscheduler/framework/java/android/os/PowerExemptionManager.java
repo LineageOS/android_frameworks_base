@@ -43,8 +43,6 @@ import java.util.List;
  * {@link #removeFromPermanentAllowList(String)} call. Apps allow-listed by default by the system
  * cannot be removed. Apps placed on the temporary allow list are removed from that allow list after
  * a predetermined amount of time.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.POWER_EXEMPTION_SERVICE)
@@ -333,9 +331,9 @@ public class PowerExemptionManager {
      * @hide
      */
     public static final int REASON_PACKAGE_REPLACED = 311;
+
     /**
      * LocationProvider.
-     * @hide
      */
     @SystemApi
     public static final int REASON_LOCATION_PROVIDER = 312;

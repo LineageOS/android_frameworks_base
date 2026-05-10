@@ -36,7 +36,6 @@ import java.util.List;
  * time.
  *
  * @deprecated Use {@link PowerExemptionManager} instead
- * @hide
  */
 @SystemApi
 @Deprecated
@@ -283,9 +282,9 @@ public class PowerWhitelistManager {
      * @hide
      */
     public static final int REASON_PACKAGE_REPLACED = PowerExemptionManager.REASON_PACKAGE_REPLACED;
+
     /**
      * LocationProvider.
-     * @hide
      */
     @SystemApi
     public static final int REASON_LOCATION_PROVIDER =

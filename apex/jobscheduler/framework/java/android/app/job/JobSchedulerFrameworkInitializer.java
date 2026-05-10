@@ -27,8 +27,6 @@ import android.os.PowerWhitelistManager;
 
 /**
  * Class holding initialization code for the job scheduler module.
- *
- * @hide
  */
 @SystemApi
 public class JobSchedulerFrameworkInitializer {

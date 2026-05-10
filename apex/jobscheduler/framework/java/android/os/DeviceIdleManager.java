@@ -26,8 +26,6 @@ import android.content.Context;
 /**
  * Access to the service that keeps track of device idleness and drives low power mode based on
  * that.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.DEVICE_IDLE_CONTROLLER)
@@ -64,8 +62,6 @@ public class DeviceIdleManager {
     /**
      * @return package names the system has white-listed to opt out of power save restrictions,
      * except for device idle mode.
-     *
-     * @hide Should be migrated to PowerExemptionManager
      */
     @TestApi
     public @NonNull String[] getSystemPowerWhitelistExceptIdle() {
@@ -79,8 +75,6 @@ public class DeviceIdleManager {
     /**
      * @return package names the system has white-listed to opt out of power save restrictions for
      * all modes.
-     *
-     * @hide Should be migrated to PowerExemptionManager
      */
     @TestApi
     public @NonNull String[] getSystemPowerWhitelist() {
