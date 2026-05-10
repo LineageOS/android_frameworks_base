@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * PointingUiAppLaunchIntentAttributes is used to provide information to create the PendingIntent
  * for launching the PointingUI app.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SYSTEM_SELECTION_SPECIFIER_ENHANCEMENT)

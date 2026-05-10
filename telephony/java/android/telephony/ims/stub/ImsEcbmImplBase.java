@@ -38,8 +38,6 @@ import java.util.concurrent.Executor;
  *
  * DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
  * will break other implementations of ImsEcbm maintained by other ImsServices.
- *
- * @hide
  */
 @SystemApi
 public class ImsEcbmImplBase {

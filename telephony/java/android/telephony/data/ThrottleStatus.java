@@ -33,8 +33,6 @@ import java.util.Objects;
 
 /**
  * Status information regarding the throttle status of an APN type.
- *
- * @hide
  */
 @SystemApi
 public final class ThrottleStatus implements Parcelable {

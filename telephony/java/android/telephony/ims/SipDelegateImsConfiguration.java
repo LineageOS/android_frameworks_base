@@ -33,7 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 import java.net.InetSocketAddress;
 
 /**
- * @hide
  * @removed Use {@link SipDelegateConfiguration} instead.
  */
 @Deprecated

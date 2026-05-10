@@ -38,7 +38,6 @@ import java.util.Objects;
 
 /**
  * Class for the information of a UICC slot.
- * @hide
  */
 @SystemApi
 public class UiccSlotInfo implements Parcelable {

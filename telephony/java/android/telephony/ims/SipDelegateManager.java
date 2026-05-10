@@ -55,7 +55,6 @@ import java.util.concurrent.Executor;
  * <p>
  * This API is only supported if the device supports the
  * {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION} feature.
- * @hide
  */
 @SystemApi
 @RequiresFeature(PackageManager.FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION)

@@ -32,9 +32,6 @@ import com.android.ims.internal.IImsVideoCallCallback;
 import com.android.ims.internal.IImsVideoCallProvider;
 import com.android.internal.os.SomeArgs;
 
-/**
- * @hide
- */
 @SystemApi
 public abstract class ImsVideoCallProvider {
     private static final int MSG_SET_CALLBACK = 1;

@@ -302,8 +302,6 @@ public class SmsMessage {
      * @param data Message data.
      * @param isCdma Indicates weather the type of the SMS is CDMA.
      * @return An SmsMessage representing the message.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -661,7 +659,6 @@ public class SmsMessage {
      * @param date the time stamp the message was received.
      * @return a <code>SubmitPdu</code> containing the encoded SC address if applicable and the
      *         encoded message. Returns null on encode error.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -708,8 +705,6 @@ public class SmsMessage {
      * @param seqNumber sequence number of concatenated SMS, specified by 3GPP 23.040 9.2.3.24.1
      * @param msgCount count of messages of concatenated SMS, specified by 3GPP 23.040 9.2.3.24.2
      * @return a byte[] containing the encoded message
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.BLUETOOTH_PRIVILEGED)
     @SystemApi

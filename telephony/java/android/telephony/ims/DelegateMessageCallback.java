@@ -29,7 +29,6 @@ import android.telephony.ims.stub.SipDelegate;
  *     <li>Acknowledge that an outgoing SIP message from the RCS application has been sent
  *     successfully or notify the application of the reason why it was not sent</li>
  * </ul>
- * @hide
  */
 @SystemApi
 public interface DelegateMessageCallback {

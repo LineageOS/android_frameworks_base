@@ -24,7 +24,6 @@ import java.util.Arrays;
 
 /**
  * Parcelable class to store Telephony histogram.
- * @hide
  */
 @SystemApi
 public final class TelephonyHistogram implements Parcelable {

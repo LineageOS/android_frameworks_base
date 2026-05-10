@@ -63,7 +63,6 @@ import java.util.Objects;
  *            with same MCC, and '???' as MNC. The priority allowed list is set to false.
  *            SIM cards of operator A and all SIM cards with a different MCC value are allowed.
  *            SIM cards of operators with same MCC value and different MNC are not allowed.
- * @hide
  */
 @SystemApi
 public final class CarrierRestrictionRules implements Parcelable {

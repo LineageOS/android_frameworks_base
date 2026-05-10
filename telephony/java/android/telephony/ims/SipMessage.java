@@ -37,7 +37,6 @@ import java.util.Objects;
  * <p>
  * The SIP message is represented in a partially encoded form in order to allow for easier
  * verification and should not be used as a generic SIP message container.
- * @hide
  */
 @SystemApi
 public final class SipMessage implements Parcelable {

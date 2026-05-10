@@ -32,7 +32,6 @@ import java.util.Set;
 /**
  * The interface that is used by the framework to listen to events from the vendor RCS stack
  * regarding capabilities exchange using presence server and OPTIONS.
- * @hide
  */
 @SystemApi
 public interface CapabilityExchangeEventListener {

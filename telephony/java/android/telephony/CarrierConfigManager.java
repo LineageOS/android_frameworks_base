@@ -2368,7 +2368,6 @@ public class CarrierConfigManager {
      * setup the device and activate with the network per carrier requirements.
      *
      * e.g., com.google.android.carrierPackageName/.CarrierActivityName
-     * @hide
      */
     @SystemApi
     public static final String KEY_CARRIER_SETUP_APP_STRING = "carrier_setup_app_string";
@@ -2651,7 +2650,6 @@ public class CarrierConfigManager {
      * Determines whether 1X voice calls is supported for some CDMA carriers.
      * Default value is true.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -4810,7 +4808,6 @@ public class CarrierConfigManager {
      * interval. If this value is too low to provide uninterrupted inbound connectivity, then
      * Android system VPNs may indicate to applications that the VPN cannot support long-lived
      * TCP connections.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final String KEY_MIN_UDP_PORT_4500_NAT_TIMEOUT_SEC_INT =
@@ -4843,14 +4840,12 @@ public class CarrierConfigManager {
 
     /**
      * Indicates that GBA_ME should be used for GBA authentication, as defined in 3GPP TS 33.220.
-     * @hide
      */
     @SystemApi
     public static final int GBA_ME = 1;
 
     /**
      * Indicates that GBA_U should be used for GBA authentication, as defined in 3GPP TS 33.220.
-     * @hide
      */
     @SystemApi
     public static final int GBA_U = 2;
@@ -4858,7 +4853,6 @@ public class CarrierConfigManager {
     /**
      * Indicates that GBA_Digest should be used for GBA authentication, as defined
      * in 3GPP TS 33.220.
-     * @hide
      */
     @SystemApi
     public static final int GBA_DIGEST = 3;
@@ -4868,7 +4862,6 @@ public class CarrierConfigManager {
      * via {@link TelephonyManager#bootstrapAuthenticationRequest}.
      *
      * One of {@link #GBA_ME}, {@link #GBA_U}, or {@link #GBA_DIGEST}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_GBA_MODE_INT = "gba_mode_int";
@@ -4878,7 +4871,6 @@ public class CarrierConfigManager {
      * {@link UaSecurityProtocolIdentifier} used when requesting GBA authentication.
      *
      * See the {@code ORG_} constants in {@link UaSecurityProtocolIdentifier}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_GBA_UA_SECURITY_ORGANIZATION_INT =
@@ -4889,7 +4881,6 @@ public class CarrierConfigManager {
      * {@link UaSecurityProtocolIdentifier} used when requesting GBA authentication.
      *
      * See the {@code UA_SECURITY_PROTOCOL_} constants in {@link UaSecurityProtocolIdentifier}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_GBA_UA_SECURITY_PROTOCOL_INT = "gba_ua_security_protocol_int";
@@ -4899,7 +4890,6 @@ public class CarrierConfigManager {
      * {@link UaSecurityProtocolIdentifier} used when requesting GBA authentication.
      *
      * See the {@code TLS_} constants in {@link android.telephony.gba.TlsParams}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_GBA_UA_TLS_CIPHER_SUITE_INT = "gba_ua_tls_cipher_suite_int";
@@ -10145,7 +10135,6 @@ public class CarrierConfigManager {
      * A PLMN supporting DTC technology must be distinct from terrestrial networks;
      * therefore, it will be classified as an NTN.
      * </ul>
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
@@ -12863,8 +12852,6 @@ public class CarrierConfigManager {
 
     /**
      * Wi-Fi configs used in WiFi Module.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Wifi {
@@ -13035,7 +13022,6 @@ public class CarrierConfigManager {
      * @throws UnsupportedOperationException If the device does not have
      * {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      * @throws IllegalArgumentException if {@code subscriptionId} is invalid.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -13214,7 +13200,6 @@ public class CarrierConfigManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -13238,7 +13223,6 @@ public class CarrierConfigManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -13260,8 +13244,6 @@ public class CarrierConfigManager {
 
     /**
      * Returns a new bundle with the default value for every supported configuration variable.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi

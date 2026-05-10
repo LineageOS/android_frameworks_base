@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * A callback class for satellite capabilities change events.
- *
- * @hide
  */
 @SystemApi
 public interface SatelliteCapabilitiesCallback {

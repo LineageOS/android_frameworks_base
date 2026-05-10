@@ -28,7 +28,6 @@ import java.util.List;
 
 /**
  * Result of a {@link EuiccService#onGetDefaultDownloadableSubscriptionList} operation.
- * @hide
  */
 @SystemApi
 public final class GetDefaultDownloadableSubscriptionListResult implements Parcelable {

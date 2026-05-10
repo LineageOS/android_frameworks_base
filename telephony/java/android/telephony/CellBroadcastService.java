@@ -59,8 +59,6 @@ import java.util.function.Consumer;
  *   </service>
  * </manifest>
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class CellBroadcastService extends Service {

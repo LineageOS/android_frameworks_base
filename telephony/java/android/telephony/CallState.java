@@ -32,7 +32,6 @@ import java.util.Objects;
 
 /**
  * Contains information about various states for a call.
- * @hide
  */
 @SystemApi
 public final class CallState implements Parcelable {

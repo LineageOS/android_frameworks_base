@@ -27,8 +27,6 @@ import java.util.Arrays;
 
 /**
  * Parcelable object to handle IMS supplementary service notifications.
- *
- * @hide
  */
 @SystemApi
 public final class ImsSuppServiceNotification implements Parcelable {

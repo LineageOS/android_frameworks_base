@@ -30,7 +30,6 @@ import java.util.Set;
 /**
  * Contains information required for the creation of a {@link SipDelegate} and the associated
  * SipDelegateConnection given back to the requesting application.
- * @hide
  */
 @SystemApi
 public final class DelegateRequest implements Parcelable {

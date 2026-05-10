@@ -40,7 +40,6 @@ import java.util.Objects;
  * Moreover, it also provides the customized information {@code mTagIds} to provide the flexibility
  * for OEMs and vendors to define more info that they need for communicating with satellites like
  * how modem should control the power to meet the requirement of local authorities.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

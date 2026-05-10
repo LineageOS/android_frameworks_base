@@ -91,8 +91,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@link android.telephony.SubscriptionManager#INVALID_SIM_SLOT_INDEX}, which allows the LPA to
  * decide which eUICC to target when there are multiple eUICCs. This behavior is not supported in
  * Android Q or later.
- *
- * @hide
  */
 @SystemApi
 public abstract class EuiccService extends Service {

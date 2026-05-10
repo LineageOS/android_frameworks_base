@@ -54,7 +54,6 @@ import java.util.stream.Collectors;
  * <p>
  * See the following specifications for more information about this class: GSMA IR.92/IR.94,
  * 3GPP TS 24.229/TS 26.114/TS26.111.
- * @hide
  */
 @SystemApi
 public final class ImsCallProfile implements Parcelable {
@@ -145,7 +144,6 @@ public final class ImsCallProfile implements Parcelable {
      * Boolean extra properties - {@code true} / {@code false}.
      *
      * This extra is set on an instance of {@link ImsCallProfile} via {@link #setCallExtraBoolean}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CONFERENCE = "android.telephony.ims.extra.CONFERENCE";
@@ -183,7 +181,6 @@ public final class ImsCallProfile implements Parcelable {
      * Boolean extra properties - {@code true} / {@code false}.
      *
      * This extra is set on an instance of {@link ImsCallProfile} via {@link #setCallExtraBoolean}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EXTENDING_TO_CONFERENCE_SUPPORTED =
@@ -204,7 +201,6 @@ public final class ImsCallProfile implements Parcelable {
     /**
      * Extra key used to store a Bundle containing proprietary extras to send to the ImsService.
      * Use {@link #getProprietaryCallExtras()} instead.
-     * @hide
      */
     @TestApi
     public static final String EXTRA_OEM_EXTRAS = "android.telephony.ims.extra.OEM_EXTRAS";
@@ -633,7 +629,6 @@ public final class ImsCallProfile implements Parcelable {
     /**
      * Boolean extra property set on an {@link ImsCallProfile} to indicate whether the device has
      * entered low battery state while this call session is ongoing.
-     * @hide
      */
     @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_ENABLE_VT_CALL_LOW_BATTERY_CONFIG)
     @SystemApi

@@ -34,8 +34,6 @@ import java.util.Objects;
  * ranging from -180 to 180 degrees
  * Altitude is the distance from the center of the Earth to the satellite, measured in kilometers
  * Latitude is not added as only geo stationary satellite are handled for now.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

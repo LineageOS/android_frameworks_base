@@ -63,7 +63,6 @@ import java.util.function.Consumer;
  *         <action android:name="android.telephony.data.QualifiedNetworksService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class QualifiedNetworksService extends Service {

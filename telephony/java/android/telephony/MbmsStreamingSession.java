@@ -55,7 +55,6 @@ public class MbmsStreamingSession implements AutoCloseable {
     /**
      * Service action which must be handled by the middleware implementing the MBMS streaming
      * interface.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
@@ -64,7 +63,6 @@ public class MbmsStreamingSession implements AutoCloseable {
 
     /**
      * Metadata key that specifies the component name of the service to bind to for file-download.
-     * @hide
      */
     @TestApi
     public static final String MBMS_STREAMING_SERVICE_OVERRIDE_METADATA =

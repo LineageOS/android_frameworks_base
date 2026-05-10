@@ -43,7 +43,6 @@ import java.util.concurrent.Executor;
  * using the vendor ImsService.
  * <p>
  * See RCC.07 for more details on UCE as well as how UCE should be implemented.
- * @hide
  */
 @SystemApi
 public class RcsCapabilityExchangeImplBase {

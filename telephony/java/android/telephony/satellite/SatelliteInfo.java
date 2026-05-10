@@ -34,8 +34,6 @@ import java.util.UUID;
 /**
  * SatelliteInfo stores a satellite's identification, position, and frequency information
  * facilitating efficient satellite communications.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

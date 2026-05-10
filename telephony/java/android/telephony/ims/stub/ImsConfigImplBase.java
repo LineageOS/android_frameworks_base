@@ -61,7 +61,6 @@ import java.util.function.Supplier;
  * (such as during boot up or SIM card change). By providing a cache in ImsConfigStub, we can speed
  * up access to these configuration parameters, so a query to the ImsConfigImpl does not have to be
  * performed every time.
- * @hide
  */
 @SystemApi
 public class ImsConfigImplBase {

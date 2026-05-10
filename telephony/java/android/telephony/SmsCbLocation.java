@@ -27,8 +27,6 @@ import android.os.Parcelable;
  * For GSM/UMTS, the Location Area and Cell ID are set when the broadcast
  * geographical scope is cell wide or Location Area wide. For CDMA, the
  * broadcast geographical scope is always PLMN wide.
- *
- * @hide
  */
 @SystemApi
 public final class SmsCbLocation implements Parcelable {

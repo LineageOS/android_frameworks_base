@@ -30,8 +30,6 @@ import java.util.Objects;
 /**
  * Contains attributes required to determine the domain for a telephony service, including
  * the network registration state.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)

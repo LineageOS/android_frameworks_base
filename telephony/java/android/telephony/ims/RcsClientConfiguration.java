@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * The container of RCS application related configs.
- *
- * @hide
  */
 @SystemApi
 public final class RcsClientConfiguration implements Parcelable {

@@ -29,8 +29,6 @@ import java.util.Arrays;
 
 /**
  * EnableResponse is used to store the result of the satellite enablement request
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)

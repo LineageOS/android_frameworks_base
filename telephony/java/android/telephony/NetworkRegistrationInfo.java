@@ -97,40 +97,40 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * Not registered. The device is not currently searching a new operator to register.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_NOT_REGISTERED_OR_SEARCHING = 0;
+
     /**
      * Registered on home network.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_HOME = 1;
+
     /**
      * Not registered. The device is currently searching a new operator to register.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_NOT_REGISTERED_SEARCHING = 2;
+
     /**
      * Registration denied.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_DENIED = 3;
+
     /**
      * Registration state is unknown.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_UNKNOWN = 4;
+
     /**
      * Registered on roaming network.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_ROAMING = 5;
+
     /**
      * Emergency attached in EPS or in 5GS.
      * IMS service will skip emergency registration if the device is in
@@ -139,7 +139,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
      *
      * Reference: 3GPP TS 24.301 9.9.3.11 EPS attach type.
      * Reference: 3GPP TS 24.501 9.11.3.6 5GS registration result.
-     * @hide
      */
     @SystemApi
     public static final int REGISTRATION_STATE_EMERGENCY = 6;
@@ -485,7 +484,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
      *
      * @deprecated Use {@link #getNetworkRegistrationState}, which is not affected by any carrier
      * config or resource overlay, instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -505,8 +503,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * @return The true registration state of network. (This value is not affected by any carrier
      * config or resource overlay override).
-     *
-     * @hide
      */
     @SystemApi
     public @RegistrationState int getNetworkRegistrationState() {
@@ -621,7 +617,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * @return the current network roaming type. Note that this value can be possibly overridden by
      * the carrier config or resource overlay.
-     * @hide
      */
     @SystemApi
     public @ServiceState.RoamingType int getRoamingType() {
@@ -630,7 +625,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * @return Whether emergency is enabled.
-     * @hide
      */
     @SystemApi
     public boolean isEmergencyEnabled() { return mEmergencyOnly; }
@@ -761,7 +755,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * network is terrestrial or if the satellite technology is not specified by the network.
      *
      * @return The satellite technology.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
@@ -780,7 +773,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * @return Data registration related info
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -959,9 +951,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
                 && mSatelliteTech == other.mSatelliteTech;
     }
 
-    /**
-     * @hide
-     */
     @Override
     @SystemApi
     public void writeToParcel(Parcel dest, int flags) {
@@ -1056,7 +1045,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
      *     .setRegistrationState(REGISTRATION_STATE_HOME)
      *     .build();
      * </code></pre>
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -1199,7 +1187,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
          * @param emergencyOnly True if this network registration is for emergency use only.
          *
          * @return The same instance of the builder.
-         * @hide
          */
         @SystemApi
         public @NonNull Builder setEmergencyOnly(boolean emergencyOnly) {
@@ -1213,7 +1200,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
          * @param availableServices Available services.
          *
          * @return The same instance of the builder.
-         * @hide
          */
         @SystemApi
         public @NonNull Builder setAvailableServices(
@@ -1228,7 +1214,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
          * @param cellIdentity The cell identity.
          *
          * @return The same instance of the builder.
-         * @hide
          */
         @SystemApi
         public @NonNull Builder setCellIdentity(@Nullable CellIdentity cellIdentity) {
@@ -1299,7 +1284,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
         /**
          * Build the NetworkRegistrationInfo.
          * @return the NetworkRegistrationInfo object.
-         * @hide
          */
         @SystemApi
         public @NonNull NetworkRegistrationInfo build() {

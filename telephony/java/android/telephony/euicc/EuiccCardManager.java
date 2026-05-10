@@ -60,7 +60,6 @@ import java.util.concurrent.Executor;
 
 /**
  * EuiccCardManager is the application interface to an eSIM card.
- * @hide
  */
 @SystemApi
 @RequiresFeature(PackageManager.FEATURE_TELEPHONY_EUICC)

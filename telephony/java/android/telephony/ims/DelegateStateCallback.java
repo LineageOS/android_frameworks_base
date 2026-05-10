@@ -34,7 +34,6 @@ import java.util.Set;
  *     <li>the IMS registration of the feature tags associated with this {@link SipDelegate} have
  *         changed.</li>
  * </ul>
- * @hide
  */
 @SystemApi
 public interface DelegateStateCallback {

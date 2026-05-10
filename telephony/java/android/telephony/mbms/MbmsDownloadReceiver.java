@@ -67,7 +67,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
 
     /**
      * Indicates that the requested operation completed without error.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_OK = 0;
@@ -79,7 +78,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
      * {@link VendorUtils#ACTION_FILE_DESCRIPTOR_REQUEST}, or
      * {@link VendorUtils#ACTION_CLEANUP}.
      * This is a fatal result code and no result extras should be expected.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_INVALID_ACTION = 1;
@@ -87,7 +85,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
     /**
      * Indicates that the intent was missing some required extras.
      * This is a fatal result code and no result extras should be expected.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_MALFORMED_INTENT = 2;
@@ -96,7 +93,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
      * Indicates that the supplied value for {@link VendorUtils#EXTRA_TEMP_FILE_ROOT}
      * does not match what the app has stored.
      * This is a fatal result code and no result extras should be expected.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_BAD_TEMP_FILE_ROOT = 3;
@@ -104,7 +100,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
     /**
      * Indicates that the manager was unable to move the completed download to its final location.
      * This is a fatal result code and no result extras should be expected.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_DOWNLOAD_FINALIZATION_ERROR = 4;
@@ -114,7 +109,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
      * descriptors.
      * This is a non-fatal result code -- some file descriptors may still be generated, but there
      * is no guarantee that they will be the same number as requested.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_TEMP_FILE_GENERATION_ERROR = 5;
@@ -122,7 +116,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
     /**
      * Indicates that the manager was unable to notify the app of the completed download.
      * This is a fatal result code and no result extras should be expected.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_APP_NOTIFICATION_ERROR = 6;

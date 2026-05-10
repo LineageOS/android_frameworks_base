@@ -44,8 +44,6 @@ import java.util.Objects;
 /**
  * Describes a single UICC access rule according to the GlobalPlatform Secure Element Access Control
  * specification.
- *
- * @hide
  */
 @SystemApi
 public final class UiccAccessRule implements Parcelable {

@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * A callback class for monitoring satellite modem state change events.
- *
- * @hide
  */
 @SystemApi
 public interface SatelliteModemStateCallback {

@@ -29,7 +29,6 @@ import java.util.Objects;
 
 /**
  * Link Capacity Estimate from the modem
- * @hide
  */
 @SystemApi
 public final class LinkCapacityEstimate implements Parcelable {

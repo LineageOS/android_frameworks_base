@@ -29,7 +29,6 @@ import java.util.concurrent.Executor;
 
 /**
  * This callback is used to notify listeners of SIP Dialog state changes.
- * @hide
  */
 @SystemApi
 public abstract class SipDialogStateCallback {

@@ -41,8 +41,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Class for performing registration for all telephony services.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_ENABLE_PHONE_NUMBER_PARSING_API)
@@ -166,8 +164,6 @@ public class TelephonyFrameworkInitializer {
      * module to register/obtain telephony binder services.
      *
      * @return instance of {@link TelephonyServiceManager}
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @Nullable

@@ -67,7 +67,6 @@ import java.util.function.Consumer;
  *         <action android:name="android.telephony.data.DataService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class DataService extends Service {

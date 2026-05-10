@@ -1297,7 +1297,6 @@ public final class ImsReasonInfo implements Parcelable {
     /**
      * Network string error messages.
      * mExtraMessage may have these values.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_MSG_SERVICE_NOT_AUTHORIZED =

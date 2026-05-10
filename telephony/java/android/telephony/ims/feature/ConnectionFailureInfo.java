@@ -28,8 +28,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Provides details on why transmitting IMS traffic failed.
- *
- * @hide
  */
 @SystemApi
 public final class ConnectionFailureInfo implements Parcelable {

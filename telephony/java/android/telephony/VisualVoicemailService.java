@@ -242,8 +242,6 @@ public abstract class VisualVoicemailService extends Service {
      *
      * @param phoneAccountHandle The account to apply the settings to.
      * @param settings The settings for the filter, or {@code null} to disable the filter.
-     *
-     * @hide
      */
     @SystemApi
     public static final void setSmsFilterSettings(Context context,
@@ -274,8 +272,6 @@ public abstract class VisualVoicemailService extends Service {
      *
      * @see SmsManager#sendDataMessage(String, String, short, byte[], PendingIntent, PendingIntent)
      * @see SmsManager#sendTextMessage(String, String, String, PendingIntent, PendingIntent)
-     *
-     * @hide
      */
     @SystemApi
     public static final void sendVisualVoicemailSms(Context context,

@@ -137,7 +137,6 @@ public final class BarringInfo implements Parcelable {
             this(type, false, 0, 0);
         }
 
-        /** @hide */
         @TestApi
         public BarringServiceInfo(@BarringType int barringType, boolean isConditionallyBarred,
                 int conditionalBarringFactor, int conditionalBarringTimeSeconds) {
@@ -271,7 +270,6 @@ public final class BarringInfo implements Parcelable {
     // that describes the current barring status of that particular service.
     private SparseArray<BarringServiceInfo> mBarringServiceInfos;
 
-    /** @hide */
     @SystemApi
     public BarringInfo() {
         mBarringServiceInfos = new SparseArray<>();
@@ -279,8 +277,6 @@ public final class BarringInfo implements Parcelable {
 
     /**
      * Constructor for new BarringInfo instances.
-     *
-     * @hide
      */
     @TestApi
     public BarringInfo(@Nullable CellIdentity barringCellId,
@@ -308,8 +304,6 @@ public final class BarringInfo implements Parcelable {
      * Return the cell that reported the BarringInfo.
      *
      * @return the {@link CellIdentity} of the cell that is broadcasting this barring information.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_CELL_IDENTITY_FOR_BARRING_INFO)
@@ -317,7 +311,6 @@ public final class BarringInfo implements Parcelable {
         return mCellIdentity;
     }
 
-    /** @hide */
     @SystemApi
     public @NonNull BarringInfo createLocationInfoSanitizedCopy() {
         // The only thing that would need sanitizing is the CellIdentity

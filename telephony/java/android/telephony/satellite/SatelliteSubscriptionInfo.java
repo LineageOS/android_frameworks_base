@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * SatelliteSubscriptionInfo is used to pack subscription related info needed by modem to allow
  * carrier to roam to satellite.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

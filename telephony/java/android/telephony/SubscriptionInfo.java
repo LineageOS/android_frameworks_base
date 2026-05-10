@@ -635,8 +635,6 @@ public class SubscriptionInfo implements Parcelable {
      * the profile class defaults to {@link SubscriptionManager#PROFILE_CLASS_UNSET} if there is no
      * profile metadata or the subscription is not on an eUICC ({@link #isEmbedded} return
      * {@code false}).
-     *
-     * @hide
      */
     @SystemApi
     @ProfileClass
@@ -708,8 +706,6 @@ public class SubscriptionInfo implements Parcelable {
     /**
      * @return a merged list of {@link UiccAccessRule}s that are stored in the (e)UICC profile
      * metadata and those provided by Carrier Config.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -776,8 +772,6 @@ public class SubscriptionInfo implements Parcelable {
      * it's a grouped opportunistic subscription. In this case, if all primary (non-opportunistic)
      * subscriptions in the group are deactivated (unplugged pSIM or deactivated eSIM profile), we
      * should disable this opportunistic subscription.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isGroupDisabled() {
@@ -786,7 +780,6 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * @return {@code true} if Uicc applications are set to be enabled or disabled.
-     * @hide
      */
     @SystemApi
     public boolean areUiccApplicationsEnabled() {
@@ -835,7 +828,6 @@ public class SubscriptionInfo implements Parcelable {
      * <p>The default value is determined by the carrier configuration.
      *
      * @return {@code true} if the subscription is for a private network, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_IS_PRIVATE_NETWORK_API)
@@ -884,8 +876,6 @@ public class SubscriptionInfo implements Parcelable {
      * Get the transfer status for this subscription.
      *
      * @return The transfer status for this subscription.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi

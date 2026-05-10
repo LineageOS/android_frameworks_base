@@ -45,7 +45,6 @@ import java.util.concurrent.Executor;
  * {@link SipDelegate}s allow the ImsService to forward SIP traffic generated and consumed by IMS
  * applications as a delegate to the associated carrier's IMS Network in order to support using a
  * single IMS registration for all MMTEL and RCS signalling traffic.
- * @hide
  */
 @SystemApi
 public class SipTransportImplBase {

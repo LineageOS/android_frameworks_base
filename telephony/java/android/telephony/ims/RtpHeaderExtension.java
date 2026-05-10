@@ -30,7 +30,6 @@ import java.util.Objects;
  * <p>
  * Per RFC8285, an RTP header extension consists of both a local identifier in the range 1-14, an
  * 8-bit length indicator and a number of extension data bytes equivalent to the stated length.
- * @hide
  */
 @SystemApi
 public final class RtpHeaderExtension implements Parcelable {

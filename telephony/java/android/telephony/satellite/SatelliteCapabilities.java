@@ -31,7 +31,6 @@ import java.util.Set;
 /**
  * SatelliteCapabilities is used to represent the capabilities of the satellite service
  * received from satellite modem.
- * @hide
  */
 @SystemApi
 public final class SatelliteCapabilities implements Parcelable {

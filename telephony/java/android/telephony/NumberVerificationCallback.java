@@ -28,7 +28,6 @@ import java.lang.annotation.RetentionPolicy;
  * the system will call {@link #onCallReceived(String)} if a phone call was received from a number
  * matching the provided {@link PhoneNumberRange} or it will call {@link #onVerificationFailed(int)}
  * if an error occurs.
- * @hide
  */
 @SystemApi
 public interface NumberVerificationCallback {

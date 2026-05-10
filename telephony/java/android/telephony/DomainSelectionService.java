@@ -86,8 +86,6 @@ import java.util.function.Consumer;
  * The system domain selection implementation is set in the device overlay for
  * {@code config_domain_selection_service_component_name}
  * in {@code packages/services/Telephony/res/values/config.xml}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)

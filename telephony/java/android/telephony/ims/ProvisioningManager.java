@@ -73,7 +73,6 @@ public class ProvisioningManager {
 
     /**
      * The query from {@link #getProvisioningStringValue(int)} has resulted in an unspecified error.
-     * @hide
      */
     @SystemApi
     public static final String STRING_QUERY_RESULT_ERROR_GENERIC =
@@ -82,7 +81,6 @@ public class ProvisioningManager {
     /**
      * The query from {@link #getProvisioningStringValue(int)} has resulted in an error because the
      * ImsService implementation was not ready for provisioning queries.
-     * @hide
      */
     @SystemApi
     public static final String STRING_QUERY_RESULT_ERROR_NOT_READY =
@@ -96,14 +94,12 @@ public class ProvisioningManager {
 
     /**
      * The integer result of provisioning for the queried key is disabled.
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_VALUE_DISABLED = 0;
 
     /**
      * The integer result of provisioning for the queried key is enabled.
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_VALUE_ENABLED = 1;
@@ -455,7 +451,6 @@ public class ProvisioningManager {
      *
      * @see #setProvisioningIntValue(int, int)
      * @see #getProvisioningIntValue(int)
-     * @hide
      */
     @SystemApi
     public static final int KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE = 26;
@@ -472,7 +467,6 @@ public class ProvisioningManager {
      *
      * @see #setProvisioningIntValue(int, int)
      * @see #getProvisioningIntValue(int)
-     * @hide
      */
     @SystemApi
     public static final int KEY_VOICE_OVER_WIFI_MODE_OVERRIDE = 27;
@@ -873,7 +867,6 @@ public class ProvisioningManager {
      * <p>Value is in String format.
      * @see #setProvisioningStringValue(int, String)
      * @see #getProvisioningStringValue(int)
-     * @hide
      */
     @SystemApi
     public static final int KEY_VOICE_OVER_WIFI_ENTITLEMENT_ID = 67;
@@ -897,7 +890,6 @@ public class ProvisioningManager {
 
     /**
      * Callback for IMS provisioning changes.
-     * @hide
      */
     @SystemApi
     public static class Callback {
@@ -1061,7 +1053,6 @@ public class ProvisioningManager {
 
     /**
      * The callback for RCS provisioning changes.
-     * @hide
      */
     @SystemApi
     public static class RcsProvisioningCallback {
@@ -1201,7 +1192,6 @@ public class ProvisioningManager {
      * @param subId The ID of the subscription that this ProvisioningManager will use.
      * @see android.telephony.SubscriptionManager#getActiveSubscriptionInfoList()
      * @throws IllegalArgumentException if the subscription is invalid.
-     * @hide
      */
     @SystemApi
     public static @NonNull ProvisioningManager createForSubscriptionId(int subId) {
@@ -1239,7 +1229,6 @@ public class ProvisioningManager {
      * the {@link ImsService} associated with the subscription is not available. This can happen if
      * the service crashed, for example. See {@link ImsException#getCode()} for a more detailed
      * reason.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1270,7 +1259,6 @@ public class ProvisioningManager {
      *
      * @throws IllegalArgumentException if the subscription associated with this callback is
      * invalid.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1353,7 +1341,6 @@ public class ProvisioningManager {
      * @throws IllegalArgumentException if the key provided was invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -1377,7 +1364,6 @@ public class ProvisioningManager {
      * @throws IllegalArgumentException if the key provided was invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -1402,7 +1388,6 @@ public class ProvisioningManager {
      * @return the result of setting the configuration value.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      *
      * Note: For compatibility purposes, the integer values [0 - 99] used in
      * {@link #setProvisioningIntValue(int, int)} have been reserved for existing provisioning keys
@@ -1432,7 +1417,6 @@ public class ProvisioningManager {
      * @return the result of setting the configuration value.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -1533,7 +1517,6 @@ public class ProvisioningManager {
      * @deprecated Use {@link #getRcsProvisioningStatusForCapability(int, int)} instead,
      * as this only retrieves provisioning information for
      * {@link ImsRegistrationImplBase#REGISTRATION_TECH_LTE}
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1607,7 +1590,6 @@ public class ProvisioningManager {
      * @deprecated Use {@link #setRcsProvisioningStatusForCapability(int, int, boolean)} instead,
      * as this method only sets provisioning information for
      * {@link ImsRegistrationImplBase#REGISTRATION_TECH_LTE}
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1739,7 +1721,6 @@ public class ProvisioningManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1766,7 +1747,6 @@ public class ProvisioningManager {
      * <p>Contains {@link #EXTRA_SUBSCRIPTION_ID} to specify the subscription index for which
      * the intent is valid. and {@link #EXTRA_STATUS} to specify RCS VoLTE single registration
      * status.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PERFORM_IMS_SINGLE_REGISTRATION)
@@ -1776,7 +1756,6 @@ public class ProvisioningManager {
 
     /**
      * Integer extra to specify subscription index.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SUBSCRIPTION_ID =
@@ -1788,28 +1767,24 @@ public class ProvisioningManager {
      * <p>The value can be {@link #STATUS_CAPABLE}, {@link #STATUS_DEVICE_NOT_CAPABLE},
      * {@link #STATUS_CARRIER_NOT_CAPABLE}, or bitwise OR of
      * {@link #STATUS_DEVICE_NOT_CAPABLE} and {@link #STATUS_CARRIER_NOT_CAPABLE}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_STATUS = "android.telephony.ims.extra.STATUS";
 
     /**
      * RCS VoLTE single registration is supported by the device and carrier.
-     * @hide
      */
     @SystemApi
     public static final int STATUS_CAPABLE                       = 0;
 
     /**
      * RCS VoLTE single registration is not supported by the device.
-     * @hide
      */
     @SystemApi
     public static final int STATUS_DEVICE_NOT_CAPABLE            = 0x01;
 
     /**
      * RCS VoLTE single registration is not supported by the carrier
-     * @hide
      */
     @SystemApi
     public static final int STATUS_CARRIER_NOT_CAPABLE           = 0x01 << 1;
@@ -1829,7 +1804,6 @@ public class ProvisioningManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PERFORM_IMS_SINGLE_REGISTRATION)
@@ -1863,7 +1837,6 @@ public class ProvisioningManager {
      * See {@link ImsException#getCode()} for more information.
      * @see PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION for whether or not this
      * device supports IMS single registration.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1916,7 +1889,6 @@ public class ProvisioningManager {
     * See {@link ImsException#getCode()} for a more detailed reason.
     * @throws UnsupportedOperationException If the device does not have
     *          {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION}.
-    * @hide
     */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1957,7 +1929,6 @@ public class ProvisioningManager {
      * this callback is invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1988,7 +1959,6 @@ public class ProvisioningManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS_SINGLE_REGISTRATION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PERFORM_IMS_SINGLE_REGISTRATION)

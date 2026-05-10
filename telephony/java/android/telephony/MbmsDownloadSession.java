@@ -69,7 +69,6 @@ public class MbmsDownloadSession implements AutoCloseable {
     /**
      * Service action which must be handled by the middleware implementing the MBMS file download
      * interface.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
@@ -78,7 +77,6 @@ public class MbmsDownloadSession implements AutoCloseable {
 
     /**
      * Metadata key that specifies the component name of the service to bind to for file-download.
-     * @hide
      */
     @TestApi
     public static final String MBMS_DOWNLOAD_SERVICE_OVERRIDE_METADATA =

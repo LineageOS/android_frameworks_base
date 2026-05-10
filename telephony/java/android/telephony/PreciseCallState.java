@@ -40,8 +40,6 @@ import java.util.Objects;
  * </ul>
  *
  * @see android.telephony.Annotation.CallState which contains generic call states.
- *
- * @hide
  */
 @SystemApi
 public final class PreciseCallState implements Parcelable {
@@ -86,8 +84,6 @@ public final class PreciseCallState implements Parcelable {
      * @param backgroundCall background call state
      * @param disconnectCause disconnect cause
      * @param preciseDisconnectCause precise disconnect cause
-     *
-     * @hide
      */
     @SystemApi
     public PreciseCallState(@PreciseCallStates int ringingCall,

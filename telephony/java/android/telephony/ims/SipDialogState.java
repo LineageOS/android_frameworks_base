@@ -28,7 +28,6 @@ import java.util.Objects;
 
 /**
  * The state of an ongoing SIP dialog.
- * @hide
  */
 @SystemApi
 public final class SipDialogState implements Parcelable {

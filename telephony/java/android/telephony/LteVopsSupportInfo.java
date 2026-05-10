@@ -29,7 +29,6 @@ import java.util.Objects;
 
 /**
  * Class stores information related to LTE network VoPS support
- * @hide
  */
 @SystemApi
 public final class LteVopsSupportInfo extends VopsSupportInfo {

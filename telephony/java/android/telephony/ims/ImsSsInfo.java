@@ -35,7 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * Communication Rejection (ACR), as per 3GPP 24.611.
  *
  * @see Builder
- * @hide
  */
 @SystemApi
 public final class ImsSsInfo implements Parcelable {

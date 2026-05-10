@@ -151,7 +151,6 @@ public class ImsManager {
      *                       be bound to.
      * @throws IllegalArgumentException if the subscription is invalid.
      * @return a {@link SipDelegateManager} instance for the specified subscription ID.
-     * @hide
      */
     @SystemApi
     @NonNull

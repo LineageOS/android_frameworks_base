@@ -32,7 +32,6 @@ import java.util.Objects;
 
 /**
  * Class that stores information specific to data network registration.
- * @hide
  */
 @SystemApi
 public final class DataSpecificRegistrationInfo implements Parcelable {

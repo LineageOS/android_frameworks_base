@@ -38,8 +38,6 @@ import java.util.Objects;
  * - Manages interference with terrestrial networks.
  *
  * See 3GPP TS 36.101 and 38.101-1 for details.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

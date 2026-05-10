@@ -272,34 +272,29 @@ public class TelephonyManager {
 
     /**
      * This reason is used when users want to turn off radio, e.g., users turn on airplane mode.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_REASON_USER = 0;
+
     /**
      * This reason is used when radio needs to be turned off due to thermal.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_REASON_THERMAL = 1;
+
     /**
      * This reason is used when carriers want to turn off radio. A privileged app can request to
      * turn off radio via the system service
      * {@link com.android.carrierdefaultapp.CaptivePortalLoginActivity}, which subsequently calls
      * the system APIs {@link requestRadioPowerOffForReason} and
      * {@link clearRadioPowerOffForReason}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_REASON_CARRIER = 2;
+
     /**
      * Used to reduce power on a battery-constrained device when Telephony services are available
      * via a paired device which is nearby.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_REASON_NEARBY_DEVICE = 3;
@@ -320,8 +315,6 @@ public class TelephonyManager {
     /**
      * Used in carrier Wi-Fi for IMSI + IMPI encryption, this indicates a public key that's
      * available for use in ePDG links.
-     *
-     * @hide
      */
     @SystemApi
     static public final int KEY_TYPE_EPDG = 1;
@@ -329,8 +322,6 @@ public class TelephonyManager {
     /**
      * Used in carrier Wi-Fi for IMSI + IMPI encryption, this indicates a public key that's
      * available for use in WLAN links.
-     *
-     * @hide
      */
     @SystemApi
     static public final int KEY_TYPE_WLAN = 2;
@@ -343,7 +334,6 @@ public class TelephonyManager {
     /**
      * No Single Radio Voice Call Continuity (SRVCC) handover is active.
      * See TS 23.216 for more information.
-     * @hide
      */
     @SystemApi
     public static final int SRVCC_STATE_HANDOVER_NONE  = -1;
@@ -351,7 +341,6 @@ public class TelephonyManager {
     /**
      * Single Radio Voice Call Continuity (SRVCC) handover has been started on the network.
      * See TS 23.216 for more information.
-     * @hide
      */
     @SystemApi
     public static final int SRVCC_STATE_HANDOVER_STARTED  = 0;
@@ -359,7 +348,6 @@ public class TelephonyManager {
     /**
      * Ongoing Single Radio Voice Call Continuity (SRVCC) handover has successfully completed.
      * See TS 23.216 for more information.
-     * @hide
      */
     @SystemApi
     public static final int SRVCC_STATE_HANDOVER_COMPLETED = 1;
@@ -367,7 +355,6 @@ public class TelephonyManager {
     /**
      * Ongoing Single Radio Voice Call Continuity (SRVCC) handover has failed.
      * See TS 23.216 for more information.
-     * @hide
      */
     @SystemApi
     public static final int SRVCC_STATE_HANDOVER_FAILED   = 2;
@@ -375,7 +362,6 @@ public class TelephonyManager {
     /**
      * Ongoing Single Radio Voice Call Continuity (SRVCC) handover has been canceled.
      * See TS 23.216 for more information.
-     * @hide
      */
     @SystemApi
     public static final int SRVCC_STATE_HANDOVER_CANCELED  = 3;
@@ -689,7 +675,6 @@ public class TelephonyManager {
      * Gets the maximum number of SIMs that can be active, based on the device's multisim
      * configuration.
      * @return 1 for single-SIM, DSDS, and TSTS devices. 2 for DSDA devices.
-     * @hide
      */
     @SystemApi
     public int getMaxNumberOfSimultaneouslyActiveSims() {
@@ -838,8 +823,6 @@ public class TelephonyManager {
     /**
      * The emergency dialer may choose to present activities with intent filters for this
      * action as emergency assistance buttons that launch the activity when clicked.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1298,7 +1281,6 @@ public class TelephonyManager {
      * setting, this key will not exist.
      *
      * @see #getVisualVoicemailSettings()
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VISUAL_VOICEMAIL_ENABLED_BY_USER_BOOL =
@@ -1310,7 +1292,6 @@ public class TelephonyManager {
      * their PIN if this value is not {@code null}.
      *
      * @see #getVisualVoicemailSettings()
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VOICEMAIL_SCRAMBLED_PIN_STRING =
@@ -1432,7 +1413,6 @@ public class TelephonyManager {
 
     /**
      * An unknown carrier id list version.
-     * @hide
      */
     @TestApi
     public static final int UNKNOWN_CARRIER_ID_LIST_VERSION = -1;
@@ -1688,7 +1668,6 @@ public class TelephonyManager {
      *
      * @see #EXTRA_ANOMALY_ID
      * @see #EXTRA_ANOMALY_DESCRIPTION
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1701,7 +1680,6 @@ public class TelephonyManager {
      * This field must be included in all {@link ACTION_ANOMALY_REPORTED} events.
      *
      * @see #ACTION_ANOMALY_REPORTED
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ANOMALY_ID = "android.telephony.extra.ANOMALY_ID";
@@ -1713,7 +1691,6 @@ public class TelephonyManager {
      * exceed 80 characters, and should be as short as possible to convey the essence of the event.
      *
      * @see #ACTION_ANOMALY_REPORTED
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ANOMALY_DESCRIPTION =
@@ -1907,8 +1884,6 @@ public class TelephonyManager {
      * <p class="note">This is a protected intent that can only be sent by the system.
      *
      * @see #EXTRA_PHONE_IN_ECM_STATE
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -1920,8 +1895,6 @@ public class TelephonyManager {
     /**
      * Extra included in {@link #ACTION_EMERGENCY_CALLBACK_MODE_CHANGED}.
      * Indicates whether the phone is in an emergency phone state.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PHONE_IN_ECM_STATE =
@@ -2095,8 +2068,6 @@ public class TelephonyManager {
      * <p class="note">This is a protected intent that can only be sent by the system.
      *
      * @see #EXTRA_PHONE_IN_EMERGENCY_CALL
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -2108,8 +2079,6 @@ public class TelephonyManager {
     /**
      * Extra included in {@link #ACTION_EMERGENCY_CALL_STATE_CHANGED}.
      * It indicates whether the phone is making an emergency call.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PHONE_IN_EMERGENCY_CALL =
@@ -2122,8 +2091,6 @@ public class TelephonyManager {
      * and data calls and outgoing sms are blocked.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_SHOW_NOTICE_ECM_BLOCK_OTHERS =
@@ -2135,8 +2102,6 @@ public class TelephonyManager {
      * <ul>
      *   <li><em>subscription</em> - A int, the current data default subscription.</li>
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -2149,8 +2114,6 @@ public class TelephonyManager {
      * <ul>
      *   <li><em>subscription</em> - A int, the current voice default subscription.</li>
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -2163,8 +2126,6 @@ public class TelephonyManager {
      * Open Mobile Alliance (OMA) Device Management (DM).
      *
      * This intent is used by the system components to trigger OMA-DM
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -2195,7 +2156,6 @@ public class TelephonyManager {
      * </ul>
      * <p class="note">Requires the STK_PERMISSION.</p>
      * <p class="note">This is a protected intent that can only be sent by the system.</p>
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_IMS_REGISTRATION_EVENT_DOWNLOAD)
     @RequiresPermission(android.Manifest.permission.RECEIVE_STK_COMMANDS)
@@ -2214,7 +2174,6 @@ public class TelephonyManager {
      *
      * <p class="note"> Retrieve with
      * {@link android.content.Intent#getIntArrayExtra(String)}.</p>
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_IMS_REGISTRATION_EVENT_DOWNLOAD)
     @SystemApi
@@ -2255,7 +2214,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PHONE_STATE)
@@ -2736,8 +2694,6 @@ public class TelephonyManager {
      * @see #PHONE_TYPE_GSM
      * @see #PHONE_TYPE_CDMA
      * @see #PHONE_TYPE_SIP
-     *
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY)
@@ -2757,7 +2713,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY)
@@ -2787,7 +2742,6 @@ public class TelephonyManager {
 
     /**
      * @return The max value for the timeout passed in {@link #requestNumberVerification}.
-     * @hide
      */
     @SystemApi
     public static long getMaxNumberVerificationTimeoutMillis() {
@@ -3097,8 +3051,6 @@ public class TelephonyManager {
      * Returns an array of all valid network types.
      *
      * @return An integer array containing all valid network types in no particular order.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static @NonNull @NetworkType int[] getAllNetworkTypes() {
@@ -3467,15 +3419,15 @@ public class TelephonyManager {
      */
     public static final int SIM_STATE_CARD_RESTRICTED =
             TelephonyProtoEnums.SIM_STATE_CARD_RESTRICTED;  // 9
+
     /**
      * SIM card state: Loaded: SIM card applications have been loaded
-     * @hide
      */
     @SystemApi
     public static final int SIM_STATE_LOADED = TelephonyProtoEnums.SIM_STATE_LOADED;  // 10
+
     /**
      * SIM card state: SIM Card is present
-     * @hide
      */
     @SystemApi
     public static final int SIM_STATE_PRESENT = TelephonyProtoEnums.SIM_STATE_PRESENT;  // 11
@@ -3483,8 +3435,6 @@ public class TelephonyManager {
     /**
      * Extra included in {@link #ACTION_SIM_CARD_STATE_CHANGED} and
      * {@link #ACTION_SIM_APPLICATION_STATE_CHANGED} to indicate the card/application state.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SIM_STATE = "android.telephony.extra.SIM_STATE";
@@ -3513,7 +3463,6 @@ public class TelephonyManager {
      * <p class="note">The current state can also be queried using {@link #getSimCardState()}.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3549,7 +3498,6 @@ public class TelephonyManager {
      * {@link #getSimApplicationState()}.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3565,7 +3513,6 @@ public class TelephonyManager {
      * {@link #getUiccSlotsInfo()}
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3690,7 +3637,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -3712,7 +3658,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated instead use {@link #getSimCardState(int, int)}
      */
     @SystemApi
@@ -3741,7 +3686,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3801,7 +3745,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -3826,7 +3769,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated instead use {@link #getSimApplicationState(int, int)}
      */
     @SystemApi
@@ -3857,7 +3799,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3900,7 +3841,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4202,7 +4142,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4304,7 +4243,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4323,8 +4261,6 @@ public class TelephonyManager {
 
     /**
      * Test method to reload the UICC profile.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -4350,7 +4286,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated {@link #setSimSlotMapping(Collection, Executor, Consumer)}
      */
      // TODO: once integrating the HAL changes we can  convert int[] to List<UiccSlotMapping> and
@@ -4409,6 +4344,7 @@ public class TelephonyManager {
         }
         return true;
     }
+
     /**
      * Maps the logical slots to physical slots and ports. Mapping is specified from
      * {@link UiccSlotMapping} which consist of both physical slot index and port index.
@@ -4471,7 +4407,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -4505,7 +4440,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated use {@link #getSimSlotMapping()} instead.
      */
     @SystemApi
@@ -4541,7 +4475,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4652,7 +4585,6 @@ public class TelephonyManager {
      *         not found.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -4697,7 +4629,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -5190,7 +5121,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -5339,7 +5269,6 @@ public class TelephonyManager {
     /**
      * Returns the alphabetic identifier associated with the line 1 number.
      * Return null if it is unavailable.
-     * @hide
      * nobody seems to call this.
      */
     @UnsupportedAppUsage
@@ -5420,7 +5349,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -5577,7 +5505,6 @@ public class TelephonyManager {
      *
      * @param phoneAccountHandle the phone account to change the client state
      * @param enabled the new state of the client
-     * @hide
      * @deprecated Visual voicemail no longer in telephony. {@link VisualVoicemailService} should
      * be implemented instead.
      */
@@ -5592,7 +5519,6 @@ public class TelephonyManager {
      *
      * @param phoneAccountHandle the phone account to check for.
      * @return {@code true} when the visual voicemail client is enabled for this client
-     * @hide
      * @deprecated Visual voicemail no longer in telephony. {@link VisualVoicemailService} should
      * be implemented instead.
      */
@@ -5617,7 +5543,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -5842,7 +5767,6 @@ public class TelephonyManager {
 
     /**
      * Initial SIM activation state, unknown. Not set by any carrier apps.
-     * @hide
      */
     @SystemApi
     public static final int SIM_ACTIVATION_STATE_UNKNOWN = 0;
@@ -5853,14 +5777,12 @@ public class TelephonyManager {
      * @see #SIM_ACTIVATION_STATE_ACTIVATED
      * @see #SIM_ACTIVATION_STATE_DEACTIVATED
      * @see #SIM_ACTIVATION_STATE_RESTRICTED
-     * @hide
      */
     @SystemApi
     public static final int SIM_ACTIVATION_STATE_ACTIVATING = 1;
 
     /**
      * Indicate SIM has been successfully activated with full service
-     * @hide
      */
     @SystemApi
     public static final int SIM_ACTIVATION_STATE_ACTIVATED = 2;
@@ -5870,7 +5792,6 @@ public class TelephonyManager {
      * and requires activation service to enable services.
      * Carrier apps could be signalled to set activation state to deactivated if detected
      * deactivated sim state and set it back to activated after successfully run activation service.
-     * @hide
      */
     @SystemApi
     public static final int SIM_ACTIVATION_STATE_DEACTIVATED = 3;
@@ -5878,7 +5799,6 @@ public class TelephonyManager {
     /**
      * Restricted state indicate SIM has been activated but service are restricted.
      * note this is currently available for data activation state. For example out of byte sim.
-     * @hide
      */
     @SystemApi
     public static final int SIM_ACTIVATION_STATE_RESTRICTED = 4;
@@ -5898,7 +5818,6 @@ public class TelephonyManager {
       *
       * @throws UnsupportedOperationException If the device does not have
       *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}
-      * @hide
       */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -5948,7 +5867,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -5998,7 +5916,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -6050,7 +5967,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -6210,7 +6126,6 @@ public class TelephonyManager {
      *         on the ISIM.
      * @throws IllegalStateException in case the ISIM has’t been loaded
      * @throws SecurityException if the caller does not have the required permission/privileges
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER)
@@ -6241,7 +6156,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -6300,7 +6214,6 @@ public class TelephonyManager {
      * @throws SecurityException if the caller does not have the required permission/privilege
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = Manifest.permission.READ_PRIVILEGED_PHONE_STATE, conditional = true)
@@ -6719,7 +6632,6 @@ public class TelephonyManager {
      * @deprecated Legacy CDMA is unsupported.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -7094,7 +7006,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -7282,7 +7193,6 @@ public class TelephonyManager {
      * @return an IccOpenLogicalChannelResponse object.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated This API is not compatible on eUICC supporting Multiple Enabled Profile(MEP),
      * instead use {@link #iccOpenLogicalChannelByPort(int, int, String, int)}
      */
@@ -7339,7 +7249,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -7466,7 +7375,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated This API is not compatible on eUICC supporting Multiple Enabled Profile(MEP),
      * instead use {@link #iccCloseLogicalChannelByPort(int, int, int)}
      */
@@ -7511,7 +7419,6 @@ public class TelephonyManager {
      * @throws IllegalArgumentException if invalid arguments are passed.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -7619,7 +7526,6 @@ public class TelephonyManager {
      * there is an issue connecting to the Telephony service.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated This API is not compatible on eUICC supporting Multiple Enabled Profile(MEP),
      * instead use
      * {@link #iccTransmitApduLogicalChannelByPort(int, int, int, int, int, int, int, int, String)}
@@ -7668,7 +7574,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -7786,7 +7691,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      * @deprecated This API is not compatible on eUICC supporting Multiple Enabled Profile(MEP),
      * instead use
      * {@link #iccTransmitApduBasicChannelByPort(int, int, int, int, int, int, int, String)}
@@ -7833,7 +7737,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -8130,7 +8033,6 @@ public class TelephonyManager {
      * @deprecated NV APIs are deprecated starting from Android U.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @Deprecated
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -8153,7 +8055,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @Deprecated
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -8322,8 +8223,6 @@ public class TelephonyManager {
      * API must also be listed in the device configuration as an authorized app in
      * {@code packages/services/Telephony/res/values/config.xml} under the
      * {@code platform_number_verification_package} key.
-     *
-     * @hide
      * @param range The range of phone numbers the caller expects a phone call from.
      * @param timeoutMillis The amount of time to wait for such a call, or the value of
      *                      {@link #getMaxNumberVerificationTimeoutMillis()}, whichever is lesser.
@@ -8547,7 +8446,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -8596,7 +8494,6 @@ public class TelephonyManager {
      * @throws SecurityException if the caller does not have the required permission/privilege
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = Manifest.permission.READ_PRIVILEGED_PHONE_STATE, conditional = true)
@@ -8642,7 +8539,6 @@ public class TelephonyManager {
      *
      * @param executor executor to run the callback on.
      * @param callback callback object to which the result will be delivered.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_IMS_REGISTRATION_EVENT_DOWNLOAD)
     @SystemApi
@@ -8958,7 +8854,6 @@ public class TelephonyManager {
      * @param appType of type int of either {@link #APPTYPE_USIM} or {@link #APPTYPE_ISIM}.
      * @param executor executor to run the callback on.
      * @param callback callback object to which the result will be delivered.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -9007,7 +8902,7 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide */
+     */
     @SystemApi
     @WorkerThread
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -9440,7 +9335,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      * @deprecated Use {@link #getAllowedNetworkTypesBitmask} instead.
      */
     @Deprecated
@@ -9467,7 +9361,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -9495,7 +9388,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      * @deprecated Use {@link #getAllowedNetworkTypesForReason} instead.
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -9875,7 +9767,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -9947,7 +9838,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      * @deprecated Use {@link #setAllowedNetworkTypesForReason} instead.
      */
     @Deprecated
@@ -9998,8 +9888,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     *
-     * @hide
      * @deprecated Use {@link #setAllowedNetworkTypesForReason} instead with reason
      * {@link #ALLOWED_NETWORK_TYPES_REASON_CARRIER}.
      */
@@ -10046,8 +9934,6 @@ public class TelephonyManager {
      * Power Manger configuration won't affect the settings configured through
      * other reasons and will result in allowing network types that are in both
      * configurations (i.e intersection of both sets).
-     *
-     * @hide
      */
     @SystemApi
     public static final int ALLOWED_NETWORK_TYPES_REASON_POWER = 1;
@@ -10062,8 +9948,6 @@ public class TelephonyManager {
 
     /**
      * To indicate allowed network type change is requested by the user via the 2G toggle.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G = 3;
@@ -10254,7 +10138,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -10285,13 +10168,13 @@ public class TelephonyManager {
     /**
      * Values used to return status for hasCarrierPrivileges call.
      */
-    /** @hide */ @SystemApi
+    @SystemApi
     public static final int CARRIER_PRIVILEGE_STATUS_HAS_ACCESS = 1;
-    /** @hide */ @SystemApi
+    @SystemApi
     public static final int CARRIER_PRIVILEGE_STATUS_NO_ACCESS = 0;
-    /** @hide */ @SystemApi
+    @SystemApi
     public static final int CARRIER_PRIVILEGE_STATUS_RULES_NOT_LOADED = -1;
-    /** @hide */ @SystemApi
+    @SystemApi
     public static final int CARRIER_PRIVILEGE_STATUS_ERROR_LOADING_RULES = -2;
 
     /**
@@ -10470,7 +10353,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10484,7 +10366,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10498,7 +10379,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10512,7 +10392,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10525,7 +10404,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10545,7 +10423,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10564,7 +10441,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -10575,7 +10451,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10604,7 +10479,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10624,7 +10498,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10646,7 +10519,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have {@link
      *     PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}
-     * @hide
      */
     @FlaggedApi(android.os.Flags.FLAG_MAINLINE_VCN_PLATFORM_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -10671,7 +10543,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -10786,7 +10657,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -10807,7 +10677,6 @@ public class TelephonyManager {
      *
      * @deprecated Use  {@link android.telecom.TelecomManager#placeCall(Uri address,
      * Bundle extras)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10825,7 +10694,6 @@ public class TelephonyManager {
 
     /**
      * @removed Use {@link android.telecom.TelecomManager#endCall()} instead.
-     * @hide
      * @removed
      */
     @Deprecated
@@ -10837,7 +10705,6 @@ public class TelephonyManager {
 
     /**
      * @removed Use {@link android.telecom.TelecomManager#acceptRingingCall} instead
-     * @hide
      * @removed
      */
     @Deprecated
@@ -10849,7 +10716,6 @@ public class TelephonyManager {
 
     /**
      * @removed Use {@link android.telecom.TelecomManager#silenceRinger} instead
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10860,7 +10726,6 @@ public class TelephonyManager {
 
     /**
    * @deprecated Use {@link android.telecom.TelecomManager#isInCall} instead
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10875,7 +10740,6 @@ public class TelephonyManager {
 
     /**
      * @deprecated Use {@link android.telecom.TelecomManager#isRinging} instead
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10890,7 +10754,6 @@ public class TelephonyManager {
 
     /**
      * @deprecated Use {@link android.telecom.TelecomManager#isInCall} instead
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10907,7 +10770,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
      * @deprecated Use {@link android.telephony.TelephonyManager#getServiceState} instead
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -10949,7 +10811,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -10968,7 +10829,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -10989,7 +10849,6 @@ public class TelephonyManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      *
      * @deprecated use {@link #supplyIccLockPin(String)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11011,7 +10870,6 @@ public class TelephonyManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      *
      * @deprecated use {@link #supplyIccLockPuk(String, String)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11043,7 +10901,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -11081,7 +10938,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -11220,7 +11076,7 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide */
+     */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
@@ -11238,7 +11094,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11257,7 +11112,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11278,7 +11132,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11307,7 +11160,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11356,7 +11208,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11387,7 +11238,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11418,7 +11268,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -11449,7 +11298,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11473,7 +11321,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -11493,21 +11340,18 @@ public class TelephonyManager {
 
     /**
      * Radio explicitly powered off (e.g, airplane mode).
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_OFF = 0;
 
     /**
      * Radio power is on.
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_ON = 1;
 
     /**
      * Radio power unavailable (eg, modem resetting or not booted).
-     * @hide
      */
     @SystemApi
     public static final int RADIO_POWER_UNAVAILABLE = 2;
@@ -11521,7 +11365,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
@@ -11542,8 +11385,6 @@ public class TelephonyManager {
 
     /**
      * This method should not be used due to privacy and stability concerns.
-     *
-     * @hide
      */
     @SystemApi
     public void updateServiceLocation() {
@@ -11553,7 +11394,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11572,7 +11412,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11591,7 +11430,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_DATA)
@@ -11615,7 +11453,6 @@ public class TelephonyManager {
      * <p>This method always returns {@code false} as CDMA is no longer supported.
      *
      * @return {@code false} always.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
@@ -11676,7 +11513,6 @@ public class TelephonyManager {
     /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      * @deprecated use {@link #setDataEnabledForReason(int, boolean)} instead.
     */
     @SystemApi
@@ -11696,7 +11532,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -11802,7 +11637,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11836,7 +11670,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11860,7 +11693,6 @@ public class TelephonyManager {
     /**
      * Used for CDMA subscription mode, it'll be UNKNOWN if there is no Subscription source.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11869,7 +11701,6 @@ public class TelephonyManager {
     /**
      * Used for CDMA subscription mode: RUIM/SIM (default)
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11878,7 +11709,6 @@ public class TelephonyManager {
     /**
      * Used for CDMA subscription mode: NV -> non-volatile memory
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11902,7 +11732,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11932,7 +11761,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11955,7 +11783,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -11977,7 +11804,6 @@ public class TelephonyManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
      *
      * @deprecated use {@link #isDataEnabled()} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -11996,7 +11822,6 @@ public class TelephonyManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @deprecated Use {@link android.telephony.ims.ImsMmTelManager#setVtSettingEnabled(boolean)}
      * instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -12019,7 +11844,6 @@ public class TelephonyManager {
      * has enabled the Video Calling setting, {@link ImsMmTelManager#isAvailable(int, int)} to
      * determine if video calling is available, or {@link ImsMmTelManager#isCapable(int, int)} to
      * determine if video calling is capable.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -12441,8 +12265,7 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
-     **/
+     */
     @SystemApi
     @Deprecated
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -12470,8 +12293,7 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
-     **/
+     */
     @SystemApi
     @Deprecated
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -12510,8 +12332,7 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
-     **/
+     */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -12542,8 +12363,7 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
-     **/
+     */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -12699,7 +12519,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.INTERACT_ACROSS_USERS)
@@ -12724,7 +12543,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.INTERACT_ACROSS_USERS)
@@ -12931,7 +12749,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONNECTIVITY_INTERNAL)
@@ -12959,7 +12776,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -12980,7 +12796,6 @@ public class TelephonyManager {
 
     /**
      * Exception that may be supplied to the callback provided in {@link #requestModemActivityInfo}.
-     * @hide
      */
     @SystemApi
     public static class ModemActivityInfoException extends Exception {
@@ -13054,7 +12869,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -13569,7 +13383,6 @@ public class TelephonyManager {
      *
      * @return a list of certificates as hex strings, or an empty list if there are no certs or
      *     privilege rules are not loaded yet.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -13599,7 +13412,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -13635,7 +13447,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CDMA}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -13665,7 +13476,6 @@ public class TelephonyManager {
      * Requires Permission:
      *   {@link android.Manifest.permission#MODIFY_PHONE_STATE MODIFY_PHONE_STATE}
      * Or the calling app has carrier privileges.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -13698,7 +13508,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CARRIERLOCK}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -13731,7 +13540,6 @@ public class TelephonyManager {
 
     /**
      * The carrier restrictions were successfully set.
-     * @hide
      */
     @SystemApi
     public static final int SET_CARRIER_RESTRICTION_SUCCESS = 0;
@@ -13740,14 +13548,12 @@ public class TelephonyManager {
      * The carrier restrictions were not set due to lack of support in the modem. This can happen
      * if the modem does not support setting the carrier restrictions or if the configuration
      * passed in the {@code setCarrierRestrictionRules} is not supported by the modem.
-     * @hide
      */
     @SystemApi
     public static final int SET_CARRIER_RESTRICTION_NOT_SUPPORTED = 1;
 
     /**
      * The setting of carrier restrictions failed.
-     * @hide
      */
     @SystemApi
     public static final int SET_CARRIER_RESTRICTION_ERROR = 2;
@@ -13764,14 +13570,12 @@ public class TelephonyManager {
 
     /**
      * The SIM power state was successfully set.
-     * @hide
      */
     @SystemApi
     public static final int SET_SIM_POWER_STATE_SUCCESS = 0;
 
     /**
      * The SIM is already in the requested power state.
-     * @hide
      */
     @SystemApi
     public static final int SET_SIM_POWER_STATE_ALREADY_IN_STATE = 1;
@@ -13779,7 +13583,6 @@ public class TelephonyManager {
     /**
      * Failed to connect to the modem to make the power state request. This may happen if the
      * modem has an error. The user may want to make the request again later.
-     * @hide
      */
     @SystemApi
     public static final int SET_SIM_POWER_STATE_MODEM_ERROR = 2;
@@ -13787,14 +13590,12 @@ public class TelephonyManager {
     /**
      * Failed to connect to the SIM to make the power state request. This may happen if the
      * SIM has been removed. The user may want to make the request again later.
-     * @hide
      */
     @SystemApi
     public static final int SET_SIM_POWER_STATE_SIM_ERROR = 3;
 
     /**
      * The modem version does not support synchronous power.
-     * @hide
      */
     @SystemApi
     public static final int SET_SIM_POWER_STATE_NOT_SUPPORTED = 4;
@@ -13828,7 +13629,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CARRIERLOCK}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -13862,7 +13662,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CARRIERLOCK}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -13892,7 +13691,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CARRIERLOCK}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -14032,7 +13830,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -14063,7 +13860,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -14185,7 +13981,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -14213,7 +14008,6 @@ public class TelephonyManager {
      * {@link android.Manifest.permission#MODIFY_PHONE_STATE MODIFY_PHONE_STATE}.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -14441,7 +14235,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -14609,7 +14402,6 @@ public class TelephonyManager {
      *
      *
      * @deprecated
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -14635,8 +14427,6 @@ public class TelephonyManager {
      *
      * <p>Requires Permission:
      *   {@link android.Manifest.permission#MODIFY_PHONE_STATE MODIFY_PHONE_STATE}
-     *
-     * @hide
      */
     @TestApi
     public void setCarrierTestOverride(String mccmnc, String imsi, String iccid, String gid1,
@@ -14659,8 +14449,6 @@ public class TelephonyManager {
      *
      * <p>Requires Permission:
      *   {@link android.Manifest.permission#READ_PRIVILEGED_PHONE_STATE READ_PRIVILEGED_PHONE_STATE}
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -14709,7 +14497,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -14741,7 +14528,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -14986,7 +14772,6 @@ public class TelephonyManager {
      * @param subId subscription id
      * @param appIds list of application IDs for which the entitlement status has changed
      * @param timestamp time when entitlement status changed
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -15009,8 +14794,6 @@ public class TelephonyManager {
 
     /**
      * Indicates Emergency number database version is invalid.
-     *
-     * @hide
      */
     @SystemApi
     public static final int INVALID_EMERGENCY_NUMBER_DB_VERSION = -1;
@@ -15024,7 +14807,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING} or
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(anyOf = {
@@ -15057,7 +14839,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING} or
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_ACTIVE_EMERGENCY_SESSION)
     @RequiresFeature(anyOf = {
@@ -15089,7 +14870,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING} or
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_ACTIVE_EMERGENCY_SESSION)
     @RequiresFeature(anyOf = {
@@ -15118,8 +14898,6 @@ public class TelephonyManager {
      * Requires permission: {@link android.Manifest.permission#READ_PRIVILEGED_PHONE_STATE}
      *
      * @return {@code true} if emergency assistance is available, {@code false} otherwise
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SuppressWarnings("AndroidFrameworkClientSidePermissionCheck")
@@ -15138,8 +14916,6 @@ public class TelephonyManager {
      * supports emergency assistance.
      * @throws IllegalStateException if emergency assistance is not enabled or the device is
      * not voice capable.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @FlaggedApi(android.permission.flags.Flags.FLAG_GET_EMERGENCY_ROLE_HOLDER_API_ENABLED)
@@ -15360,7 +15136,6 @@ public class TelephonyManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
      *
      * @deprecated Please use {@link TelephonyManager#isEmergencyNumber(String)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -15393,7 +15168,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING} or
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -15715,7 +15489,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -15817,7 +15590,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CARRIERLOCK}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -15961,8 +15733,6 @@ public class TelephonyManager {
      *
      * @return a Pair of (major version, minor version) or (-1,-1) if unknown.
      *
-     * @hide
-     *
      * @deprecated Use {@link #getHalVersion} instead.
      */
     @Deprecated
@@ -15978,7 +15748,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioData
      * {@link RadioDataProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_DATA = 1;
@@ -15986,7 +15755,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioMessaging
      * {@link RadioMessagingProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_MESSAGING = 2;
@@ -15994,7 +15762,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioModem
      * {@link RadioModemProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_MODEM = 3;
@@ -16002,7 +15769,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioNetwork
      * {@link RadioNetworkProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_NETWORK = 4;
@@ -16010,7 +15776,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioSim
      * {@link RadioSimProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_SIM = 5;
@@ -16018,7 +15783,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioVoice
      * {@link RadioVoiceProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_VOICE = 6;
@@ -16026,7 +15790,6 @@ public class TelephonyManager {
     /**
      * HAL service type that supports the HAL APIs implementation of IRadioIms
      * {@link RadioImsProxy}
-     * @hide
      */
     @TestApi
     public static final int HAL_SERVICE_IMS = 7;
@@ -16048,14 +15811,12 @@ public class TelephonyManager {
 
     /**
      * The HAL Version indicating that the version is unknown or invalid.
-     * @hide
      */
     @TestApi
     public static final Pair HAL_VERSION_UNKNOWN = new Pair(-1, -1);
 
     /**
      * The HAL Version indicating that the version is unsupported.
-     * @hide
      */
     @TestApi
     public static final Pair HAL_VERSION_UNSUPPORTED = new Pair(-2, -2);
@@ -16068,8 +15829,6 @@ public class TelephonyManager {
      * @param halService the service id to query.
      * @return a Pair of (major version, minor version), HAL_VERSION_UNKNOWN if unknown
      * or HAL_VERSION_UNSUPPORTED if unsupported.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Pair<Integer, Integer> getHalVersion(@HalService int halService) {
@@ -16102,7 +15861,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16127,7 +15885,6 @@ public class TelephonyManager {
      * @param context Context to use.
      * @return {@link List} of APNs that have been set as overrides.
      * @throws SecurityException if the caller is not the system or phone process.
-     * @hide
      */
     @TestApi
     // TODO: add new permission tag indicating that this is system-only.
@@ -16157,7 +15914,6 @@ public class TelephonyManager {
      *         {@link android.provider.Telephony.Carriers#INVALID_APN_ID} if the override operation
      *         failed.
      * @throws SecurityException if the caller is not the system or phone process.
-     * @hide
      */
     @TestApi
     // TODO: add new permission tag indicating that this is system-only.
@@ -16187,7 +15943,6 @@ public class TelephonyManager {
      * @param apnSetting The {@link ApnSetting} describing the updated APN.
      * @return {@code true} if successful, {@code false} otherwise.
      * @throws SecurityException if the caller is not the system or phone process.
-     * @hide
      */
     @TestApi
     // TODO: add new permission tag indicating that this is system-only.
@@ -16218,7 +15973,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16242,7 +15996,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16274,7 +16027,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -16295,7 +16047,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -16344,7 +16095,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16374,7 +16124,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16397,7 +16146,6 @@ public class TelephonyManager {
 
     /**
      * Callback to be used with {@link #getCallForwarding}
-     * @hide
      */
     @SystemApi
     public interface CallForwardingInfoCallback {
@@ -16466,8 +16214,6 @@ public class TelephonyManager {
      * {@link CallForwardingInfo#REASON_ALL}, or {@link CallForwardingInfo#REASON_ALL_CONDITIONAL}
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -16546,7 +16292,6 @@ public class TelephonyManager {
      * </ul>
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -16597,32 +16342,24 @@ public class TelephonyManager {
 
     /**
      * Indicates that call waiting is enabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_WAITING_STATUS_ENABLED = 1;
 
     /**
      * Indicates that call waiting is disabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_WAITING_STATUS_DISABLED = 2;
 
     /**
      * Indicates there was an unknown error retrieving the call waiting status.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_WAITING_STATUS_UNKNOWN_ERROR = 3;
 
     /**
      * Indicates the call waiting is not supported on the current network.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_WAITING_STATUS_NOT_SUPPORTED = 4;
@@ -16630,8 +16367,6 @@ public class TelephonyManager {
     /**
      * Indicates the call waiting status could not be set or queried because the Fixed Dialing
      * Numbers (FDN) feature is enabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_WAITING_STATUS_FDN_CHECK_FAILURE = 5;
@@ -16670,7 +16405,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16721,7 +16455,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_CALLING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -16763,7 +16496,6 @@ public class TelephonyManager {
      * during any voice calls.
      *
      * This policy can be enabled and disabled via {@link #setMobileDataPolicyEnabled}.
-     * @hide
      */
     @SystemApi
     public static final int MOBILE_DATA_POLICY_DATA_ON_NON_DEFAULT_DURING_VOICE_CALL = 1;
@@ -16777,7 +16509,6 @@ public class TelephonyManager {
      * When disabled, the MMS APN will be governed by the same rules as all other APNs.
      *
      * This policy can be enabled and disabled via {@link #setMobileDataPolicyEnabled}.
-     * @hide
      */
     @SystemApi
     public static final int MOBILE_DATA_POLICY_MMS_ALWAYS_ALLOWED = 2;
@@ -16794,7 +16525,6 @@ public class TelephonyManager {
      * {@link #MOBILE_DATA_POLICY_DATA_ON_NON_DEFAULT_DURING_VOICE_CALL}).
      *
      * This policy can be enabled and disabled via {@link #setMobileDataPolicyEnabled}.
-     * @hide
      */
     @SystemApi
     public static final int MOBILE_DATA_POLICY_AUTO_DATA_SWITCH = 3;
@@ -16821,7 +16551,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -16845,7 +16574,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16882,7 +16610,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @WorkerThread
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -16918,7 +16645,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -16962,7 +16688,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -17013,35 +16738,30 @@ public class TelephonyManager {
 
     /**
      * No error. Operation succeeded.
-     * @hide
      */
     @SystemApi
     public static final int ENABLE_NR_DUAL_CONNECTIVITY_SUCCESS = 0;
 
     /**
      * NR Dual connectivity enablement is not supported.
-     * @hide
      */
     @SystemApi
     public static final int ENABLE_NR_DUAL_CONNECTIVITY_NOT_SUPPORTED = 1;
 
     /**
      * Radio is not available.
-     * @hide
      */
     @SystemApi
     public static final int ENABLE_NR_DUAL_CONNECTIVITY_RADIO_NOT_AVAILABLE = 2;
 
     /**
      * Internal Radio error.
-     * @hide
      */
     @SystemApi
     public static final int ENABLE_NR_DUAL_CONNECTIVITY_RADIO_ERROR = 3;
 
     /**
      * Currently in invalid state. Not able to process the request.
-     * @hide
      */
     @SystemApi
     public static final int ENABLE_NR_DUAL_CONNECTIVITY_INVALID_STATE = 4;
@@ -17059,8 +16779,6 @@ public class TelephonyManager {
     /**
      * Enable NR dual connectivity. Enabled state does not mean dual connectivity
      * is active. It means device is allowed to connect to both primary and secondary.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NR_DUAL_CONNECTIVITY_ENABLE = 1;
@@ -17068,7 +16786,6 @@ public class TelephonyManager {
     /**
      * Disable NR dual connectivity. Disabled state does not mean the secondary cell is released.
      * Modem will release it only if the current bearer is released to avoid radio link failure.
-     * @hide
      */
     @SystemApi
     public static final int NR_DUAL_CONNECTIVITY_DISABLE = 2;
@@ -17076,7 +16793,6 @@ public class TelephonyManager {
     /**
      * Disable NR dual connectivity and force the secondary cell to be released if dual connectivity
      * was active. This will result in radio link failure.
-     * @hide
      */
     @SystemApi
     public static final int NR_DUAL_CONNECTIVITY_DISABLE_IMMEDIATE = 3;
@@ -17112,7 +16828,6 @@ public class TelephonyManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -17148,7 +16863,6 @@ public class TelephonyManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -17421,8 +17135,6 @@ public class TelephonyManager {
      * Indicates whether {@link CarrierBandwidth#getSecondaryDownlinkCapacityKbps()} and
      * {@link CarrierBandwidth#getSecondaryUplinkCapacityKbps()} are visible.  See comments
      * on respective methods for more information.
-     *
-     * @hide
      */
     @SystemApi
     public static final String CAPABILITY_SECONDARY_LINK_BANDWIDTH_VISIBLE =
@@ -17434,8 +17146,6 @@ public class TelephonyManager {
      * {@link #setAllowedNetworkTypesForReason} rely on
      * setAllowedNetworkTypesBitmap instead of setPreferredNetworkTypesBitmap on the radio
      * interface.
-     *
-     * @hide
      */
     @SystemApi
     public static final String CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK =
@@ -17445,8 +17155,6 @@ public class TelephonyManager {
      * Indicates whether {@link #setNrDualConnectivityState()} and
      * {@link #isNrDualConnectivityEnabled()} ()} are available.  See comments
      * on respective methods for more information.
-     *
-     * @hide
      */
     @SystemApi
     public static final String CAPABILITY_NR_DUAL_CONNECTIVITY_CONFIGURATION_AVAILABLE =
@@ -17455,8 +17163,6 @@ public class TelephonyManager {
     /**
      * Indicates whether a data throttling request sent with {@link #sendThermalMitigationRequest}
      * is supported. See comments on {@link #sendThermalMitigationRequest} for more information.
-     *
-     * @hide
      */
     @SystemApi
     public static final String CAPABILITY_THERMAL_MITIGATION_DATA_THROTTLING =
@@ -17537,16 +17243,12 @@ public class TelephonyManager {
 
     /**
      * Indicates that the thermal mitigation request was completed successfully.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_RESULT_SUCCESS = 0;
 
     /**
      * Indicates that the thermal mitigation request was not completed because of a modem error.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_RESULT_MODEM_ERROR = 1;
@@ -17554,8 +17256,6 @@ public class TelephonyManager {
     /**
      * Indicates that the thermal mitigation request was not completed because the modem is not
      * available.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_RESULT_MODEM_NOT_AVAILABLE = 2;
@@ -17564,16 +17264,12 @@ public class TelephonyManager {
      * Indicates that the thermal mitigation request could not power off the radio due to the device
      * either being in an active emergency voice call, device pending an emergency call, or any
      * other state that would disallow powering off of radio.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_RESULT_INVALID_STATE = 3;
 
     /**
      * Indicates that the thermal mitigation request resulted an unknown error.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_RESULT_UNKNOWN_ERROR = 4;
@@ -17637,7 +17333,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -17847,7 +17542,6 @@ public class TelephonyManager {
      * GBA Authentication has failed for an unknown reason.
      *
      * <p>The caller should retry a message that failed with this response.
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_UNKNOWN = 0;
@@ -17856,7 +17550,6 @@ public class TelephonyManager {
      * GBA Authentication is not supported by the carrier, SIM or android.
      *
      * <p>Application should use other authentication mechanisms if possible.
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_FEATURE_NOT_SUPPORTED = 1;
@@ -17865,35 +17558,30 @@ public class TelephonyManager {
      * GBA Authentication service is not ready for use.
      *
      * <p>Application could try again at a later time.
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_FEATURE_NOT_READY = 2;
 
     /**
      * GBA Authentication has been failed by the network.
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_NETWORK_FAILURE = 3;
 
     /**
      * GBA Authentication has failed due to incorrect NAF URL.
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_INCORRECT_NAF_ID = 4;
 
     /**
      * GBA Authentication has failed due to unsupported security protocol
-     * @hide
      */
     @SystemApi
     public static final int GBA_FAILURE_REASON_SECURITY_PROTOCOL_NOT_SUPPORTED = 5;
 
     /**
      * The callback associated with a {@link #bootstrapAuthenticationRequest()}.
-     * @hide
      */
     @SystemApi
     public static class BootstrapAuthenticationCallback {
@@ -17966,7 +17654,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -18125,7 +17812,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -18167,7 +17853,6 @@ public class TelephonyManager {
 
     /**
      * The unattended reboot was prepared successfully.
-     * @hide
      */
     @SystemApi
     public static final int PREPARE_UNATTENDED_REBOOT_SUCCESS = 0;
@@ -18175,7 +17860,6 @@ public class TelephonyManager {
     /**
      * The unattended reboot was prepared, but the user will need to manually
      * enter the PIN code of at least one SIM card present in the device.
-     * @hide
      */
     @SystemApi
     public static final int PREPARE_UNATTENDED_REBOOT_PIN_REQUIRED = 1;
@@ -18184,7 +17868,6 @@ public class TelephonyManager {
      * The unattended reboot was not prepared due to a non-recoverable error. After this error,
      * the client that manages the unattended reboot should not try to invoke the API again
      * until the next power cycle.
-     * @hide
      */
     @SystemApi
     public static final int PREPARE_UNATTENDED_REBOOT_ERROR = 2;
@@ -18214,7 +17897,6 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REBOOT)
@@ -18690,7 +18372,6 @@ public class TelephonyManager {
      * will be returned. If the cache age of the Cell identity is more than 24 hours
      * it will be cleared and null will be returned.
      * @return last known cell identity {@link CellIdentity}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_GET_LAST_KNOWN_CELL_IDENTITY)
@@ -18715,8 +18396,6 @@ public class TelephonyManager {
      *
      * <p>Of note, when multiple callbacks are registered, they may be triggered one after another.
      * The ordering of them is not guaranteed and thus should not be depend on.
-     *
-     * @hide
      */
     @SystemApi
     public interface CarrierPrivilegesCallback {
@@ -18770,8 +18449,6 @@ public class TelephonyManager {
      * <p>If callers are truly interested in the actual device <-> tower connection status and not
      * an overall "device can make voice calls" boolean, they can use {@link
      * ServiceState#getNetworkRegistrationInfo} to check CS registration state.
-     *
-     * @hide
      */
     @TestApi
     @SystemApi
@@ -18797,7 +18474,6 @@ public class TelephonyManager {
      * @param logicalSlotIndex The SIM slot to listen on
      * @param executor The executor where {@code callback} will be invoked
      * @param callback The callback to register
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -18821,8 +18497,6 @@ public class TelephonyManager {
 
     /**
      * Unregisters an existing {@link CarrierPrivilegesCallback}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -18901,7 +18575,6 @@ public class TelephonyManager {
     /**
      * Captures parameters for collection of emergency
      * call diagnostic data
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -19006,8 +18679,6 @@ public class TelephonyManager {
      *
      * @param dropboxTag Tag to use when persisting data to dropbox service.
      * @param data Parameters controlling what is collected in the diagnostics.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -19098,8 +18769,6 @@ public class TelephonyManager {
      * @throws IllegalStateException if the Telephony process is not currently available
      * @throws SecurityException if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support this feature.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -19123,8 +18792,6 @@ public class TelephonyManager {
      * @throws IllegalStateException if the Telephony process is not currently available
      * @throws SecurityException if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support this feature.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -19151,7 +18818,6 @@ public class TelephonyManager {
      * @throws SecurityException if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support reporting on ciphering
      * and integrity algorithms in use
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -19177,7 +18843,6 @@ public class TelephonyManager {
      * @throws SecurityException if the caller does not have the required privileges
      * @throws UnsupportedOperationException if the modem does not support reporting on ciphering
      * and integrity algorithms in use
-     * @hide
      */
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -19201,7 +18866,6 @@ public class TelephonyManager {
      *
      * @throws IllegalStateException if the Telephony process is not currently available
      * @throws SecurityException if the caller does not have the required privileges
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_NETWORK_SECURITY_EVENT_INDICATIONS)
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -19231,8 +18895,6 @@ public class TelephonyManager {
      * @throws SecurityException if the caller does not have the required permission
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_CELL_BROADCASTS)
@@ -19264,35 +18926,30 @@ public class TelephonyManager {
 
     /**
      * The result of the cell broadcast request is unknown
-     * @hide
      */
     @SystemApi
     public static final int CELL_BROADCAST_RESULT_UNKNOWN = -1;
 
     /**
      * The cell broadcast request is successful.
-     * @hide
      */
     @SystemApi
     public static final int CELL_BROADCAST_RESULT_SUCCESS = 0;
 
     /**
      * The cell broadcast request is not supported.
-     * @hide
      */
     @SystemApi
     public static final int CELL_BROADCAST_RESULT_UNSUPPORTED = 1;
 
     /**
      * The cell broadcast request is failed due to the error to set config
-     * @hide
      */
     @SystemApi
     public static final int CELL_BROADCAST_RESULT_FAIL_CONFIG = 2;
 
     /**
      * The cell broadcast request is failed due to the error to set activation
-     * @hide
      */
     @SystemApi
     public static final int CELL_BROADCAST_RESULT_FAIL_ACTIVATION = 3;
@@ -19309,14 +18966,12 @@ public class TelephonyManager {
 
     /**
      * The emergency callback mode is due to emergency call.
-     * @hide
      */
     @SystemApi
     public static final int EMERGENCY_CALLBACK_MODE_CALL = 1;
 
     /**
      * The emergency callback mode is due to emergency SMS.
-     * @hide
      */
     @SystemApi
     public static final int EMERGENCY_CALLBACK_MODE_SMS = 2;
@@ -19340,7 +18995,6 @@ public class TelephonyManager {
 
     /**
      * Indicates that emergency callback mode has been stopped for an unknown reason.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_UNKNOWN = 0;
@@ -19348,7 +19002,6 @@ public class TelephonyManager {
     /**
      * Indicates that emergency callback mode has been stopped because a new non-emergency call was
      * initiated.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_OUTGOING_NORMAL_CALL_INITIATED = 1;
@@ -19356,7 +19009,6 @@ public class TelephonyManager {
     /**
      * Indicates that emergency callback mode has been stopped because a new non-emergency SMS was
      * sent.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_NORMAL_SMS_SENT = 2;
@@ -19364,14 +19016,12 @@ public class TelephonyManager {
     /**
      * Indicates that emergency callback mode has been stopped because a new outgoing emergency
      * call was initiated.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_OUTGOING_EMERGENCY_CALL_INITIATED = 3;
 
     /**
      * Indicates that emergency callback mode has been stopped because a new emergency SMS was sent.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_EMERGENCY_SMS_SENT = 4;
@@ -19379,7 +19029,6 @@ public class TelephonyManager {
     /**
      * Indicates that emergency callback mode has been stopped due to the emergency callback mode
      * timer expiry.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_TIMER_EXPIRED = 5;
@@ -19387,7 +19036,6 @@ public class TelephonyManager {
     /**
      * Indicates that emergency callback mode has been stopped due to user ending the emergency
      * mode by clicking the notification.
-     * @hide
      */
     @SystemApi
     public static final int STOP_REASON_USER_ACTION = 6;
@@ -19406,7 +19054,6 @@ public class TelephonyManager {
      * @throws IllegalArgumentException when the ranges are invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_CELL_BROADCASTS)
@@ -19442,7 +19089,6 @@ public class TelephonyManager {
      * Returns whether the domain selection service is supported.
      *
      * @return {@code true} if the domain selection service is supported.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)
@@ -19619,8 +19265,6 @@ public class TelephonyManager {
      * it will be returned. Or {@link #UNKNOWN_CARRIER_ID} if the carrier cannot be identified.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_CARRIER_ID_FROM_CARRIER_IDENTIFIER)
     @SystemApi
@@ -19654,7 +19298,6 @@ public class TelephonyManager {
 
     /**
      * Sim Type: type is not known.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
@@ -19662,7 +19305,6 @@ public class TelephonyManager {
 
     /**
      * Sim Type: physical sim.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
@@ -19670,7 +19312,6 @@ public class TelephonyManager {
 
     /**
      * Sim Type: embedded sim.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
@@ -19758,8 +19399,6 @@ public class TelephonyManager {
 
     /**
      * The SIM card has a pin that the user inputs manually, or it does not have a PIN at all.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -19767,8 +19406,6 @@ public class TelephonyManager {
 
     /**
      * The SIM is enrolled in automatic PIN management.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -19804,8 +19441,6 @@ public class TelephonyManager {
     /**
      * It was not possible to enroll the SIM card into automatic PIN management because the
      * initial PIN provided by the user was wrong.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -19814,8 +19449,6 @@ public class TelephonyManager {
     /**
      * It was not possible to enroll the SIM card into automatic PIN management because the
      * SIM card is locked and requires a PUK to be unlocked.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -19825,8 +19458,6 @@ public class TelephonyManager {
      * Enrollment of the SIM card into automatic PIN management failed because the subscription
      * ID provided is wrong - it either does not exist, is not of the current physical SIM
      * inserted into the device or designates an eSIM.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -19835,8 +19466,6 @@ public class TelephonyManager {
     /**
      * Enrollment of the SIM card into automatic PIN management failed because the SIM already has
      * PIN protection activated. The PIN has not changed.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -19849,8 +19478,6 @@ public class TelephonyManager {
      * temporary error in case communication with the SIM temporarily failed.
      * The PIN for the SIM has not been changed and the SIM has not been enrolled into automatic
      * PIN management.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -19882,8 +19509,6 @@ public class TelephonyManager {
     /**
      * Getting the managed PIN for the SIM failed because the SIM is not enrolled in automatic
      * PIN management.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -19894,8 +19519,6 @@ public class TelephonyManager {
      * The user should be authenticated by displaying a biometric prompt using the
      * {@code BiometricManager} with the {@code DEVICE_CREDENTIAL} and {@code BIOMETRIC_STRONG}
      * authenticators.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -19908,7 +19531,6 @@ public class TelephonyManager {
      *
      * @return Enrollment status.
      * @throws IllegalArgumentException when the TelephonyManager instance is not bound to a subId.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -19935,9 +19557,6 @@ public class TelephonyManager {
         return SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED;
     }
 
-    /**
-     * @hide
-     */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final class SimAutoPinManagementException extends Exception {
@@ -19966,7 +19585,6 @@ public class TelephonyManager {
          *          the error is for an unenrollment request, or
          *          {@link GetAutoManagedPinResult} if the error is for a request to
          *          retrieve the SIM PIN.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
@@ -20001,7 +19619,6 @@ public class TelephonyManager {
      *                   failure, the callback's {@code onError} method will be called with
      *                   the error code.
      * @throws IllegalArgumentException when the TelephonyManager instance is not bound to a subId.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20077,8 +19694,6 @@ public class TelephonyManager {
 
     /**
      * Unenrollment failed: The SIM referred to is not enrolled in automatic PIN management.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20086,8 +19701,6 @@ public class TelephonyManager {
 
     /**
      * Unenrollment failed: The SIM card referred to is not present in the device.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20099,8 +19712,6 @@ public class TelephonyManager {
      * The user should be authenticated by displaying a biometric prompt using the
      * {@code BiometricManager} with the {@code DEVICE_CREDENTIAL} and {@code BIOMETRIC_STRONG}
      * authenticators.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20109,8 +19720,6 @@ public class TelephonyManager {
     /**
      * Unenrollment failed: Could not change the SIM PIN to the old PIN. This may be because the
      * stored PIN is somehow incorrect.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20119,8 +19728,6 @@ public class TelephonyManager {
     /**
      * Unenrollment failed: After reverting to the old SIM PIN, the attempt to turn off ICC Lock
      * failed. The old SIM PIN is the active one and will need to be provided manually by the user.
-     *
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20133,7 +19740,6 @@ public class TelephonyManager {
      *
      * @param executor the executor on which callback will be invoked.
      * @param callback a callback to receive unenrollment results.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
@@ -20185,7 +19791,6 @@ public class TelephonyManager {
      *
      * @param executor the executor on which callback will be invoked.
      * @param callback a callback to receive unenrollment results.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi

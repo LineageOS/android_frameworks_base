@@ -39,8 +39,6 @@ import java.util.Map;
 /**
  * Base class for all IMS features that are supported by the framework. Use a concrete subclass
  * of {@link ImsFeature}, such as {@link MmTelFeature} or {@link RcsFeature}.
- *
- * @hide
  */
 @SystemApi
 public abstract class ImsFeature {
@@ -54,23 +52,23 @@ public abstract class ImsFeature {
     public static final int FEATURE_INVALID = -1;
     // ImsFeatures that are defined in the Manifests. Ensure that these values match the previously
     // defined values in ImsServiceClass for compatibility purposes.
+
     /**
      * This feature supports emergency calling over MMTEL. If defined, the framework will try to
      * place an emergency call over IMS first. If it is not defined, the framework will only use
      * CSFB for emergency calling.
-     * @hide
      */
     @SystemApi
     public static final int FEATURE_EMERGENCY_MMTEL = 0;
+
     /**
      * This feature supports the MMTEL feature.
-     * @hide
      */
     @SystemApi
     public static final int FEATURE_MMTEL = 1;
+
     /**
      * This feature supports the RCS feature.
-     * @hide
      */
     @SystemApi
     public static final int FEATURE_RCS = 2;
@@ -119,22 +117,21 @@ public abstract class ImsFeature {
      * This {@link ImsFeature}'s state is unavailable and should not be communicated with. This will
      * remove all bindings back to the framework. Any attempt to communicate with the framework
      * during this time will result in an {@link IllegalStateException}.
-     * @hide
      */
     @SystemApi
     public static final int STATE_UNAVAILABLE = 0;
+
     /**
      * This {@link ImsFeature} state is initializing and should not be communicated with. This will
      * remove all bindings back to the framework. Any attempt to communicate with the framework
      * during this time will result in an {@link IllegalStateException}.
-     * @hide
      */
     @SystemApi
     public static final int STATE_INITIALIZING = 1;
+
     /**
      * This {@link ImsFeature} is ready for communication. Do not attempt to call framework methods
      * until {@link #onFeatureReady()} is called.
-     * @hide
      */
     @SystemApi
     public static final int STATE_READY = 2;
@@ -163,13 +160,12 @@ public abstract class ImsFeature {
 
     /**
      * The capability was unable to be changed.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_ERROR_GENERIC = -1;
+
     /**
      * The capability was able to be changed.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_SUCCESS = 0;
@@ -222,7 +218,6 @@ public abstract class ImsFeature {
      * @deprecated This class is not used directly, but rather extended in subclasses of
      * {@link ImsFeature} to provide service specific capabilities.
      * @see MmTelFeature.MmTelCapabilities
-     * @hide
      */
     // Not Actually deprecated, but we need to remove it from the @SystemApi surface.
     @Deprecated
@@ -344,7 +339,6 @@ public abstract class ImsFeature {
      *
      * @see SubscriptionManager#getSubscriptionId(int) for more information on getting the
      * subscription ID associated with this slot.
-     * @hide
      */
     @SystemApi
     public final int getSlotIndex() {
@@ -354,7 +348,6 @@ public abstract class ImsFeature {
     /**
      * @return The current state of the ImsFeature, set previously by {@link #setFeatureState(int)}
      * or {@link #STATE_UNAVAILABLE} if it has not been updated  yet.
-     * @hide
      */
     @SystemApi
     public @ImsState int getFeatureState() {
@@ -368,7 +361,6 @@ public abstract class ImsFeature {
      * stop communication, depending on the state sent.
      * @param state The ImsFeature's state, defined as {@link #STATE_UNAVAILABLE},
      * {@link #STATE_INITIALIZING}, or {@link #STATE_READY}.
-     * @hide
      */
     @SystemApi
     public final void setFeatureState(@ImsState int state) {

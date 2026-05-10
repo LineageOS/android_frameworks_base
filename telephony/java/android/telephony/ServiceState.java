@@ -280,25 +280,24 @@ public class ServiceState implements Parcelable {
 
     /**
      * Not roaming, registered in home network.
-     * @hide
      */
     @SystemApi
     public static final int ROAMING_TYPE_NOT_ROAMING = 0;
+
     /**
      * registered in a roaming network, but can not tell if it's domestic or international.
-     * @hide
      */
     @SystemApi
     public static final int ROAMING_TYPE_UNKNOWN = 1;
+
     /**
      * registered in a domestic roaming network
-     * @hide
      */
     @SystemApi
     public static final int ROAMING_TYPE_DOMESTIC = 2;
+
     /**
      * registered in an international roaming network
-     * @hide
      */
     @SystemApi
     public static final int ROAMING_TYPE_INTERNATIONAL = 3;
@@ -525,8 +524,6 @@ public class ServiceState implements Parcelable {
      * @see #STATE_POWER_OFF
      *
      * @return current data registration state
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -1223,13 +1220,11 @@ public class ServiceState implements Parcelable {
         if (VDBG) Rlog.d(LOG_TAG, "[ServiceState] setDataRegState=" + mDataRegState);
     }
 
-    /** @hide */
     @TestApi
     public void setCellBandwidths(int[] bandwidths) {
         mCellBandwidths = bandwidths;
     }
 
-    /** @hide */
     @TestApi
     public void setChannelNumber(int channelNumber) {
         mChannelNumber = channelNumber;
@@ -1246,7 +1241,6 @@ public class ServiceState implements Parcelable {
         setVoiceRoamingType(roaming ? ROAMING_TYPE_UNKNOWN : ROAMING_TYPE_NOT_ROAMING);
     }
 
-    /** @hide */
     @TestApi
     public void setVoiceRoamingType(@RoamingType int type) {
         NetworkRegistrationInfo regInfo = getNetworkRegistrationInfo(
@@ -1267,7 +1261,6 @@ public class ServiceState implements Parcelable {
         setDataRoamingType(dataRoaming ? ROAMING_TYPE_UNKNOWN : ROAMING_TYPE_NOT_ROAMING);
     }
 
-    /** @hide */
     @TestApi
     public void setDataRoamingType(@RoamingType int type) {
         NetworkRegistrationInfo regInfo = getNetworkRegistrationInfo(
@@ -1377,7 +1370,6 @@ public class ServiceState implements Parcelable {
         m.putString("operator-alpha-short-raw", mOperatorAlphaShortRaw);
     }
 
-    /** @hide */
     @TestApi
     public void setRilVoiceRadioTechnology(@RilRadioTechnology int rt) {
         Rlog.e(LOG_TAG, "ServiceState.setRilVoiceRadioTechnology() called. It's encouraged to "
@@ -1396,7 +1388,6 @@ public class ServiceState implements Parcelable {
     }
 
 
-    /** @hide */
     @TestApi
     public void setRilDataRadioTechnology(@RilRadioTechnology int rt) {
         Rlog.e(LOG_TAG, "ServiceState.setRilDataRadioTechnology() called. It's encouraged to "
@@ -1475,7 +1466,6 @@ public class ServiceState implements Parcelable {
         this.mCssIndicator = (css != 0);
     }
 
-    /** @hide */
     @TestApi
     public void setCdmaSystemAndNetworkId(int systemId, int networkId) {
     }
@@ -1648,7 +1638,6 @@ public class ServiceState implements Parcelable {
      * behavior,
      *
      * @return Current data network type
-     * @hide
      */
     @TestApi
     public @NetworkType int getDataNetworkType() {
@@ -1890,7 +1879,6 @@ public class ServiceState implements Parcelable {
      *
      * @param transportType The transport type
      * @return List of {@link NetworkRegistrationInfo}
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -1914,7 +1902,6 @@ public class ServiceState implements Parcelable {
      *
      * @param domain The network {@link NetworkRegistrationInfo.Domain domain}
      * @return List of {@link NetworkRegistrationInfo}
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -1941,7 +1928,6 @@ public class ServiceState implements Parcelable {
      * @param domain The network {@link NetworkRegistrationInfo.Domain domain}
      * @param transportType The transport type
      * @return The matching {@link NetworkRegistrationInfo}
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -1959,9 +1945,6 @@ public class ServiceState implements Parcelable {
         return null;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void addNetworkRegistrationInfo(NetworkRegistrationInfo nri) {
         if (nri == null) return;

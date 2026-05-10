@@ -30,7 +30,6 @@ import java.util.Objects;
 
 /**
  * Description of ua security protocol identifier defined in 3GPP TS 33.220 H.2
- * @hide
  */
 @SystemApi
 public final class UaSecurityProtocolIdentifier implements Parcelable {

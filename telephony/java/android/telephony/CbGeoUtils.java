@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
  *
  * More information regarding cell broadcast geo-fencing logic is laid out in 3GPP TS 23.041 and
  * ATIS-0700041.
- * @hide
  */
 @SystemApi
 public class CbGeoUtils {

@@ -26,7 +26,6 @@ import android.telephony.mbms.vendor.VendorUtils;
 /**
  * Wrapper for a pair of {@link Uri}s that describe a temp file used by the middleware to
  * download files via cell-broadcast.
- * @hide
  */
 @SystemApi
 public final class UriPathPair implements Parcelable {
