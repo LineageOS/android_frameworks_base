@@ -147,15 +147,15 @@ constructor(
 
             !isDefaultNotesAppSet ->
                 PickerScreenState.Disabled(
-                    explanation =
+                    enablementExplanation =
                         context.getString(
                             R.string.notes_app_quick_affordance_unavailable_explanation
                         ),
-                    actionText =
+                    enablementActionText =
                         context.getString(
                             R.string.keyguard_affordance_enablement_dialog_notes_app_action
                         ),
-                    actionIntent =
+                    enablementActionIntent =
                         Intent(ACTION_MANAGE_NOTES_ROLE_FROM_QUICK_AFFORDANCE).apply {
                             setPackage(context.packageName)
                         },
@@ -164,11 +164,13 @@ constructor(
             Flags.enabledNotesLockscreenConsentFlow() &&
                 !lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled() -> {
                 PickerScreenState.Disabled(
-                    explanation =
+                    enablementTitle =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_title),
+                    enablementExplanation =
                         context.getString(R.string.notes_lockscreen_shortcut_consent_description),
-                    actionText =
+                    enablementActionText =
                         context.getString(R.string.notes_lockscreen_shortcut_consent_action),
-                    actionIntent =
+                    enablementActionIntent =
                         Intent(context, NoteTaskSetConsentActivity::class.java).apply {
                             setPackage(context.packageName)
                         },

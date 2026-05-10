@@ -285,6 +285,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_EXPLANATION,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
@@ -302,9 +303,10 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                             representation.name,
                             representation.iconResourceId,
                             if (representation.isEnabled) 1 else 0,
-                            representation.explanation,
-                            representation.actionText,
-                            representation.actionIntent?.toUri(Intent.URI_INTENT_SCHEME),
+                            representation.enablementTitle,
+                            representation.enablementExplanation,
+                            representation.enablementActionText,
+                            representation.enablementActionIntent?.toUri(Intent.URI_INTENT_SCHEME),
                             representation.configureIntent?.toUri(Intent.URI_INTENT_SCHEME),
                         )
                     )
