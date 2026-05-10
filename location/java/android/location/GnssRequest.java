@@ -23,7 +23,6 @@ import android.os.Parcelable;
 
 /**
  * This class contains extra parameters to pass to a GNSS provider implementation.
- * @hide
  */
 @SystemApi
 public final class GnssRequest implements Parcelable {

@@ -34,8 +34,6 @@ import java.util.Objects;
 
 /**
  * Contains the info of an excess path signal caused by reflection
- *
- * @hide
  */
 @SystemApi
 public final class GnssExcessPathInfo implements Parcelable {

@@ -61,8 +61,6 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>Geocode providers are identified by their UID / package name / attribution tag. Based on this
  * identity, geocode providers may be given some special privileges.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NEW_GEOCODER)
 @SystemApi

@@ -48,8 +48,6 @@ import java.util.Arrays;
  *   <li>For interpolation procedures, refer to the "Application of IONEX TEC Maps" section within
  *       the IONEX specification.
  * </ul>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_SUPPORT_IONEX_ASSISTANCE)
 @SystemApi

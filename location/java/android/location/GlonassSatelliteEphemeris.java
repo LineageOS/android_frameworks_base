@@ -35,8 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * A class contains ephemeris parameters specific to Glonass satellites.
  *
  * <p>This is defined in RINEX 3.05 APPENDIX 10 and Glonass ICD v5.1 section 4.4.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

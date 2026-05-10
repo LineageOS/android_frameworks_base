@@ -31,8 +31,6 @@ import java.util.Collections;
  * Events are delivered to registered instances of {@link Listener}.
  *
  * @deprecated use {@link GnssMeasurementsEvent} instead.
- *
- * @hide
  */
 @Deprecated
 @SystemApi
@@ -62,8 +60,6 @@ public class GpsMeasurementsEvent implements Parcelable {
      * Used for receiving GPS satellite measurements from the GPS engine.
      * Each measurement contains raw and computed data identifying a satellite.
      * You can implement this interface and call {@link LocationManager#addGpsMeasurementListener}.
-     *
-     * @hide
      */
     @SystemApi
     public interface Listener {

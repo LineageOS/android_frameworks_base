@@ -26,7 +26,6 @@ import android.location.Location;
  * clients compiled against an old library version.
  *
  * @deprecated This class may no longer be used from Android P and onwards.
- * @hide
  */
 @Deprecated
 @SystemApi

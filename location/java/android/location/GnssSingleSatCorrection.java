@@ -37,8 +37,6 @@ import java.util.Objects;
 
 /**
  * A container with measurement corrections for a single visible satellite
- *
- * @hide
  */
 @SystemApi
 public final class GnssSingleSatCorrection implements Parcelable {

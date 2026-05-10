@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * An encapsulation of various parameters for requesting last location via {@link LocationManager}.
- *
- * @hide
  */
 @SystemApi
 public final class LastLocationRequest implements Parcelable {
@@ -56,8 +54,6 @@ public final class LastLocationRequest implements Parcelable {
      * request) is responsible for updating app ops.
      *
      * @return true if this request should be ignored while updating app ops with location usage
-     *
-     * @hide
      */
     @SystemApi
     public boolean isHiddenFromAppOps() {
@@ -71,8 +67,6 @@ public final class LastLocationRequest implements Parcelable {
      * Driving Assistance Systems) application.
      *
      * @return true if all limiting factors will be ignored to satisfy GNSS request
-     *
-     * @hide
      */
     @SystemApi
     public boolean isAdasGnssBypass() {
@@ -85,8 +79,6 @@ public final class LastLocationRequest implements Parcelable {
      * possible limiting factors will be ignored in order to satisfy this last location request.
      *
      * @return true if all limiting factors will be ignored to satisfy this request
-     *
-     * @hide
      */
     @SystemApi
     public boolean isLocationSettingsIgnored() {
@@ -202,8 +194,6 @@ public final class LastLocationRequest implements Parcelable {
          *
          * <p>Permissions enforcement occurs when resulting last location request is actually used,
          * not when this method is invoked.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.UPDATE_APP_OPS_STATS)
@@ -221,8 +211,6 @@ public final class LastLocationRequest implements Parcelable {
          *
          * <p>Permissions enforcement occurs when resulting location request is actually used, not
          * when this method is invoked.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(LOCATION_BYPASS)
@@ -240,8 +228,6 @@ public final class LastLocationRequest implements Parcelable {
          *
          * <p>Permissions enforcement occurs when resulting last location request is actually used,
          * not when this method is invoked.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(LOCATION_BYPASS)

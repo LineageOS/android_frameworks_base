@@ -51,8 +51,6 @@ import java.util.function.Consumer;
  * <p>To be notified of the future country change, use the {@link #addCountryListener}
  *
  * <p>
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
 @SystemService(Context.COUNTRY_DETECTOR)

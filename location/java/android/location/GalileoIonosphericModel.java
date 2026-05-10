@@ -30,8 +30,6 @@ import com.android.internal.util.Preconditions;
  * Contains Galileo ionospheric model.
  *
  * <p>This is defined in Galileo-OS-SIS-ICD-v2.1, section 5.1.6.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

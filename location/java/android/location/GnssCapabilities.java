@@ -296,8 +296,6 @@ public final class GnssCapabilities implements Parcelable {
      * Returns {@code true} if GNSS chipset supports navigation messages, {@code false} otherwise.
      *
      * @deprecated Use {@link #hasNavigationMessages()} instead.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -328,8 +326,6 @@ public final class GnssCapabilities implements Parcelable {
      * Returns {@code true} if GNSS chipset supports satellite blocklists, {@code false} otherwise.
      *
      * @deprecated Use {@link #hasSatelliteBlocklist} instead.
-     *
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -448,8 +444,6 @@ public final class GnssCapabilities implements Parcelable {
      * {@code false} otherwise.
      *
      * @deprecated Use {@link #hasMeasurementCorrectionsReflectingPlane()} instead.
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasMeasurementCorrectionsReflectingPane() {

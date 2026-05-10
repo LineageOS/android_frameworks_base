@@ -36,8 +36,6 @@ import java.util.List;
 /**
  * A class contains parameters to provide additional assistance information dependent on the GNSS
  * constellation.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

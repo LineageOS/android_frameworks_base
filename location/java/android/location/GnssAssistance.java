@@ -33,8 +33,6 @@ import java.util.List;
 
 /**
  * A class contains GNSS assistance.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

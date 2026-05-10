@@ -29,8 +29,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * A class contains ephemeris parameters specific to Beidou satellites.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

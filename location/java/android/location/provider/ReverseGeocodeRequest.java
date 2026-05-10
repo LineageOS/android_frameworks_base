@@ -35,8 +35,6 @@ import java.util.Objects;
 
 /**
  * Reverse geocode (ie from lat/lng to address) provider request.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NEW_GEOCODER)
 @SystemApi

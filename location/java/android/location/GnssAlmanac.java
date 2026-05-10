@@ -41,8 +41,6 @@ import java.util.List;
  * <p>For QZSS, this is defined in IS-QZSS-PNT section 4.1.2.6.
  *
  * <p>For Galileo, this is defined in Galileo-OS-SIS-ICD-v2.1 section 5.1.10.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi
