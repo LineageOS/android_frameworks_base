@@ -41,7 +41,6 @@ import java.util.List;
  * <p>Typically this is handed off to another piece of code that uses it to look up additional data.
  * Once the lookup is complete, the new data is encapsulated in one or more {@link ContextHint}s
  * and sent back via {@link PersonalContextManager#publishTriggeringHint(ReturnHintReport, List)}.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

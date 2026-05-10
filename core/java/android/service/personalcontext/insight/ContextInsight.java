@@ -54,7 +54,6 @@ import java.util.UUID;
  * renderers, where they will be rendered as UI to the user.
  *
  * <p>Users of this class can use instanceof to determine the type of the insight.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -250,7 +249,6 @@ public abstract class ContextInsight {
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -307,8 +305,6 @@ public abstract class ContextInsight {
 
     /**
      * Unbundles an insight into the correct subclass of insight based on the insight type.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

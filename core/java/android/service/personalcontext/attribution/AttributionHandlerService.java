@@ -68,8 +68,6 @@ import java.util.concurrent.Executor;
  *
  * @see "Android 16 CDD Section 9.8.6:
  * https://source.android.com/docs/compatibility/16/android-16-cdd#986_os-level_and_ambient_data"
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_ATTRIBUTION_SUPPORT)

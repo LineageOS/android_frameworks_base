@@ -31,7 +31,6 @@ import java.util.Objects;
 
 /**
  * A hint that contains a text classification request from selected text.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

@@ -135,7 +135,6 @@ public final class UserData implements FieldClassificationUserData, Parcelable {
         return mValues;
     }
 
-    /** @hide */
     @TestApi
     @Override
     public ArrayMap<String, String> getFieldClassificationAlgorithms() {

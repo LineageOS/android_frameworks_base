@@ -33,7 +33,6 @@ import java.util.Objects;
 
 /**
  * An insight that contains information for display purposes with no particular action associated.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

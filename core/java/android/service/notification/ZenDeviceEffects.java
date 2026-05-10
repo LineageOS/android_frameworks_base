@@ -392,7 +392,6 @@ public final class ZenDeviceEffects implements Parcelable {
      * (Immutable) set of extra effects to be applied while the rule is active. Extra effects are
      * not used in AOSP, but OEMs may add support for them by providing a custom
      * {@link DeviceEffectsApplier}.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -649,8 +648,6 @@ public final class ZenDeviceEffects implements Parcelable {
          * {@link DeviceEffectsApplier}.
          *
          * @apiNote The total size of the extra effects (concatenation of strings) is limited.
-         *
-         * @hide
          */
         @TestApi
         @NonNull

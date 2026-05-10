@@ -50,7 +50,6 @@ import java.util.function.Consumer;
  * To understand the lifecycle of search session and how a query get issued,
  *
  * @see SearchSession
- * @hide
  */
 @SystemApi
 public abstract class SearchUiService extends Service {

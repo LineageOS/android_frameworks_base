@@ -89,7 +89,6 @@ public final class ChooserResult implements Parcelable {
         mIsShortcut = source.readBoolean();
     }
 
-    /** @hide */
     @TestApi
     public ChooserResult(@ResultType int type, @Nullable ComponentName componentName,
             boolean isShortcut) {

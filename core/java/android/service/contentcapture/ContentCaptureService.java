@@ -77,8 +77,6 @@ import java.util.function.Consumer;
 /**
  * A service used to capture the content of the screen to provide contextual data in other areas of
  * the system such as Autofill.
- *
- * @hide
  */
 @SystemApi
 public abstract class ContentCaptureService extends Service {
@@ -496,8 +494,6 @@ public abstract class ContentCaptureService extends Service {
      * @param request request object containing information about data being shared
      * @param callback callback to be fired with response on whether the request is "needed" and can
      *                 be handled by the Content Capture service.
-     *
-     * @hide
      */
     @SystemApi
     public void onDataShareRequest(@NonNull DataShareRequest request,

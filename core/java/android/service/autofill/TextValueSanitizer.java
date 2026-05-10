@@ -60,7 +60,6 @@ public final class TextValueSanitizer extends InternalSanitizer implements
         mSubst = Objects.requireNonNull(subst);
     }
 
-    /** @hide */
     @Override
     @TestApi
     @Nullable

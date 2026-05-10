@@ -82,7 +82,6 @@ public final class LuhnChecksumValidator extends InternalValidator implements Va
         return sum % 10 == 0;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public boolean isValid(@NonNull ValueFinder finder) {

@@ -29,8 +29,6 @@ import java.util.ArrayList;
 /**
  * Superclass of all transformation the system understands. As this is not public all
  * subclasses have to implement {@link Transformation} again.
- *
- * @hide
  */
 @TestApi
 public abstract class InternalTransformation implements Transformation, Parcelable {

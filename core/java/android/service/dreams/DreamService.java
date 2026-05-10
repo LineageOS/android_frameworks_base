@@ -1455,8 +1455,6 @@ public class DreamService extends Service implements Window.Callback {
      * if metadata cannot be found.
      *
      * Note that {@link ServiceInfo} must be fetched with {@link PackageManager#GET_META_DATA} flag.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -1981,8 +1979,6 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * Represents metadata defined in {@link android.R.styleable#Dream &lt;dream&gt;}.
-     *
-     * @hide
      */
     @VisibleForTesting
     @TestApi

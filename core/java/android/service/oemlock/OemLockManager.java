@@ -30,8 +30,6 @@ import android.os.RemoteException;
  *
  * Multiple actors have an opinion on whether the device can be OEM unlocked and they must all be in
  * agreement for unlock to be possible.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.OEM_LOCK_SERVICE)

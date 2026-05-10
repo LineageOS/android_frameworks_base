@@ -42,8 +42,6 @@ import android.util.Log;
  *
  *
  * The methods are invoked on the binder threads.
- *
- * @hide
  */
 @SystemApi
 public abstract class FieldClassificationService extends Service {

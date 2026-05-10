@@ -128,7 +128,6 @@ public final class FillEventHistory implements Parcelable {
      * @param sessionId the session ID this class tracks event history for
      * @param clientState a optional client state bundle to include, deprcated in favor of {@link
      *     #addEvent(Event)}
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

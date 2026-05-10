@@ -120,7 +120,6 @@ public final class CustomDescription implements Parcelable {
         return mUpdates;
     }
 
-    /** @hide */
     @Nullable
     @TestApi
     public SparseArray<InternalOnClickAction> getActions() {

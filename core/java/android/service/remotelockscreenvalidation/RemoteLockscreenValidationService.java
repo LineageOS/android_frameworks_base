@@ -34,7 +34,6 @@ import android.util.Log;
 
 /**
  * Provides an interface to validate a remote device's lockscreen
- * @hide
  */
 @SystemApi
 public abstract class RemoteLockscreenValidationService extends Service {

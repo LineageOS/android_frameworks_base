@@ -32,8 +32,6 @@ import java.util.concurrent.atomic.AtomicLong;
  * included in a hint, indicates that insights generated from the hint should only go to the
  * specific renderer associated with this token. If included in an insight, indicates the insight
  * should only be sent to the specific renderer associated with this token.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

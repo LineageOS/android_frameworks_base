@@ -72,8 +72,6 @@ import java.util.concurrent.Executor;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- *
- * @hide
  */
 @SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

@@ -48,8 +48,6 @@ import java.util.Map;
  * at least one default algorithm (which is used when the algorithm is not specified or is invalid),
  * but it could provide more (in which case the algorithm name should be specified by the caller
  * when calculating the scores).
- *
- * @hide
  */
 @SystemApi
 public abstract class AutofillFieldClassificationService extends Service {
@@ -117,7 +115,6 @@ public abstract class AutofillFieldClassificationService extends Service {
 
     private final Handler mHandler = new Handler(Looper.getMainLooper(), null, true);
 
-    /** @hide */
     @SystemApi
     public AutofillFieldClassificationService() {
     }
@@ -190,8 +187,6 @@ public abstract class AutofillFieldClassificationService extends Service {
      * @param actualValues values entered by the user.
      * @param userDataValues values predicted from the user data.
      * @return the calculated scores of {@code actualValues} x {@code userDataValues}.
-     *
-     * @hide
      *
      * @deprecated Use {@link AutofillFieldClassificationService#onCalculateScores} instead.
      */
@@ -271,8 +266,6 @@ public abstract class AutofillFieldClassificationService extends Service {
      * @param defaultAlgorithm default field classification algorithm
      * @param algorithms array of field classification algorithms
      * @return the calculated scores of {@code actualValues} x {@code userDataValues}.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi

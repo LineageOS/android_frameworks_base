@@ -37,8 +37,6 @@ import androidx.annotation.Nullable;
  * This class is used to publish updates from an {@link InsightSurfaceClient} to a connected
  * {@link InsightSurfaceVisualizerService}. It is essentially a wrapper around a collection of
  * updatable client properties.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

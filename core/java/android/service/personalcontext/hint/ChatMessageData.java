@@ -34,7 +34,6 @@ import java.util.Objects;
  *
  * <p>If this chat message originated from the Content Capture API, it will contain additional
  * metadata in {@link #getContentCaptureData()}.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

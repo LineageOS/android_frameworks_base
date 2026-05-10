@@ -58,8 +58,6 @@ import java.io.IOException;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- *
- * @hide
  * @see
  * <a href="https://source.android.com/devices/tech/ota/resume-on-reboot">https://source.android.com/devices/tech/ota/resume-on-reboot</a>
  */

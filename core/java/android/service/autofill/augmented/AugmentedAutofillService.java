@@ -67,8 +67,6 @@ import java.util.List;
 /**
  * A service used to augment the Autofill subsystem by potentially providing autofill data when the
  * "standard" workflow failed (for example, because the standard AutofillService didn't have data).
- *
- * @hide
  */
 @SystemApi
 public abstract class AugmentedAutofillService extends Service {

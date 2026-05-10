@@ -40,9 +40,6 @@ import android.util.Log;
 import android.util.Slog;
 import android.window.TaskSnapshot;
 
-/**
- * @hide
- */
 @SystemApi
 public abstract class ContentSuggestionsService extends Service {
 

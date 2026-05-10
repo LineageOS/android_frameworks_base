@@ -87,8 +87,6 @@ import android.service.chooser.Flags;
  *       includes extracting the shared data from the intent's extras and transferring it to the
  *       peer device discovered during the tap.</li>
  * </ul>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TAP_TO_SHARE)
 @SystemApi

@@ -23,8 +23,6 @@ import android.view.autofill.AutofillValue;
 
 /**
  * Helper object used to obtain the value of a field in the screen being autofilled.
- *
- * @hide
  */
 @TestApi
 public interface ValueFinder {

@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents an activity-level event that is not associated with a session.
- *
- * @hide
  */
 @SystemApi
 public final class ActivityEvent implements Parcelable {

@@ -53,7 +53,6 @@ public final class RegexValidator extends InternalValidator implements Validator
         mRegex = Objects.requireNonNull(regex);
     }
 
-    /** @hide */
     @Override
     @TestApi
     public boolean isValid(@NonNull ValueFinder finder) {

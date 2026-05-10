@@ -28,8 +28,6 @@ import androidx.annotation.NonNull;
 
 /**
  * Interface that abstracts the communication with the augmented autofill service.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

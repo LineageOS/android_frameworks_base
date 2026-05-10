@@ -59,8 +59,6 @@ import android.util.Slog;
  *    </intent-filter>
  * </service>
  * }</pre>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi

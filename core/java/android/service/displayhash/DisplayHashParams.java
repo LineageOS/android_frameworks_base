@@ -30,8 +30,6 @@ import com.android.internal.util.DataClass;
 /**
  * Information passed from the {@link DisplayHashingService} to system server about how to get the
  * display data that will be used to generate the {@link android.view.displayhash.DisplayHash}
- *
- * @hide
  */
 @SystemApi
 @DataClass(genAidl = true, genToString = true, genParcelable = true, genHiddenConstructor = true)

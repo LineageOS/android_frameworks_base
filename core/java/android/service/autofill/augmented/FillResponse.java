@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * Response to a {@link FillRequest}.
- *
- * @hide
  */
 @SystemApi
 @DataClass(

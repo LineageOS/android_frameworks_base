@@ -34,7 +34,6 @@ import java.util.UUID;
  *
  * @see android.service.personalcontext.insight.interaction.ReturnHintReport
  * @see ActionableInsight#createReturnHintReport()
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

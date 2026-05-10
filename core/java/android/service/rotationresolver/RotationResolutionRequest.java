@@ -32,8 +32,6 @@ import com.android.internal.util.DataClass;
  *
  * @see RotationResolverService#resolveRotation(IRotationResolverCallback,
  * RotationResolutionRequest, ICancellationSignal)
- *
- * @hide
  */
 @SystemApi
 @DataClass (

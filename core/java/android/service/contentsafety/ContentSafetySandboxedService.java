@@ -77,8 +77,6 @@ import java.util.function.Consumer;
  *  *         </intent-filter>
  *      </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)

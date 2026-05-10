@@ -33,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Provides information about an event that occurred on an insight.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

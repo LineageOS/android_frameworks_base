@@ -24,9 +24,7 @@ import android.view.contentcapture.ContentCaptureManager.DataShareError;
 /**
  * Adapter class to be used for the Content Capture Service app to propagate the status of the
  * session
- *
- * @hide
- **/
+ */
 @SystemApi
 public interface DataShareReadAdapter {
 

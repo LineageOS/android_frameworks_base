@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Data object that has information about a device suggestion.
- *
- * @hide
  */
 @SystemApi
 public final class Suggestion implements Parcelable {

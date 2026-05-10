@@ -70,7 +70,6 @@ import java.util.Set;
  * <p>
  *     All callbacks are called on the main thread.
  * </p>
- * @hide
  */
 @SystemApi
 public abstract class NotificationAssistantService extends NotificationListenerService {

@@ -33,8 +33,6 @@ import java.util.UUID;
  * This class captures the details around a published {@link ContextInsight}, including the insight
  * itself and the component that published it to the
  * {@link com.android.server.personalcontext.PersonalContextManagerService}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -88,7 +86,6 @@ public final class PublishedContextInsight {
      *
      * @param bundle the {@link Bundle} where the {@link PublishedContextInsight} is written to.
      * @return the retrieved {@link PublishedContextInsight}.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -107,7 +104,6 @@ public final class PublishedContextInsight {
 
     /**
      * Return the {@link Bundle} representation of the {@link PublishedContextInsight}'s data.
-     * @hide
      */
     @TestApi
     @NonNull

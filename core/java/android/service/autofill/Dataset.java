@@ -276,49 +276,42 @@ public final class Dataset implements Parcelable {
         mAutofillDatatypes = builder.mAutofillDatatypes;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<String> getAutofillDatatypes() {
         return mAutofillDatatypes;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<AutofillId> getFieldIds() {
         return mFieldIds;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<AutofillValue> getFieldValues() {
         return mFieldValues;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable RemoteViews getFieldPresentation(int index) {
         final RemoteViews customPresentation = mFieldPresentations.get(index);
         return customPresentation != null ? customPresentation : mPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable RemoteViews getFieldDialogPresentation(int index) {
         final RemoteViews customPresentation = mFieldDialogPresentations.get(index);
         return customPresentation != null ? customPresentation : mDialogPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable InlinePresentation getFieldInlinePresentation(int index) {
         final InlinePresentation inlinePresentation = mFieldInlinePresentations.get(index);
         return inlinePresentation != null ? inlinePresentation : mInlinePresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable InlinePresentation getFieldInlineTooltipPresentation(int index) {
         final InlinePresentation inlineTooltipPresentation =
@@ -327,7 +320,6 @@ public final class Dataset implements Parcelable {
                 ? inlineTooltipPresentation : mInlineTooltipPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable DatasetFieldFilter getFilter(int index) {
         return mFieldFilters.get(index);
@@ -338,15 +330,12 @@ public final class Dataset implements Parcelable {
      * augmented autofill. The target field for the content is available via {@link #getFieldIds()}
      * (guaranteed to have a single field id set when the return value here is non-null). See
      * {@link Builder#setContent(AutofillId, ClipData)} for more info.
-     *
-     * @hide
      */
     @TestApi
     public @Nullable ClipData getFieldContent() {
         return mFieldContent;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable IntentSender getAuthentication() {
         return mAuthentication;
@@ -364,7 +353,6 @@ public final class Dataset implements Parcelable {
         mCredentialFillInIntent = intent;
     }
 
-    /** @hide */
     @TestApi
     public boolean isEmpty() {
         return mFieldIds == null || mFieldIds.isEmpty();
@@ -434,8 +422,6 @@ public final class Dataset implements Parcelable {
      * Gets the id of this dataset.
      *
      * @return The id of this dataset or {@code null} if not set
-     *
-     * @hide
      */
     @TestApi
     public @Nullable String getId() {
@@ -511,7 +497,6 @@ public final class Dataset implements Parcelable {
          * @param inlinePresentation The {@link InlinePresentation} used to visualize this dataset
          *              as inline suggestions. If the dataset supports inline suggestions,
          *              this should not be null.
-         * @hide
          * @deprecated Use {@link #Builder(Presentations)} instead.
          */
         @SystemApi
@@ -721,8 +706,6 @@ public final class Dataset implements Parcelable {
          * {@link ClipData.Item#getIntent() contains an intent}
          *
          * @return this builder.
-         *
-         * @hide
          */
         @TestApi
         @SystemApi
@@ -1235,7 +1218,6 @@ public final class Dataset implements Parcelable {
          *
          * @return this builder.
          * @deprecated Use {@link #setField(AutofillId, Field)} instead.
-         * @hide
          */
         @Deprecated
         @SystemApi
@@ -1506,8 +1488,6 @@ public final class Dataset implements Parcelable {
      * dataset field&dash; we cannot use a {@link Pattern} directly because then we wouldn't be
      * able to differentiate whether the service explicitly passed a {@code null} filter to disable
      * filter, or when it called the methods that does not take a filter {@link Pattern}.
-     *
-     * @hide
      */
     @TestApi
     public static final class DatasetFieldFilter implements Parcelable {

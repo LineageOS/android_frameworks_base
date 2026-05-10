@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Object used to interact with the autofill system.
- *
- * @hide
  */
 @SystemApi
 public final class FillController {

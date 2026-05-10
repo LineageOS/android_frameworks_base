@@ -28,8 +28,6 @@ import android.security.Flags;
 
 /**
  * The client to TrustTokenService. This is only for CTS.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @TestApi

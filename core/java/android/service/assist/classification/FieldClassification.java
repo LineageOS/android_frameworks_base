@@ -144,8 +144,6 @@ public final class FieldClassification implements Parcelable {
     *
     * "birthDateFull" is the group hint for hints containing birthday related fields:
     * "birthDateFull", "birthDateMonth", "birthDateYear",
-    *
-    * @hide
     */
     @SystemApi
     public @NonNull Set<String> getGroupHints() {
@@ -200,7 +198,6 @@ public final class FieldClassification implements Parcelable {
     * @param groupHints Hints that may represent the group of related hints (including themselves).
     *     The value of these group hints are contained in androidx.autofill.HintConstants.
      *    See {@link #getGroupHints()} for more details
-    * @hide
     */
     @SystemApi
     @DataClass.Generated.Member

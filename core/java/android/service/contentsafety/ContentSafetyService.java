@@ -68,8 +68,6 @@ import java.util.Objects;
  *  *         </intent-filter>
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
@@ -222,8 +220,6 @@ public abstract class ContentSafetyService extends Service {
      * Using this signal to assertively a signal each time service binds successfully, used only in
      * tests to get a signal that service instance is ready. This is needed because we cannot rely
      * on {@link #onCreate} or {@link #onBind} to be invoke on each binding.
-     *
-     * @hide
      */
     @TestApi
     public void onReady() {}

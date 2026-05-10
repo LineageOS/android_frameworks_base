@@ -55,7 +55,6 @@ import java.util.Objects;
  * registered {@link AugmentedAutofillService} both receive requests in parallel. This hint provides
  * the same information as the request to {@link AugmentedAutofillService#handleOnFillRequest} so
  * that personal context can also generate suggestions.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -412,7 +411,6 @@ public class AutofillInlineRequestHint extends ContextHint {
          * @param inlineSuggestionsRequest request data for this hint
          * @param augmentedAutofillProxy the {@link IAugmentedAutofillManagerClient} used for
          *                               requesting information from the augmented autofill service.
-         * @hide
          */
         @TestApi
         public Builder(int sessionId,
