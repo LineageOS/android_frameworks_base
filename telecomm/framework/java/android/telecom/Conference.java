@@ -158,7 +158,6 @@ public abstract class Conference extends Conferenceable {
      * The ID returned should not be used for any other purpose.
      *
      * @return The telecom call ID.
-     * @hide
      */
     @SystemApi
     public final @NonNull String getTelecomCallId() {
@@ -236,7 +235,6 @@ public abstract class Conference extends Conferenceable {
      *         being routed by the system. This is {@code null} if this Conference
      *         does not directly know about its audio state.
      * @deprecated Use {@link #getCallAudioState()} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -352,7 +350,6 @@ public abstract class Conference extends Conferenceable {
      *
      * @param state The new call audio state.
      * @deprecated Use {@link #onCallAudioStateChanged(CallAudioState)} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -739,7 +736,6 @@ public abstract class Conference extends Conferenceable {
      * the connection from which the conference will retrieve its current state.
      *
      * @return The primary connection.
-     * @hide
      */
     @SystemApi
     public Connection getPrimaryConnection() {
@@ -750,7 +746,6 @@ public abstract class Conference extends Conferenceable {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #setConnectionTime}.
      */
     @Deprecated
@@ -813,7 +808,6 @@ public abstract class Conference extends Conferenceable {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #getConnectionTime}.
      */
     @Deprecated
@@ -1187,7 +1181,6 @@ public abstract class Conference extends Conferenceable {
      *
      * @param isMultiparty {@code true} if this {@link Conference} should be treated like a
      *      conference call, {@code false} if it should be treated like a single-party call.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
@@ -1205,7 +1198,6 @@ public abstract class Conference extends Conferenceable {
      * {@link #setConferenceState(boolean)} has been set to {@code false}, otherwise the direction
      * will be ignored.
      * @param callDirection The direction of the conference.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
@@ -1227,7 +1219,6 @@ public abstract class Conference extends Conferenceable {
      * no longer be multiparty.
      * @return {@code true} if conference is treated as a conference (i.e. it is multiparty),
      * {@code false} if it should emulate a standalone call (i.e. not multiparty).
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
@@ -1245,7 +1236,6 @@ public abstract class Conference extends Conferenceable {
      * @param address The new address.
      * @param presentation The presentation requirements for the address.
      *        See {@link TelecomManager} for valid values.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
@@ -1332,7 +1322,6 @@ public abstract class Conference extends Conferenceable {
      * @param callerDisplayName The new display name.
      * @param presentation The presentation requirements for the handle.
      *        See {@link TelecomManager} for valid values.
-     * @hide
      */
     @SystemApi
     public final void setCallerDisplayName(@NonNull String callerDisplayName,

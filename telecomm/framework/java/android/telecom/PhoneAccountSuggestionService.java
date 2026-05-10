@@ -53,7 +53,6 @@ import java.util.Map;
  * </pre>
  * Only one system app on each device may implement this service. If multiple system apps implement
  * this service, none of them will be queried for suggestions.
- * @hide
  */
 @SystemApi
 public class PhoneAccountSuggestionService extends Service {

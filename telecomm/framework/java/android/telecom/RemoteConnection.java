@@ -1134,7 +1134,6 @@ public final class RemoteConnection {
      * Set the audio state of this {@code RemoteConnection}.
      *
      * @param state The audio state of this {@code RemoteConnection}.
-     * @hide
      * @deprecated Use {@link #setCallAudioState(CallAudioState)} instead.
      */
     @SystemApi
@@ -1202,7 +1201,6 @@ public final class RemoteConnection {
      * the results of a contacts lookup for the remote party.
      *
      * @param completionInfo Info provided by Telecom on the results of call filtering.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_CONTACTS)

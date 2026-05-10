@@ -35,8 +35,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Represents a voip call requested to stream to another device that the general streaming sender
  * app should present to the receiver.
- *
- * @hide
  */
 @SystemApi
 public final class StreamingCall implements Parcelable {

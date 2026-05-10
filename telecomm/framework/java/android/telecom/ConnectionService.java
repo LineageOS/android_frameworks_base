@@ -2313,7 +2313,6 @@ public abstract class ConnectionService extends Service {
      * Called when a client binds to the {@link ConnectionService}.
      *
      * @param intent The intent that was used to bind to the service.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
@@ -3271,7 +3270,6 @@ public abstract class ConnectionService extends Service {
      * @param phoneAccountHandle The phone account handle for the connection.
      * @param connection The connection to add.
      * @param conference The parent conference of the new connection.
-     * @hide
      */
     @SystemApi
     public final void addExistingConnection(@NonNull PhoneAccountHandle phoneAccountHandle,
@@ -3665,7 +3663,6 @@ public abstract class ConnectionService extends Service {
      * @param request Details about the outgoing call
      * @return The {@code Connection} object to satisfy this call, or the result of an invocation
      *         of {@link Connection#createFailedConnection(DisconnectCause)} to not handle the call
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)

@@ -286,7 +286,6 @@ public final class DisconnectCause implements Parcelable {
      * used internally by Telecom for providing extra debug information from Telephony.
      *
      * @return The disconnect cause.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -299,7 +298,6 @@ public final class DisconnectCause implements Parcelable {
      * only used internally by Telecom for providing extra debug information from Telephony.
      *
      * @return The precise disconnect cause.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -312,7 +310,6 @@ public final class DisconnectCause implements Parcelable {
      * only used internally by Telecom for providing extra debug information from Telephony.
      *
      * @return The {@link ImsReasonInfo} or {@code null} if not known.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -329,9 +326,6 @@ public final class DisconnectCause implements Parcelable {
         return mToneToPlay;
     }
 
-    /**
-     * @hide
-     */
     /* TODO: b/478043076 - Remove SuppressLint once the API is finalized.
      * And update the SDK check to the final version number.
      */

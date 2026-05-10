@@ -52,8 +52,6 @@ import java.lang.annotation.RetentionPolicy;
  * </service>
  * }
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class CallStreamingService extends Service {

@@ -37,8 +37,6 @@ import java.util.concurrent.Executor;
 
 /**
  * A unified virtual device providing a means of voice (and other) communication on a device.
- *
- * @hide
  * @deprecated Use {@link InCallService} directly instead of using this class.
  */
 @SystemApi

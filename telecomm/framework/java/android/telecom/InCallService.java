@@ -574,7 +574,6 @@ public abstract class InCallService extends Service {
      * @return The {@code Phone} object associated with this {@code InCallService}, or {@code null}
      *         if the {@code InCallService} is not in a state where it has an associated
      *         {@code Phone}.
-     * @hide
      * @deprecated Use direct methods on InCallService instead of {@link Phone}.
      */
     @SystemApi
@@ -708,7 +707,6 @@ public abstract class InCallService extends Service {
      * of the {@code InCallService}.
      *
      * @param phone The {@code Phone} object associated with this {@code InCallService}.
-     * @hide
      * @deprecated Use direct methods on InCallService instead of {@link Phone}.
      */
     @SystemApi
@@ -723,7 +721,6 @@ public abstract class InCallService extends Service {
      * call to {@link #onPhoneCreated(Phone)}.
      *
      * @param phone The {@code Phone} object associated with this {@code InCallService}.
-     * @hide
      * @deprecated Use direct methods on InCallService instead of {@link Phone}.
      */
     @SystemApi

@@ -24,7 +24,6 @@ import android.telecom.flags.Flags;
 
 /**
  * Initializes Telecom Framework dependencies provided by APEX
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_TELECOM_MAINLINE_API)

@@ -23,9 +23,6 @@ import android.os.Parcelable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
 @SystemApi
 public class ParcelableCallAnalytics implements Parcelable {
     /** @hide */
