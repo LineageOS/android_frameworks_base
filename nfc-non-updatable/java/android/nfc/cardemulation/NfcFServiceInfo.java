@@ -50,8 +50,6 @@ import java.io.PrintWriter;
 
 /**
  * Class to hold NfcF service info.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)

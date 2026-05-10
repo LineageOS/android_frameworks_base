@@ -62,8 +62,6 @@ import java.util.regex.Pattern;
 
 /**
  * Class holding APDU service info.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -91,7 +89,6 @@ public final class ApduServiceInfo implements Parcelable {
      *          android:value="true"/&gt;
      * &lt/service&gt;
      * </pre>
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_WALLET_ROLE_ICON_PROPERTY_ENABLED)
@@ -197,8 +194,6 @@ public final class ApduServiceInfo implements Parcelable {
      * @param settingsActivityName Settings Activity for this service
      * @param offHost Off-host reader name
      * @param staticOffHost Off-host reader name from manifest file
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi
