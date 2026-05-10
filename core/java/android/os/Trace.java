@@ -94,14 +94,14 @@ public final class Trace {
     public static final long TRACE_TAG_SYSTEM_SERVER = 1L << 19;
     /** @hide */
     public static final long TRACE_TAG_DATABASE = 1L << 20;
-    /** @hide */
+
     @SystemApi(client = MODULE_LIBRARIES)
     public static final long TRACE_TAG_NETWORK = 1L << 21;
     /** @hide */
     public static final long TRACE_TAG_ADB = 1L << 22;
     /** @hide */
     public static final long TRACE_TAG_VIBRATOR = 1L << 23;
-    /** @hide */
+
     @SystemApi
     public static final long TRACE_TAG_AIDL = 1L << 24;
     /** @hide */
@@ -180,8 +180,6 @@ public final class Trace {
      *
      * @param traceTag The trace tag to check.
      * @return True if the trace tag is valid.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -195,8 +193,6 @@ public final class Trace {
      * @param traceTag The trace tag.
      * @param counterName The counter name to appear in the trace.
      * @param counterValue The counter value.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -235,8 +231,6 @@ public final class Trace {
      *
      * @param traceTag The trace tag.
      * @param methodName The method name to appear in the trace.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -251,8 +245,6 @@ public final class Trace {
      * Must be called exactly once for each call to {@link #traceBegin} using the same tag.
      *
      * @param traceTag The trace tag.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -279,8 +271,6 @@ public final class Trace {
      * @param traceTag The trace tag.
      * @param methodName The method name to appear in the trace.
      * @param cookie Unique identifier for distinguishing simultaneous events
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -301,8 +291,6 @@ public final class Trace {
      * @param traceTag The trace tag.
      * @param methodName The method name to appear in the trace.
      * @param cookie Unique identifier for distinguishing simultaneous events
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi(client = MODULE_LIBRARIES)
@@ -408,7 +396,6 @@ public final class Trace {
      * @param cookie     Unique identifier used for nesting events on a single
      *                   track. Events which overlap without nesting on the same
      *                   track must have different values for cookie.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ASYNC_TRACE_FOR_TRACK)
@@ -454,7 +441,6 @@ public final class Trace {
      * @param cookie    Unique identifier used for nesting events on a single
      *                  track. Events which overlap without nesting on the same
      *                  track must have different values for cookie.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ASYNC_TRACE_FOR_TRACK)

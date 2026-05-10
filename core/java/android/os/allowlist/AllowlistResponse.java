@@ -39,8 +39,6 @@ import java.util.TreeSet;
  * For example, the App Function allowlist can take a list of signed packages as the value of
  * {@link AllowlistManager#REQUEST_KEY_FILTER_TARGETS} in the request, the returned targets after
  * filtering will be the value of {@link AllowlistManager#RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP}
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)

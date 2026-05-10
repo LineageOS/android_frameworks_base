@@ -126,7 +126,6 @@ public class Process {
 
     /**
      * Defines the UID/GID for the group that controls VPN services.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -146,7 +145,6 @@ public class Process {
 
     /**
      * Defines the UID/GID for the NFC service process.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -271,7 +269,6 @@ public class Process {
     /**
      * Defines a virtual UID that is used to aggregate data related to SDK sandbox UIDs.
      * @see SdkSandboxManager
-     * @hide
      */
     @TestApi
     public static final int SDK_SANDBOX_VIRTUAL_UID = 1090;
@@ -342,28 +339,24 @@ public class Process {
 
     /**
      * First uid used for fully isolated sandboxed processes spawned from an app zygote
-     * @hide
      */
     @TestApi
     public static final int FIRST_APP_ZYGOTE_ISOLATED_UID = 90000;
 
     /**
      * Number of UIDs we allocate per application zygote
-     * @hide
      */
     @TestApi
     public static final int NUM_UIDS_PER_APP_ZYGOTE = 100;
 
     /**
      * Last uid used for fully isolated sandboxed processes spawned from an app zygote
-     * @hide
      */
     @TestApi
     public static final int LAST_APP_ZYGOTE_ISOLATED_UID = 98999;
 
     /**
      * First uid used for fully isolated sandboxed processes (with no permissions of their own)
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -371,7 +364,6 @@ public class Process {
 
     /**
      * Last uid used for fully isolated sandboxed processes (with no permissions of their own)
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -1085,8 +1077,6 @@ public class Process {
     /**
      *
      * Returns the sdk sandbox process corresponding to an app process.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @TestApi
@@ -1475,8 +1465,6 @@ public class Process {
      * @throws SecurityException Throws SecurityException if your process does
      * not have permission to modify the given thread, or to use the given
      * scheduling policy or priority.
-     *
-     * @hide
      */
 
     @TestApi

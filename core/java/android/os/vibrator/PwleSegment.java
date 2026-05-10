@@ -36,7 +36,6 @@ import java.util.Objects;
  * <p>The amplitudes are expressed by float values in the range [0, 1], representing the relative
  * output acceleration for the vibrator. The frequencies are expressed in hertz by positive finite
  * float values.
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)

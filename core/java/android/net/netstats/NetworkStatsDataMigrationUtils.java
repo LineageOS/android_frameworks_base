@@ -62,8 +62,6 @@ import java.util.Set;
  *
  * The implementation is intended to be modified by OEM partners to
  * accommodate their custom changes.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public class NetworkStatsDataMigrationUtils {

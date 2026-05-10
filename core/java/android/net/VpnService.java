@@ -222,8 +222,6 @@ public class VpnService extends Service {
      *
      * <p>Once this is run, future preparations may be done with the standard prepare method as this
      * will authorize the package to prepare the VPN without consent in the future.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_VPN)

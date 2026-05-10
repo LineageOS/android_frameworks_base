@@ -28,8 +28,6 @@ import java.util.Arrays;
 
 /**
  * Helper class to assemble more complex logs.
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

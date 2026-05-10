@@ -88,8 +88,6 @@ import java.util.concurrent.Executor;
  *
  * To unregister a previously registered listener, use
  * {@link #unregisterSecureLockDeviceStatusListener(SecureLockDeviceStatusListener)}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -113,8 +111,6 @@ public final class AuthenticationPolicyManager {
      * Success result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device request successful.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -124,8 +120,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device request status unknown.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -135,8 +129,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device is unsupported.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -147,8 +139,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Invalid secure lock device request params provided.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -159,8 +149,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device is unavailable because there are no biometrics enrolled on the device.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -172,8 +160,6 @@ public final class AuthenticationPolicyManager {
      * Secure lock device is unavailable because the device has no biometric hardware or the
      * biometric sensors do not meet
      * {@link android.hardware.biometrics.BiometricManager.Authenticators#BIOMETRIC_STRONG}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -183,8 +169,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice}.
      *
      * Secure lock is already enabled.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -192,8 +176,6 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Error result code for {@link #disableSecureLockDevice}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -258,8 +240,6 @@ public final class AuthenticationPolicyManager {
      * and register it using {@link #registerSecureLockDeviceStatusListener(Executor,
      * SecureLockDeviceStatusListener)} to receive callbacks when the status of secure lock
      * device changes.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
@@ -291,8 +271,6 @@ public final class AuthenticationPolicyManager {
      * @param executor The executor on which the listener callbacks will be invoked.
      * @param listener The listener to register for notifications about updates to secure lock
      *                 device status.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
@@ -376,8 +354,6 @@ public final class AuthenticationPolicyManager {
      *
      * @param listener The listener to unregister.
      * @throws IllegalArgumentException if the listener was not previously registered.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
@@ -415,8 +391,6 @@ public final class AuthenticationPolicyManager {
      * sufficient strength, {@link #ERROR_NO_BIOMETRICS_ENROLLED} if the user does not have
      * enrollments on the strong biometric sensor, or {@link #ERROR_UNSUPPORTED} if secure lock
      * device is otherwise unsupported.
-     *
-     * @hide
      */
     @GetSecureLockDeviceAvailabilityRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
@@ -452,8 +426,6 @@ public final class AuthenticationPolicyManager {
      * @return {@link EnableSecureLockDeviceRequestStatus} int indicating the result of the secure
      * lock device request. This returns {@link #SUCCESS} if secure lock device is successfully
      * enabled, or an error code indicating more information about the failure otherwise.
-     *
-     * @hide
      */
     @EnableSecureLockDeviceRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
@@ -483,8 +455,6 @@ public final class AuthenticationPolicyManager {
      *                                                    the secure lock device request
      * @return {@link DisableSecureLockDeviceRequestStatus} int indicating the result of the secure
      * lock device request
-     *
-     * @hide
      */
     @DisableSecureLockDeviceRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
@@ -531,8 +501,6 @@ public final class AuthenticationPolicyManager {
     /**
      * Called by a privileged component to query if secure lock device is currently enabled.
      * @return true if secure lock device is enabled, false otherwise.
-     *
-     * @hide
      */
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     @SystemApi
@@ -548,7 +516,6 @@ public final class AuthenticationPolicyManager {
     /**
      * Sets test mode for Secure Lock Device. This allows tests to indicate that security features
      * that would interfere with testing (disabling ADB, USB) should be skipped.
-     * @hide
      */
     @TestApi
     @RequiresPermission(TEST_BIOMETRIC)

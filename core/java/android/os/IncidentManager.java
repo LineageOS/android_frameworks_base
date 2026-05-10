@@ -40,8 +40,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Class to take an incident report.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.INCIDENT_SERVICE)
@@ -167,7 +165,6 @@ public class IncidentManager {
     /**
      * Record for a report that has been taken and is pending user authorization
      * to share it.
-     * @hide
      */
     @SystemApi
     public static class PendingReport {
@@ -285,7 +282,6 @@ public class IncidentManager {
 
     /**
      * Record of an incident report that has previously been taken.
-     * @hide
      */
     @SystemApi
     public static class IncidentReport implements Parcelable, Closeable {

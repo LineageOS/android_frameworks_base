@@ -145,7 +145,6 @@ public final class Telephony {
      * be marked as restricted by the message creator if it's granted the
      * {@link AppOpsManager#OP_WRITE_RESTRICTED_MESSAGES} app op. A restricted message can be
      * accessed only by an app with a {@link AppOpsManager#OP_READ_RESTRICTED_MESSAGES} app op.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -162,7 +161,6 @@ public final class Telephony {
          * as restricted by the message creator if it's granted the
          * {@link AppOpsManager#OP_WRITE_RESTRICTED_MESSAGES} app op.
          * <P>Type: INTEGER</P>
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -183,7 +181,6 @@ public final class Telephony {
         /**
          * Bit values for the read restriction column that can be set within the
          * {@link #READ_RESTRICTION_MASK} in the {@link #READ_RESTRICTION_COLUMN_NAME}.
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -197,7 +194,6 @@ public final class Telephony {
             /**
              * The message is restricted and can be accessed only by apps with a read restricted
              * messages app op.
-             * @hide
              */
             @TestApi
             @FlaggedApi(Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -435,7 +431,6 @@ public final class Telephony {
          * "pdu_restricted".
          *
          * <p>Type: BOOLEAN</p>
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_SECURE_ACCESS_TO_RESTRICTED_RCS_MESSAGES)
@@ -635,7 +630,6 @@ public final class Telephony {
          * Note that if all the subtype field is unset, then it is regarded as a Generic OTP.
          *
          * <P>Type: INTEGER</P>
-         * @hide
          */
         @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_REDACT_OTP_SMS_API)
         @TestApi
@@ -643,7 +637,6 @@ public final class Telephony {
 
         /**
          * The message does not contain an OTP
-         * @hide
          */
         @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_REDACT_OTP_SMS_API)
         @TestApi
@@ -651,7 +644,6 @@ public final class Telephony {
 
         /**
          * The message does contain an OTP
-         * @hide
          */
         @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_REDACT_OTP_SMS_API)
         @TestApi
@@ -659,7 +651,6 @@ public final class Telephony {
 
         /**
          * The message is pending classification for an OTP
-         * @hide
          */
         @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_REDACT_OTP_SMS_API)
         @TestApi
@@ -673,7 +664,6 @@ public final class Telephony {
 
         /**
          * The message is an SMS Retriever OTP.
-         * @hide
          */
         @FlaggedApi(android.view.flags.Flags.FLAG_REDACT_OTP_APP_COMPAT_API)
         @TestApi
@@ -681,7 +671,6 @@ public final class Telephony {
 
         /**
          * The message is WebOTP.
-         * @hide
          */
         @FlaggedApi(android.view.flags.Flags.FLAG_REDACT_OTP_APP_COMPAT_API)
         @TestApi
@@ -1649,7 +1638,6 @@ public final class Telephony {
             /**
              * Action: A SMS based carrier provision intent. Used to identify default
              * carrier provisioning app on the device.
-             * @hide
              */
             @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
             @TestApi
@@ -1675,7 +1663,6 @@ public final class Telephony {
              *
              * <p>Requires {@link android.Manifest.permission#RECEIVE_EMERGENCY_BROADCAST} to
              * receive.</p>
-             * @hide
              */
             @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
             @SystemApi
@@ -3764,7 +3751,6 @@ public final class Telephony {
         /**
          * If set to {@code true}, then the APN setting will persist to the modem.
          * <p>Type: INTEGER (boolean)</p>
-         *@hide
          */
         @SystemApi
         public static final String MODEM_PERSIST = "modem_cognitive";
@@ -3772,7 +3758,6 @@ public final class Telephony {
         /**
          * The max number of connections of this APN.
          * <p>Type: INTEGER</p>
-         *@hide
          */
         @SystemApi
         public static final String MAX_CONNECTIONS = "max_conns";
@@ -3780,7 +3765,6 @@ public final class Telephony {
         /**
          * The wait time for retrying the APN, in milliseconds.
          * <p>Type: INTEGER</p>
-         *@hide
          */
         @SystemApi
         public static final String WAIT_TIME_RETRY = "wait_time";
@@ -3789,7 +3773,6 @@ public final class Telephony {
          * The max number of seconds this APN will support its maximum number of connections
          * as defined in {@link #MAX_CONNECTIONS}.
          * <p>Type: INTEGER</p>
-         *@hide
          */
         @SystemApi
         public static final String TIME_LIMIT_FOR_MAX_CONNECTIONS = "max_conns_time";
@@ -3798,7 +3781,6 @@ public final class Telephony {
          * The MTU (maximum transmit unit) size of the mobile interface to which the APN is
          * connected, in bytes.
          * <p>Type: INTEGER </p>
-         * @hide
          * @deprecated use {@link #MTU_V4} or {@link #MTU_V6} instead
          */
         @SystemApi
@@ -3830,7 +3812,6 @@ public final class Telephony {
          *     <li>{@link #CARRIER_DELETED}</li>
          * </ul>
          * <p>Type: INTEGER </p>
-         * @hide
          */
         @SystemApi
         public static final String EDITED_STATUS = "edited";
@@ -3857,7 +3838,6 @@ public final class Telephony {
          * {@link #EDITED_STATUS APN edit status} indicates that this APN has not been edited or
          * fails to edit.
          * <p>Type: INTEGER </p>
-         * @hide
          */
         @SystemApi
         public static final @EditStatus int UNEDITED = 0;
@@ -3865,7 +3845,6 @@ public final class Telephony {
         /**
          * {@link #EDITED_STATUS APN edit status} indicates that this APN has been edited by users.
          * <p>Type: INTEGER </p>
-         * @hide
          */
         @SystemApi
         public static final @EditStatus int USER_EDITED = 1;
@@ -3873,7 +3852,6 @@ public final class Telephony {
         /**
          * {@link #EDITED_STATUS APN edit status} indicates that this APN has been deleted by users.
          * <p>Type: INTEGER </p>
-         * @hide
          */
         @SystemApi
         public static final @EditStatus int USER_DELETED = 2;
@@ -3890,7 +3868,6 @@ public final class Telephony {
          * {@link #EDITED_STATUS APN edit status} indicates that this APN has been edited by
          * carriers.
          * <p>Type: INTEGER </p>
-         * @hide
          */
         @SystemApi
         public static final @EditStatus int CARRIER_EDITED = 4;
@@ -3938,7 +3915,6 @@ public final class Telephony {
          * The APN set id. When the user manually selects an APN or the framework sets an APN as
          * preferred, the device can only use APNs with the same set id as the selected APN.
          * <p>Type: INTEGER</p>
-         * @hide
          */
         @SystemApi
         public static final String APN_SET_ID = "apn_set_id";
@@ -3946,7 +3922,6 @@ public final class Telephony {
         /**
          * Possible value for the {@link #APN_SET_ID} field. By default APNs are added to set 0.
          * <p>Type: INTEGER</p>
-         * @hide
          */
         @SystemApi
         public static final int NO_APN_SET_ID = 0;
@@ -3956,7 +3931,6 @@ public final class Telephony {
          * APNs with MATCH_ALL_APN_SET_ID will be used regardless of any set ids of
          * the selected APN.
          * <p>Type: INTEGER</p>
-         * @hide
          */
         @SystemApi
         public static final int MATCH_ALL_APN_SET_ID = -1;
@@ -4032,7 +4006,6 @@ public final class Telephony {
 
     /**
      * Contains received cell broadcast messages. More details are available in 3GPP TS 23.041.
-     * @hide
      */
     @SystemApi
     public static final class CellBroadcasts implements BaseColumns {
@@ -4088,15 +4061,12 @@ public final class Telephony {
          * sharepreference data to mainlined cellbroadcastreceiver app, should have a
          * contentprovider with authority: cellbroadcast-legacy. Mainlined cellbroadcastreceiver
          * will interact with this URI to retrieve data and persists to mainlined cellbroadcast app.
-         *
-         * @hide
          */
         @SystemApi
         public static final @NonNull String AUTHORITY_LEGACY = "cellbroadcast-legacy";
 
         /**
          * A content:// style uri to the authority for the legacy cellbroadcast provider.
-         * @hide
          */
         @SystemApi
         public static final @NonNull Uri AUTHORITY_LEGACY_URI =
@@ -4119,7 +4089,6 @@ public final class Telephony {
          *     <li>{@link #ENABLE_EMERGENCY_PERF}</li>
          *     <li>{@link #ENABLE_CMAS_IN_SECOND_LANGUAGE_PREF}</li>
          * </ul>
-         * @hide
          */
         @SystemApi
         public static final @NonNull String CALL_METHOD_GET_PREFERENCE = "get_preference";
@@ -4128,8 +4097,6 @@ public final class Telephony {
          * Arg name to {@link android.content.ContentProvider#call(String, String, Bundle)}
          * for {@link #AUTHORITY_LEGACY}.
          * Contains all supported shared preferences for cellbroadcast.
-         *
-         * @hide
          */
         @SystemApi
         public static final class Preference {

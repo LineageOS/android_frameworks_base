@@ -34,8 +34,6 @@ import java.util.Objects;
  *
  * <p>The amplitude is expressed by a float value in the range [0, 1], representing the relative
  * output acceleration for the vibrator.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

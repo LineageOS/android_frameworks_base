@@ -146,7 +146,6 @@ public final class ContactsContract {
 
     /**
      * Prefix for column names that are not visible to client apps.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -3446,8 +3445,6 @@ public final class ContactsContract {
              *                               be {@link DefaultAccountAndState#ofNotSet()}.
              *
              * @throws RuntimeException if it fails to set the default account.
-             *
-             * @hide
              */
             @RequiresPermission(android.Manifest.permission.SET_DEFAULT_ACCOUNT_FOR_CONTACTS)
             @SystemApi
@@ -3475,8 +3472,6 @@ public final class ContactsContract {
              * @return a of cloud accounts that is eligible to set as default account with state of
              * {@link DefaultAccountAndState#DEFAULT_ACCOUNT_STATE_CLOUD}.
              * @throws RuntimeException if the query fails.
-             *
-             * @hide
              */
             @RequiresPermission(android.Manifest.permission.SET_DEFAULT_ACCOUNT_FOR_CONTACTS)
             @SystemApi
@@ -3508,8 +3503,6 @@ public final class ContactsContract {
              * Cloud Default Account (if any).
              * @param resolver the ContentResolver to query.
              * @throws RuntimeException if it fails to move contacts to the default account.
-             *
-             * @hide
              */
             @SystemApi
             @RequiresPermission(allOf = {android.Manifest.permission.WRITE_CONTACTS,
@@ -3540,8 +3533,6 @@ public final class ContactsContract {
              * Cloud Default Account (if any).
              * @param resolver the ContentResolver to query.
              * @throws RuntimeException if it fails to move contacts to the default account.
-             *
-             * @hide
              */
             @SystemApi
             @RequiresPermission(allOf = {android.Manifest.permission.WRITE_CONTACTS,
@@ -3581,8 +3572,6 @@ public final class ContactsContract {
              * @return the number of {@link RawContacts} in the local account(s), or 0 if there is
              * no Cloud Default Account.
              * @throws RuntimeException if it fails get the number of movable local contacts.
-             *
-             * @hide
              */
             @SystemApi
             @RequiresPermission(allOf = {android.Manifest.permission.READ_CONTACTS,
@@ -3624,8 +3613,6 @@ public final class ContactsContract {
              * @return the number of {@link RawContacts} in the SIM account(s), or 0 if there is
              * no Cloud Default Account.
              * @throws RuntimeException if it fails get the number of movable sim contacts.
-             *
-             * @hide
              */
             @SystemApi
             @RequiresPermission(allOf = {android.Manifest.permission.READ_CONTACTS,
@@ -5831,8 +5818,6 @@ public final class ContactsContract {
 
         /**
         * The content:// style URI for this table in the managed profile
-        *
-        * @hide
         */
         @TestApi
         public static final Uri CORP_CONTENT_URI =
@@ -5878,8 +5863,6 @@ public final class ContactsContract {
          * @param contentResolver The content resolver to query
          * @param contactId Contact ID, which can potentially be a managed profile contact ID.
          * @return A map from a mimetype to a list of the entity content values.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -9046,7 +9029,6 @@ public final class ContactsContract {
          * @param contentResolver to perform the operation on.
          * @param simSlotIndex    the SIM slot index of this new account.
          * @param efType          the EF type of this new account.
-         * @hide
          */
         @SystemApi
         @RequiresPermission("android.contacts.permission.MANAGE_SIM_ACCOUNTS")
@@ -9081,7 +9063,6 @@ public final class ContactsContract {
          *
          * @param contentResolver to perform the operation on.
          * @param simSlotIndex    the SIM slot index of the accounts to remove.
-         * @hide
          */
         @SystemApi
         @RequiresPermission("android.contacts.permission.MANAGE_SIM_ACCOUNTS")
@@ -9544,7 +9525,6 @@ public final class ContactsContract {
          *
          * @param resolver the ContentResolver to query.
          * @param account  the account to be set to default.
-         * @hide
          * @deprecated This API is only supported up to Android version
          * * {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}. On later versions,
          * {@link ContactsContract.RawContacts.DefaultAccount#setDefaultAccountForNewContacts}
@@ -9962,11 +9942,11 @@ public final class ContactsContract {
      * </p>
      */
     public static final class PinnedPositions {
+
         /**
          * The method to invoke in order to undemote a formerly demoted contact. The contact id of
          * the contact must be provided as an argument. If the contact was not previously demoted,
          * nothing will be done.
-         * @hide
          */
         @TestApi
         public static final String UNDEMOTE_METHOD = "undemote";
@@ -10972,7 +10952,6 @@ public final class ContactsContract {
     }
 
     /**
-     * @hide
      * @deprecated These columns were never public since added. They will not be supported
      * as of Android version {@link android.os.Build.VERSION_CODES#R}.
      */
@@ -11081,8 +11060,6 @@ public final class ContactsContract {
     /**
      * Constants for the metadata sync table. This table is used to cache the metadata_sync data
      * from server before it is merged into other CP2 tables.
-     *
-     * @hide
      * @deprecated These columns were never public since added. They will not be supported
      * as of Android version {@link android.os.Build.VERSION_CODES#R}.
      */
@@ -11121,7 +11098,6 @@ public final class ContactsContract {
     }
 
     /**
-     * @hide
      * @deprecated These columns are no longer supported as of Android version
      * {@link android.os.Build.VERSION_CODES#R}.
      */
@@ -11157,8 +11133,6 @@ public final class ContactsContract {
     /**
      * Constants for the metadata_sync_state table. This table is used to store the metadata
      * sync state for a set of accounts.
-     *
-     * @hide
      * @deprecated These columns are no longer supported as of Android version
      * {@link android.os.Build.VERSION_CODES#R}.
      */

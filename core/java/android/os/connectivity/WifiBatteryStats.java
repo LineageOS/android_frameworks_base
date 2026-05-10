@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * Class for holding Wifi related battery stats
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -155,7 +153,6 @@ public final class WifiBatteryStats implements Parcelable {
 
     /**
      * This constructor should only be used in tests.
-     * @hide
      */
     @FlaggedApi(
             com.android.server.power.optimization.Flags.FLAG_STREAMLINED_CONNECTIVITY_BATTERY_STATS)

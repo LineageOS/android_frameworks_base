@@ -43,7 +43,6 @@ import java.util.UUID;
  *
  *      </ul>for the directory
  * </p>
- * @hide
  */
 @TestApi
 public final class CrateInfo implements Parcelable {
@@ -264,7 +263,6 @@ public final class CrateInfo implements Parcelable {
      * @param packageName the package name that the crate belong to
      * @param id the crate dir
      * @return the CrateInfo instance
-     * @hide
      */
     @TestApi
     @Nullable

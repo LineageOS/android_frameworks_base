@@ -47,7 +47,6 @@ import java.util.Objects;
  * be canceled by the vibrator service when it needs to regain control of the system vibrators.
  *
  * @see Vibrator#startVendorSession
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

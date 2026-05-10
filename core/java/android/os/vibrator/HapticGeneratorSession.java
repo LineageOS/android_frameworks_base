@@ -42,8 +42,6 @@ import com.android.internal.util.Preconditions;
  *
  * <p>The session must be closed via the {@link #close()} method when it is no longer needed to
  * release system resources.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
 @SystemApi

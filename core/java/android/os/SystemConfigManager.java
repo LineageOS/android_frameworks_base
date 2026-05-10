@@ -40,7 +40,6 @@ import java.util.stream.Collectors;
  *
  * TODO: Intended for access by system mainline modules only. Marking as SystemApi until the
  * module-only API surface is available.
- * @hide
  */
 @SystemApi
 @SystemService(Context.SYSTEM_CONFIG_SERVICE)
@@ -139,7 +138,6 @@ public class SystemConfigManager {
      *
      * @param packageName The target package.
      * @return The enabled component
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -195,8 +193,6 @@ public class SystemConfigManager {
      *   <li>The package is, or was ever, signed by *certificateDigest*, according to the package's
      *       {@link android.content.pm.SigningDetails}
      * </ol>
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.permission.flags.Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)
@@ -233,8 +229,6 @@ public class SystemConfigManager {
      *   <li>The package is, or was ever, signed by *certificateDigest*, according to the package's
      *       {@link android.content.pm.SigningDetails}
      * </ol>
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.permission.flags.Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)

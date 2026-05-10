@@ -32,15 +32,12 @@ import java.util.Objects;
  * The result of parsing a serialized vibration.
  *
  * @see VibrationXmlParser
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ParsedVibration {
     private final ArrayList<VibrationEffect> mEffects;
 
-    /** @hide */
     @TestApi
     public ParsedVibration(@NonNull List<VibrationEffect> effects) {
         mEffects = new ArrayList<>(effects);
@@ -55,8 +52,6 @@ public final class ParsedVibration {
     /**
      * Returns the first parsed vibration supported by {@code vibrator}, or {@code null} if none of
      * the parsed vibrations are supported.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable

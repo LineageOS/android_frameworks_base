@@ -61,8 +61,6 @@ import java.util.concurrent.Executor;
  * started, stopped, or cancelled. It also sends progress updates during the installation. With
  * {@link #start}, API users can start an installation with the {@link Uri} to a unsparsed and
  * gzipped system image. The {@link Uri} can be a web URL or a content Uri to a local path.</p>
- *
- * @hide
  */
 @SystemApi
 public class DynamicSystemClient {
@@ -308,8 +306,6 @@ public class DynamicSystemClient {
      * Create a new {@code DynamicSystem} client.
      *
      * @param context a {@link Context} will be used to bind the installation service.
-     *
-     * @hide
      */
     @SystemApi
     public DynamicSystemClient(@NonNull Context context) {
@@ -357,7 +353,6 @@ public class DynamicSystemClient {
      * Bind to {@code DynamicSystem} installation service. Binding to the installation service
      * allows it to send status updates to {@link #OnStatusChangedListener}. It is recommanded
      * to bind before calling {@link #start} and get status updates.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi
@@ -374,7 +369,6 @@ public class DynamicSystemClient {
     /**
      * Unbind from {@code DynamicSystem} installation service. Unbinding from the installation
      * service stops it from sending following status updates.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi
@@ -409,7 +403,6 @@ public class DynamicSystemClient {
      *
      * @param systemUrl a network Uri, a file Uri or a content Uri pointing to a system image file.
      * @param systemSize size of system image.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi

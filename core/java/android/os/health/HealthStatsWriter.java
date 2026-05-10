@@ -27,8 +27,6 @@ import android.util.ArrayMap;
  *
  * There is an attempt to keep this class as low overhead as possible, for
  * example storing an int[] and a long[] instead of a TimerStat[].
- *
- * @hide
  */
 @TestApi
 public class HealthStatsWriter {

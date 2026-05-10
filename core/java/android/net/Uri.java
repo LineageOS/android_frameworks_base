@@ -394,7 +394,6 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
      * returned as {@code http://example.com/...}. For all other uri schemes, only the scheme,
      * host and port are returned.
      * @return the common forms PII redacted string of this URI
-     * @hide
      */
     @SystemApi
     public @NonNull String toSafeString() {

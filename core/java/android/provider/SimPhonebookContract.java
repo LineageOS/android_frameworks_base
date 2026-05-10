@@ -250,8 +250,6 @@ public final class SimPhonebookContract {
          * <p>Modifying FDN records also requires either
          * {@link android.Manifest.permission#MODIFY_PHONE_STATE} or
          * {@link TelephonyManager#hasCarrierPrivileges()}
-         *
-         * @hide
          */
         @SystemApi
         public static final String QUERY_ARG_PIN2 = "android:query-arg-pin2";

@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Collection of parameters which define a key derivation function.
  * Currently only supports salted SHA-256.
- *
- * @hide
  */
 @SystemApi
 public final class KeyDerivationParams implements Parcelable {

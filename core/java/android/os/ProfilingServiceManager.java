@@ -26,7 +26,6 @@ import android.annotation.SystemApi.Client;
  * service.
  *
  * <p> Only the profiling mainline module will be able to access an instance of this class.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TELEMETRY_APIS_FRAMEWORK_INITIALIZATION)
 @SystemApi(client = Client.MODULE_LIBRARIES)

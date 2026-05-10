@@ -31,9 +31,6 @@ import java.util.HashMap;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @SystemService(Context.PAC_PROXY_SERVICE)
 public class PacProxyManager {

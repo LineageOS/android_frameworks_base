@@ -107,8 +107,6 @@ public final class DocumentsContract {
      * The value is decide whether to show advance mode or not.
      * If the value is true, the local/device storage root must be
      * visible in DocumentsUI.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SHOW_ADVANCED = "android.provider.extra.SHOW_ADVANCED";
@@ -205,8 +203,6 @@ public final class DocumentsContract {
      * or
      * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} for the set user(s) to be
      * excluded.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.multiuser.Flags.FLAG_ENABLE_MOVING_CONTENT_INTO_PRIVATE_SPACE)
@@ -243,14 +239,12 @@ public final class DocumentsContract {
 
     /**
      * The action to manage document in Downloads root in DocumentsUI.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_MANAGE_DOCUMENT = "android.provider.action.MANAGE_DOCUMENT";
 
     /**
      * The action to launch the settings of this root.
-     * @hide
      */
     @SystemApi
     public static final String
@@ -289,7 +283,6 @@ public final class DocumentsContract {
 
     /**
      * External Storage Provider's authority string
-     * @hide
      */
     @SystemApi
     public static final String EXTERNAL_STORAGE_PROVIDER_AUTHORITY =
@@ -297,7 +290,6 @@ public final class DocumentsContract {
 
     /**
      * Download Manager's authority string
-     * @hide
      */
     @SystemApi
     public static final String DOWNLOADS_PROVIDER_AUTHORITY = Downloads.Impl.AUTHORITY;
@@ -953,7 +945,6 @@ public final class DocumentsContract {
          * users.
          *
          * @see #COLUMN_FLAGS
-         * @hide
          */
         @SystemApi
         public static final int FLAG_ADVANCED = 1 << 16;
@@ -963,7 +954,6 @@ public final class DocumentsContract {
          *
          * @see #COLUMN_FLAGS
          * @see DocumentsContract#ACTION_DOCUMENT_ROOT_SETTINGS
-         * @hide
          */
         @SystemApi
         public static final int FLAG_HAS_SETTINGS = 1 << 17;
@@ -972,7 +962,6 @@ public final class DocumentsContract {
          * Flag indicating that this root is on removable SD card storage.
          *
          * @see #COLUMN_FLAGS
-         * @hide
          */
         @SystemApi
         public static final int FLAG_REMOVABLE_SD = 1 << 18;
@@ -981,7 +970,6 @@ public final class DocumentsContract {
          * Flag indicating that this root is on removable USB storage.
          *
          * @see #COLUMN_FLAGS
-         * @hide
          */
         @SystemApi
         public static final int FLAG_REMOVABLE_USB = 1 << 19;
@@ -1207,8 +1195,6 @@ public final class DocumentsContract {
     /**
      * Builds URI as described in {@link #buildDocumentUri(String, String)}, but such that it will
      * be associated with the given user.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1588,7 +1574,6 @@ public final class DocumentsContract {
      * Build URI that append the query parameter {@link PARAM_MANAGE} to
      * enable the manage mode.
      * @see DocumentsProvider#queryChildDocumentsForManage(String parentDocId, String[], String)
-     * @hide
      */
     @SystemApi
     public static @NonNull Uri setManageMode(@NonNull Uri uri) {
@@ -1599,7 +1584,6 @@ public final class DocumentsContract {
     /**
      * Extract the manage mode from a URI built by
      * {@link #setManageMode(Uri)}.
-     * @hide
      */
     @SystemApi
     public static boolean isManageMode(@NonNull Uri uri) {

@@ -18,7 +18,6 @@ package android.os;
 
 import android.annotation.SystemApi;
 
-/** @hide */
 @SystemApi
 public interface IHwInterface {
     /**

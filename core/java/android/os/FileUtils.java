@@ -872,7 +872,6 @@ public final class FileUtils {
      *
      * @param algorithm Any valid algorithm accepted by
      *            {@link MessageDigest#getInstance(String)}.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -888,7 +887,6 @@ public final class FileUtils {
      *
      * @param algorithm Any valid algorithm accepted by
      *            {@link MessageDigest#getInstance(String)}.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1001,8 +999,6 @@ public final class FileUtils {
      * Both files <em>must</em> have been resolved using
      * {@link File#getCanonicalFile()} to avoid symlink or path traversal
      * attacks.
-     *
-     * @hide
      */
     @TestApi
     public static boolean contains(File dir, File file) {

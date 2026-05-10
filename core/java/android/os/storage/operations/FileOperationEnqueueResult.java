@@ -34,7 +34,6 @@ public final class FileOperationEnqueueResult implements Parcelable {
      * Creates a successful result.
      *
      * @param requestId The id that corresponds to the related {@link FileOperationRequest}.
-     * @hide
      */
     @TestApi
     public FileOperationEnqueueResult(@NonNull String requestId) {
@@ -47,7 +46,6 @@ public final class FileOperationEnqueueResult implements Parcelable {
      * Creates a failure result.
      *
      * @param errorCode The error code explaining why the enqueue failed.
-     * @hide
      */
     @TestApi
     public FileOperationEnqueueResult(int errorCode) {

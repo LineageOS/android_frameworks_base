@@ -26,8 +26,6 @@ import android.text.TextUtils;
 /**
  * Contains necessary information to create user using
  * {@link UserManager#createUser(NewUserRequest)}.
- *
- * @hide
  */
 @SystemApi
 @SuppressLint("PackageLayering")

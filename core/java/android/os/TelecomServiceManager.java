@@ -31,8 +31,6 @@ import androidx.annotation.Nullable;
  * APEX service.
  *
  * <p>Only the telecom APEX module will be able to access an instance of this class.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_TELECOM_MAINLINE_API)

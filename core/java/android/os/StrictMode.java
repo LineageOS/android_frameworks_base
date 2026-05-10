@@ -411,7 +411,6 @@ public final class StrictMode {
     /** The current VmPolicy in effect. */
     private static volatile VmPolicy sVmPolicy = VmPolicy.LAX;
 
-    /** @hide */
     @TestApi
     public interface ViolationLogger {
 
@@ -454,7 +453,6 @@ public final class StrictMode {
         void onVmViolation(Violation v);
     }
 
-    /** @hide */
     @TestApi
     public static void setViolationLogger(ViolationLogger listener) {
         if (listener == null) {
@@ -1125,8 +1123,6 @@ public final class StrictMode {
              * Disables detection of incorrect context use.
              *
              * @see #detectIncorrectContextUse()
-             *
-             * @hide
              */
             @TestApi
             public @NonNull Builder permitIncorrectContextUse() {
@@ -2184,7 +2180,6 @@ public final class StrictMode {
         gatheredViolations.set(null);
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @TestApi
     public static void conditionallyCheckInstanceCounts() {
@@ -3084,7 +3079,6 @@ public final class StrictMode {
         ((AndroidBlockGuardPolicy) policy).onCustomSlowCall(name);
     }
 
-    /** @hide */
     @SystemApi(client = MODULE_LIBRARIES)
     public static void noteUntaggedSocket() {
         if (vmUntaggedSocketEnabled()) onUntaggedSocket();
@@ -3223,8 +3217,6 @@ public final class StrictMode {
     /**
      * Parcelable that gets sent in Binder call headers back to callers to report violations that
      * happened during a cross-process call.
-     *
-     * @hide
      */
     @TestApi
     public static final class ViolationInfo implements Parcelable {
@@ -3330,8 +3322,6 @@ public final class StrictMode {
 
         /**
          * Optional message describing this violation.
-         *
-         * @hide
          */
         @TestApi
         public String getViolationDetails() {

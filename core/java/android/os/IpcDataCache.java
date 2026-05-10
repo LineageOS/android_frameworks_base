@@ -238,15 +238,14 @@ import java.lang.annotation.RetentionPolicy;
  *
  * @param <Query> The class used to index cache entries: must be hashable and comparable
  * @param <Result> The class holding cache entries; use a boxed primitive if possible
- * @hide
  */
 @TestApi
 @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query, Result> {
+
     /**
      * {@inheritDoc}
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -289,7 +288,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
     /**
      * The module used for unit tests and cts tests.  It is expected that no process in
      * the system has permissions to write properties with this module.
-     * @hide
      */
     @TestApi
     public static final String MODULE_TEST = PropertyInvalidatedCache.MODULE_TEST;
@@ -297,14 +295,12 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
     /**
      * The module used for system server/framework caches.  This is not visible outside
      * the system processes.
-     * @hide
      */
     @TestApi
     public static final String MODULE_SYSTEM = PropertyInvalidatedCache.MODULE_SYSTEM;
 
     /**
      * The module used for bluetooth caches.
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -312,7 +308,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * The module used for adservices caches.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_IPC_DATA_CACHE_MODULE_ADSERVICES)
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
@@ -329,7 +324,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * need not be an actual api.
      * @param cacheName Name of this cache in debug and dumpsys
      * @param computer The code to compute values that are not in the cache.
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -341,7 +335,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -352,7 +345,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -362,7 +354,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -373,7 +364,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -384,7 +374,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * Invalidate caches in all processes that are keyed for the module and api.
-     * @hide
      */
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -662,7 +651,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * disabled remain disabled (the "disabled" setting is sticky).  However, new caches with this
      * name will not be disabled.  It is not an error if the cache name is not found in the list
      * of disabled caches.
-     * @hide
      */
     @TestApi
     @Override
@@ -672,7 +660,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * Return whether a cache instance is disabled.
-     * @hide
      */
     @TestApi
     @Override
@@ -682,7 +669,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * This is an obsolete synonym for {@link #isDisabled()}.
-     * @hide
      */
     @TestApi
     public boolean getDisabledState() {
@@ -692,7 +678,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
     /**
      * Disable the use of this cache in this process.  This method is used internally and during
      * testing.  To disable a cache in normal code, use disableProcessLocal().
-     * @hide
      */
     @TestApi
     @Override
@@ -702,7 +687,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * Disable all caches that use the property as the current cache.
-     * @hide
      */
     @TestApi
     @Override
@@ -720,7 +704,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * @param mode The desired test mode.
      * @throws IllegalStateException if the supplied mode is already set.
      * @throws IllegalStateException if the process is not running an instrumentation test.
-     * @hide
      */
     @TestApi
     public static void setTestMode(boolean mode) {
@@ -737,7 +720,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * @param mode The desired test mode.
      * @throws IllegalStateException if the supplied mode is already set.
      * @throws IllegalStateException if the process is not running an instrumentation test.
-     * @hide
      */
     @FlaggedApi(android.os.Flags.FLAG_IPC_DATA_CACHE_TESTMODE_APIS)
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)

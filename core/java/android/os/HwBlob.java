@@ -25,8 +25,6 @@ import libcore.util.NativeAllocationRegistry;
 /**
  * Represents fixed sized allocation of marshalled data used. Helper methods
  * allow for access to the unmarshalled data in a variety of ways.
- *
- * @hide
  */
 @SystemApi
 public class HwBlob {

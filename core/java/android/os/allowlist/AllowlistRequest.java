@@ -39,8 +39,6 @@ import java.util.TreeSet;
  * incorrect, a {@link AllowlistManager#RESPONSE_STATUS_ERROR_INVALID_REQUEST} will be returned.
  * </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)

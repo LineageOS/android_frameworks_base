@@ -27,8 +27,6 @@ import java.util.Arrays;
 
 /**
  * Constants and stuff for the android.os.health package.
- *
- * @hide
  */
 @TestApi
 public class HealthKeys {
@@ -77,8 +75,6 @@ public class HealthKeys {
     /**
      * Class to gather the constants defined in a class full of constants and
      * build the key indices used by HealthStatsWriter and HealthStats.
-     *
-     * @hide
      */
     @TestApi
     public static class Constants {

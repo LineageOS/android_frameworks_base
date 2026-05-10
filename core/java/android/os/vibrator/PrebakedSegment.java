@@ -40,8 +40,6 @@ import java.util.Objects;
 
 /**
  * Representation of {@link VibrationEffectSegment} that plays a prebaked vibration effect.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

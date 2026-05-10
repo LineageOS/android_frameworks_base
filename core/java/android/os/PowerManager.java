@@ -270,8 +270,6 @@ public final class PowerManager {
      * Wake lock flag: This wake lock should be held by the system.
      *
      * <p>Meant to allow tests to keep the device awake even when power restrictions are active.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -345,28 +343,24 @@ public final class PowerManager {
 
     /**
      * User activity event type: Unspecified event type.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_EVENT_OTHER = 0;
 
     /**
      * User activity event type: Button or key pressed or released.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_EVENT_BUTTON = 1;
 
     /**
      * User activity event type: Touch down, move or up.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_EVENT_TOUCH = 2;
 
     /**
      * User activity event type: Accessibility taking action on behalf of user.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_EVENT_ACCESSIBILITY = 3;
@@ -484,7 +478,6 @@ public final class PowerManager {
      * but do not brighten.  This flag is useful for keeping the screen on
      * a little longer without causing a visible change such as when
      * the power key is pressed.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS = 1 << 0;
@@ -494,7 +487,6 @@ public final class PowerManager {
      * reset the user activity timeout.  This flag is useful for applying
      * user activity power hints when interacting with the device indirectly
      * on a secondary screen while allowing the primary screen to go to sleep.
-     * @hide
      */
     @SystemApi
     public static final int USER_ACTIVITY_FLAG_INDIRECT = 1 << 1;
@@ -982,7 +974,6 @@ public final class PowerManager {
      * The 'reason' value used for rebooting userspace.
      *
      * @deprecated userspace reboot is not supported
-     * @hide
      */
     @SystemApi
     public static final String REBOOT_USERSPACE = "userspace";
@@ -1219,22 +1210,21 @@ public final class PowerManager {
     /**
      * In this mode, all active SoundTrigger recognitions are enabled by the SoundTrigger system
      * service.
-     * @hide
      */
     @SystemApi
     public static final int SOUND_TRIGGER_MODE_ALL_ENABLED = 0;
+
     /**
      * In this mode, only privileged components of the SoundTrigger system service should be
      * enabled. This functionality is to be used to limit SoundTrigger recognitions to those only
      * deemed necessary by the system.
-     * @hide
      */
     @SystemApi
     public static final int SOUND_TRIGGER_MODE_CRITICAL_ONLY = 1;
+
     /**
      * In this mode, all active SoundTrigger recognitions should be disabled by the SoundTrigger
      * system service.
-     * @hide
      */
     @SystemApi
     public static final int SOUND_TRIGGER_MODE_ALL_DISABLED = 2;
@@ -1597,8 +1587,6 @@ public final class PowerManager {
      *
      * @see #wakeUp
      * @see #goToSleep
-     *
-     * @hide Requires signature or system permission.
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1671,8 +1659,6 @@ public final class PowerManager {
      *
      * @see #userActivity
      * @see #wakeUp
-     *
-     * @hide Requires signature permission.
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -1849,8 +1835,6 @@ public final class PowerManager {
      * {@link SystemClock#uptimeMillis()} time base.  This timestamp may be used to correctly
      * order the dream request with other power management functions.  It should be set
      * to the timestamp of the input event that caused the request to dream.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -2035,8 +2019,6 @@ public final class PowerManager {
      *
      * @param displayId The Display ID to check for interactivity.
      * @return True if the display is in an interactive state.
-     *
-     * @hide
      */
     @TestApi
     public boolean isInteractive(int displayId) {
@@ -2121,7 +2103,6 @@ public final class PowerManager {
      *
      * @see SleepLock
      * @see #PARTIAL_SLEEP_WAKE_LOCK
-     * @hide
      */
     @FlaggedApi(FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @TestApi
@@ -2152,7 +2133,6 @@ public final class PowerManager {
      * </p>
      *
      * @see #newSleepLock(int, String)
-     * @hide
      */
     @FlaggedApi(FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @TestApi
@@ -2255,7 +2235,6 @@ public final class PowerManager {
      * Returns true if the platform has auto power save modes (eg. Doze & app standby) enabled.
      * This doesn't necessarily mean that the individual features are enabled. For example, if this
      * returns true, Doze might be enabled while app standby buckets remain disabled.
-     * @hide
      */
     @TestApi
     public boolean areAutoPowerSaveModesEnabled() {
@@ -2282,8 +2261,6 @@ public final class PowerManager {
      * Set the current power save mode.
      *
      * @return True if the set was allowed.
-     *
-     * @hide
      * @see #isPowerSaveMode()
      */
     @SystemApi
@@ -2301,8 +2278,6 @@ public final class PowerManager {
 
     /**
      * Returns true if Battery Saver is supported on this device.
-     *
-     * @hide
      */
     @FlaggedApi(android.os.Flags.FLAG_BATTERY_SAVER_SUPPORTED_CHECK_API)
     @TestApi
@@ -2319,8 +2294,6 @@ public final class PowerManager {
      *
      * @return The {@link BatterySaverPolicyConfig} which is currently set for the full power save
      *          policy level.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -2357,8 +2330,6 @@ public final class PowerManager {
      *
      * @return true if there was an effectual change. If full battery saver is enabled, then this
      * will return true.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2394,15 +2365,12 @@ public final class PowerManager {
      * <p>The threshold is meant to set an explicit stopping point for dynamic power savings
      * functionality so that the dynamic power savings itself remains a signal rather than becoming
      * an on/off switch for a subset of features.
-     * @hide
      *
      * @param powerSaveHint A signal indicating to the system if it believes the
      * dynamic power savings behaviors should be activated.
      * @param disableThreshold When the suggesting app believes it would be safe to disable dynamic
      * power savings behaviors.
      * @return True if the update was allowed and succeeded.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.POWER_SAVER)
@@ -2419,8 +2387,6 @@ public final class PowerManager {
      *
      * @return true if there was an effectual change. If full battery saver is enabled or the
      * adaptive policy is not enabled, then this will return false.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2440,8 +2406,6 @@ public final class PowerManager {
      *
      * @return true if there was an effectual change. If full battery saver is enabled, then this
      * will return false.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2460,8 +2424,6 @@ public final class PowerManager {
      * Indicates automatic battery saver toggling by the system will be based on percentage.
      *
      * @see PowerManager#getPowerSaveModeTrigger()
-     *
-     *  @hide
      */
     @SystemApi
     public static final int POWER_SAVE_MODE_TRIGGER_PERCENTAGE = 0;
@@ -2472,8 +2434,6 @@ public final class PowerManager {
      *
      * @see PowerManager#setDynamicPowerSaveHint(boolean, int)
      * @see PowerManager#getPowerSaveModeTrigger()
-     *
-     *  @hide
      */
     @SystemApi
     public static final int POWER_SAVE_MODE_TRIGGER_DYNAMIC = 1;
@@ -2500,7 +2460,6 @@ public final class PowerManager {
      *
      * @see AutoPowerSaveModeTriggers
      * @see PowerManager#getPowerSaveModeTrigger()
-     * @hide
      */
     @AutoPowerSaveModeTriggers
     @SystemApi
@@ -2524,7 +2483,6 @@ public final class PowerManager {
      * @param timeRemaining  The time remaining as a {@link Duration}.
      * @param isPersonalized true if personalized based on device usage history, false otherwise.
      * @throws IllegalStateException if the device is powered or currently charging
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2687,8 +2645,6 @@ public final class PowerManager {
 
     /**
      * Returns true if Low Power Standby is supported on this device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2728,7 +2684,6 @@ public final class PowerManager {
      *
      * @see #isLowPowerStandbySupported()
      * @see #isLowPowerStandbyEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2749,7 +2704,6 @@ public final class PowerManager {
      *
      * @see #isLowPowerStandbySupported()
      * @see #isLowPowerStandbyEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2769,7 +2723,6 @@ public final class PowerManager {
      * Does nothing if Low Power Standby is not supported.
      *
      * @see #isLowPowerStandbySupported()
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {
@@ -2792,7 +2745,6 @@ public final class PowerManager {
      *
      * @param policy The policy to set. If null, resets to the default policy.
      * @see #getLowPowerStandbyPolicy
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2814,7 +2766,6 @@ public final class PowerManager {
      * registered receivers.
      *
      * @see #setLowPowerStandbyPolicy
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -2881,8 +2832,6 @@ public final class PowerManager {
      * (see {@link #isExemptFromLowPowerStandby()}), and until the returned
      * {@code LowPowerStandbyPorts} object is destroyed or has
      * {@link LowPowerStandbyPortsLock#release} called on it.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_LOW_POWER_STANDBY_PORTS)
@@ -2896,8 +2845,6 @@ public final class PowerManager {
     /**
      * Gets all ports that should remain open in standby.
      * Only includes ports requested by exempt packages (see {@link #getLowPowerStandbyPolicy()}).
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2948,8 +2895,6 @@ public final class PowerManager {
      * @param wait If true, this call waits for the shutdown to complete and does not return.
      *             Clients can use this to catch exceptions that might be thrown while shutting
      *             down the device
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SHUTDOWN_SYSTEM_API)
@@ -3414,7 +3359,6 @@ public final class PowerManager {
 
     /**
      * Returns true if ambient display is available on the device.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
@@ -3436,7 +3380,6 @@ public final class PowerManager {
      * @param suppress If set to {@code true}, ambient display will be suppressed. If set to
      *                 {@code false}, ambient display will no longer be suppressed for the given
      *                 token.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
@@ -3476,7 +3419,6 @@ public final class PowerManager {
      * <p>This method will return false if {@link #isAmbientDisplayAvailable()} is false.
      *
      * @param token The identifier of the ambient display suppression.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
@@ -3492,7 +3434,6 @@ public final class PowerManager {
      * Returns true if ambient display is suppressed by <em>any</em> app with <em>any</em> token.
      *
      * <p>This method will return false if {@link #isAmbientDisplayAvailable()} is false.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
@@ -3572,7 +3513,6 @@ public final class PowerManager {
      * </p>
      *
      * @return true on success, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -3588,8 +3528,6 @@ public final class PowerManager {
      * Intent that is broadcast when the enhanced battery discharge prediction changes. The new
      * value can be retrieved via {@link #getBatteryDischargePrediction()}.
      * This broadcast is only sent to registered receivers.
-     *
-     * @hide
      */
     @TestApi
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3678,7 +3616,6 @@ public final class PowerManager {
      * Intent that is broadcast when Low Power Standby exempt ports change.
      *
      * @see #getActiveLowPowerStandbyPorts
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_LOW_POWER_STANDBY)
@@ -3759,8 +3696,6 @@ public final class PowerManager {
 
     /**
      * Policy that defines the restrictions enforced by Low Power Standby.
-     *
-     * @hide
      */
     @SystemApi
     public static final class LowPowerStandbyPolicy {
@@ -3891,8 +3826,6 @@ public final class PowerManager {
 
     /**
      * Describes ports that may be requested to remain open during Low Power Standby.
-     *
-     * @hide
      */
     @SystemApi
     public static final class LowPowerStandbyPortDescription {
@@ -4151,8 +4084,6 @@ public final class PowerManager {
      * <p>Use {@link #newLowPowerStandbyPortsLock} to create a ports lock, and {@link #acquire()}
      * to request the ports to remain open. The request is only respected if the app requesting the
      * lock is exempt from Low Power Standby ({@link #isExemptFromLowPowerStandby()}).
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("NotCloseable")

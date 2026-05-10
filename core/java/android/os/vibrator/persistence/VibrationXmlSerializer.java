@@ -39,8 +39,6 @@ import java.lang.annotation.RetentionPolicy;
  * Serializes {@link VibrationEffect} instances to XML.
  *
  * <p>This uses the same schema expected by the {@link VibrationXmlParser}.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -86,8 +84,6 @@ public final class VibrationXmlSerializer {
      * the XML serialization. It will throw an exception otherwise.
      *
      * @throws IOException serialization of input effect failed or error writing to output stream.
-     *
-     * @hide
      */
     @TestApi
     public static void serialize(@NonNull VibrationEffect effect, @NonNull Writer writer)
@@ -146,8 +142,6 @@ public final class VibrationXmlSerializer {
      *
      * <p>The serialization can fail if a given vibration cannot be represented using the public
      * format, or if it uses a non-public representation that is not supported for serialization.
-     *
-     * @hide
      */
     @TestApi
     public static final class SerializationFailedException extends IOException {

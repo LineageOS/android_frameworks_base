@@ -50,21 +50,29 @@ public final class UserHandle implements Parcelable {
     @UnsupportedAppUsage
     public static final int PER_USER_RANGE = 100000;
 
-    /** @hide A user id to indicate all users on the device */
+    /**
+     * A user id to indicate all users on the device
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_ALL = -1;
 
-    /** @hide A user handle to indicate all users on the device */
+    /**
+     * A user handle to indicate all users on the device
+     */
     @SystemApi
     public static final @NonNull UserHandle ALL = new UserHandle(USER_ALL);
 
-    /** @hide A user id to indicate the currently active user */
+    /**
+     * A user id to indicate the currently active user
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_CURRENT = -2;
 
-    /** @hide A user handle to indicate the current user of the device */
+    /**
+     * A user handle to indicate the current user of the device
+     */
     @SystemApi
     public static final @NonNull UserHandle CURRENT = new UserHandle(USER_CURRENT);
 
@@ -80,7 +88,9 @@ public final class UserHandle implements Parcelable {
     @UnsupportedAppUsage
     public static final @NonNull UserHandle CURRENT_OR_SELF = new UserHandle(USER_CURRENT_OR_SELF);
 
-    /** @hide An undefined user id */
+    /**
+     * An undefined user id
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_NULL = -10000;
@@ -105,7 +115,9 @@ public final class UserHandle implements Parcelable {
     @Deprecated
     public static final @NonNull UserHandle OWNER = new UserHandle(USER_OWNER);
 
-    /** @hide A user id constant to indicate the "system" user of the device */
+    /**
+     * A user id constant to indicate the "system" user of the device
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_SYSTEM = 0;
@@ -114,7 +126,9 @@ public final class UserHandle implements Parcelable {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int USER_SERIAL_SYSTEM = 0;
 
-    /** @hide A user handle to indicate the "system" user of the device */
+    /**
+     * A user handle to indicate the "system" user of the device
+     */
     @SystemApi
     public static final @NonNull UserHandle SYSTEM = new UserHandle(USER_SYSTEM);
 
@@ -125,7 +139,6 @@ public final class UserHandle implements Parcelable {
     @UnsupportedAppUsage
     public static final boolean MU_ENABLED = true;
 
-    /** @hide */
     @TestApi
     public static final int MIN_SECONDARY_USER_ID = 10;
 
@@ -267,7 +280,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Whether a UID belongs to a regular app. *Note* "Not a regular app" does not mean
      * "it's system", because of isolated UIDs. Use {@link #isCore} for that.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -312,7 +324,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the user id for a given uid.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -355,7 +366,6 @@ public final class UserHandle implements Parcelable {
         return users;
     }
 
-    /** @hide */
     @SystemApi
     public static @CanBeUsers(SpecialUser.ALLOW_EVERY) UserHandle of(
             @CanBeUsers(SpecialUser.ALLOW_EVERY) @UserIdInt int userId) {
@@ -404,7 +414,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the uid that is composed from the userId and the appId.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -421,7 +430,6 @@ public final class UserHandle implements Parcelable {
      *
      * @param appId the AppId to compose the uid
      * @return the uid representing the given appId for this UserHandle
-     * @hide
      */
     @SystemApi
     public int getUid(@AppIdInt int appId) {
@@ -430,7 +438,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the app id (or base uid) for a given uid, stripping out the user id from it.
-     * @hide
      */
     @SystemApi
     public static @AppIdInt int getAppId(int uid) {
@@ -448,7 +455,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns the gid shared between all users with the app that this uid represents, or -1 if the
      * uid is invalid.
-     * @hide
      */
     @SystemApi
     public static int getSharedAppGid(int uid) {
@@ -536,7 +542,6 @@ public final class UserHandle implements Parcelable {
      *
      * @param uid The uid to format
      * @return A string representing the UID with its individual components broken out
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -597,7 +602,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns the user id of the current process
      * @return user id of the current process
-     * @hide
      */
     @SystemApi
     public static @UserIdInt int myUserId() {
@@ -607,7 +611,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns true if this UserHandle refers to the owner user; false otherwise.
      * @return true if this UserHandle refers to the owner user; false otherwise.
-     * @hide
      * @deprecated please use {@link #isSystem()} or check for
      * {@link android.content.pm.UserInfo#isPrimary()}
      * {@link android.content.pm.UserInfo#isAdmin()} based on your particular use case.
@@ -621,7 +624,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * @return true if this UserHandle refers to the system user; false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isSystem() {
@@ -636,7 +638,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the userId stored in this UserHandle.
-     * @hide
      */
     @SystemApi
     public @UserIdInt int getIdentifier() {

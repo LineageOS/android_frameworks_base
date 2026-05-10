@@ -91,8 +91,6 @@ public abstract class CombinedVibration implements Parcelable {
      * repeat index), this returns Long.MAX_VALUE. For effects with an unknown duration (e.g.
      * Prebaked effects where the length is device and potentially run-time dependent), this returns
      * -1.
-     *
-     * @hide
      */
     @TestApi
     public abstract long getDuration();
@@ -266,8 +264,6 @@ public abstract class CombinedVibration implements Parcelable {
     /**
      * Represents a single {@link VibrationEffect} that should be played in all vibrators at the
      * same time.
-     *
-     * @hide
      */
     @TestApi
     public static final class Mono extends CombinedVibration {
@@ -432,8 +428,6 @@ public abstract class CombinedVibration implements Parcelable {
     /**
      * Represents a set of {@link VibrationEffect VibrationEffects} associated to individual
      * vibrators that should be played at the same time.
-     *
-     * @hide
      */
     @TestApi
     public static final class Stereo extends CombinedVibration {

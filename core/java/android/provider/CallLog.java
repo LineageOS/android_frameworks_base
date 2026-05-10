@@ -110,7 +110,6 @@ public class CallLog {
      *     call the supplied callback.
      * @param callback Callback that's called after the picture is successfully stored or when
      *     an error occurs.
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -294,8 +293,6 @@ public class CallLog {
 
     /**
      * Describes an error encountered while storing a call composer picture in the call log.
-     *
-     * @hide
      */
     @SystemApi
     public static class CallComposerLoggingException extends Throwable {

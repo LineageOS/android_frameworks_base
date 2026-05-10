@@ -30,8 +30,6 @@ import android.content.Context;
  * service.
  *
  * <p>Only the telephony mainline module will be able to access an instance of this class.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 @FlaggedApi(FLAG_ENABLE_PHONE_NUMBER_PARSING_API)

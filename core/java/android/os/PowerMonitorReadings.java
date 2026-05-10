@@ -45,7 +45,6 @@ public final class PowerMonitorReadings {
     /**
      * PowerMonitorReadings have the default level of granularity, which may be coarse or fine
      * as determined by the implementation.
-     * @hide
      */
     @FlaggedApi(android.permission.flags.Flags.FLAG_FINE_POWER_MONITOR_PERMISSION)
     @SystemApi
@@ -55,8 +54,6 @@ public final class PowerMonitorReadings {
      * PowerMonitorReadings have a high level of granularity. This level of granularity is
      * provided to applications that have the
      * {@link android.Manifest.permission#ACCESS_FINE_POWER_MONITORS} permission.
-     *
-     * @hide
      */
     @FlaggedApi(android.permission.flags.Flags.FLAG_FINE_POWER_MONITOR_PERMISSION)
     @SystemApi
@@ -120,7 +117,6 @@ public final class PowerMonitorReadings {
      * Returns the granularity level of the results, which refers to the maximum age of the
      * power monitor readings, {@link #GRANULARITY_FINE} indicating the highest level
      * of freshness supported by the service implementation.
-     * @hide
      */
     @FlaggedApi(android.permission.flags.Flags.FLAG_FINE_POWER_MONITOR_PERMISSION)
     @SystemApi

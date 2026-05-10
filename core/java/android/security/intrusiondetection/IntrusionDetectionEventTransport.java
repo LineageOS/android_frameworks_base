@@ -54,8 +54,6 @@ import java.util.List;
  * - {@link IIntrusionDetectionEventTransport}: The underlying AIDL interface
  *     for interacting with transport implementations.
  * - {@link IntrusionDetectionEvent}: Represents a single event.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_AFL_API)

@@ -40,8 +40,6 @@ import java.util.stream.Collectors;
  * A list of packages and associated attribution tags that supports easy membership checks. Supports
  * "wildcard" attribution tags (ie, matching any attribution tag under a package) in additional to
  * standard checks.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_CHANGE_GET_ADAS_ALLOWLIST_FROM_HIDDEN_TO_SYSTEM)
 @SystemApi

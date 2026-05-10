@@ -22,8 +22,6 @@ import android.net.Uri;
 /**
  * A set of constants for implementing a time zone data content provider, which is used by the time
  * zone updater application.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneRulesDataContract {

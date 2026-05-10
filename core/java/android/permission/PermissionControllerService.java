@@ -76,8 +76,6 @@ import java.util.function.IntConsumer;
  * This service is meant to be implemented by the app controlling permissions.
  *
  * @see PermissionControllerManager
- *
- * @hide
  */
 @SystemApi
 public abstract class PermissionControllerService extends Service {
@@ -409,6 +407,7 @@ public abstract class PermissionControllerService extends Service {
 
     // TODO(b/272129940): Remove this API and device profile role description when we drop T
     //  support.
+
     /**
      * Get a user-readable sentence, describing the set of privileges that are to be granted to a
      * companion app managing a device of the given profile.
@@ -417,8 +416,6 @@ public abstract class PermissionControllerService extends Service {
      *      {@link android.companion.AssociationRequest.DeviceProfile device profile} name
      *
      * @deprecated Device profile privilege descriptions have been bundled in CDM APK since T.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -432,8 +429,6 @@ public abstract class PermissionControllerService extends Service {
      * Get the count of unused, hibernating apps on the device.
      *
      * @param callback callback after count is retrieved
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -448,8 +443,6 @@ public abstract class PermissionControllerService extends Service {
      *
      * @param packageName package to check eligibility
      * @param callback callback after eligibility is returned
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_APP_HIBERNATION)

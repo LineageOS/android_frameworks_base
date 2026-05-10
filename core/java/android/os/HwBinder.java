@@ -24,7 +24,6 @@ import libcore.util.NativeAllocationRegistry;
 
 import java.util.NoSuchElementException;
 
-/** @hide */
 @SystemApi
 public abstract class HwBinder implements IHwBinder {
     private static final String TAG = "HwBinder";

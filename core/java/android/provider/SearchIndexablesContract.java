@@ -22,8 +22,6 @@ import android.content.ContentResolver;
 
 /**
  * Describe the contract for an Indexable data.
- *
- * @hide
  */
 @SystemApi
 public class SearchIndexablesContract {

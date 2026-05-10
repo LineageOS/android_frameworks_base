@@ -107,7 +107,6 @@ public abstract class VibrationEffect implements Parcelable {
     /**
      * A thud effect.
      * @see #get(int)
-     * @hide
      */
     // Internally this maps to the HAL constant Effect::THUD
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -117,7 +116,6 @@ public abstract class VibrationEffect implements Parcelable {
     /**
      * A pop effect.
      * @see #get(int)
-     * @hide
      */
     // Internally this maps to the HAL constant Effect::POP
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -138,23 +136,19 @@ public abstract class VibrationEffect implements Parcelable {
      * user's fingers.
      *
      * @see #get(int)
-     * @hide
      */
     // Internally this maps to the HAL constant Effect::TEXTURE_TICK
     @TestApi
     public static final int EFFECT_TEXTURE_TICK = 21;
 
-    /** @hide */
     // Internally this maps to the HAL constant EffectStrength::LIGHT
     @TestApi
     public static final int EFFECT_STRENGTH_LIGHT = 0;
 
-    /** @hide */
     // Internally this maps to the HAL constant EffectStrength::MEDIUM
     @TestApi
     public static final int EFFECT_STRENGTH_MEDIUM = 1;
 
-    /** @hide */
     // Internally this maps to the HAL constant EffectStrength::STRONG
     @TestApi
     public static final int EFFECT_STRENGTH_STRONG = 2;
@@ -164,7 +158,6 @@ public abstract class VibrationEffect implements Parcelable {
      * pattern that can be played as a ringtone with any audio, depending on the device.
      *
      * @see #get(Uri, Context)
-     * @hide
      */
     // Internally this maps to the HAL constant Effect::RINGTONE_*
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -257,7 +250,6 @@ public abstract class VibrationEffect implements Parcelable {
      *               (this will always be the case if the effect was created via
      *               {@link #createWaveform(long[], int)} and is non-repeating). Otherwise, returns
      *               {@code null}.
-     * @hide
      */
     @TestApi
     @Nullable
@@ -340,7 +332,6 @@ public abstract class VibrationEffect implements Parcelable {
      *
      * @param effect An opaque representation of the vibration effect which can also be serialized.
      * @return The desired effect.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -368,7 +359,6 @@ public abstract class VibrationEffect implements Parcelable {
      *                 {@link #EFFECT_CLICK}, {@link #EFFECT_DOUBLE_CLICK}, {@link #EFFECT_TICK}
      *
      * @return The desired effect.
-     * @hide
      */
     @TestApi
     public static VibrationEffect get(int effectId) {
@@ -395,7 +385,6 @@ public abstract class VibrationEffect implements Parcelable {
      *                 implementation doesn't exist.
      *
      * @return The desired effect.
-     * @hide
      */
     @TestApi
     public static VibrationEffect get(int effectId, boolean fallback) {
@@ -418,8 +407,6 @@ public abstract class VibrationEffect implements Parcelable {
      * @param context The context used to get the URI to haptic effect association.
      *
      * @return The desired effect, or {@code null} if there's no associated effect.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -491,8 +478,6 @@ public abstract class VibrationEffect implements Parcelable {
      * <p>For effects without a defined end (e.g. a Waveform with a non-negative repeat index), this
      * returns Long.MAX_VALUE. For effects with an unknown duration (e.g. predefined effects where
      * the length is device and potentially run-time dependent), this returns -1.
-     *
-     * @hide
      */
     @TestApi
     public abstract long getDuration();
@@ -516,7 +501,6 @@ public abstract class VibrationEffect implements Parcelable {
      * <p>Only valid when the effect is repeating.
      *
      * @return The duration of the repeating part, in milliseconds, or 0 if it is not repeating.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_COMPOSITION_API)
     @TestApi
@@ -810,8 +794,6 @@ public abstract class VibrationEffect implements Parcelable {
     /**
      * Implementation of {@link VibrationEffect} described by a composition of one or more
      * {@link VibrationEffectSegment}, with an optional index to represent repeating effects.
-     *
-     * @hide
      */
     @TestApi
     public static final class Composed extends VibrationEffect {
@@ -894,8 +876,6 @@ public abstract class VibrationEffect implements Parcelable {
          *
          * <p>Only valid when the effect is repeating (i.e. {@link #getRepeatIndex()} is
          * non-negative).
-         *
-         * @hide
          */
         @Override
         @TestApi
@@ -1787,8 +1767,6 @@ public abstract class VibrationEffect implements Parcelable {
     /**
      * Implementation of {@link VibrationEffect} described by a generic {@link PersistableBundle}
      * defined by vendors.
-     *
-     * @hide
      */
     @TestApi
     public static final class VendorEffect extends VibrationEffect {
@@ -2798,13 +2776,11 @@ public abstract class VibrationEffect implements Parcelable {
             mStartTimeMillis = startTimeMillis;
         }
 
-        /** @hide */
         @TestApi
         public long getStartTimeMillis() {
             return mStartTimeMillis;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public VibrationEffect getEffect() {
@@ -2960,13 +2936,11 @@ public abstract class VibrationEffect implements Parcelable {
             return new Preset(presetId, scale);
         }
 
-        /** @hide */
         @TestApi
         public int getId() {
             return mId;
         }
 
-        /** @hide */
         @TestApi
         public float getScale() {
             return mScale;

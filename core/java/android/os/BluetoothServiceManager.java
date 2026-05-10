@@ -25,8 +25,6 @@ import android.os.BluetoothServiceManager;
 /**
  * Provides a way to register and obtain the system service binder objects managed by the bluetooth
  * service.
- *
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class BluetoothServiceManager {

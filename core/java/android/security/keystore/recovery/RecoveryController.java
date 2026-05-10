@@ -171,8 +171,6 @@ import java.util.Map;
  * imports them into its own KeyStore. The Recovery Agent's app may then access these keys by
  * calling {@link #getKey(String)}. Only this app's {@code uid} may access the keys that have been
  * recovered.
- *
- * @hide
  */
 @SystemApi
 public class RecoveryController {

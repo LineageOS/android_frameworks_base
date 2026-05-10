@@ -178,8 +178,6 @@ public final class StorageVolume implements Parcelable {
 
     /**
      * Return an opaque ID that can be used to identify this volume.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull String getId() {
@@ -190,7 +188,6 @@ public final class StorageVolume implements Parcelable {
      * Returns the mount path for the volume.
      *
      * @return the mount path
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@link StorageVolume#getDirectory()}")
     @TestApi
@@ -274,8 +271,6 @@ public final class StorageVolume implements Parcelable {
 
     /**
      * Returns true if the volume is managed from outside Android.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isExternallyManaged() {
@@ -565,7 +560,6 @@ public final class StorageVolume implements Parcelable {
         parcel.writeString8(mState);
     }
 
-    /** @hide */
     // This class is used by the mainline test suite, so we have to keep these APIs around across
     // releases. Consider making this class public to help external developers to write tests as
     // well.

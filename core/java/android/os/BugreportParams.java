@@ -30,8 +30,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Parameters that specify what kind of bugreport should be taken.
- *
- * @hide
  */
 @SystemApi
 public final class BugreportParams {
@@ -142,7 +140,6 @@ public final class BugreportParams {
 
     /**
      * The maximum value of supported bugreport mode.
-     * @hide
      */
     @TestApi
     public static final int BUGREPORT_MODE_MAX_VALUE = BUGREPORT_MODE_BLUETOOTH;

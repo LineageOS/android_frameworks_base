@@ -46,8 +46,6 @@ import java.io.IOException;
  *
  * @see PrintService
  * @see android.print.PrintManager
- *
- * @hide
  */
 @SystemApi
 public final class PrintServiceInfo implements Parcelable {

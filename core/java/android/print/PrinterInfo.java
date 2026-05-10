@@ -139,7 +139,6 @@ public final class PrinterInfo implements Parcelable {
      *
      * @param context The context that will be using the icons
      * @return The icon to be used for the printer or null if no icon could be found.
-     * @hide
      */
     @TestApi
     public @Nullable Drawable loadIcon(@NonNull Context context) {

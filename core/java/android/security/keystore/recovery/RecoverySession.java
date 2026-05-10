@@ -40,8 +40,6 @@ import java.util.Map;
 /**
  * Session to recover a {@link KeyChainSnapshot} from the remote trusted hardware, initiated by a
  * recovery agent.
- *
- * @hide
  */
 @SystemApi
 public class RecoverySession implements AutoCloseable {

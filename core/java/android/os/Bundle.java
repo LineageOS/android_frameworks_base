@@ -79,7 +79,6 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     /**
      * Status when the Bundle can <b>assert</b> that the underlying Parcel DOES NOT contain
      * Binder object(s).
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_HAS_BINDERS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -87,7 +86,6 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
 
     /**
      * Status when the Bundle can <b>assert</b> that there are Binder object(s) in the Parcel.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_HAS_BINDERS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -103,7 +101,6 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * object to the Bundle but it is not possible to assert this fact unless the Bundle is written
      * to a Parcel.
      * </p>
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_HAS_BINDERS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -441,7 +438,6 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
 
     /**
      * Returns a status indicating whether the bundle contains any parcelled Binder objects.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_HAS_BINDERS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

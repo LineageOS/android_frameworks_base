@@ -43,8 +43,6 @@ public abstract class NetworkSpecifier {
     /**
      * Returns true if a request with this {@link NetworkSpecifier} is satisfied by a network
      * with the given NetworkSpecifier.
-     *
-     * @hide
      */
     @SystemApi
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
@@ -70,8 +68,6 @@ public abstract class NetworkSpecifier {
      * {@link #getApplicableRedactions()} and {@link #redact(long)}.
      *
      * @return A NetworkSpecifier object to be passed along to the requesting app.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -115,7 +111,6 @@ public abstract class NetworkSpecifier {
      * shared with apps that do not hold the ACCESS_FINE_LOCATION permission.
      * @return a NetworkSpecifier object to be passed along to the requesting app
      * @see #getApplicableRedactions()
-     * @hide
      */
     @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
     @SystemApi(client = PRIVILEGED_APPS)
@@ -137,7 +132,6 @@ public abstract class NetworkSpecifier {
      * permission and the WHATEVER permission, it should return {@code
      * REDACT_FOR_ACCESS_FINE_LOCATION|REDACT_FOR_WHATEVER}.
      * @see #redact(long)
-     * @hide
      */
     @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
     @SystemApi(client = PRIVILEGED_APPS)

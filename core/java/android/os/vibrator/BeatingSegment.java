@@ -40,8 +40,6 @@ import java.util.Objects;
  *
  * <p>The intensities and sharpness are expressed by float values in the range [0, 1].
  * The beats per second is expressed by a positive finite float value.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_BEATING_EFFECT_API)

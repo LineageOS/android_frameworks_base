@@ -26,9 +26,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
-/** @hide */
 @SystemApi
 public class HidlSupport {
+
     /**
      * Similar to Objects.deepEquals, but also take care of lists.
      * Two objects of HIDL types are considered equal if:
@@ -39,7 +39,6 @@ public class HidlSupport {
      * 2.3 Both are Lists, elements are checked recursively
      * 2.4 (If both are collections other than lists or maps, throw an error)
      * 2.5 lft.equals(rgt) returns true
-     * @hide
      */
     @SystemApi
     public static boolean deepEquals(Object lft, Object rgt) {
@@ -112,7 +111,6 @@ public class HidlSupport {
 
     /**
      * Similar to Arrays.deepHashCode, but also take care of lists.
-     * @hide
      */
     @SystemApi
     public static int deepHashCode(Object o) {
@@ -195,7 +193,6 @@ public class HidlSupport {
      * - If both interfaces are stubs, asBinder() returns the object itself. By default,
      *   auto-generated IFoo.Stub does not override equals(), but an implementation can
      *   optionally override it, and {@code interfacesEqual} will use it here.
-     * @hide
      */
     @SystemApi
     public static boolean interfacesEqual(IHwInterface lft, Object rgt) {
@@ -213,7 +210,6 @@ public class HidlSupport {
 
     /**
      * Return PID of process only if on a non-user build. For debugging purposes.
-     * @hide
      */
     @SystemApi
     public static native int getPidIfSharable();

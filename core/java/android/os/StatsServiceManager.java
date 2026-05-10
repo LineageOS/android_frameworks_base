@@ -25,7 +25,6 @@ import android.annotation.SystemApi.Client;
  * service.
  *
  * <p> Only the statsd mainline module will be able to access an instance of this class.
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class StatsServiceManager {

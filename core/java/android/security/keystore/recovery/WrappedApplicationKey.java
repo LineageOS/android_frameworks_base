@@ -34,8 +34,6 @@ import java.util.Objects;
  *
  * Note that Application info is not included. Recovery Agent can only make its own keys
  * recoverable.
- *
- * @hide
  */
 @SystemApi
 public final class WrappedApplicationKey implements Parcelable {

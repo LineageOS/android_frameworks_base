@@ -96,7 +96,6 @@ public class WorkSource implements Parcelable {
     /**
      * Creates a work source with the given uid.
      * @param uid the uid performing the work
-     * @hide
      */
     @SystemApi
     public WorkSource(int uid) {
@@ -110,7 +109,6 @@ public class WorkSource implements Parcelable {
      * Creates a work source with the given uid and package name.
      * @param uid the uid performing the work
      * @param packageName the package performing the work
-     * @hide
      */
     @SystemApi
     public WorkSource(int uid, @NonNull String packageName) {
@@ -155,7 +153,6 @@ public class WorkSource implements Parcelable {
 
     /**
      * Returns the number of uids in this work source.
-     * @hide
      */
     @SystemApi
     public int size() {
@@ -175,7 +172,6 @@ public class WorkSource implements Parcelable {
     /**
      * Get the uid at the given index.
      * If {@code index} < 0 or {@code index} >= {@link #size() N}, then the behavior is undefined.
-     * @hide
      */
     @SystemApi
     public int getUid(int index) {
@@ -210,7 +206,6 @@ public class WorkSource implements Parcelable {
     /**
      * Get the package name at the given index.
      * If {@code index} < 0 or {@code index} >= {@link #size() N}, then the behavior is undefined.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -390,8 +385,6 @@ public class WorkSource implements Parcelable {
      * rewritten.
      *
      * NOTE: This is currently only used in GnssLocationProvider.
-     *
-     * @hide
      * @deprecated for internal use only. WorkSources are opaque and no external callers should need
      *     to be aware of internal differences.
      */
@@ -447,7 +440,6 @@ public class WorkSource implements Parcelable {
      * If any {@link WorkChain WorkChains} are present, they are left intact.
      *
      * @return a {@link WorkSource} without any package names.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -459,8 +451,6 @@ public class WorkSource implements Parcelable {
 
     /**
      * Legacy API: DO NOT USE. Only in use from unit tests.
-     *
-     * @hide
      * @deprecated meant for unit testing use only. Will be removed in a future API revision.
      */
     @Deprecated
@@ -473,7 +463,6 @@ public class WorkSource implements Parcelable {
         }
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @TestApi
     public boolean add(int uid) {
@@ -494,7 +483,6 @@ public class WorkSource implements Parcelable {
         return true;
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @TestApi
     public boolean add(int uid, String name) {
@@ -554,8 +542,6 @@ public class WorkSource implements Parcelable {
 
     /**
      * Create a new {@code WorkChain} associated with this WorkSource and return it.
-     *
-     * @hide
      */
     @SystemApi
     public WorkChain createWorkChain() {
@@ -572,8 +558,6 @@ public class WorkSource implements Parcelable {
     /**
      * Returns {@code true} iff. this work source contains zero UIDs and zero WorkChains to
      * attribute usage to.
-     *
-     * @hide for internal use only.
      */
     @SystemApi
     public boolean isEmpty() {
@@ -582,7 +566,6 @@ public class WorkSource implements Parcelable {
 
     /**
      * @return the list of {@code WorkChains} associated with this {@code WorkSource}.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -949,8 +932,6 @@ public class WorkSource implements Parcelable {
      *
      * Attribution chains are mutable, though the only operation that can be performed on them
      * is the addition of a new node at the end of the attribution chain to represent
-     *
-     * @hide
      */
     @SystemApi
     public static final class WorkChain implements Parcelable {

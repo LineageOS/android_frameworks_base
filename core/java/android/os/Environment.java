@@ -312,8 +312,6 @@ public class Environment {
     /**
      * Return root directory of the "oem" partition holding OEM customizations,
      * if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getOemDirectory() {
@@ -323,8 +321,6 @@ public class Environment {
     /**
      * Return root directory of the "odm" partition holding ODM customizations,
      * if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getOdmDirectory() {
@@ -334,7 +330,6 @@ public class Environment {
     /**
      * Return root directory of the "vendor" partition that holds vendor-provided
      * software that should persist across simple reflashing of the "system" partition.
-     * @hide
      */
     @SystemApi
     public static @NonNull File getVendorDirectory() {
@@ -344,8 +339,6 @@ public class Environment {
     /**
      * Return root directory of the "product" partition holding product-specific
      * customizations if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getProductDirectory() {
@@ -359,7 +352,6 @@ public class Environment {
      * @deprecated This directory is not guaranteed to exist.
      *             Its name is changed to "system_ext" because the partition's purpose is changed.
      *             {@link #getSystemExtDirectory()}
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -370,8 +362,6 @@ public class Environment {
     /**
      * Return root directory of the "system_ext" partition holding system partition's extension
      * If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getSystemExtDirectory() {
@@ -469,7 +459,6 @@ public class Environment {
 
     /**
      * Returns the base directory for per-user system directory, device encrypted.
-     * @hide
      */
     @SystemApi
     public static @NonNull File getDataSystemDeviceProtectedDirectory() {
@@ -641,8 +630,6 @@ public class Environment {
      *
      * @see ApplicationInfo#credentialProtectedDataDir
      * @return A file to the directory.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -708,8 +695,6 @@ public class Environment {
      *
      * @see ApplicationInfo#deviceProtectedDataDir
      * @return A file to the directory.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -784,8 +769,6 @@ public class Environment {
      * Return locations where media files (such as ringtones, notification
      * sounds, or alarm sounds) may be located on internal storage. These are
      * typically indexed under {@link MediaStore#VOLUME_INTERNAL}.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull Collection<File> getInternalMediaDirectories() {
@@ -1677,8 +1660,6 @@ public class Environment {
 
     /**
      * Append path segments to given base path, returning result.
-     *
-     * @hide
      */
     @TestApi
     public static File buildPath(File base, String... segments) {

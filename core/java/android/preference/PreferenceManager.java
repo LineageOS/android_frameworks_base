@@ -460,7 +460,6 @@ public class PreferenceManager {
      * lock pattern or PIN).
      *
      * @see Context#createCredentialProtectedStorageContext()
-     * @hide
      */
     @SystemApi
     public void setStorageCredentialProtected() {
@@ -496,7 +495,6 @@ public class PreferenceManager {
      *
      * @see #setStorageDefault()
      * @see #setStorageDeviceProtected()
-     * @hide
      */
     @SystemApi
     public boolean isStorageCredentialProtected() {

@@ -182,8 +182,6 @@ public class MultisensoryManager {
 
     /**
      * Get a list of all the Multisensory tokens supported by the Multisensory Design System.
-     *
-     * @hide
      */
     @TestApi
     public static @NonNull @Token int[] getMultisensoryTokens() {

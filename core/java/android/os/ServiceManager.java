@@ -37,9 +37,7 @@ import java.util.Map;
  * declared statically on an Android device (SELinux access_vector service_manager, w/ service
  * names in service_contexts files), and they do not follow the activity lifecycle. When
  * building applications, android.app.Service should be preferred.
- *
- * @hide
- **/
+ */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @RavenwoodKeepPartialClass
 @RavenwoodRedirectionClass("ServiceManager_ravenwood")
@@ -271,8 +269,6 @@ public final class ServiceManager {
      * For instance, if 'android.foo.IFoo/foo' is declared (e.g. in VINTF
      * manifest), and 'android.foo.IFoo' is passed here, then ["foo"] would be
      * returned.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -310,7 +306,6 @@ public final class ServiceManager {
      * isDeclared() for the service.
      * @return {@code null} if the service is not declared in the manifest, or if there
      * are fatal errors.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @Nullable public static IBinder waitForDeclaredService(@NonNull String name) {

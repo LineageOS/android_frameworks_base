@@ -60,32 +60,24 @@ public abstract class Vibrator {
 
     /**
      * Vibration intensity: no vibrations.
-     *
-     * @hide
      */
     @TestApi
     public static final int VIBRATION_INTENSITY_OFF = 0;
 
     /**
      * Vibration intensity: low.
-     *
-     * @hide
      */
     @TestApi
     public static final int VIBRATION_INTENSITY_LOW = 1;
 
     /**
      * Vibration intensity: medium.
-     *
-     * @hide
      */
     @TestApi
     public static final int VIBRATION_INTENSITY_MEDIUM = 2;
 
     /**
      * Vibration intensity: high.
-     *
-     * @hide
      */
     @TestApi
     public static final int VIBRATION_INTENSITY_HIGH = 3;
@@ -188,8 +180,6 @@ public abstract class Vibrator {
 
     /**
      * Get the default vibration intensity for given usage.
-     *
-     * @hide
      */
     @TestApi
     @VibrationIntensity
@@ -226,7 +216,6 @@ public abstract class Vibrator {
      *
      * @return True if the hardware can control the frequency of the vibrations independently of
      * the vibration amplitude, false otherwise.
-     * @hide
      */
     @TestApi
     public boolean hasFrequencyControl() {
@@ -261,7 +250,6 @@ public abstract class Vibrator {
      * <p>Vendor vibration effects can be created via {@link VibrationEffect#createVendorEffect}.
      *
      * @return True if the hardware can play vendor-specific vibration effects, false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean areVendorEffectsSupported() {
@@ -274,7 +262,6 @@ public abstract class Vibrator {
      * <p>Vendor vibration sessions can be started via {@link #startVendorSession}.
      *
      * @return True if the hardware can play vendor-specific vibration sessions, false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean areVendorSessionsSupported() {
@@ -324,7 +311,6 @@ public abstract class Vibrator {
      * frequency control. If this vibrator is a composite of multiple physical devices then this
      * will return a profile supported in all devices, or null if the intersection is empty or not
      * available.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -858,7 +844,6 @@ public abstract class Vibrator {
      * Check whether the vibrator is vibrating.
      *
      * @return True if the hardware is vibrating, otherwise false.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -871,7 +856,6 @@ public abstract class Vibrator {
     *
     * @see #addVibratorStateListener
     * @see #removeVibratorStateListener
-    * @hide
     */
     @SystemApi
     public interface OnVibratorStateChangedListener  {
@@ -889,7 +873,6 @@ public abstract class Vibrator {
      * If the listener was previously added and not removed, this call will be ignored.
      *
      * @param listener listener to be added
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -902,7 +885,6 @@ public abstract class Vibrator {
      *
      * @param listener listener to be added
      * @param executor executor of listener
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -916,7 +898,6 @@ public abstract class Vibrator {
      * registered, this call will do nothing.
      *
      * @param listener listener to be removed
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -947,7 +928,6 @@ public abstract class Vibrator {
      * @param callback The {@link VendorVibrationSession.Callback} for the started session.
      *
      * @see VendorVibrationSession
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -982,7 +962,6 @@ public abstract class Vibrator {
      * @param executor The executor on which to invoke the callback.
      * @param callback The callback that will receive the {@link HapticGeneratorSession} on success,
      *                 or an {@link Exception} on failure.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
@@ -1001,7 +980,6 @@ public abstract class Vibrator {
      * Checks whether the vibrator supports creating haptic generator sessions.
      *
      * @return {@code true} if the haptic generator is supported, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)

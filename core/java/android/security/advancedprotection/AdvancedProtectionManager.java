@@ -77,7 +77,6 @@ public final class AdvancedProtectionManager {
      * Feature identifier for disallowing connections to 2G networks.
      *
      * @see UserManager#DISALLOW_CELLULAR_2G
-     * @hide
      */
     @SystemApi public static final int FEATURE_ID_DISALLOW_CELLULAR_2G = 0;
 
@@ -85,22 +84,17 @@ public final class AdvancedProtectionManager {
      * Feature identifier for disallowing installs of apps from unknown sources.
      *
      * @see UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY
-     * @hide
      */
     @SystemApi public static final int FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES = 1;
 
     /**
      * Feature identifier for disallowing USB connections.
-     *
-     * @hide
      */
     @SystemApi public static final int FEATURE_ID_DISALLOW_USB = 2;
 
     /**
      * Feature identifier for disallowing connections to Wi-Fi Wired Equivalent Privacy (WEP)
      * networks.
-     *
-     * @hide
      */
     @SystemApi public static final int FEATURE_ID_DISALLOW_WEP = 3;
 
@@ -110,14 +104,11 @@ public final class AdvancedProtectionManager {
      * performance cost overhead.
      *
      * @see DevicePolicyManager#setMtePolicy(int)
-     * @hide
      */
     @SystemApi public static final int FEATURE_ID_ENABLE_MTE = 4;
 
     /**
      * Feature identifier for disallowing autojoin to insecure Wi-Fi networks (open, WEP, OWE)
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN)
@@ -132,8 +123,6 @@ public final class AdvancedProtectionManager {
      * android.accessibilityservice.AccessibilityServiceInfo#isAccessibilityTool} are disabled and
      * blocked from running. Accessibility tools intended for users with disabilities are unaffected
      * by this restriction.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
@@ -400,7 +389,6 @@ public final class AdvancedProtectionManager {
      * Enables or disables advanced protection on the device. Can only be called by an admin user.
      *
      * @param enabled {@code true} to enable advanced protection, {@code false} to disable it.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
@@ -423,7 +411,6 @@ public final class AdvancedProtectionManager {
      *
      * @return A list of {@link AdvancedProtectionFeature} objects representing the available
      *     features.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -448,7 +435,6 @@ public final class AdvancedProtectionManager {
      * @param featureIds The list of feature identifiers to query.
      * @return A list of {@link AdvancedProtectionFeature} objects corresponding to the requested
      *     IDs.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
     @SystemApi
@@ -476,7 +462,6 @@ public final class AdvancedProtectionManager {
      * @param featuresToProvision The list of features to provision.
      * @param featuresToDeprovision The list of features to deprovision.
      * @return The list of advanced protection features passed in, with updated provisioning state.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
@@ -504,7 +489,6 @@ public final class AdvancedProtectionManager {
      * @param featureIds The list of feature identifiers to register the callback for.
      * @param executor The executor of where the callback will execute.
      * @param callback The {@link Consumer} object to register.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
     @SystemApi
@@ -545,7 +529,6 @@ public final class AdvancedProtectionManager {
      * Unregister an existing {@link Consumer}.
      *
      * @param callback The {@link Consumer} object to unregister.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
     @SystemApi

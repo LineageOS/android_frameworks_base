@@ -62,8 +62,6 @@ import android.util.Log;
  * {@link android.Manifest.permission#READ_SEARCH_INDEXABLES}, which is a permission only the system
  * can obtain.
  * </p>
- *
- * @hide
  */
 @SystemApi
 public abstract class SearchIndexablesProvider extends ContentProvider {

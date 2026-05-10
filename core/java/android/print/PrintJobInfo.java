@@ -747,7 +747,6 @@ public final class PrintJobInfo implements Parcelable {
      * Get the progress that has been made printing this job.
      *
      * @return the print progress or -1 if not set
-     * @hide
      */
     @TestApi
     public float getProgress() {
@@ -760,7 +759,6 @@ public final class PrintJobInfo implements Parcelable {
      * @param pm Package manager used to resolve the string
      *
      * @return the status of this job or null if not set
-     * @hide
      */
     @TestApi
     public @Nullable CharSequence getStatus(@NonNull PackageManager pm) {

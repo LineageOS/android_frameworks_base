@@ -40,7 +40,6 @@ import com.android.internal.util.Preconditions;
  * frequency increment between each pair of amplitude values.
  *
  * <p>Vibrators without independent frequency control do not have a frequency profile.
- * @hide
  */
 @TestApi
 @SuppressLint("UnflaggedApi")
@@ -69,7 +68,6 @@ public final class VibratorFrequencyProfileLegacy {
      * {@link #getMinFrequency()} to {@link #getMaxFrequency()}, inclusive.
      *
      * @return Array of maximum relative amplitude measurements.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -84,7 +82,6 @@ public final class VibratorFrequencyProfileLegacy {
      * Gets the frequency interval used to measure the maximum relative amplitudes.
      *
      * @return the frequency interval used for the measurement, in hertz.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -96,7 +93,6 @@ public final class VibratorFrequencyProfileLegacy {
      * Gets the minimum frequency supported by the vibrator.
      *
      * @return the minimum frequency supported by the vibrator, in hertz.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -108,7 +104,6 @@ public final class VibratorFrequencyProfileLegacy {
      * Gets the maximum frequency supported by the vibrator.
      *
      * @return the maximum frequency supported by the vibrator, in hertz.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
