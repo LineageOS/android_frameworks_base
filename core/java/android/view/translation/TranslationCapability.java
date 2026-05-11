@@ -107,8 +107,6 @@ public final class TranslationCapability implements Parcelable {
 
     /**
      * Constructor for creating a {@link TranslationCapability}.
-     *
-     * @hide
      */
     @SystemApi
     public TranslationCapability(@ModelState int state, @NonNull TranslationSpec sourceSpec,

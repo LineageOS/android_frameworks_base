@@ -59,14 +59,12 @@ public class RatingBar extends AbsSeekBar {
 
     /**
      * Key used for generating Text-to-Speech output regarding the current star rating.
-     * @hide
      */
     @TestApi
     public static final String PLURALS_RATING = "rating";
 
     /**
      * Key used for generating Text-to-Speech output regarding the maximum star count.
-     * @hide
      */
     @TestApi
     public static final String PLURALS_MAX = "max";

@@ -518,9 +518,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY
     );
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final int PROCESS_TEXT_REQUEST_CODE = 100;
 
@@ -2388,9 +2385,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return result;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
@@ -13816,7 +13810,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      *
      * @param user {@link UserHandle} whose DevicePolicy is used for allowlist of IMEs for this
      *        {@link TextView}. {@code null} to reset {@link #mEnforceImePolicyUser}.
-     * @hide
      */
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
     @FlaggedApi(android.view.inputmethod.Flags.FLAG_ENFORCE_DEVICE_POLICY_IME)

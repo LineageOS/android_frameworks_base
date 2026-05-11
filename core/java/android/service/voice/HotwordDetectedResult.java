@@ -41,8 +41,6 @@ import java.util.Objects;
 
 /**
  * Represents a result supporting the hotword detection.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,

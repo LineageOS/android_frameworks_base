@@ -35,7 +35,6 @@ import java.util.Objects;
 /**
  * Data object for options to create Task with.
  * @see TaskOrganizer#createTask(TaskCreationParams)
- * @hide
  */
 @TestApi
 @DataClass(genEqualsHashCode = true, genParcelable = true, genToString = true, genBuilder = true)

@@ -29,8 +29,6 @@ import java.util.Set;
 
 /**
  * Util class to get feature flag information.
- *
- * @hide
  */
 @TestApi
 public class FeatureFlagUtils {

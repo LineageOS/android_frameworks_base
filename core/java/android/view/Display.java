@@ -306,7 +306,6 @@ public final class Display {
      * @see #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS
      *
      * @see #getFlags()
-     * @hide
      */
     @TestApi
     public static final int FLAG_TRUSTED = 1 << 7;
@@ -323,8 +322,6 @@ public final class Display {
     /**
      * Flag: Indicates that the display should always be unlocked. Only valid on virtual displays
      * that aren't in the default display group.
-     *
-     * @hide
      * @see #getFlags()
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
@@ -334,8 +331,6 @@ public final class Display {
     /**
      * Flag: Indicates that the display should not play sound effects or perform haptic feedback
      * when the user touches the screen.
-     *
-     * @hide
      * @see #getFlags()
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
@@ -351,7 +346,6 @@ public final class Display {
      * Note: The display must be trusted in order to have its own focus.
      *
      * @see #FLAG_TRUSTED
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
     @TestApi
@@ -411,8 +405,6 @@ public final class Display {
      *
      * Note that this flag shouldn't be enabled with {@link #FLAG_PRIVATE} or
      * {@link #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS} at the same time; otherwise it will be ignored.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(com.android.server.display.feature.flags.Flags
@@ -430,7 +422,6 @@ public final class Display {
 
     /**
      * Display type: Unknown display type.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -438,14 +429,12 @@ public final class Display {
 
     /**
      * Display type: Physical display connected through an internal port.
-     * @hide
      */
     @TestApi
     public static final int TYPE_INTERNAL = 1;
 
     /**
      * Display type: Physical display connected through an external port.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -453,7 +442,6 @@ public final class Display {
 
     /**
      * Display type: WiFi display.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -461,14 +449,12 @@ public final class Display {
 
     /**
      * Display type: Overlay display.
-     * @hide
      */
     @TestApi
     public static final int TYPE_OVERLAY = 4;
 
     /**
      * Display type: Virtual display.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -698,11 +684,10 @@ public final class Display {
      */
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_MOVE_TO_PRIMARY
     public static final int REMOVE_MODE_MOVE_CONTENT_TO_PRIMARY = 0;
+
     /**
      * Indicates that when display is removed, all its stacks and tasks will be removed, all
      * activities will be destroyed according to the usual lifecycle.
-     *
-     * @hide
      */
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_DESTROY
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
@@ -780,7 +765,6 @@ public final class Display {
      * reboots.
      *
      * @see com.android.service.display.DisplayDevice#hasStableUniqueId()
-     * @hide
      */
     @TestApi
     public @Nullable String getUniqueId() {
@@ -864,7 +848,6 @@ public final class Display {
      * @see #TYPE_WIFI
      * @see #TYPE_OVERLAY
      * @see #TYPE_VIRTUAL
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -889,7 +872,6 @@ public final class Display {
      * Interpretation varies by display type.
      *
      * @return The display address.
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -1306,9 +1288,6 @@ public final class Display {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @SuppressLint({"UnflaggedApi"}) // Usage in the CTS to test backward compatibility.
     public @NonNull float[] getSupportedRefreshRatesLegacy() {
@@ -1332,7 +1311,6 @@ public final class Display {
 
     /**
      * Returns the default mode of the display.
-     * @hide
      */
     @TestApi
     public @NonNull Mode getDefaultMode() {
@@ -1542,7 +1520,6 @@ public final class Display {
     }
 
     /**
-     * @hide
      * Get current remove mode of the display - what actions should be performed with the display's
      * content when it is removed. Default behavior for public displays in this case is to move all
      * activities to the primary display and make it focused. For private display - destroy all
@@ -1562,8 +1539,6 @@ public final class Display {
      * Returns the system's preferred display mode. This mode will be used when the user has not
      * specified a display-mode preference. This returns null if the boot display mode feature is
      * not supported by system.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1620,7 +1595,6 @@ public final class Display {
     }
 
     /**
-     * @hide
      * Returns the current mode's supported HDR types.
      *
      * @see #isHdr()
@@ -1759,7 +1733,6 @@ public final class Display {
      * @param mode The {@link Display.Mode} to set, which can include resolution and/or
      * refresh-rate. It is created using {@link Display.Mode.Builder}.
      *`
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1799,8 +1772,6 @@ public final class Display {
 
     /**
      * Removes the display's user preferred display mode.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1810,8 +1781,6 @@ public final class Display {
 
     /**
      * Returns the display's user preferred display mode.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1883,7 +1852,6 @@ public final class Display {
      * Gets the supported wide color gamuts of this device.
      *
      * @return Supported WCG color spaces.
-     * @hide
      */
     @SuppressLint("VisiblySynchronized")
     @NonNull
@@ -2205,8 +2173,6 @@ public final class Display {
      * For example, if the display is used for mirroring, this will return {@code false}.
      *
      * TODO (b/383666349): Rename this later once there is a better option.
-     *
-     * @hide
      */
     @SuppressWarnings("UnflaggedApi") // For testing only
     @TestApi
@@ -2219,7 +2185,6 @@ public final class Display {
 
     /**
      * Returns true if the specified UID has access to this display.
-     * @hide
      */
     @TestApi
     public boolean hasAccess(int uid) {
@@ -2577,9 +2542,6 @@ public final class Display {
         @HdrCapabilities.HdrType
         private final int[] mSupportedHdrTypes;
 
-        /**
-         * @hide
-         */
         @TestApi
         public Mode(int width, int height, float refreshRate) {
             this(INVALID_MODE_ID, width, height, refreshRate, refreshRate, new float[0],
@@ -2661,7 +2623,6 @@ public final class Display {
 
         /**
          * Returns flags associated with this mode.
-         * @hide
          */
 
         @SuppressWarnings("UnflaggedApi") // For testing only
@@ -2714,7 +2675,6 @@ public final class Display {
          * Returns the vsync rate in frames per second.
          * The physical vsync rate may be higher than the refresh rate, as the refresh rate may be
          * constrained by the system.
-         * @hide
          */
         @SuppressWarnings("UnflaggedApi") // For testing only
         @TestApi
@@ -2725,7 +2685,6 @@ public final class Display {
         /**
          * Returns true if switching to this mode does not actually switch display mode on
          * SurfaceFlinger level
-         * @hide
          */
         @SuppressWarnings("UnflaggedApi") // For testing only
         @TestApi
@@ -2769,8 +2728,6 @@ public final class Display {
 
         /**
          * Returns {@code true} if this mode matches the given parameters.
-         *
-         * @hide
          */
         @TestApi
         public boolean matches(int width, int height, float refreshRate) {
@@ -2948,8 +2905,6 @@ public final class Display {
 
         /**
          * Builder is used to create {@link Display.Mode} objects
-         *
-         * @hide
          */
         @TestApi
         public static final class Builder {

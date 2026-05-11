@@ -30,8 +30,6 @@ import android.view.SurfaceControl;
 
 /**
  * Base class for organizing specific types of windows like Tasks and DisplayAreas
- *
- * @hide
  */
 @TestApi
 public class WindowOrganizer {

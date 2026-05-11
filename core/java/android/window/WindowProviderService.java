@@ -46,8 +46,6 @@ import android.view.WindowManagerImpl;
  * {@link WindowContext}, but is represented as {@link Service}.
  *
  * @see android.inputmethodservice.InputMethodService
- *
- * @hide
  */
 @SuppressWarnings("HiddenSuperclass")
 @TestApi
@@ -89,8 +87,6 @@ public abstract class WindowProviderService extends Service implements WindowPro
      * used similar to {@code type} of {@link Context#createWindowContext(int, Bundle)}
      *
      * @see Context#createWindowContext(int, Bundle)
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("OnNameExpected")
@@ -114,8 +110,6 @@ public abstract class WindowProviderService extends Service implements WindowPro
      *     return options;
      * }
      * </pre>
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint({"OnNameExpected", "NullableCollection"})
@@ -171,8 +165,6 @@ public abstract class WindowProviderService extends Service implements WindowPro
 
     /**
      * Returns the display ID to launch this {@link WindowProviderService}.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint({"OnNameExpected"})
@@ -185,8 +177,6 @@ public abstract class WindowProviderService extends Service implements WindowPro
 
     /**
      * Attaches this WindowProviderService to the {@code windowToken}.
-     *
-     * @hide
      */
     @TestApi
     public final void attachToWindowToken(@NonNull IBinder windowToken) {

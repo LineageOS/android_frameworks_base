@@ -101,7 +101,6 @@ public abstract class InputEvent implements Parcelable {
     /**
      * Gets the display id of the event.
      * @return The display id associated with the event.
-     * @hide
      */
     @TestApi
     public abstract int getDisplayId();
@@ -109,7 +108,6 @@ public abstract class InputEvent implements Parcelable {
     /**
      * Modifies the display id associated with the event
      * @param displayId
-     * @hide
      */
     @TestApi
     public abstract void setDisplayId(int displayId);

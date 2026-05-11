@@ -89,24 +89,24 @@ public interface TextClassifier {
             CLASSIFIER_TYPE_ANDROID_DEFAULT})
     @interface TextClassifierType {
     }
+
     /**
      * Specifies a TextClassifier that runs locally in the app's process.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TEXT_CLASSIFIER_CHOICE_API_ENABLED)
     @SystemApi
     int CLASSIFIER_TYPE_SELF_PROVIDED = LOCAL;
+
     /**
      * Specifies a TextClassifier that is set as the default on this particular device. This may be
      * the same as CLASSIFIER_TYPE_DEVICE_DEFAULT, unless set otherwise by the device manufacturer.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TEXT_CLASSIFIER_CHOICE_API_ENABLED)
     @SystemApi
     int CLASSIFIER_TYPE_DEVICE_DEFAULT = SYSTEM;
+
     /**
      * Specifies the TextClassifier that is provided by Android.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TEXT_CLASSIFIER_CHOICE_API_ENABLED)
     @SystemApi

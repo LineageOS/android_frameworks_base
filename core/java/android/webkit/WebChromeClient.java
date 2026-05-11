@@ -568,6 +568,7 @@ public class WebChromeClient {
      * Parameters used in the {@link #onShowFileChooser} method.
      */
     public static abstract class FileChooserParams {
+
         /**
          * Enable File System Access for webview.
          *
@@ -576,8 +577,6 @@ public class WebChromeClient {
          * returned by #getMode(), #getIntent() will return ACTION_OPEN_DOCUMENT,
          * ACTION_OPEN_DOCUMENT_TREE, and ACTION_CREATE_DOCUMENT rather than the current
          * ACTION_GET_CONTENT, and new function #getPermissionMode() will be available.
-         *
-         * @hide
          */
         @ChangeId
         @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.BAKLAVA)
@@ -732,7 +731,6 @@ public class WebChromeClient {
      *         associated with this file picker.
      *
      * @deprecated Use {@link #onShowFileChooser} instead.
-     * @hide This method was not published in any SDK version.
      */
     @SystemApi
     @Deprecated

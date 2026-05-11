@@ -24,7 +24,6 @@ import android.os.RemoteException;
 
 /**
  * @deprecated Use the {@link WebViewUpdateManager} class instead.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
 @Deprecated

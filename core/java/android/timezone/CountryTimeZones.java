@@ -36,8 +36,6 @@ import java.util.Objects;
  *
  * <p>This class provides access to the time zones known to be used in a country, and methods to
  * find a time zone by UTC offset.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
 @SystemApi(client = MODULE_LIBRARIES)
@@ -49,8 +47,6 @@ public final class CountryTimeZones {
      * <p>This class currently only exposes the time zone and its ID (e.g., "America/Los_Angeles").
      * It is structured to allow for additional metadata to be exposed in the future without
      * breaking the API.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -111,8 +107,6 @@ public final class CountryTimeZones {
      * The result of looking up a time zone using offset information.
      *
      * <p>It contains the matching time zone and information about the match.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
     @SystemApi(client = MODULE_LIBRARIES)

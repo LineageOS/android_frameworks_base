@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a result supporting the rejected hotword trigger.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,

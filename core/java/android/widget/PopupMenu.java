@@ -305,7 +305,6 @@ public class PopupMenu {
      * menu.
      *
      * @return The view representing the list of menu items.
-     * @hide
      */
     @TestApi
     public ListView getMenuListView() {

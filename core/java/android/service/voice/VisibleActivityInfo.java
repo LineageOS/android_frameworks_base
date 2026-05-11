@@ -68,7 +68,6 @@ public final class VisibleActivityInfo implements Parcelable {
     @NonNull
     private final IBinder mAssistToken;
 
-    /** @hide */
     @TestApi
     public VisibleActivityInfo(
             int taskId,

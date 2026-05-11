@@ -100,8 +100,6 @@ public final class TranslationContext implements Parcelable {
      *
      * NOTE: If the application receiving this ActivityId also provides a ContentCaptureService, it
      * can be used to associate a TranslationRequest with a particular ContentCaptureSession.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable

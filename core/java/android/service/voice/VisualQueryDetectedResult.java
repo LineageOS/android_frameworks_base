@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Represents a result supporting the visual query detection.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,

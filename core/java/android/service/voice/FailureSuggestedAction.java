@@ -25,8 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * This is used by the assistant application to know which action the application should take on a
  * failure callback. The detector can be a HotwordDector or a visual query detector.
- *
- * @hide
  */
 @SystemApi
 public final class FailureSuggestedAction {

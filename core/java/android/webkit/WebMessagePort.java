@@ -70,7 +70,6 @@ public abstract class WebMessagePort {
 
     /**
      * Constructor.
-     * @hide
      */
     @SystemApi
     public WebMessagePort() { }

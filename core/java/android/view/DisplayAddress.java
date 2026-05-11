@@ -23,9 +23,8 @@ import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/** Display identifier that is stable across reboots.
- *
- * @hide
+/**
+ * Display identifier that is stable across reboots.
  */
 // @TestApi without associated feature.
 @SuppressLint({"UnflaggedApi", "ParcelNotFinal", "ParcelCreator"})
@@ -115,8 +114,6 @@ public abstract class DisplayAddress implements Parcelable {
      * If the display is not physically connected - it will not have a physical display id and
      * therefore {@link #INVALID_DISPLAY_ID} will be returned.
      * @return The physical display id of the display.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

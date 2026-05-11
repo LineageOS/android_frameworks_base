@@ -83,7 +83,6 @@ import java.util.concurrent.Executors;
  * something else along the line.
  *
  * @see TextClassifier
- * @hide
  */
 @SystemApi
 public abstract class TextClassifierService extends Service {

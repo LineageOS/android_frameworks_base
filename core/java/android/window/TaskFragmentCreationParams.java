@@ -33,7 +33,6 @@ import android.os.Parcelable;
 
 /**
  * Data object for options to create TaskFragment with.
- * @hide
  */
 @TestApi
 public final class TaskFragmentCreationParams implements Parcelable {

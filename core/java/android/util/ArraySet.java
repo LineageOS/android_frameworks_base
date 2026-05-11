@@ -428,8 +428,6 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      * Returns the value at the given index in the array without checking that the index is within
      * bounds. This allows testing values at the end of the internal array, outside of the
      * [0, mSize) bounds.
-     *
-     * @hide
      */
     @TestApi
     public E valueAtUnchecked(int index) {

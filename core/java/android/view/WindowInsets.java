@@ -1959,7 +1959,6 @@ public final class WindowInsets {
             }
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.

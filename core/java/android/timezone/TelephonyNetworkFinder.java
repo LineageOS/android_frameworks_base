@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * A class that can find telephony network information loaded via {@link TelephonyLookup}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
 @SystemApi(client = MODULE_LIBRARIES)

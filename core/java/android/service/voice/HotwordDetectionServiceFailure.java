@@ -35,8 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * from Dsp hotword detection, software hotword detection and {@link HotwordDetectionService}, the
  * system will send {@link HotwordDetectionServiceFailure} which contains the error code, error
  * message and the suggested action to help the assistant application to take the next action.
- *
- * @hide
  */
 @SystemApi
 public final class HotwordDetectionServiceFailure implements Parcelable {
@@ -106,9 +104,6 @@ public final class HotwordDetectionServiceFailure implements Parcelable {
     private int mErrorCode = ERROR_CODE_UNKNOWN;
     private String mErrorMessage = "Unknown";
 
-    /**
-     * @hide
-     */
     @TestApi
     public HotwordDetectionServiceFailure(int errorCode, @NonNull String errorMessage) {
         if (TextUtils.isEmpty(errorMessage)) {

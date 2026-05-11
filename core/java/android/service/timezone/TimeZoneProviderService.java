@@ -129,8 +129,6 @@ import java.util.Objects;
  * #onDestroy()} and should be handled safely. {@link #mLock} is used to ensure that synchronous
  * calls like {@link #dump(FileDescriptor, PrintWriter, String[])} are safe with respect to
  * asynchronous behavior.
- *
- * @hide
  */
 @SystemApi
 public abstract class TimeZoneProviderService extends Service {

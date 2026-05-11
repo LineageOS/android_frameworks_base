@@ -2423,13 +2423,11 @@ public class VoiceInteractionSession implements KeyEvent.Callback, ComponentCall
             mAssistToken = assistToken;
         }
 
-        /** @hide */
         @TestApi
         public int getTaskId() {
             return mTaskId;
         }
 
-        /** @hide */
         @TestApi
         @NonNull public IBinder getAssistToken() {
             return mAssistToken;

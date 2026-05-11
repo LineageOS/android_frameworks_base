@@ -27,8 +27,6 @@ import java.util.function.Consumer;
 
 /**
  * An interface to request wearable sensing data.
- *
- * @hide
  */
 @SystemApi
 public interface WearableSensingDataRequester {

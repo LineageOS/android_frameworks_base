@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * A suggestion from a {@link TimeZoneProviderService} containing zero or more time zones.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneProviderSuggestion implements Parcelable {

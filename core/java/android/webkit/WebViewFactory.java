@@ -46,8 +46,6 @@ import java.lang.reflect.Method;
 
 /**
  * Top level factory, used creating all the main WebView implementation classes.
- *
- * @hide
  */
 @SystemApi
 public final class WebViewFactory {

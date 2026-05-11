@@ -87,8 +87,6 @@ public final class InlineSuggestion implements Parcelable {
 
     /**
      * Creates a new {@link InlineSuggestion}, for testing purpose.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

@@ -25,7 +25,6 @@ import android.os.IBinder;
 
 /**
  * A {@link HandwritingGesture} that can be {@link CancellationSignal#cancel() cancelled}.
- * @hide
  */
 @TestApi
 public abstract class CancellableHandwritingGesture extends HandwritingGesture {
@@ -38,7 +37,6 @@ public abstract class CancellableHandwritingGesture extends HandwritingGesture {
 
     /**
      * Set {@link CancellationSignal} for testing only.
-     * @hide
      */
     @TestApi
     public void setCancellationSignal(@NonNull CancellationSignal cancellationSignal) {

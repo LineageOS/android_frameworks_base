@@ -36,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Information to be sent to SysUI about a back event.
- *
- * @hide
  */
 @TestApi
 public final class BackNavigationInfo implements Parcelable {

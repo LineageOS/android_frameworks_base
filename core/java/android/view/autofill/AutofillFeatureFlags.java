@@ -37,7 +37,6 @@ import java.util.Set;
 
 /**
  * Feature flags associated with autofill.
- * @hide
  */
 @TestApi
 public class AutofillFeatureFlags {

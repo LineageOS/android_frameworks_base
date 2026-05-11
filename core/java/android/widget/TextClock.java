@@ -621,7 +621,6 @@ public class TextClock extends TextView {
 
     /**
      * Used by tests to stop the clock tick from updating the text.
-     * @hide
      */
     @TestApi
     public void disableClockTick() {

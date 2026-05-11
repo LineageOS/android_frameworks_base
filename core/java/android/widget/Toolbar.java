@@ -1020,9 +1020,6 @@ public class Toolbar extends ViewGroup {
         mNavButtonView.setOnClickListener(listener);
     }
 
-    /**
-     * @hide
-     */
     @Nullable
     @TestApi
     public View getNavigationView() {

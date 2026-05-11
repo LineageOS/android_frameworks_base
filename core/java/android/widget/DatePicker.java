@@ -93,7 +93,6 @@ public class DatePicker extends FrameLayout {
      * {@link android.widget.NumberPicker}s.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_SPINNER = 1;
@@ -103,7 +102,6 @@ public class DatePicker extends FrameLayout {
      * calendar.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_CALENDAR = 2;
@@ -213,7 +211,6 @@ public class DatePicker extends FrameLayout {
      * @return the picker's presentation mode, one of {@link #MODE_CALENDAR} or
      *         {@link #MODE_SPINNER}
      * @attr ref android.R.styleable#DatePicker_datePickerMode
-     * @hide Visible for testing only.
      */
     @InspectableProperty(name = "datePickerMode", enumMapping = {
             @InspectableProperty.EnumEntry(value = MODE_SPINNER, name = "spinner"),

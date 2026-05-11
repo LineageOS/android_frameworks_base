@@ -1100,7 +1100,6 @@ public final class InputMethodManager {
      *
      * @param view {@link View} to be checked.
      * @return {@code true} if {@code view} is currently interacting with IME.
-     * @hide
      */
     @TestApi
     public boolean hasActiveInputConnection(@Nullable View view) {
@@ -1836,7 +1835,6 @@ public final class InputMethodManager {
      *
      * @see #startStylusHandwriting(View)
      * @param user UserHandle to query.
-     * @hide
      */
     @NonNull
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS_FULL, conditional = true)
@@ -1896,7 +1894,6 @@ public final class InputMethodManager {
      *
      * @param userId user ID to query
      * @return {@link List} of {@link InputMethodInfo}.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1944,7 +1941,6 @@ public final class InputMethodManager {
      * Returns the {@link InputMethodInfo} for currently selected input method for the given user.
      *
      * @param user user to query.
-     * @hide
      */
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     @Nullable
@@ -1980,7 +1976,6 @@ public final class InputMethodManager {
      * @param user UserHandle to query
      * @return {@link List} of {@link InputMethodInfo}.
      * @see #getEnabledInputMethodSubtypeListAsUser(String, boolean, UserHandle)
-     * @hide
      */
     @NonNull
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS_FULL, conditional = true)
@@ -2021,7 +2016,6 @@ public final class InputMethodManager {
      *               different from the calling process user ID.
      * @return {@link List} of {@link InputMethodSubtype}.
      * @see #getEnabledInputMethodListAsUser(UserHandle)
-     * @hide
      */
     @NonNull
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS_FULL, conditional = true)
@@ -2042,8 +2036,6 @@ public final class InputMethodManager {
      *
      * @param imeId the IME that should be enabled.
      * @param userId the user that imeId should be enabled for.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
@@ -2063,8 +2055,6 @@ public final class InputMethodManager {
      *
      * @param imeId the IME that should be disabled.
      * @param userId the user that imeId should be disabled for.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
@@ -2085,8 +2075,6 @@ public final class InputMethodManager {
      *
      * @param imeId the IME that should be disabled.
      * @param userId the user that imeId should be disabled for.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
@@ -2108,8 +2096,6 @@ public final class InputMethodManager {
      * This behavior can be triggered for all users using the UserHandle.USER_ALL constant.
      *
      * @param userId the user that IMEs should be reset for
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
@@ -2209,8 +2195,6 @@ public final class InputMethodManager {
     /**
      * Returns {@code true} if the given view's {@link ViewRootImpl} is the currently active one
      * for the {@code InputMethodManager}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
@@ -2872,8 +2856,6 @@ public final class InputMethodManager {
     /**
      * A test API for CTS to request hiding the current soft input window, with the request origin
      * on the server side.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -3840,8 +3822,6 @@ public final class InputMethodManager {
     }
 
     /**
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
@@ -3855,7 +3835,6 @@ public final class InputMethodManager {
      * Set a stylus idle-timeout after which handwriting {@code InkWindow} will be removed.
      * <p> This API is for tests only.</p>
      * @param timeout to set in milliseconds. To reset to default, use a value <= zero.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
@@ -3870,7 +3849,6 @@ public final class InputMethodManager {
      * Note: this will reset on the next window focus.
      * @param allowedPackages {@link List} of allowed IME packages. Set {@code null} to reset after
      *                                    the test run.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENFORCE_DEVICE_POLICY_IME)
     @TestApi
@@ -3887,7 +3865,6 @@ public final class InputMethodManager {
      *
      * @param allowedPackages {@link List} of allowed apps for which the IME should start up. Set
      *                        {@code null} to reset after the test run.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_PREVENT_IME_STARTUP_BYPASSED_APPS)
@@ -4813,7 +4790,6 @@ public final class InputMethodManager {
      * pass CTS.</p>
      *
      * @return {@code true} while and only while {@link #showInputMethodPicker()} is showing UI.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
@@ -4839,8 +4815,6 @@ public final class InputMethodManager {
     /**
      * A test API for CTS to check whether the IME Switcher button should be shown when the IME
      * is shown.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -4872,8 +4846,6 @@ public final class InputMethodManager {
      * times out.
      *
      * @param timeoutMs the timeout in milliseconds.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -4885,8 +4857,6 @@ public final class InputMethodManager {
     /**
      * A test API for CTS to finish the tracking of any pending IME visibility requests. This
      * won't stop the actual requests, but allows resetting the state when starting up test runs.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -5203,7 +5173,6 @@ public final class InputMethodManager {
     /**
      * <p>This is used for CTS test only. Do not use this method outside of CTS package.<p/>
      * @return the ID of this display which this {@link InputMethodManager} resides
-     * @hide
      */
     @TestApi
     public int getDisplayId() {
@@ -5419,8 +5388,6 @@ public final class InputMethodManager {
 
     /**
      * A test API for CTS to check whether an IME is bound to this client.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

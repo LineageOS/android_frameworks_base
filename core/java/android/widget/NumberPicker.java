@@ -1567,8 +1567,6 @@ public class NumberPicker extends LinearLayout {
 
     /**
      * Retrieves the displayed value for the current selection in this picker.
-     *
-     * @hide
      */
     @TestApi
     public CharSequence getDisplayedValueForCurrentSelection() {

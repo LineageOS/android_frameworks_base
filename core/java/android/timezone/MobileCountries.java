@@ -32,8 +32,6 @@ import java.util.Set;
 
 /**
  * Represents information about the countries associated with a mobile network.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
 @SystemApi(client = MODULE_LIBRARIES)

@@ -373,9 +373,6 @@ public class Spinner extends AbsSpinner implements OnClickListener {
         return mPopup.getBackground();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isPopupShowing() {
         return (mPopup != null) && mPopup.isShowing();
@@ -812,7 +809,6 @@ public class Spinner extends AbsSpinner implements OnClickListener {
      * For ease of use in tests, where publicly obtaining the spinner's popup is difficult.
      *
      * @param which index of the item to be selected.
-     * @hide
      */
     @TestApi
     public void onClick(int which) {

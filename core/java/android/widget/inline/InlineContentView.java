@@ -89,8 +89,6 @@ public class InlineContentView extends ViewGroup {
      *
      * This is expected to be provided to the {@link InlineContentView} so it can get updates
      * from and send updates to the remote content (i.e. surface package) provider.
-     *
-     * @hide
      */
     @TestApi
     public interface SurfacePackageUpdater {
@@ -261,8 +259,6 @@ public class InlineContentView extends ViewGroup {
 
     /**
      * Sets the embedded UI provider.
-     *
-     * @hide
      */
     @TestApi
     public void setChildSurfacePackageUpdater(

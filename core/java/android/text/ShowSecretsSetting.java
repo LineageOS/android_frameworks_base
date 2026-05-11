@@ -52,8 +52,6 @@ public final class ShowSecretsSetting {
     /**
      * If enabled system services and SDKs will use the new split settings instead of {@link
      * android.provider.Settings.System#TEXT_SHOW_PASSWORD}.
-     *
-     * @hide
      */
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
@@ -92,7 +90,6 @@ public final class ShowSecretsSetting {
      *
      * @param context The Context to access.
      * @param shouldShow Set to {@code true} if characters should be shown/echoed briefly.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -110,7 +107,6 @@ public final class ShowSecretsSetting {
      *
      * @param context The Context to access.
      * @param shouldShow Set to {@code true} if characters should be shown/echoed briefly.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)

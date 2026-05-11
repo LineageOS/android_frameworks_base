@@ -45,19 +45,16 @@ public final class AutofillId implements Parcelable {
     private final long mVirtualLongId;
     private int mSessionId;
 
-    /** @hide */
     @TestApi
     public AutofillId(int id) {
         this(/* flags= */ 0, id, View.NO_ID, NO_SESSION);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(@NonNull AutofillId hostId, int virtualChildId) {
         this(FLAG_IS_VIRTUAL_INT, hostId.mViewId, virtualChildId, NO_SESSION);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(int hostId, int virtualChildId) {
         this(FLAG_IS_VIRTUAL_INT, hostId, virtualChildId, NO_SESSION);
@@ -68,7 +65,6 @@ public final class AutofillId implements Parcelable {
         this(FLAG_IS_VIRTUAL_INT | FLAG_HAS_SESSION, hostId.mViewId, virtualChildId, sessionId);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(@NonNull AutofillId hostId, long virtualChildId, int sessionId) {
         this(FLAG_IS_VIRTUAL_LONG | FLAG_HAS_SESSION, hostId.mViewId, virtualChildId, sessionId);
@@ -103,7 +99,6 @@ public final class AutofillId implements Parcelable {
         return new AutofillId(host.getAutofillId(), virtualId);
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public static AutofillId withoutSession(@NonNull AutofillId id) {
@@ -202,8 +197,6 @@ public final class AutofillId implements Parcelable {
 
     /**
      * Checks whether this node represents a non-virtual child.
-     *
-     * @hide
      */
     @TestApi
     public boolean isNonVirtual() {
@@ -265,7 +258,6 @@ public final class AutofillId implements Parcelable {
         return true;
     }
 
-    /** @hide */
     @TestApi
     public boolean equalsIgnoreSession(@Nullable AutofillId other) {
         if (this == other) return true;

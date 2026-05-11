@@ -234,7 +234,6 @@ public final class ContentCaptureManager {
     /** @hide */
     public static final boolean DEBUG = false;
 
-    /** @hide */
     @TestApi
     public static final String DUMPABLE_NAME = "ContentCaptureManager";
 
@@ -267,7 +266,6 @@ public final class ContentCaptureManager {
 
     /**
      * ID used to indicate that a session does not exist
-     * @hide
      */
     @SystemApi
     public static final int NO_SESSION_ID = 0;
@@ -289,8 +287,6 @@ public final class ContentCaptureManager {
      *   it's set to {@code "false"}).
      *   <li>Enable the CTS tests to be run on AOSP builds (when it's set to {@code "true"}).
      * </ul>
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_SERVICE_EXPLICITLY_ENABLED =
@@ -307,16 +303,12 @@ public final class ContentCaptureManager {
 
     /**
      * Maximum number of events that are buffered before sent to the app.
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_MAX_BUFFER_SIZE = "max_buffer_size";
 
     /**
      * Frequency (in ms) of buffer flushes when no events are received.
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_IDLE_FLUSH_FREQUENCY = "idle_flush_frequency";
@@ -324,8 +316,6 @@ public final class ContentCaptureManager {
     /**
      * Frequency (in ms) of buffer flushes when no events are received and the last one was a
      * text change event.
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_TEXT_CHANGE_FLUSH_FREQUENCY =
@@ -335,8 +325,6 @@ public final class ContentCaptureManager {
      * Size of events that are logging on {@code dump}.
      *
      * <p>Set it to {@code 0} or less to disable history.
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_LOG_HISTORY_SIZE = "log_history_size";
@@ -346,8 +334,6 @@ public final class ContentCaptureManager {
      *
      * <p>Valid values are: {@link #LOGGING_LEVEL_OFF}, {@value #LOGGING_LEVEL_DEBUG}, and
      * {@link #LOGGING_LEVEL_VERBOSE}.
-     *
-     * @hide
      */
     @TestApi
     public static final String DEVICE_CONFIG_PROPERTY_LOGGING_LEVEL = "logging_level";
@@ -434,15 +420,12 @@ public final class ContentCaptureManager {
     public static final String DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_AUTO_DISCONNECT_TIMEOUT =
             "content_protection_auto_disconnect_timeout_ms";
 
-    /** @hide */
     @TestApi
     public static final int LOGGING_LEVEL_OFF = 0;
 
-    /** @hide */
     @TestApi
     public static final int LOGGING_LEVEL_DEBUG = 1;
 
-    /** @hide */
     @TestApi
     public static final int LOGGING_LEVEL_VERBOSE = 2;
 
@@ -887,8 +870,6 @@ public final class ContentCaptureManager {
      *
      * @throws SecurityException if caller is not the app that owns the content capture service
      * associated with the user.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isContentCaptureFeatureEnabled() {
@@ -1028,8 +1009,6 @@ public final class ContentCaptureManager {
 
     /**
      * Resets the temporary content capture service implementation to the default component.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE)
@@ -1052,8 +1031,6 @@ public final class ContentCaptureManager {
      * @param serviceName name of the new component
      * @param duration how long the change will be valid (the service will be automatically reset
      * to the default component after this timeout expires).
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE)
@@ -1072,8 +1049,6 @@ public final class ContentCaptureManager {
 
     /**
      * Sets whether the default content capture service should be used.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE)
@@ -1095,8 +1070,6 @@ public final class ContentCaptureManager {
      * @param packageNames set of packages for the new allowlist.
      * @throws SecurityException if the caller doesn't have the required permission or isn't the app
      * that owns the content protection service.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST)

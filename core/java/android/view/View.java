@@ -7047,8 +7047,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Used to test isShowingLayoutBounds(). This sets the local value used
      * by that function. This method does nothing if the layout isn't attached.
-     *
-     * @hide
      */
     @TestApi
     public final void setShowingLayoutBounds(boolean debugLayout) {
@@ -9644,7 +9642,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param outRect The output location
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -10562,9 +10559,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return mAutofillHints;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isAutofilled() {
         return (mPrivateFlags3 & PFLAG3_IS_AUTOFILLED) != 0;
@@ -13408,8 +13402,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #getPreferKeepClearRects
      *
      * @param rects A list of rects in this view's local coordinate system
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_UNRESTRICTED_KEEP_CLEAR_AREAS)
@@ -13431,8 +13423,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @return the list of rects, set by {@link #setPreferKeepClearRects}.
      *
      * @see #setPreferKeepClearRects
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -14210,9 +14200,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setAutofilled(boolean isAutofilled, boolean hideHighlight) {
         boolean wasChanged = isAutofilled != isAutofilled();
@@ -15076,8 +15063,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Sets this View as the one which receives focus the next time cluster navigation jumps
      * to the cluster containing this View. This does NOT change focus even if the cluster
      * containing this view is current.
-     *
-     * @hide
      */
     @TestApi
     public final void setFocusedInCluster() {
@@ -15629,8 +15614,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * This will request focus for whichever View was last focused within this
      * cluster before a focus-jump out of it.
-     *
-     * @hide
      */
     @TestApi
     public boolean restoreFocusInCluster(@FocusRealDirection int direction) {
@@ -15645,8 +15628,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This will request focus for whichever View not in a cluster was last focused before a
      * focus-jump to a cluster. If no non-cluster View has previously had focus, this will focus
      * the "first" focusable view it finds.
-     *
-     * @hide
      */
     @TestApi
     public boolean restoreFocusNotInCluster() {
@@ -17580,8 +17561,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Like {@link #getWindowVisibleDisplayFrame}, but returns the "full" display frame this window
      * is currently in without any insets.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -22968,8 +22947,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Reset resolution of all RTL related properties.
-     *
-     * @hide
      */
     @TestApi
     public void resetRtlProperties() {
@@ -23209,8 +23186,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset the resolved layout direction. Layout direction will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedLayoutDirection() {
@@ -23311,8 +23286,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Reset the resolved layout direction.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedPadding() {
@@ -26462,9 +26435,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public void onResolveDrawables(@ResolvedLayoutDir int layoutDirection) {
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     protected void resetResolvedDrawables() {
         resetResolvedDrawablesInternal();
@@ -26665,7 +26635,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *     <li>This view is attached to window.</li>
      * </ul>
      * @return {@code true} if a default focus highlight is needed.
-     * @hide
      */
     @TestApi
     public boolean isDefaultFocusHighlightNeeded(Drawable background, Drawable foreground) {
@@ -28422,7 +28391,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide
      *
      * @param isRoot true if the view belongs to the root namespace, false
      *        otherwise
@@ -31083,8 +31051,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset resolved text direction. Text direction will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedTextDirection() {
@@ -31339,8 +31305,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset resolved text alignment. Text alignment will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedTextAlignment() {
@@ -34398,7 +34362,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @return The content view of the tooltip popup currently being shown, or null if the tooltip
      * is not showing.
-     * @hide
      */
     @TestApi
     public View getTooltipView() {
@@ -34410,7 +34373,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return {@code true} if the default focus highlight is enabled, {@code false} otherwies.
-     * @hide
      */
     @TestApi
     public static boolean isDefaultFocusHighlightEnabled() {

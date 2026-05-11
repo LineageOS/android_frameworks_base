@@ -33,7 +33,7 @@ import android.os.Handler;
 public class SslErrorHandler extends Handler {
 
     /**
-     * @hide Only for use by WebViewProvider implementations.
+     * Only for use by WebViewProvider implementations.
      */
     @SystemApi
     public SslErrorHandler() {}

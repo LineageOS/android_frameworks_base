@@ -61,8 +61,6 @@ import java.util.function.IntConsumer;
  * detection. This method MUST be implemented to support visual query detection service.
  *
  * Note: Methods in this class may be called concurrently.
- *
- * @hide
  */
 @SystemApi
 public abstract class VisualQueryDetectionService extends Service
@@ -184,7 +182,6 @@ public abstract class VisualQueryDetectionService extends Service
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @Override
     @SystemApi

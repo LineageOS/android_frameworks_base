@@ -903,7 +903,6 @@ public final class InputDevice implements Parcelable {
      * for the device.
      *
      * @return The identifier object for this device
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1095,8 +1094,6 @@ public final class InputDevice implements Parcelable {
      * Returns the keyboard language as an IETF
      * <a href="https://tools.ietf.org/html/bcp47">BCP-47</a>
      * conformant tag if available.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -1106,8 +1103,6 @@ public final class InputDevice implements Parcelable {
 
     /**
      * Returns the keyboard layout type if available.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -1399,8 +1394,6 @@ public final class InputDevice implements Parcelable {
 
     /**
      * Enables the input device.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.DISABLE_INPUT_DEVICE)
     @TestApi
@@ -1410,8 +1403,6 @@ public final class InputDevice implements Parcelable {
 
     /**
      * Disables the input device.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.DISABLE_INPUT_DEVICE)
     @TestApi

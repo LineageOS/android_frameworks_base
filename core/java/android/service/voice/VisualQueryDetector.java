@@ -52,9 +52,7 @@ import java.util.function.Consumer;
  *
  * This detector provides necessary functionalities to initialize, start, update and destroy a
  * {@link VisualQueryDetectionService}.
- *
- * @hide
- **/
+ */
 @SystemApi
 @SuppressLint("NotCloseable")
 public class VisualQueryDetector {
@@ -182,7 +180,6 @@ public class VisualQueryDetector {
      * {@link VisualQueryDetectedResult#setAccessibilityDetectionData(byte[])} is enabled.
      *
      * @return boolean value denoting if the setting is on. Default is {@code false}.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
@@ -209,7 +206,6 @@ public class VisualQueryDetector {
      * {@link IllegalStateException}.
      *
      * @param listener Listener of type {@code Consumer<Boolean>} to subscribe to the value update.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
@@ -241,8 +237,6 @@ public class VisualQueryDetector {
      *
      * If there is not listener that has been registered, the call to this method will lead to a
      * {@link IllegalStateException}.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process

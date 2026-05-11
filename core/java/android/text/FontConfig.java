@@ -52,7 +52,6 @@ import java.util.Objects;
  *
  * @see FontFamily
  * @see Alias
- * @hide
  */
 @SystemApi
 @TestApi

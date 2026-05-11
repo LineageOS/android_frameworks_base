@@ -1267,21 +1267,18 @@ public final class SubscriptionPlan implements Parcelable {
             return new Builder(start, null, period);
         }
 
-        /** @hide */
         @SystemApi
         @Deprecated
         public static Builder createRecurringMonthly(ZonedDateTime start) {
             return new Builder(start, null, Period.ofMonths(1));
         }
 
-        /** @hide */
         @SystemApi
         @Deprecated
         public static Builder createRecurringWeekly(ZonedDateTime start) {
             return new Builder(start, null, Period.ofDays(7));
         }
 
-        /** @hide */
         @SystemApi
         @Deprecated
         public static Builder createRecurringDaily(ZonedDateTime start) {

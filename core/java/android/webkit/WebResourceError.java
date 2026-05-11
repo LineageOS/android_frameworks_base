@@ -41,7 +41,6 @@ public abstract class WebResourceError {
 
     /**
      * This class can not be subclassed by applications.
-     * @hide
      */
     @SystemApi
     public WebResourceError() {}

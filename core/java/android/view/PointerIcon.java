@@ -751,8 +751,6 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Sets whether drop shadow will draw in the native code.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_VECTOR_CURSORS)

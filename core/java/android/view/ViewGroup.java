@@ -3527,9 +3527,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return super.restoreDefaultFocus();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public boolean restoreFocusInCluster(@FocusRealDirection int direction) {
@@ -8127,9 +8124,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void resetResolvedLayoutDirection() {
@@ -8144,9 +8138,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void resetResolvedTextDirection() {
@@ -8161,9 +8152,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void resetResolvedTextAlignment() {
@@ -8178,9 +8166,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void resetResolvedPadding() {
@@ -8195,9 +8180,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     protected void resetResolvedDrawables() {

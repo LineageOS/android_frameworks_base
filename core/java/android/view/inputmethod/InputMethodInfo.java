@@ -100,7 +100,6 @@ public final class InputMethodInfo implements Parcelable {
 
     /**
      * Maximal length of a component name
-     * @hide
      */
     @TestApi
     public static final int COMPONENT_NAME_MAX_LENGTH = 1000;
@@ -108,7 +107,6 @@ public final class InputMethodInfo implements Parcelable {
     /**
      * The maximum amount of IMEs that are loaded per package (in order).
      * If a package contains more IMEs, they will be ignored and cannot be enabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("MinMaxConstant")
@@ -590,7 +588,6 @@ public final class InputMethodInfo implements Parcelable {
 
     /**
      * Test API for creating a built-in input method to verify stylus handwriting.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CONNECTIONLESS_HANDWRITING)
@@ -611,7 +608,6 @@ public final class InputMethodInfo implements Parcelable {
 
     /**
      * Temporary API for creating a built-in input method for test.
-     * @hide
      */
     @TestApi
     public InputMethodInfo(@NonNull String packageName, @NonNull String className,
@@ -801,7 +797,6 @@ public final class InputMethodInfo implements Parcelable {
 
     /**
      * Returns true if IME supports only virtual devices.
-     * @hide
      */
     @SystemApi
     public boolean isVirtualDeviceOnly() {

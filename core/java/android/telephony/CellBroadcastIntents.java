@@ -35,8 +35,6 @@ import android.provider.Telephony;
  * <p>
  * This is intended to be used by the CellBroadcastService and does nothing if the caller does not
  * have permission to broadcast {@link Telephony.Sms.Intents#SMS_CB_RECEIVED_ACTION}.
- *
- * @hide
  */
 @SystemApi
 public class CellBroadcastIntents {

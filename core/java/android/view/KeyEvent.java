@@ -1400,7 +1400,6 @@ public class KeyEvent extends InputEvent implements Parcelable {
 
     /**
      * Integer value of the last KEYCODE. Increases as new keycodes are added to KeyEvent.
-     * @hide
      */
     @TestApi
     @SuppressWarnings("FlaggedApi")
@@ -2177,7 +2176,6 @@ public class KeyEvent extends InputEvent implements Parcelable {
     /**
      * This flag indicates that this event was modified by or generated from an accessibility
      * service. Value = 0x800
-     * @hide
      */
     @TestApi
     public static final int FLAG_IS_ACCESSIBILITY_EVENT = INPUT_EVENT_FLAG_IS_ACCESSIBILITY_EVENT;
@@ -3024,14 +3022,12 @@ public class KeyEvent extends InputEvent implements Parcelable {
         mSource = source;
     }
 
-    /** @hide */
     @TestApi
     @Override
     public final int getDisplayId() {
         return mDisplayId;
     }
 
-    /** @hide */
     @TestApi
     @Override
     public final void setDisplayId(int displayId) {
@@ -4016,7 +4012,6 @@ public class KeyEvent extends InputEvent implements Parcelable {
      *
      * @param action The action.
      * @return The symbolic name of the specified action.
-     * @hide
      */
     @TestApi
     public static String actionToString(int action) {

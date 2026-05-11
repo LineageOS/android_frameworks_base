@@ -1709,7 +1709,6 @@ public final class SurfaceControl implements Parcelable {
      * @param other The object to copy the surface from.
      * @param callsite String uniquely identifying callsite that created this object. Used for
      *                 leakage tracking.
-     * @hide
      */
     @TestApi
     public SurfaceControl(@NonNull SurfaceControl other, @NonNull String callsite) {
@@ -1816,7 +1815,6 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param other The other object to check
      * @return {@code true} if these two {@link SurfaceControl} objects represent the same surface.
-     * @hide
      */
     @TestApi
     public boolean isSameSurface(@NonNull SurfaceControl other) {
@@ -1830,8 +1828,6 @@ public final class SurfaceControl implements Parcelable {
      *
      * @see #getChoreographer(Looper) to create Choreographer with a different
      * looper than current thread looper.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Choreographer getChoreographer() {
@@ -1854,8 +1850,6 @@ public final class SurfaceControl implements Parcelable {
      * @throws IllegalStateException when a {@link Choreographer} instance exists with a different
      * looper than sourced.
      * @param looper the choreographer is attached on this looper.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Choreographer getChoreographer(@NonNull Looper looper) {
@@ -1876,8 +1870,6 @@ public final class SurfaceControl implements Parcelable {
      * Returns true if {@link Choreographer} is present otherwise false.
      * To check the validity use {@link #isValid} on the SurfaceControl, a valid SurfaceControl with
      * choreographer will have the valid Choreographer.
-     *
-     * @hide
      */
     @TestApi
     @UnsupportedAppUsage
@@ -5560,8 +5552,6 @@ public final class SurfaceControl implements Parcelable {
          * @see MediaQualityManager#getProfileHandles
          * @see MediaCodec.KEY_PICTURE_PROFILE
          * @see SurfaceControl.Transaction#setContentPriority
-         *
-         * @hide
          */
         @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
         @SystemApi

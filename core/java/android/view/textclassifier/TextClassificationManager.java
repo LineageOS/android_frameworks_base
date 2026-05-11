@@ -130,7 +130,6 @@ public final class TextClassificationManager {
      * @see TextClassifier#CLASSIFIER_TYPE_SELF_PROVIDED
      * @see TextClassifier#CLASSIFIER_TYPE_DEVICE_DEFAULT
      * @see TextClassifier#CLASSIFIER_TYPE_ANDROID_DEFAULT
-     * @hide
      */
     @SystemApi
     @NonNull

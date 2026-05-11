@@ -1271,7 +1271,6 @@ public class ViewConfiguration {
      *
      * @return how long a user needs to press the relevant key to bring up
      *   the global actions dialog.
-     * @hide
      */
     @TestApi
     public long getDeviceGlobalActionKeyTimeout() {
@@ -1692,7 +1691,6 @@ public class ViewConfiguration {
     /**
      * @return {@code true} if Views should set themselves as preferred to keep clear when focused,
      * {@code false} otherwise.
-     * @hide
      */
     @TestApi
     public boolean isPreferKeepClearForFocusEnabled() {
@@ -1702,7 +1700,6 @@ public class ViewConfiguration {
     /**
      * @return the duration in milliseconds before an end of a long press causes a tooltip to be
      * hidden
-     * @hide
      */
     @TestApi
     public static int getLongPressTooltipHideTimeout() {
@@ -1711,7 +1708,6 @@ public class ViewConfiguration {
 
     /**
      * @return the duration in milliseconds before a hover event causes a tooltip to be shown
-     * @hide
      */
     @TestApi
     public static int getHoverTooltipShowTimeout() {
@@ -1721,7 +1717,6 @@ public class ViewConfiguration {
     /**
      * @return the duration in milliseconds before mouse inactivity causes a tooltip to be hidden
      * (default variant to be used when {@link View#SYSTEM_UI_FLAG_LOW_PROFILE} is not set).
-     * @hide
      */
     @TestApi
     public static int getHoverTooltipHideTimeout() {
@@ -1731,7 +1726,6 @@ public class ViewConfiguration {
     /**
      * @return the duration in milliseconds before mouse inactivity causes a tooltip to be hidden
      * (shorter variant to be used when {@link View#SYSTEM_UI_FLAG_LOW_PROFILE} is set).
-     * @hide
      */
     @TestApi
     public static int getHoverTooltipHideShortTimeout() {

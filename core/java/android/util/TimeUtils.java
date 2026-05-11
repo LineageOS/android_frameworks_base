@@ -346,7 +346,9 @@ public class TimeUtils {
         }
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
     @TestApi
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatDuration(long duration) {

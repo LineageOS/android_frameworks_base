@@ -231,8 +231,6 @@ public class CaptioningManager {
      *
      * @throws SecurityException if the caller does not have permission
      * {@link Manifest.permission#SET_SYSTEM_AUDIO_CAPTION}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_SYSTEM_AUDIO_CAPTION)
@@ -258,8 +256,6 @@ public class CaptioningManager {
      *
      * @throws SecurityException if the caller does not have permission
      * {@link Manifest.permission#SET_SYSTEM_AUDIO_CAPTION}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_SYSTEM_AUDIO_CAPTION)

@@ -59,7 +59,6 @@ public final class KeyboardShortcutGroup implements Parcelable {
      * @param label The title to be used for this group, or null if there is none.
      * @param items The set of items to be included.
      * @param isSystemGroup Set this to {@code true} if this is s system group.
-     * @hide
      */
     @TestApi
     public KeyboardShortcutGroup(@Nullable CharSequence label,
@@ -72,7 +71,6 @@ public final class KeyboardShortcutGroup implements Parcelable {
     /**
      * @param label The title to be used for this group, or null if there is none.
      * @param isSystemGroup Set this to {@code true} if this is s system group.
-     * @hide
      */
     @TestApi
     public KeyboardShortcutGroup(@Nullable CharSequence label, boolean isSystemGroup) {
@@ -101,7 +99,6 @@ public final class KeyboardShortcutGroup implements Parcelable {
         return mItems;
     }
 
-    /** @hide **/
     @TestApi
     public boolean isSystemGroup() {
         return mSystemGroup;

@@ -217,8 +217,6 @@ public class PhoneStateListener {
      * <p>Requires permission {@link android.Manifest.permission#READ_PRECISE_PHONE_STATE}
      * or the calling app has carrier privileges
      * (see {@link TelephonyManager#hasCarrierPrivileges}).
-     *
-     * @hide
      * @deprecated Use {@link TelephonyCallback.PreciseCallStateListener} instead.
      */
     @Deprecated
@@ -259,7 +257,6 @@ public class PhoneStateListener {
      * <p>Requires permission {@link android.Manifest.permission#READ_PRIVILEGED_PHONE_STATE}
      *
      * @see #onSrvccStateChanged
-     * @hide
      * @deprecated Use {@link TelephonyCallback.SrvccStateListener} instead.
      */
     @Deprecated
@@ -302,7 +299,6 @@ public class PhoneStateListener {
      * fully activated
      *
      * @see #onVoiceActivationStateChanged
-     * @hide
      * @deprecated Use {@link TelephonyCallback.VoiceActivationStateListener} instead.
      */
     @Deprecated
@@ -380,7 +376,6 @@ public class PhoneStateListener {
      *  Listen for changes to the radio power state.
      *
      *  @see #onRadioPowerStateChanged
-     *  @hide
      *  @deprecated Use {@link TelephonyCallback.RadioPowerStateListener} instead.
      */
     @Deprecated
@@ -422,7 +417,6 @@ public class PhoneStateListener {
      * (see {@link TelephonyManager#hasCarrierPrivileges}).
      *
      * @see #onCallAttributesChanged
-     * @hide
      * @deprecated Use {@link TelephonyCallback.CallAttributesListener} instead.
      */
     @Deprecated
@@ -449,7 +443,6 @@ public class PhoneStateListener {
      * Listen for the emergency number placed from an outgoing call.
      *
      * @see #onOutgoingEmergencyCall
-     * @hide
      * @deprecated Use {@link TelephonyCallback.OutgoingEmergencyCallListener} instead.
      */
     @Deprecated
@@ -461,7 +454,6 @@ public class PhoneStateListener {
      * Listen for the emergency number placed from an outgoing SMS.
      *
      * @see #onOutgoingEmergencySms
-     * @hide
      * @deprecated Use {@link TelephonyCallback.OutgoingEmergencySmsListener} instead.
      */
     @Deprecated
@@ -833,7 +825,6 @@ public class PhoneStateListener {
      * {@link SubscriptionManager#getDefaultSubscriptionId()}.
      *
      * @param callState {@link PreciseCallState}
-     * @hide
      * @deprecated Use {@link TelephonyCallback.PreciseCallStateListener} instead.
      */
     @RequiresPermission(android.Manifest.permission.READ_PRECISE_PHONE_STATE)
@@ -935,8 +926,6 @@ public class PhoneStateListener {
      * {@link TelephonyManager#createForSubscriptionId(int)}, then the callback applies to the
      * subId. Otherwise, this callback applies to
      * {@link SubscriptionManager#getDefaultSubscriptionId()}.
-     *
-     * @hide
      * @deprecated Use {@link TelephonyCallback.SrvccStateListener} instead.
      */
     @SystemApi
@@ -957,7 +946,6 @@ public class PhoneStateListener {
      * {@link SubscriptionManager#getDefaultSubscriptionId()}.
      *
      * @param state is the current SIM voice activation state
-     * @hide
      * @deprecated Use {@link TelephonyCallback.VoiceActivationStateListener} instead.
      */
     @SystemApi
@@ -1059,7 +1047,6 @@ public class PhoneStateListener {
      *
      * @param placedEmergencyNumber The {@link EmergencyNumber} the emergency call was placed to.
      * @deprecated Use {@link #onOutgoingEmergencyCall(EmergencyNumber, int)}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -1084,7 +1071,6 @@ public class PhoneStateListener {
      *                       emergency call was placed without a valid subscription (e.g. when there
      *                       are no SIM cards in the device), this will be equal to
      *                       {@link SubscriptionManager#INVALID_SUBSCRIPTION_ID}.
-     * @hide
      * @deprecated Use {@link TelephonyCallback.OutgoingEmergencyCallListener} instead.
      */
     @SystemApi
@@ -1103,7 +1089,6 @@ public class PhoneStateListener {
      * @param sentEmergencyNumber the emergency number {@link EmergencyNumber} the SMS is sent to.
      *
      * @deprecated Use {@link #onOutgoingEmergencySms(EmergencyNumber, int)}.
-     * @hide
      * @deprecated Use {@link TelephonyCallback.OutgoingEmergencySmsListener} instead.
      */
     @SystemApi
@@ -1126,7 +1111,6 @@ public class PhoneStateListener {
      *
      * @param sentEmergencyNumber The {@link EmergencyNumber} the emergency sms was sent to.
      * @param subscriptionId The subscription ID used to send the emergency sms.
-     * @hide
      * @deprecated Use {@link TelephonyCallback.OutgoingEmergencySmsListener} instead.
      */
     @SystemApi
@@ -1197,7 +1181,6 @@ public class PhoneStateListener {
      *
      * Requires the READ_PRECISE_PHONE_STATE permission.
      * @param callAttributes the call attributes
-     * @hide
      * @deprecated Use {@link TelephonyCallback.CallAttributesListener} instead.
      */
     @SystemApi
@@ -1219,7 +1202,6 @@ public class PhoneStateListener {
      * Requires permission {@link android.Manifest.permission#READ_PRIVILEGED_PHONE_STATE}
      *
      * @param state the modem radio power state
-     * @hide
      * @deprecated Use {@link TelephonyCallback.RadioPowerStateListener} instead.
      */
     @SystemApi

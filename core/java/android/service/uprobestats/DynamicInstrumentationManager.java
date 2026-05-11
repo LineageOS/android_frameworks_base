@@ -37,8 +37,6 @@ import com.android.internal.annotations.GuardedBy;
  *
  * Even though this is for usage from a mainline module that runs as system server, it needs to
  * expose the API to SystemApi.Client.MODULE_LIBRARIES.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @TestApi
@@ -71,7 +69,6 @@ public final class DynamicInstrumentationManager {
      *
      * @return The {@link ComponentName} of the configured consumer service, or {@code null} if
      * none is configured or the configured value is invalid.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -96,8 +93,6 @@ public final class DynamicInstrumentationManager {
      * Set the {@link ComponentName} of the DynamicInstrumentationConsumer.
      *
      * This is expected to only be used in tests as OEMs will set the value in a resource overlay.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi

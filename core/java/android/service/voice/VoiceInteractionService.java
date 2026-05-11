@@ -439,7 +439,6 @@ public class VoiceInteractionService extends Service {
 
     /**
      * List available ST modules to attach to for test purposes.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -483,7 +482,6 @@ public class VoiceInteractionService extends Service {
      *
      * @deprecated Use {@link #createAlwaysOnHotwordDetector(String, Locale, Executor,
      *             AlwaysOnHotwordDetector.Callback)} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -521,8 +519,6 @@ public class VoiceInteractionService extends Service {
      * @throws SecurityException if the caller does not hold required permissions
      * @throws IllegalStateException if there is no DSP hardware support when a caller has a
      * target SDK of API level 34 or above.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -546,7 +542,6 @@ public class VoiceInteractionService extends Service {
      * AlwaysOnHotwordDetector.Callback)}, but allow explicit selection of the underlying ST
      * module to attach to.
      * Use {@link #listModuleProperties()} to get available modules to attach to.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -611,7 +606,6 @@ public class VoiceInteractionService extends Service {
      *
      * @deprecated Use {@link #createAlwaysOnHotwordDetector(String, Locale, PersistableBundle,
      *             SharedMemory, Executor, AlwaysOnHotwordDetector.Callback)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -664,8 +658,6 @@ public class VoiceInteractionService extends Service {
      * @throws IllegalStateException if the hotword detection service is not set, isolated process
      * is not set, or there is no DSP hardware support when a caller has a target SDK of API level
      * 34 or above.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -691,7 +683,6 @@ public class VoiceInteractionService extends Service {
      * PersistableBundle, SharedMemory, Executor, AlwaysOnHotwordDetector.Callback)},
      * but allow explicit selection of the underlying ST module to attach to.
      * Use {@link #listModuleProperties()} to get available modules to attach to.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -814,7 +805,6 @@ public class VoiceInteractionService extends Service {
      *
      * @deprecated Use {@link #createHotwordDetector(PersistableBundle, SharedMemory, Executor,
      *             HotwordDetector.Callback)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -865,8 +855,6 @@ public class VoiceInteractionService extends Service {
      *
      * @see #createAlwaysOnHotwordDetector(String, Locale, PersistableBundle, SharedMemory,
      * Executor, AlwaysOnHotwordDetector.Callback)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -952,8 +940,6 @@ public class VoiceInteractionService extends Service {
      * @return An instanece of {@link VisualQueryDetector}.
      * @throws IllegalStateException when there is an existing {@link VisualQueryDetector}, or when
      * there is a non-trusted hotword detector running.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_HOTWORD_DETECTION)
@@ -1010,7 +996,6 @@ public class VoiceInteractionService extends Service {
     /**
      * Creates an {@link KeyphraseModelManager} to use for enrolling voice models outside of the
      * pre-bundled system voice models.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_VOICE_KEYPHRASES)
@@ -1042,7 +1027,6 @@ public class VoiceInteractionService extends Service {
      * @param isEnabled - {@code true} if subsequently created {@link AlwaysOnHotwordDetector}
      * objects should attach to a test module. {@code false} if subsequently created
      * {@link AlwaysOnHotwordDetector} should attach to the actual DSP module.
-     * @hide
      */
     @TestApi
     public final void setTestModuleForAlwaysOnHotwordDetectorEnabled(boolean isEnabled) {

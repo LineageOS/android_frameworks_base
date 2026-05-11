@@ -65,7 +65,6 @@ import java.util.Arrays;
  * e.g. whole text length for measurement or font metrics for static layout.
  *
  * MeasuredParagraph is NOT a thread safe object.
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -476,7 +475,6 @@ public class MeasuredParagraph {
 
     /**
      * A test interface for observing the style run calculation.
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_NO_BREAK_NO_HYPHENATION_SPAN)
@@ -549,7 +547,6 @@ public class MeasuredParagraph {
      * @param computeLayout true if need to compute full layout, otherwise false.
      *
      * @return measured text
-     * @hide
      */
     @SuppressLint("ExecutorRegistration")
     @TestApi

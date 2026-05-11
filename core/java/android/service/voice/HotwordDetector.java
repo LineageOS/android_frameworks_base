@@ -33,8 +33,6 @@ import java.io.PrintWriter;
 /**
  * Basic functionality for sandboxed detectors. This interface will be used by detectors that
  * manages their service lifecycle.
- *
- * @hide
  */
 @SystemApi
 public interface HotwordDetector {

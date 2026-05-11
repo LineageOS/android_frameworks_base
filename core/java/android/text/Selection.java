@@ -129,9 +129,6 @@ public class Selection {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final class MemoryTextWatcher implements TextWatcher {
 

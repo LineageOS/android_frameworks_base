@@ -26,8 +26,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Specifications for configuring UI translation.
- *
- * @hide
  */
 @DataClass(
         genBuilder = true, genEqualsHashCode = true, genHiddenConstDefs = true, genToString = true)
