@@ -64,7 +64,6 @@ android_app {
     kotlincflags: ["-Xjvm-default=all"],
 
     optimize: {
-        proguard_compatibility: false,
         enabled: true,
         optimize: true,
         shrink_resources: true,
