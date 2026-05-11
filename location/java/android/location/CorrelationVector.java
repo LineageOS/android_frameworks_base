@@ -30,8 +30,6 @@ import java.util.Objects;
 /**
  * Contains info about the correlation output of incoming GNSS signal and a local copy of
  * its corresponding spreading code at a given frequency offset.
- *
- * @hide
  */
 @SystemApi
 public final class CorrelationVector implements Parcelable {

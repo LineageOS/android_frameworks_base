@@ -29,8 +29,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * A class that contains Gnss correction associated with a component (e.g. the Ionospheric error).
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

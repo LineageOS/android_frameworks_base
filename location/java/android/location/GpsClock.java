@@ -26,8 +26,6 @@ import android.os.Parcelable;
  * It represents a measurement of the GPS receiver's clock.
  *
  * @deprecated use {@link GnssClock} instead.
- *
- * @hide
  */
 @Deprecated
 @SystemApi

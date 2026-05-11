@@ -32,8 +32,6 @@ import java.util.List;
 
 /**
  * A class contains the real time integrity status of a GNSS satellite based on notice advisory.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

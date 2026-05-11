@@ -40,8 +40,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * It exposes two methods: one about providing population density around a latitude / longitude,
  * and one about providing a "default" population density to fall back to in case the first API
  * can't be used or returns an error.
- *
- * @hide
  */
 @SystemApi
 public abstract class PopulationDensityProviderBase {

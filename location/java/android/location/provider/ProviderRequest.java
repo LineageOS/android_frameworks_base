@@ -36,7 +36,6 @@ import java.util.Objects;
 
 /**
  * Location provider request.
- * @hide
  */
 @SystemApi
 public final class ProviderRequest implements Parcelable {

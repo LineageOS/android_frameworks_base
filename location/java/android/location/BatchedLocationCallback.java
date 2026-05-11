@@ -30,7 +30,6 @@ import java.util.List;
  * using the
  * {@link LocationManager#registerGnssBatchedLocationCallback(long,
  * boolean, BatchedLocationCallback, android.os.Handler)} method.
- * @hide
  */
 @SystemApi
 public abstract class BatchedLocationCallback {

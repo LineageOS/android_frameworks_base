@@ -36,8 +36,6 @@ import java.util.List;
 
 /**
  * Contains ephemeris parameters specific to Galileo satellites.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

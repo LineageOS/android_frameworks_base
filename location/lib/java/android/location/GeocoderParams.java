@@ -33,7 +33,6 @@ import java.util.Objects;
  * published through SystemApi.
  *
  * @deprecated Do not use.
- * @hide
  */
 @Deprecated
 @SystemApi

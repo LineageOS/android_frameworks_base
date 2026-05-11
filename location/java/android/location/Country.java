@@ -31,8 +31,6 @@ import java.util.Locale;
 
 /**
  * This class wraps the country information.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
 public final class Country implements Parcelable {

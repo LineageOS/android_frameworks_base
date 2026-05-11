@@ -36,8 +36,6 @@ import java.util.List;
  * A class contains Glonass almanac data.
  *
  * <p>This is defined in Glonass ICD v5.1 section 4.5.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

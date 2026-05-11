@@ -23,7 +23,6 @@ import android.os.Looper;
  * Class that exposes IFusedLocationHardware functionality to unbundled services.
  *
  * @deprecated This class may no longer be used from Android P and onwards.
- * @hide
  */
 @Deprecated
 @SystemApi

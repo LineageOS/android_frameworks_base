@@ -35,7 +35,6 @@ import java.util.List;
  * published through SystemApi.
  *
  * @deprecated Use {@link android.location.provider.GeocodeProviderBase} instead.
- * @hide
  */
 @Deprecated
 @SystemApi

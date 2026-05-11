@@ -31,8 +31,6 @@ import com.android.internal.util.Preconditions;
  * This class contains ephemeris parameters specific to GPS satellites.
  *
  * <p>This is defined in IS-GPS-200 section 20.3.3.3.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi
