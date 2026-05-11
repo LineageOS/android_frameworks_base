@@ -67,6 +67,7 @@ import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById;
 
 import java.util.Optional;
 
@@ -525,6 +526,11 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
 
     private @Nullable TaskLayerPropertyHandoverTarget getHandoverTarget(
             TransitionInfo.Change pipChange, TransitionInfo.Change parentBeforePip) {
+        final TaskLayerPropertyHandoverTargetById handoverTargetById =
+                mDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById();
+        if (handoverTargetById == null) {
+            return null;
+        }
         final ActivityManager.RunningTaskInfo targetTaskInfo;
         if (pipChange.getTaskInfo() != null) {
             targetTaskInfo = pipChange.getTaskInfo();
@@ -533,8 +539,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
         } else {
             return null;
         }
-        return mDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById()
-                .getTarget(targetTaskInfo.taskId);
+        return handoverTargetById.getTarget(targetTaskInfo.taskId);
     }
 
     @VisibleForTesting
