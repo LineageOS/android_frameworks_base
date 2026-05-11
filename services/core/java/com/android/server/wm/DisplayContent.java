@@ -249,6 +249,7 @@ import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowManager;
 import android.view.WindowManager.DisplayImePolicy;
 import android.view.WindowManager.EngagementModeFlags;
+import android.view.WindowManagerPolicyConstants;
 import android.view.WindowManagerPolicyConstants.PointerEventListener;
 import android.view.inputmethod.ImeTracker;
 import android.window.DesktopExperienceFlags;
@@ -2973,7 +2974,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
             final int sources = device.getSources();
             final int presenceFlag = device.isExternal()
-                    ? WindowManagerPolicy.PRESENCE_EXTERNAL : WindowManagerPolicy.PRESENCE_INTERNAL;
+                    ? WindowManagerPolicyConstants.PRESENCE_EXTERNAL
+                    : WindowManagerPolicyConstants.PRESENCE_INTERNAL;
 
             if (mWmService.mIsTouchDevice) {
                 if ((sources & InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN) {
@@ -3000,7 +3002,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
         if (config.navigation == Configuration.NAVIGATION_NONAV && mWmService.mHasPermanentDpad) {
             config.navigation = Configuration.NAVIGATION_DPAD;
-            navigationPresence |= WindowManagerPolicy.PRESENCE_INTERNAL;
+            navigationPresence |= WindowManagerPolicyConstants.PRESENCE_INTERNAL;
         }
 
         // Determine whether a hard keyboard is available and enabled.

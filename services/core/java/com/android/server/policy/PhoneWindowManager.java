@@ -87,6 +87,8 @@ import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
 import static android.view.WindowManager.LayoutParams.isSystemAlertWindowType;
 import static android.view.WindowManagerGlobal.ADD_OKAY;
 import static android.view.WindowManagerGlobal.ADD_PERMISSION_DENIED;
+import static android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KEY;
+import static android.view.WindowManagerPolicyConstants.PRESENCE_INTERNAL;
 import static android.view.contentprotection.flags.Flags.createAccessibilityOverlayAppOpEnabled;
 
 
@@ -4390,9 +4392,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     public int interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
         final int keyCode = event.getKeyCode();
         final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-        boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
+        boolean isWakeKey = (policyFlags & WindowManagerPolicyConstants.FLAG_WAKE) != 0
                 || event.isWakeKey();
-        boolean isKeyGestureTriggered = (policyFlags & FLAG_KEY_GESTURE_TRIGGERED) != 0;
+        boolean isKeyGestureTriggered =
+                (policyFlags & WindowManagerPolicyConstants.FLAG_KEY_GESTURE_TRIGGERED) != 0;
         // Events with unknown target display should fallback to the top focused display, except
         // power keys. Power keys are handled later in the stack.
         final int eventDisplayId = event.getDisplayId();
@@ -4433,9 +4436,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             return 0;
         }
 
-        final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
+        final boolean interactive =
+                (policyFlags & WindowManagerPolicyConstants.FLAG_INTERACTIVE) != 0;
         final boolean canceled = event.isCanceled();
-        final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
+        final boolean isInjected = (policyFlags & WindowManagerPolicyConstants.FLAG_INJECTED) != 0;
         if (DEBUG_INPUT) {
             // If screen is off then we treat the case where the keyguard is open but hidden
             // the same as if it were open and in front.
@@ -4537,7 +4541,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // virtual key such as a navigation bar button, only vibrate if flag is enabled.
         final boolean isNavBarVirtKey = ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0);
         boolean useHapticFeedback = down
-                && (policyFlags & WindowManagerPolicy.FLAG_VIRTUAL) != 0
+                && (policyFlags & WindowManagerPolicyConstants.FLAG_VIRTUAL) != 0
                 && (!isNavBarVirtKey || mNavBarVirtualKeyHapticFeedbackEnabled)
                 && event.getRepeatCount() == 0;
 
@@ -5056,7 +5060,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     @Override
     public int interceptMotionBeforeQueueingNonInteractive(int displayId, int source, int action,
             long whenNanos, @PolicyFlag int policyFlags) {
-        if ((policyFlags & FLAG_WAKE) != 0) {
+        if ((policyFlags & WindowManagerPolicyConstants.FLAG_WAKE) != 0) {
             if (mWindowWakeUpPolicy.wakeUpFromMotion(displayId, whenNanos / 1000000, source,
                     action == MotionEvent.ACTION_DOWN, mDeviceGoingToSleep)) {
                 // Woke up. Pass motion events to user.
@@ -6304,7 +6308,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (dock != null) {
             try {
                 if (fromHomeKey) {
-                    dock.putExtra(WindowManagerPolicy.EXTRA_FROM_HOME_KEY, fromHomeKey);
+                    dock.putExtra(WindowManagerPolicyConstants.EXTRA_FROM_HOME_KEY, fromHomeKey);
                 }
                 startActivityAsUser(dock, UserHandle.CURRENT, displayId);
                 return;

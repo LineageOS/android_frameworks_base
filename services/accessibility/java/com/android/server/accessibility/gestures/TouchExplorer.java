@@ -52,6 +52,7 @@ import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.WindowManagerPolicyConstants;
 import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -62,7 +63,6 @@ import com.android.server.accessibility.AccessibilityManagerService;
 import com.android.server.accessibility.BaseEventStreamTransformation;
 import com.android.server.accessibility.EventStreamTransformation;
 import com.android.server.accessibility.Flags;
-import com.android.server.policy.WindowManagerPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -238,7 +238,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         // state. Therefore, there is not need to clean anything.
         MotionEvent event = mState.getLastReceivedEvent();
         if (event != null) {
-            clear(event, WindowManagerPolicy.FLAG_TRUSTED);
+            clear(event, WindowManagerPolicyConstants.FLAG_TRUSTED);
         }
     }
 

@@ -135,6 +135,7 @@ import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.view.WindowManagerPolicyConstants;
 import android.window.DesktopExperienceFlags;
 import android.window.TaskFragmentAnimationParams;
 import android.window.TransitionRequestInfo;
@@ -150,7 +151,6 @@ import com.android.server.am.UserState;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;
-import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.utils.RegionUtils;
 
@@ -1478,9 +1478,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         homeIntent.setFlags(homeIntent.getFlags() | FLAG_ACTIVITY_NEW_TASK);
         // Updates the extra information of the intent.
         if (fromHomeKey) {
-            homeIntent.putExtra(WindowManagerPolicy.EXTRA_FROM_HOME_KEY, true);
+            homeIntent.putExtra(WindowManagerPolicyConstants.EXTRA_FROM_HOME_KEY, true);
         }
-        homeIntent.putExtra(WindowManagerPolicy.EXTRA_START_REASON, reason);
+        homeIntent.putExtra(WindowManagerPolicyConstants.EXTRA_START_REASON, reason);
 
         // Update the reason for ANR debugging to verify if the user activity is the one that
         // actually launched.
