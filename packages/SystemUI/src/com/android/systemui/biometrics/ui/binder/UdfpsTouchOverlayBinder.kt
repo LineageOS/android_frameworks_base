@@ -16,15 +16,18 @@
 
 package com.android.systemui.biometrics.ui.binder
 
+import android.os.Handler
 import android.util.Log
 import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.biometrics.UdfpsDedicatedWindowThread
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay
 import com.android.systemui.biometrics.ui.viewmodel.UdfpsTouchOverlayViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import kotlinx.coroutines.android.asCoroutineDispatcher
 
 object UdfpsTouchOverlayBinder {
 
@@ -38,8 +41,12 @@ object UdfpsTouchOverlayBinder {
         view: UdfpsTouchOverlay,
         viewModel: UdfpsTouchOverlayViewModel,
         udfpsOverlayInteractor: UdfpsOverlayInteractor? = null,
+        udfpsUiHandler: Handler,
     ) {
-        view.repeatWhenAttached {
+        view.repeatWhenAttached(
+            coroutineContext = udfpsUiHandler.asCoroutineDispatcher(),
+            assertOnMainThread = !UdfpsDedicatedWindowThread.isEnabled,
+        ) {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 launch {
                         viewModel.shouldHandleTouches.collect { shouldHandleTouches ->

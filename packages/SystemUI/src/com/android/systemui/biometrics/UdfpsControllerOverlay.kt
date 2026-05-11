@@ -231,18 +231,21 @@ constructor(
                                         view = this,
                                         viewModel = deviceEntryUdfpsTouchOverlayViewModel.get(),
                                         udfpsOverlayInteractor = udfpsTouchForwarder,
+                                        udfpsUiHandler = udfpsUiHandler,
                                     )
                                 REASON_AUTH_BP ->
                                     UdfpsTouchOverlayBinder.bind(
                                         view = this,
                                         viewModel = promptUdfpsTouchOverlayViewModel.get(),
                                         udfpsOverlayInteractor = udfpsTouchForwarder,
+                                        udfpsUiHandler = udfpsUiHandler,
                                     )
                                 else ->
                                     UdfpsTouchOverlayBinder.bind(
                                         view = this,
                                         viewModel = defaultUdfpsTouchOverlayViewModel.get(),
                                         udfpsOverlayInteractor = udfpsTouchForwarder,
+                                        udfpsUiHandler = udfpsUiHandler,
                                     )
                             }
                         }
