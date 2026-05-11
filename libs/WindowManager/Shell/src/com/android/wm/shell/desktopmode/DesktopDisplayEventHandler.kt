@@ -82,8 +82,11 @@ class DesktopDisplayEventHandler(
     Transitions.TransitionObserver,
     KeyguardChangeListener {
 
-    private val onDisplayAreaChangeListener = OnDisplayAreaChangeListener { displayId ->
-        logV("displayAreaChanged in displayId=%d", displayId)
+    private val onDisplayAreaChangeListener = OnDisplayAreaChangeListener { displayId, appeared ->
+        logV("displayAreaChanged in displayId=%d appeared=%b", displayId, appeared)
+        if (appeared && displayId != DEFAULT_DISPLAY) {
+            desktopDisplayModeController.updateExternalDisplayWindowingMode(displayId)
+        }
         reconnectOrCreateDefaultDesk(displayId)
     }
 
@@ -527,15 +530,15 @@ class DesktopDisplayEventHandler(
     }
 
     private class OnDisplayAreaChangeListener(
-        private val onDisplayAreaChanged: (displayId: Int) -> Unit
+        private val onDisplayAreaChanged: (displayId: Int, appeared: Boolean) -> Unit
     ) : RootTaskDisplayAreaListener {
 
         override fun onDisplayAreaAppeared(displayAreaInfo: DisplayAreaInfo) {
-            onDisplayAreaChanged(displayAreaInfo.displayId)
+            onDisplayAreaChanged(displayAreaInfo.displayId, true)
         }
 
         override fun onDisplayAreaInfoChanged(displayAreaInfo: DisplayAreaInfo) {
-            onDisplayAreaChanged(displayAreaInfo.displayId)
+            onDisplayAreaChanged(displayAreaInfo.displayId, false)
         }
     }
 
