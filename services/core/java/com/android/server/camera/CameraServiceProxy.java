@@ -130,19 +130,7 @@ import java.util.concurrent.TimeUnit;
 public class CameraServiceProxy extends SystemService
         implements Handler.Callback, IBinder.DeathRecipient {
     private static final String TAG = "CameraService_proxy";
-    private static final boolean DEBUG;
-
-    // TODO(b/442009819): inline DEBUG once Flag is ramped-up
-    static {
-        boolean debug = false;
-        try {
-            debug = Log.isLoggable(TAG, Log.DEBUG) || Flags.fixManagedProfilesReceiver();
-        } catch (Throwable t) {
-            Slogf.e(TAG, t, "Error setting DEBUG (most likely reading "
-                    + "Flags.fixManagedProfilesReceiver()");
-        }
-        DEBUG = debug;
-    }
+    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     /**
      * This must match the ICameraService.aidl definition
