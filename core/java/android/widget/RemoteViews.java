@@ -532,7 +532,10 @@ public class RemoteViews implements Parcelable, Filter {
      */
     public void reduceImageSizes(int maxWidth, int maxHeight) {
         for (LocalImage image : mImageCache.mEntries) {
-            image.getIcon().scaleDownIfNecessary(maxWidth, maxHeight);
+            Icon icon = image.getIcon();
+            if (icon != null) {
+                icon.scaleDownIfNecessary(maxWidth, maxHeight);
+            }
         }
         mImageCache.rebuildHashes();
     }
@@ -2569,8 +2572,10 @@ public class RemoteViews implements Parcelable, Filter {
             for (int i = 0; i < mEntries.size(); i++) {
                 final LocalImage image = mEntries.get(i);
                 final long iconToken = out.start(RemoteViewsProto.ImageCache.ICON_CACHE);
-                RemoteViewsSerializers.writeIconToProto(out, context.getResources(),
-                        image.getIcon());
+                Icon icon = image.getIcon();
+                if (icon != null) {
+                    RemoteViewsSerializers.writeIconToProto(out, context.getResources(), icon);
+                }
                 out.end(iconToken);
                 if (image.isConvertedFromBitmap()) {
                     out.write(RemoteViewsProto.ImageCache.CONVERTED_FROM_BITMAP_IDS, i);
