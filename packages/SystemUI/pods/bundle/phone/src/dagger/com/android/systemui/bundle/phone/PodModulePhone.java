@@ -17,6 +17,7 @@
 package com.android.systemui.bundle.phone;
 
 import com.android.systemui.agenticon.AgentIconModule;
+import com.android.systemui.agenticon.ui.AgentIconUiModule;
 import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
@@ -42,6 +43,7 @@ import dagger.Module;
             // go/keep-sorted start
             ActiveNotificationListRepositoryModule.class,
             AgentIconModule.class,
+            AgentIconUiModule.class,
             AirplaneModeDataLayerModule.class,
             AirplaneModeSharedModule.class,
             BrightnessModule.class,

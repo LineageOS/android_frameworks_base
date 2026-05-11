@@ -20,6 +20,7 @@ java_library {
 
     static_libs: [
         // go/keep-sorted start
+        "com.android.systemui.agenticon.ui_dagger",
         "com.android.systemui.agenticon_dagger",
         "com.android.systemui.brightness_dagger",
         "com.android.systemui.dump_dagger",
@@ -54,6 +55,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "com.android.systemui-api",
+        "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.brightness_api",
