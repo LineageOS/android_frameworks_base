@@ -43,17 +43,25 @@ object PreferenceScreenRegistry {
     var defaultWritePermit: @ReadWritePermit Int = ReadWritePermit.DISALLOW
 
     /**
-     * Factories of all available [PreferenceScreenMetadata]s.
+     * Factories of all available API-first [PreferenceScreenMetadata]s.
      *
      * The map key is preference screen key.
      */
-    var preferenceScreenMetadataFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>()
+    var apiPreferenceScreenFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>()
+
+    /**
+     * Factories of all available UI [PreferenceScreenMetadata]s.
+     *
+     * The map key is preference screen key.
+     */
+    var uiPreferenceScreenFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>()
 
     /** Generator to instantiate [ApiContext] for the application context. */
     lateinit var apiContextGenerator: ApiContextGenerator
 
     /** Metrics logger for preference actions triggered by user interaction. */
     var preferenceUiActionMetricsLogger: PreferenceUiActionMetricsLogger? = null
+
 
     /** Sets the [KeyValueStoreProvider]. */
     fun setKeyValueStoreProvider(keyValueStoreProvider: KeyValueStoreProvider) {
@@ -73,7 +81,7 @@ object PreferenceScreenRegistry {
      * True if the screen requires parameters to be constructed.
      */
     fun isParameterized(context: Context, screenKey: String): Boolean {
-        val factory = preferenceScreenMetadataFactories[screenKey] ?: return false
+        val factory = apiPreferenceScreenFactories[screenKey] ?: return false
         return factory is PreferenceScreenMetadataParameterizedFactory
     }
 
@@ -84,21 +92,23 @@ object PreferenceScreenRegistry {
      * returned.
      */
     fun getParameters(context: Context, screenKey: String): Flow<Bundle> {
-        return (preferenceScreenMetadataFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parameters(context) ?: emptyFlow()
+        return (apiPreferenceScreenFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parameters(context) ?: emptyFlow()
     }
 
-    fun getKeyParameters(
-        context: Context,
-        apiContext: ApiContext,
-        screenKey: String
-    ): Flow<ValidatedKeyParameters> = when(val factory = preferenceScreenMetadataFactories[screenKey]) {
-        is PreferenceScreenMetadataParameterizedFactory  -> factory.keyParameters(context, apiContext)
-        else -> emptyFlow()
+     fun getKeyParameters(
+         context: Context,
+         apiContext: ApiContext,
+         screenKey: String
+     ): Flow<ValidatedKeyParameters> = when(val factory = apiPreferenceScreenFactories[screenKey]) {
+         is PreferenceScreenMetadataParameterizedFactory  -> factory.keyParameters(context, apiContext)
+         else -> emptyFlow()
     }
 
-    fun getScreenParametersSchema(screenKey: String): KeyParametersSchema? {
-        return (preferenceScreenMetadataFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parametersSchema
-    }
+    fun getScreenParametersSchema(screenKey: String): KeyParametersSchema? =
+        (apiPreferenceScreenFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parametersSchema
+
+    fun getScreenParametersSchemaForUi(screenKey: String): KeyParametersSchema? =
+        (uiPreferenceScreenFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parametersSchema
 
     /** Creates [PreferenceScreenMetadata] of particular screen. */
     fun create(context: Context, screenCoordinate: PreferenceScreenCoordinate) =
@@ -115,12 +125,10 @@ object PreferenceScreenRegistry {
     @Deprecated("This method will be removed once the catalyst framework stops passing the arguments as a bundle. Use createWithKeyParameters instead.")
     fun create(context: Context, screenKey: String?, args: Bundle?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
-        val factory = preferenceScreenMetadataFactories[screenKey] ?: return null
+        val factory = apiPreferenceScreenFactories[screenKey] ?: return null
         val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
             if (args != null) return factory.create(appContext, args)
-            // In case the parameterized screen was a normal screen, it is expected to accept
-            // Bundle.EMPTY arguments and take care of backward compatibility.
             if (factory.acceptEmptyArguments()) return factory.create(appContext)
             Log.e(TAG, "screen $screenKey is parameterized but args is not provided")
             return null
@@ -131,15 +139,45 @@ object PreferenceScreenRegistry {
         }
     }
 
-    /** Creates [PreferenceScreenMetadata] of particular screen key with given arguments. */
     fun createWithKeyParameters(context: Context, screenKey: String?, keyParameters: ValidatedKeyParameters?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
-        val factory = preferenceScreenMetadataFactories[screenKey] ?: return null
+        val factory = apiPreferenceScreenFactories[screenKey] ?: return null
         val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
             if (keyParameters != null) return factory.createWithKeyParameters(appContext, keyParameters)
-            // In case the parameterized screen was a normal screen, it is expected to accept
-            // Bundle.EMPTY arguments and take care of backward compatibility.
+            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            Log.e(TAG, "screen $screenKey is parameterized but keyParameters is not provided")
+            return null
+        } else {
+            if (keyParameters == null) return factory.create(appContext)
+            Log.e(TAG, "screen $screenKey is not parameterized but keyParameters is provided")
+            return null
+        }
+    }
+
+    @Deprecated("This method will be removed once the catalyst framework stops passing the arguments as a bundle. Use createForUiWithKeyParameters instead.")
+    fun createForUi(context: Context, screenKey: String?, args: Bundle?): PreferenceScreenMetadata? {
+        if (screenKey == null) return null
+        val factory = uiPreferenceScreenFactories[screenKey] ?: return null
+        val appContext = context.applicationContext
+        if (factory is PreferenceScreenMetadataParameterizedFactory) {
+            if (args != null) return factory.create(appContext, args)
+            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            Log.e(TAG, "screen $screenKey is parameterized but args is not provided")
+            return null
+        } else {
+            if (args == null) return factory.create(appContext)
+            Log.e(TAG, "screen $screenKey is not parameterized but args is provided")
+            return null
+        }
+    }
+
+    fun createForUiWithKeyParameters(context: Context, screenKey: String?, keyParameters: ValidatedKeyParameters?): PreferenceScreenMetadata? {
+        if (screenKey == null) return null
+        val factory = uiPreferenceScreenFactories[screenKey] ?: return null
+        val appContext = context.applicationContext
+        if (factory is PreferenceScreenMetadataParameterizedFactory) {
+            if (keyParameters != null) return factory.createWithKeyParameters(appContext, keyParameters)
             if (factory.acceptEmptyArguments()) return factory.create(appContext)
             Log.e(TAG, "screen $screenKey is parameterized but keyParameters is not provided")
             return null
@@ -160,7 +198,7 @@ object PreferenceScreenRegistry {
         apiContext: ApiContext
     ) : PreferenceScreenMetadata? =
         screenKey
-            ?.let {preferenceScreenMetadataFactories[it]}
+            ?.let {apiPreferenceScreenFactories[it]}
             ?.let {
                 createScreenInstanceForMetadata(
                     context,

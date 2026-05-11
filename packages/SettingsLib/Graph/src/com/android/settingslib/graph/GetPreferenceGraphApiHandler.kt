@@ -64,7 +64,7 @@ class GetPreferenceGraphApiHandler(
             val builder =
                 PreferenceGraphBuilder.of(application, callingPid, callingUid, request, this)
             if (request.screens.isEmpty()) {
-                val factories = PreferenceScreenRegistry.preferenceScreenMetadataFactories
+                val factories = PreferenceScreenRegistry.apiPreferenceScreenFactories
                 factories.forEachAsync { key, factory ->
                     runSafelyAsync(TAG, "addPreferenceScreen $key") {
                         builder.addPreferenceScreen(key, factory)

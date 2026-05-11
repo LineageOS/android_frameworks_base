@@ -134,7 +134,7 @@ abstract class PreferenceSearchIndexablesProvider : SearchIndexablesProvider() {
     ) = runBlocking {
         usePreferenceHierarchyScope {
             // TODO: support visiting screens concurrently and setting timeout for each screen
-            PreferenceScreenRegistry.preferenceScreenMetadataFactories.forEachAsync { _, factory ->
+            PreferenceScreenRegistry.uiPreferenceScreenFactories.forEachAsync { _, factory ->
                 // parameterized screen is not supported as there is no way to provide arguments
                 if (factory is PreferenceScreenMetadataParameterizedFactory) return@forEachAsync
                 val preferenceScreenMetadata = factory.create(context)

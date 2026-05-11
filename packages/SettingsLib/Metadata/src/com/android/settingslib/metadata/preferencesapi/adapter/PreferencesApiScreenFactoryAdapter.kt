@@ -24,6 +24,7 @@ import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.FixedArrayMap
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -69,4 +70,25 @@ class PreferencesApiScreenParameterizedFactoryAdapter(
     ): Flow<ValidatedKeyParameters> = v1Factory.keyParameters(context, apiContext)
 
     override fun acceptEmptyArguments(): Boolean = v1Factory.acceptEmptyArguments()
+}
+
+/**
+ * Utility to wrap a [FixedArrayMap] of legacy factories into adapter-wrapped factories.
+ */
+object ApiAdapterUtils {
+    @JvmStatic
+    fun wrapFactories(
+        v1Factories: FixedArrayMap<String, PreferenceScreenMetadataFactory>
+    ): FixedArrayMap<String, PreferenceScreenMetadataFactory> {
+        return FixedArrayMap(v1Factories.size) { initializer ->
+            v1Factories.forEach { key, factory ->
+                val wrappedFactory = if (factory is PreferenceScreenMetadataParameterizedFactory) {
+                    PreferencesApiScreenParameterizedFactoryAdapter(factory)
+                } else {
+                    PreferencesApiScreenFactoryAdapter(factory)
+                }
+                initializer.put(key, wrappedFactory)
+            }
+        }
+    }
 }

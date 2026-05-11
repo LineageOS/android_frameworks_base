@@ -354,12 +354,12 @@ class PreferenceScreenBindingHelper(
             val args = preferenceScreen.peekExtras()?.getBundle(EXTRA_BINDING_SCREEN_ARGS)
 
             val preferenceScreenMetadata = if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                val parametersSchema = PreferenceScreenRegistry.getScreenParametersSchema(preferenceScreen.key)
+                val parametersSchema = PreferenceScreenRegistry.getScreenParametersSchemaForUi(preferenceScreen.key)
                 val keyParameters = args?.let { parametersSchema?.prepare(it) }
 
-                PreferenceScreenRegistry.createWithKeyParameters(context, preferenceScreen.key, keyParameters)
+                PreferenceScreenRegistry.createForUiWithKeyParameters(context, preferenceScreen.key, keyParameters)
             } else {
-                PreferenceScreenRegistry.create(context, preferenceScreen.key, args)
+                PreferenceScreenRegistry.createForUi(context, preferenceScreen.key, args)
             }
 
             preferenceScreenMetadata?.run {

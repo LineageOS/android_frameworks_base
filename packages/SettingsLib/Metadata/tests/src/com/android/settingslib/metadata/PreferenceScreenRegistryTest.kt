@@ -53,7 +53,8 @@ class PreferenceScreenRegistryTest {
     @Before
     fun setUp() {
         originalProvider = CatalystFlagProviderFactory.getInstance()
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories = FixedArrayMap()
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap()
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = FixedArrayMap()
     }
 
     @After
@@ -68,9 +69,11 @@ class PreferenceScreenRegistryTest {
     }
 
     private fun setMetadataFactory(screenKey: String, factory: PreferenceScreenMetadataFactory) {
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories = FixedArrayMap(1, Consumer { initializer ->
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1, Consumer { initializer ->
             initializer.put(screenKey, factory)
         })
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
     }
 
     @Test
