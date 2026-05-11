@@ -992,21 +992,25 @@ public final class DocumentsContract {
          * Operations such as open, copy and move, that require reading file contents, will be
          * disabled on files that do not have content available locally. Specifically, the following
          * conditions have to be met to disable these actions:
-         *    - the device does not have internet connection
-         *    - {@link Document#COLUMN_CONTENT_SYNC_STATE_FLAGS} is non-null and
+         * <ul>
+         *    <li>the device does not have internet connection
+         *    <li>{@link Document#COLUMN_CONTENT_SYNC_STATE_FLAGS} is non-null and
          *          {@link Document#SYNC_STATE_FLAG_AVAILABLE_LOCALLY} is not set
-         *    - {@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
-         *    - {@link Document#FLAG_VIRTUAL_DOCUMENT} is not set
-         *    - {@link Document#COLUMN_MIME_TYPE} does not equal {@link Document#MIME_TYPE_DIR}
+         *    <li>{@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
+         *    <li>{@link Document#FLAG_VIRTUAL_DOCUMENT} is not set
+         *    <li>{@link Document#COLUMN_MIME_TYPE} does not equal {@link Document#MIME_TYPE_DIR}
+         * </ul>
          *
          * Folder opens will be unaffected by the state of this flag to allow users to be able to
          * still navigate around the file system. However, other operations that require reading
          * file contents will be disabled on folders because they may contain files that don't have
          * content available locally. Specifically, the following conditions have to be met to
          * disable these actions:
-         *    - the device does not have internet connection
-         *    - {@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
-         *    - {@link Document#COLUMN_MIME_TYPE} equals {@link Document#MIME_TYPE_DIR}
+         * <ul>
+         *    <li>the device does not have internet connection
+         *    <li>{@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
+         *    <li>{@link Document#COLUMN_MIME_TYPE} equals {@link Document#MIME_TYPE_DIR}
+         * </ul>
          *
          * Operations such as rename and delete, that don't require reading file contents, will be
          * unaffected by the state of this flag.
