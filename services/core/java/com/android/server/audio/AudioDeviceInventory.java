@@ -2578,6 +2578,15 @@ public class AudioDeviceInventory {
                     }
                 }
                 break;
+            case BluetoothProfile.LE_AUDIO_PERIPHERAL:
+                if (blePeripheralDevices()) {
+                    if (getFirstConnectedDeviceOfTypes(
+                                AudioSystem.DEVICE_IN_ALL_BLE_CENTRAL_UNICAST_SET)
+                            != null) {
+                        return profile;
+                    }
+                }
+                break;
             default:
                 break;
         }
