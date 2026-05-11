@@ -362,7 +362,6 @@ public class RippleDrawable extends LayerDrawable {
         }
     }
 
-    /** @hide */
     @TestApi
     public void setBackgroundActive(boolean hovered, boolean focused, boolean pressed,
             boolean windowFocused) {
@@ -847,7 +846,6 @@ public class RippleDrawable extends LayerDrawable {
         invalidateSelf(false);
     }
 
-    /** @hide */
     @TestApi
     public float getTargetBackgroundOpacity() {
         return mTargetBackgroundOpacity;

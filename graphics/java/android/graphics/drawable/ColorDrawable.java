@@ -256,7 +256,6 @@ public class ColorDrawable extends Drawable {
     }
 
     /**
-     * @hide
      * @return current transfer mode
      */
     @TestApi

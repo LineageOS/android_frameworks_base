@@ -1097,8 +1097,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Internal API used to generate bitmaps for use by Drawables (i.e. BitmapDrawable)
      *
      * <p>Unlike other Sources, this one cannot be reused.</p>
-     *
-     * @hide
      */
     @AnyThread
     @TestApi

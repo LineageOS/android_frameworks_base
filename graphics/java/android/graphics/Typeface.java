@@ -204,7 +204,6 @@ public class Typeface {
      *
      * @return A SharedMemory used for creating Typeface. Maybe null if the lazy initialization is
      *         disabled or inside SystemServer or Zygote.
-     * @hide
      */
     @TestApi
     public static @Nullable SharedMemory getSystemFontMapSharedMemory() {
@@ -1365,7 +1364,6 @@ public class Typeface {
      *
      * <p>For testing only. Do not use the instance after this method is called.
      * It is safe to call this method twice or more on the same instance.
-     * @hide
      */
     @TestApi
     public void releaseNativeObjectForTest() {
@@ -1414,8 +1412,6 @@ public class Typeface {
 
     /**
      * Create a serialized system font mappings.
-     *
-     * @hide
      */
     @TestApi
     public static @NonNull SharedMemory serializeFontMap(@NonNull Map<String, Typeface> fontMap)
@@ -1452,6 +1448,7 @@ public class Typeface {
     }
 
     // buffer's byte order should be BIG_ENDIAN.
+
     /**
      * Deserialize the font mapping from the serialized byte buffer.
      *
@@ -1461,8 +1458,6 @@ public class Typeface {
      * If you call this method in a test, please make sure to destroy the
      * generated Typeface objects by calling
      * {@link #releaseNativeObjectForTest()}.
-     *
-     * @hide
      */
     @TestApi
     public static @NonNull long[] deserializeFontMap(
@@ -1642,7 +1637,6 @@ public class Typeface {
      * @param defaults array of [default, default_bold, default_italic, default_bolditalic].
      * @param genericFamilies array of [sans-serif, serif, monospace]
      * @return return the old defaults and genericFamilies
-     * @hide
      */
     @TestApi
     @NonNull
