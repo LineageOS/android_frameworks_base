@@ -24,18 +24,16 @@ package {
     default_team: "trendy_team_windowing_infra_",
 }
 
-android_test {
-    name: "IPCRecordingCanvasTest",
+android_app {
+    name: "IPCRenderingApp",
     srcs: [
-        "**/*.aidl",
-        "**/*.java",
+        "src/**/*.java",
+    ],
+    exclude_srcs: [
+        "src/**/*Test.java",
     ],
     platform_apis: true,
     certificate: "platform",
     static_libs: [
-        "androidx.test.rules",
-        "androidx.test.runner",
-        "junit",
     ],
-    test_suites: ["device-tests"],
 }

@@ -1502,7 +1502,7 @@ public final class ViewRootImpl implements ViewParent,
             preInitBufferAllocator();
             sPreInitializedBufferAllocator = true;
         }
-        mIpcRenderingEnabled = useIpcRendering();
+        mIpcRenderingEnabled = android.graphics.HardwareRenderer.isOoprEnabled();
     }
 
     public static void addFirstDrawHandler(Runnable callback) {
@@ -1681,12 +1681,6 @@ public final class ViewRootImpl implements ViewParent,
                 }
                 // Keep track of the actual window flags supplied by the client.
                 mClientWindowLayoutFlags = attrs.flags;
-
-                if ((attrs.privateFlags
-                        & WindowManager.LayoutParams.PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY) != 0) {
-                    // Disable IPC Rendering
-                    mIpcRenderingEnabled = false;
-                }
 
                 adjustLayoutInDisplayCutoutMode(attrs);
                 setAccessibilityFocus(null, null);
@@ -14848,8 +14842,8 @@ public final class ViewRootImpl implements ViewParent,
         return mChoreographer;
     }
 
-    private boolean useIpcRendering() {
-        return android.graphics.HardwareRenderer.isOoprEnabled();
+    public boolean isIpcRenderingEnabled() {
+        return mIpcRenderingEnabled;
     }
 
     public boolean isDisablingViewAnimationsRequested() {

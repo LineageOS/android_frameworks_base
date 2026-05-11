@@ -1436,7 +1436,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             return;
         }
 
-        if (viewRoot.mSurface == null || !viewRoot.mSurface.isValid()) {
+        if (viewRoot.mSurface == null
+                || (!viewRoot.mSurface.isValid() && !viewRoot.isIpcRenderingEnabled())) {
             notifySurfaceDestroyed();
             releaseSurfaces(false /* releaseSurfacePackage*/);
             return;
