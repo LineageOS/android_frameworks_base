@@ -388,7 +388,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public void sendBroadcast(Intent intent, String receiverPermission, Bundle options) {
@@ -414,7 +413,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public void sendOrderedBroadcast(Intent intent, String receiverPermission,
@@ -442,7 +440,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public void sendBroadcastAsUser(Intent intent, UserHandle user,
@@ -573,7 +570,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @Override
     @SystemApi
     public Intent registerReceiverForAllUsers(BroadcastReceiver receiver,
@@ -581,7 +577,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @Override
     @SystemApi
     public Intent registerReceiverForAllUsers(BroadcastReceiver receiver,
@@ -943,7 +938,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public Context createCredentialProtectedStorageContext() {
@@ -961,7 +955,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public boolean isCredentialProtectedStorage() {
