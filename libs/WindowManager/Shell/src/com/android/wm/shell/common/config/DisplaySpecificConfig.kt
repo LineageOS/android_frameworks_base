@@ -17,29 +17,28 @@
 package com.android.wm.shell.common.config
 
 import android.content.Context
-import android.hardware.display.DisplayManager
-import android.util.SparseArray
-import android.view.Display
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.dagger.WMSingleton
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
 
 /**
- * Abstract class for managing display-specific configuration values, typically loaded from
- * resources. It caches attributes per display ID and property key.
+ * Helper class for managing display-specific configuration values, typically loaded from resources.
+ * It caches attributes per display ID and property key in a thread-safe manner. It leverages
+ * [DisplayController] to retrieve pre-cached display-specific contexts.
  *
  * @property context The application or shell context.
- * @property displayManager System service for accessing display information.
+ * @property displayController Controller for accessing pre-cached display contexts.
  */
-abstract class DisplaySpecificConfig(
-    private val context: Context,
-    private val displayManager: DisplayManager,
-) {
-    // Cache for display-specific loaded values. Key: displayId, Value: Map<String, Any>
-    private val displayCaches = SparseArray<ConcurrentHashMap<String, Any>>()
+@WMSingleton
+class DisplaySpecificConfig
+@Inject
+constructor(private val context: Context, private val displayController: DisplayController) {
+
+    private val displayCaches = ConcurrentHashMap<Int, ConcurrentHashMap<String, Any>>()
 
     private fun getDisplayContext(displayId: Int): Context {
-        if (displayId == Display.DEFAULT_DISPLAY) return context
-        val display = displayManager.getDisplay(displayId)
-        return if (display != null) context.createDisplayContext(display) else context
+        return displayController.getDisplayContext(displayId) ?: context
     }
 
     /**
@@ -52,19 +51,12 @@ abstract class DisplaySpecificConfig(
      * @param resourceLoader A lambda to load the value from resources using the displayContext.
      * @return The cached or newly loaded value.
      */
-    protected fun <T : Any> getDisplaySpecificValue(
+    fun <T : Any> getDisplaySpecificValue(
         displayId: Int,
         key: String,
         resourceLoader: (displayContext: Context) -> T,
     ): T {
-        val displayCache =
-            displayCaches.get(displayId)
-                ?: {
-                    val newCache = ConcurrentHashMap<String, Any>()
-                    displayCaches.put(displayId, newCache)
-                    newCache
-                }()
-
+        val displayCache = displayCaches.computeIfAbsent(displayId) { ConcurrentHashMap() }
         @Suppress("UNCHECKED_CAST")
         return displayCache.computeIfAbsent(key) { resourceLoader(getDisplayContext(displayId)) }
             as T
@@ -82,7 +74,7 @@ abstract class DisplaySpecificConfig(
      *   configProvider::getInt).
      * @return The override value from ConfigProvider or the display-specific default.
      */
-    protected fun <T : Any> getTunableDisplaySpecificValue(
+    fun <T : Any> getTunableDisplaySpecificValue(
         displayId: Int,
         key: String,
         resourceLoader: (displayContext: Context) -> T,

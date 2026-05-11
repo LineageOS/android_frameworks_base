@@ -119,6 +119,17 @@ constructor(
                 }
                 val key = args[1]
                 val valueStr = args[2]
+
+                val keyType = mRegisteredKeys[key]
+                if (keyType == "String") {
+                    val allowedOptions = mRegisteredOptions[key]
+                    if (!allowedOptions.isNullOrEmpty() && !allowedOptions.contains(valueStr)) {
+                        pw.println("Error: Invalid value '$valueStr' for key '$key'.")
+                        pw.println("Allowed options are: $allowedOptions")
+                        return true // Command handled, but value was invalid
+                    }
+                }
+
                 val parsedValue = parseValue(valueStr)
                 adbOverrides[key] = parsedValue
                 baseConfig.invalidateCache(key) // Invalidate cache in base

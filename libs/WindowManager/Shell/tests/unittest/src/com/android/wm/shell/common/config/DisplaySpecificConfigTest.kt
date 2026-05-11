@@ -17,21 +17,18 @@
 package com.android.wm.shell.common.config
 
 import android.content.Context
-import android.hardware.display.DisplayManager
 import android.testing.AndroidTestingRunner
 import android.view.Display
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayController
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any // Added import
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -40,97 +37,109 @@ import org.mockito.kotlin.whenever
 class DisplaySpecificConfigTest : ShellTestCase() {
 
     private val mockContext: Context = mock()
-    private val mockDisplayManager: DisplayManager = mock()
-    private val mockDisplay: Display = mock()
+    private val mockDisplayController: DisplayController = mock()
     private val mockDisplayContext: Context = mock()
 
-    private lateinit var testConfig: TestDisplaySpecificConfig
+    private lateinit var configHelper: DisplaySpecificConfig
 
     private val DISPLAY_ID = 5
     private val DEFAULT_DISPLAY_VALUE = "default_display_value"
     private val OTHER_DISPLAY_VALUE = "other_display_value"
 
-    // Concrete class for testing
-    class TestDisplaySpecificConfig(
-        private val outerContext: Context,
-        displayManager: DisplayManager,
-        private val defaultVal: String,
-        private val otherVal: String,
-    ) : DisplaySpecificConfig(outerContext, displayManager) { // No type argument
-        var loadMockValueCallCount = 0
-
-        // Simulate loading different values based on context
-        private fun loadMockValue(displayContext: Context): String {
-            loadMockValueCallCount++
-            return if (displayContext == outerContext) defaultVal else otherVal
-        }
-
-        fun getDefaultValue(displayId: Int): String {
-            return getDisplaySpecificValue(displayId, "default_key") { ctx -> loadMockValue(ctx) }
-        }
-
-        fun getOtherValue(displayId: Int): String {
-            return getDisplaySpecificValue(displayId, "other_key") { ctx -> loadMockValue(ctx) }
-        }
-    }
-
     @Before
     fun setUp() {
-        whenever(mockContext.getSystemService(DisplayManager::class.java)) doReturn
-            mockDisplayManager
-        whenever(mockDisplayManager.getDisplay(eq(DISPLAY_ID))) doReturn mockDisplay
-        whenever(mockContext.createDisplayContext(eq(mockDisplay))) doReturn mockDisplayContext
+        whenever(mockDisplayController.getDisplayContext(eq(Display.DEFAULT_DISPLAY))) doReturn
+            mockContext
+        whenever(mockDisplayController.getDisplayContext(eq(DISPLAY_ID))) doReturn
+            mockDisplayContext
 
-        testConfig =
-            TestDisplaySpecificConfig(
-                mockContext,
-                mockDisplayManager,
-                DEFAULT_DISPLAY_VALUE,
-                OTHER_DISPLAY_VALUE,
-            )
+        configHelper = DisplaySpecificConfig(mockContext, mockDisplayController)
     }
 
     @Test
     fun getDisplaySpecificValue_defaultDisplay_usesBaseContext() {
-        val value = testConfig.getDefaultValue(Display.DEFAULT_DISPLAY)
+        var loadCount = 0
+        val value =
+            configHelper.getDisplaySpecificValue(Display.DEFAULT_DISPLAY, "key") { ctx ->
+                loadCount++
+                if (ctx == mockContext) DEFAULT_DISPLAY_VALUE else OTHER_DISPLAY_VALUE
+            }
         assertThat(value).isEqualTo(DEFAULT_DISPLAY_VALUE)
-        verify(mockContext, never()).createDisplayContext(any())
+        assertThat(loadCount).isEqualTo(1)
+        verify(mockDisplayController).getDisplayContext(eq(Display.DEFAULT_DISPLAY))
     }
 
     @Test
-    fun getDisplaySpecificValue_specificDisplay_createsAndUsesDisplayContext() {
-        val value = testConfig.getDefaultValue(DISPLAY_ID)
+    fun getDisplaySpecificValue_specificDisplay_usesDisplayContextFromController() {
+        var loadCount = 0
+        val value =
+            configHelper.getDisplaySpecificValue(DISPLAY_ID, "key") { ctx ->
+                loadCount++
+                if (ctx == mockDisplayContext) OTHER_DISPLAY_VALUE else DEFAULT_DISPLAY_VALUE
+            }
         assertThat(value).isEqualTo(OTHER_DISPLAY_VALUE)
-        verify(mockContext, times(1)).createDisplayContext(eq(mockDisplay))
+        assertThat(loadCount).isEqualTo(1)
+        verify(mockDisplayController).getDisplayContext(eq(DISPLAY_ID))
+    }
+
+    @Test
+    fun getDisplaySpecificValue_fallbackToBaseContextIfControllerReturnsNull() {
+        whenever(mockDisplayController.getDisplayContext(eq(DISPLAY_ID))) doReturn null
+
+        var loadCount = 0
+        val value =
+            configHelper.getDisplaySpecificValue(DISPLAY_ID, "key") { ctx ->
+                loadCount++
+                if (ctx == mockContext) DEFAULT_DISPLAY_VALUE else OTHER_DISPLAY_VALUE
+            }
+        assertThat(value).isEqualTo(DEFAULT_DISPLAY_VALUE)
+        assertThat(loadCount).isEqualTo(1)
+        verify(mockDisplayController).getDisplayContext(eq(DISPLAY_ID))
     }
 
     @Test
     fun getDisplaySpecificValue_cachesValuePerDisplayAndKey() {
-        val value1 = testConfig.getDefaultValue(DISPLAY_ID)
-        val value2 = testConfig.getDefaultValue(DISPLAY_ID)
-        assertThat(value1).isEqualTo(OTHER_DISPLAY_VALUE)
-        assertThat(value2).isEqualTo(value1)
-        assertThat(testConfig.loadMockValueCallCount)
-            .isEqualTo(1) // Loader called only once for this key
+        var loadCount = 0
+        val loader: (Context) -> String = { ctx ->
+            loadCount++
+            if (ctx == mockDisplayContext) OTHER_DISPLAY_VALUE else DEFAULT_DISPLAY_VALUE
+        }
 
-        val valueOtherKey = testConfig.getOtherValue(DISPLAY_ID)
-        assertThat(valueOtherKey).isEqualTo(OTHER_DISPLAY_VALUE)
-        assertThat(testConfig.loadMockValueCallCount).isEqualTo(2) // Called again for different key
+        // Load default key for DISPLAY_ID
+        val val1 = configHelper.getDisplaySpecificValue(DISPLAY_ID, "default_key", loader)
+        val val2 = configHelper.getDisplaySpecificValue(DISPLAY_ID, "default_key", loader)
+        assertThat(val1).isEqualTo(OTHER_DISPLAY_VALUE)
+        assertThat(val2).isEqualTo(val1)
+        assertThat(loadCount).isEqualTo(1) // Cached!
 
-        val valueDefaultDisplay = testConfig.getDefaultValue(Display.DEFAULT_DISPLAY)
-        assertThat(valueDefaultDisplay).isEqualTo(DEFAULT_DISPLAY_VALUE)
-        assertThat(testConfig.loadMockValueCallCount)
-            .isEqualTo(3) // Called again for different display
+        // Load different key for DISPLAY_ID
+        val valOtherKey = configHelper.getDisplaySpecificValue(DISPLAY_ID, "other_key", loader)
+        assertThat(valOtherKey).isEqualTo(OTHER_DISPLAY_VALUE)
+        assertThat(loadCount).isEqualTo(2) // Loaded again for different key
+
+        // Load default key for DEFAULT_DISPLAY
+        val valDefaultDisplay =
+            configHelper.getDisplaySpecificValue(Display.DEFAULT_DISPLAY, "default_key", loader)
+        assertThat(valDefaultDisplay).isEqualTo(DEFAULT_DISPLAY_VALUE)
+        assertThat(loadCount).isEqualTo(3) // Loaded again for different display
     }
 
     @Test
     fun invalidateDisplayCaches_clearsCache() {
-        testConfig.getDefaultValue(DISPLAY_ID)
-        assertThat(testConfig.loadMockValueCallCount).isEqualTo(1)
+        var loadCount = 0
 
-        testConfig.invalidateDisplayCaches()
+        configHelper.getDisplaySpecificValue(DISPLAY_ID, "key") {
+            loadCount++
+            OTHER_DISPLAY_VALUE
+        }
+        assertThat(loadCount).isEqualTo(1)
 
-        testConfig.getDefaultValue(DISPLAY_ID)
-        assertThat(testConfig.loadMockValueCallCount).isEqualTo(2)
+        configHelper.invalidateDisplayCaches()
+
+        configHelper.getDisplaySpecificValue(DISPLAY_ID, "key") {
+            loadCount++
+            OTHER_DISPLAY_VALUE
+        }
+        assertThat(loadCount).isEqualTo(2) // Re-loaded after invalidate
     }
 }
