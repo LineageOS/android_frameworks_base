@@ -76,6 +76,20 @@ public final class InteractiveMirror implements AutoCloseable {
     }
 
     /**
+     * Sets the display ID of the host window where the mirror is shown.
+     *
+     * @hide
+     */
+    @RequiresNoPermission
+    public void setHostDisplayId(int displayId) {
+        try {
+            mMirror.setHostDisplayId(displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Updates the scale.
      */
     @RequiresNoPermission

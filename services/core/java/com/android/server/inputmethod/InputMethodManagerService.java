@@ -618,12 +618,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private final WeakHashMap<IBinder, Boolean> mFocusedWindowPerceptible = new WeakHashMap<>();
 
     /**
-     * The display ID of the input method indicates the fallback display which returned by
-     * {@link #computeImeDisplayIdForTarget}.
-     */
-    static final int FALLBACK_DISPLAY_ID = DEFAULT_DISPLAY;
-
-    /**
      * True if the device is currently interactive with user.  The value is true initially.
      */
     @MultiUserUnawareField
@@ -2277,10 +2271,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
-    @FunctionalInterface
     interface ImeDisplayValidator {
         @DisplayImePolicy
         int getDisplayImePolicy(int displayId);
+
+        int getFallbackDisplayId(int displayId);
     }
 
     /**
@@ -2294,40 +2289,24 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * {@link WindowManager#DISPLAY_IME_POLICY_HIDE}
      */
     static int computeImeDisplayIdForTarget(int displayId, @NonNull ImeDisplayValidator checker) {
-        return computeImeDisplayIdForTargetInner(displayId, checker, FALLBACK_DISPLAY_ID);
-    }
-
-    /**
-     * Find the display where the IME should be shown for a visible background user.
-     *
-     * @param displayId the ID of the display where the IME client target is
-     * @param userId the ID of the user who own the IME
-     * @param checker   instance of {@link ImeDisplayValidator} which is used for
-     *                  checking display config to adjust the final target display
-     * @return the ID of the display where the IME should be shown or
-     * {@link android.view.Display#INVALID_DISPLAY} if the display has an ImePolicy of
-     * {@link WindowManager#DISPLAY_IME_POLICY_HIDE}
-     */
-    int computeImeDisplayIdForVisibleBackgroundUserOnAutomotive(
-            int displayId, @UserIdInt int userId, @NonNull ImeDisplayValidator checker) {
-        // Visible background user can be assigned to a secondary display, not the default display.
-        // The main display assigned to the user will be used as the fallback display.
-        final int mainDisplayId = mUserManagerInternal.getMainDisplayAssignedToUser(userId);
-        return computeImeDisplayIdForTargetInner(displayId, checker, mainDisplayId);
+        if (displayId == DEFAULT_DISPLAY || displayId == INVALID_DISPLAY) {
+            return DEFAULT_DISPLAY;
+        }
+        return computeImeDisplayIdForTargetInner(displayId, checker.getDisplayImePolicy(displayId),
+                checker.getFallbackDisplayId(displayId));
     }
 
     private static int computeImeDisplayIdForTargetInner(
-            int displayId, @NonNull ImeDisplayValidator checker, int fallbackDisplayId) {
+            int displayId, @DisplayImePolicy int imePolicy, int fallbackDisplayId) {
         if (displayId == fallbackDisplayId || displayId == INVALID_DISPLAY) {
             return fallbackDisplayId;
         }
 
         // Show IME window on fallback display when the display doesn't support system decorations
         // or the display is virtual and isn't owned by system for security concern.
-        final int result = checker.getDisplayImePolicy(displayId);
-        if (result == DISPLAY_IME_POLICY_LOCAL) {
+        if (imePolicy == DISPLAY_IME_POLICY_LOCAL) {
             return displayId;
-        } else if (result == DISPLAY_IME_POLICY_HIDE) {
+        } else if (imePolicy == DISPLAY_IME_POLICY_HIDE) {
             return INVALID_DISPLAY;
         }
         return fallbackDisplayId;
@@ -2830,7 +2809,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // display since it is intentional behavior.
         final var bindingController = userData.mBindingController;
         final int curDisplayId = bindingController.getCurDisplayId();
-        if (curDisplayId != topFocusedDisplayId && curDisplayId != FALLBACK_DISPLAY_ID) {
+        if (curDisplayId != topFocusedDisplayId
+                && curDisplayId != mWindowManagerInternal.getImeFallbackDisplayId(
+                        topFocusedDisplayId)) {
             return;
         }
         bindingController.setImeWindowVis(vis);

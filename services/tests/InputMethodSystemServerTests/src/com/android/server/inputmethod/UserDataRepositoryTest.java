@@ -18,6 +18,7 @@ package com.android.server.inputmethod;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.view.Display;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
@@ -81,7 +82,17 @@ public final class UserDataRepositoryTest {
                     @NonNull
                     @Override
                     public InputMethodManagerService.ImeDisplayValidator getImeValidator() {
-                        return displayId -> WindowManager.DISPLAY_IME_POLICY_LOCAL;
+                        return new InputMethodManagerService.ImeDisplayValidator() {
+                            @Override
+                            public int getDisplayImePolicy(int displayId) {
+                                return WindowManager.DISPLAY_IME_POLICY_LOCAL;
+                            }
+
+                            @Override
+                            public int getFallbackDisplayId(int displayId) {
+                                return Display.DEFAULT_DISPLAY;
+                            }
+                        };
                     }
 
                     @Override

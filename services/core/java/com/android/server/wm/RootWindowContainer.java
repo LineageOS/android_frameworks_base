@@ -2914,8 +2914,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     void updateDisplayImePolicyCache() {
         ArrayMap<Integer, Integer> displayImePolicyMap = new ArrayMap<>();
-        forAllDisplays(dc -> displayImePolicyMap.put(dc.getDisplayId(), dc.getImePolicy()));
+        ArrayMap<Integer, Integer> displayImeFallbackDisplayMap = new ArrayMap<>();
+        forAllDisplays(dc -> {
+            displayImePolicyMap.put(dc.getDisplayId(), dc.getImePolicy());
+            displayImeFallbackDisplayMap.put(dc.getDisplayId(), dc.getImeFallbackDisplayId());
+        });
         mWmService.mDisplayImePolicyCache = Collections.unmodifiableMap(displayImePolicyMap);
+        mWmService.mDisplayImeFallbackDisplayCache =
+                Collections.unmodifiableMap(displayImeFallbackDisplayMap);
     }
 
     /** Update lists of UIDs that are present on displays and have access to them. */

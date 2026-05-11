@@ -35,7 +35,6 @@ import android.annotation.AnyThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Binder;
 import android.os.IBinder;
@@ -122,11 +121,25 @@ public final class ImeVisibilityStateComputer {
 
     public ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
             @UserIdInt int userId) {
-        this(service,
-                LocalServices.getService(UserManagerInternal.class),
-                LocalServices.getService(WindowManagerInternal.class),
-                LocalServices.getService(WindowManagerInternal.class)::getDisplayImePolicy,
-                new ImeVisibilityPolicy(), userId);
+        this(service, LocalServices.getService(UserManagerInternal.class),
+                LocalServices.getService(WindowManagerInternal.class), userId);
+    }
+
+    private ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
+            UserManagerInternal userManagerInternal, WindowManagerInternal wmInternal,
+            @UserIdInt int userId) {
+        this(service, userManagerInternal, wmInternal,
+                new InputMethodManagerService.ImeDisplayValidator() {
+                    @Override
+                    public int getDisplayImePolicy(int displayId) {
+                        return wmInternal.getDisplayImePolicy(displayId);
+                    }
+
+                    @Override
+                    public int getFallbackDisplayId(int displayId) {
+                        return wmInternal.getImeFallbackDisplayId(displayId);
+                    }
+                }, new ImeVisibilityPolicy(), userId);
     }
 
     @VisibleForTesting
@@ -201,15 +214,7 @@ public final class ImeVisibilityStateComputer {
 
     @GuardedBy("ImfLock.class")
     int computeImeDisplayId(int displayId) {
-        final int displayToShowIme;
-        final PackageManager pm = mService.mContext.getPackageManager();
-        if (pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-                && mUserManagerInternal.isVisibleBackgroundFullUser(mUserId)) {
-            displayToShowIme = mService.computeImeDisplayIdForVisibleBackgroundUserOnAutomotive(
-                    displayId, mUserId, mImeDisplayValidator);
-        } else {
-            displayToShowIme = computeImeDisplayIdForTarget(displayId, mImeDisplayValidator);
-        }
+        final int displayToShowIme = computeImeDisplayIdForTarget(displayId, mImeDisplayValidator);
         final boolean imeHiddenByPolicy = displayToShowIme == INVALID_DISPLAY;
         mPolicy.setImeHiddenByDisplayPolicy(imeHiddenByPolicy);
         return displayToShowIme;

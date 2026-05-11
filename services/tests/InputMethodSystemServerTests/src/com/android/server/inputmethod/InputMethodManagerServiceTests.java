@@ -38,21 +38,38 @@ public final class InputMethodManagerServiceTests {
     private static final int TEST_IME_USER_ID = 1;
 
     static InputMethodManagerService.ImeDisplayValidator sChecker =
-            (displayId) -> {
-                switch (displayId) {
-                    case SYSTEM_DECORATION_SUPPORT_DISPLAY_ID:
-                        return DISPLAY_IME_POLICY_LOCAL;
-                    case NO_SYSTEM_DECORATION_SUPPORT_DISPLAY_ID:
-                        return DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
-                    default:
-                        throw new IllegalArgumentException("Unknown displayId=" + displayId);
+            new InputMethodManagerService.ImeDisplayValidator() {
+                @Override
+                public int getDisplayImePolicy(int displayId) {
+                    switch (displayId) {
+                        case SYSTEM_DECORATION_SUPPORT_DISPLAY_ID:
+                            return DISPLAY_IME_POLICY_LOCAL;
+                        case NO_SYSTEM_DECORATION_SUPPORT_DISPLAY_ID:
+                            return DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
+                        default:
+                            throw new IllegalArgumentException("Unknown displayId=" + displayId);
+                    }
+                }
+
+                @Override
+                public int getFallbackDisplayId(int displayId) {
+                    return DEFAULT_DISPLAY;
                 }
             };
 
     static InputMethodManagerService.ImeDisplayValidator sMustNotBeCalledChecker =
-            (displayId) -> {
-                fail("Should not pass to display config check for this test case.");
-                return DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
+            new InputMethodManagerService.ImeDisplayValidator() {
+                @Override
+                public int getDisplayImePolicy(int displayId) {
+                    fail("Should not pass to display config check for this test case.");
+                    return DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
+                }
+
+                @Override
+                public int getFallbackDisplayId(int displayId) {
+                    fail("Should not pass to display config check for this test case.");
+                    return DEFAULT_DISPLAY;
+                }
             };
 
     @Test

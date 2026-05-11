@@ -205,7 +205,9 @@ public class MirrorView extends FrameLayout {
      */
     private void updateInteractiveMirrorOnAuxThread(
             @Nullable ComputerControlSession requestedSession, boolean isInteractive) {
-        final var session = isMirrorViewAllowedOnDisplay(getDisplay())
+        final Display display = getDisplay();
+        final int displayId = display.getDisplayId();
+        final var session = isMirrorViewAllowedOnDisplay(display)
                 ? requestedSession : null;
         final var scale = mCurrentMirrorScale;
         final var insets = mCurrentMirrorInsets;
@@ -223,6 +225,7 @@ public class MirrorView extends FrameLayout {
             if (session != null && interactiveMirror != null) {
                 mirrorSurface = interactiveMirror.getMirrorSurfaceControl();
                 size = session.getDisplaySize();
+                interactiveMirror.setHostDisplayId(displayId);
                 if (isInteractive != InteractiveMirror.DEFAULT_INTERACTIVE) {
                     interactiveMirror.setInteractive(isInteractive);
                 }

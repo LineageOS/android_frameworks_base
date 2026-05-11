@@ -943,6 +943,19 @@ public abstract class WindowManagerInternal {
     public abstract @DisplayImePolicy int getDisplayImePolicy(int displayId);
 
     /**
+     * Get the fallback display to use for the IME when
+     * DISPLAY_IME_POLICY_FALLBACK_DISPLAY is used on the target display.
+     */
+    public abstract int getImeFallbackDisplayId(int displayId);
+
+    /**
+     * Set the fallback display to use for the IME when
+     * DISPLAY_IME_POLICY_FALLBACK_DISPLAY is used on the target display.
+     */
+    public abstract void setFallbackDisplayForImeOnDisplay(int displayId,
+            int imeFallbackDisplayId);
+
+    /**
      * Called by UiModeManager when the UI mode for the given display has changed.
      *
      * @param displayId The id of the display
