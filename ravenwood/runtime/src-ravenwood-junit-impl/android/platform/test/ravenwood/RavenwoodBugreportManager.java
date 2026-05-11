@@ -89,8 +89,11 @@ public class RavenwoodBugreportManager {
             out.print(": " + th.getName() + " / " + th);
             out.println();
 
-            for (StackTraceElement e :  stacks.get(th)) {
-                out.println("\tat " + e);
+            var elements = stacks.get(th);
+            if (elements != null) {
+                for (StackTraceElement e : elements) {
+                    out.println("\tat " + e);
+                }
             }
         }
         out.println("-----END ALL THREAD STACKS-----");
@@ -200,22 +203,37 @@ public class RavenwoodBugreportManager {
                     var st = RavenwoodInternalUtils.createForkingOutputStream(outs);
 
                     doBugreportInner(new PrintStream(st, true),
-                            message, exceptionThread, throwable, killSelf);
+                            message, exceptionThread, throwable);
                 }
-            } catch (IOException e) {
-                // This is from close(), so just ignore.
+            } catch (Throwable e) {
+                Log.e(TAG, "Exception thrown while taking a bugreport", e);
             }
         } finally {
-            logactOut.flushCompletely();
+            try {
+                logactOut.flushCompletely();
+            } catch (Throwable swallow) { // Just in case.
+                Log.d(TAG, "Unexpected exception, ignoring:", swallow);
+            }
+            if (killSelf) {
+                // Before killing self, let's print all generated bugreports.
+                try {
+                    dumpBugreportFiles();
+                    logactOut.println("\n***** KILLING SELF *****");
+                    logactOut.flush();
+                } catch (Throwable swallow) {
+                    Log.d(TAG, "Unexpected exception, ignoring:", swallow);
+                }
+                System.exit(13);
+            }
         }
+        Log.i(TAG, "Bugreport taken.");
     }
 
     private static void doBugreportInner(
             @NonNull PrintStream out,
             @NonNull String message,
             @Nullable Thread exceptionThread,
-            @Nullable Throwable throwable,
-            boolean killSelf) {
+            @Nullable Throwable throwable) {
         out.print("Description: ");
         out.println(message);
 
@@ -233,13 +251,5 @@ public class RavenwoodBugreportManager {
 
         out.println("\n===== BUGREPORT END =====");
         out.flush();
-
-        if (killSelf) {
-            // Before killing self, let's print all generated bugreports.
-            dumpBugreportFiles();
-            out.println("\n***** KILLING SELF *****");
-            out.flush();
-            System.exit(13);
-        }
     }
 }
