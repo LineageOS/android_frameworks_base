@@ -20,13 +20,6 @@ flag {
 
 flag {
     namespace: "virtual_devices"
-    name: "camera_timestamp_from_surface"
-    description: "Pass the surface timestamp to the capture result"
-    bug: "351341245"
-}
-
-flag {
-    namespace: "virtual_devices"
     name: "virtual_camera_direct_blob_transfer"
     description: "Pass supported blob types directly from producer to consumer (Camera2 client) without intermediate processing, e.g. transcoding"
     bug: "456537353"
