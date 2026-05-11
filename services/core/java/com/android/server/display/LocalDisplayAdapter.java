@@ -224,7 +224,12 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             SurfaceControl.DesiredDisplayModeSpecs[] modeSpecs) {
         // Do not lock when calling these SurfaceControl methods because they are sync
         // operations that may block for a while when setting display power mode.
-        mSurfaceControlProxy.setDesiredDisplayModeSpecs(applyToken, modeSpecs);
+        var result = mSurfaceControlProxy.setDesiredDisplayModeSpecs(applyToken, modeSpecs);
+
+        if (result == SurfaceControl.ModeSpecsUpdateResult.SUCCESS_MODES_UNCHANGED) {
+            mModeRequestManager.onDisplayModeChange(
+                    applyToken, SurfaceControl.ModeChangeResult.SUCCESS);
+        }
     }
 
     final class LocalDisplayDevice extends DisplayDevice {
@@ -1275,10 +1280,11 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                 long appVsyncOffsetNanos, long presentationDeadlineNanos,
                 DisplayEventReceiver.FrameRateOverride[] overrides,
                 float[] supportedRefreshRates) {
-            if (updateActiveModeAndFrameOverrideChangedLocked(sfModeId,
+            boolean hasChanges = updateActiveModeAndFrameOverrideChangedLocked(sfModeId,
                     renderFrameRate, appVsyncOffsetNanos,
-                    presentationDeadlineNanos, overrides, supportedRefreshRates)) {
-                mModeRequestManager.onModeAndFrameRateOverridesChanged(this);
+                    presentationDeadlineNanos, overrides, supportedRefreshRates);
+            mModeRequestManager.onModeAndFrameRateOverridesChanged(this, hasChanges);
+            if (hasChanges) {
                 updateDeviceInfoLocked();
             }
         }

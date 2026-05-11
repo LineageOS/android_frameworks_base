@@ -66,6 +66,7 @@ public class ModeRequestManagerTest {
         mHandler = new TestHandler(null, mClock);
         mModeSetter = mock(ModeRequestManager.ModeSetter.class);
         mManager = new ModeRequestManager(mHandler, mModeSetter);
+        mManager.setLogicalDisplayGetter((device) -> null);
     }
 
     @Test
@@ -514,12 +515,13 @@ public class ModeRequestManagerTest {
 
         assertThat(mManager.getStatus(displayId2)).isEqualTo(RequestStatus.IDLE);
 
-        // 3. Flush handler to trigger timeout
-        mHandler.flush();
+        // 3. Trigger the timeout for the pending batch
+        mClock.fastForward(2500);
+        mHandler.timeAdvance();
 
-        // 4. Verify both are now in DEVICE_INFO_CREATED
-        assertThat(mManager.getStatus(displayId1)).isEqualTo(RequestStatus.DEVICE_INFO_CREATED);
-        assertThat(mManager.getStatus(displayId2)).isEqualTo(RequestStatus.DEVICE_INFO_CREATED);
+        // 4. Verify both are now in WAITING_FOR_MODE_SPECS
+        assertThat(mManager.getStatus(displayId1)).isEqualTo(RequestStatus.WAITING_FOR_MODE_SPECS);
+        assertThat(mManager.getStatus(displayId2)).isEqualTo(RequestStatus.WAITING_FOR_MODE_SPECS);
 
         // Verify cached infos are updated
         assertThat(mManager.getDisplayInfo(displayId1, null)).isEqualTo(info1);
@@ -571,7 +573,7 @@ public class ModeRequestManagerTest {
 
         DisplayDevice displayDevice = mock(DisplayDevice.class);
         when(displayDevice.getDisplayDeviceInfoLocked()).thenReturn(displayDeviceInfo);
-        mManager.onModeAndFrameRateOverridesChanged(displayDevice);
+        mManager.onModeAndFrameRateOverridesChanged(displayDevice, true);
         assertThat(mManager.onLogicalDisplayUpdated(displayId, newInfo, displayDevice)).isTrue();
         assertThat(mManager.getStatus(displayId)).isEqualTo(RequestStatus.WAITING_FOR_HWC);
         assertThat(mManager.getDisplayInfo(displayId, null)).isEqualTo(newInfo);
@@ -605,7 +607,7 @@ public class ModeRequestManagerTest {
 
         DisplayDevice displayDevice = mock(DisplayDevice.class);
         when(displayDevice.getDisplayDeviceInfoLocked()).thenReturn(displayDeviceInfo);
-        mManager.onModeAndFrameRateOverridesChanged(displayDevice);
+        mManager.onModeAndFrameRateOverridesChanged(displayDevice, true);
 
         assertThat(mManager.onLogicalDisplayUpdated(displayId, mismatchInfo, displayDevice))
                 .isFalse();

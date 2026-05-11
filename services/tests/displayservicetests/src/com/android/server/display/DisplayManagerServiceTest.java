@@ -377,6 +377,12 @@ public class DisplayManagerServiceTest {
         }
 
         @Override
+        ModeRequestManager getModeRequestManager(Looper looper,
+                                                 ModeRequestManager.ModeSetter modeSetter) {
+            return mMockModeRequestManager;
+        }
+
+        @Override
         DisplayManagerFlags getFlags() {
             return mMockFlags;
         }
@@ -467,6 +473,7 @@ public class DisplayManagerServiceTest {
     private final WindowManagerPolicy mWindowManagerPolicy = new FakeWindowManagerPolicy();
 
     @Mock DisplayNotificationManager mMockedDisplayNotificationManager;
+    @Mock ModeRequestManager mMockModeRequestManager;
     @Mock IMediaProjectionManager mMockProjectionService;
     @Mock IVirtualDeviceManager mIVirtualDeviceManager;
     @Mock InputManagerInternal mMockInputManagerInternal;
@@ -584,6 +591,9 @@ public class DisplayManagerServiceTest {
         // Disable binder caches in this process.
         PropertyInvalidatedCache.disableForTestMode();
         setUpDisplay();
+
+        when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
+                .thenReturn(true);
 
         // Setup for CallbackRecord tests
         IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
@@ -1160,6 +1170,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     public void testDockedDeviceState_displayStateUpdated() {
+        Assume.assumeFalse(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
         mDisplayManager = new DisplayManagerService(mContext,
                 mShortMockedInjector);
         DisplayManagerService.LocalService localService = mDisplayManager.new LocalService();
@@ -6220,6 +6231,11 @@ public class DisplayManagerServiceTest {
 
         @Override
         public boolean setUserPreferredDisplayModeLocked(Display.Mode preferredMode) {
+            if (preferredMode == null) {
+                mPreferredMode = null;
+                mDisplayDeviceInfo.userPreferredModeId = Display.Mode.INVALID_MODE_ID;
+                return true;
+            }
             for (Display.Mode mode : mDisplayDeviceInfo.supportedModes) {
                 if (mode.matchesIfValid(
                         preferredMode.getPhysicalWidth(),

@@ -736,7 +736,7 @@ public final class DisplayManagerService extends SystemService {
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()));
         Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
                 mDisplayTopologyCoordinator::isDisplayAllowedInTopology;
-        mModeRequestManager = new ModeRequestManager(mHandler.getLooper(),
+        mModeRequestManager = injector.getModeRequestManager(mHandler.getLooper(),
                 (ModeRequestManager.UserPreferredModeRequest[] requests) -> {
                     synchronized (mSyncRoot) {
                         setUserPreferredDisplayModesInternal(requests);
@@ -4416,6 +4416,11 @@ public final class DisplayManagerService extends SystemService {
 
             return new LocalDisplayAdapter(syncRoot, context, handler, displayAdapterListener,
                     flags, displayNotificationManager, modeRequestManager);
+        }
+
+        ModeRequestManager getModeRequestManager(Looper looper,
+                                                 ModeRequestManager.ModeSetter modeSetter) {
+            return new ModeRequestManager(looper, modeSetter);
         }
 
         long getDefaultDisplayDelayTimeout() {
