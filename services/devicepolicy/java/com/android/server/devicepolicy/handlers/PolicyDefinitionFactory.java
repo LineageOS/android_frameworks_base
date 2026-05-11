@@ -164,7 +164,7 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                PolicyIdentifier.CONTENT_RESTRICTION_APPS,
+                PolicyIdentifier.CONTENT_SAFETY_APPS,
                 builder -> {
                     // This policy is stored as a list of package names inside DPE, so return null
                     // here and pass the pre-existing PolicyDefinition into the constructor

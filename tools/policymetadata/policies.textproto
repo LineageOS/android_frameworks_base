@@ -358,7 +358,7 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
-    field_name: "CONTENT_RESTRICTION_APPS"
+    field_name: "CONTENT_SAFETY_APPS"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
   }

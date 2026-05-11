@@ -381,8 +381,8 @@ public final class PolicyIdentifier<T> {
                                             fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
-    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_RESTRICTION_APPS =
-            new PolicyIdentifier<>("CONTENT_RESTRICTION_APPS");
+    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
+            new PolicyIdentifier<>("CONTENT_SAFETY_APPS");
 
     /** The user can choose whether the device's time zone is set automatically or not. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
