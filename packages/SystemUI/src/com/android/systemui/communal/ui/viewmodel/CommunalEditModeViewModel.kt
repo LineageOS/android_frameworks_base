@@ -216,6 +216,10 @@ constructor(
         _addingWidgetDragAction.value = false
     }
 
+    override fun logFloatingEditMenuError(msg: String) {
+        logger.e("CommunalFloatingMenu error - $msg")
+    }
+
     val isIdleOnCommunal: StateFlow<Boolean> = communalInteractor.isIdleOnCommunal
 
     /** Launch the widget picker activity using the given startActivity method. */
