@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * Represents a status for the {@code AmbientContextDetectionService}.
- *
- * @hide
  */
 @SystemApi
 public final class AmbientContextDetectionServiceStatus implements Parcelable {

@@ -50,8 +50,6 @@ import java.util.concurrent.Executor;
  * <p>A tap-to-share session begins when {@link #startSession} is called, which triggers
  * {@link TapToShareService#onSessionStart()} on the service side. The session ends when
  * {@link #endSession} is called, which triggers {@link TapToShareService#onSessionEnd()}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TAP_TO_SHARE)
 @TestApi

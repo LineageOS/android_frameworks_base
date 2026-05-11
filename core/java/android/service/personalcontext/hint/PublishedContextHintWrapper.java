@@ -29,8 +29,6 @@ import java.util.List;
 
 /**
  * Parcelable version of PublishedContextHint.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 @TestApi

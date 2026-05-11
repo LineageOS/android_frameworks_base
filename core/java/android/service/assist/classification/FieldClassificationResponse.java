@@ -31,7 +31,6 @@ import java.util.Set;
 
 /**
  * Represents a response from detection service.
- * @hide
  */
 @SystemApi
 @DataClass(

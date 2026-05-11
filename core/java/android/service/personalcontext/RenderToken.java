@@ -37,8 +37,6 @@ import java.util.UUID;
  * included in a hint, indicates that insights generated from the hint should only go to the
  * specific renderer associated with this token. If included in an insight, indicates the insight
  * should only be sent to the specific renderer associated with this token.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -65,7 +63,6 @@ public final class RenderToken implements Parcelable, Comparable<RenderToken> {
      * @param rendererComponentId The {@link UUID} of the renderer as identified by the
      *                            PersonalContext service.
      * @param tag An optional value that can be associated with the token for future identification.
-     * @hide
      */
     @TestApi
     public RenderToken(@NonNull UUID rendererComponentId, @Nullable String tag) {

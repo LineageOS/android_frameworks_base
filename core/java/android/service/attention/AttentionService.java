@@ -49,8 +49,6 @@ import java.util.Objects;
  *          android:permission="android.permission.BIND_ATTENTION_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class AttentionService extends Service {

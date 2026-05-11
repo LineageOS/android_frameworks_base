@@ -320,7 +320,6 @@ public class TileService extends Service {
      *
      * @param icon The icon to be displayed, null to hide
      * @param contentDescription Content description of the icon to be displayed
-     * @hide
      */
     @SystemApi
     public final void setStatusIcon(Icon icon, String contentDescription) {
@@ -585,7 +584,6 @@ public class TileService extends Service {
 
     /**
      * @return True if the device supports quick settings and its assocated APIs.
-     * @hide
      */
     @TestApi
     public static boolean isQuickSettingsSupported() {

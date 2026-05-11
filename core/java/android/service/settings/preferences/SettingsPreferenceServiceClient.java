@@ -84,7 +84,7 @@ public class SettingsPreferenceServiceClient implements AutoCloseable {
     }
 
     /**
-     * @hide Only to be called directly by test
+     * Only to be called directly by test
      */
     @TestApi
     public SettingsPreferenceServiceClient(

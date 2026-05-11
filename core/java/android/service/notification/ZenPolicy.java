@@ -781,9 +781,6 @@ public final class ZenPolicy implements Parcelable {
             mZenPolicy = new ZenPolicy();
         }
 
-        /**
-         * @hide
-         */
         @SuppressLint("UnflaggedApi")
         @TestApi
         public Builder(@Nullable ZenPolicy policy) {
@@ -1798,8 +1795,6 @@ public final class ZenPolicy implements Parcelable {
      * returns a copy of the resulting ZenPolicy.
      * Unlike apply(), values set in newPolicy will always be kept over pre-existing
      * fields. Any values in newPolicy that are not set keep their currently set values.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull ZenPolicy overwrittenWith(@Nullable ZenPolicy newPolicy) {

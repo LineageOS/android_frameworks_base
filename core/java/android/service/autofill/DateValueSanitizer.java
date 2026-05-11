@@ -54,7 +54,6 @@ public final class DateValueSanitizer extends InternalSanitizer implements Sanit
         mDateFormat = Objects.requireNonNull(dateFormat);
     }
 
-    /** @hide */
     @Override
     @TestApi
     @Nullable

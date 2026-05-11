@@ -35,7 +35,6 @@ import java.util.Objects;
 
 /**
  * An insight that contains information about an action and how to invoke it.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

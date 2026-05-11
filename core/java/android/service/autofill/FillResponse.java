@@ -233,7 +233,6 @@ public final class FillResponse implements Parcelable {
         mDialogPendingIntent = builder.mDialogPendingIntent;
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public Set<FieldClassification> getDetectedFieldClassifications() {
@@ -345,7 +344,6 @@ public final class FillResponse implements Parcelable {
         return mShowSaveDialogIcon;
     }
 
-    /** @hide */
     @TestApi
     public int getFlags() {
         return mFlags;

@@ -34,7 +34,6 @@ import java.util.Objects;
  * Represents text content captured from a single UI element (a "view node") on the user's screen.
  *
  * <p>This data originates from the Android Content Capture framework.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

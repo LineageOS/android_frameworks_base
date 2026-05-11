@@ -27,8 +27,6 @@ import android.os.Parcelable;
 
 /**
  * A container class for data taken from a snapshot of an activity.
- *
- * @hide
  */
 @SystemApi
 public final class SnapshotData implements Parcelable {

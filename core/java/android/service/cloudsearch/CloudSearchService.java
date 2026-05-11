@@ -45,8 +45,6 @@ import android.os.IBinder;
  *
  *  </application>
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class CloudSearchService extends Service {

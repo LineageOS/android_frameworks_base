@@ -29,7 +29,6 @@ import android.service.personalcontext.Token;
 
 /**
  * A hint that contains a notification-related event.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

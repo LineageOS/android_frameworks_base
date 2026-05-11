@@ -38,7 +38,6 @@ import java.util.Set;
 
 /**
  * A hint that contains call related information (e.g. "phone call", "video call", etc.).
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

@@ -38,7 +38,6 @@ import java.util.Objects;
  * <p>Messages should all originate from a single conversation. Mixing messages from multiple
  * conversations may cause insights to be generated that are not relevant to the conversation the
  * user is viewing.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

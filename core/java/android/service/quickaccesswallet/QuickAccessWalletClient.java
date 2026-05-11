@@ -32,8 +32,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Facilitates accessing cards from the {@link QuickAccessWalletService}.
- *
- * @hide
  */
 @TestApi
 public interface QuickAccessWalletClient extends Closeable {

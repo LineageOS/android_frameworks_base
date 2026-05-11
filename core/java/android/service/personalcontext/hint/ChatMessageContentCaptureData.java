@@ -30,7 +30,6 @@ import java.util.Objects;
 
 /**
  * Additional data for a single message extracted from a message view by the Content Capture API.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

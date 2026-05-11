@@ -43,7 +43,6 @@ import java.util.UUID;
  * Contains the properties of an {@link InsightSurfaceClient} that will be passed through the
  * personal context engine to the visualizer that will be providing a surface to embed in the
  * client. This class will be instantiated by {@link InsightSurfaceClient}.
- * @hide
  */
 @SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

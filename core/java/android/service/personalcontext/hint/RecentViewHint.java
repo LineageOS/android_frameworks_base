@@ -36,7 +36,6 @@ import java.util.Objects;
  * the user's screen.
  *
  * <p>This data originates from the Android Content Capture framework.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

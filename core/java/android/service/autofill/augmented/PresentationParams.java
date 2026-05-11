@@ -31,8 +31,6 @@ import java.io.PrintWriter;
  * <p>The Smart Suggestion is represented by a {@link Area} object that contains the
  * dimensions the smart suggestion window, so the service can use it to calculate the size of the
  * view that will be passed to {@link FillWindow#update(Area, View, long)}.
- *
- * @hide
  */
 @SystemApi
 public abstract class PresentationParams {
@@ -55,8 +53,6 @@ public abstract class PresentationParams {
 
     /**
      * Area associated with a {@link PresentationParams Smart Suggestions} provider.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class Area {

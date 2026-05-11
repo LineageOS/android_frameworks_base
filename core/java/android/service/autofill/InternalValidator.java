@@ -22,8 +22,6 @@ import android.os.Parcelable;
 /**
  * Superclass of all validators the system understands. As this is not public all public subclasses
  * have to implement {@link Validator} again.
- *
- * @hide
  */
 @TestApi
 public abstract class InternalValidator implements Validator, Parcelable {

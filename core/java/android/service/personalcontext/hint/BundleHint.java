@@ -30,7 +30,6 @@ import android.service.personalcontext.Token;
 /**
  * A hint that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
  * appropriate hint type already defined.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

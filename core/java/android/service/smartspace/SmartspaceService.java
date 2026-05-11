@@ -47,8 +47,6 @@ import java.util.function.Consumer;
 /**
  * A service used to share the lifecycle of smartspace UI (open, close, interaction)
  * and also to return smartspace result on a query.
- *
- * @hide
  */
 @SystemApi
 public abstract class SmartspaceService extends Service {

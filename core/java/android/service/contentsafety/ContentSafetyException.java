@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  * Exception type to wrap failure error codes thrown by remote services for the remote calls
  * {@link ContentSafetySandboxedService#onLoadFeature}  and
  * {@link ContentSafetyService#onGetFeature}
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CONTENT_SAFETY_SERVICE)

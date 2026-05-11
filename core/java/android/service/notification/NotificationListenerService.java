@@ -356,8 +356,6 @@ public abstract class NotificationListenerService extends Service {
 
     /**
      * The full trim of the StatusBarNotification including all its features.
-     *
-     * @hide
      * @removed
      */
     @SystemApi
@@ -377,8 +375,6 @@ public abstract class NotificationListenerService extends Service {
      *     <li>{@link Notification#EXTRA_PICTURE extras[EXTRA_PICTURE]}</li>
      *     <li>{@link Notification#EXTRA_BIG_TEXT extras[EXTRA_BIG_TEXT]}</li>
      * </ol>
-     *
-     * @hide
      * @removed
      */
     @SystemApi
@@ -578,8 +574,6 @@ public abstract class NotificationListenerService extends Service {
     /**
      * NotificationStats are not populated for notification listeners, so fall back to
      * {@link #onNotificationRemoved(StatusBarNotification, RankingMap, int)}.
-     *
-     * @hide
      */
     @MainThread
     @SystemApi
@@ -824,7 +818,6 @@ public abstract class NotificationListenerService extends Service {
      * @param key The key of the notification to snooze
      * @param snoozeCriterionId The{@link SnoozeCriterion#getId()} of a context to snooze the
      *                          notification until.
-     * @hide
      * @removed
      */
     @SystemApi
@@ -1045,8 +1038,6 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>The service should wait for the {@link #onListenerConnected()} event
      * before performing this operation.
-     *
-     * @hide
      * @removed
      *
      * @param trim trim of the notifications to be passed via {@link #onNotificationPosted}.
@@ -1099,8 +1090,6 @@ public abstract class NotificationListenerService extends Service {
     /**
      * Request the list of outstanding notifications (that is, those that are visible to the
      * current user). Useful when you don't know what's already been posted.
-     *
-     * @hide
      * @removed
      *
      * @param trim trim of the notifications to be returned. See <code>TRIM_*</code> constants.
@@ -1133,8 +1122,6 @@ public abstract class NotificationListenerService extends Service {
      * Request one or more notifications by key. Useful if you have been keeping track of
      * notifications but didn't want to retain the bits, and now need to go back and extract
      * more data out of those notifications.
-     *
-     * @hide
      * @removed
      *
      * @param keys the keys of the notifications to request
@@ -1378,7 +1365,6 @@ public abstract class NotificationListenerService extends Service {
      *    launched as a real Service when using this method, a context has to be passed in.
      * @param componentName the component that will consume the notification information
      * @param currentUser the user to use as the stream filter
-     * @hide
      * @removed
      */
     @SystemApi
@@ -1399,7 +1385,6 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>This method will fail for listeners that were not registered
      * with (@link registerAsService).
-     * @hide
      * @removed
      */
     @SystemApi
@@ -2021,7 +2006,6 @@ public abstract class NotificationListenerService extends Service {
          * {@link Adjustment#KEY_IMPORTANCE_PROPOSAL}.
          *
          * @return the importance of the notification
-         * @hide
          */
         @SystemApi
         public @NotificationManager.Importance int getProposedImportance() {
@@ -2032,7 +2016,6 @@ public abstract class NotificationListenerService extends Service {
          * Returns true if the notification text is sensitive (e.g. containing an OTP).
          *
          * @return whether the notification contains sensitive content
-         * @hide
          */
         @SystemApi
         public boolean hasSensitiveContent() {
@@ -2070,7 +2053,6 @@ public abstract class NotificationListenerService extends Service {
          * Returns snooze criteria provided by the {@link NotificationAssistantService}. If your
          * user interface displays options for snoozing notifications these criteria should be
          * displayed as well.
-         * @hide
          * @removed
          */
         @SystemApi
@@ -2119,7 +2101,6 @@ public abstract class NotificationListenerService extends Service {
         /**
          * If the {@link NotificationAssistantService} has added people to this notification, then
          * this will be non-null.
-         * @hide
          * @removed
          */
         @SystemApi

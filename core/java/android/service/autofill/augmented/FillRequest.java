@@ -30,7 +30,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Represents a request to augment-fill an activity.
- * @hide
  */
 @SystemApi
 // TODO(b/123100811): pass a requestId and/or sessionId?

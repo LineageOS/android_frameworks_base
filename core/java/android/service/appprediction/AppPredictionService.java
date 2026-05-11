@@ -51,8 +51,6 @@ import java.util.function.Consumer;
 
 /**
  * A service used to predict app and shortcut usage.
- *
- * @hide
  */
 @SystemApi
 public abstract class AppPredictionService extends Service {

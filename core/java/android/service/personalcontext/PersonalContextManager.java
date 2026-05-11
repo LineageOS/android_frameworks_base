@@ -105,8 +105,6 @@ import java.util.UUID;
  *     specify the {@link android.service.personalcontext.renderer.InsightRendererService} that
  *     should any {@link ContextInsight} generated from the hint.</li>
  *  </ul>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 @SystemService(Context.PERSONAL_CONTEXT_SERVICE)
@@ -491,8 +489,6 @@ public final class PersonalContextManager {
      * @param insight Insight the event occurred on
      * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
      * @param renderToken RenderToken supplied to the Renderer
-     *
-     * @hide
      */
     @SystemApi
     public void reportInsightEvent(

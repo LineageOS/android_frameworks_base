@@ -37,7 +37,6 @@ import java.util.Objects;
  *
  * <p>This data is collected by the Content Capture framework by observing user interactions with
  * input fields.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

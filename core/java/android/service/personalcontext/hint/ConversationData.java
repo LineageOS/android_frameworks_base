@@ -42,7 +42,6 @@ import java.util.Objects;
  * such as the app's {@link ComponentName}, the conversation title, the text in the input box, and
  * whether the keyboard is visible. This comprehensive snapshot provides the necessary context for
  * on-device models.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -102,8 +101,6 @@ public final class ConversationData implements Parcelable {
 
     /**
      * Returns the id of the activity that contains the conversation.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -344,8 +341,6 @@ public final class ConversationData implements Parcelable {
          * Sets the id of the activity that contains the conversation.
          *
          * <p>This setter is not required to build the {@link ConversationData}.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull

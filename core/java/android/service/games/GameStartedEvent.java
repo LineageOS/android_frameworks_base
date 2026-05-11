@@ -30,8 +30,6 @@ import java.util.Objects;
  * This is provided to the Game Service via
  * {@link GameService#onGameStarted(GameStartedEvent)}. It includes the game's taskId
  * (see {@link #getTaskId}) that the game's package name (see {@link #getPackageName}).
- *
- * @hide
  */
 @SystemApi
 public final class GameStartedEvent implements Parcelable {

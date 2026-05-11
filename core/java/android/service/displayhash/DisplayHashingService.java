@@ -41,8 +41,6 @@ import java.util.Map;
  *
  * The service will generate a DisplayHash based on arguments passed in. Then later that
  * same DisplayHash can be verified to determine that it was created by the system.
- *
- * @hide
  */
 @SystemApi
 public abstract class DisplayHashingService extends Service {
@@ -58,8 +56,6 @@ public abstract class DisplayHashingService extends Service {
     /**
      * The {@link Intent} action that must be declared as handled by a service in its manifest
      * for the system to recognize it as a DisplayHash providing service.
-     *
-     * @hide
      */
     @SystemApi
     public static final String SERVICE_INTERFACE =

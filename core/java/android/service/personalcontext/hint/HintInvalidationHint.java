@@ -49,7 +49,6 @@ import java.util.UUID;
  *
  * <p>Components must not rely on hint invalidation, and must be tolerant of receiving hints and
  * insights with a hint that has been invalidated.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

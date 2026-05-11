@@ -37,7 +37,6 @@ import java.util.Objects;
  * <p>The data encapsulated in this hint originates from the Android Content Capture API and
  * represents the state of a conversation from on-screen content, primarily from messaging
  * applications. It captures messages and metadata at a specific moment.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

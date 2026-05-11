@@ -54,13 +54,11 @@ import javax.crypto.spec.SecretKeySpec;
  * {@link PublishedContextHint} instances. The signature is ultimately checked when an
  * {@link ContextInsight} is published with the hint. The insight will not be delivered to the
  * renderers if the signature is invalid.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class PublishedContextHint {
-    /** @hide */
+
     @TestApi
     public static final String HMAC_ALGORITHM = "HmacSHA256";
 
@@ -148,7 +146,6 @@ public final class PublishedContextHint {
 
     /**
      * Checks that the data hasn't been tampered with.
-     * @hide
      */
     @TestApi
     public boolean isSignatureValid(@NonNull SecretKeySpec secretKey)
@@ -274,7 +271,6 @@ public final class PublishedContextHint {
 
     /**
      * Builder for {@link PublishedContextHint}.
-     * @hide
      */
     @TestApi
     public static final class Builder {

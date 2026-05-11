@@ -39,7 +39,6 @@ import java.util.Objects;
  * content. For example, a text suggestion as an insight might have a title and icon within a
  * {@link InsightDisplayDetails}, which the appropriate input suggestion renderer would
  * display to the user.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

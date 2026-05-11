@@ -86,8 +86,6 @@ import java.util.concurrent.Executor;
  *             /&gt;
  *     &lt;/service&gt;
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

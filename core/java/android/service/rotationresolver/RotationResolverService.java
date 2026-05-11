@@ -63,8 +63,6 @@ import java.util.Objects;
  *          android:permission="android.permission.BIND_ROTATION_RESOLVER_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class RotationResolverService extends Service {

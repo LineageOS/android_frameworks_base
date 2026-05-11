@@ -50,7 +50,6 @@ import java.util.UUID;
  * for kicking off an understanding flow.
  *
  * <p>Users of this class can use instanceof to determine the type of the hint.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -227,8 +226,6 @@ public abstract class ContextHint {
     /**
      * Return the {@link Bundle} representation of this hint's data for writing to a {@link
      * ContextHintWrapper}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -255,8 +252,6 @@ public abstract class ContextHint {
 
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

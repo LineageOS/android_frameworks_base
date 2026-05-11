@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * A {@link RuntimeException} indicating that an error occurred when updating an
  * {@link InsightSurfaceClient}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

@@ -56,8 +56,6 @@ import java.util.List;
  * Each line item must have at least an icon or a title, but may also have a subtitle and a
  * description explaining where the information came from or why it was included. Each of these
  * fields is free-form text, and should be suitable to show to the user.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

@@ -39,8 +39,6 @@ import java.util.Objects;
  * be sent, for the initial update and any subsequent messages sent or received. When the
  * conversation is exited, a single {@link ConversationExitEvent} will be sent, after which no other
  * events will be sent for that conversation.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

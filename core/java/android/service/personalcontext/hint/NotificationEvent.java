@@ -36,7 +36,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Base class for notification-related events. These events mirror the callbacks in
  * {@link NotificationListenerService}.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

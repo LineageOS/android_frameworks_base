@@ -38,7 +38,6 @@ import java.util.Objects;
  * RemoteAction}. Note that multiple actions can be specified, in which case it is up to the
  * receiver to decide which action to perform. Use {@link #hasActionType} to determine if a
  * particular action type has been specified. It is an error for no action type to be specified.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

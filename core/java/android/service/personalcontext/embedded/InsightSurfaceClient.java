@@ -75,8 +75,6 @@ import java.util.function.Consumer;
  * }</pre>
  * This is an example. In practice, a specific {@link ContextHint} would be defined for this
  * purpose.
- *
- * @hide
  */
 @SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

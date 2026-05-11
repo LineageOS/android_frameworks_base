@@ -47,8 +47,6 @@ import java.util.UUID;
  * Specifying {@code FILTER_TYPE_ALLOWED} limits the returned set to only include the those hints
  * that match the associated filter. Specifying {@code FILTER_TYPE_FILTER_TYPE_REQUIRED} means that
  * a hint matching this filter must be present for the set to be returned.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 @SystemApi
@@ -430,7 +428,6 @@ public final class HintFilter implements Parcelable {
         return matches;
     }
 
-    /** @hide */
     // TODO(b/500111551): Add @Deprecated or remove altogether when we're ready to make API changes.
     @TestApi
     @NonNull

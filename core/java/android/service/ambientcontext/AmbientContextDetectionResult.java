@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Represents a {@code AmbientContextEvent} detection result reported by the detection service.
- *
- * @hide
  */
 @SystemApi
 public final class AmbientContextDetectionResult implements Parcelable {

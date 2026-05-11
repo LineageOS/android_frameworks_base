@@ -26,7 +26,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Represents a request to detect fields on an activity.
- * @hide
  */
 @SystemApi
 @DataClass(

@@ -27,8 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents an error encountered during a trust token operation.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi

@@ -35,7 +35,6 @@ import java.util.function.Consumer;
 
 /**
  * Basic implementation of for {@link IDreamOverlay} for testing.
- * @hide
  */
 @TestApi
 public abstract class DreamOverlayService extends Service {

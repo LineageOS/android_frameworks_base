@@ -62,8 +62,6 @@ import java.util.Objects;
  *  *         </intent-filter>
  *      </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)

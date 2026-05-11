@@ -43,7 +43,6 @@ import java.util.Set;
  * Therefore, child elements should not contain hints with conflicting render tokens. If
  * conflicting render tokens are present, an {@link IllegalStateException} will be thrown when the
  * render token is accessed. This may result in the system dropping the entire collection.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

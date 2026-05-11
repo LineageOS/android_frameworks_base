@@ -37,8 +37,6 @@ import java.util.UUID;
  * Filter for insight renderers to indicate which insights they want to receive. Create a filter via
  * the {@link Builder} or use {@link InsightFilter#REQUIRE_RENDER_TOKEN} if your
  * renderer should only ever be invoked with a {@link android.service.personalcontext.RenderToken}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 @SystemApi

@@ -44,8 +44,6 @@ import java.lang.annotation.RetentionPolicy;
  * realizes on the notification rankings.
  *
  * Notifications affected by the Adjustment will be re-ranked if necessary.
- *
- * @hide
  */
 @SystemApi
 public final class Adjustment implements Parcelable {
@@ -89,7 +87,6 @@ public final class Adjustment implements Parcelable {
      * Data type: ArrayList of {@code String}, where each is a representation of a
      * {@link android.provider.ContactsContract.Contacts#CONTENT_LOOKUP_URI}.
      * See {@link android.app.Notification.Builder#addPerson(String)}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_PEOPLE = "key_people";
@@ -184,7 +181,6 @@ public final class Adjustment implements Parcelable {
 
     /**
      * Data type: boolean, when true it suggests this is NOT a conversation notification.
-     * @hide
      */
     @SystemApi
     public static final String KEY_NOT_CONVERSATION = "key_not_conversation";
@@ -255,7 +251,6 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: Uri that points to the sound/vibration that should be played for this notification
      * if this adjustment arrives before the notification has alerted.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -264,7 +259,6 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: A List of Strings, where each string is a {@link ContextualMode#getId()} of a
      * mode this notification should be allowed to bypass.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -273,7 +267,6 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: Boolean. If true, this notification should break through all modes, regardless
      * of the presence of absence of {@link #KEY_MODE_BREAKTHROUGH_LIST}.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -281,7 +274,6 @@ public final class Adjustment implements Parcelable {
 
     /**
      * Data type: Boolean, true if the notification should be highlighted, false otherwise.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -290,8 +282,6 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: a {@link android.annotation.ColorInt integer} that represents the notification
      * light color that should flash if this adjustment arrives before the notification has alerted.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -314,7 +304,6 @@ public final class Adjustment implements Parcelable {
      * @param signals A bundle of signals that should inform notification display, ordering, and
      *                interruptiveness.
      * @param explanation A human-readable justification for the adjustment.
-     * @hide
      */
     @SystemApi
     public Adjustment(String pkg, String key, Bundle signals, CharSequence explanation, int user) {
@@ -355,9 +344,6 @@ public final class Adjustment implements Parcelable {
         this.mIssuer = src.mIssuer;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     protected Adjustment(Parcel in) {
         if (in.readInt() == 1) {
@@ -410,7 +396,6 @@ public final class Adjustment implements Parcelable {
         return mSignals;
     }
 
-    /** @hide */
     @SystemApi
     public int getUser() {
         return mUser;
@@ -473,9 +458,6 @@ public final class Adjustment implements Parcelable {
         return mIssuer;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void setOriginatingRuleId(int ruleId) {
@@ -485,7 +467,6 @@ public final class Adjustment implements Parcelable {
     /**
      * When {@link #KEY_NOTIFICATION_RULES} is split into behavioral Adjustments, carry over the
      * rule id that Adjustment originated from.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -493,9 +474,6 @@ public final class Adjustment implements Parcelable {
         return mRuleId;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void setOriginatingRuleOrder(int ruleOrder) {
@@ -506,7 +484,6 @@ public final class Adjustment implements Parcelable {
      * When {@link #KEY_NOTIFICATION_RULES} is split into behavioral Adjustments, carry over the
      * index of the rule id that Adjustment originated from, so rules can be applied in priority
      * order.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)

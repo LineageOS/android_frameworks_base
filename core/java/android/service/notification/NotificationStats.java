@@ -31,7 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Information about how the user has interacted with a given notification.
- * @hide
  */
 @SystemApi
 public final class NotificationStats implements Parcelable {
@@ -121,9 +120,6 @@ public final class NotificationStats implements Parcelable {
     public NotificationStats() {
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     protected NotificationStats(Parcel in) {
         mSeen = in.readByte() != 0;

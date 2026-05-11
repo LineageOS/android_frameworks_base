@@ -43,8 +43,6 @@ import java.lang.ref.WeakReference;
  * {@link InsightSurfaceVisualizerService}. InsightSurfaceSession is essentially a wrapper around a
  * {@link SurfaceControlViewHost.SurfacePackage}, while also providing APIs for sending client
  * updates to the visualizer.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

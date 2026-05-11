@@ -37,7 +37,6 @@ import java.util.UUID;
  * An insight that contains information about a hint that should be invalidated.
  *
  * @see HintInvalidationHint
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -112,8 +111,6 @@ public final class HintInvalidationInsight extends ContextInsight {
      *
      * Only the built-in {@link com.android.server.personalcontext.HintInvalidationUnderstander} is
      * allowed to create this.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

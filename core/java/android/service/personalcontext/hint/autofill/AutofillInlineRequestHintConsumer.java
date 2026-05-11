@@ -30,7 +30,6 @@ import android.service.personalcontext.hint.AutofillInlineRequestHint;
  * A class for interfacing with
  * {@link android.service.personalcontext.hint.AutofillInlineRequestHint}, providing autofill
  * specific operations over the hint.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)

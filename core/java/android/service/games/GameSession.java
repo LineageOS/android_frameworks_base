@@ -75,8 +75,6 @@ import java.util.concurrent.Executor;
  * {@link #onDestroy()}: Will always be called after {@link #onCreate()}. If the game task ever
  * comes into focus before the game session is destroyed, then this method will be called after one
  * or more pairs of calls to {@link #onGameTaskFocusChanged(boolean)}.
- *
- * @hide
  */
 @SystemApi
 public abstract class GameSession {

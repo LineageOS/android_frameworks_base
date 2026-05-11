@@ -61,8 +61,6 @@ import java.util.Objects;
  *   <li>Create a {@link FillResponse} with the {@link FillWindow}.
  *   <li>Pass such {@link FillResponse} to {@link FillCallback#onSuccess(FillResponse)}.
  * </ol>
- *
- * @hide
  */
 @SystemApi
 public final class FillWindow implements AutoCloseable {
