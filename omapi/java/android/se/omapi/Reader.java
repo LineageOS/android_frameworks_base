@@ -157,7 +157,6 @@ public final class Reader {
      * Close all the sessions opened on this reader and reset the reader.
      * All the channels opened by all these sessions will be closed.
      * @return <code>true</code> if reset success, <code>false</code> otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SECURE_ELEMENT_PRIVILEGED_OPERATION)
