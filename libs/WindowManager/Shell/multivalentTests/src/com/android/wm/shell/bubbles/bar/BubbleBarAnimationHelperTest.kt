@@ -350,8 +350,10 @@ class BubbleBarAnimationHelperTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
     fun animateToRestPosition_triggersTaskViewLayout() {
         val bubble = createBubble("key").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
 
         val semaphore = Semaphore(0)
         val after = Runnable { semaphore.release() }
@@ -359,7 +361,9 @@ class BubbleBarAnimationHelperTest {
         activityScenario.onActivity {
             animationHelper.animateExpansion(bubble, after)
             animatorTestRule.advanceTimeBy(1000)
+            bbev.setSwipeDownClip(100)
         }
+        assertThat(bbev.getSwipeDownClip()).isEqualTo(100)
         getInstrumentation().waitForIdleSync()
         assertThat(semaphore.tryAcquire(5, TimeUnit.SECONDS)).isTrue()
 
@@ -372,7 +376,7 @@ class BubbleBarAnimationHelperTest {
         clearInvocations(taskView)
         getInstrumentation().runOnMainSync { animatorTestRule.advanceTimeBy(900) }
         getInstrumentation().waitForIdleSync()
-
+        assertThat(bbev.getSwipeDownClip()).isEqualTo(0)
         verify(taskView, atLeastOnce()).layout(any<Int>(), any<Int>(), any<Int>(), any<Int>())
     }
 
