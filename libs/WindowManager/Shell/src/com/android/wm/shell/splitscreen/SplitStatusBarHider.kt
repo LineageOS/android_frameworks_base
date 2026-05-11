@@ -138,16 +138,6 @@ class SplitStatusBarHider(
         splitVisible: Boolean,
         isFolded: Boolean,
     ) {
-        // If appHandles are enabled, we want to always hide status bar when in an unfolded
-        // state. Moving towards a split screen default immersive on large screen world
-        if (
-            com.android.window.flags.Flags.showAppHandleLargeScreens() ||
-                enableAppHandleOnFoldable()
-        ) {
-            updateStatusBarForAppHandle(isFolded, splitVisible)
-            return
-        }
-
         val shouldPutStatusBarInImmersive =
             shouldPutStatusBarInImmersive(splitState, leftRightSplit, splitVisible)
 
