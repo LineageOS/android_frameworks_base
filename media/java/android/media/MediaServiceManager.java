@@ -27,7 +27,6 @@ import android.os.ServiceManager;
  * service.
  *
  * <p> Only the media mainline module will be able to access an instance of this class.
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class MediaServiceManager {

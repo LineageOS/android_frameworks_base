@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * Defines the audio HAL version.
- *
- * @hide
  */
 @TestApi
 public final class AudioHalVersionInfo implements Parcelable, Comparable<AudioHalVersionInfo> {

@@ -33,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for DVBC.
- *
- * @hide
  */
 @SystemApi
 public class DvbcFrontendSettings extends FrontendSettings {

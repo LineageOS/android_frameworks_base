@@ -36,8 +36,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Digital Video Record (DVR) recorder class which provides record control on Demux's output buffer.
- *
- * @hide
  */
 @SystemApi
 public class DvrRecorder implements AutoCloseable {

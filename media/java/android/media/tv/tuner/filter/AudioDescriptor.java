@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Meta data from AD (Audio Descriptor) according to ETSI TS 101 154 V2.1.1.
- *
- * @hide
  */
 @SystemApi
 public class AudioDescriptor {

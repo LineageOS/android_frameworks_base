@@ -28,8 +28,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * DVR settings used to configure {@link DvrPlayback} and {@link DvrRecorder}.
- *
- * @hide
  */
 @SystemApi
 public class DvrSettings {

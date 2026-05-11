@@ -62,8 +62,6 @@ import java.util.Objects;
  * <p> This API should be used in lieu of (and never in conjunction with) {@link
  * AudioManager#setMode}, {@link AudioManager#setCommunicationDevice}, and {@link
  * AudioManager#requestAudioFocus}
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 @FlaggedApi(FLAG_FUSED_TELECOM_ROUTE_API)

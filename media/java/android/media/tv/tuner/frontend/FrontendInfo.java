@@ -27,8 +27,6 @@ import java.util.Objects;
 
 /**
  * This class is used to specify meta information of a frontend.
- *
- * @hide
  */
 @SystemApi
 public class FrontendInfo {

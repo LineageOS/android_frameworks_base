@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter event sent from {@link Filter} objects with section type.
- *
- * @hide
  */
 @SystemApi
 public class SectionEvent extends FilterEvent {

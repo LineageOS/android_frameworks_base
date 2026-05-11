@@ -27,8 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * FEC (Forward Error Correction) for IPTV.
- *
- * @hide
  */
 @SystemApi
 public final class IptvFrontendSettingsFec {

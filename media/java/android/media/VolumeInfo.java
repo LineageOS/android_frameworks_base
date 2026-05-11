@@ -36,7 +36,6 @@ import android.util.Log;
 import java.util.Objects;
 
 /**
- * @hide
  * A class to represent volume information.
  * Can be used to represent volume associated with a stream type or {@link AudioVolumeGroup}.
  * Volume index is optional when used to represent a category of volume.

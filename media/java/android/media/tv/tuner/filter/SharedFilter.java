@@ -32,8 +32,6 @@ import java.util.concurrent.Executor;
  * Tuner shared data filter.
  *
  * <p>This class is used to filter wanted data in a different process.
- *
- * @hide
  */
 @SystemApi
 public final class SharedFilter implements AutoCloseable {

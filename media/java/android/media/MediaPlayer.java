@@ -4281,8 +4281,6 @@ public class MediaPlayer extends PlayerBase
      * RTP Rx connection has a notice.
      *
      * @see #setOnRtpRxNoticeListener
-     *
-     * @hide
      */
     @SystemApi
     public interface OnRtpRxNoticeListener
@@ -4402,7 +4400,6 @@ public class MediaPlayer extends PlayerBase
      *
      * @param listener the listener called after a notice from RTP Rx.
      * @param executor the {@link Executor} on which to post RTP Tx events.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(BIND_IMS_SERVICE)

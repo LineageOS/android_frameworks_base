@@ -34,8 +34,6 @@ import java.util.Objects;
  * <p> Descrambler is a hardware component used to descramble data.
  *
  * <p> This class controls the TIS interaction with Tuner HAL.
- *
- * @hide
  */
 @SystemApi
 public class Descrambler implements AutoCloseable {

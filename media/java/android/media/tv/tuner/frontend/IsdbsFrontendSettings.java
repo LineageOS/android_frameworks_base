@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for ISDBS.
- *
- * @hide
  */
 @SystemApi
 public class IsdbsFrontendSettings extends FrontendSettings {

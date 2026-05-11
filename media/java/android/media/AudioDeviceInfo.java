@@ -419,7 +419,6 @@ public final class AudioDeviceInfo {
     }
 
     /**
-     * @hide
      * Enforces whether the audio device type is acceptable for output.
      *
      * A vendor implemented output type should modify isValidAudioDeviceTypeOut()
@@ -436,7 +435,6 @@ public final class AudioDeviceInfo {
     }
 
     /**
-     * @hide
      * Enforces whether the audio device type is acceptable for input.
      *
      * A vendor implemented input type should modify isValidAudioDeviceTypeIn()
@@ -564,7 +562,6 @@ public final class AudioDeviceInfo {
      * @see AudioFormat
      *
      * Note: an empty array indicates that the device supports arbitrary Ambisonics channel masks.
-     * @hide
      */
     @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
     @TestApi

@@ -830,8 +830,6 @@ public class TunerResourceManager {
      * @param isForeground {@code true} if foreground, {@code false} otherwise.
      *
      * @return the config priority.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("ShowingMemberInHiddenClass")

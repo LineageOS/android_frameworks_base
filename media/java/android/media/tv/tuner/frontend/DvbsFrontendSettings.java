@@ -36,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for DVBS.
- *
- * @hide
  */
 @SystemApi
 public class DvbsFrontendSettings extends FrontendSettings {

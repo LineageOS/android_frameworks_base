@@ -1386,7 +1386,6 @@ public class MediaMetadataRetriever implements AutoCloseable {
 
     /**
      * This key retrieves the video codec mimetype if available.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int METADATA_KEY_VIDEO_CODEC_MIME_TYPE = 40;

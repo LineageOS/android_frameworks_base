@@ -429,7 +429,6 @@ public abstract class TvInputService extends Service {
      * return {@code null}. Override to provide extended interface.
      *
      * @see android.os.Binder#setExtension(IBinder)
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -448,7 +447,6 @@ public abstract class TvInputService extends Service {
      *         indicates the TV input doesn't support any extension interfaces.
      * @see #getExtensionInterface
      * @see #getExtensionInterfacePermission
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -468,7 +466,6 @@ public abstract class TvInputService extends Service {
      *         doesn't support the given extension interface.
      * @see #getAvailableExtensionInterfaceNames
      * @see #getExtensionInterfacePermission
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -490,7 +487,6 @@ public abstract class TvInputService extends Service {
      *         support the given extension interface.
      * @see #getAvailableExtensionInterfaceNames
      * @see #getExtensionInterface
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -578,7 +574,6 @@ public abstract class TvInputService extends Service {
      * ignoring all hardware input.
      *
      * @param hardwareInfo {@link TvInputHardwareInfo} object just added.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -592,7 +587,6 @@ public abstract class TvInputService extends Service {
      * input.
      *
      * @param hardwareInfo {@link TvInputHardwareInfo} object just removed.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -606,7 +600,6 @@ public abstract class TvInputService extends Service {
      * ignoring all HDMI logical input device.
      *
      * @param deviceInfo {@link HdmiDeviceInfo} object just added.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -620,7 +613,6 @@ public abstract class TvInputService extends Service {
      * device.
      *
      * @param deviceInfo {@link HdmiDeviceInfo} object just removed.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -640,7 +632,6 @@ public abstract class TvInputService extends Service {
      * device OSD name).
      *
      * @param deviceInfo the updated {@link HdmiDeviceInfo} object.
-     * @hide
      */
     @SystemApi
     public void onHdmiDeviceUpdated(@NonNull HdmiDeviceInfo deviceInfo) {
@@ -733,7 +724,6 @@ public abstract class TvInputService extends Service {
          *
          * @param eventType The type of the event, see {@link SessionEventType} as reference.
          * @param eventArgs Optional arguments of the event.
-         * @hide
          */
         @SystemApi
         public void notifySessionEvent(@NonNull final String eventType, final Bundle eventArgs) {
@@ -1539,7 +1529,6 @@ public abstract class TvInputService extends Service {
          *
          * @param isMain If true, session should become main.
          * @see TvView#setMain
-         * @hide
          */
         @SystemApi
         public void onSetMain(boolean isMain) {
@@ -2668,7 +2657,6 @@ public abstract class TvInputService extends Service {
          *
          * @param eventType The type of the event.
          * @param eventArgs Optional arguments of the event.
-         * @hide
          */
         @SystemApi
         public void notifySessionEvent(@NonNull final String eventType, final Bundle eventArgs) {

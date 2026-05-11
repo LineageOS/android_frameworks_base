@@ -40,7 +40,6 @@ import java.util.Set;
 
 
 /**
- * @hide
  *
  * Here's an example of creating a mixing rule for all media playback:
  * <pre>

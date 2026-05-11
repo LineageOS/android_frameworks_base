@@ -26,8 +26,6 @@ import android.os.Parcelable;
 /**
  * TvContentRatingSystemInfo class provides information about a specific TV content rating system
  * defined either by a system app or by a third-party app.
- *
- * @hide
  */
 @SystemApi
 public final class TvContentRatingSystemInfo implements Parcelable {

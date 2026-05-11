@@ -47,7 +47,6 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * A class to encapsulate a collection of attributes associated to a given product strategy
  * (and for legacy reason, keep the association with the stream type).
  */
@@ -62,8 +61,6 @@ public final class AudioProductStrategy implements Parcelable {
     /**
      * Default zone id for audio product strategies. Product strategies without assigned zone id
      * will be this value.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
     @SystemApi
@@ -71,8 +68,6 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * Invalid zone id.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
     @SystemApi
@@ -145,8 +140,6 @@ public final class AudioProductStrategy implements Parcelable {
      *
      * @param groupId to consider
      * @return the zone id for the given groupId if found, {@code #INVALID_ZONE_ID} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -195,8 +188,6 @@ public final class AudioProductStrategy implements Parcelable {
      * strategy associated to {@code DEFAULT_ATTRIBUTES}).
      * @return the highest matching score {@link AudioProductStrategy} if found, default if fallback
      * on default is set, {@code null} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -236,8 +227,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param id the ID for the invalid strategy, always use a different one than in use
      *        Unused: do not let caller to set it as some ids are allocated to internal strategies.
      * @return an invalid instance that cannot successfully be used for volume groups or routing
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -342,8 +331,6 @@ public final class AudioProductStrategy implements Parcelable {
      * <p>By convention, the product strategy with default attributes will be associated to the
      * default volume group (e.g. associated to {@link AudioManager#STREAM_MUSIC})
      * or {@code DEFAULT_VOLUME_GROUP} if not found.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -529,7 +516,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return the product strategy ID (which is the generalisation of Car Audio Usage / legacy
      *         routing_strategy linked to {@link AudioAttributes#getUsage()}).
      */
@@ -546,8 +532,6 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * @return the product strategy zone ID, default is {@code DEFAULT_ZONE_ID}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -561,7 +545,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return the product strategy name (which is the generalisation of Car Audio Usage / legacy
      *         routing_strategy linked to {@link AudioAttributes#getUsage()}).
      */
@@ -577,7 +560,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return first {@link AudioAttributes} associated to this product strategy.
      */
     @SystemApi
@@ -610,8 +592,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param aa the {@link AudioAttributes} to be considered
      * @return the legacy stream type relevant for the given {@link AudioAttributes}.
      *         If none is found, it return DEFAULT stream type.
-     *
-     * @hide
      */
     @TestApi
     public int getLegacyStreamTypeForAudioAttributes(@NonNull AudioAttributes attributes) {
@@ -633,8 +613,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param aa the {@link AudioAttributes} to be considered
      * @return true if the {@link AudioProductStrategy} supports the given {@link AudioAttributes},
      *         false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -659,8 +637,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param zoneId to be considered
      * @return true if the {@link AudioProductStrategy} supports the given {@link AudioAttributes},
      *         false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -738,8 +714,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType legacy stream type used for volume operation only
      * @return the volume group id relevant for the given streamType.
      *         If none is found, {@code DEFAULT_VOLUME_GROUP} is returned.
-     *
-     * @hide
      */
     @TestApi
     public int getVolumeGroupIdForLegacyStreamType(int streamType) {
@@ -753,8 +727,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param attributes the {@link AudioAttributes} to be considered
      * @return the volume group id associated with the highest and non zero matching
      * {@link AudioAttributes} score, {@code DEFAULT_VOLUME_GROUP} otherwise.
-     *
-     * @hide
      */
     @TestApi
     public int getVolumeGroupIdForAudioAttributes(@NonNull AudioAttributes attributes) {
@@ -774,8 +746,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param attributes the {@link AudioAttributes} to be considered
      * @return the volume group id associated with the highest and non zero matching
      * {@link AudioAttributes} score, {@code DEFAULT_VOLUME_GROUP} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -859,9 +829,6 @@ public final class AudioProductStrategy implements Parcelable {
     private static final @NonNull AudioAttributes DEFAULT_ATTRIBUTES =
             new AudioAttributes.Builder().build();
 
-    /**
-     * @hide
-     */
     @TestApi
     public static @NonNull AudioAttributes getDefaultAttributes() {
         return DEFAULT_ATTRIBUTES;

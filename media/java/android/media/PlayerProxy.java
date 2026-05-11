@@ -27,7 +27,6 @@ import java.util.Objects;
 
 /**
  * Class to remotely control a player.
- * @hide
  */
 @SystemApi
 public class PlayerProxy {
@@ -51,9 +50,7 @@ public class PlayerProxy {
 
     //=====================================================================
     // Methods matching the IPlayer interface
-    /**
-     * @hide
-     */
+
     @SystemApi
     public void start() {
         try {
@@ -64,9 +61,6 @@ public class PlayerProxy {
         }
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void pause() {
         try {
@@ -77,9 +71,6 @@ public class PlayerProxy {
         }
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void stop() {
         try {
@@ -91,7 +82,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param vol
      */
     @SystemApi
@@ -105,7 +95,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param pan
      */
     @SystemApi
@@ -119,7 +108,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param delayMs
      */
     @SystemApi

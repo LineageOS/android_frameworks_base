@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for ATSC-3.
- *
- * @hide
  */
 @SystemApi
 public class Atsc3FrontendSettings extends FrontendSettings {

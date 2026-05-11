@@ -30,8 +30,6 @@ import android.os.Parcelable;
  * to enhance the quality of graphic buffers.
  *
  * @see SoundProfile.getHandle
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)

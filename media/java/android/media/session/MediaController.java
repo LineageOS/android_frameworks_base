@@ -985,7 +985,6 @@ public final class MediaController {
          * @param currentVolume The current volume. Should be in the interval [0, maxVolume].
          * @param audioAttrs The audio attributes for this playback. Should not be null.
          * @param volumeControlId See {@link #getVolumeControlId()}.
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public PlaybackInfo(

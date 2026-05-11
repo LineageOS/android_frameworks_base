@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * An entity class that is passed to the filter callbacks.
- *
- * @hide
  */
 @SystemApi
 public abstract class FilterEvent {

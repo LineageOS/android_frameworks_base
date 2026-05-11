@@ -51,8 +51,6 @@ import java.util.UUID;
  * VoiceInteractionService} instead. Access to this class is protected by a permission
  * granted only to system or privileged apps.
  * @deprecated use {@link SoundTriggerManager} directly
- *
- * @hide
  */
 @Deprecated
 @SystemApi

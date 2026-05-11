@@ -610,8 +610,6 @@ public final class PictureProfile implements Parcelable {
 
         /**
          * Sets profile type.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -625,8 +623,6 @@ public final class PictureProfile implements Parcelable {
          * Sets input ID.
          *
          * @see PictureProfile#getInputId()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -640,8 +636,6 @@ public final class PictureProfile implements Parcelable {
          * Sets package name of the profile.
          *
          * @see PictureProfile#getPackageName()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)

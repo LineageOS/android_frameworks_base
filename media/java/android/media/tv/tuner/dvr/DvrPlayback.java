@@ -39,8 +39,6 @@ import java.util.concurrent.Executor;
  * Digital Video Record (DVR) class which provides playback control on Demux's input buffer.
  *
  * <p>It's used to play recorded programs.
- *
- * @hide
  */
 @SystemApi
 public class DvrPlayback implements AutoCloseable {

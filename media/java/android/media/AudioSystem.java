@@ -61,9 +61,6 @@ import java.util.Set;
  * THANK YOU FOR YOUR COOPERATION.
  */
 
-/**
- * @hide
- */
 @TestApi
 @RavenwoodKeepPartialClass
 @RavenwoodKeepStaticInitializer
@@ -83,7 +80,10 @@ public class AudioSystem
      * If these are modified, please also update Settings.System.VOLUME_SETTINGS
      * and attrs.xml and AudioManager.java.
      */
-    /** @hide Used to identify the default audio stream volume */
+
+    /**
+     * Used to identify the default audio stream volume
+     */
     @TestApi
     public static final int STREAM_DEFAULT = -1;
     /** @hide Used to identify the volume of audio streams for phone calls */
@@ -169,7 +169,6 @@ public class AudioSystem
     private static final int NUM_STREAM_TYPES = 12;
 
     /**
-     * @hide
      * @return total number of stream types
      */
     @UnsupportedAppUsage
@@ -2280,11 +2279,16 @@ public class AudioSystem
     /** @hide enables or disables the RTT mode. */
     public static native int setRttEnabled(boolean enabled);
 
-    /** @hide returns master balance value in range -1.f -> 1.f, where 0.f is dead center. */
+    /**
+     * returns master balance value in range -1.f -> 1.f, where 0.f is dead center.
+     */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)
     public static native float getMasterBalance();
-    /** @hide Changes the audio balance of the device. */
+
+    /**
+     * Changes the audio balance of the device.
+     */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)
     public static native int setMasterBalance(float balance);
@@ -2857,7 +2861,6 @@ public class AudioSystem
         5, // STREAM_ASSISTANT
     };
 
-    /** @hide */
     @TestApi
     public static @NonNull String streamToString(int stream) {
         if (stream >= 0 && stream < STREAM_NAMES.length) return STREAM_NAMES[stream];

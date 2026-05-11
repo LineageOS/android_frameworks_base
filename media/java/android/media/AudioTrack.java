@@ -269,12 +269,12 @@ public class AudioTrack extends PlayerBase
      * Both compressed and PCM format is allowed.
      */
     public static final int ENCAPSULATION_MODE_ELEMENTARY_STREAM = 1;
+
     /**
      * This mode indicates metadata encapsulation with a handle payload
      * and is set through {@link Builder#setEncapsulationMode(int)}.
      * The handle is a 64 bit long, provided by the Tuner API
      * in {@link android.os.Build.VERSION_CODES#R}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -1054,7 +1054,6 @@ public class AudioTrack extends PlayerBase
      *
      * Use the Builder to construct the TunerConfiguration object,
      * which is then used by the {@link AudioTrack.Builder} to create an AudioTrack.
-     * @hide
      */
     @SystemApi
     public static class TunerConfiguration {
@@ -1372,7 +1371,6 @@ public class AudioTrack extends PlayerBase
          *
          * @param tunerConfiguration obtained by {@link AudioTrack.TunerConfiguration.Builder}.
          * @return the same Builder instance.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -4920,7 +4918,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The current sample rate.
          * The value is an {@code int}.
-         * @hide
          */
         @TestApi
         public static final String SAMPLE_RATE = MM_PREFIX + "sampleRate";
@@ -4929,7 +4926,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The native channel mask.
          * The value is a {@code long}.
-         * @hide
          */
         @TestApi
         public static final String CHANNEL_MASK = MM_PREFIX + "channelMask";
@@ -4938,7 +4934,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The output audio data encoding.
          * The value is a {@code String}.
-         * @hide
          */
         @TestApi
         public static final String ENCODING = MM_PREFIX + "encoding";
@@ -4947,7 +4942,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The port id of this track port in audioserver.
          * The value is an {@code int}.
-         * @hide
          */
         @TestApi
         public static final String PORT_ID = MM_PREFIX + "portId";
@@ -4956,7 +4950,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The buffer frameCount.
          * The value is an {@code int}.
-         * @hide
          */
         @TestApi
         public static final String FRAME_COUNT = MM_PREFIX + "frameCount";
@@ -4965,7 +4958,6 @@ public class AudioTrack extends PlayerBase
          * Use for testing only. Do not expose.
          * The actual track attributes used.
          * The value is a {@code String}.
-         * @hide
          */
         @TestApi
         public static final String ATTRIBUTES = MM_PREFIX + "attributes";

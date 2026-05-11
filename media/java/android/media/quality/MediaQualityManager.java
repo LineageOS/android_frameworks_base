@@ -312,7 +312,6 @@ public final class MediaQualityManager {
      *
      * @param packageName the package name of the profiles.
      * @param options the options of the query. {@code null} if default options are used.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -354,8 +353,6 @@ public final class MediaQualityManager {
      * @return PictureProfile the default profile of the application.
      *
      * @see PictureProfile
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
@@ -378,8 +375,6 @@ public final class MediaQualityManager {
      * @return {@code true} if it's set successfully; {@code false} otherwise.
      *
      * @see PictureProfile#getProfileId()
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -461,8 +456,6 @@ public final class MediaQualityManager {
      * @return An {@link EqualizerSettings} object containing the current settings for all
      *         equalizer bands, or {@code null} if the settings are not available.
      * @throws SecurityException if the caller does not have the required permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -488,8 +481,6 @@ public final class MediaQualityManager {
      * @param settings The {@link EqualizerSettings} object containing the new desired settings.
      *                 {@code null} means equalizer is not used.
      * @throws SecurityException if the caller does not have the required permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -657,7 +648,6 @@ public final class MediaQualityManager {
      * Gets all package names whose picture profiles are available.
      *
      * @see #getPictureProfilesByPackage(String, boolean)
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -694,8 +684,6 @@ public final class MediaQualityManager {
      * @return A {@link List} of PictureProfileHandle objects. Returns an empty list if the input
      *         IDs is empty. If no matching profile for an ID, the corresponding element in the
      *         returned list is {@code null}.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -732,8 +720,6 @@ public final class MediaQualityManager {
      * @return The PictureProfileHandle associated with the input, or PictureProfileHandle.NONE
      * if the input ID is invalid or has no associated profile.
      * @see android.media.tv.TvInputManager
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -758,8 +744,6 @@ public final class MediaQualityManager {
      * Cannot be {@code null}.
      * @return The {@link PictureProfile} associated with the input, or {@code null} if
      * no profile is currently set or if the input ID is invalid.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -784,8 +768,6 @@ public final class MediaQualityManager {
      * Cannot be {@code null}.
      * @return A list of {@link PictureProfile} objects supported by the input, or an empty list
      * if no profiles are available.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -824,8 +806,6 @@ public final class MediaQualityManager {
      * @return A {@link List} of SoundProfileHandle objects. Returns an empty list if the input
      *         IDs is empty. If no matching profile for an ID, the corresponding element in the
      *         returned list is {@code null}.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -962,8 +942,6 @@ public final class MediaQualityManager {
      *
      * @param packageName the package name of the profiles.
      * @param options the options of the query. {@code null} if default options are used.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1005,8 +983,6 @@ public final class MediaQualityManager {
      * @return SoundProfile the application default sound profile.
      *
      * @see SoundProfile
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
     @Nullable
@@ -1028,8 +1004,6 @@ public final class MediaQualityManager {
      * @return {@code true} if it's set successfully; {@code false} otherwise.
      *
      * @see SoundProfile#getProfileId()
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -1045,8 +1019,6 @@ public final class MediaQualityManager {
      * Gets all package names whose sound profiles are available.
      *
      * @see #getSoundProfilesByPackage(String, boolean)
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1128,7 +1100,6 @@ public final class MediaQualityManager {
      *
      * @see #createPictureProfile(PictureProfile)
      * @see #removePictureProfile(String)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -1143,7 +1114,6 @@ public final class MediaQualityManager {
 
     /**
      * Sets the allowlist of packages that can create and removed picture profiles
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -1160,7 +1130,6 @@ public final class MediaQualityManager {
      *
      * @see #createSoundProfile(SoundProfile)
      * @see #removeSoundProfile(String)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -1175,7 +1144,6 @@ public final class MediaQualityManager {
 
     /**
      * Sets the allowlist of packages that can create and removed sound profiles
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -1205,7 +1173,6 @@ public final class MediaQualityManager {
      * different use cases.
      *
      * @param enabled {@code true} to enable, {@code false} to disable.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -1233,7 +1200,6 @@ public final class MediaQualityManager {
      * <p>Super resolution is a feature to improve resolution.
      *
      * @param enabled {@code true} to enable, {@code false} to disable.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
@@ -1262,7 +1228,6 @@ public final class MediaQualityManager {
      * different use cases.
      *
      * @param enabled {@code true} to enable, {@code false} to disable.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -1645,8 +1610,6 @@ public final class MediaQualityManager {
 
     /**
      * Adds an active picture listener for all contents.
-     *
-     * @hide
      */
     @SuppressLint("PairedRegistration")
     @SystemApi

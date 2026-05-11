@@ -49,7 +49,6 @@ public class MediaSyncEvent implements Parcelable {
             AudioSystem.SYNC_EVENT_PRESENTATION_COMPLETE;
 
     /**
-     * @hide
      * Used when sharing audio history between AudioRecord instances.
      * See {@link AudioRecord.Builder#setSharedAudioEvent(MediaSyncEvent)}.
      */

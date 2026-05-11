@@ -38,8 +38,6 @@ import java.util.concurrent.Executor;
  * Tuner data filter.
  *
  * <p>This class is used to filter wanted data according to the filter's configuration.
- *
- * @hide
  */
 @SystemApi
 public class Filter implements AutoCloseable {

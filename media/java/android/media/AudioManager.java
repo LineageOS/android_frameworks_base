@@ -223,7 +223,6 @@ public class AudioManager {
     public static final String VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION";
 
     /**
-     * @hide Broadcast intent when the volume for a particular stream type changes.
      * Includes the stream, the new volume and previous volumes.
      * Notes:
      *  - for internal platform use only, do not make public,
@@ -300,7 +299,7 @@ public class AudioManager {
     public static final String EXTRA_VIBRATE_TYPE = "android.media.EXTRA_VIBRATE_TYPE";
 
     /**
-     * @hide The stream type for the volume changed intent.
+     * The stream type for the volume changed intent.
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -318,7 +317,7 @@ public class AudioManager {
             "android.media.EXTRA_VOLUME_STREAM_TYPE_ALIAS";
 
     /**
-     * @hide The volume associated with the stream for the volume changed intent.
+     * The volume associated with the stream for the volume changed intent.
      */
     @SystemApi
     @SuppressLint("ActionValue")
@@ -426,9 +425,11 @@ public class AudioManager {
     public static final int STREAM_ALARM = AudioSystem.STREAM_ALARM;
     /** Used to identify the volume of audio streams for notifications */
     public static final int STREAM_NOTIFICATION = AudioSystem.STREAM_NOTIFICATION;
-    /** @hide Used to identify the volume of audio streams for phone calls when connected
+
+    /**
      *        to bluetooth
-     *  @deprecated use {@link #STREAM_VOICE_CALL} instead */
+     *  @deprecated use {@link #STREAM_VOICE_CALL} instead
+     */
     @SystemApi
     @FlaggedApi(FLAG_DEPRECATE_STREAM_BT_SCO)
     public static final int STREAM_BLUETOOTH_SCO = AudioSystem.STREAM_BLUETOOTH_SCO;
@@ -467,7 +468,6 @@ public class AudioManager {
             AudioManager.STREAM_DTMF, AudioManager.STREAM_ACCESSIBILITY,
             AudioManager.STREAM_ASSISTANT};
 
-    /** @hide */
     @TestApi
     public static final int[] getPublicStreamTypes() {
         if (streamAssistantPublic()) {
@@ -614,7 +614,6 @@ public class AudioManager {
 
     /**
      * Indicates the volume set/adjust call is for Bluetooth absolute volume
-     * @hide
      */
     @SystemApi
     public static final int FLAG_BLUETOOTH_ABS_VOLUME = 1 << 6;
@@ -653,7 +652,6 @@ public class AudioManager {
      * Adjusting the volume due to a hardware key press.
      * This flag can be used in the places in order to denote (or check) that a volume adjustment
      * request is from a hardware key press. (e.g. {@link MediaController}).
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int FLAG_FROM_KEY = 1 << 12;
@@ -938,7 +936,7 @@ public class AudioManager {
     public @interface DeviceConnectionState {}
 
     /**
-     * @hide The device connection state for disconnected devices.
+     * The device connection state for disconnected devices.
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/373465238
@@ -946,7 +944,7 @@ public class AudioManager {
     public static final int DEVICE_CONNECTION_STATE_DISCONNECTED = 0;
 
     /**
-     * @hide The device connection state for connected devices.
+     * The device connection state for connected devices.
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/373465238
@@ -1231,7 +1229,6 @@ public class AudioManager {
      * Sets the flag for enabling ramping ringer on incoming phone call ringtone.
      *
      * @see #isRampingRingerEnabled()
-     * @hide
      */
     @TestApi
     public void setRampingRingerEnabled(boolean enabled) {
@@ -1383,7 +1380,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Same as {@link #getStreamMinVolume(int)} but without the check on the public stream type.
      * @param streamType The stream type whose minimum volume index is returned.
      * @return The minimum valid volume index for the stream.
@@ -1527,8 +1523,6 @@ public class AudioManager {
 
     /**
      * Get last audible volume before stream was muted.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission("android.permission.QUERY_AUDIO_STATE")
@@ -1621,7 +1615,6 @@ public class AudioManager {
      * @see #getMaxVolumeIndexForAttributes(AudioAttributes)
      * @see #getMinVolumeIndexForAttributes(AudioAttributes)
      * @see #isVolumeFixed()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -1641,7 +1634,6 @@ public class AudioManager {
      * @see #getMaxVolumeIndexForAttributes(AudioAttributes)
      * @see #getMinVolumeIndexForAttributes(AudioAttributes)
      * @see #setVolumeForAttributes(AudioAttributes, int, int)
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1659,7 +1651,6 @@ public class AudioManager {
      * @param attr The {@link AudioAttributes} whose maximum volume index is returned.
      * @return The maximum valid volume index for the {@link AudioAttributes}.
      * @see #getVolumeIndexForAttributes(AudioAttributes)
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1677,7 +1668,6 @@ public class AudioManager {
      * @param attr The {@link AudioAttributes} whose minimum volume index is returned.
      * @return The minimum valid volume index for the {@link AudioAttributes}.
      * @see #getVolumeIndexForAttributes(AudioAttributes)
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1709,8 +1699,6 @@ public class AudioManager {
      * @param zoneId to consider.
      * @return audio volume group id supporting the given {@link AudioAttributes} if found,
      * {@code android.media.audiopolicy.AudioVolumeGroup.DEFAULT_VOLUME_GROUP} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_ZONE_AUDIO)
@@ -1737,7 +1725,6 @@ public class AudioManager {
      *          {@link #getVolumeGroupMaxVolumeIndex(id)} for the largest valid value
      *          {@link #getVolumeGroupMinVolumeIndex(id)} for the lowest valid value.
      * @param flags
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1761,7 +1748,6 @@ public class AudioManager {
      *
      * @param groupId of the {@link android.media.audiopolicy.AudioVolumeGroup} to consider.
      * @return The current volume index for the stream.
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1785,7 +1771,6 @@ public class AudioManager {
      *
      * @param groupId of the {@link android.media.audiopolicy.AudioVolumeGroup} to consider.
      * @return The maximum valid volume index for the {@link AudioAttributes}.
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1809,7 +1794,6 @@ public class AudioManager {
      *
      * @param groupId of the {@link android.media.audiopolicy.AudioVolumeGroup} to consider.
      * @return The minimum valid volume index for the {@link AudioAttributes}.
-     * @hide
      */
     @SystemApi
     @IntRange(from = 0)
@@ -1858,7 +1842,6 @@ public class AudioManager {
      *
      * @param groupId of the {@link android.media.audiopolicy.AudioVolumeGroup} to consider.
      * @return current volume if not muted, volume before muted otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission("android.permission.QUERY_AUDIO_STATE")
@@ -1902,7 +1885,6 @@ public class AudioManager {
      * @param user to consider
      * @param zoneId the userId shall be assigned to
      * @return true if the operation was successful, false otherwise
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_ZONE_AUDIO)
@@ -1927,7 +1909,6 @@ public class AudioManager {
      *
      * @param user to consider
      * @return true if the operation was successful, false otherwise.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_ZONE_AUDIO)
@@ -1960,7 +1941,6 @@ public class AudioManager {
      * @param zoneId to consider
      * @return the User if the zone is mapped to a User, {@code UserHandle.USER_CURRENT}
      * otherwise.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_ZONE_AUDIO)
@@ -1982,7 +1962,6 @@ public class AudioManager {
     /**
      * Set the system usages to be supported on this device.
      * @param systemUsages array of system usages to support {@link AttributeSystemUsage}
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -1999,7 +1978,6 @@ public class AudioManager {
     /**
      * Get the system usages supported on this device.
      * @return array of supported system usages {@link AttributeSystemUsage}
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -2303,7 +2281,6 @@ public class AudioManager {
     // Audio Product Strategy routing
 
     /**
-     * @hide
      * Set the preferred device for a given strategy, i.e. the audio routing to be used by
      * this audio strategy. Note that the device may not be available at the time the preferred
      * device is set, but it will be used once made available.
@@ -2321,7 +2298,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes the preferred audio device(s) previously set with
      * {@link #setPreferredDeviceForStrategy(AudioProductStrategy, AudioDeviceAttributes)} or
      * {@link #setPreferredDevicesForStrategy(AudioProductStrategy, List<AudioDeviceAttributes>)}.
@@ -2343,7 +2319,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the preferred device for an audio strategy, previously set with
      * {@link #setPreferredDeviceForStrategy(AudioProductStrategy, AudioDeviceAttributes)} or
      * {@link #setPreferredDevicesForStrategy(AudioProductStrategy, List<AudioDeviceAttributes>)}
@@ -2362,7 +2337,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Set the preferred devices for a given strategy, i.e. the audio routing to be used by
      * this audio strategy. Note that the devices may not be available at the time the preferred
      * devices is set, but it will be used once made available.
@@ -2397,7 +2371,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the preferred devices for an audio strategy, previously set with
      * {@link #setPreferredDeviceForStrategy(AudioProductStrategy, AudioDeviceAttributes)}
      * {@link #setPreferredDevicesForStrategy(AudioProductStrategy, List<AudioDeviceAttributes>)}
@@ -2418,7 +2391,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Set a device as non-default for a given strategy, i.e. the audio routing to be avoided by
      * this audio strategy.
      * <p>Use
@@ -2444,7 +2416,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes the audio device(s) from the non-default device list previously set with
      * {@link #setDeviceAsNonDefaultForStrategy(AudioProductStrategy, AudioDeviceAttributes)}
      * @param strategy the audio strategy whose routing will be affected
@@ -2468,7 +2439,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Gets the audio device(s) from the non-default device list previously set with
      * {@link #setDeviceAsNonDefaultForStrategy(AudioProductStrategy, AudioDeviceAttributes)}
      * @param strategy the audio strategy to query
@@ -2488,7 +2458,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Interface to be notified of changes in the preferred audio device set for a given audio
      * strategy.
      * <p>Note that this listener will only be invoked whenever
@@ -2518,7 +2487,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Interface to be notified of changes in the preferred audio devices set for a given audio
      * strategy.
      * <p>Note that this listener will only be invoked whenever
@@ -2549,7 +2517,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of changes to the strategy-preferred audio device.
      * @param executor
      * @param listener
@@ -2568,7 +2535,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener of changes to the strategy-preferred audio device.
      * @param listener
      * @deprecated use {@link #removeOnPreferredDevicesForStrategyChangedListener(
@@ -2583,7 +2549,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of changes to the strategy-preferred audio device.
      * @param executor
      * @param listener
@@ -2603,7 +2568,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener of changes to the strategy-preferred audio device.
      * @param listener
      */
@@ -2617,7 +2581,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Interface to be notified of changes in the non-default audio devices set for a given audio
      * strategy.
      * <p>Note that this listener will only be invoked whenever
@@ -2646,7 +2609,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of changes to the non-default audio devices for
      * strategies.
      * @param executor
@@ -2668,7 +2630,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener of changes to the non-default audio device for
      * strategies.
      * @param listener
@@ -2757,7 +2718,6 @@ public class AudioManager {
     // Audio Capture Preset routing
 
     /**
-     * @hide
      * Set the preferred device for a given capture preset, i.e. the audio routing to be used by
      * this capture preset. Note that the device may not be available at the time the preferred
      * device is set, but it will be used once made available.
@@ -2775,7 +2735,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Remove all the preferred audio devices previously set
      * @param capturePreset the audio capture preset whose routing will be affected
      * @return true if the operation was successful, false otherwise (invalid capture preset, or no
@@ -2797,7 +2756,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the preferred devices for an audio capture preset, previously set with
      * {@link #setPreferredDeviceForCapturePreset(int, AudioDeviceAttributes)}
      * @param capturePreset the capture preset to query
@@ -2842,7 +2800,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Interface to be notified of changes in the preferred audio devices set for a given capture
      * preset.
      * <p>Note that this listener will only be invoked whenever
@@ -2870,7 +2827,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of changes to the capture-preset-preferred audio device.
      * @param executor
      * @param listener
@@ -2898,7 +2854,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener of changes to the capture-preset-preferred audio device.
      * @param listener
      */
@@ -4067,36 +4022,24 @@ public class AudioManager {
         AudioSystem.setParameters(keyValuePairs);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
     public void setHfpEnabled(boolean enable) {
         AudioSystem.setParameters("hfp_enable=" + enable);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
     public void setHfpVolume(int volume) {
         AudioSystem.setParameters("hfp_volume=" + volume);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
     public void setHfpSamplingRate(int rate) {
         AudioSystem.setParameters("hfp_set_sampling_rate=" + rate);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
     public void setBluetoothHeadsetProperties(@NonNull String name, boolean hasNrecEnabled,
@@ -4106,9 +4049,6 @@ public class AudioManager {
                 + ";bt_wbs=" + (hasWbsEnabled ? "on" : "off"));
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
     public void setA2dpSuspended(boolean enable) {
@@ -4124,8 +4064,6 @@ public class AudioManager {
      * Suspends the use of LE Audio.
      *
      * @param enable {@code true} to suspend le audio, {@code false} to unsuspend
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
@@ -4853,8 +4791,8 @@ public class AudioManager {
     }
 
     // when adding new flags, add them to the relevant AUDIOFOCUS_FLAGS_APPS or SYSTEM masks
+
     /**
-     * @hide
      * Use this flag when requesting audio focus to indicate it is ok for the requester to not be
      * granted audio focus immediately (as indicated by {@link #AUDIOFOCUS_REQUEST_DELAYED}) when
      * the system is in a state where focus cannot change, but be granted focus later when
@@ -4862,8 +4800,8 @@ public class AudioManager {
      */
     @SystemApi
     public static final int AUDIOFOCUS_FLAG_DELAY_OK = 0x1 << 0;
+
     /**
-     * @hide
      * Use this flag when requesting audio focus to indicate that the requester
      * will pause its media playback (if applicable) when losing audio focus with
      * {@link #AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK}, rather than ducking.
@@ -4874,8 +4812,8 @@ public class AudioManager {
      */
     @SystemApi
     public static final int AUDIOFOCUS_FLAG_PAUSES_ON_DUCKABLE_LOSS = 0x1 << 1;
+
     /**
-     * @hide
      * Use this flag to lock audio focus so granting is temporarily disabled.
      * <br>This flag can only be used by owners of a registered
      * {@link android.media.audiopolicy.AudioPolicy} in
@@ -4942,7 +4880,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Request audio focus.
      * Send a request to obtain the audio focus. This method differs from
      * {@link #requestAudioFocus(OnAudioFocusChangeListener, int, int)} in that it can express
@@ -4989,7 +4926,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Request or lock audio focus.
      * This method is to be used by system components that have registered an
      * {@link android.media.audiopolicy.AudioPolicy} to request audio focus, but also to "lock" it
@@ -5061,7 +4997,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test API to request audio focus for an arbitrary client operating from a (fake) given UID.
      * Used to simulate conditions of the test, not the behavior of the focus requester under test.
      * @param afr the parameters of the request
@@ -5149,7 +5084,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test API to abandon audio focus for an arbitrary client.
      * Used to simulate conditions of the test, not the behavior of the focus requester under test.
      * @param afr the parameters used for the request
@@ -5293,7 +5227,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the duration of the fade out applied when a player of the given AudioAttributes
      * is losing audio focus
      * @param aa the AudioAttributes of the player losing focus with {@link #AUDIOFOCUS_LOSS}
@@ -5312,7 +5245,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to return the list of UIDs currently marked as ducked because of their
      * audio focus status
      * @return the list of UIDs, can be empty when no app is being ducked.
@@ -5329,7 +5261,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to return the duration of the fade out applied on the players of a focus loser
      * @return the fade out duration in ms
      */
@@ -5345,7 +5276,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to return the length of time after a fade-out before the focus loser is unmuted
      * (and is faded back in).
      * @return the time gap after a fade-out completion on focus loss, and fade-in start in ms.
@@ -5362,7 +5292,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to start preventing applications from requesting audio focus during a test,
      * which could interfere with the functionality/behavior under test.
      * Calling this method needs to be paired with a call to {@link #exitAudioFocusFreezeForTest}
@@ -5391,7 +5320,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to end preventing applications from requesting audio focus during a test.
      * @return true if the focus freeze mode is successfully exited, false if there was an issue,
      *     such as the freeze already having ended, or not started.
@@ -5408,7 +5336,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Request or lock audio focus.
      * This method is to be used by system components that have registered an
      * {@link android.media.audiopolicy.AudioPolicy} to request audio focus, but also to "lock" it
@@ -5637,7 +5564,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Set the result to the audio focus request received through
      * {@link AudioPolicyFocusListener#onAudioFocusRequest(AudioFocusInfo, int)}.
      * @param afi the information about the focus requester
@@ -5663,7 +5589,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Notifies an application with a focus listener of gain or loss of audio focus.
      * This method can only be used by owners of an {@link AudioPolicy} configured with
      * {@link AudioPolicy.Builder#setIsAudioFocusPolicy(boolean)} set to true.
@@ -5743,7 +5668,6 @@ public class AudioManager {
      *     dispatch was successfully sent, or {@link #AUDIOFOCUS_REQUEST_DELAYED} if
      *     the request was successful but the dispatch of focus change was delayed due to a fade
      *     operation.
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @SystemApi
@@ -5794,7 +5718,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Abandon audio focus. Causes the previous focus owner, if any, to receive focus.
      *  @param l the listener with which focus was requested.
      * @param aa the {@link AudioAttributes} with which audio focus was requested
@@ -6038,8 +5961,8 @@ public class AudioManager {
 
     //====================================================================
     // Audio policy
+
     /**
-     * @hide
      * Register the given {@link AudioPolicy}.
      * This call is synchronous and blocks until the registration process successfully completed
      * or failed to complete.
@@ -6080,7 +6003,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Unregisters an {@link AudioPolicy} asynchronously.
      * @param policy the non-null {@link AudioPolicy} to unregister.
      */
@@ -6104,7 +6026,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Unregisters an {@link AudioPolicy} synchronously.
      * This method also invalidates all {@link AudioRecord} and {@link AudioTrack} objects
      * associated with mixes of this policy.
@@ -6125,7 +6046,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return All currently registered audio policy mixes.
      */
     @TestApi
@@ -6140,7 +6060,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return true if an AudioPolicy was previously registered
      */
     @TestApi
@@ -6967,7 +6886,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Get the audio devices that would be used for the routing of the given audio attributes.
      *
      * @param attributes the {@link AudioAttributes} for which the routing is being queried.
@@ -7014,8 +6932,6 @@ public class AudioManager {
      *
      * @return an empty list if there was an issue with the request, a list of audio devices
      *   otherwise (typically one device, except for duplicated paths).
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_ZONE_AUDIO)
     @SystemApi
@@ -7079,7 +6995,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Interface to be notified of when routing changes for the registered audio attributes.
      */
     @SystemApi
@@ -7095,7 +7010,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of routing changes for the given {@link AudioAttributes}.
      * @param attributes the {@link AudioAttributes} to listen for routing changes
      * @param executor
@@ -7127,7 +7041,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously registered listener for being notified of routing changes for the given
      * {@link AudioAttributes}.
      * @param listener
@@ -7196,8 +7109,8 @@ public class AudioManager {
      * be returned by {@link #getDeviceVolumeBehavior(AudioDeviceAttributes)}.
      */
     public static final int DEVICE_VOLUME_BEHAVIOR_UNSET = -1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where a software attenuation is applied
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
      * @deprecated use {@link AudioDeviceVolumeManager#DEVICE_VOLUME_BEHAVIOR_VARIABLE} instead
@@ -7205,8 +7118,8 @@ public class AudioManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_VARIABLE = 0;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is always set to provide no attenuation
      *     nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -7215,8 +7128,8 @@ public class AudioManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FULL = 1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is either set to muted, or to provide
      *     no attenuation nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -7225,8 +7138,8 @@ public class AudioManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FIXED = 2;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol such as BT AVRCP.
@@ -7236,8 +7149,8 @@ public class AudioManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE = 3;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol (such as for hearing aids), based on the audio mode (e.g.
@@ -7252,7 +7165,6 @@ public class AudioManager {
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_MULTI_MODE = 4;
 
     /**
-     * @hide
      * A variant of {@link #DEVICE_VOLUME_BEHAVIOR_ABSOLUTE} where the host cannot reliably set
      * the volume percentage of the audio device. Specifically, {@link #setStreamVolume} will have
      * no effect, or an unreliable effect.
@@ -7276,7 +7188,6 @@ public class AudioManager {
     public @interface DeviceVolumeBehavior {}
 
     /**
-     * @hide
      * Sets the volume behavior for an audio output device.
      * @see #DEVICE_VOLUME_BEHAVIOR_VARIABLE
      * @see #DEVICE_VOLUME_BEHAVIOR_FULL
@@ -7322,7 +7233,6 @@ public class AudioManager {
     public static final long RETURN_DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_ADJUST_ONLY = 240663182L;
 
     /**
-     * @hide
      * Returns the volume device behavior for the given audio device
      * @param device the audio device
      * @return the volume behavior for the device
@@ -7369,7 +7279,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Indicate wired accessory connection state change and attributes.
      * @param attributes attributes of the connected device
      * @param state      new connection state
@@ -7392,7 +7301,6 @@ public class AudioManager {
      * Indicate wired accessory connection state change.
      * @param device {@link AudioDeviceAttributes} of the device to "fake-connect"
      * @param connected true for connected, false for disconnected
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -7415,7 +7323,6 @@ public class AudioManager {
      * @param previousDevice Bluetooth device disconnected or null if there is no disconnected
      * devices
      * @param info contain all info related to the device. {@link BluetoothProfileConnectionInfo}
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.BLUETOOTH_STACK)
@@ -7433,8 +7340,6 @@ public class AudioManager {
     /**
      * The remote (HF) device initiated a SCO disconnection (typically upon a user request
      * to transfer audio back to the AG).
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_BT_AUDIO_DISCONNECT_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -7442,8 +7347,6 @@ public class AudioManager {
 
     /**
      * The remote (HF) device failed to negotiate a codec within the specified timeout duration.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_BT_AUDIO_DISCONNECT_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -7452,8 +7355,6 @@ public class AudioManager {
     /**
      * The HFP state machine failed to be in a 'primed' state (ongoing call, virtual call, or voice
      * rec (BVRA)) prior to SCO streaming beginning.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_BT_AUDIO_DISCONNECT_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -7462,8 +7363,6 @@ public class AudioManager {
     /**
      * Generic error code representing an unspecified low-level failure in the native bluetooth
      * stack that results in a disconnection event.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_BT_AUDIO_DISCONNECT_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -7497,8 +7396,6 @@ public class AudioManager {
      *               for which SCO was de-established.
      * @param reason The reason code indicating why the SCO connection was de-established.
      *               Used for informative purposes, has no effect on the post-condition.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(FLAG_BT_AUDIO_DISCONNECT_API)
@@ -7600,7 +7497,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sets an additional audio output device delay in milliseconds.
      *
      * The additional output delay is a request to the output device to
@@ -7634,7 +7530,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns the current additional audio output device delay in milliseconds.
      *
      * @param device an instance of {@link AudioDeviceInfo} returned from {@link getDevices()}.
@@ -7653,7 +7548,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns the maximum additional audio output device delay in milliseconds.
      *
      * @param device an instance of {@link AudioDeviceInfo} returned from {@link getDevices()}.
@@ -7734,9 +7628,7 @@ public class AudioManager {
      * <p>Used only for testing
      *
      * @param enable true for enabling, otherwise will be disabled (test mode)
-     *
-     * @hide
-     **/
+     */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -7814,7 +7706,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return the RS2 upper bound used for momentary exposure warnings
      */
     @TestApi
@@ -7828,7 +7719,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sets the RS2 upper bound used for momentary exposure warnings
      */
     @TestApi
@@ -7842,7 +7732,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return the current computed sound dose value
      */
     @TestApi
@@ -7856,7 +7745,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sets the computed sound dose value to {@code csd}. A negative value will
      * reset all the CSD related timeouts: after a momentary exposure warning and
      * before the momentary exposure reaches RS2 (see IEC62368-1 10.6.5)
@@ -7872,7 +7760,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Forces the computation of MEL values (used for CSD) on framework level. This will have the
      * result of ignoring the MEL values computed on HAL level. Should only be used in testing
      * since this can affect the certification of a device with EN50332-3 regulation.
@@ -7888,7 +7775,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Forces the computation of CSD on all output devices.
      */
     @TestApi
@@ -7902,7 +7788,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns whether CSD is enabled and supported by the current active audio module HAL.
      * This method will return {@code false} for setups in which CSD as a feature is available
      * (see {@link AudioManager#isCsdAsAFeatureAvailable()}) and not enabled (see
@@ -8061,7 +7946,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Gets the audio device type of a Bluetooth device given its MAC address
      */
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -8160,7 +8044,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Queries the volume policy
      * @return the volume policy currently in use
      */
@@ -8191,8 +8074,6 @@ public class AudioManager {
 
     /**
      * Returns true if Hdmi Cec system audio mode is supported.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission") // FIXME is this still used?
@@ -8208,7 +8089,6 @@ public class AudioManager {
      * Return codes for listAudioPorts(), createAudioPatch() ...
      */
 
-    /** @hide */
     @SystemApi
     public static final int SUCCESS = AudioSystem.SUCCESS;
     /**
@@ -8923,7 +8803,6 @@ public class AudioManager {
      *
      * @return a list of {@link BluetoothCodecConfig} objects containing encoding formats
      * supported for offload A2DP playback
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public @NonNull List<BluetoothCodecConfig> getHwOffloadFormatsSupportedForA2dp() {
@@ -8986,7 +8865,6 @@ public class AudioManager {
      *
      * @return a list of {@link BluetoothLeAudioCodecConfig} objects containing encoding formats
      * supported for offload Le Audio playback
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -9000,7 +8878,6 @@ public class AudioManager {
      *
      * @return a list of {@link BluetoothLeAudioCodecConfig} objects containing encoding formats
      * supported for offload Le Broadcast playback
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -9087,7 +8964,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Abstract class to receive event notification about audioserver process state.
      */
     @SystemApi
@@ -9124,7 +9000,6 @@ public class AudioManager {
     };
 
     /**
-     * @hide
      * Registers a callback for notification of audio server state changes.
      * @param executor {@link Executor} to handle the callbacks. Must be non null.
      * @param stateCallback the callback to receive the audio server state changes.
@@ -9132,7 +9007,6 @@ public class AudioManager {
      *                      call {@link #clearAudioServerStateCallback()}
      * @throws IllegalArgumentException If a null argument is specified.
      * @throws IllegalStateException If a callback is already registered
-     * *
      */
     @SystemApi
     public void setAudioServerStateCallback(@NonNull Executor executor,
@@ -9162,7 +9036,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Unregisters the callback for notification of audio server state changes.
      */
     @SystemApi
@@ -9183,7 +9056,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks if native audioservice is running or not.
      * @return true if native audioservice runs, false otherwise.
      */
@@ -9226,7 +9098,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns all surround formats.
      * @return a map where the key is a surround format and
      * the value indicates the surround format is enabled or not
@@ -9279,7 +9150,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns all surround formats that are reported by the connected HDMI device.
      * The return values are not affected by calling setSurroundFormatEnabled.
      *
@@ -9305,7 +9175,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Indicates whether a platform supports the Ultrasound feature which covers the playback
      * and recording of 20kHz~ sounds. If platform supports Ultrasound, then the
      * usage will be
@@ -9328,7 +9197,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Indicates whether the platform supports capturing content from the hotword recognition
      * pipeline. To capture content of this type, create an AudioRecord with
      * {@link AudioRecord.Builder#setRequestHotwordStream(boolean, boolean)}.
@@ -9349,7 +9217,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Introspection API to retrieve audio product strategies.
      * When implementing {Car|Oem}AudioManager, use this method  to retrieve the collection of
      * audio product strategies, which is indexed by a weakly typed index in order to be extended
@@ -9378,7 +9245,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Introspection API to retrieve audio volume groups.
      * When implementing {Car|Oem}AudioManager, use this method  to retrieve the collection of
      * audio volume groups.
@@ -9400,11 +9266,10 @@ public class AudioManager {
 
     //====================================================================
     // Notification of volume group changes
+
     /**
      * Callback to receive updates on volume group changes, register using
      * {@link AudioManager#registerVolumeGroupCallback(Executor, AudioVolumeCallback)}.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class VolumeGroupCallback {
@@ -9421,8 +9286,6 @@ public class AudioManager {
      * @param executor {@link Executor} to handle the callbacks
      * @param callback the callback to receive the audio volume group changes
      * @throws SecurityException if the caller doesn't have the required permission.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_REGISTER_VOLUME_CALLBACK_API_HARDENING)
@@ -9437,8 +9300,6 @@ public class AudioManager {
      * Unregister an audio volume group change listener.
      *
      * @param callback the {@link VolumeGroupCallback} to unregister
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_REGISTER_VOLUME_CALLBACK_API_HARDENING)
@@ -9547,7 +9408,6 @@ public class AudioManager {
     /**
      * Set whether or not there is an active RTT call.
      * This method should be called by Telecom service.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -9590,8 +9450,6 @@ public class AudioManager {
      * @see #adjustStreamVolume(int, int, int)
      * @see #setStreamVolume(int, int, int)
      * @see #isVolumeFixed()
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void adjustSuggestedStreamVolumeForUid(int suggestedStreamType, int direction,
@@ -9634,8 +9492,6 @@ public class AudioManager {
      * @see #setStreamVolume(int, int, int)
      * @throws SecurityException if the adjustment triggers a Do Not Disturb change
      *         and the caller is not granted notification policy access.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void adjustStreamVolumeForUid(int streamType, int direction,
@@ -9673,8 +9529,6 @@ public class AudioManager {
      * @see #isVolumeFixed()
      * @throws SecurityException if the volume change triggers a Do Not Disturb change
      *         and the caller is not granted notification policy access.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void setStreamVolumeForUid(int streamType, int index,
@@ -9703,7 +9557,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Queries whether multi-audio focus is enabled or not.
      * @return true if multi-audio focus is enabled, false otherwise
      */
@@ -9753,7 +9606,6 @@ public class AudioManager {
      * @throws IllegalArgumentException if any of the initial values in the request are
      * malformed.
      * @throws SecurityException if the caller does not have the required permissions.
-     * @hide
      */
     @NonNull
     @SystemApi(client = MODULE_LIBRARIES)
@@ -10014,7 +9866,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns an {@link AudioDeviceInfo} corresponding to a connected device of the type provided.
      * The type must be a valid output type defined in <code>AudioDeviceInfo</code> class,
      * for instance {@link AudioDeviceInfo#TYPE_BUILTIN_SPEAKER}.
@@ -10137,7 +9988,6 @@ public class AudioManager {
 
 
     /**
-     * @hide
      * Indicates if the platform allows accessing the uplink and downlink audio of an ongoing
      * PSTN call.
      * When true, {@link getCallUplinkInjectionAudioTrack(AudioFormat)} can be used to obtain
@@ -10226,7 +10076,6 @@ public class AudioManager {
     private ArrayList<CallIRedirectionClientInfo> mCallIRedirectionClients;
 
     /**
-     * @hide
      * Returns an AudioTrack that can be used to inject audio to an active call uplink.
      * This can be used for functions like call screening or call audio redirection and is reserved
      * to system apps with privileged permission.
@@ -10298,7 +10147,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns an AudioRecord that can be used to extract audio from an active call downlink.
      * This can be used for functions like call screening or call audio redirection and is reserved
      * to system apps with privileged permission.
@@ -10412,7 +10260,6 @@ public class AudioManager {
 
 
     /**
-     * @hide
      * Queries if Bluetooth SCO audio connection is controlled by the audio framework based on the
      * feature flag (until removed) and system property states.
      * @return true if SCO audio is managed by the audio framework, false otherwise.
@@ -10430,8 +10277,8 @@ public class AudioManager {
 
     //---------------------------------------------------------
     // audio device connection-dependent muting
+
     /**
-     * @hide
      * Mute a set of playback use cases until a given audio device is connected.
      * Automatically unmute upon connection of the device, or after the given timeout, whichever
      * happens first.
@@ -10469,7 +10316,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Query which audio device, if any, is causing some playback use cases to be muted until it
      * connects.
      * @return the audio device used in
@@ -10488,7 +10334,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Cancel a {@link #muteAwaitConnection(int[], AudioDeviceAttributes, long, TimeUnit)}
      * command.
      * @param device the device whose connection was expected when the {@code muteAwaitConnection}
@@ -10510,7 +10355,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * A callback class to receive events about the muting and unmuting of playback use cases
      * conditional on the upcoming connection of an audio device.
      * @see #registerMuteAwaitConnectionCallback(Executor, AudioManager.MuteAwaitConnectionCallback)
@@ -10570,7 +10414,6 @@ public class AudioManager {
 
 
     /**
-     * @hide
      * Register a callback to receive updates on the playback muting conditional on a specific
      * audio device connection.
      * @param executor the {@link Executor} handling the callback
@@ -10595,7 +10438,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Unregister a previously registered callback for playback muting conditional on device
      * connection.
      * @param callback the callback to unregister
@@ -10619,8 +10461,6 @@ public class AudioManager {
      * Add UIDs that can be considered as assistant.
      *
      * @param assistantUids UIDs of the services that can be considered as assistant.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10636,8 +10476,6 @@ public class AudioManager {
      * Remove UIDs that can be considered as assistant.
      *
      * @param assistantUids UIDs of the services that should be remove.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10661,8 +10499,6 @@ public class AudioManager {
      * automitically added to the list by the audio service.
      *
      * @return array of assistants UIDs
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10686,8 +10522,6 @@ public class AudioManager {
      * <p> Note that during audio service crash reset and after boot up the list of active assistant
      * UIDs will be reset to an empty list (i.e. no UID will be considered as an active assistant).
      * Just after user switch the list of active assistant will also reset to empty.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10704,8 +10538,6 @@ public class AudioManager {
      * {@link #setActiveAssistantServiceUids(int[])}
      *
      * @return array of active assistants UIDs
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10723,7 +10555,6 @@ public class AudioManager {
      * HAL found, null will be returned.
      *
      * @return @see @link #AudioHalVersionInfo The version of Audio HAL.
-     * @hide
      */
     @TestApi
     public static @Nullable AudioHalVersionInfo getHalVersion() {
@@ -10948,8 +10779,6 @@ public class AudioManager {
      * over the Bluetooth A2DP or LE Audio links.
      *
      * @return true if supported, false otherwise
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10965,8 +10794,6 @@ public class AudioManager {
      * Enables or disables the variable Bluetooth latency control mechanism in the
      * audio framework and the audio HAL. This does not apply to the latency mode control
      * on the spatializer output as this is a built-in feature.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -10980,7 +10807,6 @@ public class AudioManager {
 
     /**
      * Indicates if the variable Bluetooth latency control mechanism is enabled or disabled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -11021,7 +10847,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Adds a listener to be notified of changes to volume stream type aliasing.
      * See {@link #getIndependentStreamTypes()} and {@link #getStreamTypeAlias(int)}
      * @param executor the Executor running the listener
@@ -11038,7 +10863,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener for changes to stream aliasing.
      * See {@link #getIndependentStreamTypes()} and {@link #getStreamTypeAlias(int)}
      * @see #addOnStreamAliasingChangedListener(Executor, Runnable)
@@ -11053,7 +10877,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Test method to temporarily override whether STREAM_NOTIFICATION is aliased to STREAM_RING,
      * volumes will be updated in case of a change.
      * @param isAliased if true, STREAM_NOTIFICATION is aliased to STREAM_RING
@@ -11070,7 +10893,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Blocks until permission updates have propagated through the audio system.
      * Only useful in tests, where adoptShellPermissions can change the permission state of
      * an app without the app being killed.
@@ -11087,7 +10909,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Blocks until all messages on the AudioService handler have been processed.
      * Only useful in tests.
      */
@@ -11104,7 +10925,6 @@ public class AudioManager {
 
 
     /**
-     * @hide
      * Return the list of independent stream types for volume control.
      * A stream type is considered independent when the volume changes of that type do not
      * affect any other independent volume control stream type.
@@ -11126,7 +10946,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the stream type that a given stream is aliased to.
      * A stream alias means that any change to the source stream will also be applied to the alias,
      * and vice-versa.
@@ -11147,7 +10966,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns whether the system uses {@link AudioVolumeGroup} for volume control
      * @return true when volume control is performed through volume groups, false if it uses
      *     stream types.
@@ -11164,7 +10982,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks whether a notification sound should be played or not, as reported by the state
      * of the audio framework. Querying whether playback should proceed is favored over
      * playing and letting the sound be muted or not.

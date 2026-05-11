@@ -76,7 +76,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     /**
      * An empty discovery preference.
-     * @hide
      */
     @SystemApi
     public static final RouteDiscoveryPreference EMPTY =

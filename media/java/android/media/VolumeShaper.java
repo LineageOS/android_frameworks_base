@@ -940,7 +940,6 @@ public final class VolumeShaper implements AutoCloseable {
             }
 
             /**
-             * @hide
              * Sets the optional flags
              *
              * If omitted, flags are 0. If {@link #OPTION_FLAG_VOLUME_IN_DBFS} has

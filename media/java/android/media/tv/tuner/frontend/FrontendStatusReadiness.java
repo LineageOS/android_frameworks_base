@@ -26,8 +26,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A class contains the Frontend Status Readiness of a given type.
- *
- * @hide
  */
 @SystemApi
 public final class FrontendStatusReadiness {

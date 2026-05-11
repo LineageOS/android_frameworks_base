@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Capabilities info for Demux.
- *
- * @hide
  */
 @SystemApi
 public class DemuxCapabilities {

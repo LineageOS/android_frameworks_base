@@ -27,8 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Filter configuration for a ALP filter.
- *
- * @hide
  */
 @SystemApi
 public final class AlpFilterConfiguration extends FilterConfiguration {

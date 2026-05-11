@@ -37,7 +37,6 @@ import java.util.Objects;
 /**
  * A class to create the association between different playback attributes
  * (e.g. media, mapping direction) to a single volume control.
- * @hide
  */
 @SystemApi
 public final class AudioVolumeGroup implements Parcelable {

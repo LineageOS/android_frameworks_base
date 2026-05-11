@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * Scan callback.
- *
- * @hide
  */
 @SystemApi
 public interface ScanCallback {

@@ -387,7 +387,6 @@ public class MediaRecorder implements AudioRouting,
          * This permission is reserved for use by system components and is not available to
          * third-party applications.
          * </p>
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_OUTPUT)
@@ -399,7 +398,6 @@ public class MediaRecorder implements AudioRouting,
          * {@link android.Manifest.permission#CAPTURE_TUNER_AUDIO_INPUT} permission.
          * This permission is reserved for use by system components and is not available to
          * third-party applications.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_TUNER_AUDIO_INPUT)
@@ -414,15 +412,14 @@ public class MediaRecorder implements AudioRouting,
          * that might want to read from the microphone.
          * </p>
          * This is a hidden audio source.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_HOTWORD)
         public static final int HOTWORD = 1999;
 
-        /** Microphone audio source for ultrasound sound if available, behaves like
+        /**
+         * Microphone audio source for ultrasound sound if available, behaves like
          *  {@link #DEFAULT} otherwise.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ACCESS_ULTRASOUND)

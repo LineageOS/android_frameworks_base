@@ -114,8 +114,6 @@ public final class MediaSession {
      * regardless of the current ordering in the system.
      * If there are two or more sessions with this flag, the last session that sets this flag
      * will be the global priority session.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int FLAG_EXCLUSIVE_GLOBAL_PRIORITY = 1 << 16;
@@ -963,7 +961,6 @@ public final class MediaSession {
 
         /**
          * Gets the UID of the application that created the media session.
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public int getUid() {
