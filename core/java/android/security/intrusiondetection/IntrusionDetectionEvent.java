@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A class that represents a intrusiondetection event.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_AFL_API)

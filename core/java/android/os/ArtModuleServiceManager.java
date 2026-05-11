@@ -26,8 +26,6 @@ import android.content.pm.Flags;
  * mainline module.
  *
  * Only the ART mainline module will be able to access an instance of this class.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class ArtModuleServiceManager {

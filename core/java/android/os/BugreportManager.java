@@ -157,14 +157,14 @@ public final class BugreportManager {
          */
         public void onFinished() {}
 
-        /** Called when taking bugreport finishes successfully.
+        /**
+         * Called when taking bugreport finishes successfully.
          *
          * <p>This callback will only be invoked if the
          * {@link BugreportParams#BUGREPORT_FLAG_DEFER_CONSENT} flag is set. Otherwise, the
          * {@link #onFinished()} callback will be invoked.
          *
          * @param bugreportFile the absolute path of the generated bugreport file.
-         * @hide
          */
         @SystemApi
         public void onFinished(@NonNull String bugreportFile) {}
@@ -186,7 +186,6 @@ public final class BugreportManager {
      * conditions are met:
      * - {@link android.os.BugreportParams#BUGREPORT_FLAG_USE_PREDUMPED_UI_DATA} is specified.
      * - {@link #preDumpUiData} and {@link #startBugreport} were called by the same UID.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -219,7 +218,6 @@ public final class BugreportManager {
      *     write-only, append mode.
      * @param params options that specify what kind of a bugreport should be taken
      * @param callback callback for progress and status updates
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -295,7 +293,6 @@ public final class BugreportManager {
      *      write-only, append mode.
      * @param executor the executor to execute callback methods.
      * @param callback callback for progress and status updates.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DUMP)
@@ -403,7 +400,6 @@ public final class BugreportManager {
      *     please note that not all kinds of bugreport allow for a progress notification
      * @param shareTitle title on the final share notification
      * @param shareDescription description on the final share notification
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DUMP)

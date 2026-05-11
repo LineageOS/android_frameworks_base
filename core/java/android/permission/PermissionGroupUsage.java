@@ -29,8 +29,6 @@ import com.android.internal.util.DataClass;
  * Represents the usage of a permission group by an app. Supports package name, user, permission
  * group, persistent device Id, whether or not the access is running or recent, whether the access
  * is tied to a phone call, and an optional special attribution tag, label and proxy label.
- *
- * @hide
  */
 @SystemApi
 @DataClass(

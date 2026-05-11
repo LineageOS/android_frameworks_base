@@ -584,8 +584,6 @@ public final class MessageQueue {
      *
      * @return A token that uniquely identifies the barrier.  This token must be
      * passed to {@link #removeSyncBarrier} to release the barrier.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -648,8 +646,6 @@ public final class MessageQueue {
      * {@link #postSyncBarrier}.
      *
      * @throws IllegalStateException if the barrier was not found.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi

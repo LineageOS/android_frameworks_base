@@ -115,8 +115,6 @@ import java.util.List;
  *     </vibration-select>
  *   }
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -188,8 +186,6 @@ public final class VibrationXmlParser {
      *
      * @return a {@link ParsedVibration}
      * @throws IOException error reading from given {@link InputStream} or parsing the content.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -208,8 +204,6 @@ public final class VibrationXmlParser {
      *
      * @return the parsed {@link VibrationEffect}
      * @throws IOException error reading from given {@link InputStream} or parsing the content.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -382,8 +376,6 @@ public final class VibrationXmlParser {
 
     /**
      * Represents an error while parsing a vibration XML input.
-     *
-     * @hide
      */
     @TestApi
     public static final class ParseFailedException extends IOException {

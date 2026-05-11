@@ -25,21 +25,18 @@ import android.annotation.SystemApi;
  * All require the UPDATE_CONFIG permission.
  *
  * @see com.android.server.updates
- * @hide
  */
 @SystemApi
 public final class ConfigUpdate {
 
     /**
      * Update system wide certificate pins for TLS connections.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_PINS = "android.intent.action.UPDATE_PINS";
 
     /**
      * Update system wide Intent firewall.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_INTENT_FIREWALL
@@ -47,7 +44,6 @@ public final class ConfigUpdate {
 
     /**
      * Update list of permium SMS short codes.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_SMS_SHORT_CODES
@@ -55,7 +51,6 @@ public final class ConfigUpdate {
 
     /**
      * Update list of carrier provisioning URLs.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_CARRIER_PROVISIONING_URLS
@@ -63,7 +58,6 @@ public final class ConfigUpdate {
 
     /**
      * Update set of trusted logs used for Certificate Transparency support for TLS connections.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_CT_LOGS
@@ -71,14 +65,12 @@ public final class ConfigUpdate {
 
     /**
      * Update language detection model file.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_LANG_ID = "android.intent.action.UPDATE_LANG_ID";
 
     /**
      * Update smart selection model file.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_SMART_SELECTION
@@ -86,7 +78,6 @@ public final class ConfigUpdate {
 
     /**
      * Update conversation actions model file.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_CONVERSATION_ACTIONS
@@ -94,7 +85,6 @@ public final class ConfigUpdate {
 
     /**
      * Update network watchlist config file.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_NETWORK_WATCHLIST
@@ -108,8 +98,6 @@ public final class ConfigUpdate {
      * <p>Input: {@link android.content.Intent#getData} is URI of downloaded carrier id file.
      * Devices should pick up the downloaded file and persist to the database
      * {@link com.android.providers.telephony.CarrierIdProvider}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_UPDATE_CARRIER_ID_DB
@@ -122,8 +110,6 @@ public final class ConfigUpdate {
      * SHA512.
     * <p>Input: {@link android.content.Intent#getData} the URI to download emergency number
     * database.
-    *
-    * @hide
     */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -139,8 +125,6 @@ public final class ConfigUpdate {
      * SHA512
      * <p>Extra: {@link #EXTRA_DOMAIN} the string identifying the affected module
      * <p>Input: {@link android.content.Intent#getData} the URI to download config data file
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -149,16 +133,12 @@ public final class ConfigUpdate {
     /**
      * An integer to indicate the numeric version of the new data. Devices should only install
      * if the update version is newer than the current one.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VERSION = "android.os.extra.VERSION";
 
     /**
      * Hash of the database, which is encoded by base-16 SHA512.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_REQUIRED_HASH = "android.os.extra.REQUIRED_HASH";
@@ -166,8 +146,6 @@ public final class ConfigUpdate {
     /**
      * String identifying the affected module.
      * Devices apply the updated config data to the module specified in the string.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DOMAIN  = "android.os.extra.DOMAIN";

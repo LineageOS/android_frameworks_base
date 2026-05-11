@@ -32,7 +32,6 @@ import android.os.Parcelable;
  *
  * The HealthStatsWriter passed in the constructor is retained, so don't
  * reuse them.
- * @hide
  */
 @TestApi
 public class HealthStatsParceler implements Parcelable {

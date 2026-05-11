@@ -69,37 +69,33 @@ import java.util.Objects;
 @RestrictedForEnvironment(
         environments = ENVIRONMENT_SDK_RUNTIME, from = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 public class VpnManager {
+
     /**
      * Type representing a lack of VPN
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_NONE = -1;
 
     /**
      * A VPN created by an app using the {@link VpnService} API.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_SERVICE = 1;
 
     /**
      * A VPN created using a {@link VpnManager} API such as {@link #startProvisionedVpnProfile}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_PLATFORM = 2;
 
     /**
      * An IPsec VPN created by the built-in LegacyVpnRunner.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_LEGACY = 3;
 
     /**
      * A VPN created by OEM code through other means than {@link VpnService} or {@link VpnManager}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_OEM = 4;
@@ -108,7 +104,6 @@ public class VpnManager {
      * A VPN created by OEM code using {@link VpnService}, and which OEM code desires to
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_SERVICE}.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -118,7 +113,6 @@ public class VpnManager {
      * A VPN created by OEM code using the legacy VPN mechanisms, and which OEM code desires to
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_LEGACY}.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -651,7 +645,6 @@ public class VpnManager {
      * @param excludedApps the app exclusion list
      * @throws IllegalStateException exception if vpn for the @code user} is not ready yet.
      * @return whether setting the list is successful or not
-     * @hide
      */
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
@@ -680,7 +673,6 @@ public class VpnManager {
      * @param vpnPackage The package name for an installed VPN app on the device
      * @return the list of packages for the specified VPN profile or null if no corresponding VPN
      *     profile configured.
-     * @hide
      */
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,

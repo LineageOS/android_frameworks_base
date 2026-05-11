@@ -44,8 +44,6 @@ import java.util.Objects;
  * <p>For now, the recoverable keychain only supports a single layer of protection, which is the
  * user's lock screen. In the future, the keychain will support multiple layers of protection
  * (e.g. an additional keychain password, along with the lock screen).
- *
- * @hide
  */
 @SystemApi
 public final class KeyChainProtectionParams implements Parcelable {

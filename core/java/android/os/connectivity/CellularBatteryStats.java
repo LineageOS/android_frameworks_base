@@ -34,8 +34,6 @@ import java.util.Objects;
 
 /**
  * API for Cellular power stats
- *
- * @hide
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
@@ -88,7 +86,6 @@ public final class CellularBatteryStats implements Parcelable {
 
     /**
      * This constructor should only be used in tests.
-     * @hide
      */
     @FlaggedApi(
             com.android.server.power.optimization.Flags.FLAG_STREAMLINED_CONNECTIVITY_BATTERY_STATS)

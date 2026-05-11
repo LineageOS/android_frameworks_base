@@ -1492,7 +1492,7 @@ public class StorageManager {
      * @hide
      */
     public static final int DEFAULT_STORAGE_THRESHOLD_PERCENT_HIGH = 20;
-    /** @hide */
+
     @TestApi
     public static final String
             STORAGE_THRESHOLD_PERCENT_HIGH_KEY = "storage_threshold_percent_high";
@@ -1511,7 +1511,7 @@ public class StorageManager {
      * @hide
      */
     public static final int DEFAULT_CACHE_RESERVE_PERCENT_HIGH = 10;
-    /** @hide */
+
     @TestApi
     public static final String CACHE_RESERVE_PERCENT_HIGH_KEY = "cache_reserve_percent_high";
     /**
@@ -1521,7 +1521,7 @@ public class StorageManager {
      * @hide
      */
     public static final int DEFAULT_CACHE_RESERVE_PERCENT_LOW = 2;
-    /** @hide */
+
     @TestApi
     public static final String CACHE_RESERVE_PERCENT_LOW_KEY = "cache_reserve_percent_low";
 
@@ -1565,8 +1565,6 @@ public class StorageManager {
      * to getStorageCacheBytes.
      *
      * Input File path must point to a storage volume.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1728,8 +1726,6 @@ public class StorageManager {
     /**
      * Return if the currently booted device has the "isolated storage" feature
      * flag enabled.
-     *
-     * @hide
      */
     @SystemApi
     public static boolean hasIsolatedStorage() {
@@ -2101,30 +2097,25 @@ public class StorageManager {
 
     /**
      * No external storage should be mounted.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MOUNT_MODE_EXTERNAL_NONE = IVold.REMOUNT_MODE_NONE;
+
     /**
      * Default external storage should be mounted.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MOUNT_MODE_EXTERNAL_DEFAULT = IVold.REMOUNT_MODE_DEFAULT;
+
     /**
      * Mount mode for package installers which should give them access to
      * all obb dirs in addition to their package sandboxes
-     *
-     * @hide
      */
     @SystemApi
     public static final int MOUNT_MODE_EXTERNAL_INSTALLER = IVold.REMOUNT_MODE_INSTALLER;
+
     /**
      * The lower file system should be bind mounted directly on external storage
-     *
-     * @hide
      */
     @SystemApi
     public static final int MOUNT_MODE_EXTERNAL_PASS_THROUGH = IVold.REMOUNT_MODE_PASS_THROUGH;
@@ -2132,12 +2123,11 @@ public class StorageManager {
     /**
      * Use the regular scoped storage filesystem, but Android/ should be writable.
      * Used to support the applications hosting DownloadManager and the MTP server.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MOUNT_MODE_EXTERNAL_ANDROID_WRITABLE =
             IVold.REMOUNT_MODE_ANDROID_WRITABLE;
+
     /**
      * Flag indicating that a disk space allocation request should operate in an
      * aggressive mode. This flag should only be rarely used in situations that
@@ -2150,8 +2140,6 @@ public class StorageManager {
      * {@link android.Manifest.permission#ALLOCATE_AGGRESSIVE} permission for
      * this flag to take effect.
      * </p>
-     *
-     * @hide
      * @see #getAllocatableBytes(UUID, int)
      * @see #allocateBytes(UUID, long, int)
      * @see #allocateBytes(FileDescriptor, long, int)
@@ -2252,7 +2240,6 @@ public class StorageManager {
         return getAllocatableBytes(storageUuid, 0);
     }
 
-    /** @hide */
     @SystemApi
     @WorkerThread
     @SuppressLint("RequiresPermission")
@@ -2301,7 +2288,6 @@ public class StorageManager {
         allocateBytes(storageUuid, bytes, 0);
     }
 
-    /** @hide */
     @SystemApi
     @WorkerThread
     @SuppressLint("RequiresPermission")
@@ -2325,7 +2311,6 @@ public class StorageManager {
      * @return {@code MountMode} for the given uid and packageName.
      * @param uid UID of the application
      * @param packageName name of the package
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.WRITE_MEDIA_STORAGE)
     @SystemApi
@@ -2372,7 +2357,6 @@ public class StorageManager {
         allocateBytes(fd, bytes, 0);
     }
 
-    /** @hide */
     @SystemApi
     @WorkerThread
     @SuppressLint("RequiresPermission")
@@ -2450,8 +2434,6 @@ public class StorageManager {
      * Constant for use with
      * {@link #updateExternalStorageFileQuotaType(String, int)} (String, int)}, to indicate the file
      * is not a media file.
-     *
-     * @hide
      */
     @SystemApi
     public static final int QUOTA_TYPE_MEDIA_NONE = 0;
@@ -2460,8 +2442,6 @@ public class StorageManager {
      * Constant for use with
      * {@link #updateExternalStorageFileQuotaType(String, int)} (String, int)}, to indicate the file
      * is an image file.
-     *
-     * @hide
      */
     @SystemApi
     public static final int QUOTA_TYPE_MEDIA_IMAGE = 1;
@@ -2470,8 +2450,6 @@ public class StorageManager {
      * Constant for use with
      * {@link #updateExternalStorageFileQuotaType(String, int)} (String, int)}, to indicate the file
      * is an audio file.
-     *
-     * @hide
      */
     @SystemApi
     public static final int QUOTA_TYPE_MEDIA_AUDIO = 2;
@@ -2480,8 +2458,6 @@ public class StorageManager {
      * Constant for use with
      * {@link #updateExternalStorageFileQuotaType(String, int)} (String, int)}, to indicate the file
      * is a video file.
-     *
-     * @hide
      */
     @SystemApi
     public static final int QUOTA_TYPE_MEDIA_VIDEO = 3;
@@ -2529,7 +2505,6 @@ public class StorageManager {
      * @throws IllegalArgumentException if {@code quotaType} does not correspond to a valid
      *                                  quota type.
      * @throws IOException              if the quota type could not be updated.
-     * @hide
      */
     @SystemApi
     public void updateExternalStorageFileQuotaType(@NonNull File path,
@@ -2719,7 +2694,6 @@ public class StorageManager {
         return uuid.length() == 9 && uuid.charAt(4) == '-';
     }
 
-    /** @hide */
     @TestApi
     public static @NonNull UUID convert(@Nullable String uuid) {
         // UUID_PRIVATE_INTERNAL is null, so this accepts nullable input
@@ -2747,7 +2721,6 @@ public class StorageManager {
         }
     }
 
-    /** @hide */
     @TestApi
     public static @NonNull String convert(@NonNull UUID storageUuid) {
         if (UUID_DEFAULT.equals(storageUuid)) {
@@ -2787,16 +2760,12 @@ public class StorageManager {
 
     /**
      * Reason to provide if app IO is blocked/resumed for unknown reasons
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int APP_IO_BLOCKED_REASON_UNKNOWN = 0;
 
     /**
      * Reason to provide if app IO is blocked/resumed because of transcoding
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int APP_IO_BLOCKED_REASON_TRANSCODING = 1;
@@ -2830,7 +2799,6 @@ public class StorageManager {
      * @param uid        the UID of the app blocked on IO
      * @param tid        the tid of the app blocked on IO
      * @param reason     the reason the app is blocked on IO
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void notifyAppIoBlocked(@NonNull UUID volumeUuid, int uid, int tid,
@@ -2856,7 +2824,6 @@ public class StorageManager {
      * @param uid        the UID of the app resuming IO
      * @param tid        the tid of the app resuming IO
      * @param reason     the reason the app is resuming IO
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void notifyAppIoResumed(@NonNull UUID volumeUuid, int uid, int tid,
@@ -2879,7 +2846,6 @@ public class StorageManager {
      * @param uid        the UID of the app to check IO blocked status
      * @param tid        the tid of the app to check IO blocked status
      * @param reason     the reason to check IO blocked status for
-     * @hide
      */
     @TestApi
     public boolean isAppIoBlocked(@NonNull UUID volumeUuid, int uid, int tid,
@@ -2899,7 +2865,6 @@ public class StorageManager {
      * holding the {@link android.Manifest.permission#WRITE_MEDIA_STORAGE} permission.
      *
      * @param authority the authority of the content provider
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void setCloudMediaProvider(@Nullable String authority) {
@@ -2915,8 +2880,6 @@ public class StorageManager {
      * {@link android.service.storage.ExternalStorageService} holding the
      * {@link android.Manifest.permission#WRITE_MEDIA_STORAGE} permission via
      * {@link #setCloudMediaProvider(String)}.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -2947,7 +2910,6 @@ public class StorageManager {
      * information is available, -1 is returned.
      *
      * @return Percentage of the remaining useful lifetime of the internal storage device.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)

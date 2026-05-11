@@ -30,7 +30,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Class that manage network watchlist in system.
- * @hide
  */
 @TestApi
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

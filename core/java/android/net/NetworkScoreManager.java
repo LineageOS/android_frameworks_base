@@ -54,7 +54,6 @@ import java.util.concurrent.Executor;
  * @deprecated No longer functional on {@link android.os.Build.VERSION_CODES#TIRAMISU} and above.
  * See <a href="{@docRoot}guide/topics/connectivity/wifi-suggest">Wi-Fi Suggestion API</a> for
  * alternative APIs to suggest/configure Wi-Fi networks.
- * @hide
  */
 @SystemApi
 @Deprecated
@@ -344,7 +343,6 @@ public class NetworkScoreManager {
      * @return true if the operation succeeded, or false if the new package is not a valid scorer.
      * @throws SecurityException if the caller doesn't hold either {@link permission#SCORE_NETWORKS}
      *                           or {@link permission#REQUEST_NETWORK_SCORES} permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.SCORE_NETWORKS,
@@ -411,8 +409,6 @@ public class NetworkScoreManager {
      * @return true if the request was successfully sent, or false if there is no active scorer.
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
@@ -481,8 +477,6 @@ public class NetworkScoreManager {
     /**
      * Base class for network score cache callback. Should be extended by applications and set
      * when calling {@link #registerNetworkScoreCallback(int, int, Executor, NetworkScoreCallback)}.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class NetworkScoreCallback {
@@ -549,7 +543,6 @@ public class NetworkScoreManager {
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
      * @throws IllegalArgumentException if a callback is already registered for this type.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)

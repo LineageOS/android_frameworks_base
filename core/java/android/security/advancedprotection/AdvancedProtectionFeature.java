@@ -43,8 +43,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>A feature is considered <b>enabled</b> only if it is <b>available</b>, <b>provisioned</b>, and
  * Advanced Protection is globally enabled on the device.
- *
- * @hide
  */
 @SystemApi
 public final class AdvancedProtectionFeature implements Parcelable {

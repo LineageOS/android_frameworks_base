@@ -44,8 +44,6 @@ import java.util.Objects;
  * recovery flow, the recovery agent retrieves a snapshot from the remote trusted hardware. It then
  * sends it to the framework, where it is decrypted using the user's lock screen from their previous
  * device.
- *
- * @hide
  */
 @SystemApi
 public final class KeyChainSnapshot implements Parcelable {

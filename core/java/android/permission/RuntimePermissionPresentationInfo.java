@@ -29,8 +29,6 @@ import com.android.internal.util.Preconditions;
  * presented to the user may correspond to multiple platform defined
  * permissions, e.g. the location permission may control both the
  * coarse and fine platform permissions.
- *
- * @hide
  */
 @SystemApi
 public final class RuntimePermissionPresentationInfo implements Parcelable {

@@ -261,7 +261,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName       the package name of the app that owns the key
      * @param localVerificationState the new local verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -327,7 +326,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName        the package name of the app that owns the key
      * @param remoteVerificationState the new remote verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -454,7 +452,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName        the package name of the app that owns the key
      * @param remoteVerificationState the new remote verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {

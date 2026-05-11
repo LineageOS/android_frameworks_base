@@ -50,8 +50,6 @@ import java.lang.annotation.RetentionPolicy;
  * {@code system/update_engine/binder_bindings/android/os/IUpdateEngine.aidl}
  * and
  * {@code system/update_engine/binder_bindings/android/os/IUpdateEngineCallback.aidl}.
- *
- * @hide
  */
 @SystemApi
 public class UpdateEngine {
@@ -676,7 +674,6 @@ public class UpdateEngine {
      *
      * @throws ServiceSpecificException error code of this exception would be one of
      * https://cs.android.com/android/platform/superproject/main/+/main:system/update_engine/common/error_code.h
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_UPDATE_ENGINE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

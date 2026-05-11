@@ -74,8 +74,6 @@ import java.util.function.IntConsumer;
 
 /**
  * Interface for communicating with the permission controller.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.PERMISSION_CONTROLLER_SERVICE)
@@ -141,16 +139,12 @@ public final class PermissionControllerManager {
 
     /**
      * Unknown whether package is eligible for hibernation.
-     *
-     * @hide
      */
     @SystemApi
     public static final int HIBERNATION_ELIGIBILITY_UNKNOWN = -1;
 
     /**
      * Package is eligible for app hibernation and may be hibernated when the job runs.
-     *
-     * @hide
      */
     @SystemApi
     public static final int HIBERNATION_ELIGIBILITY_ELIGIBLE = 0;
@@ -158,8 +152,6 @@ public final class PermissionControllerManager {
     /**
      * Package is not eligible for app hibernation because it is categorically exempt via the
      * system.
-     *
-     * @hide
      */
     @SystemApi
     public static final int HIBERNATION_ELIGIBILITY_EXEMPT_BY_SYSTEM = 1;
@@ -168,8 +160,6 @@ public final class PermissionControllerManager {
      * Package is not eligible for app hibernation because it has been exempt by the user's
      * preferences. Note that this should not be set if the package is exempt from hibernation by
      * the system as the user preference would have no effect.
-     *
-     * @hide
      */
     @SystemApi
     public static final int HIBERNATION_ELIGIBILITY_EXEMPT_BY_USER = 2;
@@ -189,8 +179,6 @@ public final class PermissionControllerManager {
 
     /**
      * Callback for delivering the result of {@link #getAppPermissions}.
-     *
-     * @hide
      */
     @TestApi
     public interface OnGetAppPermissionResultCallback {
@@ -205,8 +193,6 @@ public final class PermissionControllerManager {
 
     /**
      * Callback for delivering the result of {@link #countPermissionApps}.
-     *
-     * @hide
      */
     @TestApi
     public interface OnCountPermissionAppsResultCallback {
@@ -554,8 +540,6 @@ public final class PermissionControllerManager {
      * @param packageName The package for which to query.
      * @param callback Callback to receive the result.
      * @param handler Handler on which to invoke the callback.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.GET_RUNTIME_PERMISSIONS)
@@ -585,8 +569,6 @@ public final class PermissionControllerManager {
      *
      * @param packageName The package for which to revoke
      * @param permissionName The permission to revoke
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REVOKE_RUNTIME_PERMISSIONS)
@@ -606,8 +588,6 @@ public final class PermissionControllerManager {
      *              permission are counted
      * @param callback Callback to receive the result
      * @param handler Handler on which to invoke the callback
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.GET_RUNTIME_PERMISSIONS)

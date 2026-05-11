@@ -64,8 +64,6 @@ import android.util.MathUtils;
  * ap.extension.setParcelable(op);}</pre>
  *
  * <p class="note">ParcelableHolder is <strong>not</strong> thread-safe.</p>
- *
- * @hide
  */
 @SystemApi
 public final class ParcelableHolder implements Parcelable {

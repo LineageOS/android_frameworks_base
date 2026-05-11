@@ -99,8 +99,6 @@ public class LocalSocket implements Closeable {
      * method has no effect.
      *
      * @param fd the filedescriptor to adopt
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public LocalSocket(@NonNull @SuppressLint("UseParcelFileDescriptor") FileDescriptor fd) {

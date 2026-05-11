@@ -27,8 +27,6 @@ import android.os.ServiceManager;
  *
  * <p>Used to be able to get an instance of the service in places that don't have access to a
  * {@code Context}
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class DeviceConfigServiceManager {
@@ -39,9 +37,6 @@ public class DeviceConfigServiceManager {
     public DeviceConfigServiceManager() {
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final class ServiceRegisterer {
         private final String mServiceName;
@@ -55,7 +50,6 @@ public class DeviceConfigServiceManager {
 
         /**
          * Register a system server binding object for a service.
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public void register(@NonNull IBinder service) {
@@ -67,8 +61,6 @@ public class DeviceConfigServiceManager {
          *
          * <p>This blocks until the service instance is ready,
          * or a timeout happens, in which case it returns null.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @Nullable
@@ -81,8 +73,6 @@ public class DeviceConfigServiceManager {
          *
          * <p>This blocks until the service instance is ready,
          * or a timeout happens, in which case it throws {@link ServiceNotFoundException}.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @NonNull
@@ -97,8 +87,6 @@ public class DeviceConfigServiceManager {
         /**
          * Get the system server binding object for a service. If the specified service is
          * not available, it returns null.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @Nullable
@@ -110,8 +98,6 @@ public class DeviceConfigServiceManager {
 
     /**
      * See {@link ServiceRegisterer#getOrThrow}.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static class ServiceNotFoundException extends ServiceManager.ServiceNotFoundException {
@@ -130,8 +116,6 @@ public class DeviceConfigServiceManager {
     /**
      * Returns {@link ServiceRegisterer} for the device config service that
      * is updatable via mainline.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull

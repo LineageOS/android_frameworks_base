@@ -31,8 +31,6 @@ import java.nio.channels.ClosedChannelException;
  * A stream-like class for reading haptic PCM data generated from a {@link VibrationEffect}.
  *
  * <p>This stream is obtained from {@link HapticGeneratorSession#generateHapticChannelStream}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
 @SystemApi

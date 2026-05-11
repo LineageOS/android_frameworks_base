@@ -67,8 +67,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Manager for creating and modifying network policy rules.
- *
- * @hide
  */
 @RavenwoodKeepPartialClass
 @TestApi
@@ -477,7 +475,6 @@ public class NetworkPolicyManager {
         }
     }
 
-    /** @hide */
     @TestApi
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setRestrictBackground(boolean restrictBackground) {
@@ -488,7 +485,6 @@ public class NetworkPolicyManager {
         }
     }
 
-    /** @hide */
     @TestApi
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean getRestrictBackground() {
@@ -507,7 +503,6 @@ public class NetworkPolicyManager {
      *         {@link ConnectivityManager#RESTRICT_BACKGROUND_STATUS_ENABLED},
      *         or {@link ConnectivityManager#RESTRICT_BACKGROUND_STATUS_WHITELISTED} to denote
      *         the current status of the UID.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
@@ -593,7 +588,6 @@ public class NetworkPolicyManager {
      * @param template the networkTemplate to get the subscription plan for.
      * @return the active {@link SubscriptionPlan}s for the given template, or
      *         {@code null} if not found.
-     * @hide
      */
     @Nullable
     @RequiresPermission(anyOf = {
@@ -611,8 +605,6 @@ public class NetworkPolicyManager {
     /**
      * Notifies that the specified {@link NetworkStatsProvider} has reached its warning threshold
      * which was set through {@link NetworkStatsProvider#onSetWarningAndLimit(String, long, long)}.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -630,8 +622,6 @@ public class NetworkPolicyManager {
      * Notifies that the specified {@link NetworkStatsProvider} has reached its quota
      * which was set through {@link NetworkStatsProvider#onSetLimit(String, long)} or
      * {@link NetworkStatsProvider#onSetWarningAndLimit(String, long, long)}.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -694,8 +684,6 @@ public class NetworkPolicyManager {
      * Gets a hint on whether it is desirable to use multipath data transfer on the given network.
      *
      * @return One of the ConnectivityManager.MULTIPATH_PREFERENCE_* constants.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
@@ -920,7 +908,6 @@ public class NetworkPolicyManager {
         }
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public static String resolveNetworkId(@NonNull WifiConfiguration config) {
@@ -961,7 +948,6 @@ public class NetworkPolicyManager {
      *
      * @param executor The {@link Executor} to run the callback on.
      * @param callback The {@link NetworkPolicyCallback} to be registered.
-     * @hide
      *
      * @deprecated This API is only supported up to Android version
      * {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}. On later versions,
@@ -994,7 +980,6 @@ public class NetworkPolicyManager {
      * Unregister a previously registered {@link NetworkPolicyCallback}.
      *
      * @param callback The {@link NetworkPolicyCallback} to be unregistered.
-     * @hide
      *
      * @deprecated This API is only supported up to Android version
      * {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}. On later versions,
@@ -1031,20 +1016,18 @@ public class NetworkPolicyManager {
      *
      * @see #registerNetworkPolicyCallback(Executor, NetworkPolicyCallback)
      * @see #unregisterNetworkPolicyCallback(NetworkPolicyCallback)
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_DEPRECATE_NETWORK_POLICY_CALLBACK)
     @Deprecated
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public interface NetworkPolicyCallback {
+
         /**
          * Called when the reason for why the network access of an UID is blocked changes.
          *
          * @param uid The UID for which the blocked status changed.
          * @param blockedReasons Value indicating the reasons for why the network access of an
          *                       UID is blocked.
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         default void onUidBlockedReasonChanged(int uid, int blockedReasons) {}

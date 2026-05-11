@@ -42,7 +42,6 @@ import java.util.List;
  *
  * Note: This internally uses the same {@link IBatteryStats} binder service as the public
  * {@link BatteryManager}.
- * @hide
  */
 @SystemApi
 @SystemService(Context.BATTERY_STATS_SERVICE)
@@ -499,7 +498,6 @@ public final class BatteryStatsManager {
      *
      * @param iface The interface of the network.
      * @param transportTypes The transport type of the network {@link Transport}.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -607,7 +605,6 @@ public final class BatteryStatsManager {
 
     /**
      * Sets battery AC charger to enabled/disabled, and freezes the battery state.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -621,7 +618,6 @@ public final class BatteryStatsManager {
 
     /**
      * Sets battery level, and freezes the battery state.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -635,7 +631,6 @@ public final class BatteryStatsManager {
 
     /**
      * Unplugs battery, and freezes the battery state.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -649,7 +644,6 @@ public final class BatteryStatsManager {
 
     /**
      * Unfreezes battery state, returning to current hardware values.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
@@ -663,7 +657,6 @@ public final class BatteryStatsManager {
 
     /**
      * Suspend charging even if plugged in.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)

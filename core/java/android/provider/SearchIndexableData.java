@@ -26,8 +26,6 @@ import java.util.Locale;
  * The Indexable data for Search.
  *
  * This abstract class defines the common parts for all search indexable data.
- *
- * @hide
  */
 @SystemApi
 public abstract class SearchIndexableData {

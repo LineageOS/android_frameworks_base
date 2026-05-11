@@ -37,8 +37,6 @@ import android.os.VibratorInfo;
  *     <li>Fixed amplitude and frequency values to be held for a specified duration;
  *     <li>Pairs of amplitude and frequency values to be ramped to for a specified duration;
  * </ol>
- *
- * @hide
  */
 @TestApi
 @SuppressWarnings({"ParcelNotFinal", "ParcelCreator"}) // Parcel only extended here.
@@ -75,8 +73,6 @@ public abstract class VibrationEffectSegment implements Parcelable {
      * <p> This is used to determine the start of the vibration relative to the start of the
      * composition. If the value is negative, the segment should be played immediately after the
      * previous segment.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.os.vibrator.Flags.FLAG_COMPOSITION_API)

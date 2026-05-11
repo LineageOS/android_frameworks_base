@@ -20,8 +20,6 @@ import android.annotation.TestApi;
 
 /**
  * Java API for ::android::vintf::RuntimeInfo. Methods return null / 0 on any error.
- *
- * @hide
  */
 @TestApi
 public class VintfRuntimeInfo {
@@ -38,53 +36,46 @@ public class VintfRuntimeInfo {
      * @hide
      */
     public static native long getKernelSepolicyVersion();
+
     /**
      * @return content of /proc/cpuinfo
-     *
-     * @hide
      */
     @TestApi
     public static native String getCpuInfo();
+
     /**
      * @return os name extracted from uname() native call
-     *
-     * @hide
      */
     @TestApi
     public static native String getOsName();
+
     /**
      * @return node name extracted from uname() native call
-     *
-     * @hide
      */
     @TestApi
     public static native String getNodeName();
+
     /**
      * @return os release extracted from uname() native call
-     *
-     * @hide
      */
     @TestApi
     public static native String getOsRelease();
+
     /**
      * @return os version extracted from uname() native call
-     *
-     * @hide
      */
     @TestApi
     public static native String getOsVersion();
+
     /**
      * @return hardware id extracted from uname() native call
-     *
-     * @hide
      */
     @TestApi
     public static native String getHardwareId();
+
     /**
      * @return kernel version extracted from uname() native call. Format is
      * {@code x.y.z}.
-     *
-     * @hide
      */
     @TestApi
     public static native String getKernelVersion();

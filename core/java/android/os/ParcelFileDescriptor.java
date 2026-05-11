@@ -682,8 +682,6 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
     /**
      * Return the filesystem path of the real file on disk that is represented
      * by the given {@link FileDescriptor}.
-     *
-     * @hide
      */
     @TestApi
     @RavenwoodThrow(reason = "Os.readlink() and Os.stat()")

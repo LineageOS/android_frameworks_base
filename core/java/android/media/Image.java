@@ -61,9 +61,6 @@ public abstract class Image implements AutoCloseable {
      */
     protected boolean mIsImageValid = false;
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @TestApi
     protected Image() {
@@ -474,9 +471,7 @@ public abstract class Image implements AutoCloseable {
      * @see #getFormat
      */
     public static abstract class Plane {
-        /**
-         * @hide
-         */
+
         @UnsupportedAppUsage
         @TestApi
         protected Plane() {

@@ -260,7 +260,6 @@ public class BatteryManager {
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_LEVEL_CHANGED}:
      * Contains list of Bundles representing battery events
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EVENTS = "android.os.extra.EVENTS";
@@ -269,7 +268,6 @@ public class BatteryManager {
      * Extra for event in {@link android.content.Intent#ACTION_BATTERY_LEVEL_CHANGED}:
      * Long value representing time when event occurred as returned by
      * {@link android.os.SystemClock#elapsedRealtime()}
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EVENT_TIMESTAMP = "android.os.extra.EVENT_TIMESTAMP";
@@ -314,29 +312,29 @@ public class BatteryManager {
 
 
     // values for "charge policy" property
+
     /**
      * Default policy (e.g. normal).
-     * @hide
      */
     @SystemApi
     public static final int CHARGING_POLICY_DEFAULT = OsProtoEnums.CHARGING_POLICY_DEFAULT; // = 1
+
     /**
      * Optimized for battery health using static thresholds (e.g stop at 80%).
-     * @hide
      */
     @SystemApi
     public static final int CHARGING_POLICY_ADAPTIVE_AON =
                                             OsProtoEnums.CHARGING_POLICY_ADAPTIVE_AON; // = 2
+
     /**
      * Optimized for battery health using adaptive thresholds.
-     * @hide
      */
     @SystemApi
     public static final int CHARGING_POLICY_ADAPTIVE_AC =
                                             OsProtoEnums.CHARGING_POLICY_ADAPTIVE_AC; // = 3
+
     /**
      * Optimized for battery health, devices always connected to power.
-     * @hide
      */
     @SystemApi
     public static final int CHARGING_POLICY_ADAPTIVE_LONGLIFE =
@@ -345,7 +343,6 @@ public class BatteryManager {
     /**
      * Bypassing the "LONGLIFE" policy to charge to full, which recalibrates the battery's capacity
      * estimation to maintain accuracy.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_BATTERY_CHARGING_INFO_API)
@@ -363,9 +360,9 @@ public class BatteryManager {
     }
 
     // values for "battery part status" property
+
     /**
      * Battery part status is not supported.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
@@ -373,7 +370,6 @@ public class BatteryManager {
 
     /**
      * Battery is the original device battery.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
@@ -381,13 +377,11 @@ public class BatteryManager {
 
     /**
      * Battery has been replaced.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
     public static final int PART_STATUS_REPLACED = 2;
 
-    /** @hide */
     @SuppressLint("UnflaggedApi") // TestApi without associated feature.
     @TestApi
     public static final int BATTERY_PLUGGED_ANY =
@@ -476,7 +470,6 @@ public class BatteryManager {
      *  SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
      *  String dateString = sdf.format(date);
      * </code>
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -491,7 +484,6 @@ public class BatteryManager {
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
      *
      * {@link BATTERY_PROPERTY_MANUFACTURING_DATE for sample code}
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -502,8 +494,6 @@ public class BatteryManager {
      *
      * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -522,8 +512,6 @@ public class BatteryManager {
      *
      * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -535,8 +523,6 @@ public class BatteryManager {
      *
      * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -548,8 +534,6 @@ public class BatteryManager {
      *
      * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -561,8 +545,6 @@ public class BatteryManager {
      *
      * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -590,8 +572,6 @@ public class BatteryManager {
      *
      * <p class="note>
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
-     *
-     * @hide
      */
     @RequiresPermission(permission.BATTERY_STATS)
     @SystemApi
@@ -767,7 +747,6 @@ public class BatteryManager {
      * @return True if the delay was set successfully.
      *
      * @see ACTION_CHARGING
-     * @hide
      */
     @RequiresPermission(permission.POWER_SAVER)
     @SystemApi

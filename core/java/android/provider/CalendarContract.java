@@ -826,8 +826,6 @@ public final class CalendarContract {
          * caller must include {@link #CALLER_IS_SYNCADAPTER},
          * {@link #ACCOUNT_NAME}, and {@link #ACCOUNT_TYPE} in the Uri's query
          * parameters. TODO move to provider
-         *
-         * @hide
          */
         @TestApi
         public static final String[] SYNC_WRITABLE_COLUMNS = new String[] {
@@ -1859,8 +1857,6 @@ public final class CalendarContract {
          * These fields are only writable by a sync adapter. To modify them the
          * caller must include CALLER_IS_SYNCADAPTER, _SYNC_ACCOUNT, and
          * _SYNC_ACCOUNT_TYPE in the query parameters. TODO move to provider.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi

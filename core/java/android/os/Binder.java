@@ -623,8 +623,6 @@ public class Binder implements IBinder {
      * AIDL compiler to make sure that these snapshots are backwards compatible.
      * Instead of using this API, use the @VintfStability annotation on your
      * AIDL interface.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     public final native void markVintfStability();
@@ -804,8 +802,6 @@ public class Binder implements IBinder {
      * Listener to be notified about each proxy-side binder call.
      *
      * @see {@link #setProxyTransactListener}.
-     *
-     * @hide
      */
     @SystemApi
     public interface ProxyTransactListener {
@@ -882,8 +878,6 @@ public class Binder implements IBinder {
      * <li>The listener is called on the critical path of the binder transaction so be careful about
      * performance.
      * <li>Never execute another binder transaction inside the listener.
-     *
-     * @hide
      */
     @SystemApi
     public static void setProxyTransactListener(@Nullable ProxyTransactListener listener) {
@@ -1163,8 +1157,6 @@ public class Binder implements IBinder {
      * @param args arguments passed to the command. Can be empty. The first argument is typically
      * a subcommand, such as {@code run} for {@code adb shell cmd jobscheduler run}.
      * @return the status code returned from the {@code cmd} command.
-     *
-     * @hide
      */
     @SystemApi
     public int handleShellCommand(@NonNull ParcelFileDescriptor in,

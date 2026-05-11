@@ -31,8 +31,6 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Read platform logs.
- *
- * @hide
  */
 @SystemApi
 public class MetricsReader {

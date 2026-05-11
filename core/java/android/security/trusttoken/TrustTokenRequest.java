@@ -47,8 +47,6 @@ import java.util.Objects;
  * intermediate keys only.
  *
  * <p>Instances of this class are constructed using the {@link Builder}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi

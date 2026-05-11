@@ -50,8 +50,6 @@ import java.util.function.Consumer;
  * <p>
  * The intrusion detection logs will be transferred to
  * {@link android.security.intrusiondetection.IntrusionDetectionEventTransport}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_AFL_API)

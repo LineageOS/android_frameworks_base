@@ -285,9 +285,9 @@ public class VoicemailContract {
          * @hide
          */
         public static final int TRANSCRIPTION_AVAILABLE = 3;
+
         /**
          * Path to the media content file. Internal only field.
-         * @hide
          */
         @TestApi
         public static final String _DATA = "_data";

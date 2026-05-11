@@ -24,16 +24,16 @@ import android.os.IBinder;
 import android.os.ServiceManager;
 
 import com.android.net.module.util.PermissionUtils;
+
 /**
  * Constants and utilities for client code communicating with the network stack service.
- * @hide
  */
 @SystemApi
 public class NetworkStack {
+
     /**
      * Permission granted only to the NetworkStack APK, defined in NetworkStackStub with signature
      * protection level.
-     * @hide
      */
     @SystemApi
     public static final String PERMISSION_MAINLINE_NETWORK_STACK =
@@ -44,7 +44,6 @@ public class NetworkStack {
 
     /**
      * Get an {@link IBinder} representing the NetworkStack stable AIDL Interface, if registered.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -59,7 +58,6 @@ public class NetworkStack {
      *
      * <p>Passing a {@code null} {@code mockService} resets {@link #getService()} to normal
      * behavior.
-     * @hide
      */
     @TestApi
     public static void setServiceForTest(@Nullable IBinder mockService) {

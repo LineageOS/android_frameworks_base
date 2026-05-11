@@ -33,8 +33,6 @@ import java.util.Objects;
 /**
  * Representation of {@link VibrationEffectSegment} that plays a primitive vibration effect after a
  * specified delay and applying a given scale.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

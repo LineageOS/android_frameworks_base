@@ -28,7 +28,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * @hide
  *
  * Web Address Parser
  *
@@ -41,7 +40,6 @@ import java.util.regex.Pattern;
  * really hosed.
  *
  * If given an https scheme but no port, fills in port
- *
  */
 // TODO(igsolla): remove WebAddress from the system SDK once the WebView apk does not
 // longer need to be binary compatible with the API 21 version of the framework.

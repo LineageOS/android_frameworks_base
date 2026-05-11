@@ -36,8 +36,6 @@ import java.util.Objects;
  * <p>The intensity and sharpness are expressed by float values in the range [0, 1], where
  * intensity represents the user-perceived strength of the vibration, while sharpness represents
  * the crispness of the vibration.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)

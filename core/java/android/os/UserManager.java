@@ -140,7 +140,6 @@ public class UserManager {
     /**
      * User type representing a {@link UserHandle#USER_SYSTEM system} user that is a human user.
      * This type of user cannot be created; it can only pre-exist on first boot.
-     * @hide
      */
     @SystemApi
     public static final String USER_TYPE_FULL_SYSTEM = "android.os.usertype.full.SYSTEM";
@@ -149,14 +148,12 @@ public class UserManager {
      * User type representing a regular non-profile non-{@link UserHandle#USER_SYSTEM system} human
      * user.
      * This is sometimes called an ordinary 'secondary user'.
-     * @hide
      */
     @SystemApi
     public static final String USER_TYPE_FULL_SECONDARY = "android.os.usertype.full.SECONDARY";
 
     /**
      * User type representing a guest user that may be transient.
-     * @hide
      */
     @SystemApi
     public static final String USER_TYPE_FULL_GUEST = "android.os.usertype.full.GUEST";
@@ -229,7 +226,6 @@ public class UserManager {
      * profile will be used to authorize actions for any supervised user on the device. This is
      * distinct from a managed profile in that it functions only to authorize certain supervised
      * actions; it does not represent the user to which restriction or management is applied.
-     * @hide
      */
     @SystemApi
     public static final String USER_TYPE_PROFILE_SUPERVISING =
@@ -239,7 +235,6 @@ public class UserManager {
      * User type representing a {@link UserHandle#USER_SYSTEM system} user that is <b>not</b> a
      * human user.
      * This type of user cannot be created; it can only pre-exist on first boot.
-     * @hide
      */
     @SystemApi
     public static final String USER_TYPE_SYSTEM_HEADLESS = "android.os.usertype.system.HEADLESS";
@@ -274,28 +269,24 @@ public class UserManager {
     public @interface QuietModeFlag {}
 
     /**
-     * @hide
      * No user restriction.
      */
     @SystemApi
     public static final int RESTRICTION_NOT_SET = 0x0;
 
     /**
-     * @hide
      * User restriction set by system/user.
      */
     @SystemApi
     public static final int RESTRICTION_SOURCE_SYSTEM = 0x1;
 
     /**
-     * @hide
      * User restriction set by a device owner.
      */
     @SystemApi
     public static final int RESTRICTION_SOURCE_DEVICE_OWNER = 0x2;
 
     /**
-     * @hide
      * User restriction set by a profile owner.
      */
     @SystemApi
@@ -370,8 +361,6 @@ public class UserManager {
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see #getUserRestrictions()
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_RESTRICTION_CONFIG_WIFI_SHARED_PRIVATE)
@@ -392,8 +381,6 @@ public class UserManager {
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see #getUserRestrictions()
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_RESTRICTION_CONFIG_WIFI_SHARED_PRIVATE)
@@ -1587,7 +1574,6 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
     @SystemApi
     public static final String DISALLOW_RUN_IN_BACKGROUND = "no_run_in_background";
@@ -1677,7 +1663,6 @@ public class UserManager {
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
      * @deprecated use {@link OemLockManager#setOemUnlockAllowedByCarrier(boolean, byte[])} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -2294,8 +2279,6 @@ public class UserManager {
     /**
      * Action to start an activity to create a supervised user.
      * Only devices with non-empty config_supervisedUserCreationPackage support this.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
@@ -2340,8 +2323,6 @@ public class UserManager {
 
     /**
      * Sent when user restrictions have changed.
-     *
-     * @hide
      */
     @SystemApi // To allow seeing it from CTS.
     public static final String ACTION_USER_RESTRICTIONS_CHANGED =
@@ -2355,8 +2336,6 @@ public class UserManager {
      * It is sent to registered receivers on all users and has
      * {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY} set.
      * You must hold {@link android.Manifest.permission#QUERY_USERS} to receive this broadcast.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
@@ -2380,28 +2359,24 @@ public class UserManager {
 
     /**
      * Indicates that users are switchable.
-     * @hide
      */
     @SystemApi
     public static final int SWITCHABILITY_STATUS_OK = 0;
 
     /**
      * Indicated that the user is in a phone call.
-     * @hide
      */
     @SystemApi
     public static final int SWITCHABILITY_STATUS_USER_IN_CALL = 1 << 0;
 
     /**
      * Indicates that user switching is disallowed ({@link #DISALLOW_USER_SWITCH} is set).
-     * @hide
      */
     @SystemApi
     public static final int SWITCHABILITY_STATUS_USER_SWITCH_DISALLOWED = 1 << 1;
 
     /**
      * Indicates that the system user is locked and user switching is not allowed.
-     * @hide
      */
     @SystemApi
     public static final int SWITCHABILITY_STATUS_SYSTEM_USER_LOCKED = 1 << 2;
@@ -2459,8 +2434,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * the specified user has been successfully removed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_REMOVED = 0;
@@ -2468,8 +2441,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * the specified user is marked so that it will be removed when the user is stopped or on boot.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_DEFERRED = 1;
@@ -2477,8 +2448,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * the specified user is already in the process of being removed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ALREADY_BEING_REMOVED = 2;
@@ -2486,8 +2455,6 @@ public class UserManager {
     /**
      * A response code from {@link #getUserRemovability(int)} indicating that the specified user is
      * removable.
-     *
-     * @hide
      */
     @TestApi
     @SuppressWarnings("UnflaggedApi") // @TestApi without associated feature.
@@ -2496,8 +2463,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * an unknown error occurred that prevented the user from being removed or set as ephemeral.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ERROR_UNKNOWN = -1;
@@ -2506,8 +2471,6 @@ public class UserManager {
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * the user could not be removed due to a {@link #DISALLOW_REMOVE_MANAGED_PROFILE} or
      * {@link #DISALLOW_REMOVE_USER} user restriction.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ERROR_USER_RESTRICTION = -2;
@@ -2515,8 +2478,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * user being removed does not exist.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ERROR_USER_NOT_FOUND = -3;
@@ -2524,8 +2485,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * user being removed is a {@link UserHandle#SYSTEM} user which can't be removed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ERROR_SYSTEM_USER = -4;
@@ -2534,7 +2493,6 @@ public class UserManager {
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * user being removed is a  {@link UserInfo#FLAG_MAIN}  user and can't be removed because
      * system property {@link com.android.internal.R.bool.isMainUserPermanentAdmin} is true.
-     * @hide
      */
     @SystemApi
     public static final int REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN = -5;
@@ -2543,8 +2501,6 @@ public class UserManager {
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * user being removed cannot be removed because it is considered the last
      * {@link #isAdminUser() admin} user on the device.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_REMOVAL_MINOR_APIS_2026)
@@ -2553,8 +2509,6 @@ public class UserManager {
     /**
      * A response code from {@link #removeUserWhenPossible(UserHandle, boolean)} indicating that
      * user being removed cannot be removed because it is the Device Owner on this device.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_REMOVAL_MINOR_APIS_2026)
@@ -2628,8 +2582,6 @@ public class UserManager {
 
     /**
      * Indicates user operation failed because a user with that account already exists.
-     *
-     * @hide
      */
     @SystemApi
     public static final int USER_OPERATION_ERROR_USER_ACCOUNT_ALREADY_EXISTS = 7;
@@ -2954,7 +2906,6 @@ public class UserManager {
      * <li>system user hasn't been unlocked yet</li>
      *
      * @return A {@link UserSwitchabilityResult} flag indicating if the user is switchable.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -3048,7 +2999,6 @@ public class UserManager {
 
     /**
      * @return the user type of the context user.
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {
@@ -3098,7 +3048,6 @@ public class UserManager {
      * Returns whether user name has been set.
      * <p>This method can be used to check that the value returned by {@link #getUserName()} was
      * set by the user and is not a placeholder string provided by the system.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3152,8 +3101,6 @@ public class UserManager {
      * @deprecated This method always returns true for the system user, who may not be a full user
      * if {@link #isHeadlessSystemUserMode} is true. Use {@link #isSystemUser}, {@link #isAdminUser}
      * or {@link #isMainUser} instead.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3199,8 +3146,6 @@ public class UserManager {
      * select users, its determination of which user should be done intelligently or be
      * customizable. Not all devices support a main user, and the idea of singling out one user as
      * special is contrary to overall multiuser goals.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3227,7 +3172,6 @@ public class UserManager {
      * special is contrary to overall multiuser goals.
      *
      * @see #isMainUser()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3249,7 +3193,6 @@ public class UserManager {
 
     /**
      * Returns the designated "communal profile" of the device, or {@code null} if there is none.
-     * @hide
      */
     @FlaggedApi(android.multiuser.Flags.FLAG_SUPPORT_COMMUNAL_PROFILE)
     @TestApi
@@ -3358,7 +3301,6 @@ public class UserManager {
      * @param userType the name of the user's user type, e.g.
      *                 {@link UserManager#USER_TYPE_PROFILE_MANAGED}.
      * @return true if the user is of the given user type.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3481,7 +3423,6 @@ public class UserManager {
      * {@link android.Manifest.permission#QUERY_USERS}.
      *
      * @return whether the context user is a restricted profile.
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -3511,7 +3452,6 @@ public class UserManager {
      *
      * @param user the user to check
      * @return whether the user is a restricted profile.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3530,7 +3470,6 @@ public class UserManager {
     /**
      * Checks if the context user can have a restricted profile.
      * @return whether the context user can have a restricted profile.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -3552,7 +3491,6 @@ public class UserManager {
      *
      * @return whether the context user can add a private profile.
      * @deprecated evaluate canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0 instead
-     * @hide
      */
     // TODO(b/394178333): Switch to canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0
     @Deprecated
@@ -3573,7 +3511,6 @@ public class UserManager {
     /**
      * Returns whether the context user has at least one restricted profile associated with it.
      * @return whether the user has a restricted profile associated with it
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -3590,7 +3527,6 @@ public class UserManager {
      * Get the parent of a restricted profile.
      *
      * @return the parent of the user or {@code null} if the user is not restricted profile
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3626,7 +3562,6 @@ public class UserManager {
      * Used to check if the context user is a guest user. A guest user may be transient.
      *
      * @return whether the context user is a guest user.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3754,7 +3689,6 @@ public class UserManager {
      * use {@link #isProfile()} instead.
      *
      * @return whether the specified user is a managed profile.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3771,7 +3705,6 @@ public class UserManager {
      * @return whether the context user is a clone profile.
      *
      * @see android.os.UserManager#USER_TYPE_PROFILE_CLONE
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -3791,8 +3724,6 @@ public class UserManager {
      * sensitive apps and data, which can be hidden or revealed at the user's discretion.
      *
      * @return whether the context user is a private profile.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE)
@@ -3933,8 +3864,6 @@ public class UserManager {
      *
      * @return {@code false} for most devices, except on automotive builds for vehicles with
      * passenger displays.
-     *
-     * @hide
      */
     @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API)
     @SystemApi
@@ -3959,7 +3888,6 @@ public class UserManager {
      * Android runs in a separate system in the back seat to manage the passenger displays).
      *
      * @see #isVisibleBackgroundUsersSupported()
-     * @hide
      */
     @TestApi
     public boolean isVisibleBackgroundUsersOnDefaultDisplaySupported() {
@@ -3981,8 +3909,6 @@ public class UserManager {
      * </ol>
      *
      * @return whether the user is visible at the moment, as defined above.
-     *
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -4001,8 +3927,6 @@ public class UserManager {
      * Gets the visible users (as defined by {@link #isUserVisible()}.
      *
      * @return visible users at the moment.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -4026,8 +3950,6 @@ public class UserManager {
 
     /**
      * See {@link com.android.server.pm.UserManagerInternal#getMainDisplayAssignedToUser(int)}.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware(
@@ -4119,8 +4041,6 @@ public class UserManager {
      * <p>Requires {@code android.permission.MANAGE_USERS} or
      * {@code android.permission.INTERACT_ACROSS_USERS}, otherwise specified {@link UserHandle user}
      * must be the calling user or a profile associated with it.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -4213,8 +4133,6 @@ public class UserManager {
      * @param userHandle the user handle of the user whose information is being requested.
      * @return a UserProperties object for a specific user.
      * @throws IllegalArgumentException if {@code userHandle} doesn't correspond to an existing user
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -4269,7 +4187,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Returns who set a user restriction on a user.
      * @param restrictionKey the string key representing the restriction
@@ -4295,7 +4212,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Returns a list of users who set a user restriction on a given user.
      * @param restrictionKey the string key representing the restriction
@@ -4354,7 +4270,6 @@ public class UserManager {
     }
 
      /**
-     * @hide
      * Returns whether the given user has been disallowed from performing certain actions
      * or setting certain settings through UserManager (e.g. this type of restriction would prevent
      * the guest user from doing certain things, such as making calls). This method disregards
@@ -4481,8 +4396,6 @@ public class UserManager {
      * <p>Requires {@code android.permission.MANAGE_USERS} or
      * {@code android.permission.INTERACT_ACROSS_USERS}, otherwise specified {@link UserHandle user}
      * must be the calling user or a profile associated with it.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -4624,8 +4537,6 @@ public class UserManager {
      *         could not be created.
      *
      * @see UserInfo
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
@@ -4645,8 +4556,6 @@ public class UserManager {
      * Creates a user with the specified {@link NewUserRequest}.
      *
      * @param newUserRequest specify the user information
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -4699,8 +4608,6 @@ public class UserManager {
      *
      * @deprecated Pre-created users are deprecated. This method should no longer be used, and will
      *             be removed once all the callers are removed.
-     *
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -4804,8 +4711,6 @@ public class UserManager {
      *
      * @throws UserOperationException if the user could not be created and the calling app is
      *         targeting {@link android.os.Build.VERSION_CODES#R} or above.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -4881,8 +4786,6 @@ public class UserManager {
      *
      * @return the {@link UserInfo} object for the created user, or {@code null} if the user could
      *         not be created.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -4928,8 +4831,6 @@ public class UserManager {
      * @param name profile's name
      * @return the {@link UserInfo} object for the created user, or {@code null} if the user
      *         could not be created.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -5012,8 +4913,6 @@ public class UserManager {
      * its creation.
      *
      * Returns {@code null} if all system packages would be installed.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("NullableCollection")
@@ -5035,7 +4934,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Returns the preferred account name for the context user's creation.
      */
@@ -5051,7 +4949,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Returns the preferred account type for the context user's creation.
      */
@@ -5067,7 +4964,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Returns the preferred account's options bundle for user creation.
      * @return Any options set by the requestor that created the context user.
@@ -5106,7 +5002,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Clears the seed information used to create the context user.
      */
     @SystemApi
@@ -5165,7 +5060,6 @@ public class UserManager {
      *
      * @param userId the id of the user to become admin
      * @throws SecurityException if changing ADMIN status of the user is not allowed
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
@@ -5188,7 +5082,6 @@ public class UserManager {
      *
      * @param userId the id of the user to revoke admin rights from
      * @throws SecurityException if changing ADMIN status of the user is not allowed
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
@@ -5237,8 +5130,6 @@ public class UserManager {
      * <p>To retrieve only users that are not marked for deletion, use {@link #getAliveUsers()}.
      *
      * @return the list of users that were created.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
@@ -5257,8 +5148,6 @@ public class UserManager {
      * <p>To also retrieve users marked for deletion, use {@link #getUsers()}.
      *
      * @return the list of users that were created.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
@@ -5294,7 +5183,6 @@ public class UserManager {
      *
      * @deprecated Pre-created users are deprecated and no longer supported.
      *             Use {@link #getUsers()}, or {@link #getAliveUsers()} instead.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -5312,7 +5200,6 @@ public class UserManager {
      *
      * @param excludeDying specify if the list should exclude users being removed.
      * @return the list of user handles.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5333,7 +5220,6 @@ public class UserManager {
      *
      * @param excludeDying specify if the list should exclude users being removed.
      * @return the list of serial numbers of users that exist on the device.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5417,8 +5303,6 @@ public class UserManager {
      * <p>Note also that on devices that support multiple users on multiple displays, it is possible
      * that the returned user will be visible on a secondary display, as the foreground user is the
      * one associated with the main display.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5467,7 +5351,6 @@ public class UserManager {
      *
      * @param userType the type of user, such as {@link UserManager#USER_TYPE_FULL_SECONDARY}.
      * @return how many additional users can be created.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5490,7 +5373,6 @@ public class UserManager {
      *
      * @param userType the type of profile, such as {@link UserManager#USER_TYPE_PROFILE_MANAGED}.
      * @return how many additional profiles can be created.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5600,7 +5482,6 @@ public class UserManager {
      *
      * @param userType the type of user, such as {@link UserManager#USER_TYPE_FULL_SECONDARY}.
      * @return true if the creation of users of the given user type is supported on this device.
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.multiuser.Flags.FLAG_QUERY_USER_TYPE_SUPPORTED)
@@ -5618,7 +5499,6 @@ public class UserManager {
 
     /**
      * @deprecated use {@link #isUserTypeSupported(String)} instead.
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -5695,8 +5575,6 @@ public class UserManager {
      * @param user one of the two user handles to check.
      * @param otherUser one of the two user handles to check.
      * @return true if the two users are in the same profile group.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5783,7 +5661,6 @@ public class UserManager {
      * <p>Note that this includes all profile types (not including Restricted profiles).
      *
      * @return A non-empty list of UserHandles associated with the context user.
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -5803,7 +5680,6 @@ public class UserManager {
      * <p>Note that this includes all profile types (not including Restricted profiles).
      *
      * @return A non-empty list of UserHandles associated with the context user.
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -5959,8 +5835,6 @@ public class UserManager {
      * @param user the handle of the user profile
      *
      * @return the parent of the user or {@code null} if the user has no parent
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -6298,7 +6172,6 @@ public class UserManager {
      * @return A {@link Drawable} user badge corresponding to the context user
      * @throws android.content.res.Resources.NotFoundException if the user is not a profile or
      * does not have a badge defined.
-     * @hide
      */
     @SystemApi
     @UserHandleAware(
@@ -6373,8 +6246,6 @@ public class UserManager {
      *
      * @throws android.content.res.Resources.NotFoundException if the user does not have a label
      * defined.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/306636213
@@ -6451,7 +6322,6 @@ public class UserManager {
      *
      * @deprecated use {@link #getUserProperties(UserHandle)} with
      *            {@link UserProperties#isMediaSharedWithParent()} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -6478,7 +6348,6 @@ public class UserManager {
      *
      * @deprecated use {@link #getUserProperties(UserHandle)} with
      *            {@link UserProperties#isCredentialShareableWithParent()} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -6519,7 +6388,6 @@ public class UserManager {
      * @param user the user that needs to be removed.
      * @return {@code true} if the user was successfully removed, {@code false} otherwise.
      * @throws IllegalArgumentException if {@code user} is {@code null}
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -6565,8 +6433,6 @@ public class UserManager {
      * {@link #REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN},
      * {@link #REMOVE_RESULT_ERROR_LAST_ADMIN_USER}, or {@link #REMOVE_RESULT_ERROR_UNKNOWN}. All
      * error codes have negative values.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -6586,7 +6452,6 @@ public class UserManager {
      *
      * @param result is {@link #RemoveResult} code return by {@link #removeUserWhenPossible}.
      * @return {@code true} if it is a success code.
-     * @hide
      */
     @SystemApi
     public static boolean isRemoveResultSuccessful(@RemoveResult int result) {
@@ -6614,7 +6479,6 @@ public class UserManager {
      * {@link #REMOVE_RESULT_ALREADY_BEING_REMOVED},
      * {@link #REMOVE_RESULT_ERROR_LAST_ADMIN_USER},
      * {@link #REMOVE_RESULT_ERROR_DEVICE_OWNER}.
-     * @hide
      */
     @TestApi
     @SuppressWarnings("UnflaggedApi") // @TestApi without associated feature.
@@ -6674,7 +6538,6 @@ public class UserManager {
      * Updates the context user's name.
      *
      * @param name the new name for the user
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -6708,8 +6571,6 @@ public class UserManager {
      *
      * @throws UserOperationException according to the function signature, but may not actually
      * throw it in practice. Catch RuntimeException instead.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -6752,7 +6613,6 @@ public class UserManager {
      *
      * @return a {@link Bitmap} of the user's photo, or null if there's no photo.
      * @see com.android.internal.util.UserIcons#getDefaultUserIcon for a default.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -7082,7 +6942,6 @@ public class UserManager {
      * @param accountName The account name to check for
      * @param accountType The account type of the account to check for
      * @return whether the account was found
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -7102,8 +6961,6 @@ public class UserManager {
     /**
      * Sets the user who should be in the foreground when boot completes. This should be called
      * during boot, and the provided user must be a full user (i.e. not a profile).
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -7118,8 +6975,6 @@ public class UserManager {
 
     /**
      * Returns the user who should be in the foreground when boot completes.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
@@ -7195,7 +7050,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * User that enforces a restriction.
      *
      * @see #getUserRestrictionSources(String, UserHandle)

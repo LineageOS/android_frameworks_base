@@ -197,7 +197,6 @@ public final class Proxy {
      * Set HTTP proxy configuration for the process to match the provided ProxyInfo.
      *
      * If the provided ProxyInfo is null, the proxy configuration will be cleared.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static void setHttpProxyConfiguration(@Nullable ProxyInfo p) {

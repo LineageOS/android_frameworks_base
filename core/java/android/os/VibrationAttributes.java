@@ -297,7 +297,6 @@ public final class VibrationAttributes implements Parcelable {
     /**
      * Return {@link AudioAttributes} usage equivalent to {@link #getUsage()}.
      * @return one of {@link AudioAttributes#SDK_USAGES} that represents {@link #getUsage()}
-     * @hide
      */
     @TestApi
     @AudioAttributes.AttributeUsage

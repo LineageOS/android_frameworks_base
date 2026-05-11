@@ -35,8 +35,6 @@ import com.android.internal.util.Preconditions;
  * for a certain app.
  * This class is processed by the Permission Controller's
  * setRuntimePermissionGrantStateByDeviceAdmin method.
- *
- * @hide
  */
 @SystemApi
 public final class AdminPermissionControlParams implements Parcelable {

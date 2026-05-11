@@ -30,7 +30,6 @@ import java.util.function.Consumer;
  * {@link StatusBarManager#registerNearbyMediaDevicesProvider} to inform the system of nearby media
  * devices.
  * <p>
- * @hide
  */
 @SystemApi
 public interface NearbyMediaDevicesProvider {

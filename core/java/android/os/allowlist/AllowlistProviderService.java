@@ -50,8 +50,6 @@ import java.util.List;
  *              </intent-filter>
  *       </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)

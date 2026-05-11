@@ -176,7 +176,6 @@ public class RecoverySystem {
 
     /**
      * The resume on reboot fails due to an unknown reason.
-     *  @hide
      */
     @SystemApi
     public static final int RESUME_ON_REBOOT_REBOOT_ERROR_UNSPECIFIED = 1000;
@@ -184,7 +183,6 @@ public class RecoverySystem {
     /**
      * The resume on reboot fails because the package name of the client is invalid, e.g. null
      * packageName, name contains invalid characters, etc.
-     *  @hide
      */
     @SystemApi
     public static final int RESUME_ON_REBOOT_REBOOT_ERROR_INVALID_PACKAGE_NAME = 2000;
@@ -192,7 +190,6 @@ public class RecoverySystem {
     /**
      * The resume on reboot fails because the Lock Screen Knowledge Factor hasn't been captured.
      * This error is also reported if the client attempts to reboot without preparing RoR.
-     *  @hide
      */
     @SystemApi
     public static final int RESUME_ON_REBOOT_REBOOT_ERROR_LSKF_NOT_CAPTURED = 3000;
@@ -200,7 +197,6 @@ public class RecoverySystem {
     /**
      * The resume on reboot fails because the client expects a different boot slot for the next boot
      * on A/B devices.
-     *  @hide
      */
     @SystemApi
     public static final int RESUME_ON_REBOOT_REBOOT_ERROR_SLOT_MISMATCH = 4000;
@@ -208,7 +204,6 @@ public class RecoverySystem {
     /**
      * The resume on reboot fails because the resume on reboot provider, e.g. HAL / server based,
      * fails to arm/store the escrow key.
-     *  @hide
      */
     @SystemApi
     public static final int RESUME_ON_REBOOT_REBOOT_ERROR_PROVIDER_PREPARATION_FAILURE = 5000;
@@ -450,8 +445,6 @@ public class RecoverySystem {
      * @deprecated This function no longer checks {@code compatibilityFile} and
      *   unconditionally returns true. Instead, check compatibility when the
      *   OTA package is generated.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -472,8 +465,6 @@ public class RecoverySystem {
      *                     executed.
      *
      * @throws IOException if there were any errors processing the package file.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -533,8 +524,6 @@ public class RecoverySystem {
      *                     processing proceeds.  May be null.
      *
      * @throws IOException if there were any errors processing the package file.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -577,8 +566,6 @@ public class RecoverySystem {
      *
      * @throws IOException if writing the recovery command file fails, or if
      * the reboot itself fails.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -694,7 +681,6 @@ public class RecoverySystem {
      *                    TODO(xunchang) update the link of document with the public doc.
      * @param intentSender the intent to call when the update is prepared; may be {@code null}
      * @throws IOException if there were any errors setting up unattended update
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.RECOVERY,
@@ -726,7 +712,6 @@ public class RecoverySystem {
      *
      * @param context the Context to use.
      * @throws IOException if there were any errors clearing the unattended update state
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.RECOVERY,
@@ -751,7 +736,6 @@ public class RecoverySystem {
      * @throws IOException if the reboot couldn't proceed because the device wasn't ready for an
      *               unattended reboot or if the {@code updateToken} did not match the previously
      *               given token
-     * @hide
      * @deprecated Use {@link #rebootAndApply(Context, String, boolean)} instead
      */
     @SystemApi
@@ -774,7 +758,6 @@ public class RecoverySystem {
      *
      * @param context the Context to use.
      * @throws IOException if there were any errors connecting to the service or querying the state.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.RECOVERY,
@@ -797,7 +780,6 @@ public class RecoverySystem {
      * @return 0 on success, and a non-zero error code if the reboot couldn't proceed because the
      *         device wasn't ready for an unattended reboot.
      * @throws IOException on remote exceptions from the RecoverySystemService
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.RECOVERY,
@@ -816,7 +798,6 @@ public class RecoverySystem {
      * @param context the Context to use.
      * @param packageFile the package to be installed.
      * @throws IOException if there were any errors setting up the BCB.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -852,8 +833,6 @@ public class RecoverySystem {
      * @param Context      the Context to use.
      *
      * @throws IOException if there were any errors clearing up the BCB.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -1189,8 +1168,6 @@ public class RecoverySystem {
      * @param reason       the reason to wipe.
      *
      * @throws IOException if something goes wrong.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RECOVERY)
@@ -1259,8 +1236,6 @@ public class RecoverySystem {
      * @param reason       the reason to wipe.
      *
      * @throws IOException if something goes wrong.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {

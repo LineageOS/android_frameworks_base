@@ -270,11 +270,9 @@ public final class Parcel {
     private RuntimeException mStack;
     private boolean mRecycled = false;
 
-    /** @hide */
     @TestApi
     public static final int FLAG_IS_REPLY_FROM_BLOCKING_ALLOWED_OBJECT = 1 << 0;
 
-    /** @hide */
     @TestApi
     public static final int FLAG_PROPAGATE_ALLOW_BLOCKING = 1 << 1;
 
@@ -732,7 +730,6 @@ public final class Parcel {
         return nativeIsForRpc(mNativePtr);
     }
 
-    /** @hide */
     @ParcelFlags
     @TestApi
     public int getFlags() {
@@ -2940,8 +2937,6 @@ public final class Parcel {
      * @see #restoreAllowSquashing(boolean)
      * @see #maybeWriteSquashed(Parcelable)
      * @see #readSquashed(SquashReadHelper)
-     *
-     * @hide
      */
     @TestApi
     public boolean allowSquashing() {
@@ -2952,7 +2947,6 @@ public final class Parcel {
 
     /**
      * @see #allowSquashing()
-     * @hide
      */
     @TestApi
     public void restoreAllowSquashing(boolean previous) {
@@ -3312,8 +3306,6 @@ public final class Parcel {
      * This exists purely for android.database.DatabaseUtils and
      * insulating it from having to handle fat headers as returned by
      * e.g. StrictMode-induced RPC responses.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi

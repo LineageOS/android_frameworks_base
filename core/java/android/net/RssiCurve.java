@@ -51,7 +51,6 @@ import java.util.Objects;
  *
  * @see ScoredNetwork
  * @deprecated as part of the {@link NetworkScoreManager} deprecation.
- * @hide
  */
 @Deprecated
 @SystemApi

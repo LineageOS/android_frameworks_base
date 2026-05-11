@@ -36,7 +36,6 @@ import java.util.Objects;
  * Information which identifies a specific network.
  *
  * @deprecated as part of the {@link NetworkScoreManager} deprecation.
- * @hide
  */
 @Deprecated
 @SystemApi

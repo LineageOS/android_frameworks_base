@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.NoSuchElementException;
 
-/** @hide */
 @SystemApi
 public class HwParcel {
     private static final String TAG = "HwParcel";

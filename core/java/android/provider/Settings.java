@@ -204,8 +204,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -252,7 +250,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -288,8 +285,6 @@ public final class Settings {
      * Output: The result of the provisioning check.
      * {@link ConnectivityManager#TETHER_ERROR_NO_ERROR} if successful,
      * {@link ConnectivityManager#TETHER_ERROR_PROVISION_FAILED} for failure.
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -302,8 +297,6 @@ public final class Settings {
      * When {@link android.telephony.CarrierConfigManager#KEY_CARRIER_SUPPORTS_TETHERING_BOOL}
      * is false, and tethering is started by Settings, this dialog activity will be started to
      * tell the user that tethering is not supported by carrier.
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -463,8 +456,7 @@ public final class Settings {
      * name to be shown.
      * <p>
      * Output: Nothing.
-     * @hide
-     **/
+     */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_ACCESSIBILITY_DETAILS_SETTINGS =
@@ -1647,8 +1639,6 @@ public final class Settings {
      * For example "package:com.my.app".
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2173,8 +2163,6 @@ public final class Settings {
      * "package" schema (like "package:com.my.app").
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2430,8 +2418,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -2449,8 +2435,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @FlaggedApi(android.nfc.Flags.FLAG_NFC_ACTION_MANAGE_SERVICES_SETTINGS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2600,8 +2584,6 @@ public final class Settings {
      * Input: {@link #EXTRA_SUB_ID}: the subscription ID of the newly active SIM subscription.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2704,8 +2686,6 @@ public final class Settings {
      * Input: {@link Intent#EXTRA_USER}: The user of the admin.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     // Intent#EXTRA_USER_ID can also be used
     @SystemApi
@@ -2873,7 +2853,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2973,8 +2952,6 @@ public final class Settings {
      *
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -2987,8 +2964,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3000,8 +2975,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3028,8 +3001,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
@@ -3049,8 +3020,6 @@ public final class Settings {
 
     /**
      * Shows restrict settings dialog when settings is blocked.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -3109,8 +3078,6 @@ public final class Settings {
      * {@code com.android.internal.R.string.config_systemWellbeing}.
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3127,8 +3094,6 @@ public final class Settings {
      * </p>
      *
      * @see android.content.Intent#EXTRA_PACKAGE_NAME
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.LAUNCH_PERMISSION_SETTINGS)
@@ -3445,7 +3410,6 @@ public final class Settings {
      * calling package. If there is a default set the setting
      * will be set to it, otherwise the setting will be deleted.
      * This is the only type of reset available to non-system clients.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -3457,7 +3421,6 @@ public final class Settings {
      * packages that aren't a part of the system, to the current defaults.
      * If there is a default set the setting will be set to it, otherwise
      * the setting will be deleted. This mode is only available to the system.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESET_MODE_UNTRUSTED_DEFAULTS = 2;
@@ -3468,7 +3431,6 @@ public final class Settings {
      * untrusted package it will be deleted if its default is not provided
      * by the system, otherwise the setting will be set to its default.
      * This mode is only available to the system.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESET_MODE_UNTRUSTED_CHANGES = 3;
@@ -3480,7 +3442,6 @@ public final class Settings {
      * a default set by a system package it will be set to the default,
      * otherwise the setting will be deleted. This mode is only available
      * to the system.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESET_MODE_TRUSTED_DEFAULTS = 4;
@@ -4566,8 +4527,6 @@ public final class Settings {
          * @param value to associate with the name
          *
          * @return true if the value was set, false on database errors
-         *
-         * @hide
          */
         @RequiresPermission(Manifest.permission.MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE)
         @SystemApi
@@ -4586,8 +4545,6 @@ public final class Settings {
          * @param makeDefault whether to make the value the default one
          * @param overrideableByRestore whether restore can override this value
          * @return true if the value was set, false on database errors
-         *
-         * @hide
          */
         @RequiresPermission(Manifest.permission.MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE)
         @SystemApi
@@ -4643,8 +4600,6 @@ public final class Settings {
          * @param tag Optional tag which should be associated with the settings to reset.
          *
          * @see #putString(ContentResolver, String, String, boolean, boolean)
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_SYSTEM_SETTINGS_DEFAULT)
@@ -6525,7 +6480,6 @@ public final class Settings {
          *   -7 = slowest
          *    0 = default speed
          *   +7 = fastest
-         * @hide
          */
         @SuppressLint({"NoSettingsProvider", "UnflaggedApi"}) // TestApi without associated feature.
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -7649,8 +7603,6 @@ public final class Settings {
          * @return true if the value was set, false on database errors.
          *
          * @see #resetToDefaults(ContentResolver, String)
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -7671,8 +7623,6 @@ public final class Settings {
          * @param tag Optional tag which should be associated with the settings to reset.
          *
          * @see #putString(ContentResolver, String, String, String, boolean)
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -8042,7 +7992,6 @@ public final class Settings {
 
         /**
          * This is used by Bluetooth Manager to store adapter name
-         * @hide
          */
         @Readable(maxTargetSdk = Build.VERSION_CODES.S)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -8051,7 +8000,6 @@ public final class Settings {
 
         /**
          * This is used by Bluetooth Manager to store adapter address
-         * @hide
          */
         @Readable(maxTargetSdk = Build.VERSION_CODES.S)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -8060,7 +8008,6 @@ public final class Settings {
 
         /**
          * This is used by Bluetooth Manager to store whether adapter address is valid
-         * @hide
          */
         @Readable(maxTargetSdk = Build.VERSION_CODES.S)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -8175,8 +8122,6 @@ public final class Settings {
 
         /**
          * Setting to indicate that on device captions are enabled.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8315,7 +8260,6 @@ public final class Settings {
          * stylus {@link MotionEvent}s if an {@link Editor} is focused.
          *
          * @see #STYLUS_HANDWRITING_DEFAULT_VALUE
-         * @hide
          */
         @TestApi
         @Readable
@@ -8334,8 +8278,6 @@ public final class Settings {
 
         /**
          * Default value for {@link #STYLUS_HANDWRITING_ENABLED}.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -8344,7 +8286,6 @@ public final class Settings {
 
         /**
          * The currently selected voice interaction service flattened ComponentName.
-         * @hide
          */
         @TestApi
         @Readable
@@ -8374,7 +8315,6 @@ public final class Settings {
 
         /**
          * The currently selected autofill service flattened ComponentName.
-         * @hide
          */
         @TestApi
         @Readable
@@ -8384,8 +8324,6 @@ public final class Settings {
          * Boolean indicating if Autofill supports field classification.
          *
          * @see android.service.autofill.AutofillService
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8421,8 +8359,6 @@ public final class Settings {
 
         /**
          * Defines value returned by {@link android.service.autofill.UserData#getMaxUserDataSize()}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8432,8 +8368,6 @@ public final class Settings {
         /**
          * Defines value returned by
          * {@link android.service.autofill.UserData#getMaxFieldClassificationIdsSize()}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8443,8 +8377,6 @@ public final class Settings {
         /**
          * Defines value returned by
          * {@link android.service.autofill.UserData#getMaxCategoryCount()}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8453,8 +8385,6 @@ public final class Settings {
 
         /**
          * Defines value returned by {@link android.service.autofill.UserData#getMaxValueLength()}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8463,8 +8393,6 @@ public final class Settings {
 
         /**
          * Defines value returned by {@link android.service.autofill.UserData#getMinValueLength()}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8476,8 +8404,6 @@ public final class Settings {
          *
          * <p>Type: {@code int} ({@code 0} for disabled, {@code 1} for enabled).
          * <p>Default: enabled
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -8519,8 +8445,6 @@ public final class Settings {
          * Indicates whether the current user has completed setup via the setup wizard.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8529,8 +8453,6 @@ public final class Settings {
         /**
          * Indicates that the user has not started setup personalization.
          * One of the possible states for {@link #USER_SETUP_PERSONALIZATION_STATE}.
-         *
-         * @hide
          */
         @SystemApi
         public static final int USER_SETUP_PERSONALIZATION_NOT_STARTED = 0;
@@ -8538,8 +8460,6 @@ public final class Settings {
         /**
          * Indicates that the user has not yet completed setup personalization.
          * One of the possible states for {@link #USER_SETUP_PERSONALIZATION_STATE}.
-         *
-         * @hide
          */
         @SystemApi
         public static final int USER_SETUP_PERSONALIZATION_STARTED = 1;
@@ -8547,8 +8467,6 @@ public final class Settings {
         /**
          * Indicates that the user has snoozed personalization and will complete it later.
          * One of the possible states for {@link #USER_SETUP_PERSONALIZATION_STATE}.
-         *
-         * @hide
          */
         @SystemApi
         public static final int USER_SETUP_PERSONALIZATION_PAUSED = 2;
@@ -8556,8 +8474,6 @@ public final class Settings {
         /**
          * Indicates that the user has completed setup personalization.
          * One of the possible states for {@link #USER_SETUP_PERSONALIZATION_STATE}.
-         *
-         * @hide
          */
         @SystemApi
         public static final int USER_SETUP_PERSONALIZATION_COMPLETE = 10;
@@ -8575,8 +8491,6 @@ public final class Settings {
         /**
          * Defines the user's current state of device personalization.
          * The possible states are defined in {@link UserSetupPersonalization}.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8598,8 +8512,6 @@ public final class Settings {
          * category was marked as completed.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -8645,7 +8557,6 @@ public final class Settings {
         /**
          * Whether to show the IME when a hard keyboard is connected. This is a boolean that
          * determines if the IME should be shown when a hard keyboard is attached.
-         * @hide
          */
         @TestApi
         @Readable
@@ -8688,8 +8599,6 @@ public final class Settings {
         /**
          * Whether stylus button presses are disabled. This is a boolean that
          * determines if stylus buttons are ignored.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -8851,8 +8760,6 @@ public final class Settings {
 
         /**
          * Location mode is on.
-         *
-         * @hide
          */
         @SystemApi
         public static final int LOCATION_MODE_ON = LOCATION_MODE_HIGH_ACCURACY;
@@ -8995,8 +8902,6 @@ public final class Settings {
          * screen in their full "private" form (same as when the device is unlocked).
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -9225,7 +9130,6 @@ public final class Settings {
          * <p> This is a colon-separated string list which contains the flattened
          * {@link ComponentName} and the class name of a system class implementing a supported
          * accessibility feature.
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -9394,7 +9298,6 @@ public final class Settings {
 
         /**
          * Whether the hush gesture has ever been used
-         * @hide
          */
         @SystemApi
         @Readable
@@ -9508,8 +9411,6 @@ public final class Settings {
          * triple tap gesture. Display magnifications allows the user to zoom in the display content
          * and is targeted to low vision users. The current magnification scale is controlled by
          * {@link #ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE}.
-         *
-         * @hide
          */
         @UnsupportedAppUsage
         @TestApi
@@ -9526,7 +9427,6 @@ public final class Settings {
          * @deprecated Use {@link #ACCESSIBILITY_BUTTON_TARGETS} instead.
          * {@link #ACCESSIBILITY_BUTTON_TARGETS} holds the magnification system class name
          * when navigation bar magnification is enabled.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -9870,7 +9770,6 @@ public final class Settings {
 
         /**
          * The timeout for considering a press to be a long press in milliseconds.
-         * @hide
          */
         @UnsupportedAppUsage
         @Readable
@@ -9881,7 +9780,6 @@ public final class Settings {
         /**
          * The duration in milliseconds between the first tap's up event and the second tap's
          * down event for an interaction to be considered part of the same multi-press.
-         * @hide
          */
         @Readable
         @TestApi
@@ -10010,8 +9908,6 @@ public final class Settings {
 
         /**
          * List of the disabled print services.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -10387,8 +10283,6 @@ public final class Settings {
         /**
          * Indicates the version for which the setup wizard was last shown. The version gets
          * bumped for each release when there is new setup information to show.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -10575,7 +10469,6 @@ public final class Settings {
          * Otherwise, the process will be silently killed.
          *
          * Also prevents ANRs and crash dialogs from being suppressed.
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -10586,7 +10479,6 @@ public final class Settings {
         /**
          * If nonzero, crashes in foreground processes will bring up a dialog.
          * Otherwise, the process will be silently killed.
-         * @hide
          */
         @TestApi
         @Readable
@@ -10607,8 +10499,6 @@ public final class Settings {
         /**
          * The {@link ComponentName} string of the selected spell checker service which is
          * one of the services managed by the text service manager.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -10620,8 +10510,6 @@ public final class Settings {
          * {@link android.view.textservice.SpellCheckerSubtype#hashCode()} of the selected subtype
          * of the selected spell checker service which is one of the services managed by the text
          * service manager.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -10669,7 +10557,6 @@ public final class Settings {
 
         /**
          * Whether to mirror the built-in display on all connected displays.
-         * @hide
          */
         @TestApi
         @Readable
@@ -10680,7 +10567,6 @@ public final class Settings {
          * Whether to include the default display in the display topology.
          *
          * Note that this value is used for projected mode.
-         * @hide
          */
         @TestApi
         @Readable
@@ -10801,8 +10687,6 @@ public final class Settings {
          * Indicates whether doze should be always on.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -11020,8 +10904,6 @@ public final class Settings {
          * indicates whether the Ui translation is enabled by the user.
          * <p>
          * Type: {@code int} ({@code 0} for disabled, {@code 1} for enabled)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -11145,8 +11027,6 @@ public final class Settings {
 
         /**
          * Defines the enabled state for the glanceable hub.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -11506,7 +11386,6 @@ public final class Settings {
          * manage do not disturb, separated by ':'.
          *
          * @deprecated Use {@link NotificationManager#isNotificationPolicyAccessGranted()}.
-         * @hide
          */
         @Deprecated
         @TestApi
@@ -11521,16 +11400,12 @@ public final class Settings {
          * 1 = ringtones are synced from the profile's parent (default)
          * <p>
          * This value is only used for managed profiles.
-         * @hide
          */
         @TestApi
         @Readable
         @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
         public static final String SYNC_PARENT_SOUNDS = "sync_parent_sounds";
 
-        /**
-         * @hide
-         */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
         @Readable
@@ -11604,8 +11479,6 @@ public final class Settings {
          * Indicates whether notification display on the lock screen is enabled.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -11775,8 +11648,6 @@ public final class Settings {
          *
          * <p>This should be set indirectly by setting the {@link
          * android.app.role.RoleManager#ROLE_ASSISTANT assistant role}.
-         *
-         * @hide
          */
         @UnsupportedAppUsage
         @TestApi
@@ -12013,7 +11884,6 @@ public final class Settings {
 
         /**
          * Whether or not the UDFPS device is enabling the screen off unlock settings.
-         * @hide
          */
         @TestApi
         @Readable
@@ -12030,7 +11900,6 @@ public final class Settings {
 
         /**
          * Whether or not both fingerprint and face virtual sensors are enabled.
-         * @hide
          */
         @TestApi
         @Readable
@@ -12250,8 +12119,6 @@ public final class Settings {
          * Indicates whether the Assist Gesture Deferred Setup has been completed.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -12470,8 +12337,6 @@ public final class Settings {
         /**
          * Names of the service components that the current user has explicitly allowed to
          * be a VR mode listener, separated by ':'.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -12627,7 +12492,6 @@ public final class Settings {
          * Whether power menu content (cards, passes, controls) will be shown when device is locked.
          *
          * 0 indicates hide and 1 indicates show. A non existent value will be treated as hide.
-         * @hide
          */
         @TestApi
         @Readable
@@ -12673,8 +12537,6 @@ public final class Settings {
 
         /**
          * Specifies whether the web action API is enabled.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -12714,7 +12576,6 @@ public final class Settings {
         /**
          * Whether the launcher should show any notification badges.
          * The value is boolean (1 or 0).
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -12745,8 +12606,6 @@ public final class Settings {
          * When enabled, notifications able to bubble will display an affordance allowing the user
          * to bubble them.
          * The value is boolean (1 to enable or 0 to disable).
-         *
-         * @hide
          */
         @TestApi
         @SuppressLint("NoSettingsProvider")
@@ -12840,20 +12699,17 @@ public final class Settings {
         /**
          * What behavior should be invoked when the volume hush gesture is triggered
          * One of VOLUME_HUSH_OFF, VOLUME_HUSH_VIBRATE, VOLUME_HUSH_MUTE.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
         public static final String VOLUME_HUSH_GESTURE = "volume_hush_gesture";
 
-        /** @hide */
         @SystemApi
         public static final int VOLUME_HUSH_OFF = 0;
-        /** @hide */
+
         @SystemApi
         public static final int VOLUME_HUSH_VIBRATE = 1;
-        /** @hide */
+
         @SystemApi
         public static final int VOLUME_HUSH_MUTE = 2;
 
@@ -12913,7 +12769,6 @@ public final class Settings {
 
         /**
          * How often to check for location access.
-         * @hide
          *
          * @deprecated This has been moved to DeviceConfig property
          * {@link LocationAccessCheck#PROPERTY_LOCATION_ACCESS_PERIODIC_INTERVAL_MILLIS} in a T
@@ -12931,7 +12786,6 @@ public final class Settings {
 
         /**
          * Delay between granting location access and checking it.
-         * @hide
          *
          * @deprecated This has been moved to DeviceConfig property
          * {@link LocationAccessCheck#PROPERTY_LOCATION_ACCESS_CHECK_DELAY_MILLIS} in a T module
@@ -12949,7 +12803,6 @@ public final class Settings {
 
         /**
          * @deprecated This setting does not have any effect anymore
-         * @hide
          */
         @SystemApi
         @Deprecated
@@ -12959,7 +12812,6 @@ public final class Settings {
 
         /**
          * Whether or not the system Auto Revoke feature is disabled.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -13001,7 +12853,6 @@ public final class Settings {
          *     "android.theme.customization.theme_style":"EXPRESSIVE"
          * }
          * </pre>
-         * @hide
          */
         @SystemApi
         @Readable
@@ -13086,7 +12937,6 @@ public final class Settings {
          * sheet is active.
          * Default value in @string/config_defaultTapEventServiceComponent.
          * No VALIDATOR as this setting will not be backed up.
-         * @hide
          */
         @FlaggedApi(android.service.chooser.Flags.FLAG_TAP_TO_SHARE)
         @TestApi
@@ -13099,7 +12949,6 @@ public final class Settings {
          * tap is detected.
          * Default value in @string/config_defaultTapShareFulfillmentActivityComponent.
          * No VALIDATOR as this setting will not be backed up.
-         * @hide
          */
         @FlaggedApi(android.service.chooser.Flags.FLAG_TAP_TO_SHARE)
         @TestApi
@@ -13199,7 +13048,6 @@ public final class Settings {
 
         /**
          * Whether to enable camera extensions software fallback.
-         * @hide
          */
         @TestApi
         @Readable
@@ -13211,7 +13059,6 @@ public final class Settings {
          *
          * @see #ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
          * @see #ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
-         * @hide
          */
         @TestApi
         @Readable
@@ -13226,14 +13073,12 @@ public final class Settings {
 
         /**
          * Magnification mode value that magnifies whole display.
-         * @hide
          */
         @TestApi
         public static final int ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN = 0x1;
 
         /**
          * Magnification mode value that magnifies magnify particular region in a window
-         * @hide
          */
         @TestApi
         public static final int ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW = 0x2;
@@ -13241,7 +13086,6 @@ public final class Settings {
         /**
          * Magnification mode value that is capable of magnifying whole display and particular
          * region in a window.
-         * @hide
          */
         @TestApi
         public static final int ACCESSIBILITY_MAGNIFICATION_MODE_ALL = 0x3;
@@ -13361,7 +13205,6 @@ public final class Settings {
          * @see #ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
          * @see #ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
          * @see #ACCESSIBILITY_MAGNIFICATION_MODE_ALL
-         * @hide
          */
         @TestApi
         @Readable
@@ -13481,8 +13324,6 @@ public final class Settings {
          *
          * This is related to the force dark override setting, however it will always force the apps
          * colors and will ignore any developer hints or opt-out APIs.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -14235,7 +14076,6 @@ public final class Settings {
         /**
          * Whether the notification bubbles are globally enabled
          * The value is boolean (1 or 0).
-         * @hide
          * @deprecated moved to secure settings.
          */
         @Deprecated
@@ -14299,7 +14139,6 @@ public final class Settings {
 
         /**
          * Whether Theater Mode is on.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14379,7 +14218,6 @@ public final class Settings {
          * added to both AIRPLANE_MODE_RADIOS and AIRPLANE_MODE_TOGGLEABLE_RADIOS, then Wifi
          * will be turned off when entering airplane mode, but the user will be able to reenable
          * Wifi in the Settings app.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14387,8 +14225,6 @@ public final class Settings {
 
         /**
          * An integer representing the Bluetooth Class of Device (CoD).
-         *
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -14398,7 +14234,6 @@ public final class Settings {
         /**
          * A Long representing a bitmap of profiles that should be disabled when bluetooth starts.
          * See {@link android.bluetooth.BluetoothProfile}.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -14848,7 +14683,6 @@ public final class Settings {
          * provisioning or in settings without needing the user to enter an activation code.
          *
          * @see android.service.euicc.EuiccService
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14860,7 +14694,6 @@ public final class Settings {
          * <p>Used to hide eUICC UI from users who have never made use of it and would only be
          * confused by seeing references to it in settings.
          * (0 = false, 1 = true)
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14875,8 +14708,6 @@ public final class Settings {
          *
          * <p>Used to hide eUICC UI from users who are currently in countries where no carriers
          * support eUICC.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14891,8 +14722,6 @@ public final class Settings {
          *
          * <p>Used to hide eUICC UI from users who are currently in countries where no carriers
          * support eUICC.
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -14950,7 +14779,6 @@ public final class Settings {
          * Whether to allow non-resizable apps to be shown in multi-window. The app will be
          * letterboxed if the request orientation is not met, and will be shown in size-compat
          * mode if the container size has changed.
-         * @hide
          */
         @TestApi
         @Readable
@@ -15037,8 +14865,6 @@ public final class Settings {
          * precious bytes before wifi is setup.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -15125,7 +14951,6 @@ public final class Settings {
          * Packages that are allowlisted for ignoring location settings (may retrieve location even
          * when user location settings are off), for emergency purposes.
          * @deprecated No longer used from Android 12+
-         * @hide
          */
         @TestApi
         @Readable
@@ -15458,7 +15283,6 @@ public final class Settings {
         * 1 = system updates won't be automatically scheduled (will always
         * present notification instead).
         * 0 = system updates will be automatically scheduled. (default)
-        * @hide
         */
         @SystemApi
         @Readable
@@ -15666,7 +15490,6 @@ public final class Settings {
 
         /**
          * Used to disable Tethering on a device - defaults to true.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -15697,7 +15520,6 @@ public final class Settings {
          *
          * Integer values are interpreted as boolean, and the absence of an explicit setting
          * is interpreted as |false|.
-         * @hide
          */
         @SystemApi
         @Readable
@@ -15722,7 +15544,6 @@ public final class Settings {
          * certificate encoding used on the SIM.
          *
          * The value is "cert1:package1;cert2:package2;..."
-         * @hide
          */
         @SystemApi
         @Readable
@@ -15733,7 +15554,6 @@ public final class Settings {
          * localized. App names may not contain colons or semicolons.
          *
          * The value is "packageName1:appName1;packageName2:appName2;..."
-         * @hide
          */
         @SystemApi
         @Readable
@@ -15778,7 +15598,6 @@ public final class Settings {
 
         /**
         * Developer setting to enable WebView multiprocess rendering.
-        * @hide
         */
         @SystemApi
         @Readable
@@ -15848,8 +15667,6 @@ public final class Settings {
         * colon-delimited key-value pairs. The key is the badging enum value defined in
         * android.net.ScoredNetwork and the value is the minimum sustained network throughput in
         * kbps required for the badge. For example: "10:3000,20:5000,30:25000"
-        *
-        * @hide
         */
         @SystemApi
         @Readable
@@ -16003,7 +15820,6 @@ public final class Settings {
          * Value to specify if Wi-Fi Wakeup feature is enabled.
          *
          * Type: int (0 for false, 1 for true)
-         * @hide
          * @deprecated Use {@link WifiManager#setAutoWakeupEnabled(boolean)} for setting the value
          * and {@link WifiManager#isAutoWakeupEnabled()} for query.
          */
@@ -16094,7 +15910,6 @@ public final class Settings {
          *
          * Type: string package name or null if the feature is either not provided or disabled.
          * @deprecated {@link NetworkScoreManager} is deprecated.
-         * @hide
          */
         @Deprecated
         @TestApi
@@ -16129,7 +15944,6 @@ public final class Settings {
         /**
         * Settings to allow BLE scans to be enabled even when Bluetooth is turned off for
         * connectivity.
-        * @hide
         */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16138,7 +15952,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan window in a low-power scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16147,7 +15960,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan window in a balanced scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16156,7 +15968,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan window in a low-latency scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16166,7 +15977,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan interval in a low-power scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16176,7 +15986,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan interval in a balanced scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16186,7 +15995,6 @@ public final class Settings {
 
         /**
          * The length in milliseconds of a BLE scan interval in a low-latency scan mode.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16196,7 +16004,6 @@ public final class Settings {
 
         /**
          * The mode that BLE scanning clients will be moved to when in the background.
-         * @hide
          */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -16463,8 +16270,6 @@ public final class Settings {
          * display device allows.</li>
          * <li>If the value is empty, then no overlay display devices are created.</li>
          * </ul></p>
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -16965,7 +16770,6 @@ public final class Settings {
         public static final String PRIVATE_DNS_DEFAULT_MODE = "private_dns_default_mode";
 
 
-        /** @hide */
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @SuppressLint("NoSettingsProvider")
@@ -17147,7 +16951,6 @@ public final class Settings {
          *
          * <p>
          * Type: string
-         * @hide
          * @see com.android.server.AppOpsService.Constants
          */
         @TestApi
@@ -17214,7 +17017,6 @@ public final class Settings {
          * aod_disabled                      (boolean)
          * quick_doze_enabled                (boolean)
          * </pre>
-         * @hide
          * @see com.android.server.power.batterysaver.BatterySaverPolicy
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -17584,7 +17386,6 @@ public final class Settings {
          * flag and {@link #ADAPTIVE_BATTERY_MANAGEMENT_ENABLED} is on.
          * Type: int (0 for false, 1 for true)
          * Default: 1
-         * @hide
          * @see #ADAPTIVE_BATTERY_MANAGEMENT_ENABLED
          */
         @SystemApi
@@ -17764,7 +17565,6 @@ public final class Settings {
          *  {@link Window#setBackgroundBlurRadius}).
          *
          * The value is a boolean (1 or 0).
-         * @hide
          */
         @TestApi
         @Readable
@@ -18081,7 +17881,6 @@ public final class Settings {
 
         /**
          * If 1 low power mode (aka battery saver) is enabled.
-         * @hide
          */
         @TestApi
         @Readable
@@ -18096,7 +17895,6 @@ public final class Settings {
         /**
          * If 1, battery saver ({@link #LOW_POWER_MODE}) will be re-activated after the device
          * is unplugged from a charger or rebooted.
-         * @hide
          */
         @TestApi
         @Readable
@@ -18140,8 +17938,6 @@ public final class Settings {
          * Whether battery saver is currently set to trigger based on percentage, dynamic power
          * savings trigger, or none. See {@link AutoPowerSaveModeTriggers} for
          * accepted values.
-         *
-         *  @hide
          */
         @TestApi
         @Readable
@@ -18152,7 +17948,6 @@ public final class Settings {
          * PowerManager
          *
          * @see android.os.PowerManager#setDynamicPowerSaveHint(boolean, int)
-         * @hide
          */
         @TestApi
         @Readable
@@ -18163,7 +17958,6 @@ public final class Settings {
          * The setting which backs the setDynamicPowerSaveHint api in PowerManager.
          *
          * @see android.os.PowerManager#setDynamicPowerSaveHint(boolean, int)
-         * @hide
          */
         @TestApi
         @Readable
@@ -18259,7 +18053,6 @@ public final class Settings {
          * If nonzero, all system error dialogs will be hidden.  For example, the
          * crash and ANR dialogs will not be shown, and the system will just proceed
          * as if they had been accepted by the user.
-         * @hide
          */
         @TestApi
         @Readable
@@ -18607,7 +18400,6 @@ public final class Settings {
          * them. This list is treated as empty if the ARE_USER_DISABLED_HDR_FORMATS_ALLOWED setting
          * is '1'.
          * </p>
-         * @hide
          */
         @TestApi
         @Readable
@@ -18626,7 +18418,6 @@ public final class Settings {
          * USER_DISABLED_HDR_FORMATS setting. This list is treated as empty when the value of
          * this setting is '1'.
          * </p>
-         * @hide
          */
         @TestApi
         @Readable
@@ -18743,8 +18534,6 @@ public final class Settings {
 
         /**
          * The refresh rate chosen by the user.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -18753,8 +18542,6 @@ public final class Settings {
 
         /**
          * The resolution height chosen by the user.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -18764,8 +18551,6 @@ public final class Settings {
 
         /**
          * The resolution width chosen by the user.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -18778,8 +18563,6 @@ public final class Settings {
          * {@link android.hardware.display.HdrConversionMode#HDR_CONVERSION_PASSTHROUGH},
          * {@link android.hardware.display.HdrConversionMode#HDR_CONVERSION_SYSTEM},
          * {@link android.hardware.display.HdrConversionMode#HDR_CONVERSION_FORCE}.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -18796,8 +18579,6 @@ public final class Settings {
          * <p>
          * The value is {@link android.view.Display.HdrCapabilities#HDR_TYPE_INVALID} when user
          * chooses SDR output type. </p>
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -18828,8 +18609,6 @@ public final class Settings {
          * that launched with Android 10 or higher use file-based encryption.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -19051,8 +18830,6 @@ public final class Settings {
          * usage is severely limited.
          * <p>
          * Type: int (0 for false, 1 for true)
-         *
-         * @hide
          */
         @SystemApi
         @Readable
@@ -19191,8 +18968,6 @@ public final class Settings {
          * package {@code p1} have one id ({@code url_bar}, {@code p2} has none, and {@code p3 }
          * have 2 ids {@code url_foo} and {@code url_bas}) would be
          * {@code p1[url_bar]:p2:p3[url_foo,url_bas]}
-         *
-         * @hide
          * @deprecated Use {@link android.view.autofill.AutofillManager
          * #DEVICE_CONFIG_AUTOFILL_COMPAT_MODE_ALLOWED_PACKAGES} instead.
          */
@@ -19243,8 +19018,6 @@ public final class Settings {
 
         /**
          * Exemptions to the hidden API denylist.
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -19256,8 +19029,6 @@ public final class Settings {
          *
          * Values correspond to @{@link
          * android.content.pm.ApplicationInfo.HiddenApiEnforcementPolicy}
-         *
-         * @hide
          */
         @TestApi
         @Readable
@@ -19684,8 +19455,6 @@ public final class Settings {
          * @return true if the value was set, false on database errors.
          *
          * @see #resetToDefaults(ContentResolver, String)
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -19706,8 +19475,6 @@ public final class Settings {
          * @param tag Optional tag which should be associated with the settings to reset.
          *
          * @see #putString(ContentResolver, String, String, String, boolean)
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -20217,7 +19984,6 @@ public final class Settings {
          * required.
          *
          * The value is a boolean (1 or 0).
-         * @hide
          */
         @SystemApi
         @Readable
@@ -20229,7 +19995,6 @@ public final class Settings {
          * ignored it. After this time passes, the notification will be shown again
          *
          * The value is a long
-         * @hide
          */
         @SystemApi
         @Readable
@@ -20258,7 +20023,6 @@ public final class Settings {
         /**
          * If nonzero, crashes in foreground processes will bring up a dialog.
          * Otherwise, the process will be silently killed.
-         * @hide
          */
         @TestApi
         @Readable
@@ -22128,8 +21892,6 @@ public final class Settings {
      * Configuration system settings, containing settings which are applied identically for all
      * defined users. Only Android can read these and only a specific configuration service can
      * write these.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final class Config extends NameValueTable {
@@ -22208,8 +21970,6 @@ public final class Settings {
          * Look up a name in the database.
          * @param name to look up in the table
          * @return the corresponding value, or null if not present
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @Nullable
@@ -22226,8 +21986,6 @@ public final class Settings {
          * @param names to look up in the table
          * @return a non null, but possibly empty, map from name to value for any of the names that
          *         were found during lookup.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @NonNull
@@ -22245,8 +22003,6 @@ public final class Settings {
          * Note: this API is _not_ performant, and may make a large number of
          * Binder calls. It is intended for use in testing and debugging, and
          * should not be used in performance-sensitive code.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @NonNull
@@ -22329,8 +22085,6 @@ public final class Settings {
          * @return true if the value was set, false on database errors.
          *
          * @see #resetToDefaults(ContentResolver, int, String)
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.WRITE_DEVICE_CONFIG)
@@ -22349,8 +22103,6 @@ public final class Settings {
          * @param namespace to which the names should be set.
          * @param keyValues map of key names (without the prefix) to values.
          * @return true if the name/value pairs were set, false if setting was blocked
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.WRITE_DEVICE_CONFIG)
@@ -22400,8 +22152,6 @@ public final class Settings {
          * did not exist, return True.
          *
          * @see #resetToDefaults(ContentResolver, int, String)
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.WRITE_DEVICE_CONFIG)
@@ -22422,8 +22172,6 @@ public final class Settings {
          * @param namespace Optionally, to limit which which namespace is reset.
          *
          * @see #putString(ContentResolver, String, String, String, boolean)
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.WRITE_DEVICE_CONFIG)
@@ -22453,8 +22201,6 @@ public final class Settings {
         /**
          * Bridge method between {@link DeviceConfig#setSyncDisabledMode(int)} and the
          * {@link com.android.providers.settings.SettingsProvider} implementation.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @SuppressLint("AndroidFrameworkRequiresPermission")
@@ -22480,8 +22226,6 @@ public final class Settings {
         /**
          * Bridge method between {@link DeviceConfig#getSyncDisabledMode()} and the
          * {@link com.android.providers.settings.SettingsProvider} implementation.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @SuppressLint("AndroidFrameworkRequiresPermission")
@@ -22512,8 +22256,6 @@ public final class Settings {
          *
          * @param executor the {@link Executor} on which to invoke the callback
          * @param callback callback to set
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.MONITOR_DEVICE_CONFIG_ACCESS)
@@ -22528,7 +22270,6 @@ public final class Settings {
          * Clear callback for monitoring Config table.
          * this may only be used to clear callback function registered by
          * {@link Config#setMonitorCallback}
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @RequiresPermission(Manifest.permission.MONITOR_DEVICE_CONFIG_ACCESS)
@@ -22552,8 +22293,6 @@ public final class Settings {
 
         /**
          * Register a content observer.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public static void registerContentObserver(@Nullable String namespace,
@@ -22567,8 +22306,6 @@ public final class Settings {
          * Unregister a content observer.
          * this may only be used with content observers registered through
          * {@link Config#registerContentObserver}
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public static void unregisterContentObserver(@NonNull ContentObserver observer) {
@@ -23047,8 +22784,6 @@ public final class Settings {
      * Input: Nothing.
      * <p>
      * Output: Nothing.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -23187,8 +22922,6 @@ public final class Settings {
     /**
      * @deprecated Use {@link #checkAndNoteWriteSettingsOperation(Context, int, String, String,
      * boolean)} instead.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -23207,7 +22940,6 @@ public final class Settings {
      *
      * Note: if the check is successful, the operation of this app will be updated to the
      * current time.
-     * @hide
      */
     @SystemApi
     public static boolean checkAndNoteWriteSettingsOperation(@NonNull Context context, int uid,

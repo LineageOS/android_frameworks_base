@@ -910,8 +910,6 @@ public class Handler {
      * <p>Similar to {@link #removeMessages(int, Object)} but uses object equality
      * ({@link Object#equals(Object)}) instead of reference equality (==) in
      * determining whether object is the message's obj'.
-     *
-     *@hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -944,8 +942,6 @@ public class Handler {
      * <p>Similar to {@link #removeCallbacksAndMessages(Object)} but uses object
      * equality ({@link Object#equals(Object)}) instead of reference equality (==) in
      * determining whether object is the message's obj'.
-     *
-     *@hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -973,8 +969,6 @@ public class Handler {
      * avoided. Instead consider another mechanism outside of the queue to track if messages were
      * enqueued and dispatched. For instance, maintain a counter, incrementing it when enqueuing a
      * message and decrementing it when handling a message.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi

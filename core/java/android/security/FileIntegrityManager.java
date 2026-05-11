@@ -101,7 +101,6 @@ public final class FileIntegrityManager {
      * @throws IOException If the operation failed.
      *
      * @see <a href="https://www.kernel.org/doc/html/next/filesystems/fsverity.html">Kernel doc</a>
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_FSVERITY_API)
     @SuppressLint("StreamFiles")
@@ -143,7 +142,6 @@ public final class FileIntegrityManager {
      * @param file The file to measure the fs-verity digest.
      * @return The fs-verity digest in byte[], null if none.
      * @see <a href="https://www.kernel.org/doc/html/next/filesystems/fsverity.html">Kernel doc</a>
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_FSVERITY_API)
     @SuppressLint("StreamFiles")

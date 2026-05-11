@@ -30,8 +30,6 @@ import android.content.Context;
  *
  * @see SearchIndexableData
  * @see android.preference.PreferenceScreen
- *
- * @hide
  */
 @SystemApi
 public class SearchIndexableResource extends SearchIndexableData {

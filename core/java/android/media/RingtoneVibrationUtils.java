@@ -25,7 +25,6 @@ import android.net.Uri;
 
 /**
  * Utility methods of System APIs for Mainlines to be able to handle ringtone/vibration uri check.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
 @SystemApi(client = MODULE_LIBRARIES)
@@ -35,7 +34,6 @@ public final class RingtoneVibrationUtils {
 
     /**
      * The vibration uri key parameter used to query its existence from the ringtone uri
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -43,7 +41,6 @@ public final class RingtoneVibrationUtils {
 
     /**
      * The vibration uri path segment indicates the synchronized vibration
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -54,8 +51,6 @@ public final class RingtoneVibrationUtils {
      *
      * @param ringtoneUri the ringtone Uri
      * @return {@code true} if the Uri has vibration parameter
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
     @SystemApi(client = MODULE_LIBRARIES)

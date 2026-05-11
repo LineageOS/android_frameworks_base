@@ -148,15 +148,14 @@ public interface Parcelable {
      * For instance, contained entirely within system partitions.
      * @see #getStability()
      * @see ParcelableHolder
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     public static final int PARCELABLE_STABILITY_LOCAL = 0x0000;
+
     /**
      * Something that is meant to be used between system and vendor.
      * @see #getStability()
      * @see ParcelableHolder
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     public static final int PARCELABLE_STABILITY_VINTF = 0x0001;
@@ -189,7 +188,6 @@ public interface Parcelable {
      * OR @JavaOnlyStableParcelable marked Parcelable only if there is guaranteed to
      * be only once copy of the parcelable on the system.
      * @return true if this parcelable is stable.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     default @Stability int getStability() {

@@ -75,7 +75,6 @@ public class Build {
      * The product name for attestation. In non-default builds (like the AOSP build) the value of
      * the 'PRODUCT' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product name which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -88,7 +87,6 @@ public class Build {
      * The device name for attestation. In non-default builds (like the AOSP build) the value of
      * the 'DEVICE' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the device name which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -121,7 +119,6 @@ public class Build {
      * The manufacturer name for attestation. In non-default builds (like the AOSP build) the value
      * of the 'MANUFACTURER' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the manufacturer which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -135,7 +132,6 @@ public class Build {
      * The product brand for attestation. In non-default builds (like the AOSP build) the value of
      * the 'BRAND' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product brand which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -148,7 +144,6 @@ public class Build {
      * The product model for attestation. In non-default builds (like the AOSP build) the value of
      * the 'MODEL' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product model which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -189,7 +184,6 @@ public class Build {
      * verification</a>. This field must match the value of the `rootOfTrust.verifiedBootKey` in the
      * <a href="https://source.android.com/docs/security/features/keystore/attestation#rootoftrust-fields">key
      * attestation certificate</a>.
-     * @hide
      */
     @NonNull
     @SuppressLint("UnflaggedApi")  // @TestApi without associated feature.
@@ -237,7 +231,6 @@ public class Build {
 
     /**
      * Whether this build was for an emulator device.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -335,7 +328,6 @@ public class Build {
     public static final String[] SUPPORTED_64_BIT_ABIS =
             getStringList("ro.product.cpu.abilist64", ",");
 
-    /** @hide */
     @TestApi
     public static boolean is64BitAbi(String abi) {
         return VMRuntime.is64BitAbi(abi);
@@ -473,7 +465,6 @@ public class Build {
          * Possible values are defined in {@link Build.VERSION_CODES}.
          *
          * @see #SDK_INT
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -514,8 +505,6 @@ public class Build {
          * instead use {@code PREVIEW_SDK_INT} or use reflection or other runtime checks to
          * detect the presence of an API or guard themselves against unexpected runtime
          * behavior.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull public static final String PREVIEW_SDK_FINGERPRINT = SystemProperties.get(
@@ -536,8 +525,6 @@ public class Build {
          * <p>If a particular string is not present in this set, then it is either not a codename
          * or a codename for a future release. For example, during Android R development, "Tiramisu"
          * was not a known codename.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull public static final Set<String> KNOWN_CODENAMES =
@@ -546,9 +533,6 @@ public class Build {
         private static final String[] ALL_CODENAMES
                 = getStringList("ro.build.version.all_codenames", ",");
 
-        /**
-         * @hide
-         */
         @UnsupportedAppUsage
         @TestApi
         public static final String[] ACTIVE_CODENAMES = "REL".equals(ALL_CODENAMES[0])
@@ -558,7 +542,6 @@ public class Build {
          * The SDK version to use when accessing resources.
          * Use the current SDK version code.  For every active development codename
          * we are operating under, we bump the assumed resource platform version by 1.
-         * @hide
          */
         @TestApi
         public static final int RESOURCES_SDK_INT = SDK_INT + ACTIVE_CODENAMES.length;
@@ -1916,7 +1899,6 @@ public class Build {
      * Debuggable builds allow users to gain root access via local shell, attach debuggers to any
      * application regardless of whether they have the "debuggable" attribute set, or downgrade
      * selinux into "permissive" mode in particular.
-     * @hide
      */
     @TestApi
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -1956,8 +1938,6 @@ public class Build {
      * with targetSdkVersion < 23, i.e apps using the old permission model.
      * If review is not required, permissions are reviewed before the app
      * is installed.
-     *
-     * @hide
      * @removed
      */
     @SystemApi

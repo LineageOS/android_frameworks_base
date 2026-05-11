@@ -21,8 +21,6 @@ import android.annotation.TestApi;
 
 /**
  * Contains the response of the call {@link UserManager#createUser(NewUserRequest)}.
- *
- * @hide
  */
 @SystemApi
 public final class NewUserResponse {
@@ -30,9 +28,6 @@ public final class NewUserResponse {
     private final @Nullable UserHandle mUser;
     private final @UserManager.UserOperationResult int mOperationResult;
 
-    /**
-     * @hide
-     */
     @TestApi
     public NewUserResponse(@Nullable UserHandle user,
             @UserManager.UserOperationResult int operationResult) {

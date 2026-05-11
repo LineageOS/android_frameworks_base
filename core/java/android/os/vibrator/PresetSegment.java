@@ -35,8 +35,6 @@ import java.util.Objects;
  * <p>When adding a new preset to {@link VibrationEffect.Preset}, remember to update
  * {@link #getDuration(VibratorInfo)} and {@link #areVibrationFeaturesSupported(VibratorInfo)}
  * in this class, as well as {@link VibrationEffect.Preset#isPrimitive(int)}.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_COMPOSITION_API)

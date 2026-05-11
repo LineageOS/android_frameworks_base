@@ -96,8 +96,6 @@ import java.util.Set;
 
 /**
  * System level service for accessing the permission capabilities of the platform.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.PERMISSION_SERVICE)
@@ -225,7 +223,6 @@ public final class PermissionManager {
      * <p>
      * Type: {@code List<PermissionGroupUsage>}
      * </p>
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PERMISSION_USAGES =
@@ -644,8 +641,6 @@ public final class PermissionManager {
      * @param persistentDeviceId the device Id to which to grant the permission
      *
      * @see #revokeRuntimePermission(String, String, String, String)
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
     @SystemApi
@@ -720,8 +715,6 @@ public final class PermissionManager {
      * @param reason the reason for the revoke, or {@code null} for unspecified
      *
      * @see #grantRuntimePermission(String, String, String)
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.REVOKE_RUNTIME_PERMISSIONS)
     @SystemApi
@@ -786,8 +779,6 @@ public final class PermissionManager {
      * @param permissionName the permission for which to get the flags
      * @param persistentDeviceId the persistent device Id for which to get permission flags
      * @return the permission flags
-     *
-     * @hide
      */
     @PackageManager.PermissionFlags
     @RequiresPermission(anyOf = {
@@ -852,8 +843,6 @@ public final class PermissionManager {
      * @param persistentDeviceId The persistent device for which to update the permission flags
      * @param flagMask The flags which to replace
      * @param flagValues The flags with which to replace
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
@@ -1207,8 +1196,6 @@ public final class PermissionManager {
      *
      * @return The database version, -1 when this is an upgrade from pre-Q, 0 when this is a fresh
      * install.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1227,8 +1214,6 @@ public final class PermissionManager {
      * Sets the version of the runtime permission database.
      *
      * @param version The new version.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1320,8 +1305,6 @@ public final class PermissionManager {
     /**
      * @return A list of permission groups currently or recently used by all apps by all users in
      * the current profile group.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1334,8 +1317,6 @@ public final class PermissionManager {
      * @param micMuted whether to consider the microphone muted when retrieving audio ops
      * @return A list of permission groups currently or recently used by all apps by all users in
      * the current profile group.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1390,13 +1371,13 @@ public final class PermissionManager {
             }
         }
     }
+
     /**
      * Gets the list of packages that have permissions that specified
      * {@code requestDontAutoRevokePermissions=true} in their
      * {@code application} manifest declaration.
      *
      * @return the list of packages for current user
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1416,7 +1397,6 @@ public final class PermissionManager {
      * {@code application} manifest declaration.
      *
      * @return the list of packages for current user
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1541,7 +1521,6 @@ public final class PermissionManager {
     /**
      * Starts a one-time permission session for a given package.
      * @see #startOneTimePermissionSession(String, long, long, int, int)
-     * @hide
      * @deprecated Use {@link #startOneTimePermissionSession(String, long, long, int, int)} instead
      */
     @Deprecated
@@ -1587,8 +1566,6 @@ public final class PermissionManager {
      * @param importanceToResetTimer The least important level to uid must be to reset the timer
      * @param importanceToKeepSessionAlive The least important level the uid must be to keep the
      *                                     session alive
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ONE_TIME_PERMISSION_SESSIONS)
@@ -1610,8 +1587,6 @@ public final class PermissionManager {
      * not invoked. If there is no one-time session for the package then nothing happens.
      *
      * @param packageName Package to stop the one-time permission session for
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ONE_TIME_PERMISSION_SESSIONS)
@@ -1635,7 +1610,6 @@ public final class PermissionManager {
      * @param uid              the uid of the package to be checked
      * @return {@link PackageManager#PERMISSION_GRANTED} if the package is allowed identifier
      * access, {@link PackageManager#PERMISSION_DENIED} otherwise
-     * @hide
      */
     @SystemApi
     public int checkDeviceIdentifierAccess(@Nullable String packageName, @Nullable String message,
@@ -1656,8 +1630,6 @@ public final class PermissionManager {
      * @return The registered new attribution source.
      *
      * @see #isRegisteredAttributionSource(AttributionSource)
-     *
-     * @hide
      */
     @TestApi
     public @NonNull AttributionSource registerAttributionSource(@NonNull AttributionSource source) {
@@ -1680,8 +1652,6 @@ public final class PermissionManager {
      * @return Whether this is a registered source.
      *
      * @see #registerAttributionSource(AttributionSource)
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_SHOULD_REGISTER_ATTRIBUTION_SOURCE)
@@ -1715,8 +1685,6 @@ public final class PermissionManager {
      *
      * @param packageName The package to be revoked
      * @param userId The user for which to revoke
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REVOKE_POST_NOTIFICATIONS_WITHOUT_KILL)
@@ -1920,8 +1888,6 @@ public final class PermissionManager {
      * @param packageName name of the package you are checking against
      * @param persistentDeviceId id of the persistent device you are checking against
      * @return mapping of all permission states keyed by their permission names
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -2122,8 +2088,6 @@ public final class PermissionManager {
      * @see VirtualDevice#getPersistentDeviceId()
      * @see PackageManager#PERMISSION_GRANTED
      * @see PackageManager#PERMISSION_DENIED
-     *
-     * @hide
      */
     @SystemApi
     @PermissionResult
@@ -2180,8 +2144,6 @@ public final class PermissionManager {
 
     /**
      * Data class for the state of a permission requested by a package
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)

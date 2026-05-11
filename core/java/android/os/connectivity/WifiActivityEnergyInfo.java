@@ -35,7 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * Record of energy and activity information from controller and
  * underlying wifi stack state. Timestamp the record with elapsed
  * real-time.
- * @hide
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi

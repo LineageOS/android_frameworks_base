@@ -48,8 +48,6 @@ import java.util.HashMap;
  * auto-generated methods. For more information, see <a href=
  * "https://source.android.com/devices/architecture/sysprops-apis">Implementing
  * System Properties as APIs</a>.</p>
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass
@@ -142,7 +140,6 @@ public class SystemProperties {
      *
      * @param key the key to lookup
      * @return an empty string if the {@code key} isn't found
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -158,7 +155,6 @@ public class SystemProperties {
      * @param def the default value in case the property is not set or empty
      * @return if the {@code key} isn't found, return {@code def} if it isn't null, or an empty
      * string otherwise
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -174,7 +170,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as an integer, or def if the key isn't found or
      *         cannot be parsed
-     * @hide
      */
     @SystemApi
     public static int getInt(@NonNull String key, int def) {
@@ -189,7 +184,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as a long, or def if the key isn't found or
      *         cannot be parsed
-     * @hide
      */
     @SystemApi
     public static long getLong(@NonNull String key, long def) {
@@ -209,7 +203,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as a boolean, or def if the key isn't found or is
      *         not able to be parsed as a boolean.
-     * @hide
      */
     @SystemApi
     public static boolean getBoolean(@NonNull String key, boolean def) {

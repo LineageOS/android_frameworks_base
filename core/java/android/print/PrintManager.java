@@ -129,7 +129,6 @@ public final class PrintManager {
      * Select enabled services.
      * </p>
      * @see #getPrintServices
-     * @hide
      */
     @SystemApi
     public static final int ENABLED_SERVICES = 1 << 0;
@@ -224,8 +223,6 @@ public final class PrintManager {
 
     /**
      * Listen for changes to {@link #getPrintServices(int)}.
-     *
-     * @hide
      */
     @SystemApi
     public interface PrintServicesChangeListener {
@@ -238,8 +235,6 @@ public final class PrintManager {
 
     /**
      * Listen for changes to {@link #getPrintServiceRecommendations()}.
-     *
-     * @hide
      */
     @SystemApi
     public interface PrintServiceRecommendationsChangeListener {
@@ -562,8 +557,6 @@ public final class PrintManager {
      * @param handler the handler the listener is called back on
      *
      * @see android.print.PrintManager#getPrintServices
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -598,8 +591,6 @@ public final class PrintManager {
      * @param listener the listener to remove
      *
      * @see android.print.PrintManager#getPrintServices
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -640,8 +631,6 @@ public final class PrintManager {
      *
      * @see #addPrintServicesChangeListener(PrintServicesChangeListener, Handler)
      * @see #removePrintServicesChangeListener(PrintServicesChangeListener)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -666,8 +655,6 @@ public final class PrintManager {
      * @param handler the handler the listener is called back on
      *
      * @see android.print.PrintManager#getPrintServiceRecommendations
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)
@@ -703,8 +690,6 @@ public final class PrintManager {
      * @param listener the listener to remove
      *
      * @see android.print.PrintManager#getPrintServiceRecommendations
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)
@@ -743,8 +728,6 @@ public final class PrintManager {
      *
      * @see #addPrintServiceRecommendationsChangeListener
      * @see #removePrintServiceRecommendationsChangeListener
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)

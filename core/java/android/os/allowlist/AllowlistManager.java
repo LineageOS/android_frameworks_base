@@ -46,8 +46,6 @@ import java.util.function.Consumer;
 /**
  * This class provides access to the system allowlist service. It gives system components the
  * ability to query an allowlist and to listen for changes to an allowlist.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
@@ -55,7 +53,6 @@ public final class AllowlistManager {
 
     /**
      *  An allowlist ID used exclusively for testing.
-     *  @hide
      */
     @TestApi
     public static final int ALLOWLIST_ID_TEST = 1;
@@ -171,8 +168,6 @@ public final class AllowlistManager {
 
     /**
      * Key for the data in the request for the test provider to specify the response status
-     *
-     * @hide
      */
     @TestApi
     public static final String REQUEST_KEY_TEST_RESPONSE_STATUS =
@@ -335,7 +330,6 @@ public final class AllowlistManager {
     /**
      * Enable or disable the test AllowlistProviderService. This no-op provider is only used for
      * CTS tests.
-     * @hide
      * @deprecated Use {@link #setTestAllowlistProvider(String)} instead
      */
     @TestApi
@@ -356,7 +350,6 @@ public final class AllowlistManager {
      *
      * @param requests The allowlist requests that are registered with listeners
      * @throws IllegalStateException If the test provider isn't currently enabled.
-     * @hide
      * @deprecated Use {@link #setTestAllowlistProvider(String)} instead
      */
     @TestApi
@@ -375,7 +368,6 @@ public final class AllowlistManager {
     /**
      * Set the test package name of the allowlist provider service.
      * This is only used for testing.
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_TEST_PROVIDER_ENABLED)

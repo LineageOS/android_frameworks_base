@@ -36,8 +36,6 @@ import java.io.IOException;
  * underlying file descriptors - the underlying handle may or may not own them. If you want the
  * underlying handle to outlive this instance, call {@link #releaseHandle()} to obtain the handle
  * and detach the ownership relationship.
- *
- * @hide
  */
 @SystemApi
 public class HidlMemory implements Closeable {

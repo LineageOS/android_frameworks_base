@@ -85,8 +85,6 @@ public class Location implements Parcelable {
 
     /**
      * Bundle key for a version of the location containing no GPS data.
-     *
-     * @hide
      * @deprecated As of Android R, this extra is longer in use, since it is not necessary to keep
      * gps locations separate from other locations for coarsening. Providers that do not need to
      * support platforms below Android R should not use this constant.
@@ -789,7 +787,6 @@ public class Location implements Parcelable {
      *
      * @param isFromMockProvider true if this location came from a mock provider, false otherwise
      * @deprecated Prefer {@link #setMock(boolean)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -859,8 +856,6 @@ public class Location implements Parcelable {
 
     /**
      * Helper to fill incomplete fields with valid (but likely nonsensical) values.
-     *
-     * @hide
      */
     @SystemApi
     public void makeComplete() {
