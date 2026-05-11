@@ -249,7 +249,8 @@ final class DeletePackageHelper {
         try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
             if (DEBUG_REMOVE) Slog.d(TAG, "deletePackageX: pkg=" + packageName + " user=" + userId);
             try (PackageFreezer freezer = mPm.freezePackageForDelete(packageName, freezeUser,
-                    deleteFlags, "deletePackageX", ApplicationExitInfo.REASON_OTHER)) {
+                    deleteFlags, "deletePackageX", ApplicationExitInfo.REASON_OTHER,
+                    ApplicationExitInfo.SUBREASON_PACKAGE_DELETED)) {
                 res = deletePackageLIF(packageName, UserHandle.of(removeUser), true, allUsers,
                         deleteFlags | PackageManager.DELETE_CHATTY, info, true, callingUid);
             }

@@ -47,6 +47,7 @@ import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.internal.policy.AttributeCache;
 import com.android.internal.util.IndentingPrintWriter;
@@ -72,8 +73,14 @@ public final class StorageEventHelper extends StorageEventListener {
     // TODO(b/198166813): remove PMS dependency
     public StorageEventHelper(PackageManagerService pm, DeletePackageHelper deletePackageHelper,
             RemovePackageHelper removePackageHelper) {
+        this(pm, new BroadcastHelper(pm.mInjector), deletePackageHelper, removePackageHelper);
+    }
+
+    @VisibleForTesting
+    StorageEventHelper(PackageManagerService pm, BroadcastHelper broadcastHelper,
+            DeletePackageHelper deletePackageHelper, RemovePackageHelper removePackageHelper) {
         mPm = pm;
-        mBroadcastHelper = new BroadcastHelper(mPm.mInjector);
+        mBroadcastHelper = broadcastHelper;
         mDeletePackageHelper = deletePackageHelper;
         mRemovePackageHelper = removePackageHelper;
     }
@@ -139,7 +146,8 @@ public final class StorageEventHelper extends StorageEventListener {
         mPm.mHandler.post(() -> loadPrivatePackagesInner(vol));
     }
 
-    private void loadPrivatePackagesInner(VolumeInfo vol) {
+    @VisibleForTesting
+    void loadPrivatePackagesInner(VolumeInfo vol) {
         final String volumeUuid = vol.fsUuid;
         if (TextUtils.isEmpty(volumeUuid)) {
             Slog.e(TAG, "Loading internal storage is probably a mistake; ignoring");
@@ -161,7 +169,7 @@ public final class StorageEventHelper extends StorageEventListener {
         for (PackageStateInternal ps : packages) {
             freezers.add(mPm.freezePackage(ps.getPackageName(), UserHandle.USER_ALL,
                     "loadPrivatePackagesInner", ApplicationExitInfo.REASON_OTHER,
-                    null /* request */));
+                    ApplicationExitInfo.SUBREASON_VOLUME_MOUNT, null /* request */));
             try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
                 final AndroidPackage pkg;
                 try {
@@ -244,7 +252,8 @@ public final class StorageEventHelper extends StorageEventListener {
         mPm.mHandler.post(() -> unloadPrivatePackagesInner(vol));
     }
 
-    private void unloadPrivatePackagesInner(VolumeInfo vol) {
+    @VisibleForTesting
+    void unloadPrivatePackagesInner(VolumeInfo vol) {
         final String volumeUuid = vol.fsUuid;
         if (TextUtils.isEmpty(volumeUuid)) {
             Slog.e(TAG, "Unloading internal storage is probably a mistake; ignoring");
@@ -265,7 +274,8 @@ public final class StorageEventHelper extends StorageEventListener {
 
                     try (PackageFreezer freezer = mPm.freezePackageForDelete(ps.getPackageName(),
                              UserHandle.USER_ALL, deleteFlags,
-                            "unloadPrivatePackagesInner", ApplicationExitInfo.REASON_OTHER)) {
+                            "unloadPrivatePackagesInner", ApplicationExitInfo.REASON_OTHER,
+                            ApplicationExitInfo.SUBREASON_VOLUME_UNMOUNT)) {
                         if (mDeletePackageHelper.deletePackageLIF(ps.getPackageName(), null, false,
                                 userIds, deleteFlags, new PackageRemovedInfo(), false,
                                 Process.SYSTEM_UID)) {

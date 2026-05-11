@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.ApplicationExitInfo.SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
@@ -92,6 +93,7 @@ import static org.mockito.Mockito.times;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
+import android.app.ApplicationExitInfo;
 import android.app.WindowConfiguration;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ComponentName;
@@ -465,12 +467,15 @@ public class SizeCompatTests extends WindowTestsBase {
         // Even if the state is changed (e.g. a floating activity on top is finished and make it
         // resume), the restart procedure should recover the state and continue to kill the process.
         mActivity.setState(RESUMED, "anyStateChange");
+        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doReturn(true).when(mSupervisor).hasScheduledRestartTimeouts(mActivity);
         mAtm.mActivityClientController.activityStopped(mActivity.token, null /* icicle */,
                 null /* persistentState */, null /* handoffActivityData */,
                 null /* description */);
         assertEquals(RESTARTING_PROCESS, mActivity.getState());
         verify(mSupervisor).removeRestartTimeouts(mActivity);
+        verify(mAtm.mAmInternal).killProcess(eq(mActivity.app.mName), eq(mActivity.app.mUid),
+                anyString(), eq(SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT));
     }
 
     @Test
@@ -1004,7 +1009,8 @@ public class SizeCompatTests extends WindowTestsBase {
         verify(mActivity).restartProcessIfVisible();
         waitHandlerIdle(mAtm.mH);
         verify(mAtm.mAmInternal).killProcess(
-                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString());
+                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString(),
+                eq(ApplicationExitInfo.SUBREASON_CONFIG_RESET_RESTART));
     }
 
     /**

@@ -62,6 +62,8 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.BackgroundStartPrivileges;
 import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
@@ -143,8 +145,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
      */
     private static final int PERCEPTIBLE_FREEFORM_VISIBLE_RATIO = 90;
 
-    private static final int MAX_RAPID_ACTIVITY_LAUNCH_COUNT = 200;
-    private static final long RAPID_ACTIVITY_LAUNCH_MS = 500;
+    @VisibleForTesting
+    static final int MAX_RAPID_ACTIVITY_LAUNCH_COUNT = 200;
+    @VisibleForTesting
+    static final long RAPID_ACTIVITY_LAUNCH_MS = 500;
     private static final long RESET_RAPID_ACTIVITY_LAUNCH_MS = 3 * RAPID_ACTIVITY_LAUNCH_MS;
 
     public static final int STOPPED_STATE_NOT_STOPPED = 0;
@@ -710,7 +714,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 synchronized (mAtm.mGlobalLock) {
                     task.removeImmediately("rapid-activity-launch");
                 }
-                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch");
+                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch",
+                        ApplicationExitInfo.SUBREASON_RAPID_ACTIVITY_LAUNCH);
             });
         }
     }
@@ -1721,10 +1726,19 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
     }
 
-    void appDied(String reason) {
+    /**
+     * Called when the process has died.
+     *
+     * @param reason The reason for the process death.
+     * @param exitInfoReason One of the {@code ApplicationExitInfo.REASON_*} constants.
+     * @param exitInfoSubReason One of the {@code ApplicationExitInfo.SUBREASON_*} constants.
+     */
+    public void appDied(String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
         // Posting on handler so WM lock isn't held when we call into AM.
         final Message m = PooledLambda.obtainMessage(
-                WindowProcessListener::appDied, mListener, reason);
+                WindowProcessListener::appDied, mListener, reason,
+                exitInfoReason, exitInfoSubReason);
         mAtm.mH.sendMessage(m);
     }
 

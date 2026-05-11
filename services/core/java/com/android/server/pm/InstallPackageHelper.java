@@ -615,7 +615,8 @@ final class InstallPackageHelper {
                     String packageName = clientPkg.getPackageName();
                     mPm.killApplication(packageName,
                             clientPkg.getUid(), "update lib",
-                            ApplicationExitInfo.REASON_DEPENDENCY_DIED);
+                            ApplicationExitInfo.REASON_DEPENDENCY_DIED,
+                            ApplicationExitInfo.SUBREASON_UNKNOWN);
                 }
             }
         }
@@ -2553,9 +2554,11 @@ final class InstallPackageHelper {
                 return new PackageFreezer(packageName,
                         UserHandle.USER_ALL, "installPackageLI", mPm,
                         ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                        ApplicationExitInfo.SUBREASON_UNKNOWN,
                         request, /*waitAppKilled =*/ false, /*waitAppStopped =*/ true);
             } else {
-                return mPm.freezePackage(packageName, userId, killReason, exitInfoReason, request);
+                return mPm.freezePackage(packageName, userId, killReason, exitInfoReason,
+                        ApplicationExitInfo.SUBREASON_UNKNOWN, request);
             }
         }
     }
@@ -3454,7 +3457,9 @@ final class InstallPackageHelper {
             try (PackageFreezer freezer =
                          mPm.freezePackage(stubPkg.getPackageName(), UserHandle.USER_ALL,
                                  "setEnabledSetting",
-                                 ApplicationExitInfo.REASON_PACKAGE_UPDATED, null /* request */)) {
+                                 ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                                 ApplicationExitInfo.SUBREASON_UNKNOWN,
+                                 null /* request */)) {
                 pkg = installStubPackageLI(stubPkg, parseFlags, 0 /*scanFlags*/);
                 mAppDataHelper.prepareAppDataAfterInstallLIF(pkg);
                 synchronized (mPm.mLock) {
@@ -3479,6 +3484,7 @@ final class InstallPackageHelper {
                              mPm.freezePackage(stubPkg.getPackageName(), UserHandle.USER_ALL,
                                      "setEnabledSetting",
                                      ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                                     ApplicationExitInfo.SUBREASON_UNKNOWN,
                                      null /* request */)) {
                     synchronized (mPm.mLock) {
                         // NOTE: Ensure the system package is enabled; even for a compressed stub.
@@ -4731,7 +4737,7 @@ final class InstallPackageHelper {
                     try (@SuppressWarnings("unused") PackageFreezer freezer = mPm.freezePackage(
                             parsedPackage.getPackageName(), UserHandle.USER_ALL,
                             "scanPackageInternalLI", ApplicationExitInfo.REASON_OTHER,
-                            null /* request */)) {
+                            ApplicationExitInfo.SUBREASON_PACKAGE_DELETED, null /* request */)) {
                         mDeletePackageHelper.deletePackageLIF(
                                 parsedPackage.getPackageName(), null, true,
                                 mPm.mUserManager.getUserIds(), 0, new PackageRemovedInfo(), false,

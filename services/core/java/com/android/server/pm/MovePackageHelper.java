@@ -164,7 +164,7 @@ public final class MovePackageHelper {
         synchronized (mPm.mLock) {
             freezer = mPm.freezePackage(packageName, UserHandle.USER_ALL,
                     "movePackageInternal", ApplicationExitInfo.REASON_USER_REQUESTED,
-                    null /* request */);
+                    ApplicationExitInfo.SUBREASON_PACKAGE_MOVED, null /* request */);
         }
 
         final Bundle extras = new Bundle();

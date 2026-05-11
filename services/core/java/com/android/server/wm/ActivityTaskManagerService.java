@@ -156,6 +156,8 @@ import android.app.AnrController;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.Dialog;
 import android.app.HandoffActivityData;
 import android.app.HandoffActivityParams;
@@ -5941,17 +5943,18 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             if (processes.isEmpty()) {
                 mPkgToStoppingProcessMap.remove(packageName);
             }
-            // Kill app outside of the lock
+            // Kill app outside the lock
             killApplicationAsync(packageName, UserHandle.getAppId(wpc.mUid),
                     wpc.mUserId, "killDueToPackageUpdate",
-                    ApplicationExitInfo.REASON_PACKAGE_UPDATED);
+                    ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                    ApplicationExitInfo.SUBREASON_UNKNOWN);
         }
     }
 
     private void killApplicationAsync(String packageName, int appId, int userId,
-            String reason, int reasonCode) {
+            String reason, @Reason int reasonCode, @SubReason int subReasonCode) {
         mH.post(() -> mAmInternal.killApplicationSync(packageName, appId, userId,
-                reason, reasonCode));
+                reason, reasonCode, subReasonCode));
     }
 
     void setBooting(boolean booting) {
@@ -7594,7 +7597,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     ProtoLog.w(WM_DEBUG_PACKAGE_UPDATE,
                             "Package %s no process with activities in it.", packageName);
                     killApplicationAsync(packageName, appId, userId, "killDueToPackageUpdate",
-                            ApplicationExitInfo.REASON_PACKAGE_UPDATED);
+                            ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                            ApplicationExitInfo.SUBREASON_UNKNOWN);
                 } else {
                     mPkgToStoppingProcessMap.put(packageName, processesToWait);
                     for (int i = 0; i < processesToWait.size(); i++) {
@@ -7616,7 +7620,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         mAmInternal.killApplicationSync(packageName, appId,
                                 userId,
                                 "stopPackageTimeout",
-                                ApplicationExitInfo.REASON_PACKAGE_UPDATED);
+                                ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                                ApplicationExitInfo.SUBREASON_UNKNOWN);
                     }, STOP_TIMEOUT);
                 }
             }

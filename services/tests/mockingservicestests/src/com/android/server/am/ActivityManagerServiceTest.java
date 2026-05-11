@@ -47,6 +47,8 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__NOT_PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__PERMITTED_PER_ALLOW_COMPONENT_ACCESS;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__MANIFEST_DECISION_ASSOCIATION_TYPE__SELF_ASSOCIATION;
@@ -61,8 +63,6 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATI
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
-import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__ALLOWED;
-import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__ASSOCIATION_OUTCOME__DISALLOWED;
 import static com.android.server.am.ActivityManagerInternalTest.CustomThread;
 import static com.android.server.am.ActivityManagerService.Injector;
 import static com.android.server.am.ProcessList.NETWORK_STATE_BLOCK;
@@ -89,7 +89,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
-import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
@@ -105,6 +104,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
+import android.app.ApplicationExitInfo;
 import android.app.ApplicationThreadConstants;
 import android.app.BackgroundStartPrivileges;
 import android.app.BroadcastOptions;
@@ -171,6 +171,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.os.SomeArgs;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
@@ -184,8 +186,7 @@ import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.privatecompute.PrivateComputeStatsLogUtil;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
-import com.android.modules.utils.testing.TestableDeviceConfig;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
@@ -195,7 +196,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
@@ -242,6 +242,7 @@ public class ActivityManagerServiceTest {
     private static final String APPLY_SDK_SANDBOX_NEXT_RESTRICTIONS = ":isSdkSandboxNext";
     private static final int TEST_UID = 11111;
     private static final int TEST_PID = 22222;
+    private static final int TEST_APP_ID = 33333;
     private static final String TEST_PACKAGE = "com.test.package";
     private static final int USER_ID = 666;
 
@@ -271,6 +272,8 @@ public class ActivityManagerServiceTest {
     private static final ComponentName TEST_COMPONENT = new ComponentName(TEST_PACKAGE,
             "TestClass");
     private static final int ALL_SET_FLAG = 0xFFFFFFFF;
+
+    private static final String TEST_EXIT_REASON_STRING = "test_exit_reason";
 
     private static final int[] UID_RECORD_CHANGES = {
         UidRecord.CHANGE_PROCSTATE,
@@ -341,6 +344,8 @@ public class ActivityManagerServiceTest {
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
         LocalServices.addService(JobSchedulerInternal.class, mJobSchedulerInternal);
+        LocalServices.addService(UriGrantsManagerInternal.class,
+                mock(UriGrantsManagerInternal.class));
 
         doReturn(new ComponentName("", "")).when(mPackageManagerInternal)
                 .getSystemUiServiceComponent();
@@ -1145,11 +1150,7 @@ public class ActivityManagerServiceTest {
         }
         clearInvocations(mNotificationManagerInternal);
 
-        LocalServices.removeServiceForTest(PccSandboxManagerInternal.class);
-        LocalServices.removeServiceForTest(PackageManagerInternal.class);
-        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
-        LocalServices.removeServiceForTest(NotificationManagerInternal.class);
-        LocalServices.removeServiceForTest(JobSchedulerInternal.class);
+        LocalServices.removeAllServicesForTest();
     }
 
     private void assertProcessRecordState(long fgInteractionTime, boolean reportedInteraction,
@@ -3212,6 +3213,59 @@ public class ActivityManagerServiceTest {
         }
     }
 
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testForceStopPackageLocked_notesCorrectAppExitReason() {
+        spyOn(mAms.mProcessList);
+
+        mAms.forceStopPackageLocked(TEST_PACKAGE_NAME, TEST_APP_ID,
+                false /* callerWillRestart */,
+                false /* purgeCache */, true /* doit */, false /* eventPersistent */,
+                false /* uninstalling */, false /* packageStateStopped */, TEST_USER,
+                TEST_EXIT_REASON_STRING, ApplicationExitInfo.REASON_USER_REQUESTED,
+                ApplicationExitInfo.SUBREASON_FORCE_STOP);
+
+        verify(mAms.mProcessList).killPackageProcessesLSP(eq(TEST_PACKAGE_NAME),
+                eq(TEST_APP_ID), eq(TEST_USER), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                eq(ApplicationExitInfo.REASON_USER_REQUESTED),
+                eq(ApplicationExitInfo.SUBREASON_FORCE_STOP), anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testKillBackgroundProcesses_notesCorrectAppExitReason() throws Exception {
+        spyOn(mAms.mProcessList);
+
+        doReturn(UserHandle.getUid(TEST_USER, TEST_APP_ID)).when(mPackageManager)
+                .getPackageUid(eq(TEST_PACKAGE_NAME), anyLong(), eq(TEST_USER));
+        doReturn(new int[] {TEST_USER}).when(mUserController).expandUserId(TEST_USER);
+
+        mAms.killBackgroundProcesses(TEST_PACKAGE_NAME, TEST_USER);
+
+        verify(mAms.mProcessList).killPackageProcessesLSP(eq(TEST_PACKAGE_NAME),
+                eq(TEST_APP_ID), eq(TEST_USER),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyBoolean(),
+                anyBoolean(), eq(ApplicationExitInfo.REASON_USER_REQUESTED),
+                eq(ApplicationExitInfo.SUBREASON_KILL_BACKGROUND), anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testKillUid_notesCorrectAppExitReason() {
+        spyOn(mAms.mProcessList);
+
+        mAms.killUid(TEST_APP_ID, TEST_USER, TEST_EXIT_REASON_STRING);
+
+        verify(mAms.mProcessList).killPackageProcessesLSP(eq(null), eq(TEST_APP_ID),
+                eq(TEST_USER),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyBoolean(),
+                anyBoolean(), eq(ApplicationExitInfo.REASON_OTHER),
+                eq(ApplicationExitInfo.SUBREASON_KILL_UID), anyString());
+    }
+
     private static class TestHandler extends Handler {
         private static final long WAIT_FOR_MSG_TIMEOUT_MS = 4000; // 4 sec
         private static final long WAIT_FOR_MSG_INTERVAL_MS = 400; // 0.4 sec
@@ -3305,6 +3359,11 @@ public class ActivityManagerServiceTest {
         @Override
         public BatteryStatsService getBatteryStatsService() {
             return mBatteryStatsService;
+        }
+
+        @Override
+        public AppErrors getAppErrors() {
+            return mock(AppErrors.class);
         }
     }
 
