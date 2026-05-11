@@ -46,7 +46,10 @@ import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 /** atest SystemUITests:LockscreenNoteTakingAvailabilityTest */
@@ -197,6 +200,7 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
         kosmos.runTest {
             val user = UserHandle.of(10)
             whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(user)
+            whenever(userResolver.resolveParentUserIfManaged(user)).thenReturn(user)
 
             underTest.setLockscreenNoteTakingAccepted(true)
 
@@ -215,6 +219,7 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
         kosmos.runTest {
             val user = UserHandle.of(10)
             whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(user)
+            whenever(userResolver.resolveParentUserIfManaged(user)).thenReturn(user)
 
             underTest.setLockscreenNoteTakingAccepted(false)
 
@@ -226,6 +231,49 @@ class LockscreenNoteTakingAvailabilityTest : SysuiTestCase() {
                 )
             verify(contentResolver)
                 .notifyChange(eq(Contract.LockScreenQuickAffordances.AffordanceTable.URI), eq(null))
+        }
+
+    @Test
+    fun setLockscreenNoteTakingAccepted_true_managedUser_shouldUpdateSettingsInParentAndNotifyChange() =
+        kosmos.runTest {
+            val managedUser = UserHandle.of(10)
+            val parentUser = UserHandle.of(0)
+            whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(managedUser)
+            whenever(userResolver.resolveParentUserIfManaged(managedUser)).thenReturn(parentUser)
+            val parentContext = mock<Context>()
+            val parentContentResolver = mock<ContentResolver>()
+            whenever(mockContext.createContextAsUser(eq(parentUser), any()))
+                .thenReturn(parentContext)
+            whenever(parentContext.contentResolver).thenReturn(parentContentResolver)
+
+            underTest.setLockscreenNoteTakingAccepted(true)
+
+            verify(secureSettings)
+                .putIntForUser(
+                    eq(Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT),
+                    eq(CONSENT_GRANTED),
+                    eq(parentUser.identifier),
+                )
+            verify(parentContentResolver)
+                .notifyChange(eq(Contract.LockScreenQuickAffordances.AffordanceTable.URI), eq(null))
+        }
+
+    @Test
+    fun setLockscreenNoteTakingAccepted_true_managedUser_noParent_shouldNotUpdateSettingsOrNotifyChange() =
+        kosmos.runTest {
+            val managedUser = UserHandle.of(10)
+            whenever(userResolver.getUserForHandlingNoteTaking(any())).thenReturn(managedUser)
+            whenever(userResolver.resolveParentUserIfManaged(managedUser)).thenReturn(null)
+            val parentContext = mock<Context>()
+            val parentContentResolver = mock<ContentResolver>()
+            whenever(mockContext.createContextAsUser(any(), any())).thenReturn(parentContext)
+            whenever(parentContext.contentResolver).thenReturn(parentContentResolver)
+
+            underTest.setLockscreenNoteTakingAccepted(true)
+
+            verifyNoInteractions(secureSettings)
+            verify(mockContext, never()).createContextAsUser(any(), any())
+            verify(parentContentResolver, never()).notifyChange(any(), any())
         }
 
     private companion object {
