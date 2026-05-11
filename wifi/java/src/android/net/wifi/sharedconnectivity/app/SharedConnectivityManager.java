@@ -423,14 +423,31 @@ public class SharedConnectivityManager {
 
     private void registerCallbackInternal(SharedConnectivityClientCallback callback,
             SharedConnectivityCallbackProxy proxy) {
-        try {
-            mService.registerCallback(proxy);
+        if (Flags.fixMainThreadBlockingOnFirstUnlock()) {
+            ISharedConnectivityService service = mService;
+            mBackgroundHandler.post(() -> {
+                try {
+                    if (service != null) {
+                        service.registerCallback(proxy);
+                    }
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Exception in registerCallback", e);
+                    callback.onRegisterCallbackFailed(e);
+                }
+            });
             synchronized (mProxyDataLock) {
                 mProxyMap.put(callback, proxy);
             }
-        } catch (RemoteException e) {
-            Log.e(TAG, "Exception in registerCallback", e);
-            callback.onRegisterCallbackFailed(e);
+        } else {
+            try {
+                mService.registerCallback(proxy);
+                synchronized (mProxyDataLock) {
+                    mProxyMap.put(callback, proxy);
+                }
+            } catch (RemoteException e) {
+                Log.e(TAG, "Exception in registerCallback", e);
+                callback.onRegisterCallbackFailed(e);
+            }
         }
     }
 
@@ -499,6 +516,7 @@ public class SharedConnectivityManager {
             @NonNull SharedConnectivityClientCallback callback) {
         Objects.requireNonNull(executor, "executor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
+        checkPermissions();
 
         if (isCallbackRegistered(callback)) {
             Log.e(TAG, "Callback already registered");
@@ -541,6 +559,7 @@ public class SharedConnectivityManager {
     public boolean unregisterCallback(
             @NonNull SharedConnectivityClientCallback callback) {
         Objects.requireNonNull(callback, "callback cannot be null");
+        checkPermissions();
 
         if (!isCallbackRegistered(callback)) {
             Log.e(TAG, "Callback not found, cannot unregister");
@@ -572,6 +591,32 @@ public class SharedConnectivityManager {
             return true;
         }
 
+        if (Flags.fixMainThreadBlockingOnFirstUnlock()) {
+            SharedConnectivityCallbackProxy proxy;
+            boolean shouldUnbind;
+            synchronized (mProxyDataLock) {
+                proxy = mProxyMap.remove(callback);
+                shouldUnbind = mProxyMap.isEmpty();
+            }
+            if (proxy != null) {
+                ISharedConnectivityService service = mService;
+                mBackgroundHandler.post(() -> {
+                    try {
+                        if (service != null) {
+                            service.unregisterCallback(proxy);
+                        }
+                    } catch (RemoteException e) {
+                        Log.e(TAG, "Exception in unregisterCallback", e);
+                    }
+                });
+            }
+            if (shouldUnbind) {
+                mBackgroundHandler.post(this::unbind);
+                mService = null;
+            }
+            return true;
+        }
+
         try {
             boolean shouldUnbind;
             synchronized (mProxyDataLock) {
@@ -580,12 +625,7 @@ public class SharedConnectivityManager {
                 shouldUnbind = mProxyMap.isEmpty();
             }
             if (shouldUnbind) {
-                if (Flags.fixMainThreadBlockingOnFirstUnlock()) {
-                    mBackgroundHandler.post(this::unbind);
-                    mService = null;
-                } else {
-                    unbind();
-                }
+                unbind();
             }
         } catch (RemoteException e) {
             Log.e(TAG, "Exception in unregisterCallback", e);
@@ -828,6 +868,16 @@ public class SharedConnectivityManager {
             Log.e(TAG, "Exception in getKnownNetworkConnectionStatus", e);
         }
         return null;
+    }
+
+    private void checkPermissions() {
+        if (mContext.checkSelfPermission(android.Manifest.permission.NETWORK_SETTINGS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && mContext.checkSelfPermission(android.Manifest.permission.NETWORK_SETUP_WIZARD)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("Calling process must have NETWORK_SETTINGS or"
+                    + " NETWORK_SETUP_WIZARD permission");
+        }
     }
 
     /**
