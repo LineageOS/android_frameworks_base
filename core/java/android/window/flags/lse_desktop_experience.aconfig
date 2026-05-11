@@ -1141,6 +1141,17 @@ flag {
 }
 
 flag {
+    name: "ignore_vis_when_desk_activation_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "When the activating a new desk, ignore visibility when \n"
+                 "calculating the scrim effect."
+    bug: "510671426"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "ignore_vis_when_unsecured_awake_bugfix"
     namespace: "lse_desktop_experience"
     description: "When the device is awake from unsecured lock, ignore visibility when \n"

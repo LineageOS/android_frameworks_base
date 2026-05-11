@@ -5223,12 +5223,15 @@ class DesktopTasksController(
         wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
         if (taskBounds != null) {
             val repository = userRepositories.getProfile(task.userId)
+            // Everything existing on the to be activated desk is hidden. Ignore the visibility to
+            // ensure the correct final result.
             desktopScrimController.updateDesktopScrimIfNeeded(
                 repository.getDisplayForDesk(deskId),
                 task.userId,
                 excludeTaskId = task.taskId,
                 targetDeskId = deskId,
                 pendingTaskBounds = taskBounds,
+                ignoreVisibility = Flags.ignoreVisWhenDeskActivationBugfix(),
             )
         }
         return runOnTransitStart
