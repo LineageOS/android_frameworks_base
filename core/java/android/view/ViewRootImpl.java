@@ -126,6 +126,7 @@ import static android.view.flags.Flags.sensitiveContentAppProtection;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 import static android.view.flags.Flags.toolkitFrameRateDebug;
 import static android.view.flags.Flags.toolkitFrameRateTouchBoost25q1;
+import static android.view.flags.Flags.cleanupInitialTouchBoostOnDetach;
 import static android.view.flags.Flags.toolkitInitialTouchBoost;
 import static android.view.flags.Flags.toolkitMetricsForFrameRateDecision;
 import static android.view.flags.Flags.toolkitSetFrameRateReadOnly;
@@ -1384,6 +1385,8 @@ public final class ViewRootImpl implements ViewParent,
 
     private static final boolean sEnableVrr = ViewProperties.vrr_enabled().orElse(true);
     private static final boolean sToolkitInitialTouchBoostFlagValue = toolkitInitialTouchBoost();
+    private static final boolean sCleanupInitialTouchBoostOnDetachValue =
+            cleanupInitialTouchBoostOnDetach();
     private static boolean sToolkitFrameRateDebugFlagValue =  toolkitFrameRateDebug();
     private static boolean sToolkitDisableCategoryOnMrrFlagValue =  toolkitDisableCategoryOnMrr();
 
@@ -14766,6 +14769,9 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private void removeVrrMessages() {
+        if (sCleanupInitialTouchBoostOnDetachValue) {
+            mHandler.removeMessages(MSG_INITIAL_TOUCH_BOOST_TIMEOUT);
+        }
         mHandler.removeMessages(MSG_TOUCH_BOOST_TIMEOUT);
         mHandler.removeMessages(MSG_FRAME_RATE_SETTING);
         mHandler.removeMessages(MSG_SURFACE_REPLACED_TIMEOUT);

@@ -44,6 +44,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
+import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -2631,5 +2632,34 @@ public class ViewRootImplTest {
                 new ViewRootImpl(contextWrapper, sContext.getDisplayNoVerify()));
 
         assertThat(mViewRootImpl.isContentCaptureEnabled()).isFalse();
+    }
+
+    @UiThreadTest
+    @Test
+    @RequiresFlagsEnabled(FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH)
+    public void initialTouchBoostClearedOnDetach() throws Exception {
+        Field field = ViewRootImpl.class.getDeclaredField("MSG_INITIAL_TOUCH_BOOST_TIMEOUT");
+        field.setAccessible(true);
+        int msgId = field.getInt(null);
+
+        // Access mHandler via reflection
+        Field handlerField = ViewRootImpl.class.getDeclaredField("mHandler");
+        handlerField.setAccessible(true);
+        android.os.Handler handler = (android.os.Handler) handlerField.get(mViewRootImpl);
+
+        try {
+            handler.sendEmptyMessageDelayed(msgId, 10000);
+            assertTrue(handler.hasMessages(msgId));
+
+            // Invoke doDie() via reflection
+            java.lang.reflect.Method doDieMethod = ViewRootImpl.class.getDeclaredMethod("doDie");
+            doDieMethod.setAccessible(true);
+            doDieMethod.invoke(mViewRootImpl);
+
+            assertFalse(handler.hasMessages(msgId));
+        } finally {
+            // Explicit cleanup to ensure the message is cleared even if the test fails
+            handler.removeMessages(msgId);
+        }
     }
 }
