@@ -283,7 +283,7 @@ public class DisplayRotation {
                     displayContent.getDisplayId(), mDefaultDisplayRotationChangedCallback);
         }
 
-        if (isDefaultDisplay) {
+        if (useDefaultSettingsProvider()) {
             final Handler uiHandler = UiThread.getHandler();
             mOrientationListener =
                     new OrientationListener(mContext, uiHandler, defaultRotation);
@@ -375,7 +375,8 @@ public class DisplayRotation {
 
     @VisibleForTesting
     boolean useDefaultSettingsProvider() {
-        return isDefaultDisplay;
+        return isDefaultDisplay
+                && mDisplayContent.getDisplayInfo().type != android.view.Display.TYPE_EXTERNAL;
     }
 
     /**
@@ -734,7 +735,8 @@ public class DisplayRotation {
         }
 
         // We will retrieve user rotation and user rotation mode from settings for default display.
-        if (isDefaultDisplay) {
+        if (useDefaultSettingsProvider()) {
+            updateSettings();
             return;
         }
         if (userRotationMode != WindowManagerPolicy.USER_ROTATION_FREE

@@ -81,6 +81,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.view.Display;
 import android.view.DisplayAddress;
+import android.view.DisplayInfo;
 import android.view.IRotationWatcher;
 import android.view.IWindowManager;
 import android.view.InsetsState;
@@ -1661,6 +1662,17 @@ public class DisplayRotationTests {
                 mTarget.getFixedToUserRotationMode());
     }
 
+    @Test
+    public void testUseDefaultSettingsProvider_ExternalDisplay_ReturnsFalse() throws Exception {
+        mBuilder.setIsDefaultDisplay(true).build();
+        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_EXTERNAL);
+        final DisplayInfo externalDisplayInfo = new DisplayInfo();
+        externalDisplayInfo.type = Display.TYPE_EXTERNAL;
+        when(mMockDisplayContent.getDisplayInfo()).thenReturn(externalDisplayInfo);
+
+        assertFalse(mTarget.useDefaultSettingsProvider());
+    }
+
     private DeviceStateAutoRotateSettingController createDeviceStateAutoRotateDependencies(
             boolean isFoldable, boolean autoRotateEnabled, boolean isDeviceStateConfigNonEmpty) {
         // init
@@ -1987,7 +1999,12 @@ public class DisplayRotationTests {
             mMockContext = mock(Context.class);
 
             mMockDisplayContent = mock(DisplayContent.class);
-            when(mMockDisplayContent.getDisplay()).thenReturn(mock(Display.class));
+            final Display mockDisplay = mock(Display.class);
+            when(mockDisplay.getType()).thenReturn(Display.TYPE_INTERNAL);
+            when(mMockDisplayContent.getDisplay()).thenReturn(mockDisplay);
+            final DisplayInfo displayInfo = new DisplayInfo();
+            displayInfo.type = Display.TYPE_INTERNAL;
+            when(mMockDisplayContent.getDisplayInfo()).thenReturn(displayInfo);
             when(mMockDisplayContent.getDisplayId()).thenReturn(DEFAULT_DISPLAY);
             mMockDisplayContent.isDefaultDisplay = mIsDefaultDisplay;
             when(mMockDisplayContent.calculateDisplayCutoutForRotation(anyInt()))
