@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Structure providing information about clients (STAs) associated with a SoftAp.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

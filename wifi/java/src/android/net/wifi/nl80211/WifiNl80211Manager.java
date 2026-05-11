@@ -57,8 +57,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * This class encapsulates the interface the wificond daemon presents to the Wi-Fi framework - used
  * to encapsulate the Wi-Fi 80211nl management interface. The
  * interface is only for use by the Wi-Fi framework and access is protected by SELinux permissions.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

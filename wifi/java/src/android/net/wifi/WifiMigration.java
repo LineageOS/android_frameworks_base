@@ -56,7 +56,6 @@ import java.util.function.IntConsumer;
 /**
  * Class used to provide one time hooks for existing OEM devices to migrate their config store
  * data and other settings to the wifi apex.
- * @hide
  */
 @SystemApi
 public final class WifiMigration {
@@ -105,7 +104,6 @@ public final class WifiMigration {
 
     /**
      * Keystore migration was completed successfully.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_LEGACY_KEYSTORE_TO_WIFI_BLOBSTORE_MIGRATION_READ_ONLY)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -113,7 +111,6 @@ public final class WifiMigration {
 
     /**
      * Keystore migration was not needed.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_LEGACY_KEYSTORE_TO_WIFI_BLOBSTORE_MIGRATION_READ_ONLY)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -121,7 +118,6 @@ public final class WifiMigration {
 
     /**
      * Keystore migration failed because an exception was encountered.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_LEGACY_KEYSTORE_TO_WIFI_BLOBSTORE_MIGRATION_READ_ONLY)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -614,8 +610,6 @@ public final class WifiMigration {
      *
      * @param executor The executor on which callback will be invoked
      * @param resultsCallback Callback to receive the status code
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_LEGACY_KEYSTORE_TO_WIFI_BLOBSTORE_MIGRATION_READ_ONLY)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

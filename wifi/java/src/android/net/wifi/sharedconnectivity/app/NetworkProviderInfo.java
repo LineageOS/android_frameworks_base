@@ -34,8 +34,6 @@ import java.util.Objects;
  * A data class representing a device providing connectivity.
  * This class is used in IPC calls between the implementer of {@link SharedConnectivityService} and
  * the consumers of {@link com.android.wifitrackerlib}.
- *
- * @hide
  */
 @SystemApi
 public final class NetworkProviderInfo implements Parcelable {

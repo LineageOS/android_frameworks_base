@@ -30,8 +30,6 @@ import java.util.Objects;
 /**
  * The status of a connection to a known network after the client called
  * {@link SharedConnectivityManager#connectKnownNetwork}.
- *
- * @hide
  */
 @SystemApi
 public final class KnownNetworkConnectionStatus implements Parcelable {

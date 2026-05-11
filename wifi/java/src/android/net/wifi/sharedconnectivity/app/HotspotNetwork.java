@@ -37,8 +37,6 @@ import java.util.Set;
  * A data class representing a hotspot network.
  * This class is used in IPC calls between the implementer of {@link SharedConnectivityService} and
  * the consumers of {@link com.android.wifitrackerlib}.
- *
- * @hide
  */
 @SystemApi
 public final class HotspotNetwork implements Parcelable {

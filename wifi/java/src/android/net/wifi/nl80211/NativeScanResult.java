@@ -38,8 +38,6 @@ import java.util.List;
 
 /**
  * Raw scan result data from the wificond daemon.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */

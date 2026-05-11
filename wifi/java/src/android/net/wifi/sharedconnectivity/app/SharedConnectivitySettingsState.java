@@ -32,8 +32,6 @@ import java.util.Objects;
  *
  * This class represents a snapshot of the settings and can be out of date if the settings changed
  * after receiving an object of this class.
- *
- * @hide
  */
 @SystemApi
 public final class SharedConnectivitySettingsState implements Parcelable {

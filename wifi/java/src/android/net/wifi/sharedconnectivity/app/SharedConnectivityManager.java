@@ -68,8 +68,6 @@ import java.util.concurrent.Executor;
  * {@link SharedConnectivityClientCallback#onServiceConnected()}
  * and {@link SharedConnectivityClientCallback#onServiceDisconnected()} or if
  * {@link SharedConnectivityClientCallback#onRegisterCallbackFailed} was called.
- *
- * @hide
  */
 @SystemApi
 public class SharedConnectivityManager {
@@ -250,9 +248,6 @@ public class SharedConnectivityManager {
         return null;
     }
 
-    /**
-     * @hide
-     */
     @SuppressLint("ManagerLookup")
     @TestApi
     @Nullable
@@ -419,9 +414,6 @@ public class SharedConnectivityManager {
         }
     };
 
-    /**
-     * @hide
-     */
     @TestApi
     @NonNull
     @SuppressLint("UnflaggedApi") // Exempt: Test API for already shipped feature
@@ -442,17 +434,11 @@ public class SharedConnectivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setService(@Nullable IInterface service) {
         mService = (ISharedConnectivityService) service;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Nullable
     public ServiceConnection getServiceConnection() {
@@ -461,7 +447,6 @@ public class SharedConnectivityManager {
 
     /**
      * NonNull when {@link Flags#fixMainThreadBlockingOnFirstUnlock()} is enabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")

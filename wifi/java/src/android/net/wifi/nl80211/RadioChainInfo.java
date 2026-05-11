@@ -31,8 +31,6 @@ import java.util.Objects;
 /**
  * A class representing the radio chains of the Wi-Fi modems. Use to provide raw information about
  * signals received on different radio chains.
- *
- * @hide
  * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
  *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */
