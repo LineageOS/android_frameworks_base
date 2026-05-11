@@ -117,7 +117,6 @@ class LayoutMenu(
     private val cornerRadius =
         loadDimensionPixelSize(R.dimen.desktop_mode_layout_menu_corner_radius).toFloat()
     private lateinit var menuPosition: Point
-    private val menuPadding = loadDimensionPixelSize(R.dimen.desktop_mode_menu_padding)
 
     /** Position the menu relative to the caption's position. */
     fun positionMenu(t: Transaction) {
@@ -220,7 +219,6 @@ class LayoutMenu(
                         },
                     showSnapOptions = showSnapOptions,
                     showSizeToggleOption = showSizeToggleOption,
-                    menuPadding = menuPadding,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                 )
@@ -298,7 +296,6 @@ class LayoutMenu(
         immersiveConfig: ImmersiveConfig,
         showSnapOptions: Boolean,
         showSizeToggleOption: Boolean,
-        private val menuPadding: Int,
         private val splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
     ) : OnClickListener, OnTouchListener {
@@ -311,6 +308,10 @@ class LayoutMenu(
                     null, /* root */
                 ) as CaptionMenuLayout
         private val container = requireViewById(R.id.container)
+        private val containerPaddingLeft = container.paddingLeft
+        private val containerPaddingTop = container.paddingTop
+        private val containerPaddingRight = container.paddingRight
+        private val containerPaddingBottom = container.paddingBottom
         private val immersiveToggleContainer =
             requireViewById(R.id.layout_menu_immersive_toggle_container) as View
         private val immersiveToggleButtonText =
@@ -747,8 +748,14 @@ class LayoutMenu(
                             // Animate padding so that controls stay pinned to the bottom of
                             // the menu.
                             val value = animatedValue as Float
-                            val topPadding = menuPadding - ((1 - value) * measureHeight()).toInt()
-                            container.setPadding(menuPadding, topPadding, menuPadding, menuPadding)
+                            val topPadding =
+                                containerPaddingTop - ((1 - value) * measureHeight()).toInt()
+                            container.setPadding(
+                                containerPaddingLeft,
+                                topPadding,
+                                containerPaddingRight,
+                                containerPaddingBottom,
+                            )
                         }
                     },
                     ValueAnimator.ofFloat(1 / STARTING_MENU_HEIGHT_SCALE, 1f).apply {
@@ -847,8 +854,14 @@ class LayoutMenu(
                             // Animate padding so that controls stay pinned to the bottom of
                             // the menu.
                             val value = animatedValue as Float
-                            val topPadding = menuPadding - ((1 - value) * measureHeight()).toInt()
-                            container.setPadding(menuPadding, topPadding, menuPadding, menuPadding)
+                            val topPadding =
+                                containerPaddingTop - ((1 - value) * measureHeight()).toInt()
+                            container.setPadding(
+                                containerPaddingLeft,
+                                topPadding,
+                                containerPaddingRight,
+                                containerPaddingBottom,
+                            )
                         }
                     },
                     ValueAnimator.ofFloat(1f, 1 / STARTING_MENU_HEIGHT_SCALE).apply {

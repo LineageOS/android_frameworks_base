@@ -526,8 +526,6 @@
     <!-- The default minimum allowed window height when resizing a window in desktop mode. -->
     <dimen name="desktop_mode_minimum_window_height">352dp</dimen>
 
-    <!-- The padding of the layout menu in desktop mode. -->
-    <dimen name="desktop_mode_menu_padding">16dp</dimen>
 
     <!-- The height of the buttons in the layout menu. -->
     <dimen name="desktop_mode_layout_menu_button_height">52dp</dimen>

@@ -60,7 +60,6 @@ class LayoutMenuTests : ShellTestCase() {
                 immersiveConfig = LayoutMenuView.ImmersiveConfig.Hidden,
                 showSnapOptions = false,
                 showSizeToggleOption = false,
-                menuPadding = 0,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
@@ -84,7 +83,6 @@ class LayoutMenuTests : ShellTestCase() {
                     ),
                 showSnapOptions = true,
                 showSizeToggleOption = true,
-                menuPadding = 0,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
