@@ -166,3 +166,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "fix_split_screen_aspect_ratio_divider"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Fix multi-window pane geometry calculation to eliminate remainder rounding errors."
+  bug: "372430476"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
