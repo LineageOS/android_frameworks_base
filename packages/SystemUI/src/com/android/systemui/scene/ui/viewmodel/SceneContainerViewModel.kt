@@ -208,7 +208,15 @@ constructor(
             .hydratedStateOf(initialValue = false)
 
     private val topmostCurrentOverlay: OverlayKey?
-        get() = sceneInteractor.currentOverlaysAsState.lastOrNull()
+        get() {
+            // We cannot just use currentOverlaysAsState.lastOrNull() because currentOverlaysAsState
+            // is a Set and does not guarantee preservation of z-order (especially if it's an
+            // ArraySet). Instead, we use allContentKeys to find the topmost overlay based on the
+            // defined z-order.
+            val unorderedOverlays = sceneInteractor.currentOverlaysAsState
+            return sceneInteractor.allContentKeys.findLast { it in unorderedOverlays }
+                as? OverlayKey
+        }
 
     /** Whether the container is important for accessibility. */
     val isImportantForAccessibility: Boolean

@@ -741,11 +741,47 @@ class SceneContainerViewModelTest : SysuiTestCase() {
             kosmos.fakeAccessibilityRepository.isEnabledFiltered.value = true
             enableDualShade()
 
-            fakeSceneDataSource.showOverlay(Overlays.NotificationsShade)
+            sceneInteractor.showOverlay(Overlays.NotificationsShade, "")
+            assertThat(sceneInteractor.transitionState.currentOverlays)
+                .containsExactly(Overlays.NotificationsShade)
             assertThat(underTest.accessibilityTitle)
                 .isEqualTo(R.string.accessibility_desc_notification_shade)
 
-            fakeSceneDataSource.showOverlay(Overlays.QuickSettingsShade)
+            sceneInteractor.hideOverlay(Overlays.NotificationsShade, "")
+            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "")
+            assertThat(sceneInteractor.transitionState.currentOverlays)
+                .containsExactly(Overlays.QuickSettingsShade)
+            assertThat(underTest.accessibilityTitle)
+                .isEqualTo(R.string.accessibility_desc_quick_settings)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun accessibilityTitle_dualShade_correctRegardlessOfOrder() =
+        kosmos.runTest {
+            kosmos.fakeAccessibilityRepository.isEnabledFiltered.value = true
+            enableDualShade()
+
+            // Show notifications first, then quick settings.
+            sceneInteractor.showOverlay(Overlays.NotificationsShade, "")
+            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "")
+            assertThat(sceneInteractor.transitionState.currentOverlays)
+                .containsExactly(Overlays.NotificationsShade, Overlays.QuickSettingsShade)
+            // A11y label is QS because QS was shown after notifications.
+            assertThat(underTest.accessibilityTitle)
+                .isEqualTo(R.string.accessibility_desc_quick_settings)
+
+            sceneInteractor.hideOverlay(Overlays.NotificationsShade, "")
+            sceneInteractor.hideOverlay(Overlays.QuickSettingsShade, "")
+            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+
+            // Show quick settings first, then notifications.
+            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "")
+            sceneInteractor.showOverlay(Overlays.NotificationsShade, "")
+            assertThat(sceneInteractor.transitionState.currentOverlays)
+                .containsExactly(Overlays.NotificationsShade, Overlays.QuickSettingsShade)
+            // A11y label is still QS because, even though notifications was shown after QS, QS
+            // still has the higher z-order.
             assertThat(underTest.accessibilityTitle)
                 .isEqualTo(R.string.accessibility_desc_quick_settings)
         }
