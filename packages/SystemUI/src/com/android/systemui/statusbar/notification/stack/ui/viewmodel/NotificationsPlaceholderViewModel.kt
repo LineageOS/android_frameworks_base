@@ -29,6 +29,7 @@ import com.android.systemui.Flags
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
+import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptyShadeContent
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
@@ -42,6 +43,7 @@ import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpUmoInteractor
 import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModelImpl
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
@@ -61,6 +63,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * ViewModel used by the Notification placeholders inside the scene container to update the
@@ -73,8 +76,8 @@ constructor(
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val scrimViewModel: NotificationScrimViewModel,
     private val interactor: NotificationStackAppearanceInteractor,
-    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
-    private val mediaCarouselInteractor: MediaCarouselInteractor,
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
+    mediaCarouselInteractor: MediaCarouselInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -84,6 +87,7 @@ constructor(
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
     val emptyShadeComposer: EmptyShadeContent,
     val emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory,
+    private val mediaViewModelFactory: MediaViewModel.Factory,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(
@@ -106,6 +110,15 @@ constructor(
                 }
                 .distinctUntilChanged()
         } else flowOf(false)
+
+    private val mediaHuns: List<HeadsUpUmoInteractor> by
+        headsUpNotificationInteractor.activeHeadsUpRowKeys
+            .map { keys -> keys.mapNotNull { headsUpNotificationInteractor.headsUpUmo(it) } }
+            .distinctUntilChanged()
+            .hydratedStateOf(initialValue = emptyList())
+
+    val umoHunViewModel: UmoHunViewModel?
+        get() = mediaHuns.firstOrNull()?.let { hun -> UmoHunViewModel(mediaViewModelFactory, hun) }
 
     fun setStackScrollTop(value: Float) {
         placeholderStateStorage.setStackScrollTop(contentKey, value)

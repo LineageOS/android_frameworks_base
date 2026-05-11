@@ -58,8 +58,8 @@ constructor(
                         previousKeys = pinned
 
                         if (animationsEnabled) {
-                            added.forEach { key ->
-                                val row = obtainView(key)
+                            for (key in added) {
+                                val row = obtainView(key) ?: continue
                                 val statusBarChipBounds: RectF? = statusBarChips[row.key]
                                 parentView.generateHeadsUpAnimation(
                                     row,
@@ -67,8 +67,8 @@ constructor(
                                     statusBarChipBounds,
                                 )
                             }
-                            removed.forEach { key ->
-                                val row = obtainView(key)
+                            for (key in removed) {
+                                val row = obtainView(key) ?: continue
                                 val statusBarChipBounds: RectF? = statusBarChips[row.key]
                                 if (!parentView.isBeingDragged && !parentView.isTrackingHeadsUp) {
                                     parentView.generateHeadsUpAnimation(
@@ -103,8 +103,8 @@ constructor(
             }
         }
 
-    private fun obtainView(key: HeadsUpRowKey): ExpandableNotificationRow {
-        return viewModel.elementKeyFor(key) as ExpandableNotificationRow
+    private fun obtainView(key: HeadsUpRowKey): ExpandableNotificationRow? {
+        return viewModel.elementKeyFor(key) as? ExpandableNotificationRow
     }
 
     private fun visibleNotificationChipsWithBounds(): Flow<Map<String, RectF>> =

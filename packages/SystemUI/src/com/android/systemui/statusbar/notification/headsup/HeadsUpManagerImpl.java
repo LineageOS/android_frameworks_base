@@ -36,6 +36,7 @@ import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.EventLogTags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.media.remedia.domain.model.MediaSessionModel;
 import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository;
@@ -315,6 +316,16 @@ public class HeadsUpManagerImpl
     public void showNotification(
             @NonNull NotificationEntry entry, boolean isFromUserOpenAction) {
         final AlertingAdapter adapter = new AlertingNotificationEntryImpl(entry);
+        addAlert(adapter, isFromUserOpenAction);
+    }
+
+    @Override
+    public void showUmoAlert(@NonNull MediaSessionModel session) {
+        final AlertingAdapter adapter = new AlertingUmoEntryImpl(session);
+        addAlert(adapter, /* isFromUserOpenAction= */ true);
+    }
+
+    private void addAlert(AlertingAdapter adapter, boolean isFromUserOpenAction) {
         if (hasMismatchedEntry(adapter)) {
             mLogger.logNotifEntryMismatch("showNotification", adapter);
         }

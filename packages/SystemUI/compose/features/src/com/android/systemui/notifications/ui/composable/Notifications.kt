@@ -181,7 +181,7 @@ fun ContentScope.ConstrainedNotificationStack(
             modifier
                 .onSizeChanged { viewModel.onConstrainedAvailableSpaceChanged(it.height) }
                 .onPlaced {
-                    val rawBounds = it.rawBoundsInWindow()
+                    val rawBounds = it.rawYSpaceInWindow()
                     debugLog(viewModel) { "Constrained.container onPlaced bounds=$rawBounds" }
                     viewModel.setStackBounds(rawBounds)
                 }
@@ -503,7 +503,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 bottom = { stackBottomPadding().roundToPx() },
                             )
                             .onPlaced {
-                                val rawBounds = it.rawBoundsInWindow()
+                                val rawBounds = it.rawYSpaceInWindow()
                                 debugLog(viewModel) {
                                     "$tag.NestedScroll.container onPlaced bounds=$rawBounds"
                                 }
@@ -772,7 +772,7 @@ private val DEBUG_BOX_COLOR = Color(0f, 1f, 0f, 0.2f)
  * This is different from [boundsInWindow], which clips the bounds to the window. Unclipped bounds
  * are needed when a layout is positioned off-screen, for example during a scene transition.
  */
-internal fun LayoutCoordinates.rawBoundsInWindow(): YSpace {
+internal fun LayoutCoordinates.rawYSpaceInWindow(): YSpace {
     val root = findRootCoordinates()
 
     // Explicitly set clipBounds=false to ensure we get the raw, unclipped bounds, as the default
@@ -796,4 +796,35 @@ internal fun LayoutCoordinates.rawBoundsInWindow(): YSpace {
     val bottom = fastMaxOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y)
 
     return YSpace(top, bottom)
+}
+
+/**
+ * The boundaries of this layout relative to the window's origin, without being clipped to the
+ * window bounds.
+ *
+ * This is different from [boundsInWindow], which clips the bounds to the window. Unclipped bounds
+ * are needed when a layout is positioned off-screen, for example during a scene transition.
+ */
+internal fun LayoutCoordinates.rawBoundsInWindow(): Rect {
+    val root = findRootCoordinates()
+
+    // Explicitly set clipBounds=false to ensure we get the raw, unclipped bounds, as the default
+    // (true) would clip if any layout between sourceCoordinates and root has clip enabled.
+    val bounds = root.localBoundingBoxOf(sourceCoordinates = this, clipBounds = false)
+    val boundsLeft = bounds.left
+    val boundsTop = bounds.top
+    val boundsRight = bounds.right
+    val boundsBottom = bounds.bottom
+
+    val topLeft = root.localToWindow(Offset(boundsLeft, boundsTop))
+    val topRight = root.localToWindow(Offset(boundsRight, boundsTop))
+    val bottomRight = root.localToWindow(Offset(boundsRight, boundsBottom))
+    val bottomLeft = root.localToWindow(Offset(boundsLeft, boundsBottom))
+
+    return Rect(
+        left = fastMinOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
+        top = fastMinOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
+        right = fastMaxOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
+        bottom = fastMaxOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
+    )
 }

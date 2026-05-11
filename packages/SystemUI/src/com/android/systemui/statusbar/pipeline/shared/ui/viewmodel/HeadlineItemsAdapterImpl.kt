@@ -28,11 +28,13 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.Headline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
+import com.android.systemui.statusbar.notification.domain.interactor.MediaHeadlineChipInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import java.text.NumberFormat
@@ -48,6 +50,7 @@ constructor(
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     @param:DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
     private val mediaInteractor: MediaInteractor,
+    private val mediaChipInteractor: MediaHeadlineChipInteractor,
 ) : HeadlineItemsAdapter {
 
     private val canShowHeadline: Flow<Boolean> =
@@ -95,8 +98,11 @@ constructor(
             endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
             clickBehavior =
                 OngoingActivityChipModel.ClickBehavior.ExpandAction { expandable ->
-                    // TODO(449675584): Show UMO as a HUN
-                    session.onClick(expandable)
+                    if (UmoHeadsUp.isEnabled) {
+                        mediaChipInteractor.onClicked(session)
+                    } else {
+                        session.onClick(expandable)
+                    }
                 },
         )
 

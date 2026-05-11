@@ -29,12 +29,18 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.android.systemui.statusbar.notification.headsup.headsUpManager
+import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.verify
+import org.mockito.kotlin.argForWhich
+import org.mockito.kotlin.description
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -42,14 +48,39 @@ import org.junit.runner.RunWith
 @EnableFlags(StatusBarHeadline.FLAG_NAME)
 class HeadlineItemsAdapterImplTest : SysuiTestCase() {
 
-    private val kosmos = testKosmosNew()
+    private val kosmos =
+        testKosmosNew().apply {
+            setDeviceEntered(true)
+            headsUpManager = mockHeadsUpManager
+        }
+
     private val Kosmos.underTest: HeadlineItemsAdapterImpl
         get() = headlineItemsAdapterImpl
 
-    @Before
-    fun setUp() {
-        kosmos.setDeviceEntered(true)
-    }
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    fun chips_mediaChipClicked_invokesHeadsUpManager() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+
+            setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+
+            assertThat(latest).hasSize(1)
+            val mediaChip = latest!![0]
+
+            // Trigger click
+            val clickBehavior =
+                mediaChip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction
+            clickBehavior.onClick(null)
+
+            verify(
+                    mockHeadsUpManager,
+                    description(
+                        "Failed to show UMO alert with key=${fakeActiveMediaData.instanceId}"
+                    ),
+                )
+                .showUmoAlert(argForWhich { key == fakeActiveMediaData.instanceId })
+        }
 
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME)
