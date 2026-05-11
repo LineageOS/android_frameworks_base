@@ -34,8 +34,6 @@ import java.util.Objects;
  *
  * <p>A {@code Content} object represents a single unit of data to be processed, which can contain
  * multiple parts of different modalities (e.g., text, images).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

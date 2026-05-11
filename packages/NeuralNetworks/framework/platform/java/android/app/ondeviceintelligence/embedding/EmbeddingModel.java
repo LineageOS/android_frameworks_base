@@ -63,8 +63,6 @@ import java.util.stream.Collectors;
  *
  * <p>Embeddings are vector representations of data (e.g., text) that capture semantic meaning. They
  * are useful for applications such as semantic search, clustering, and similarity detection.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)

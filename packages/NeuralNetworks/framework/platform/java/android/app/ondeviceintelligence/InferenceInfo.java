@@ -29,8 +29,6 @@ import android.os.Parcelable;
 /**
  * This class represents the information related to an inference event to track the resource usage
  * as a function of inference time.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)

@@ -33,8 +33,6 @@ import java.util.function.Consumer;
  * request processing. This callback also provides a method to request additional data to be
  * augmented to the request-processing, using the partial response that was already
  * processed in the remote implementation.
- *
- * @hide
  */
 @SystemApi
 public interface ProcessingCallback {

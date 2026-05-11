@@ -30,8 +30,6 @@ import java.lang.annotation.Target;
 /**
  * Exception type to be used for errors related to on-device intelligence system service with
  * appropriate error code.
- *
- * @hide
  */
 @SystemApi
 public class OnDeviceIntelligenceException extends Exception {

@@ -33,8 +33,6 @@ import java.util.concurrent.Executor;
 /**
  * A signal to perform orchestration actions on the inference and optionally receive a output about
  * the result of the signal. This is an extension of {@link android.os.CancellationSignal}.
- *
- * @hide
  */
 @SystemApi
 public final class ProcessingSignal {

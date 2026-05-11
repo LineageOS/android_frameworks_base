@@ -79,8 +79,6 @@ import java.util.function.LongConsumer;
  * The contracts in this Manager class are designed to be open-ended in general, to allow
  * interoperability. Therefore, it is recommended that implementations of this system-service
  * expose this API to the clients via a separate sdk or library which has more defined contract.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.ON_DEVICE_INTELLIGENCE_SERVICE)
@@ -99,8 +97,6 @@ public final class OnDeviceIntelligenceManager {
     /**
      * The key for a boolean extra in the request {@link Bundle} to indicate if the caller wants to
      * receive {@link InferenceInfo} in the {@link ProcessingCallback#onInferenceInfo} callback.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)
