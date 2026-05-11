@@ -112,6 +112,7 @@ import android.util.SparseLongArray;
 import android.util.TypedValue;
 import android.util.Xml;
 import android.view.IWindowManager;
+import android.os.Parcel;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
@@ -292,6 +293,8 @@ public class ShortcutService extends IShortcutService.Stub {
 
     private static final int SYSTEM_APP_MASK =
             ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+
+    private static final int MAX_SHORTCUT_TOTAL_SIZE_BYTES = 32 * 1024;
 
     final Context mContext;
 
@@ -1848,6 +1851,18 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     }
 
+    private void validateShortcutSizes(List<ShortcutInfo> list) {
+        final int size = list.size();
+        final Parcel p = Parcel.obtain();
+        try {
+            for (int i = 0; i < size; i++) {
+                validateShortcutSize(list.get(i), p);
+            }
+        } finally {
+            p.recycle();
+        }
+    }
+
     private void verifyShortcutInfoPackages(
             String callerPackage, List<ShortcutInfo> list) {
         final int size = list.size();
@@ -2097,6 +2112,45 @@ public class ShortcutService extends IShortcutService.Stub {
         return shortcuts;
     }
 
+    /**
+     * Validates a ShortcutInfo object before persistence.
+     * Validates that the parcelled size of a {@link ShortcutInfo} does not exceed the maximum
+     * allowed size.
+     *
+     * @param si the shortcut to validate.
+     * @throws IllegalArgumentException if the shortcut size exceeds the limit.
+     */
+    private void validateShortcutSize(ShortcutInfo si) {
+        final Parcel p = Parcel.obtain();
+        try {
+            validateShortcutSize(si, p);
+        } finally {
+            p.recycle();
+        }
+    }
+
+    /**
+     * Validates the parcelled size of a {@link ShortcutInfo} does not exceed the maximum allowed
+     * size.
+     *
+     * @param si the shortcut to validate.
+     * @param parcel the parcel to use for validation.
+     * @throws IllegalArgumentException if the shortcut size exceeds the limit.
+     */
+    private void validateShortcutSize(ShortcutInfo si, Parcel parcel) {
+        parcel.setDataSize(0);
+        parcel.setDataPosition(0);
+        si.writeToParcel(parcel, 0);
+        final int totalSizeBytes = parcel.dataSize();
+        if (totalSizeBytes > MAX_SHORTCUT_TOTAL_SIZE_BYTES) {
+            throw new IllegalArgumentException(
+                    "ShortcutInfo for ID '" + si.getId() + "' is too large ("
+                            + totalSizeBytes + " bytes). Max allowed is "
+                            + MAX_SHORTCUT_TOTAL_SIZE_BYTES + " bytes."
+            );
+        }
+    }
+
     // === APIs ===
 
     @Override
@@ -2112,6 +2166,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 injectBinderCallingPid(), injectBinderCallingUid());
         final List<ShortcutInfo> newShortcuts =
                 (List<ShortcutInfo>) shortcutInfoList.getList();
+        validateShortcutSizes(newShortcuts);
         verifyShortcutInfoPackages(packageName, newShortcuts);
         final int size = newShortcuts.size();
 
@@ -2182,6 +2237,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 injectBinderCallingPid(), injectBinderCallingUid());
         final List<ShortcutInfo> newShortcuts =
                 (List<ShortcutInfo>) shortcutInfoList.getList();
+        validateShortcutSizes(newShortcuts);
         verifyShortcutInfoPackages(packageName, newShortcuts);
         final int size = newShortcuts.size();
 
@@ -2286,6 +2342,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 injectBinderCallingPid(), injectBinderCallingUid());
         final List<ShortcutInfo> newShortcuts =
                 (List<ShortcutInfo>) shortcutInfoList.getList();
+        validateShortcutSizes(newShortcuts);
         verifyShortcutInfoPackages(packageName, newShortcuts);
         final int size = newShortcuts.size();
 
@@ -2343,6 +2400,7 @@ public class ShortcutService extends IShortcutService.Stub {
     public void pushDynamicShortcut(String packageName, ShortcutInfo shortcut,
             @UserIdInt int userId) {
         verifyCaller(packageName, userId);
+        validateShortcutSize(shortcut);
         verifyShortcutInfoPackage(packageName, shortcut);
 
         if (isPackageAppLockEnabled(packageName, userId)) {
