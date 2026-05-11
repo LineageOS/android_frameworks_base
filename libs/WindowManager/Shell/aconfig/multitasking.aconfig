@@ -283,17 +283,6 @@ flag {
     }
 }
 
-
-flag {
-    name: "fix_taskbar_scrim_view_on_home"
-    namespace: "multitasking"
-    description: "Fixes taskbar scrim view when bubbles are expanded on Launcher home screen"
-    bug: "492048302"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
 flag {
     name: "bubbles_fix_issues_with_repeated_fold_unfold"
     namespace: "multitasking"
