@@ -7631,6 +7631,17 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             }
         }
 
+        void onSwipeFromTop() {
+            if (!com.android.window.flags.Flags.enableSwipeDownToShowFullscreenHeader()) {
+                return;
+            }
+            try {
+                mRemoteInsetsController.onSwipeFromTop(mDisplayId);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to deliver onSwipeFromTop", e);
+            }
+        }
+
         /**
          * @return an integer as the changed requested visible insets types.
          * @see #getRequestedVisibleTypes()

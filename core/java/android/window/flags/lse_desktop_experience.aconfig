@@ -922,6 +922,16 @@ flag {
 }
 
 flag {
+    name: "enable_swipe_down_to_show_fullscreen_header"
+    namespace: "lse_desktop_experience"
+    description: "Enabl swipe down to show fullscreen header"
+    bug: "500224063"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_sys_decors_callbacks_via_wm"
     namespace: "lse_desktop_experience"
     description: "Send onDisplay(Add|Remove)SystemDecorations callbacks via WM's IDisplayWindowListener."

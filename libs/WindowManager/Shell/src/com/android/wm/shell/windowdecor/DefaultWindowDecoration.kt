@@ -771,6 +771,15 @@ constructor(
         }
     }
 
+    override fun onSwipeFromTop() {
+        if (!Flags.enableSwipeDownToShowFullscreenHeader()) {
+            return
+        }
+        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            (captionController as? FullscreenHeaderController)?.onSwipeFromTop()
+        }
+    }
+
     private fun shouldShowCaption(
         targetTaskInfo: RunningTaskInfo,
         captionType: CaptionController.CaptionType,
