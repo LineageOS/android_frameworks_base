@@ -46,7 +46,10 @@ import static org.junit.Assume.assumeTrue;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith;
+import android.companion.virtualdevice.flags.Flags;
+import android.content.AttributionSource;
 import android.content.Context;
+import android.content.ContextParams;
 import android.content.ContextWrapper;
 import android.os.Process;
 import android.os.SystemProperties;
@@ -311,6 +314,23 @@ public final class ContextImplTest {
         caller.startActivityWithIntent();
 
         verifyLoggedMessageDoesntContainContextMethods(START_ACTIVITY_WITH_INTENT);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_PROPAGATE_DEVICE_ID_TO_ATTRIBUTION_CONTEXT)
+    public void testCreateContext_propagatesDeviceIdFromNextAttributionSource() {
+        int virtualDeviceId = 42;
+        AttributionSource nextSource = new AttributionSource.Builder(myUid())
+                .setDeviceId(virtualDeviceId)
+                .build();
+        ContextParams params = new ContextParams.Builder()
+                .setNextAttributionSource(nextSource)
+                .build();
+
+        Context newContext = mSpiedContext.createContext(params);
+
+        assertWithMessage("Device ID should be propagated from next attribution source")
+                .that(newContext.getDeviceId()).isEqualTo(virtualDeviceId);
     }
 
     private void verifyLoggedMessageDoesntContainContextMethods(StackTraceWith expectedCaller) {

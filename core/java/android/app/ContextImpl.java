@@ -31,6 +31,7 @@ import android.annotation.SpecialUsers.CanBeCURRENT;
 import android.annotation.SuppressLint;
 import android.annotation.UiContext;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtualdevice.flags.Flags;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.AttributionSource;
 import android.content.AutofillOptions;
@@ -3904,6 +3905,7 @@ class ContextImpl extends Context {
     }
 
     @RavenwoodKeep
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     private ContextImpl(@Nullable ContextImpl container, @NonNull ActivityThread mainThread,
             @NonNull LoadedApk packageInfo, @NonNull ContextParams params,
             @Nullable String attributionTag, @Nullable AttributionSource nextAttributionSource,
@@ -3972,6 +3974,14 @@ class ContextImpl extends Context {
 
         mOpPackageName = overrideOpPackageName != null ? overrideOpPackageName : opPackageName;
         mParams = Objects.requireNonNull(params);
+
+        if (Flags.vdmPropagateDeviceIdToAttributionContext()
+                && !mIsExplicitDeviceId
+                && nextAttributionSource != null
+                && nextAttributionSource.getDeviceId() != mDeviceId) {
+            mDeviceId = nextAttributionSource.getDeviceId();
+            updateResourceOverlayConstraints();
+        }
         mAttributionSource = createAttributionSource(attributionTag, nextAttributionSource,
                 params.getRenouncedPermissions(), params.shouldRegisterAttributionSource(), mDeviceId);
         mContentResolver = new ApplicationContentResolver(this, mainThread);
