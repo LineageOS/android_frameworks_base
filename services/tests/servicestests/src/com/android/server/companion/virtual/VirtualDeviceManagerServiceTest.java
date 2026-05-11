@@ -109,6 +109,7 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.WorkSource;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -1744,5 +1745,21 @@ public class VirtualDeviceManagerServiceTest {
         activityInfo.flags = FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES;
         return gwpc.canContainActivity(
                 activityInfo, WINDOWING_MODE_FULLSCREEN, displayId, /* isNewTask = */ true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public void publicVirtualDeviceObject_flagEnabled_returnsActualProfile() {
+        VirtualDevice publicDevice = mDeviceImpl.getPublicVirtualDeviceObject();
+        assertThat(publicDevice.getDeviceProfile())
+                .isEqualTo(VirtualDevice.DEVICE_PROFILE_APP_STREAMING);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public void publicVirtualDeviceObject_flagDisabled_returnsUnknownProfile() {
+        VirtualDevice publicDevice = mDeviceImpl.getPublicVirtualDeviceObject();
+        assertThat(publicDevice.getDeviceProfile())
+                .isEqualTo(VirtualDevice.DEVICE_PROFILE_UNKNOWN);
     }
 }

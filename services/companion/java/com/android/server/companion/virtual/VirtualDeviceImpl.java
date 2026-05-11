@@ -621,8 +621,9 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mVirtualDeviceLog.logCreated(deviceId, mOwnerUid, mDeviceProfile);
 
         mPublicVirtualDeviceObject = new VirtualDevice(
-                this, getDeviceId(), getDeviceProfile(), getPersistentDeviceId(),
-                mParams.getName(), getDisplayName());
+                this, getDeviceId(),
+                Flags.publicDeviceProfile() ? mDeviceProfile : VirtualDevice.DEVICE_PROFILE_UNKNOWN,
+                getPersistentDeviceId(), mParams.getName(), getDisplayName());
 
         mActivityPolicyExemptions = new ArraySet<>(
                 mParams.getDevicePolicy(POLICY_TYPE_ACTIVITY) == DEVICE_POLICY_DEFAULT
