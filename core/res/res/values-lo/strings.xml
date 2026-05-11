@@ -289,8 +289,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"ລາຍງານຂໍ້ຜິດພາດ"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"ຄຳຕິຊົມ"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"ສິ້ນສຸດເຊດຊັນ"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"ອອກຈາກແຂກ"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"ພາບໜ້າຈໍ"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"ສະແຕນບາຍ"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"ລາຍງານຂໍ້ຜິດພາດ"</string>
@@ -1887,6 +1886,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"ຫຼຸດແສງເປັນພິເສດ"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"ອຸປະກອນຊ່ວຍຟັງ"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"ການຄລິກອັດຕະໂນມັດ (ເວລາທີ່ບໍ່ມີການເຄື່ອນເມົ້າ)"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"ປຸ່ມເມົ້າ"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"ຕັດການເຊື່ອມຕໍ່ແລ້ວ"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"ເຊື່ອມຕໍ່ແລ້ວ"</string>

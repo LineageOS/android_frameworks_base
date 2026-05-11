@@ -289,8 +289,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"ದೋಷದ ವರದಿ"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"ಫೀಡ್‌ಬ್ಯಾಕ್"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"ಸೆಷನ್ ಅಂತ್ಯಗೊಳಿಸಿ"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"ಅತಿಥಿ ಮೋಡ್‌ನಿಂದ ನಿರ್ಗಮಿಸಿ"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"ಸ್ಕ್ರೀನ್‌ಶಾಟ್"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"ಸ್ಟ್ಯಾಂಡ್‌ಬೈ"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"ಬಗ್ ವರದಿ"</string>
@@ -1887,6 +1886,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"ಇನ್ನಷ್ಟು ಮಬ್ಬು"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"ಶ್ರವಣ ಸಾಧನಗಳು"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"ಆಟೋಕ್ಲಿಕ್ (ಡ್ವೆಲ್ ಟೈಮಿಂಗ್)"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"ಮೌಸ್ ಕೀಗಳು"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಗಿದೆ"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"ಕನೆಕ್ಟ್ ಆಗಿದೆ"</string>

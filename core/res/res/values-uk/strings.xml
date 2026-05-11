@@ -291,8 +291,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Звіт про помилки"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Відгук"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Завершити сеанс"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Вийти з режиму гостя"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Знімок екрана"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Режим очікування"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Звіт про помилку"</string>
@@ -1889,6 +1888,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Додаткове зменшення яскравості"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Слухові апарати"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Автоматичне натискання (час взаємодії)"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Клавіші керування мишею"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Від’єднано"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Під’єднано"</string>

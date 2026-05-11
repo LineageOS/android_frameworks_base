@@ -289,8 +289,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"버그 신고"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"의견"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"세션 끝내기"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"게스트 종료"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"스크린샷"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"대기"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"버그 신고"</string>
@@ -1887,6 +1886,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"더 어둡게"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"청각 보조 기기"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"자동 클릭"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"마우스 키"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"연결 끊김"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"연결됨"</string>
