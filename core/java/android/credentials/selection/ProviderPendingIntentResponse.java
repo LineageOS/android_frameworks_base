@@ -35,8 +35,6 @@ import android.os.ResultReceiver;
  * The provider sets the credential creation / retrieval result through
  * {@link android.app.Activity#setResult(int, Intent)}, which is then directly propagated back
  * through this data structure.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

@@ -24,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * Configurations to create a virtual touchscreen.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualTouchscreenConfig extends VirtualTouchDeviceConfig implements Parcelable {

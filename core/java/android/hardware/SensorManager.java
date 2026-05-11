@@ -1868,7 +1868,6 @@ public abstract class SensorManager {
      *
      * @return true if the HAL supports data injection and false
      *         otherwise.
-     * @hide
      */
     @SystemApi
     public boolean initDataInjection(boolean enable) {
@@ -1936,7 +1935,6 @@ public abstract class SensorManager {
      *         are null, incorrect number of values for the sensor,
      *         sensor accuracy is incorrect or timestamps are
      *         invalid.
-     * @hide
      */
     @SystemApi
     public boolean injectSensorData(Sensor sensor, float[] values, int accuracy,

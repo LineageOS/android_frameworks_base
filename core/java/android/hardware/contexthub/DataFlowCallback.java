@@ -33,8 +33,6 @@ import java.util.Objects;
  *
  * <p>See {@link HubEndpoint#createDataFlowSource(Set, DataFlowDataConfig, int, int)} for an
  * overview of data flows.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

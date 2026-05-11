@@ -22,8 +22,6 @@ import android.location.Location;
 /**
  * The callback class associated with the status change of hardware monitors
  * in {@link GeofenceHardware}
- *
- * @hide
  */
 @SystemApi
 public abstract class GeofenceHardwareMonitorCallback {

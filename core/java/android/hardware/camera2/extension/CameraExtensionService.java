@@ -38,8 +38,6 @@ interface CameraUsageTracker {
 
 /**
  * Base service class that extension service implementations must extend.
- *
- * @hide
  */
 @SystemApi
 public abstract class CameraExtensionService extends Service {

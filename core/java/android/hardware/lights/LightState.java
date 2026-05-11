@@ -44,7 +44,6 @@ public final class LightState implements Parcelable {
      *
      * @param color the desired color and intensity in ARGB format.
      * @deprecated this has been replaced with {@link android.hardware.lights.LightState.Builder }
-     * @hide
      */
     @Deprecated
     @SystemApi

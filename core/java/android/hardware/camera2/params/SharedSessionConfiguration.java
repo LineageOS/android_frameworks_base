@@ -65,8 +65,6 @@ import java.util.List;
  * @see CameraDevice#createCaptureSession(SessionConfiguration)
  * @see SessionConfiguration#SESSION_SHARED
  * @see CameraManager#openSharedCamera(String, Executor, StateCallback)
- *
- *  @hide
  */
 @SystemApi
 public final class SharedSessionConfiguration {
@@ -225,8 +223,6 @@ public final class SharedSessionConfiguration {
      * @param sharedColorSpace the colorspace to be used for the shared output configurations.
      * @param sharedOutputConfigurations a non-{@code null} array of metadata
      *                                  android.info.availableSharedOutputConfigurations
-     *
-     * @hide
      */
     @TestApi
     public SharedSessionConfiguration(int sharedColorSpace,

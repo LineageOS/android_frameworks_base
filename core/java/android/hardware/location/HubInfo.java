@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Union type for {@link ContextHubInfo} and {@link VendorHubInfo}
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GET_HUBS_API)
 @SystemApi

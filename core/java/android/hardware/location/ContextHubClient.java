@@ -37,8 +37,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>Clients can send messages to nanoapps at a Context Hub through this object. The APIs supported
  * by this object are thread-safe and can be used without external synchronization.
- *
- * @hide
  */
 @SystemApi
 public class ContextHubClient implements Closeable {

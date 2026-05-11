@@ -78,7 +78,6 @@ import java.util.concurrent.Executor;
  *
  * (6) {@link #deInitSession}: called when CameraCaptureSession is closed.
  * </pre>
- * @hide
  */
 @SystemApi
 public abstract class SessionProcessor {
@@ -97,7 +96,6 @@ public abstract class SessionProcessor {
     /**
      * Callback for notifying the status of {@link
      * #startMultiFrameCapture} and {@link #startRepeating}.
-     * @hide
      */
     @SystemApi
     public interface CaptureCallback {

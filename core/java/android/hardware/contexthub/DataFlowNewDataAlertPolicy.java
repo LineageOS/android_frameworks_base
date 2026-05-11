@@ -36,8 +36,6 @@ import java.util.Objects;
  * <p>The policy is set by the user for each registered sink. Internally, the policy determines
  * whether any given {@link DataFlowSink#push(DataFlowData)} operation will alert a sink or whether
  * a particular data or time threshold must first be reached.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

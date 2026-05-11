@@ -437,8 +437,6 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
     /**
      * Builder class for creating {@link CaptureResult} instances. Only the native metadata can be
      * customized and there is no associated {@link CaptureRequest}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

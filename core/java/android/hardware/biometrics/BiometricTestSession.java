@@ -35,8 +35,6 @@ import java.util.concurrent.TimeUnit;
 /**
  * Common set of interfaces to test biometric-related APIs, including {@link BiometricPrompt} and
  * {@link android.hardware.fingerprint.FingerprintManager}.
- *
- * @hide
  */
 @TestApi
 public class BiometricTestSession implements AutoCloseable {

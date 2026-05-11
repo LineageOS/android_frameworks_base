@@ -85,7 +85,6 @@ public final class SessionConfiguration implements Parcelable {
      * reprocessable sessions.
      *
      * @see CameraDevice#createCaptureSession(SessionConfiguration)
-     * @hide
      */
     @SystemApi
     public static final int SESSION_SHARED = CameraDevice.SESSION_OPERATION_MODE_SHARED;

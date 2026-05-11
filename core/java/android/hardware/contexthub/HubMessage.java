@@ -31,8 +31,6 @@ import java.util.Objects;
 /**
  * A class describing general messages send through the Context Hub Service through {@link
  * HubEndpointSession#sendMessage}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

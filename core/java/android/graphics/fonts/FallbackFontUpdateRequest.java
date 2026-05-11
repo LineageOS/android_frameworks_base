@@ -27,8 +27,6 @@ import java.util.List;
 
 /**
  * A request to update an unnamed fallback font family in the system.
- *
- * @hide
  */
 @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
 @SystemApi

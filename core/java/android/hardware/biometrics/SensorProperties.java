@@ -27,7 +27,6 @@ import java.util.List;
 
 /**
  * The base class containing all modality-agnostic information.
- * @hide
  */
 @TestApi
 public class SensorProperties {

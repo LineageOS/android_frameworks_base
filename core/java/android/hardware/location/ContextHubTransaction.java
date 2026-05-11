@@ -43,8 +43,6 @@ import java.util.concurrent.TimeoutException;
  * ({@link #setOnCompleteListener(OnCompleteListener, Executor)} )}).
  *
  * @param <T> the type of the contents in the transaction response
- *
- * @hide
  */
 @SystemApi
 public class ContextHubTransaction<T> {

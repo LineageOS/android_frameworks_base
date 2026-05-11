@@ -113,8 +113,6 @@ import java.util.concurrent.Executor;
  * <li>{@link CameraSharedCaptureSession#prepare}</li>
  *
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public abstract class CameraSharedCaptureSession extends CameraCaptureSession {
@@ -151,8 +149,6 @@ public abstract class CameraSharedCaptureSession extends CameraCaptureSession {
      *                                  that are not currently configured as outputs; or
      *                                  the executor is null, or the listener is null.
      * @see #stopStreaming
-     *
-     * @hide
      */
     @SystemApi
     public abstract int startStreaming(@NonNull List<Surface> surfaces,
@@ -169,8 +165,6 @@ public abstract class CameraSharedCaptureSession extends CameraCaptureSession {
      *                               or the camera device has been closed.
      *
      * @see #startStreaming
-     *
-     * @hide
      */
     @SystemApi
     public abstract void stopStreaming() throws CameraAccessException;

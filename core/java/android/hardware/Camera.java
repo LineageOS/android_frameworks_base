@@ -304,8 +304,6 @@ public class Camera {
      * Returns the number of physical cameras available on this device for the given context.
      * The return value of this method might change dynamically if the device supports external
      * cameras and an external camera is connected or disconnected.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -355,8 +353,6 @@ public class Camera {
 
     /**
      * Returns the information about a particular camera for the given context.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -502,8 +498,6 @@ public class Camera {
 
     /**
      * Creates a new Camera object for a given camera id for the given context.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -820,9 +814,6 @@ public class Camera {
         }
     }
 
-    /**
-     * @hide
-     */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)

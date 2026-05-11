@@ -32,8 +32,6 @@ import java.util.List;
  * which acts as TV/Display.
  *
  * <p>HdmiTvClient provides methods that manage, interact with other devices on the CEC bus.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiTvClient extends HdmiClient {

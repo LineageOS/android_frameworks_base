@@ -264,7 +264,6 @@ public final class DynamicRangeProfiles {
     public static final long DOLBY_VISION_8B_HDR_OEM_PO_SMPTE_2094_50 =
             CameraMetadata.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_OEM_PO_SMPTE_2094_50;
 
-    /** @hide */
     @TestApi
     @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
     public static final long CURRENT_MAX =

@@ -24,8 +24,6 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Configurations to create virtual mouse.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

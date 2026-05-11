@@ -31,8 +31,6 @@ import com.android.internal.util.Preconditions;
  * An event describing a mouse scroll interaction originating from a remote device.
  *
  * See {@link android.view.MotionEvent}.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

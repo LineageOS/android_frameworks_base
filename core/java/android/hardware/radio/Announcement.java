@@ -28,9 +28,6 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * @hide
- */
 @SystemApi
 public final class Announcement implements Parcelable {
 

@@ -90,7 +90,6 @@ public final class DisplayManager {
      * The hdr output control feature flag, the value should be read via
      * {@link android.provider.DeviceConfig#getBoolean(String, String, boolean)} with
      * {@link android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER} as the namespace.
-     * @hide
      */
     @TestApi
     public static final String HDR_OUTPUT_CONTROL_FLAG = "enable_hdr_output_control";
@@ -185,7 +184,6 @@ public final class DisplayManager {
      * @see android.app.Presentation
      * @see Display#FLAG_PRESENTATION
      * @see #getDisplays(String)
-     * @hide
      */
     @TestApi
     public static final String DISPLAY_CATEGORY_REAR =
@@ -197,7 +195,6 @@ public final class DisplayManager {
      * This returns all displays, including currently disabled and inaccessible displays.
      *
      * @see #getDisplays(String)
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -408,7 +405,6 @@ public final class DisplayManager {
      * touchpad device that matches its uniqueId.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -426,7 +422,6 @@ public final class DisplayManager {
      * </p>
      *
      * @see #createVirtualDisplay
-     * @hide
      */
     @SystemApi
     public static final int VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT = 1 << 7;
@@ -453,7 +448,6 @@ public final class DisplayManager {
      *
      * @see #createVirtualDisplay
      * @see #VIRTUAL_DISPLAY_FLAG_TRUSTED
-     * @hide
      */
     @TestApi
     public static final int VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS = 1 << 9;
@@ -464,7 +458,6 @@ public final class DisplayManager {
      *
      * @see #createVirtualDisplay
      * @see #VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS
-     * @hide
      */
     @SystemApi
     public static final int VIRTUAL_DISPLAY_FLAG_TRUSTED = 1 << 10;
@@ -508,7 +501,6 @@ public final class DisplayManager {
      *
      * @see #createVirtualDisplay
      * @see #VIRTUAL_DISPLAY_FLAG_TRUSTED
-     * @hide
      */
     @TestApi
     public static final int VIRTUAL_DISPLAY_FLAG_OWN_FOCUS = 1 << 14;
@@ -530,7 +522,6 @@ public final class DisplayManager {
      * @see Display#FLAG_STEAL_TOP_FOCUS_DISABLED
      * @see #createVirtualDisplay
      * @see #VIRTUAL_DISPLAY_FLAG_OWN_FOCUS
-     * @hide
      */
     @SystemApi
     public static final int VIRTUAL_DISPLAY_FLAG_STEAL_TOP_FOCUS_DISABLED = 1 << 16;
@@ -547,7 +538,6 @@ public final class DisplayManager {
      * it will be ignored.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
     @FlaggedApi(com.android.server
             .display.feature.flags.Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
@@ -597,7 +587,6 @@ public final class DisplayManager {
 
     /**
      * No display mode switching will happen.
-     * @hide
      */
     @TestApi
     public static final int SWITCHING_TYPE_NONE = 0;
@@ -605,7 +594,6 @@ public final class DisplayManager {
     /**
      * Allow only refresh rate switching between modes in the same configuration group. This way
      * only switches without visual interruptions for the user will be allowed.
-     * @hide
      */
     @TestApi
     public static final int SWITCHING_TYPE_WITHIN_GROUPS = 1;
@@ -613,14 +601,12 @@ public final class DisplayManager {
     /**
      * Allow refresh rate switching between all refresh rates even if the switch with have visual
      * interruptions for the user.
-     * @hide
      */
     @TestApi
     public static final int SWITCHING_TYPE_ACROSS_AND_WITHIN_GROUPS = 2;
 
     /**
      * Allow render frame rate switches, but not physical modes.
-     * @hide
      */
     @TestApi
     public static final int SWITCHING_TYPE_RENDER_FRAME_RATE_ONLY = 3;
@@ -810,7 +796,6 @@ public final class DisplayManager {
      * Event type to register for a display's connection changed.
      *
      * @see #registerDisplayListener(DisplayListener, Handler, long, long)
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1070,8 +1055,6 @@ public final class DisplayManager {
      *
      * @see #registerDisplayListener(DisplayListener, Handler)
      * @see #unregisterDisplayListener
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1245,7 +1228,6 @@ public final class DisplayManager {
 
     /**
      * Enable a connected display that is currently disabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1256,7 +1238,6 @@ public final class DisplayManager {
 
     /**
      * Disable a connected display that is currently enabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1268,8 +1249,6 @@ public final class DisplayManager {
     /**
      * Sets the app requested resolution switch to enabled or default for testing purposes.
      * @param value - true means always enabled, and false is default
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1282,8 +1261,6 @@ public final class DisplayManager {
      * Set the level of color saturation to apply to the display.
      * @param level The amount of saturation to apply, between 0 and 1 inclusive.
      * 0 produces a grayscale image, 1 is normal.
-     *
-     * @hide
      * @deprecated use {@link ColorDisplayManager#setSaturationLevel(int)} instead. The level passed
      * as a parameter here will be rounded to the nearest hundredth.
      */
@@ -1300,7 +1277,6 @@ public final class DisplayManager {
     /**
      * Sets the HDR types that have been disabled by user.
      * @param userDisabledTypes the HDR types to disable.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -1316,7 +1292,6 @@ public final class DisplayManager {
      * are ignored and returned, if the display supports them. If false, the
      * user-disabled types are taken into consideration and are never returned,
      * even if the display supports them.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -1327,8 +1302,6 @@ public final class DisplayManager {
     /**
      * Returns whether or not the user-disabled HDR types are returned from
      * {@link Display#getHdrCapabilities}.
-     *
-     * @hide
      */
     @TestApi
     public boolean areUserDisabledHdrTypesAllowed() {
@@ -1337,8 +1310,6 @@ public final class DisplayManager {
 
     /**
      * Returns the HDR formats disabled by the user.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull int[] getUserDisabledHdrTypes() {
@@ -1358,8 +1329,6 @@ public final class DisplayManager {
      *
      * <p>In essence, this method returns the system to its initial state, where explicit calls to
      * {{@link Display#getRefreshRate()} are required to receive refresh rate change notifications.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED)
     @TestApi
@@ -1369,8 +1338,6 @@ public final class DisplayManager {
 
     /**
      * Overrides HDR modes for a display device.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.ACCESS_SURFACE_FLINGER)
     @TestApi
@@ -1554,7 +1521,6 @@ public final class DisplayManager {
      * applications. Most applications don't need the level of stability guaranteed by this and
      * should instead query either the size of the display they're currently running on or the
      * size of the default display.
-     * @hide
      */
     @SystemApi
     public Point getStableDisplaySize() {
@@ -1563,7 +1529,6 @@ public final class DisplayManager {
 
     /**
      * Fetch {@link BrightnessChangeEvent}s.
-     * @hide until we make it a system api.
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.BRIGHTNESS_SLIDER_USAGE)
@@ -1573,8 +1538,6 @@ public final class DisplayManager {
 
     /**
      * Fetch {@link AmbientBrightnessDayStats}s.
-     *
-     * @hide until we make it a system api
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.ACCESS_AMBIENT_LIGHT_STATS)
@@ -1584,8 +1547,6 @@ public final class DisplayManager {
 
     /**
      * Sets the global display brightness configuration.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
@@ -1596,8 +1557,6 @@ public final class DisplayManager {
     /**
      * Sets the brightness configuration for the specified display.
      * If the specified display doesn't exist, then this will return and do nothing.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
@@ -1610,8 +1569,6 @@ public final class DisplayManager {
     /**
      * Gets the brightness configuration for the specified display and default user.
      * Returns the default configuration if unset or display is invalid.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -1636,8 +1593,6 @@ public final class DisplayManager {
 
     /**
      * Gets the global display brightness configuration or the default curve if one hasn't been set.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
@@ -1661,8 +1616,6 @@ public final class DisplayManager {
     /**
      * Gets the default global display brightness configuration or null one hasn't
      * been configured.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
@@ -1674,8 +1627,6 @@ public final class DisplayManager {
 
     /**
      * Gets the last requested minimal post processing setting for the display with displayId.
-     *
-     * @hide
      */
     @TestApi
     public boolean isMinimalPostProcessingRequested(int displayId) {
@@ -1705,7 +1656,6 @@ public final class DisplayManager {
      *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_AUTOMATIC}
      *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_MANUAL}
      * @return whether the mode successfully changed.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1792,8 +1742,6 @@ public final class DisplayManager {
      * in that ambient brightness.
      *
      * @return The minimum brightness curve (as lux values and their corresponding nits values).
-     *
-     * @hide
      */
     @SystemApi
     public Pair<float[], float[]> getMinimumBrightnessCurve() {
@@ -1861,7 +1809,6 @@ public final class DisplayManager {
      * refresh-rate. It is created using {@link Display.Mode.Builder}.
      * @param storeMode whether the mode setting needs to be persisted across reconnections
      *`
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1885,7 +1832,6 @@ public final class DisplayManager {
      * @param mode The {@link Display.Mode} to set, which can include resolution and/or
      * refresh-rate. It is created using {@link Display.Mode.Builder}.
      *`
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1900,8 +1846,6 @@ public final class DisplayManager {
     /**
      * Removes the global user preferred display mode.
      * User preferred display mode is cleared for all the connected displays.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1912,8 +1856,6 @@ public final class DisplayManager {
     /**
      * Returns the global user preferred display mode.
      * If no user preferred mode has been set, or it has been cleared, this method returns null.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1937,7 +1879,6 @@ public final class DisplayManager {
      * @see #getHdrConversionMode
      * @see #getHdrConversionModeSetting
      * @see #getSupportedHdrOutputTypes
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_HDR_CONVERSION_MODE)
@@ -1969,7 +1910,6 @@ public final class DisplayManager {
      * @see #setHdrConversionMode
      * @see #getSupportedHdrOutputTypes
      * @see #getHdrConversionMode
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1982,7 +1922,6 @@ public final class DisplayManager {
      *
      * @see #getHdrConversionMode
      * @see #setHdrConversionMode
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1993,8 +1932,6 @@ public final class DisplayManager {
     /**
      * When enabled the app requested mode is always selected regardless of user settings and
      * policies for low brightness, low battery, etc.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.OVERRIDE_DISPLAY_MODE_REQUESTS)
@@ -2005,8 +1942,6 @@ public final class DisplayManager {
     /**
      * Returns whether we are running in a mode which always selects the app requested display mode
      * and ignores user settings and policies for low brightness, low battery etc.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.OVERRIDE_DISPLAY_MODE_REQUESTS)
@@ -2016,8 +1951,6 @@ public final class DisplayManager {
 
     /**
      * Returns whether this device supports Always On Display.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_IS_ALWAYS_ON_AVAILABLE_API)
@@ -2044,8 +1977,6 @@ public final class DisplayManager {
     /**
      * Sets the refresh rate switching type.
      * This matches {@link android.provider.Settings.Secure#MATCH_CONTENT_FRAME_RATE}
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_REFRESH_RATE_SWITCHING_TYPE)
@@ -2103,8 +2034,6 @@ public final class DisplayManager {
      * @param height The initial height for the virtual display
      * @param displayIdToMirror The displayId that will be mirrored into the virtual display.
      * @return VirtualDisplay that can be used to update properties.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.CAPTURE_VIDEO_OUTPUT)
     @Nullable
@@ -2287,7 +2216,6 @@ public final class DisplayManager {
          * Called when a display is connected, but not necessarily used.
          *
          * A display is always connected before being added.
-         * @hide
          */
         @TestApi
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -2299,7 +2227,6 @@ public final class DisplayManager {
          * If a display was added, a display is only disconnected after it has been removed. Note,
          * however, that the display may have been disconnected by the time the removed event is
          * received by the listener.
-         * @hide
          */
         @TestApi
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.

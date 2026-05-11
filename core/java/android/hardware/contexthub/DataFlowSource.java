@@ -82,8 +82,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * available. If a user wants to ensure that a new sink receives some data, it must use a separate
  * mechanism, possibly messages over a open session, to ensure that the sink has initialized before
  * pushing that data.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_FMCQ_API)

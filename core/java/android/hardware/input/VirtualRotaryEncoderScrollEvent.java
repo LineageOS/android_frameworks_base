@@ -28,8 +28,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * An event describing a rotary encoder scroll interaction originating from a remote device.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualRotaryEncoderScrollEvent implements Parcelable {

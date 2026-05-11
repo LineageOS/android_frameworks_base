@@ -57,8 +57,6 @@ import java.util.List;
  * any specification, so PowerProfileInfo also covers the metrics necessary to describe
  * the charging capabilities of these devices if reported.
  * </p>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
 @SystemApi

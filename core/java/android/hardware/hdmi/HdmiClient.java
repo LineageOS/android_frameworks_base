@@ -14,8 +14,6 @@ import java.util.concurrent.Executor;
 /**
  * Parent for classes of various HDMI-CEC device type used to access
  * the HDMI control system service. Contains methods and data used in common.
- *
- * @hide
  */
 @SystemApi
 public abstract class HdmiClient {

@@ -52,8 +52,6 @@ import java.util.Objects;
 
 /**
  * Enrollment information about the different available keyphrases.
- *
- * @hide
  */
 @TestApi
 public class KeyphraseEnrollmentInfo {

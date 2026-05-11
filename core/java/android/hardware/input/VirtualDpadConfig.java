@@ -23,8 +23,6 @@ import android.os.Parcelable;
 
 /**
  * Configurations to create virtual Dpad.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualDpadConfig extends VirtualInputDeviceConfig implements Parcelable {

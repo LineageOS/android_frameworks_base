@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Holds information related to DisplayPort Alt Mode statuses
- *
- * @hide
  */
 @SystemApi
 public final class DisplayPortAltModeInfo implements Parcelable {

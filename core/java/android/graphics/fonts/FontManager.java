@@ -43,8 +43,6 @@ import java.util.Objects;
  *
  * <p>
  * This class gives you the information of system font configuration and ability of changing them.
- *
- * @hide
  */
 @SystemApi
 @TestApi

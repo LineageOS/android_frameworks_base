@@ -21,8 +21,6 @@ import android.location.Location;
 
 /**
  * The callback class associated with the APIs in {@link GeofenceHardware}
- *
- * @hide
  */
 @SystemApi
 public abstract class GeofenceHardwareCallback {

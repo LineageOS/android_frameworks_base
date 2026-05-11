@@ -27,8 +27,6 @@ import java.util.List;
  * A wrapper of the Binder interface that clients running in the application process
  * will use to perform HDMI-CEC features by communicating with other devices
  * on the bus.
- *
- * @hide
  */
 @TestApi
 public final class HdmiControlServiceWrapper {

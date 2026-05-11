@@ -32,7 +32,6 @@ import com.android.internal.annotations.VisibleForTesting;
  *
  * <p>The value of {@link Settings.Global#SQLITE_COMPATIBILITY_WAL_FLAGS} is cached on first access
  * for consistent behavior across all connections opened in the process.
- * @hide
  */
 @TestApi
 public class SQLiteCompatibilityWalFlags {
@@ -143,9 +142,6 @@ public class SQLiteCompatibilityWalFlags {
         sInitialized = true;
     }
 
-    /**
-     * @hide
-     */
     @VisibleForTesting
     @TestApi
     public static void reset() {

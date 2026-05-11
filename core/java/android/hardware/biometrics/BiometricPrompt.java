@@ -187,8 +187,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     /**
      * Refers to fallback shown to redirect to Identity Check settings page when Identity Check
      * disables credential authentication.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_CLEAR_FALLBACK_OPTION)
@@ -550,8 +548,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @throws IllegalArgumentException if fallback option type parameter is invalid
          * @param fallbackOptionType Type of fallback to clear from the fallback options
          * @return This builder
-         *
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -683,7 +679,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          *
          * @param sensorIds Sensor IDs to constrain this authentication to.
          * @return This builder
-         * @hide
          */
         @TestApi
         @NonNull
@@ -697,7 +692,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @param allow If true, allows authentication when the calling package is not in the
          *              foreground. This is set to false by default.
          * @return This builder
-         * @hide
          */
         @TestApi
         @NonNull
@@ -716,7 +710,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @param useParentProfileForDeviceCredential If true, uses parent profile for device
          *                                            credential IME request
          * @return This builder
-         * @hide
          */
         @FlaggedApi(FLAG_ALLOW_PRIVATE_PROFILE)
         @TestApi
@@ -1149,7 +1142,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     /**
      * @return The values set by {@link Builder#setAllowedSensorIds(List)}
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1159,7 +1151,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     /**
      * @return The value set by {@link Builder#setAllowBackgroundAuthentication(boolean)}
-     * @hide
      */
     @TestApi
     public boolean isAllowBackgroundAuthentication() {

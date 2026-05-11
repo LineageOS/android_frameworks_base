@@ -166,7 +166,6 @@ public final class CameraManager {
     /**
      * Force camera output to be rotated to portrait orientation on landscape cameras.
      * Many apps do not handle this situation and display stretched images otherwise.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -188,7 +187,6 @@ public final class CameraManager {
 
     /**
      * System property for allowing the above
-     * @hide
      */
     @TestApi
     public static final String LANDSCAPE_TO_PORTRAIT_PROP =
@@ -314,8 +312,6 @@ public final class CameraManager {
      * adopt(drop)ShellPermissionIdentity() and effectively change their permissions). This call
      * affects the camera ids returned by getCameraIdList() as well. Tests which do adopt shell
      * permission identity should not mix getCameraIdList() and getCameraListNoLazyCalls().
-     *
-     * @hide
      */
     @TestApi
     public String[] getCameraIdListNoLazy() throws CameraAccessException {
@@ -330,8 +326,6 @@ public final class CameraManager {
      * capture as per the requirements listed in section 7.5.4 of the CDD.
      * These checks are only applicable for primary cameras only i.e.
      * first rear facing or front facing camera returned by getCameraIdList.</p>
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -745,8 +739,6 @@ public final class CameraManager {
      * can only used as part of a logical multi-camera.
      * @param overrideToPortrait Whether to apply the landscape to portrait override.
      * @return The properties of the given camera
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -983,7 +975,6 @@ public final class CameraManager {
      * @throws CameraAccessException    if the camera device has been disconnected.
      *
      * @see #getCameraIdList()
-     * @hide
      */
     @SystemApi
     public boolean isCameraDeviceSharingSupported(@NonNull String cameraId)
@@ -1280,8 +1271,6 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.CAMERA)
@@ -1368,8 +1357,6 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1438,8 +1425,6 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @SystemApi
     @TestApi
@@ -1667,9 +1652,6 @@ public final class CameraManager {
         return getRotationOverride(context, packageManager, packageName);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static CameraCompatibilityInfo getRotationOverride(@Nullable Context context,
             @Nullable PackageManager packageManager, @Nullable String packageName) {
@@ -1972,7 +1954,6 @@ public final class CameraManager {
          * @param packageId The package Id of the application opening the camera.
          *
          * @see #onCameraClosed
-         * @hide
          */
         @SystemApi
         @TestApi
@@ -1988,7 +1969,6 @@ public final class CameraManager {
          *    android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER is required to receive this
          *    callback.
          * @param cameraId The unique identifier of the closed camera.
-         * @hide
          */
         @SystemApi
         @TestApi

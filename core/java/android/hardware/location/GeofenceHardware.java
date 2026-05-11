@@ -45,8 +45,6 @@ import java.util.HashMap;
  * an appropriate transition would be triggered. The "reasonably confident" parameter
  * depends on the hardware system and the positioning algorithms used.
  * For instance, {@link #MONITORING_TYPE_GPS_HARDWARE} uses 95% as a confidence level.
- *
- * @hide
  */
 @SystemApi
 public final class GeofenceHardware {

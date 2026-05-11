@@ -126,8 +126,6 @@ public class UsbManager {
      * </ul>
      * If the sticky intent has not been found, that indicates USB is disconnected,
      * USB is not configured, MTP function is enabled, and all the other functions are disabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_USB_STATE =
@@ -137,8 +135,6 @@ public class UsbManager {
      * Broadcast Action: A broadcast for USB port changes.
      *
      * This intent is sent when a USB port is added, removed, or changes state.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -150,8 +146,6 @@ public class UsbManager {
      *
      * This intent is sent when a port partner's
      * (USB power source/cable/accessory) compliance warnings change state.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -172,8 +166,6 @@ public class UsbManager {
      *   <li>{@link #EXTRA_ACCESSORY} containing the {@link android.hardware.usb.UsbAccessory} for
      *       the attached accessory.
      * </ul>
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSISTENT_USB_DEVICE_PERMISSIONS)
     @SystemApi
@@ -241,8 +233,6 @@ public class UsbManager {
      *
      * <p>For more information about communicating with USB accessory handshake, refer to
      * <a href="https://source.android.com/devices/accessories/aoa">AOA</a> developer guide.</p>
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @SystemApi
@@ -253,8 +243,6 @@ public class UsbManager {
     /**
      * Boolean extra indicating whether USB is connected or disconnected.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final String USB_CONNECTED = "connected";
@@ -270,8 +258,6 @@ public class UsbManager {
     /**
      * Boolean extra indicating whether USB is configured.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final String USB_CONFIGURED = "configured";
@@ -307,8 +293,6 @@ public class UsbManager {
     /**
      * Name of the RNDIS ethernet USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
     @SystemApi
     public static final String USB_FUNCTION_RNDIS = "rndis";
@@ -356,8 +340,6 @@ public class UsbManager {
     /**
      * Name of the NCM USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
     @SystemApi
     public static final String USB_FUNCTION_NCM = "ncm";
@@ -440,8 +422,6 @@ public class UsbManager {
      * A long extra indicating ms from boot to get get_protocol UEvent
      * This is obtained with SystemClock.elapsedRealtime()
      * Used in extras for {@link #ACTION_USB_ACCESSORY_HANDSHAKE} broadcasts.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACCESSORY_UEVENT_TIME =
@@ -454,8 +434,6 @@ public class UsbManager {
      * <p>For more information about control request with identifying string information
      * between communicating with USB accessory handshake, refer to
      * <a href="https://source.android.com/devices/accessories/aoa">AOA</a> developer guide.</p>
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACCESSORY_STRING_COUNT =
@@ -464,8 +442,6 @@ public class UsbManager {
     /**
      * Boolean extra indicating whether got start accessory or not
      * Used in extras for {@link #ACTION_USB_ACCESSORY_HANDSHAKE} broadcasts.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACCESSORY_START =
@@ -476,8 +452,6 @@ public class UsbManager {
      * A long extra indicating the timestamp just before
      * sending {@link #ACTION_USB_ACCESSORY_HANDSHAKE}.
      * Used in extras for {@link #ACTION_USB_ACCESSORY_HANDSHAKE} broadcasts.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACCESSORY_HANDSHAKE_END =
@@ -510,48 +484,36 @@ public class UsbManager {
 
     /**
      * The Value for USB gadget hal is not presented.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int GADGET_HAL_NOT_SUPPORTED = -1;
 
     /**
      * Value for Gadget Hal Version v1.0.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int GADGET_HAL_V1_0 = 10;
 
     /**
      * Value for Gadget Hal Version v1.1.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int GADGET_HAL_V1_1 = 11;
 
     /**
      * Value for Gadget Hal Version v1.2.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int GADGET_HAL_V1_2 = 12;
 
     /**
      * Value for Gadget Hal Version v2.0.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int GADGET_HAL_V2_0 = 20;
 
     /**
      * Value for USB_STATE is not configured.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -559,8 +521,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of Low Speed in Mbps (real value is 1.5Mbps).
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -568,8 +528,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of Full Speed in Mbps.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -577,8 +535,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of High Speed in Mbps.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -586,8 +542,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of Super Speed in Mbps.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -595,8 +549,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of 10G.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -604,8 +556,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of 20G.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -613,8 +563,6 @@ public class UsbManager {
 
     /**
      * Value for USB Transfer Rate of 40G.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -622,8 +570,6 @@ public class UsbManager {
 
     /**
      * Usb tunnel control is supported on current system.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -631,8 +577,6 @@ public class UsbManager {
 
     /**
      * Usb tunnel control is not supported on the current system.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -640,8 +584,6 @@ public class UsbManager {
 
     /**
      * Usb tunnel control is not supported for current, non-admin user.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -649,8 +591,6 @@ public class UsbManager {
 
     /**
      * Usb tunnel control is disabled by enterprise policy.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -658,8 +598,6 @@ public class UsbManager {
 
     /**
      * Usb tunnel control is disabled by Advanced Protection Mode (APM).
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -667,56 +605,42 @@ public class UsbManager {
 
     /**
      * Returned when the client has to retry querying the version.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_RETRY = -2;
 
     /**
      * The Value for USB hal is not presented.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_NOT_SUPPORTED = -1;
 
     /**
      * Value for USB Hal Version v1.0.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_V1_0 = 10;
 
     /**
      * Value for USB Hal Version v1.1.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_V1_1 = 11;
 
     /**
      * Value for USB Hal Version v1.2.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_V1_2 = 12;
 
     /**
      * Value for USB Hal Version v1.3.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_V1_3 = 13;
 
     /**
      * Value for USB Hal Version v2.0.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int USB_HAL_V2_0 = 20;
@@ -724,7 +648,6 @@ public class UsbManager {
     /**
      * Code for the charging usb function. Passed into {@link #setCurrentFunctions(long)}
      * Must be equal to {@link GadgetFunction#NONE}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_NONE = 0;
@@ -732,7 +655,6 @@ public class UsbManager {
     /**
      * Code for the mtp usb function. Passed as a mask into {@link #setCurrentFunctions(long)}
      * Must be equal to {@link GadgetFunction#MTP}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_MTP = 1 << 2;
@@ -740,7 +662,6 @@ public class UsbManager {
     /**
      * Code for the ptp usb function. Passed as a mask into {@link #setCurrentFunctions(long)}
      * Must be equal to {@link GadgetFunction#PTP}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_PTP = 1 << 4;
@@ -748,7 +669,6 @@ public class UsbManager {
     /**
      * Code for the rndis usb function. Passed as a mask into {@link #setCurrentFunctions(long)}
      * Must be equal to {@link GadgetFunction#RNDIS}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_RNDIS = 1 << 5;
@@ -756,7 +676,6 @@ public class UsbManager {
     /**
      * Code for the midi usb function. Passed as a mask into {@link #setCurrentFunctions(long)}
      * Must be equal to {@link GadgetFunction#MIDI}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_MIDI = 1 << 3;
@@ -764,7 +683,6 @@ public class UsbManager {
     /**
      * Code for the accessory usb function.
      * Must be equal to {@link GadgetFunction#ACCESSORY}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_ACCESSORY = 1 << 1;
@@ -772,7 +690,6 @@ public class UsbManager {
     /**
      * Code for the audio source usb function.
      * Must be equal to {@link GadgetFunction#AUDIO_SOURCE}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_AUDIO_SOURCE = 1 << 6;
@@ -780,7 +697,6 @@ public class UsbManager {
     /**
      * Code for the adb usb function.
      * Must be equal to {@link GadgetFunction#ADB}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_ADB = 1;
@@ -788,7 +704,6 @@ public class UsbManager {
     /**
      * Code for the ncm source usb function.
      * Must be equal to {@link GadgetFunction#NCM}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_NCM = 1 << 10;
@@ -797,7 +712,6 @@ public class UsbManager {
      * Code for the uvc usb function. Passed as a mask into {@link #setCurrentFunctions(long)}
      * Only supported if {@link #isUvcSupportEnabled()} returns true.
      * Must be equal to {@link GadgetFunction#UVC}
-     * @hide
      */
     @SystemApi
     public static final long FUNCTION_UVC = 1 << 7;
@@ -879,8 +793,6 @@ public class UsbManager {
     /**
      * Listener to register for when the {@link DisplayPortAltModeInfo} changes on a
      * {@link UsbPort}.
-     *
-     * @hide
      */
     @SystemApi
     public interface DisplayPortAltModeInfoListener {
@@ -898,8 +810,6 @@ public class UsbManager {
     /**
      * Listener to register when the partner Bc12Type for a {@link UsbPortStatus} changes on a
      * {@link UsbPort}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
@@ -916,8 +826,6 @@ public class UsbManager {
     /**
      * Listener to register when the PowerProfileInfo representations belonging to
      * {@link UsbPortStatus} change on a {@link UsbPort}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
@@ -1677,8 +1585,6 @@ public class UsbManager {
      * Only system components can call this function, as it requires the MANAGE_USB permission.
      * @param device to request permissions for
      * @param packageName of package to grant permissions
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1700,7 +1606,6 @@ public class UsbManager {
      *
      * @param device - USB device to remove permissions from.
      * @param packageName - App that should have access revoked.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSISTENT_USB_DEVICE_PERMISSIONS)
     @SystemApi
@@ -1764,7 +1669,6 @@ public class UsbManager {
     /**
      * Returns true if the specified UVC gadget function support is enabled.
      * <p>
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1795,8 +1699,6 @@ public class UsbManager {
      *
      * @param functions the USB function(s) to set, as a bitwise mask.
      *                  Must satisfy {@link UsbManager#areSettableFunctions}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1842,8 +1744,6 @@ public class UsbManager {
      *
      * @return The currently enabled functions, in a bitwise mask.
      * A zero mask indicates that the current function is the charging function.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1906,8 +1806,6 @@ public class UsbManager {
      * </p>
      *
      * @return The value of currently USB Bandwidth.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
@@ -1929,8 +1827,6 @@ public class UsbManager {
      * </p>
      *
      * @return a integer {@code GADGET_HAL_*} represent hal version.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1949,8 +1845,6 @@ public class UsbManager {
      * </p>
      *
      * @return a integer {@code USB_HAL_*} represent hal version.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1968,8 +1862,6 @@ public class UsbManager {
      * Performs USB data stack reset through USB Gadget HAL.
      * It will force USB data connection reset. The connection will disconnect and reconnect.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -1982,6 +1874,7 @@ public class UsbManager {
     }
 
     // TODO: b/396680593 Deprecate to de-dup with isUvcGadgetSupportEnabled()
+
     /**
      * Returns whether UVC is advertised to be supported or not. SELinux
      * enforces that this function returns {@code false} when called from a
@@ -1990,7 +1883,6 @@ public class UsbManager {
      *
      * @return true if UVC is supported, false if UVC is not supported or if
      *         called from a non-system app that isn't DeviceAsWebcam Service.
-     * @hide
      */
     @SystemApi
     public static boolean isUvcSupportEnabled() {
@@ -2048,8 +1940,6 @@ public class UsbManager {
      * </p>
      *
      * @return The list of USB ports
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -2296,8 +2186,6 @@ public class UsbManager {
      *
      * @throws IllegalStateException if listener has already been registered previously but not
      * unregistered or an unexpected system failure occurs.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -2351,8 +2239,6 @@ public class UsbManager {
      *
      * @param listener          DisplayPortAltModeInfoListener used to register the listener
      *                          in registerDisplayPortAltModeInfoListener.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
@@ -2398,8 +2284,6 @@ public class UsbManager {
      *
      * @throws IllegalStateException if listener has already been registered previously but not
      * unregistered or an unexpected system failure occurs.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
@@ -2453,8 +2337,6 @@ public class UsbManager {
      *
      * @param listener          Bc12TypeListener used to register the listener
      *                          in registerBc12TypeListener.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
@@ -2501,8 +2383,6 @@ public class UsbManager {
      *
      * @throws IllegalStateException if listener has already been registered previously but not
      * unregistered or an unexpected system failure occurs.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
@@ -2556,8 +2436,6 @@ public class UsbManager {
      *
      * @param listener          PowerProfileInfoListener used to register the listener
      *                          in registerPowerProfileInfoListener.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
@@ -2737,7 +2615,6 @@ public class UsbManager {
      * Enable PCI tunneling over USB Type-C for alternate modes that support it.
      *
      * @param enable - Enable PCI tunneling
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -2754,7 +2631,6 @@ public class UsbManager {
      * Check whether PCI tunneling is currently enabled.
      *
      * @return True if pci tunneling is enabled, false otherwise.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi
@@ -2771,7 +2647,6 @@ public class UsbManager {
      * Checks whether control of PCI tunneling is allowed.
      *
      * @return {@link PciTunnelControlAllowedStatus}
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PCI_TUNNEL_CONTROL)
     @SystemApi

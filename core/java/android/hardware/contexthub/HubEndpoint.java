@@ -61,8 +61,6 @@ import java.util.concurrent.Executor;
 /**
  * An object representing an endpoint exposed to ContextHub and VendorHub. The object encapsulates
  * the lifecycle and message callbacks for an endpoint.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

@@ -162,7 +162,6 @@ public final class VirtualDisplayConfig implements Parcelable {
      * @return the cutout of the display or {@code null} if none is specified.
      *
      * @see Builder#setDisplayCutout
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -205,7 +204,6 @@ public final class VirtualDisplayConfig implements Parcelable {
 
     /**
      * Returns the unique identifier for the display. Shouldn't be displayed to the user.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -237,7 +235,6 @@ public final class VirtualDisplayConfig implements Parcelable {
      * Whether this virtual display supports showing home activity and wallpaper.
      *
      * @see Builder#setHomeSupported
-     * @hide
      */
     @SystemApi
     public boolean isHomeSupported() {
@@ -251,7 +248,6 @@ public final class VirtualDisplayConfig implements Parcelable {
      * @return Whether orientation, aspect ratio, and resizability restrictions are ignored.
      *
      * @see Builder#setIgnoreActivitySizeRestrictions(boolean)
-     * @hide
      */
     @SystemApi
     public boolean isIgnoreActivitySizeRestrictions() {
@@ -515,8 +511,6 @@ public final class VirtualDisplayConfig implements Parcelable {
          * Sets the unique identifier for the display, this identifier will be used to persist
          * some display settings and preferences like resolution and orientation like internal
          * displays.
-         *
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -610,7 +604,6 @@ public final class VirtualDisplayConfig implements Parcelable {
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_TRUSTED
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -621,8 +614,6 @@ public final class VirtualDisplayConfig implements Parcelable {
 
         /**
          * Sets the cutout of this display.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -638,8 +629,6 @@ public final class VirtualDisplayConfig implements Parcelable {
          * <p>Note: setting to {@code true} requires the display to have
          * {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_TRUSTED}. If this is false, this property
          * is ignored.</p>
-         *
-         * @hide
          */
         @SystemApi
         @NonNull

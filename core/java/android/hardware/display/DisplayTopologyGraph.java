@@ -34,8 +34,6 @@ import java.util.Objects;
  *
  * <p>If there is a corner adjacency, the same display will appear twice in the list of adjacent
  * displays with both possible placements.
- *
- * @hide
  */
 @TestApi
 

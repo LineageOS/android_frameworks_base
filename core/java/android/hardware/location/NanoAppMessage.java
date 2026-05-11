@@ -32,8 +32,6 @@ import java.util.Objects;
  * A class describing messages send to or from nanoapps through the Context Hub Service.
  *
  * The basis of the class is in the IContextHub.hal ContextHubMsg definition.
- *
- * @hide
  */
 @SystemApi
 public final class NanoAppMessage implements Parcelable {

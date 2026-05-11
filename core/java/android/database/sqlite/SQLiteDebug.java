@@ -28,8 +28,6 @@ import java.util.ArrayList;
 
 /**
  * Provides debugging info about all SQLite databases running in the current process.
- *
- * @hide
  */
 @TestApi
 public final class SQLiteDebug {

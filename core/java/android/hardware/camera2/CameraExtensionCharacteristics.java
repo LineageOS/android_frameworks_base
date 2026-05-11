@@ -144,7 +144,6 @@ public final class CameraExtensionCharacteristics {
 
     /**
      * Start of device-specific extension implementations
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VENDOR_DEFINED_CAMERA_EXTENSIONS)
     @SystemApi

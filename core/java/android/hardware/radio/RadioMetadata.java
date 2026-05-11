@@ -35,7 +35,6 @@ import java.util.Set;
 
 /**
  * Contains meta data about a radio program such as station name, song title, artist etc...
- * @hide
  */
 @SystemApi
 public final class RadioMetadata implements Parcelable {
@@ -285,8 +284,6 @@ public final class RadioMetadata implements Parcelable {
      *
      * <p>The clock time is defined by the seconds since epoch at the UTC + 0 timezone
      * and timezone offset from UTC + 0 represented in number of minutes.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Clock implements Parcelable {

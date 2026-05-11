@@ -323,8 +323,6 @@ public class UsbDeviceConnection {
      * Reset USB port for the connected device.
      *
      * @return true if reset succeeds.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")

@@ -32,8 +32,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * An object representing a communication session between two different hub endpoints.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

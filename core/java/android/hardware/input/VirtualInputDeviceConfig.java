@@ -33,8 +33,6 @@ import java.util.Objects;
 
 /**
  * Common configurations to create virtual input devices.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass

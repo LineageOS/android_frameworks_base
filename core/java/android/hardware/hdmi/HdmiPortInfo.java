@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Encapsulates HDMI port information. Contains the capability of the ports such as
  * HDMI-CEC, MHL, ARC(Audio Return Channel), eARC and physical address assigned to each port.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiPortInfo implements Parcelable {
@@ -199,7 +197,6 @@ public final class HdmiPortInfo implements Parcelable {
      * @param dest The Parcel in which the object should be written.
      * @param flags Additional flags about how the object should be written.
      *        May be 0 or {@link Parcelable#PARCELABLE_WRITE_RETURN_VALUE}.
-     * @hide
      */
     @SystemApi
     @Override

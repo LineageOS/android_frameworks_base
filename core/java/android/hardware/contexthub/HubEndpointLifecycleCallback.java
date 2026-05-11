@@ -24,8 +24,6 @@ import android.chre.flags.Flags;
 
 /**
  * Interface for listening to lifecycle events of a hub endpoint.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)

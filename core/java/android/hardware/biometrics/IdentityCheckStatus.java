@@ -25,7 +25,6 @@ import android.os.Parcelable;
 
 /**
  * A class that manages the status of Identity Check.
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_IDENTITY_CHECK_TEST_API)

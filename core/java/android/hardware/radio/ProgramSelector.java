@@ -58,7 +58,6 @@ import java.util.stream.Stream;
  *     <li>DRMO: {@link #IDENTIFIER_TYPE_DRMO_SERVICE_ID};</li>
  *     <li>VENDOR: VENDOR_PRIMARY.</li>
  * </ui>
- * @hide
  */
 @SystemApi
 public final class ProgramSelector implements Parcelable {

@@ -263,8 +263,6 @@ public final class SerialManager extends android.hardware.SerialManager {
      * @param persistent {@code true} if the grant doesn't expire on disconnection and must be
      *                   revoked in system settings; {@code false} otherwise
      * @param token An optional token associated with the grant.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_SERIAL_PORTS)
     @TestApi
@@ -285,8 +283,6 @@ public final class SerialManager extends android.hardware.SerialManager {
      * @param persistent {@code true} if future access requests will be automatically denied until
      *                   users changes the access in system settings
      * @param token An optional token associated with the revocation.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_SERIAL_PORTS)
     @TestApi

@@ -543,8 +543,6 @@ public class InputMethodService extends AbstractInputMethodService {
      * devices becomes non-interactive, and an {@link InputMethodService#onFinishInput
      * onFinishInput()} {@link InputMethodService#onStartInput onStartInput()} pair is dispatched
      * when the device becomes interactive again.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -573,8 +571,6 @@ public class InputMethodService extends AbstractInputMethodService {
      * <p>If IMEs targeting on Android U and beyond override the
      * {@link InputMethodService#onCreateInputMethodSessionInterface()}, an {@link LinkageError}
      * would be thrown.</p>
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -4425,8 +4421,6 @@ public class InputMethodService extends AbstractInputMethodService {
 
     /**
      * Returns whether the IME navigation bar is currently shown, for testing purposes.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

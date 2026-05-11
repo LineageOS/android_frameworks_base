@@ -38,8 +38,6 @@ import java.io.Closeable;
  *
  * <p>This registers an InputDevice that is interpreted like a physically-connected device and
  * dispatches received events to it.</p>
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepWholeClass
@@ -71,7 +69,6 @@ public class VirtualMouse implements Closeable {
      *
      * @return The input device id of this device.
      * @see InputDevice#getId()
-     * @hide
      */
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CREATE_VIRTUAL_KEYBOARD_API)
     @SystemApi

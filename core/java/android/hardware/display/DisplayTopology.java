@@ -59,16 +59,16 @@ public final class DisplayTopology implements Parcelable {
     private static final float MAX_GAP = 5;
 
     // Constants denoting position of a display relative to another display.
-    /** @hide */
+
     @TestApi
     public static final int POSITION_LEFT = 0;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_TOP = 1;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_RIGHT = 2;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_BOTTOM = 3;
 
@@ -763,9 +763,6 @@ public final class DisplayTopology implements Parcelable {
         return placements;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public @NonNull DisplayTopologyGraph getGraph() {
         // Sort the displays by position

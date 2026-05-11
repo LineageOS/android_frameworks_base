@@ -132,9 +132,6 @@ public final class ColorSpaceProfiles {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public @NonNull Map<ColorSpace.Named, Map<Integer, Set<Long>>> getProfileMap() {
         return mProfileMap;

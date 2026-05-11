@@ -61,8 +61,6 @@ import java.util.concurrent.Executor;
  *
  * Please note that this class is not expected to be used by unbundled applications. Also, calling
  * applications are expected to have the ACCESS_CONTEXT_HUB permission to use this class.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CONTEXTHUB_SERVICE)
@@ -1385,7 +1383,6 @@ public final class ContextHubManager {
      * @return The list of 64-bit IDs of the preloaded nanoapps.
      *
      * @throws NullPointerException if hubInfo is null
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
@@ -1416,7 +1413,6 @@ public final class ContextHubManager {
      * in test compared to production.
      *
      * @return true if the enable test mode operation succeeded.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
@@ -1438,7 +1434,6 @@ public final class ContextHubManager {
      * to enter test mode, it should reload those nanoapps in this API call.
      *
      * @return true if the disable operation succeeded.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)

@@ -23,8 +23,6 @@ import android.os.CancellationSignal;
 
 /**
  * A cursor driver that uses the given query directly.
- * 
- * @hide
  */
 @TestApi
 public final class SQLiteDirectCursorDriver implements SQLiteCursorDriver {

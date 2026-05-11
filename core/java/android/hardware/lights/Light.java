@@ -290,7 +290,6 @@ public final class Light implements Parcelable {
 
     /**
      * Returns the capabilities of the light.
-     * @hide
      */
     @TestApi
     public @LightCapability int getCapabilities() {

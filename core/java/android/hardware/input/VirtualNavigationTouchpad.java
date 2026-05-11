@@ -35,8 +35,6 @@ import java.io.Closeable;
  * manner as D-Pad navigation if the events are not consumed.
  *
  * @see android.view.InputDevice#SOURCE_TOUCH_NAVIGATION
- *
- * @hide
  */
 @SystemApi
 public class VirtualNavigationTouchpad implements Closeable {
@@ -59,7 +57,6 @@ public class VirtualNavigationTouchpad implements Closeable {
      *
      * @return The input device id of this device.
      * @see InputDevice#getId()
-     * @hide
      */
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_CREATE_VIRTUAL_KEYBOARD_API)
     @SystemApi

@@ -33,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
  * An event describing a stylus interaction originating from a remote device.
  *
  * The tool type, location and action are required; tilts and pressure are optional.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualStylusMotionEvent implements Parcelable {
