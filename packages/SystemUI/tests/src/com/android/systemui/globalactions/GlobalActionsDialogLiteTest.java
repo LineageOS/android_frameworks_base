@@ -112,6 +112,7 @@ import com.android.systemui.util.settings.SecureSettings;
 import kotlinx.coroutines.flow.StateFlow;
 import kotlinx.coroutines.test.TestScope;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -210,6 +211,14 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         backdropColors.setMainColor(Color.BLACK);
         SysuiColorExtractor colorExtractor = kosmos.getFakeSysuiColorExtractor();
         when(colorExtractor.getNeutralColors()).thenReturn(backdropColors);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        // Wipe any residual messages from the looper queue.
+        if (mTestableLooper != null) {
+            new Handler(mTestableLooper.getLooper()).removeCallbacksAndMessages(null);
+        }
     }
 
     @Test
