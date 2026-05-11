@@ -3575,8 +3575,6 @@
   <java-symbol type="string" name="carrier_app_notification_text" />
   <java-symbol type="string" name="negative_duration" />
 
-  <java-symbol type="dimen" name="notification_messaging_spacing" />
-
   <java-symbol type="dimen" name="notification_2025_text_margin_top" />
   <java-symbol type="dimen" name="notification_inbox_item_top_padding" />
 

@@ -470,9 +470,6 @@
     <!-- The padding at the end of actions when the snooze and bubble buttons are gone-->
     <dimen name="snooze_and_bubble_gone_padding_end">12dp</dimen>
 
-    <!-- The spacing between messages in Notification.MessagingStyle -->
-    <dimen name="notification_messaging_spacing">6dp</dimen>
-
     <!-- The spacing between messages in Notification.MessagingStyle (2025 redesign version) -->
     <dimen name="notification_2025_messaging_spacing">14dp</dimen>
 
