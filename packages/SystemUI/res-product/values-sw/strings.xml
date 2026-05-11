@@ -92,7 +92,7 @@
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"Unaweza kutambua mahali kilipo kishikwambi hiki ukitumia programu ya Kitafutaji hata kama kimezimwa"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"Unaweza kutambua mahali kilipo kifaa hiki ukitumia programu ya Kitafutaji hata kama kimezimwa"</string>
     <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Onyesha saa, picha au hali ya hewa wakati unachaji simu yako"</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Onyesha saa, picha au hali ya hewa wakati unachaji simu yako"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Onyesha saa, picha au hali ya hewa wakati unachaji kishikwambi chako"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Onyesha saa, picha au hali ya hewa wakati simu yako inachaji"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Onyesha saa, picha au hali ya hewa wakati simu yako inachaji"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"Jaribu Kufungua kwa Uso tena"</string>
