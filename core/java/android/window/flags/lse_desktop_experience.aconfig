@@ -478,6 +478,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_lid_close_animation"
+    namespace: "lse_desktop_experience"
+    description: "Enables custom animations for desktop tasks when closing the laptop lid."
+    bug: "489707090"
+    metadata {
+       purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_mode_through_dev_option"
     namespace: "lse_desktop_experience"
     description: "Enables support for desktop mode through developer options for devices eligible for desktop mode."
