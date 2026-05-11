@@ -22,6 +22,7 @@ import android.graphics.Rect
 import android.os.RemoteException
 import androidx.annotation.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.freeform.TaskChangeListener
@@ -29,6 +30,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellController
+import dagger.Lazy
 
 /** Manages tasks handling specific to Android Desktop Mode. */
 class DesktopTaskChangeListener(
@@ -37,6 +39,7 @@ class DesktopTaskChangeListener(
     private val shellController: ShellController,
     private val pinnedController: PinnedLayerController?,
     private val desksOrganizer: DesksOrganizer,
+    private val desktopScrimController: Lazy<DesktopScrimController>,
 ) : TaskChangeListener {
     private val perceptibleTasks: MutableSet<Int> = mutableSetOf()
 
@@ -88,6 +91,16 @@ class DesktopTaskChangeListener(
         // then it moves task to the front, else adds the task to the desk. In the case of an OPEN,
         // this is possible when a minimized non-running task is relaunched.
         addTask(desktopRepository, taskInfo)
+        if (Flags.enableScrimUpdateOnFullscreenTaskLaunch()) {
+            desktopScrimController
+                .get()
+                .updateDesktopScrimIfNeeded(
+                    taskInfo.displayId,
+                    taskInfo.userId,
+                    targetDeskId = desksOrganizer.getDeskIdFromTaskInfo(taskInfo),
+                    pendingTaskBounds = taskInfo.configuration.windowConfiguration.bounds,
+                )
+        }
     }
 
     override fun onTaskChanging(taskInfo: RunningTaskInfo) {

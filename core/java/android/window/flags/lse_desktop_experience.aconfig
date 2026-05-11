@@ -881,6 +881,16 @@ flag {
 }
 
 flag {
+    name: "enable_scrim_update_on_fullscreen_task_launch"
+    namespace: "lse_desktop_experience"
+    description: "Update the desktop scrim when a fullscreen task launches into an active desk."
+    bug: "510896961"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_shell_thread_lint_check"
     namespace: "lse_desktop_experience"
     description: "Enables annotation to check invoking thread in Shell."

@@ -28,6 +28,7 @@ import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.window.flags.Flags.FLAG_ENABLE_SCRIM_UPDATE_ON_FULLSCREEN_TASK_LAUNCH
 import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -44,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -67,6 +69,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     private val shellController = mock<ShellController>()
     private val pinnedController = mock<PinnedLayerController>()
     private val desksOrganizer = mock<DesksOrganizer>()
+    private val desktopScrimController = mock<DesktopScrimController>()
     private val desktopState =
         FakeDesktopState().apply {
             canEnterDesktopMode = true
@@ -82,6 +85,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
                 shellController,
                 pinnedController,
                 desksOrganizer,
+                dagger.Lazy { desktopScrimController },
             )
 
         whenever(desktopUserRepositories.current).thenReturn(desktopRepository)
@@ -590,6 +594,26 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
 
         verify(desktopUserRepositories.current, times(1)).removeClosingTask(task.taskId)
         verify(desktopUserRepositories.current, times(1)).removeTask(task.taskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SCRIM_UPDATE_ON_FULLSCREEN_TASK_LAUNCH)
+    fun onTaskOpening_freeformTask_scrimUpdateTriggered() {
+        val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = true }
+        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(ACTIVE_DESK_ID)
+
+        desktopTaskChangeListener.onTaskOpening(task)
+
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                displayId = eq(task.displayId),
+                userId = eq(task.userId),
+                excludeTaskId = anyOrNull(),
+                targetDeskId = eq(ACTIVE_DESK_ID),
+                pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = any(),
+            )
     }
 
     private fun createWallpaperTaskInfo(windowingMode: Int): RunningTaskInfo =
