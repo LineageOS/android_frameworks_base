@@ -3310,6 +3310,21 @@
     <!-- Dialog content for the bounce keys shortcut confirmation. [CHAR LIMIT=NONE] -->
     <string name="accessibility_key_gesture_bounce_keys_dialog_content"><xliff:g name="meta_key" example="Action">^1</xliff:g> <annotation id="action_key_icon">icon</annotation> + <xliff:g name="secondary_key" example="Alt">^2</xliff:g> + <xliff:g name="key_code" example="3">^3</xliff:g> is the keyboard shortcut to use bounce keys. This allows your device to ignore quickly repeated presses of the same key.</string>
 
+    <!-- Dialog title for the mouse keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title">Turn on mouse keys keyboard shortcut?</string>
+    <!-- Dialog content for the mouse keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content"><xliff:g name="meta_key" example="Action">^1</xliff:g> <annotation id="action_key_icon">icon</annotation> + <xliff:g name="secondary_key" example="Alt">^2</xliff:g> + <xliff:g name="key_code" example="4">^3</xliff:g> is the keyboard shortcut to use mouse keys. This allows you to use your keyboard to control the cursor.</string>
+
+    <!-- Dialog title for the sticky keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title">Turn on sticky keys keyboard shortcut?</string>
+    <!-- Dialog content for the sticky keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content"><xliff:g name="meta_key" example="Action">^1</xliff:g> <annotation id="action_key_icon">icon</annotation> + <xliff:g name="secondary_key" example="Alt">^2</xliff:g> + <xliff:g name="key_code" example="5">^3</xliff:g> is the keyboard shortcut to use sticky keys. This allows you to press one key at a time for shortcuts instead of holding keys down together.</string>
+
+    <!-- Dialog title for the slow keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_slow_keys_dialog_title">Turn on slow keys keyboard shortcut?</string>
+    <!-- Dialog content for the slow keys shortcut confirmation. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_key_gesture_slow_keys_dialog_content"><xliff:g name="meta_key" example="Action">^1</xliff:g> <annotation id="action_key_icon">icon</annotation> + <xliff:g name="secondary_key" example="Alt">^2</xliff:g> + <xliff:g name="key_code" example="6">^3</xliff:g> is the keyboard shortcut to use slow keys. This allows you to change how long you need to hold down a key before it’s registered.</string>
+
     <!-- Text for the Magnification dialog title when the keyboard shortcut is enabled and Magnification has been toggled on. [CHAR LIMIT=NONE] -->
     <string name="accessibility_key_gesture_magnification_dialog_title"><xliff:g name="feature_name" example="Magnification">%1$s</xliff:g> keyboard shortcut turned on</string>
     <!-- Text for showing inside the Magnification dialog. [CHAR LIMIT=NONE] -->

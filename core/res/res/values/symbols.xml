@@ -3985,6 +3985,8 @@
   <java-symbol type="string" name="autoclick_feature_name"/>
   <java-symbol type="string" name="bounce_keys_feature_name"/>
   <java-symbol type="string" name="mouse_keys_feature_name"/>
+  <java-symbol type="string" name="sticky_keys_feature_name"/>
+  <java-symbol type="string" name="slow_keys_feature_name"/>
   <java-symbol type="string" name="reduce_bright_colors_feature_name" />
   <java-symbol type="string" name="config_defaultAccessibilityService" />
   <java-symbol type="string" name="config_defaultSelectToSpeakService" />

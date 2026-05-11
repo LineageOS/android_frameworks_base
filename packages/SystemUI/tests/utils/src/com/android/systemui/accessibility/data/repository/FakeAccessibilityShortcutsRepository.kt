@@ -91,6 +91,9 @@ class FakeAccessibilityShortcutsRepository(
         mapOf(
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION to "Color Inversion",
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS to "Bounce Keys",
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS to "Mouse Keys",
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS to "Sticky Keys",
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS to "Slow Keys",
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION to "Magnification",
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER to "Screen Reader",
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK to "Select to Speak",
@@ -128,6 +131,9 @@ class FakeAccessibilityShortcutsRepository(
         when (keyGestureType) {
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS,
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS,
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS,
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_VOICE_ACCESS,
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK,

@@ -5218,6 +5218,12 @@
     <!-- Title of mouse keys feature, shown in the warning dialog about the mouse keys shortcut. [CHAR LIMIT=none] -->
     <string name="mouse_keys_feature_name">Mouse keys</string>
 
+    <!-- Title of sticky keys feature, shown in the warning dialog about the sticky keys shortcut. [CHAR LIMIT=none] -->
+    <string name="sticky_keys_feature_name">Sticky keys</string>
+
+    <!-- Title of slow keys feature, shown in the warning dialog about the slow keys shortcut. [CHAR LIMIT=none] -->
+    <string name="slow_keys_feature_name">Slow keys</string>
+
     <!-- Text of hearing device disconnected state. [CHAR LIMIT=20] -->
     <string name="hearing_device_status_disconnected">Disconnected</string>
 
