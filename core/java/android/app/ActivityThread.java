@@ -8042,13 +8042,15 @@ public final class ActivityThread extends ClientTransactionHandler
 
         // Early initialization for Out of Process Rendering (OOPR).
         // Must happen before any RenderNodes or Bitmaps are created.
-        String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
-        if (!ooprPackages.isEmpty()) {
-            for (String pkg : ooprPackages.split(",")) {
-                pkg = pkg.trim();
-                if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
-                    android.graphics.HardwareRenderer.enableOopr();
-                    break;
+        if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
+            String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
+            if (!ooprPackages.isEmpty()) {
+                for (String pkg : ooprPackages.split(",")) {
+                    pkg = pkg.trim();
+                    if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
+                        android.graphics.HardwareRenderer.enableOopr();
+                        break;
+                    }
                 }
             }
         }
