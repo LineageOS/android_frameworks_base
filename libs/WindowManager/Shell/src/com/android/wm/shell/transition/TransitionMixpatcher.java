@@ -101,7 +101,7 @@ public class TransitionMixpatcher {
          */
         AnimationPlan mPlan;
 
-        /** List of the animations playing for this transition. */
+        /** List of the animations currently playing for this transition. */
         final ArrayList<ITransitionAnimation> mAnimations = new ArrayList<>();
 
         /**
@@ -324,7 +324,7 @@ public class TransitionMixpatcher {
         info.setDebugId(mNextLocalAnimationDebugId);
         mNextLocalAnimationDebugId--;
         ProtoLog.v(WM_SHELL_MIXPATCHER, "startLocalAnimation #%d: Synthesized token=%s, "
-                + "direct animation=%s", info.getDebugId(), token, animation.getDebugName());
+                + "direct animation=%s", info.getDebugId(), token, animation.getDebugId());
         state.mInterest = List.of(new LocalAnimationPlanner(animation));
         state.mIsLocalAnimOnly = true;
         mPending.add(state);
@@ -388,8 +388,7 @@ public class TransitionMixpatcher {
         planner.plan(plan, fullInfo, transition, plan.mUnplannedInfo, startT);
         if (plan.mPlannedSoFar.isEmpty()) return false;
         ProtoLog.v(WM_SHELL_MIXPATCHER, "dispatch| planned %d containers from #%d via %s",
-                plan.mPlannedSoFar.size(), fullInfo.getDebugId(),
-                planner.getDebugName());
+                plan.mPlannedSoFar.size(), fullInfo.getDebugId(), planner.getDebugId());
         for (int w = 0; w < plan.mPlannedSoFar.size(); ++w) {
             plan.mUnplannedInfo.removeChangeFor(plan.mPlannedSoFar.get(w));
         }
@@ -485,14 +484,15 @@ public class TransitionMixpatcher {
         if (!detaches.isEmpty()) {
             for (int i = 0; i < detaches.size(); ++i) {
                 final ArrayList<WindowContainerToken> containers = detaches.valueAt(i);
+                final ITransitionAnimation priorAnim = detaches.keyAt(i);
                 // Skip if the animation was (prematurely) finished during detach.
-                if (findTransitionPlaying(detaches.keyAt(i)) < 0) {
+                if (findTransitionPlaying(priorAnim) < 0) {
                     ProtoLog.w(WM_SHELL_MIXPATCHER, "transferring| skip %s since %s finished "
-                            + "mid-detach", containers, detaches.keyAt(i).getDebugName());
+                            + "mid-detach", containers, priorAnim.getDebugId());
                     continue;
                 }
                 ProtoLog.v(WM_SHELL_MIXPATCHER, "transferring| %s from %s to #%d", containers,
-                        detaches.keyAt(i).getDebugName(), state.mDebugId);
+                        priorAnim.getDebugId(), state.mDebugId);
                 state.mPlan.mPendingDetachments.addAll(containers);
                 if (mReEntrant) {
                     throw new IllegalStateException("Nested re-entry!");
@@ -552,7 +552,7 @@ public class TransitionMixpatcher {
 
             final ITransitionAnimation anim = start.mAnims.keyAt(i);
             ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| start %s", transit.mDebugId,
-                    anim.getDebugName());
+                    anim.getDebugId());
 
             if (mReEntrant) {
                 throw new IllegalStateException("Nested re-entry!");
@@ -587,12 +587,13 @@ public class TransitionMixpatcher {
         mMainExecutor.assertCurrentThread();
         final int transitIdx = findTransitionPlaying(animation);
         if (transitIdx < 0) {
-            throw new IllegalStateException("All animations must be associated with a transition");
+            throw new IllegalStateException("Trying to finish animation " + animation.getDebugId()
+                    + " which isn't associated with a playing transition");
         }
         final TransitionState transit = mPlaying.get(transitIdx);
         transit.mAnimations.remove(animation);
         ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| finished %s", transit.mDebugId,
-                animation.getDebugName());
+                animation.getDebugId());
         // stop tracking containers in this animation
         mContainers.removeIf(c -> c.mAnimation == animation);
         if (finishT != null) {

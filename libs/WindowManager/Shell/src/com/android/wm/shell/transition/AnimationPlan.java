@@ -137,11 +137,13 @@ public class AnimationPlan {
             @NonNull ITransitionAnimation animation) {
         for (int i = 0; i < mAnims.size(); ++i) {
             if (mAnims.valueAt(i).getChange(container) != null) {
-                throw new IllegalArgumentException("Only one animation allowed per container.");
+                final ITransitionAnimation prior = mAnims.keyAt(i);
+                throw new IllegalArgumentException("Container " + container + " is already assigned"
+                        + " to animation " + prior.getDebugId());
             }
         }
         ProtoLog.v(WM_SHELL_MIXPATCHER, "planning| set anim for %s to %s", container,
-                animation.getDebugName());
+                animation.getDebugId());
         mPlannedSoFar.add(container);
         copyChange(container, mUnplannedInfo,
                 mAnims.computeIfAbsent(animation, a -> copyInfoWithoutChanges(mUnplannedInfo)));

@@ -62,6 +62,11 @@ public interface ITransitionAnimation {
     /** for debugging/logging */
     @NonNull String getDebugName();
 
+    /** for debugging/logging reporting. Implementations should implement getDebugName() only. */
+    default @NonNull String getDebugId() {
+        return getDebugName() + "#" + Integer.toHexString(hashCode());
+    }
+
     /** Interface for an animator to notify when its animation has finished. */
     @FunctionalInterface
     interface IFinishedCallback {
