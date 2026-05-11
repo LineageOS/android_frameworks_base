@@ -264,6 +264,16 @@ flag {
 }
 
 flag {
+    name: "enable_custom_header_in_fullscreen"
+    namespace: "lse_desktop_experience"
+    description: "Enable custom header support in fullscreen header"
+    bug: "500694116"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_delegate_should_show_caption_to_controller"
     namespace: "lse_desktop_experience"
     description: "Moves caption visibility logic to the caption controller implementations. "
