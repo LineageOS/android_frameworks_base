@@ -29,6 +29,7 @@ import static com.android.server.accessibility.AbstractAccessibilityServiceConne
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.graphics.Point;
 import android.graphics.Region;
 import android.os.Binder;
@@ -53,6 +54,7 @@ import android.view.accessibility.AccessibilityWindowAttributes;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.IAccessibilityInteractionConnection;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.accessibility.AccessibilitySecurityPolicy.AccessibilityUserManager;
 import com.android.server.utils.Slogf;
@@ -100,15 +102,19 @@ public class AccessibilityWindowManager {
             mInteractionConnections = new SparseArray<>();
     private final SparseArray<SparseArray<IBinder>> mWindowTokens = new SparseArray<>();
 
+    private static final class UserWindowsState {
+        private int mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        private int mTopFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        private int mAccessibilityFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        private long mAccessibilityFocusNodeId = AccessibilityNodeInfo.UNDEFINED_ITEM_ID;
+        private boolean mTouchInteractionInProgress;
+    }
+
+    // TODO(b/435231844): Remove this once the flag enableConcurrentUiAutomation is fully enabled.
+    private final UserWindowsState mSingleUserWindowsState = new UserWindowsState();
+
     private RemoteAccessibilityConnection mPictureInPictureActionReplacingConnection;
-    // There is only one active window in the system. It is updated when the top focused window
-    // of the top focused display changes and when we receive a TYPE_WINDOW_STATE_CHANGED event.
-    private int mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
-    // There is only one top focused window in the system. It is updated when the window manager
-    // updates the window lists.
-    private int mTopFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
-    private int mAccessibilityFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
-    private long mAccessibilityFocusNodeId = AccessibilityNodeInfo.UNDEFINED_ITEM_ID;
+
     // The top focused display and window token updated with the callback of window lists change.
     private int mTopFocusedDisplayId;
     private IBinder mTopFocusedWindowToken;
@@ -117,8 +123,6 @@ public class AccessibilityWindowManager {
     private int mLastNonProxyTopFocusedDisplayId;
     // The display has the accessibility focused window currently.
     private int mAccessibilityFocusedDisplayId = Display.INVALID_DISPLAY;
-
-    private boolean mTouchInteractionInProgress;
 
     private boolean mHasProxy;
 
@@ -183,6 +187,14 @@ public class AccessibilityWindowManager {
         if (shouldComputeWindows) {
             mWindowManagerInternal.computeWindowsForAccessibility(displayId);
         }
+    }
+
+    @GuardedBy("mLock")
+    @NonNull
+    private UserWindowsState getUserWindowsStateLocked(@UserIdInt int userId) {
+        // TODO(b/435231844): Return mSingleUserWindowsState when enableConcurrentUiAutomation is
+        //  disabled, and return the per-user state when it is enabled.
+        return mSingleUserWindowsState;
     }
 
     /**
@@ -780,15 +792,16 @@ public class AccessibilityWindowManager {
         /**
          * Clears all {@link AccessibilityWindowInfo}s and {@link WindowInfo}s.
          */
+        @GuardedBy("AccessibilityWindowManager.this.mLock")
         private void clearWindowsLocked() {
             final List<WindowInfo> windows = Collections.emptyList();
-            final int activeWindowId = mActiveWindowId;
+            final int activeWindowId = mSingleUserWindowsState.mActiveWindowId;
             // UserId is useless in updateWindowsLocked, when we update a empty window list.
             // Just pass current userId here.
             updateWindowsLocked(mAccessibilityUserManager.getCurrentUserIdLocked(), windows);
             // Do not reset mActiveWindowId here. mActiveWindowId will be clear after accessibility
             // interaction connection removed.
-            mActiveWindowId = activeWindowId;
+            mSingleUserWindowsState.mActiveWindowId = activeWindowId;
             mWindows = null;
         }
 
@@ -798,6 +811,7 @@ public class AccessibilityWindowManager {
          * @param userId The userId to update
          * @param windows The windows to update
          */
+        @GuardedBy("AccessibilityWindowManager.this.mLock")
         private void updateWindowsLocked(int userId, @NonNull List<WindowInfo> windows) {
             if (mWindows == null) {
                 mWindows = new ArrayList<>();
@@ -825,17 +839,20 @@ public class AccessibilityWindowManager {
                                     != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID);
             // Modifies the value of top focused window, active window and a11y focused window
             // only if this display is top focused display which has the top focused window.
+            final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
             if (isTopFocusedDisplay) {
                 if (windowCount > 0) {
                     // Sets the top focus window by top focused window token.
-                    mTopFocusedWindowId = findWindowIdLocked(userId, mTopFocusedWindowToken);
+                    userWindowsState.mTopFocusedWindowId =
+                            findWindowIdLocked(userId, mTopFocusedWindowToken);
                 } else {
                     // Resets the top focus window when stopping tracking window of this display.
-                    mTopFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                    userWindowsState.mTopFocusedWindowId =
+                            AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
                 }
                 // The active window doesn't need to be reset if the touch operation is progressing.
-                if (!mTouchInteractionInProgress) {
-                    mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                if (!userWindowsState.mTouchInteractionInProgress) {
+                    userWindowsState.mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
                 }
             }
 
@@ -850,7 +867,7 @@ public class AccessibilityWindowManager {
             // accessibility services.
             int a11yFocusedWindowId = mIsProxy
                     ? mProxyDisplayAccessibilityFocusedWindow
-                    : mAccessibilityFocusedWindowId;
+                    : userWindowsState.mAccessibilityFocusedWindowId;
             if (isAccessibilityFocusedDisplay) {
                 shouldClearAccessibilityFocus = a11yFocusedWindowId
                         != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
@@ -868,12 +885,12 @@ public class AccessibilityWindowManager {
 
                         final int windowId = window.getId();
                         if (window.isFocused() && isTopFocusedDisplay) {
-                            if (!mTouchInteractionInProgress) {
+                            if (!userWindowsState.mTouchInteractionInProgress) {
                                 // This display is top one, and sets the focus window
                                 // as active window.
-                                mActiveWindowId = windowId;
+                                userWindowsState.mActiveWindowId = windowId;
                                 window.setActive(true);
-                            } else if (windowId == mActiveWindowId) {
+                            } else if (windowId == userWindowsState.mActiveWindowId) {
                                 activeWindowGone = false;
                             }
                         }
@@ -887,14 +904,14 @@ public class AccessibilityWindowManager {
                 }
                 final int accessibilityWindowCount = mWindows.size();
                 if (isTopFocusedDisplay) {
-                    if (mTouchInteractionInProgress && activeWindowGone) {
-                        mActiveWindowId = mTopFocusedWindowId;
+                    if (userWindowsState.mTouchInteractionInProgress && activeWindowGone) {
+                        userWindowsState.mActiveWindowId = userWindowsState.mTopFocusedWindowId;
                     }
                     // Focused window may change the active one, so set the
                     // active window once we decided which it is.
                     for (int i = 0; i < accessibilityWindowCount; i++) {
                         final AccessibilityWindowInfo window = mWindows.get(i);
-                        if (window.getId() == mActiveWindowId) {
+                        if (window.getId() == userWindowsState.mActiveWindowId) {
                             window.setActive(true);
                         }
                     }
@@ -1545,8 +1562,9 @@ public class AccessibilityWindowManager {
             int windowId, @Nullable IBinder binder) {
         // Active window will not update, if windows callback is unregistered.
         // Update active window to invalid, when its a11y interaction connection is removed.
-        if (!isTrackingWindowsLocked() && windowId >= 0 && mActiveWindowId == windowId) {
-            mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        if (!isTrackingWindowsLocked() && windowId >= 0
+                && mSingleUserWindowsState.mActiveWindowId == windowId) {
+            mSingleUserWindowsState.mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
         }
         if (binder != null) {
             if (traceWMEnabled()) {
@@ -1706,9 +1724,10 @@ public class AccessibilityWindowManager {
                 // windows are delivered.
                 synchronized (mLock) {
                     if (!isTrackingWindowsLocked()) {
-                        mTopFocusedWindowId = findFocusedWindowId(userId);
-                        if (windowId == mTopFocusedWindowId) {
-                            mActiveWindowId = windowId;
+                        final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                        userWindowsState.mTopFocusedWindowId = findFocusedWindowId(userId);
+                        if (windowId == userWindowsState.mTopFocusedWindowId) {
+                            userWindowsState.mActiveWindowId = windowId;
                         }
                     }
                 }
@@ -1718,7 +1737,9 @@ public class AccessibilityWindowManager {
                 // Do not allow delayed hover events to confuse us
                 // which the active window is.
                 synchronized (mLock) {
-                    if (mTouchInteractionInProgress && mActiveWindowId != windowId) {
+                    final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                    if (userWindowsState.mTouchInteractionInProgress
+                            && userWindowsState.mActiveWindowId != windowId) {
                         setActiveWindowLocked(windowId);
                     }
                 }
@@ -1731,11 +1752,13 @@ public class AccessibilityWindowManager {
                     if (mHasProxy && setProxyFocusLocked(windowId)) {
                         return;
                     }
-                    if (mAccessibilityFocusedWindowId != windowId) {
-                        clearAccessibilityFocusLocked(mAccessibilityFocusedWindowId);
+                    final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                    if (userWindowsState.mAccessibilityFocusedWindowId != windowId) {
+                        clearAccessibilityFocusLocked(
+                                userWindowsState.mAccessibilityFocusedWindowId);
                         setAccessibilityFocusedWindowLocked(windowId);
                     }
-                    mAccessibilityFocusNodeId = nodeId;
+                    userWindowsState.mAccessibilityFocusNodeId = nodeId;
                 }
             } break;
 
@@ -1745,15 +1768,19 @@ public class AccessibilityWindowManager {
                     if (mHasProxy && clearProxyFocusLocked(windowId, eventAction)) {
                         return;
                     }
-                    if (mAccessibilityFocusNodeId == nodeId) {
-                        mAccessibilityFocusNodeId = AccessibilityNodeInfo.UNDEFINED_ITEM_ID;
+                    final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                    if (userWindowsState.mAccessibilityFocusNodeId == nodeId) {
+                        userWindowsState.mAccessibilityFocusNodeId =
+                                AccessibilityNodeInfo.UNDEFINED_ITEM_ID;
                     }
                     // Clear the window with focus if it no longer has focus and we aren't
                     // just moving focus from one view to the other in the same window.
-                    if ((mAccessibilityFocusNodeId == AccessibilityNodeInfo.UNDEFINED_ITEM_ID)
-                            && (mAccessibilityFocusedWindowId == windowId)
+                    if ((userWindowsState.mAccessibilityFocusNodeId
+                            == AccessibilityNodeInfo.UNDEFINED_ITEM_ID)
+                            && (userWindowsState.mAccessibilityFocusedWindowId == windowId)
                             && (eventAction != AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS)) {
-                        mAccessibilityFocusedWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                        userWindowsState.mAccessibilityFocusedWindowId =
+                                AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
                         mAccessibilityFocusedDisplayId = Display.INVALID_DISPLAY;
                     }
                 }
@@ -1767,7 +1794,7 @@ public class AccessibilityWindowManager {
      */
     public void onTouchInteractionStart() {
         synchronized (mLock) {
-            mTouchInteractionInProgress = true;
+            mSingleUserWindowsState.mTouchInteractionInProgress = true;
         }
     }
 
@@ -1777,7 +1804,7 @@ public class AccessibilityWindowManager {
      */
     public void onTouchInteractionEnd() {
         synchronized (mLock) {
-            mTouchInteractionInProgress = false;
+            mSingleUserWindowsState.mTouchInteractionInProgress = false;
             // We want to set the active window to be current immediately
             // after the user has stopped touching the screen since if the
             // user types with the IME they should get a feedback for the
@@ -1786,10 +1813,10 @@ public class AccessibilityWindowManager {
             // (they are a result of user touching the screen) so change of
             // the active window before all hover accessibility events from
             // the touched window are delivered is fine.
-            final int oldActiveWindow = mActiveWindowId;
-            setActiveWindowLocked(mTopFocusedWindowId);
-            if (oldActiveWindow != mActiveWindowId
-                    && mAccessibilityFocusedWindowId == oldActiveWindow
+            final int oldActiveWindow = mSingleUserWindowsState.mActiveWindowId;
+            setActiveWindowLocked(mSingleUserWindowsState.mTopFocusedWindowId);
+            if (oldActiveWindow != mSingleUserWindowsState.mActiveWindowId
+                    && mSingleUserWindowsState.mAccessibilityFocusedWindowId == oldActiveWindow
                     && accessibilityFocusOnlyInActiveWindowLocked()) {
                 clearAccessibilityFocusLocked(oldActiveWindow);
             }
@@ -1802,26 +1829,32 @@ public class AccessibilityWindowManager {
      * @return The userId
      */
     public int getActiveWindowId(int userId) {
-        if (mActiveWindowId == AccessibilityWindowInfo.UNDEFINED_WINDOW_ID
-                && !mTouchInteractionInProgress) {
-            mActiveWindowId = findFocusedWindowId(userId);
+        synchronized (mLock) {
+            final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+            if (userWindowsState.mActiveWindowId == AccessibilityWindowInfo.UNDEFINED_WINDOW_ID
+                    && !userWindowsState.mTouchInteractionInProgress) {
+                userWindowsState.mActiveWindowId = findFocusedWindowId(userId);
+            }
+            return userWindowsState.mActiveWindowId;
         }
-        return mActiveWindowId;
     }
 
     private void setActiveWindowLocked(int windowId) {
-        if (mActiveWindowId != windowId) {
+        if (mSingleUserWindowsState.mActiveWindowId != windowId) {
             List<AccessibilityEvent> events = new ArrayList<>(2);
-            if (mActiveWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            if (mSingleUserWindowsState.mActiveWindowId
+                    != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
                 final DisplayWindowsObserver observer =
-                        getDisplayWindowObserverByWindowIdLocked(mActiveWindowId);
+                        getDisplayWindowObserverByWindowIdLocked(
+                                mSingleUserWindowsState.mActiveWindowId);
                 if (observer != null) {
                     events.add(AccessibilityEvent.obtainWindowsChangedEvent(observer.mDisplayId,
-                            mActiveWindowId, AccessibilityEvent.WINDOWS_CHANGE_ACTIVE));
+                            mSingleUserWindowsState.mActiveWindowId,
+                            AccessibilityEvent.WINDOWS_CHANGE_ACTIVE));
                 }
             }
 
-            mActiveWindowId = windowId;
+            mSingleUserWindowsState.mActiveWindowId = windowId;
             // Goes through all windows for each display.
             final int count = mDisplayWindowsObservers.size();
             for (int i = 0; i < count; i++) {
@@ -1839,18 +1872,19 @@ public class AccessibilityWindowManager {
     }
 
     private void setAccessibilityFocusedWindowLocked(int windowId) {
-        if (mAccessibilityFocusedWindowId != windowId) {
+        if (mSingleUserWindowsState.mAccessibilityFocusedWindowId != windowId) {
             List<AccessibilityEvent> events = new ArrayList<>(2);
             if (mAccessibilityFocusedDisplayId != Display.INVALID_DISPLAY
-                    && mAccessibilityFocusedWindowId
+                    && mSingleUserWindowsState.mAccessibilityFocusedWindowId
                     != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
                 // Previously focused window -> send a focused event for losing focus
                 events.add(AccessibilityEvent.obtainWindowsChangedEvent(
-                        mAccessibilityFocusedDisplayId, mAccessibilityFocusedWindowId,
+                        mAccessibilityFocusedDisplayId,
+                        mSingleUserWindowsState.mAccessibilityFocusedWindowId,
                         WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED));
             }
 
-            mAccessibilityFocusedWindowId = windowId;
+            mSingleUserWindowsState.mAccessibilityFocusedWindowId = windowId;
             // Goes through all windows for each display.
             final int count = mDisplayWindowsObservers.size();
             for (int i = 0; i < count; i++) {
@@ -1937,16 +1971,16 @@ public class AccessibilityWindowManager {
 
     private int getDefaultFocus(int focusType) {
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
-            return mTopFocusedWindowId;
+            return mSingleUserWindowsState.mTopFocusedWindowId;
         } else if (focusType == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) {
-            return mAccessibilityFocusedWindowId;
+            return mSingleUserWindowsState.mAccessibilityFocusedWindowId;
         }
         return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
     }
 
     private int getProxyFocus(int focusType, DisplayWindowsObserver observer) {
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
-            return mTopFocusedWindowId;
+            return mSingleUserWindowsState.mTopFocusedWindowId;
         } else if (focusType == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) {
             return observer.mProxyDisplayAccessibilityFocusedWindow;
         } else {
@@ -2375,9 +2409,10 @@ public class AccessibilityWindowManager {
     public void dump(FileDescriptor fd, final PrintWriter pw, String[] args) {
         pw.append("Global Info [ ");
         pw.println("Top focused display Id = " + mTopFocusedDisplayId);
-        pw.println("     Active Window Id = " + mActiveWindowId);
-        pw.println("     Top Focused Window Id = " + mTopFocusedWindowId);
-        pw.println("     Accessibility Focused Window Id = " + mAccessibilityFocusedWindowId
+        pw.println("     Active Window Id = " + mSingleUserWindowsState.mActiveWindowId);
+        pw.println("     Top Focused Window Id = " + mSingleUserWindowsState.mTopFocusedWindowId);
+        pw.println("     Accessibility Focused Window Id = "
+                + mSingleUserWindowsState.mAccessibilityFocusedWindowId
                 + " ]");
         pw.println();
         final int count = mDisplayWindowsObservers.size();
