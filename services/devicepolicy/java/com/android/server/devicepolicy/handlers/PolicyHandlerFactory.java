@@ -49,8 +49,8 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ PolicyIdentifier.SCREEN_CAPTURE_ALLOWED));
         handlers.add(
                 new ListOfPackageIdentifierPolicyHandler(
-                        PolicyIdentifier.CONTENT_RESTRICTION_APPS,
-                        PolicyDefinition.CONTENT_RESTRICTION_APPS));
+                        PolicyIdentifier.CONTENT_SAFETY_APPS,
+                        PolicyDefinition.CONTENT_SAFETY_APPS));
         // go/keep-sorted end
 
         return handlers;

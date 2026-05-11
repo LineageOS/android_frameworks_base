@@ -21,7 +21,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_RESTRICTION_APPS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
@@ -371,7 +371,7 @@ public final class PolicyIdentifier<T> {
                     @PolicyDefinition(
                             allowedScopes = {POLICY_SCOPE_USER},
                             affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_CONTENT_RESTRICTION_APPS,
+                            requiredPermission = MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS,
                             requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL,
                             allowedDpcTypes =
                                     @AllowedDpcTypes(
@@ -381,8 +381,8 @@ public final class PolicyIdentifier<T> {
                                             fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
-    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_RESTRICTION_APPS =
-            new PolicyIdentifier<>("CONTENT_RESTRICTION_APPS");
+    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
+            new PolicyIdentifier<>("CONTENT_SAFETY_APPS");
 
     /** The user can choose whether the device's time zone is set automatically or not. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)

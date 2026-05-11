@@ -392,9 +392,9 @@ public final class PolicyDefinition<V> {
                     PolicyEnforcerCallbacks::noOp,
                     new IntegerPolicySerializer());
 
-    public static PolicyDefinition<Set<String>> CONTENT_RESTRICTION_APPS =
+    public static PolicyDefinition<Set<String>> CONTENT_SAFETY_APPS =
             new PolicyDefinition<>(
-                    new NoArgsPolicyKey(PolicyIdentifier.CONTENT_RESTRICTION_APPS.getId()),
+                    new NoArgsPolicyKey(PolicyIdentifier.CONTENT_SAFETY_APPS.getId()),
                     new PackageSetUnion(),
                     PolicyEnforcerCallbacks::setContentRestrictionApps,
                     new PackageSetPolicySerializer());
