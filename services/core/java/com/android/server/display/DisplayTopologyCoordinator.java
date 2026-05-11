@@ -67,6 +67,11 @@ class DisplayTopologyCoordinator {
     private final SparseArray<String> mDisplayIdToUniqueIdMapping = new SparseArray<>();
 
     /**
+     * Check if extended displays are allowed. If not, a topology is not needed.
+     */
+    private final BooleanSupplier mIsExtendedDisplayAllowed;
+
+    /**
      * Check if the default display should be included in the topology when there are other displays
      * present. If not, remove the default when another display is added, and add the default
      * display back to the topology when all other displays are removed.
@@ -85,25 +90,26 @@ class DisplayTopologyCoordinator {
     private final DisplayManagerFlags mFlags;
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
 
-    DisplayTopologyCoordinator(
+    DisplayTopologyCoordinator(BooleanSupplier isExtendedDisplayAllowed,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
-        this(new Injector(), shouldIncludeDefaultDisplayInTopology,
+        this(new Injector(), isExtendedDisplayAllowed, shouldIncludeDefaultDisplayInTopology,
                 onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
                 flags, displayInfoProvider);
     }
 
     @VisibleForTesting
-    DisplayTopologyCoordinator(Injector injector,
+    DisplayTopologyCoordinator(Injector injector, BooleanSupplier isExtendedDisplayAllowed,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
         mTopology = injector.getTopology();
+        mIsExtendedDisplayAllowed = isExtendedDisplayAllowed;
         mShouldIncludeDefaultDisplayInTopology = shouldIncludeDefaultDisplayInTopology;
         mOnTopologyChangedCallback = onTopologyChangedCallback;
         mTopologyChangeExecutor = topologyChangeExecutor;
@@ -260,6 +266,7 @@ class DisplayTopologyCoordinator {
         IndentingPrintWriter idpw = new IndentingPrintWriter(pw);
         idpw.increaseIndent();
         synchronized (mSyncRoot) {
+            idpw.println("isExtendedDisplayAllowed=" + mIsExtendedDisplayAllowed.getAsBoolean());
             idpw.println("shouldIncludeDefaultDisplayInTopology="
                     + mShouldIncludeDefaultDisplayInTopology.getAsBoolean());
             mTopology.dump(idpw);
@@ -309,6 +316,16 @@ class DisplayTopologyCoordinator {
             if (shouldLog) {
                 Slog.d(TAG, "Display " + info.displayId + " not allowed in topology because "
                         + "it is a non-default internal display");
+            }
+            return false;
+        }
+        if ((info.type == Display.TYPE_EXTERNAL || info.type == Display.TYPE_OVERLAY || (
+                Flags.virtualSecondaryDisplays() && info.type == Display.TYPE_VIRTUAL))
+                && !mIsExtendedDisplayAllowed.getAsBoolean()) {
+            if (shouldLog) {
+                Slog.d(TAG, "Display " + info.displayId + " not allowed in topology because "
+                        + "type is " + Display.typeToString(info.type)
+                        + " and !mIsExtendedDisplayAllowed");
             }
             return false;
         }
