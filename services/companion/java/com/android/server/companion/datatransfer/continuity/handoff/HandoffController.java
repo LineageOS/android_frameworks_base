@@ -33,6 +33,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
@@ -56,6 +57,7 @@ public class HandoffController extends FeatureController {
             new RemoteTaskListenerHolder();
 
     private final Context mContext;
+    private final LocalTaskStore mLocalTaskStore;
 
     @VisibleForTesting
     final AtomicReference<InboundHandoffRequestHandler> mInboundHandoffRequestHandler;
@@ -71,6 +73,7 @@ public class HandoffController extends FeatureController {
             @NonNull TaskContinuityMessenger taskContinuityMessenger) {
         super(userId, Objects.requireNonNull(taskContinuityMessenger));
         mContext = Objects.requireNonNull(context);
+        mLocalTaskStore = new LocalTaskStore(userId, context);
         mInboundHandoffRequestHandler = new AtomicReference<>(null);
         mOutboundHandoffRequestHandler = new AtomicReference<>(null);
         mTaskBroadcaster = new AtomicReference<>(null);
@@ -262,7 +265,7 @@ public class HandoffController extends FeatureController {
         return mTaskBroadcaster.updateAndGet(
                 (broadcaster) -> {
                     if (broadcaster == null) {
-                        return new TaskBroadcaster(mUserId, mContext, mTaskContinuityMessenger);
+                        return new TaskBroadcaster(mTaskContinuityMessenger, mLocalTaskStore);
                     }
                     return broadcaster;
                 });
