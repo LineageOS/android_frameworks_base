@@ -305,6 +305,13 @@ flag {
 }
 
 flag {
+    name: "support_single_app_mirroring"
+    namespace: "virtual_devices"
+    description: "Enable single-app mirroring and full-screen redaction alignment in VDM."
+    bug: "510065410"
+}
+
+flag {
     name: "computer_control_from_virtual_devices"
     namespace: "virtual_devices"
     description: "Enable support for ComputerControl to be started from VirtualDevices"
