@@ -810,7 +810,7 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                 }
 
                 int containerEffect = applyWindowContainerChange(wc, entry.getValue(),
-                        t.getErrorCallbackToken(), chain);
+                        t.getErrorCallbackToken(), chain, caller);
                 effects |= containerEffect;
 
                 if (forceHiddenForPip) {
@@ -1034,12 +1034,19 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
     }
 
     private int applyTaskChanges(Task tr, WindowContainerTransaction.Change c,
-            @NonNull ActionChain chain) {
-        final SurfaceControl.Transaction t = c.getBoundsChangeTransaction();
+            @NonNull ActionChain chain, @NonNull CallerInfo caller) {
+        final SurfaceControl.Transaction bct = c.getBoundsChangeTransaction();
         // Check bounds change transaction at the beginning because it may pause updating window
         // surface position. Then the following changes won't apply intermediate position.
-        if (t != null) {
-            tr.setMainWindowSizeChangeTransaction(t);
+        if (bct != null) {
+            bct.sanitize(caller.mPid, caller.mUid);
+            tr.setMainWindowSizeChangeTransaction(bct);
+        }
+
+        final SurfaceControl.Transaction wdt = c.getWindowDecorationTransaction();
+        if (wdt != null) {
+            wdt.sanitize(caller.mPid, caller.mUid);
+            tr.mWmService.mDragResizingSynchronizer.onWindowDecorationDrawn(tr, c.getSeqId(), wdt);
         }
 
         int effects = applyChanges(tr, c);
@@ -2587,12 +2594,12 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
 
     private int applyWindowContainerChange(WindowContainer wc,
             WindowContainerTransaction.Change c, @Nullable IBinder errorCallbackToken,
-            @NonNull ActionChain chain) {
+            @NonNull ActionChain chain, @NonNull CallerInfo caller) {
         sanitizeWindowContainer(wc);
         if (wc.asDisplayArea() != null) {
             return applyDisplayAreaChanges(wc.asDisplayArea(), c);
         } else if (wc.asTask() != null) {
-            return applyTaskChanges(wc.asTask(), c, chain);
+            return applyTaskChanges(wc.asTask(), c, chain, caller);
         } else if (wc.asTaskFragment() != null && wc.asTaskFragment().isEmbedded()) {
             return applyTaskFragmentChanges(wc.asTaskFragment(), c, errorCallbackToken);
         } else {

@@ -115,6 +115,12 @@ public class TaskInfo {
     public int effectiveUid;
 
     /**
+     * The current seqId of the main window of this task.
+     * @hide
+     */
+    public int seqId;
+
+    /**
      * Whether or not this task has any running activities.
      */
     public boolean isRunning;
@@ -464,6 +470,7 @@ public class TaskInfo {
         userId = other.userId;
         taskId = other.taskId;
         effectiveUid = other.effectiveUid;
+        seqId = other.seqId;
         displayId = other.displayId;
         isRunning = other.isRunning;
         baseIntent = other.baseIntent != null ? new Intent(other.baseIntent) : null;
@@ -658,6 +665,7 @@ public class TaskInfo {
                 && supportsMultiWindowWithoutConstraints
                 == that.supportsMultiWindowWithoutConstraints
                 && displayAreaFeatureId == that.displayAreaFeatureId
+                && seqId == that.seqId
                 && Objects.equals(positionInParent, that.positionInParent)
                 && Objects.equals(pictureInPictureParams, that.pictureInPictureParams)
                 && Objects.equals(shouldDockBigOverlays, that.shouldDockBigOverlays)
@@ -719,6 +727,7 @@ public class TaskInfo {
         userId = source.readInt();
         taskId = source.readInt();
         effectiveUid = source.readInt();
+        seqId = source.readInt();
         displayId = source.readInt();
         isRunning = source.readBoolean();
         baseIntent = source.readTypedObject(Intent.CREATOR);
@@ -778,6 +787,7 @@ public class TaskInfo {
         dest.writeInt(userId);
         dest.writeInt(taskId);
         dest.writeInt(effectiveUid);
+        dest.writeInt(seqId);
         dest.writeInt(displayId);
         dest.writeBoolean(isRunning);
         dest.writeTypedObject(baseIntent, 0);
@@ -836,6 +846,7 @@ public class TaskInfo {
     public String toString() {
         return "TaskInfo{userId=" + userId + " taskId=" + taskId
                 + " effectiveUid=" + effectiveUid
+                + " seqId=" + seqId
                 + " displayId=" + displayId
                 + " isRunning=" + isRunning
                 + " baseIntent=" + baseIntent

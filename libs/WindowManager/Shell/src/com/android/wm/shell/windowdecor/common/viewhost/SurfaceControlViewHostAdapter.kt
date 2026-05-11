@@ -87,7 +87,8 @@ open class SurfaceControlViewHostAdapter(
     open fun updateView(
         view: View,
         attrs: WindowManager.LayoutParams,
-        taskToken: WindowContainerToken?
+        taskToken: WindowContainerToken?,
+        callback: WindowlessWindowManager.ResizeCompleteCallback? = null,
     ) {
         if (requireViewHost().view == null) {
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-setView")
@@ -96,7 +97,11 @@ open class SurfaceControlViewHostAdapter(
         } else {
             check(requireViewHost().view == view) { "Changing view is not allowed" }
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-relayout")
-            requireViewHost().relayout(attrs)
+            if (callback == null) {
+                requireViewHost().relayout(attrs)
+            } else {
+                requireViewHost().relayout(attrs, callback)
+            }
             Trace.endSection()
         }
         // This needs to be called after setView() in order for the windowless window to be added to

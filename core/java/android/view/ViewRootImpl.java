@@ -2646,6 +2646,11 @@ public final class ViewRootImpl implements ViewParent,
         requestLayout();
     }
 
+    void incrementSeqId() {
+        mSeqId = mLastSeqId + 1;
+        mSyncSeqId = mLastSyncSeqId + 1;
+    }
+
     /** Handles messages {@link #MSG_INSETS_CONTROL_CHANGED}. */
     @VisibleForTesting
     public void handleInsetsControlChanged(@NonNull InsetsState insetsState,
@@ -4016,6 +4021,20 @@ public final class ViewRootImpl implements ViewParent,
             return;
         }
 
+        final boolean syncDragResizing = com.android.window.flags.Flags.perfectEdge()
+                && (mPendingDragResizing || mDragResizing);
+        if (syncDragResizing) {
+            mForceNextWindowRelayout = true;
+            try {
+                if (!mWindowSession.prepareFrame(mWindow, mSeqId)) {
+                    mLastPerformTraversalsSkipDrawReason = "syncDragResizing";
+                    scheduleTraversals();
+                    return;
+                }
+            } catch (RemoteException e) {
+            }
+        }
+
         mIsInTraversal = true;
         mWillDrawSoon = true;
         boolean cancelDraw = false;
@@ -4898,7 +4917,11 @@ public final class ViewRootImpl implements ViewParent,
             reportNextDraw("first_relayout");
         }
 
-        mCheckIfCanDraw = isSyncRequest || cancelDraw;
+        // During synced drag-resizing, IWindowSession#prepareFrame will decide if the draw should
+        // be cancelled or not at be beginning of this method. Once it decides to proceed, the draw
+        // should not be cancelled. Or, the server won't receive the expected frame, and the frame
+        // drawn by this window and the one drawn by the window decoration won't match.
+        mCheckIfCanDraw = !syncDragResizing && (isSyncRequest || cancelDraw);
 
         boolean cancelDueToPreDrawListener = mAttachInfo.mTreeObserver.dispatchOnPreDraw();
         boolean cancelAndRedraw = cancelDueToPreDrawListener
@@ -10458,6 +10481,9 @@ public final class ViewRootImpl implements ViewParent,
                 // resizing to a larger size).
                 mTransaction.setWindowCrop(mSurfaceControl,
                         mWinFrameInScreen.width(), mWinFrameInScreen.height());
+                if (com.android.window.flags.Flags.perfectEdge()) {
+                    applyTransactionOnDraw(mTransaction);
+                }
             } else {
                 if (!HardwareRenderer.isDrawingEnabled()) {
                     // When drawing is disabled the window layer won't have a valid buffer.

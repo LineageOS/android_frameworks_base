@@ -28,6 +28,7 @@ import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.util.Log;
 import android.util.MergedConfiguration;
+import android.util.SparseArray;
 import android.view.View.FocusDirection;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.inputmethod.ImeTracker;
@@ -88,8 +89,8 @@ public class WindowlessWindowManager implements IWindowSession {
         public void finished(SurfaceControl.Transaction completion);
     }
 
-    final HashMap<IBinder, ResizeCompleteCallback> mResizeCompletionForWindow =
-        new HashMap<IBinder, ResizeCompleteCallback>();
+    final SparseArray<ResizeCompleteCallback> mResizeCompletionForWindow =
+            new SparseArray<ResizeCompleteCallback>();
 
     protected final SurfaceControl mRootSurface;
     private final Configuration mConfiguration;
@@ -142,12 +143,25 @@ public class WindowlessWindowManager implements IWindowSession {
         return mHostInputTransferToken;
     }
 
-    /** Utility API. */
-    void setCompletionCallback(IBinder window, ResizeCompleteCallback callback) {
-        if (mResizeCompletionForWindow.get(window) != null) {
-            Log.w(TAG, "Unsupported overlapping resizes");
+    /**
+     * Sets a {@link ResizeCompleteCallback} which will be called when the frame (identified by
+     * viewRoot.mSeqId) of the given {@link ViewRootImpl} is drawn.
+     */
+    void setCompletionCallback(ViewRootImpl viewRoot, ResizeCompleteCallback callback) {
+        synchronized (this) {
+            final int key = getKeyOfResizeCompletionForWindow(
+                    viewRoot.mWindow, viewRoot.mSeqId);
+            if (mResizeCompletionForWindow.get(key) != null) {
+                Log.w(TAG, "Unsupported overlapping resizes");
+            }
+            mResizeCompletionForWindow.put(key, callback);
         }
-        mResizeCompletionForWindow.put(window, callback);
+    }
+
+    private int getKeyOfResizeCompletionForWindow(@NonNull IWindow window, int seqId) {
+        return com.android.window.flags.Flags.perfectEdge()
+                ? Objects.hashCode(window.asBinder()) ^ seqId
+                : Objects.hashCode(window.asBinder());
     }
 
     /**
@@ -427,6 +441,9 @@ public class WindowlessWindowManager implements IWindowSession {
         final InsetsState outInsetsState;
         final InsetsSourceControl.Array outActiveControls;
         if (outRelayoutResult != null) {
+            if (com.android.window.flags.Flags.perfectEdge()) {
+                outRelayoutResult.syncSeqId = lastSyncSeqId;
+            }
             outFrames = outRelayoutResult.frames;
             outMergedConfiguration = outRelayoutResult.mergedConfiguration;
             outInsetsState = outRelayoutResult.insetsState;
@@ -579,18 +596,23 @@ public class WindowlessWindowManager implements IWindowSession {
     }
 
     @Override
+    public boolean prepareFrame(IWindow window, int seqId) {
+        return true;
+    }
+
+    @Override
     public void finishDrawing(android.view.IWindow window,
             android.view.SurfaceControl.Transaction postDrawTransaction, int seqId) {
         synchronized (this) {
-            final ResizeCompleteCallback c =
-                mResizeCompletionForWindow.get(window.asBinder());
+            final int key = getKeyOfResizeCompletionForWindow(window, seqId);
+            final ResizeCompleteCallback c = mResizeCompletionForWindow.get(key);
             if (c == null) {
                 // No one wanted the callback, but it wasn't necessarily unexpected.
                 postDrawTransaction.apply();
                 return;
             }
             c.finished(postDrawTransaction);
-            mResizeCompletionForWindow.remove(window.asBinder());
+            mResizeCompletionForWindow.remove(key);
         }
     }
 

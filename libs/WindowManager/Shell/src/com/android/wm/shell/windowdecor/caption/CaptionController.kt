@@ -300,6 +300,35 @@ abstract class CaptionController<T>(
                 }
                 viewHost.updateViewAsync(taskInfo.token, view, lp, taskInfo.configuration,
                     touchableRegion)
+            } else if (
+                com.android.window.flags.Flags.perfectEdge() && params.applyStartTransactionOnDraw
+            ) {
+                val seqId = taskInfo.seqId
+                viewHost.updateViewWithOnDrawCallback(
+                    taskInfo.token,
+                    view,
+                    lp,
+                    taskInfo.configuration,
+                    touchableRegion,
+                ) { t ->
+                    startT.merge(t)
+                    if (taskInfo.seqId > 0) {
+                        bgScope.launch {
+                            synchronized(taskOrganizer) {
+                                taskOrganizer.applyTransaction(
+                                    WindowContainerTransaction()
+                                        .setWindowDecorationTransaction(
+                                            taskInfo.token,
+                                            seqId,
+                                            startT,
+                                        )
+                                )
+                            }
+                        }
+                    } else {
+                        startT.apply()
+                    }
+                }
             } else {
                 viewHost.updateView(
                     taskInfo.token,
