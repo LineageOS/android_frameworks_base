@@ -88,6 +88,7 @@ public class BubbleData {
         boolean expanded;
         boolean shouldShowEducation;
         boolean showOverflowChanged;
+        boolean suppressAnimation;
         @Nullable BubbleViewProvider selectedBubble;
         @Nullable Bubble addedBubble;
         @Nullable Bubble updatedBubble;
@@ -196,8 +197,9 @@ public class BubbleData {
             bubbleBarUpdate.showOverflowChanged = showOverflowChanged;
             bubbleBarUpdate.showOverflow = !overflowBubbles.isEmpty();
             bubbleBarUpdate.bubbleBarLocation = mBubbleBarLocation;
-            bubbleBarUpdate.suppressAnimation = addedBubble != null
-                    && addedBubble.isJumpcutBubbleSwitching();
+            bubbleBarUpdate.suppressAnimation =
+                    suppressAnimation
+                            || (addedBubble != null && addedBubble.isJumpcutBubbleSwitching());
             return bubbleBarUpdate;
         }
 
@@ -703,6 +705,18 @@ public class BubbleData {
             doRemove(key, reason);
             dispatchPendingChanges();
         }
+    }
+
+    /**
+     * Dismisses the bubble with the matching key and collapses the stack in a single transaction,
+     * suppressing animation.
+     */
+    public void dismissBubbleAndCollapse(String key, @DismissReason int reason) {
+        BubbleLog.d("BubbleData.dismissBubbleAndCollapse() key=%s", key);
+        doRemove(key, reason);
+        setExpandedInternal(false);
+        mStateChange.suppressAnimation = true;
+        dispatchPendingChanges();
     }
 
     /**

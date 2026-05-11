@@ -961,6 +961,36 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    public void testLaunchOrConvert_cancelAnimation() {
+        final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
+
+        when(mLayerView.canExpandView(mBubble)).thenReturn(true);
+        doReturn(mPendingIntent).when(mBubble).getPendingIntent();
+        doReturn("key").when(mBubble).getKey();
+
+        final BubbleTransitions.LaunchOrConvertToBubble bt =
+                (BubbleTransitions.LaunchOrConvertToBubble)
+                        mBubbleTransitions.startLaunchIntoOrConvertToBubble(
+                                mBubble,
+                                mExpandedViewManager,
+                                mTaskViewFactory,
+                                mBubblePositioner,
+                                mStackView,
+                                mLayerView,
+                                mIconFactory,
+                                false /* inflateSync */,
+                                BubbleBarLocation.RIGHT);
+
+        bt.onInflated(mBubble);
+
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        bt.onTransitionConsumed(mock(IBinder.class), true /* aborted */, finishT);
+
+        verify(mBubbleData)
+                .dismissBubbleAndCollapse(eq("key"), eq(Bubbles.DISMISS_ADDING_CANCELED));
+    }
+
+    @Test
     public void testLaunchOrConvert_convertTaskToBubble_collapseWhileExpanding() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
 
@@ -1146,7 +1176,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
         bt.onTransitionConsumed(bt.mTransition, true /* abort */,
                 mock(SurfaceControl.Transaction.class));
 
-        verify(mBubbleData).dismissBubbleWithKey(bubbleKey, Bubbles.DISMISS_REPLACE_BY_EXISTING);
+        verify(mBubbleData).dismissBubbleAndCollapse(bubbleKey, Bubbles.DISMISS_ADDING_CANCELED);
         verify(newBubble).setCurrentTransition(isNull());
     }
 
