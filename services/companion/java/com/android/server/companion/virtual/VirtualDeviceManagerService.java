@@ -50,7 +50,6 @@ import android.companion.virtual.VirtualDevice;
 import android.companion.virtual.VirtualDevice.DeviceProfile;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
-import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
 import android.companion.virtual.computercontrol.IComputerControlConsentManager;
@@ -115,7 +114,6 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -934,9 +932,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             // TODO(b/483624078): Consider exposing this API without permission. Currently
             //  unblocking per-app consent UX by guarding with the signature permission
             Objects.requireNonNull(packageName);
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return false;
-            }
             return mComputerControlSessionProcessor.isPackageApprovedToRunAutomation(
                     packageName, userId);
         }
@@ -949,9 +944,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             // TODO(b/483624078): Consider exposing this API without permission. Currently
             //  unblocking per-app consent UX by guarding with the signature permission
             Objects.requireNonNull(packageName);
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return false;
-            }
             return mComputerControlSessionProcessor.isPackageTargetableForAutomation(packageName,
                     userId);
         }
@@ -1038,9 +1030,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 @NonNull String targetPackageName, int consentState) {
             setUserConsent_enforcePermission();
             Objects.requireNonNull(targetPackageName);
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return;
-            }
             mComputerControlSessionProcessor.setUserConsent(agentUid, agentPackageName,
                     targetPackageName, consentState);
         }
@@ -1049,9 +1038,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @PermissionManuallyEnforced
         public int getUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName) {
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return ComputerControlConsentManager.DEFAULT;
-            }
             // Allow agents to query its own consent state
             final int callingUid = Binder.getCallingUid();
             if (callingUid == agentUid) {
@@ -1074,9 +1060,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         public void clearAllUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             clearAllUserConsents_enforcePermission();
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return;
-            }
             mComputerControlSessionProcessor.clearAllUserConsents(agentUid,
                     agentPackageName);
         }
@@ -1085,9 +1068,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @PermissionManuallyEnforced
         public Map getUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return Collections.emptyMap();
-            }
             // Allow agents to query its own consents
             final int callingUid = Binder.getCallingUid();
             if (callingUid == agentUid) {

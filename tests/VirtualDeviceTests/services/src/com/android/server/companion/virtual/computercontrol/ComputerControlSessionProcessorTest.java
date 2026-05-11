@@ -41,7 +41,6 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.AppInteractionAttribution;
-import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -169,8 +168,6 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private NotificationManager mNotificationManager;
     @Mock
-    private AppOpsManager mAppOpsManager;
-    @Mock
     private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @Mock
     private WindowManager mWindowManager;
@@ -267,7 +264,6 @@ public class ComputerControlSessionProcessorTest {
         when(context.getSystemService(Context.KEYGUARD_SERVICE)).thenReturn(mKeyguardManager);
         when(context.getSystemService(Context.AUTHENTICATION_POLICY_SERVICE))
                 .thenReturn(new AuthenticationPolicyManager(context, mAuthenticationPolicyService));
-        when(context.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
         when(context.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
         when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
@@ -284,8 +280,6 @@ public class ComputerControlSessionProcessorTest {
         when(mDevicePolicyManagerInternal.isUserOrganizationManaged(CALLING_USER_ID))
                 .thenReturn(false);
 
-        when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
-                .thenReturn(AppOpsManager.MODE_ALLOWED);
         when(mActivityTaskManagerInternal.isUidForeground(anyInt())).thenReturn(true);
 
         when(mVirtualDeviceFactory.createVirtualDevice(any(), any(), any()))
@@ -574,18 +568,6 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void consentDeniedInSettings_sessionNotCreated() throws Exception {
-        when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
-                .thenReturn(AppOpsManager.MODE_IGNORED);
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback)
-                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
-    }
-
-    @Test
     public void callerWithoutVisibleWindow_defaultDevice_sessionNotCreated() throws Exception {
         when(mActivityTaskManagerInternal.isUidForeground(ATTRIBUTION_SOURCE.getUid()))
                 .thenReturn(false);
@@ -691,8 +673,6 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void onSessionPending_consentGranted_sessionCreated() throws Exception {
-        when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
-                .thenReturn(AppOpsManager.MODE_DEFAULT);
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
@@ -710,8 +690,6 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void onSessionPending_consentDenied_sessionCreationFailed() throws Exception {
-        when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
-                .thenReturn(AppOpsManager.MODE_DEFAULT);
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
@@ -991,7 +969,6 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void processNewSessionRequest_perAppConsentEnabled_notAutomatable_sendsPendingIntent()
             throws Exception {
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
@@ -1005,23 +982,6 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void processNewSessionRequest_perAppConsentEnabled_appOpIgnored_sendsPendingIntent()
-            throws Exception {
-        when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
-                .thenReturn(AppOpsManager.MODE_IGNORED);
-        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
-                .thenReturn(ComputerControlConsentManager.DEFAULT);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
-        verify(mComputerControlSessionCallback).onSessionPending(any());
-    }
-
-    @Test
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void processNewSessionRequest_perAppConsentEnabled_notAllowed_failsSession()
             throws Exception {
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))

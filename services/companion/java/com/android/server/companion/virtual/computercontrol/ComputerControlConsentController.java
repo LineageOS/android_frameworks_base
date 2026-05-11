@@ -94,10 +94,6 @@ final class ComputerControlConsentController {
      * removal events.
      */
     void initialize() {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            return;
-        }
-
         mBackgroundExecutor.execute(() -> {
             SparseArray<Map<String, Map<String, Integer>>> automatableApps =
                     mDataStore.readAutomatableAppList();
@@ -179,9 +175,6 @@ final class ComputerControlConsentController {
     /** Returns the current consent state for the agent to automate the target application. */
     int getUserConsent(int agentUid, @NonNull String agentPackageName,
             @NonNull String targetPackageName) {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            return ComputerControlConsentManager.ALLOWED;
-        }
         // Allow test agents to automate test targets regardless of formal consent records.
         final PackageManager pm = getPackageManagerForUser(UserHandle.getUserId(agentUid));
         if (isTestAgent(agentUid, agentPackageName, pm, mPermissionManager)) {
