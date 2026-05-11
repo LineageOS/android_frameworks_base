@@ -798,7 +798,18 @@ public class DragResizeInputListener implements AutoCloseable {
                 themedContext.getTheme().applyStyle(fillStyleResId, /* force= */ true);
                 themedContext.getTheme().applyStyle(strokeStyleResId, /* force= */ true);
 
-                final Drawable drawable = themedContext.getDrawable(vectorResId);
+                Drawable drawable;
+                try (android.content.res.XmlResourceParser parser =
+                             themedContext.getResources().getXml(vectorResId)) {
+                    drawable = Drawable.createFromXml(themedContext.getResources(), parser,
+                            themedContext.getTheme());
+                } catch (Exception e) {
+                    ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: Failed to load drawable from XML: %d",
+                            TAG, vectorResId);
+                    // Fallback to cached version if XML loading fails
+                    drawable = themedContext.getResources().getDrawable(vectorResId,
+                            themedContext.getTheme());
+                }
                 final int width = (int) (drawable.getIntrinsicWidth() * mPointerScale);
                 final int height = (int) (drawable.getIntrinsicHeight() * mPointerScale);
 
