@@ -552,9 +552,16 @@ internal class ElementNode(
                         return@placeWithLayer
                     }
 
-                    val currentTransitionStates = currentTransitionStates()
                     val elementState =
-                        elementStateWithInterruption(layoutImpl, element, currentTransitionStates)
+                        if (Flags.redesignElementState()) {
+                            elementStateWithInterruption(layoutImpl, element)
+                        } else {
+                            elementStateWithInterruption(
+                                layoutImpl,
+                                element,
+                                currentTransitionStates(),
+                            )
+                        }
                     if (
                         elementState == null ||
                             !shouldPlaceElement(layoutImpl, content.key, element, elementState)

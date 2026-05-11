@@ -239,7 +239,10 @@ internal class SceneTransitionLayoutImpl(
     private var overlaysToAlwaysCompose: MutableList<Overlay>? = null
 
     private val currentTransitionStatesHolder =
-        if (SysUiFlags.stlNoTransitionReadDuringElementComposition()) {
+        if (
+            !Flags.redesignElementState() &&
+                SysUiFlags.stlNoTransitionReadDuringElementComposition()
+        ) {
             // This state is properly initialized during the composition of [Content] below. We
             // don't initialize here otherwise any instantiation of [SceneTransitionLayoutImpl] will
             // subscribe to the current transitionStates.
@@ -641,8 +644,7 @@ internal class SceneTransitionLayoutImpl(
         // Update currentTransitionStatesHolder with the current transitions. This State is read by
         // Modifier.element() during layout and drawing, and we update it here during composition to
         // ensure that composition sees new values of transitionStates before layout and drawing.
-        // TODO(b/507386095): Flag this off
-        if (currentTransitionStatesHolder != null) {
+        if (!Flags.redesignElementState() && currentTransitionStatesHolder != null) {
             currentTransitionStatesHolder.value = getAllNestedTransitionStates(layoutImpl = this)
         }
 
