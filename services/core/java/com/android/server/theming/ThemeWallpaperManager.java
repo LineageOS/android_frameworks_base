@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
+import android.graphics.Color;
 import android.os.Handler;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -36,7 +37,7 @@ import java.util.List;
  * This class handles cases where WallpaperManager might be missing (for example in Android Auto).
  */
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-public class ThemeWallpaperManager implements WallpaperColorsReader {
+public class ThemeWallpaperManager {
 
     @Nullable
     private final WallpaperManagerInternal mService;
@@ -78,8 +79,8 @@ public class ThemeWallpaperManager implements WallpaperColorsReader {
      * Retrieves the current wallpaper colors.
      * Returns {@code null} if the WallpaperManager is unavailable or if no colors are set.
      */
-    @Override
     @Nullable
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public WallpaperColors getWallpaperColors(int which, int userId) {
         if (mService == null) {
             return null;
@@ -107,37 +108,55 @@ public class ThemeWallpaperManager implements WallpaperColorsReader {
     }
 
     /**
-     * Retrieves the prioritized seed colors from the current system wallpaper.
+     * Retrieves prioritized seed colors from the system wallpaper, truncated or padded to match
+     * the requested amount.
      *
-     * @param userId The user ID to get the wallpaper colors for.
-     * @return A list of seed colors, or an empty list if none are available.
+     * @param userId        The user ID.
+     * @param filter        Whether to filter colors.
+     * @param requiredSeeds The exact number of seeds required.
+     * @return A list of exactly `requiredSeeds` size, or an empty list if no wallpaper
+     * colors exist.
      */
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public List<Integer> getSeedColors(int userId) {
+    public List<Color> getSeedColors(int userId, boolean filter, int requiredSeeds) {
         WallpaperColors colors = getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId);
-        if (colors == null) {
-            return Collections.emptyList();
-        }
-        return ColorScheme.getSeedColors(colors);
+        return resolveSeedColors(colors, filter, requiredSeeds);
     }
 
     /**
-     * Retrieves prioritized seed colors from the provided WallpaperColors.
+     * Retrieves prioritized seed colors from the provided WallpaperColors, truncated or padded
+     * to match the requested amount.
      */
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public List<Integer> getSeedColors(@Nullable WallpaperColors colors, boolean filter) {
+    public List<Color> resolveSeedColors(@Nullable WallpaperColors colors, boolean filter,
+            int requiredSeeds) {
         if (colors == null) {
             return Collections.emptyList();
         }
-        return ColorScheme.getSeedColors(colors, filter);
+
+        List<Color> rawSeeds = ColorScheme.getSeedColors(colors, filter).stream()
+                .map(Color::valueOf).toList();
+        if (rawSeeds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Color> finalSeeds = new java.util.ArrayList<>();
+        for (int i = 0; i < requiredSeeds; i++) {
+            if (i < rawSeeds.size()) {
+                finalSeeds.add(rawSeeds.get(i));
+            } else {
+                finalSeeds.add(finalSeeds.get(0));
+            }
+        }
+        return finalSeeds;
     }
 
     /**
      * Checks if the WallpaperManager is available on this device.
      */
-    @VisibleForTesting
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public boolean isWallpaperManagerAvailable() {
         return mService != null;
     }

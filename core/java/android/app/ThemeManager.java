@@ -180,16 +180,9 @@ public class ThemeManager {
      * Updates the theme settings for the current user.
      *
      * <p>This method allows clients to update the theme settings for the current user.
-     * The provided {@link ThemeSettings} object should contain the new theme settings.
-     * Any settings not explicitly set in the {@link ThemeSettings} object will remain unchanged.
-     * Specifically, any null properties within the provided {@link ThemeSettings} object
-     * will be skipped, and the corresponding existing theme settings will be preserved.
-     *
-     * <p>It is recommended to use the {@link android.content.theming.ThemeSettings} to
-     * construct
-     * {@link ThemeSettings} objects, especially when only updating a subset of theme properties.
-     * This ensures that only the intended properties are modified, and avoids accidentally
-     * resetting other settings to default or null values.
+     * The provided {@link ThemeSettings} object must contain the complete new theme settings.
+     * Use the {@link ThemeSettings#builder()} step-builder to construct valid
+     * {@link ThemeSettings} objects.
      *
      * @param newSettings The {@link ThemeSettings} object containing the new theme settings.
      * @hide

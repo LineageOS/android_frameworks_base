@@ -16,8 +16,6 @@
 
 package com.android.server.theming;
 
-import static android.content.theming.FieldColorSource.VALUE_PRESET;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -165,11 +163,9 @@ public class ThemeManagerImplTests {
         mFakeSettingsMap = new HashMap<>();
         when(mThemeSettingsManager.createDefaultThemeSettings(anyInt())).thenAnswer(invocation -> {
             int userId = invocation.getArgument(0);
-            return new ThemeSettings.Builder()
-                    .setColorSource(VALUE_PRESET)
-                    .setThemeStyle(TEST_STYLE)
-                    .setSeedColors(Color.valueOf(TEST_SEED_COLOR))
-                    .build();
+            return ThemeSettings.builder()
+                    .tonalSpot()
+                    .buildPreset(Color.valueOf(TEST_SEED_COLOR));
         });
         when(mThemeSettingsManager.getSettings(anyInt(), any())).thenAnswer(invocation -> {
             int userId = invocation.getArgument(0);
@@ -248,11 +244,9 @@ public class ThemeManagerImplTests {
     @Test
     public void testSettingsCallback_receivesNewValue() {
         final Color testColor = Color.valueOf(Color.parseColor("#FF0000"));
-        final ThemeSettings newPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings newPayload = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         final ThemeSettings[] returnedOldSettings = {null};
         final ThemeSettings[] returnedNewSettings = {null};
 
@@ -276,18 +270,14 @@ public class ThemeManagerImplTests {
     @Test
     public void testSettingsCallback_receivesOldAndNewValue() {
         final Color oldColor = Color.valueOf(Color.BLUE);
-        final ThemeSettings oldPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(oldColor)
-                .build();
+        final ThemeSettings oldPayload = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(oldColor);
 
         final Color newColor = Color.valueOf(Color.RED);
-        final ThemeSettings newPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(newColor)
-                .build();
+        final ThemeSettings newPayload = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(newColor);
 
         final ThemeSettings[] returnedOldSettings = {null};
         final ThemeSettings[] returnedNewSettings = {null};
@@ -358,11 +348,9 @@ public class ThemeManagerImplTests {
     @Test
     public void getThemeSettings_withSetting_returnsStored() {
         final Color testColor = Color.valueOf(Color.RED);
-        final ThemeSettings storedSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings storedSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         mUnderTest.updateThemeSettings(mUserId, storedSettings);
 
         ThemeSettings settings = mUnderTest.getThemeSettings(mUserId);
@@ -387,7 +375,7 @@ public class ThemeManagerImplTests {
         ThemeSettings settings = mUnderTest.getThemeSettingsOrDefault(mUserId);
 
         assertThat(settings.themeStyle()).isEqualTo(expectedDefault.themeStyle());
-        assertThat(settings.colorSource()).isEqualTo(expectedDefault.colorSource());
+        assertThat(settings.isWallpaperSeed()).isEqualTo(expectedDefault.isWallpaperSeed());
         assertThat(settings.seedColors()).isEqualTo(expectedDefault.seedColors());
         assertThat(settings.timeStamp().toEpochMilli()).isAtLeast(
                 expectedDefault.timeStamp().toEpochMilli());
@@ -396,11 +384,9 @@ public class ThemeManagerImplTests {
     @Test
     public void getThemeSettingsOrDefault_withSetting_returnsStored() {
         final Color testColor = Color.valueOf(Color.RED);
-        final ThemeSettings storedSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings storedSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         mUnderTest.updateThemeSettings(mUserId, storedSettings);
 
         ThemeSettings settings = mUnderTest.getThemeSettingsOrDefault(mUserId);
@@ -510,11 +496,9 @@ public class ThemeManagerImplTests {
         assertThat(bootingImpl.generateDynamicColorOverlay(mUserId,
                 new ThemeInfo.Builder().build())).isNull();
 
-        assertThat(bootingImpl.updateThemeSettings(mUserId, new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build())).isFalse();
+        assertThat(bootingImpl.updateThemeSettings(mUserId, ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE)))).isFalse();
 
         // Registration should succeed even during boot
         assertThat(bootingImpl.registerThemeSettingsCallback(mUserId, mSettingsCallback)).isTrue();
@@ -583,16 +567,42 @@ public class ThemeManagerImplTests {
     }
 
     @Test
+    public void updateThemeSettings_autoWithSeedHint_skipsExtraction() {
+        int userId = 201;
+        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+
+        // Setup: Picker provides a specific seed from current wallpaper
+        Color hintSeed = Color.valueOf(Color.MAGENTA);
+        ThemeSettings settingsWithHint = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper(hintSeed);
+
+        // Action: updateThemeSettings
+        mUnderTest.updateThemeSettings(userId, settingsWithHint);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        // Verify: Service did NOT call wallpaper manager for extraction
+        verify(mWallpaperManagerInternal, never()).getWallpaperColors(anyInt(), eq(userId));
+
+        // Verify: State updated to MAGENTA
+        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
+                Color.MAGENTA);
+
+        // Verify: Persisted settings still have isWallpaperSeed=true
+        ThemeSettings stored = mFakeSettingsMap.get(userId);
+        assertThat(stored.isWallpaperSeed()).isTrue();
+        assertThat(stored.seedColors()).containsExactly(hintSeed);
+    }
+
+    @Test
     public void onWallpaperColorsChanged_presetSource_ignored() {
         int userId = 100;
         startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
 
         // Setup: Preset source
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE));
         mUnderTest.updateThemeSettings(userId, settings);
 
         // Action: Wallpaper changed
@@ -611,16 +621,17 @@ public class ThemeManagerImplTests {
         startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
 
         // Setup: Wallpaper source
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId)))
+                .thenReturn(new WallpaperColors(Color.valueOf(Color.BLUE), null, null));
+
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
         mUnderTest.updateThemeSettings(userId, settings);
 
         // Verify settings are correctly stored in fake
-        assertThat(mThemeSettingsManager.getSettingsOrDefault(userId, null).colorSource())
-                .isEqualTo(android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER);
+        assertThat(mThemeSettingsManager.getSettingsOrDefault(userId, null).isWallpaperSeed())
+                .isTrue();
 
         // Action: Wallpaper changed to GREEN
         mUnderTest.onWallpaperColorsChanged(userId,
@@ -644,11 +655,9 @@ public class ThemeManagerImplTests {
         // Do NOT start user in advance.
 
         // Setup: Preset source in settings (simulated via SettingsManager mock behavior or pre-set)
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.GREEN))
-                .build();
+        ThemeSettings settings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(Color.valueOf(Color.GREEN));
         mFakeSettingsMap.put(userId, settings);
 
         // Action
@@ -666,11 +675,9 @@ public class ThemeManagerImplTests {
         startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
 
         // Setup: Initial state
-        ThemeSettings initialSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE));
         mUnderTest.updateThemeSettings(userId, initialSettings);
 
         // Verify initial state
@@ -678,11 +685,9 @@ public class ThemeManagerImplTests {
                 Color.BLUE);
 
         // Simulate external change to settings provider (e.g. by another process)
-        ThemeSettings newSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.EXPRESSIVE)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings newSettings = ThemeSettings.builder()
+                .expressive()
+                .buildPreset(Color.valueOf(Color.RED));
         mFakeSettingsMap.put(userId, newSettings);
 
         // Action

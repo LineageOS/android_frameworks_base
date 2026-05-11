@@ -18,7 +18,6 @@ package com.android.server.theming;
 
 
 import static android.content.PermissionChecker.PERMISSION_GRANTED;
-import static android.content.theming.FieldColorSource.VALUE_PRESET;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -194,11 +193,9 @@ public class ThemeBinderServiceTests {
     @Test
     public void testCallback_receivesNewValue() {
         final Color testColor = Color.valueOf(Color.parseColor("#FF0000"));
-        final ThemeSettings newPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings newPayload = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         final ThemeSettings[] returnedOldSettings = {null};
         final ThemeSettings[] returnedNewSettings = {null};
 
@@ -219,18 +216,14 @@ public class ThemeBinderServiceTests {
     @Test
     public void testCallback_receivesOldAndNewValue() {
         final Color oldColor = Color.valueOf(Color.BLUE);
-        final ThemeSettings oldPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(oldColor)
-                .build();
+        final ThemeSettings oldPayload = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(oldColor);
 
         final Color newColor = Color.valueOf(Color.RED);
-        final ThemeSettings newPayload = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(newColor)
-                .build();
+        final ThemeSettings newPayload = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(newColor);
 
         final ThemeSettings[] returnedOldSettings = {null};
         final ThemeSettings[] returnedNewSettings = {null};
@@ -301,17 +294,13 @@ public class ThemeBinderServiceTests {
     @Test
     public void getThemeSettings_withSetting_returnsStored() {
         final Color testColor = Color.valueOf(Color.RED);
-        final ThemeSettings storedSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings storedSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         mInternal.updateThemeSettings(mUserId, storedSettings);
 
-        ThemeSettings settings = mUnderTest.getThemeSettings();
-
         // Verify the loaded payload field-by-field due to timestamp precision loss on save/load.
-        ThemeSettings returnedPreset = settings;
+        ThemeSettings returnedPreset = mUnderTest.getThemeSettings();
         assertThat(returnedPreset).isNotNull();
         assertThat(returnedPreset.timeStamp().toEpochMilli()).isEqualTo(
                 storedSettings.timeStamp().toEpochMilli());
@@ -323,7 +312,7 @@ public class ThemeBinderServiceTests {
     public void getThemeSettingsOrDefault_noSetting_returnsDefault() {
         ThemeSettings settings = mUnderTest.getThemeSettingsOrDefault();
         assertThat(settings.themeStyle()).isEqualTo(mDefaultSettings.themeStyle());
-        assertThat(settings.colorSource()).isEqualTo(mDefaultSettings.colorSource());
+        assertThat(settings.isWallpaperSeed()).isEqualTo(mDefaultSettings.isWallpaperSeed());
         assertThat(settings.seedColors()).isEqualTo(mDefaultSettings.seedColors());
         assertThat(settings.timeStamp().toEpochMilli()).isAtLeast(
                 mDefaultSettings.timeStamp().toEpochMilli());
@@ -332,11 +321,9 @@ public class ThemeBinderServiceTests {
     @Test
     public void getThemeSettingsOrDefault_withSetting_returnsStored() {
         final Color testColor = Color.valueOf(Color.RED);
-        final ThemeSettings storedSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        final ThemeSettings storedSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(testColor);
         mInternal.updateThemeSettings(mUserId, storedSettings);
 
         ThemeSettings settings = mUnderTest.getThemeSettingsOrDefault();

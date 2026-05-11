@@ -20,8 +20,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
-import android.annotation.SuppressLint;
-import android.content.theming.FieldColorSource;
 import android.content.theming.ThemeSettings;
 import android.content.theming.ThemeStyle;
 import android.graphics.Color;
@@ -39,15 +37,13 @@ public class ThemeSettingsTests {
     @Test
     public void testBuilder_wallpaper() {
         Instant testStart = Instant.now();
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
 
         assertThat(settings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
-        assertThat(settings.colorSource()).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
-        assertThat(settings.seedColors().getFirst()).isNotNull();
+        assertThat(settings.isWallpaperSeed()).isTrue();
+        assertThat(settings.seedColors()).isEmpty();
         assertThat(settings.timeStamp()).isAtLeast(testStart);
     }
 
@@ -56,14 +52,12 @@ public class ThemeSettingsTests {
         Color testColor = Color.valueOf(0xFF1A73E8);
         Instant testStart = Instant.now();
 
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(testColor)
-                .build();
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(testColor);
 
         assertThat(settings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
-        assertThat(settings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
+        assertThat(settings.isWallpaperSeed()).isFalse();
         assertThat(settings.seedColors().getFirst()).isEqualTo(testColor);
         assertThat(settings.timeStamp()).isAtLeast(testStart);
     }
@@ -72,24 +66,43 @@ public class ThemeSettingsTests {
     public void testBuilder_multiSeed() {
         Color color1 = Color.valueOf(Color.RED);
         Color color2 = Color.valueOf(Color.BLUE);
-        ThemeSettings settings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(color1, color2)
-                .build();
+        ThemeSettings settings = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(color1, color2);
 
         assertThat(settings.seedColors()).containsExactly(color1, color2).inOrder();
         assertThat(settings.seedColors().getFirst()).isEqualTo(color1);
     }
 
     @Test
+    public void testBuilder_autoWithSeeds() {
+        Color seed = Color.valueOf(Color.GREEN);
+        ThemeSettings settings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper(seed);
+
+        assertThat(settings.isWallpaperSeed()).isTrue();
+        assertThat(settings.seedColors()).containsExactly(seed);
+    }
+
+    @Test
+    public void testBuilder_cmfAutoWithSeeds() {
+        Color seed1 = Color.valueOf(Color.GREEN);
+        Color seed2 = Color.valueOf(Color.YELLOW);
+        ThemeSettings settings = ThemeSettings.builder()
+                .cmf()
+                .buildFromWallpaper(seed1, seed2);
+
+        assertThat(settings.isWallpaperSeed()).isTrue();
+        assertThat(settings.seedColors()).containsExactly(seed1, seed2).inOrder();
+    }
+
+    @Test
     public void testParcel_roundTrip() {
         // Test wallpaper
-        ThemeSettings originalWallpaper = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings originalWallpaper = ThemeSettings.builder()
+                .vibrant()
+                .buildFromWallpaper();
         Parcel wallpaperParcel = Parcel.obtain();
         originalWallpaper.writeToParcel(wallpaperParcel, 0);
         wallpaperParcel.setDataPosition(0);
@@ -97,18 +110,19 @@ public class ThemeSettingsTests {
                 wallpaperParcel);
         wallpaperParcel.recycle();
         assertThat(unparceledWallpaper.themeStyle()).isEqualTo(originalWallpaper.themeStyle());
-        assertThat(unparceledWallpaper.colorSource()).isEqualTo(originalWallpaper.colorSource());
+        assertThat(unparceledWallpaper.isWallpaperSeed()).isEqualTo(
+                originalWallpaper.isWallpaperSeed());
         assertThat(unparceledWallpaper.seedColors())
                 .isEqualTo(originalWallpaper.seedColors());
         assertThat(unparceledWallpaper.timeStamp().toEpochMilli()).isAtLeast(
                 originalWallpaper.timeStamp().toEpochMilli());
 
         // Test multi-seed
-        ThemeSettings originalMulti = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.GREEN), Color.valueOf(Color.YELLOW))
-                .build();
+        Color color1 = Color.valueOf(Color.GREEN);
+        Color color2 = Color.valueOf(Color.YELLOW);
+        ThemeSettings originalMulti = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(color1, color2);
         Parcel multiParcel = Parcel.obtain();
         originalMulti.writeToParcel(multiParcel, 0);
         multiParcel.setDataPosition(0);
@@ -117,35 +131,11 @@ public class ThemeSettingsTests {
         assertThat(unparceledMulti.seedColors()).isEqualTo(originalMulti.seedColors());
     }
 
-    @SuppressLint("WrongConstant")
-    @Test
-    public void testBuilder_preset_withInvalidStyle_throwsException() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ThemeSettings.Builder()
-                        .setThemeStyle(-1)
-                        .setColorSource(FieldColorSource.VALUE_PRESET)
-                        .setSeedColors(Color.valueOf(Color.BLUE))
-                        .build());
-    }
-
     @Test
     public void testBuilder_preset_withInvalidColor_throwsException() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ThemeSettings.Builder()
-                        .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                        .setColorSource(FieldColorSource.VALUE_PRESET)
-                        .setSeedColors(Color.valueOf(Color.TRANSPARENT))
-                        .build());
-    }
-
-    @SuppressLint("WrongConstant")
-    @Test
-    public void testBuilder_wallpaper_withInvalidStyle_throwsException() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ThemeSettings.Builder()
-                        .setThemeStyle(-1)
-                        .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                        .setSeedColors(Color.valueOf(Color.RED))
-                        .build());
+                () -> ThemeSettings.builder()
+                        .tonalSpot()
+                        .buildPreset(Color.valueOf(Color.TRANSPARENT)));
     }
 }
