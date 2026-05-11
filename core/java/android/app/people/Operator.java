@@ -16,20 +16,26 @@
 
 package android.app.people;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
+import android.os.Parcel;
+import android.os.Parcelable;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 
 /**
  * Defines all operators supported in an {@link Expression}.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
-public final class Operator {
-    private Operator() {}
+public final class Operator implements Parcelable {
 
     /**
      * Operator types.
@@ -272,7 +278,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to numeric values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int SUM = 27;
@@ -284,7 +290,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to numeric values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int PRODUCT = 28;
@@ -311,7 +317,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to numeric values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int MIN = 31;
@@ -322,7 +328,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to numeric values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int MAX = 32;
@@ -333,7 +339,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to boolean values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int AND = 33;
@@ -344,7 +350,7 @@ public final class Operator {
      *
      * <ul>
      *   <li>Only applicable to boolean values.
-     *   <li>Applicable for {@link Expression#getReduce}.
+     *   <li>Applicable for {@link #reduce}.
      * </ul>
      */
     public static final int OR = 34;
@@ -353,4 +359,97 @@ public final class Operator {
     public static final int CONCAT = 35;
 
     /* --- LIST OPERATION END --- */
+
+    @Type private final int mType;
+    private final boolean mReduce;
+
+    private Operator(@NonNull Builder builder) {
+        mType = builder.mType;
+        mReduce = builder.mReduce;
+    }
+
+    private Operator(@NonNull Parcel in) {
+        mType = in.readInt();
+        mReduce = in.readBoolean();
+    }
+
+    /** Returns the type of the operator. */
+    @Type
+    public int getType() {
+        return mType;
+    }
+
+    /** Returns whether to reduce to a single value using the operator (if applicable). */
+    public boolean reduce() {
+        return mReduce;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o != null && o instanceof Operator other) {
+            return mType == other.mType && mReduce == other.mReduce;
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mType, mReduce);
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(mType);
+        dest.writeBoolean(mReduce);
+    }
+
+    @NonNull
+    public static final Parcelable.Creator<Operator> CREATOR =
+            new Parcelable.Creator<Operator>() {
+                @Override
+                public Operator createFromParcel(@NonNull Parcel in) {
+                    return new Operator(in);
+                }
+
+                @Override
+                public Operator[] newArray(int size) {
+                    return new Operator[size];
+                }
+            };
+
+    /**
+     * Builder for {@link Operator}.
+     *
+     * @hide
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
+    public static final class Builder {
+        @Type private final int mType;
+        private boolean mReduce = false;
+
+        public Builder(@Type int type) {
+            mType = type;
+        }
+
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @NonNull
+        public Builder setReduce(boolean reduce) {
+            mReduce = reduce;
+            return this;
+        }
+
+        @NonNull
+        public Operator build() {
+            return new Operator(this);
+        }
+    }
 }

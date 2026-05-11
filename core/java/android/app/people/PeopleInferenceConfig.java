@@ -25,6 +25,7 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.Objects;
 
 /**
@@ -111,12 +112,21 @@ public final class PeopleInferenceConfig implements Parcelable {
         @NonNull private final String mSessionId;
         @Nullable private RankingSpec mRankingSpec = null;
 
-        /** Constructs a new {@link Builder} with the given session ID. */
+        /**
+         * Constructs a new {@link Builder} with the given session ID.
+         *
+         * @param sessionId The inference session ID.
+         */
         public Builder(@NonNull String sessionId) {
             mSessionId = checkNotNull(sessionId, "sessionId cannot be null");
         }
 
-        /** Sets the {@link RankingSpec}. */
+        /**
+         * Sets the {@link RankingSpec}.
+         *
+         * @param rankingSpec The {@link RankingSpec} to set.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
         public Builder setRankingSpec(@Nullable RankingSpec rankingSpec) {
             mRankingSpec = rankingSpec;

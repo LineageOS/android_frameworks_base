@@ -21,11 +21,11 @@ import static com.android.internal.util.Preconditions.checkNotNull;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -128,19 +128,31 @@ public final class HeuristicInferrer implements Parcelable {
         @NonNull private final ArrayList<Expression> mFilters = new ArrayList<>();
         @NonNull private final ArrayList<Expression> mScorers = new ArrayList<>();
 
-        /** Adds a filter to be applied at inference time. */
-        @SuppressLint("GetterOnBuilder")
+        /**
+         * Adds a filter to be applied at inference time.
+         *
+         * @param filters The filters to be added.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
-        public Builder addFilter(@NonNull Expression filter) {
-            mFilters.add(checkNotNull(filter, "Cannot add null filter"));
+        public Builder addFilters(@NonNull Expression... filters) {
+            for (Expression filter : filters) {
+                mFilters.add(checkNotNull(filter, "Cannot add null filter"));
+            }
             return this;
         }
 
-        /** Adds a scorer to be applied at inference time. */
-        @SuppressLint("GetterOnBuilder")
+        /**
+         * Adds a scorer to be applied at inference time.
+         *
+         * @param scorers The scorers to be added.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
-        public Builder addScorer(@NonNull Expression scorer) {
-            mScorers.add(checkNotNull(scorer, "Cannot add null scorer"));
+        public Builder addScorers(@NonNull Expression... scorers) {
+            for (Expression scorer : scorers) {
+                mScorers.add(checkNotNull(scorer, "Cannot add null scorer"));
+            }
             return this;
         }
 

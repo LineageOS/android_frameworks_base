@@ -22,11 +22,11 @@ import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -48,6 +48,8 @@ public final class RankingSpec implements Parcelable {
     /**
      * Constructs a {@link RankingSpec} that points to a predefined spec by the given name. If a
      * custom spec is needed, use the {@link Builder} instead.
+     *
+     * @param predefinedSpecName The name of the predefined {@link RankingSpec}.
      */
     public RankingSpec(@NonNull String predefinedSpecName) {
         mPredefinedSpecName =
@@ -77,7 +79,7 @@ public final class RankingSpec implements Parcelable {
             FeatureSpec featureSpec = in.readTypedObject(FeatureSpec.CREATOR);
             features.put(
                     checkStringNotEmpty(key, "Feature key cannot be null or empty"),
-                    checkNotNull(featureSpec, "Feature spec cannot be null"));
+                    checkNotNull(featureSpec, "FeatureSpec cannot be null, key: %s", key));
         }
         List<HeuristicInferrer> inferrers = new ArrayList<>();
         in.readTypedList(inferrers, HeuristicInferrer.CREATOR);
@@ -163,18 +165,30 @@ public final class RankingSpec implements Parcelable {
         @NonNull private Map<String, FeatureSpec> mFeatures = Collections.emptyMap();
         @NonNull private final ArrayList<HeuristicInferrer> mHeuristicInferrers = new ArrayList<>();
 
-        /** Sets the specifications of the features to be used in the {@link HeuristicInferrer}s. */
+        /**
+         * Sets the specifications of the features to be used in the {@link HeuristicInferrer}s.
+         *
+         * @param features The specifications of the features to be used in the {@link
+         *     HeuristicInferrer}s.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
         public Builder setFeatures(@NonNull Map<String, FeatureSpec> features) {
             mFeatures = features;
             return this;
         }
 
-        /** Adds a {@link HeuristicInferrer} to be applied at inference time. */
-        @SuppressLint("GetterOnBuilder")
+        /**
+         * Adds a {@link HeuristicInferrer} to be applied at inference time.
+         *
+         * @param heuristicInferrers The {@link HeuristicInferrer}s to add.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
-        public Builder addHeuristicInferrer(@NonNull HeuristicInferrer heuristicInferrer) {
-            mHeuristicInferrers.add(checkNotNull(heuristicInferrer, "Cannot add null inferrer"));
+        public Builder addHeuristicInferrers(@NonNull HeuristicInferrer... heuristicInferrers) {
+            for (HeuristicInferrer inferrer : heuristicInferrers) {
+                mHeuristicInferrers.add(checkNotNull(inferrer, "Cannot add null inferrer"));
+            }
             return this;
         }
 

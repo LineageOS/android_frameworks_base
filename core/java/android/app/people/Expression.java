@@ -17,53 +17,64 @@
 package android.app.people;
 
 import static com.android.internal.util.Preconditions.checkArgument;
+import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Generic representation of an expression (logical, arithmetic, etc.).
+ * Generic representation of an expression (logical, arithmetic, etc.). The operators will be
+ * applied in the order as they appear in the list of {@link #getOperators}. For each operator, the
+ * operands are consumed sequentially from {@link #getOperands} as needed. For example, given an
+ * expression with
+ *
+ * <ul>
+ *   <li>operators = [SUB, ABS, POW, DIV, SUM, RELU]
+ *   <li>operands = [x1, x2, x3, x4, x5, x6]
+ * </ul>
+ *
+ * The expression will be evaluated as ReLU(|x1 - x2|^x3 / x4 + x5 + x6).
+ *
+ * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class Expression implements Parcelable {
-    @Operator.Type private final int mOperator;
+    @NonNull private final List<Operator> mOperators;
     @NonNull private final List<Operand> mOperands;
-    private final boolean mReduce;
 
     private Expression(@NonNull Builder builder) {
-        mOperator = builder.mOperator;
-        mOperands = checkOperands(builder.mOperands);
-        mReduce = builder.mReduce;
+        checkArgument(!builder.mOperators.isEmpty(), "operators cannot be empty");
+        mOperators = Collections.unmodifiableList(builder.mOperators);
+        mOperands = Collections.unmodifiableList(builder.mOperands);
     }
 
     private Expression(@NonNull Parcel in) {
-        mOperator = in.readInt();
+        List<Operator> operators = new ArrayList<>();
+        in.readTypedList(operators, Operator.CREATOR);
+        checkArgument(!operators.isEmpty(), "operators cannot be empty");
+        mOperators = Collections.unmodifiableList(operators);
         List<Operand> operands = new ArrayList<>();
         in.readTypedList(operands, Operand.CREATOR);
-        mOperands = checkOperands(operands);
-        mReduce = in.readBoolean();
+        checkArgument(!operands.isEmpty(), "operands cannot be empty");
+        mOperands = Collections.unmodifiableList(operands);
     }
 
+    /** Returns the operators of the expression. */
     @NonNull
-    private static final List<Operand> checkOperands(@NonNull List<Operand> operands) {
-        checkArgument(operands != null && !operands.isEmpty(), "operands cannot be null or empty");
-        return Collections.unmodifiableList(operands);
-    }
-
-    /** Returns the operator of the expression. */
-    @Operator.Type
-    public int getOperator() {
-        return mOperator;
+    public List<Operator> getOperators() {
+        return mOperators;
     }
 
     /** Returns the operands of the expression. */
@@ -72,27 +83,21 @@ public final class Expression implements Parcelable {
         return mOperands;
     }
 
-    /** Returns whether to reduce to a single value using the operator (if applicable). */
-    public boolean isReduce() {
-        return mReduce;
-    }
-
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
         if (o != null && o instanceof Expression other) {
-            return mOperator == other.mOperator
-                    && Objects.equals(mOperands, other.mOperands)
-                    && mReduce == other.mReduce;
+            return Objects.equals(mOperators, other.mOperators)
+                    && Objects.equals(mOperands, other.mOperands);
         }
         return false;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mOperator, mOperands, mReduce);
+        return Objects.hash(mOperators, mOperands);
     }
 
     @Override
@@ -102,9 +107,8 @@ public final class Expression implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeInt(mOperator);
+        dest.writeTypedList(mOperators, flags);
         dest.writeTypedList(mOperands, flags);
-        dest.writeBoolean(mReduce);
     }
 
     @NonNull
@@ -123,30 +127,67 @@ public final class Expression implements Parcelable {
 
     /**
      * Builder for {@link Expression}.
+     *
+     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
-        private final int mOperator;
-        @NonNull private List<Operand> mOperands = Collections.emptyList();
-        private boolean mReduce = false;
+        @NonNull private final List<Operator> mOperators = new ArrayList<>();
+        @NonNull private final List<Operand> mOperands = new ArrayList<>();
 
-        /** Constructs a new {@link Builder} with the given operator. */
-        public Builder(@Operator.Type int operator) {
-            mOperator = operator;
+        /**
+         * Constructs a new {@link Builder} with the first operand.
+         *
+         * @param operand The first operand of the expression.
+         */
+        public Builder(@NonNull Operand operand) {
+            mOperands.add(checkNotNull(operand, "operand cannot be null"));
         }
 
-        /** Sets the operands of the list expression. */
+        /**
+         * Appends a unary operation to the expression.
+         *
+         * @param operator The unary operator to append.
+         * @return The {@link Builder} for chaining.
+         */
+        @SuppressLint("MissingGetterMatchingBuilder")
         @NonNull
-        public Builder setOperands(@NonNull List<Operand> operands) {
-            mOperands = operands;
+        public Builder addUnaryOperation(@NonNull Operator operator) {
+            mOperators.add(checkNotNull(operator, "operator cannot be null"));
             return this;
         }
 
-        /** Sets whether to reduce to a single value using the operator (if applicable). */
+        /**
+         * Appends a binary operation to the expression.
+         *
+         * @param operator The binary operator to append.
+         * @param rhs The right-hand side operand of the binary operator.
+         * @return The {@link Builder} for chaining.
+         */
+        @SuppressLint("MissingGetterMatchingBuilder")
         @NonNull
-        public Builder setReduce(boolean reduce) {
-            mReduce = reduce;
+        public Builder addBinaryOperation(@NonNull Operator operator, @NonNull Operand rhs) {
+            mOperators.add(checkNotNull(operator, "operator cannot be null"));
+            mOperands.add(checkNotNull(rhs, "rhs cannot be null"));
+            return this;
+        }
+
+        /**
+         * Appends a list operation to the expression.
+         *
+         * @param operator The list operator to append.
+         * @param operands The remaining operands for the list operation, other than the ones
+         *     already added in the previous operations.
+         * @return The {@link Builder} for chaining.
+         */
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @NonNull
+        public Builder addListOperation(@NonNull Operator operator, @NonNull Operand... operands) {
+            mOperators.add(checkNotNull(operator, "operator cannot be null"));
+            for (Operand operand : operands) {
+                mOperands.add(checkNotNull(operand, "operand cannot be null"));
+            }
             return this;
         }
 
