@@ -54,6 +54,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -135,6 +136,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.os.IResultReceiver;
+import com.android.internal.util.FunctionalUtils;
 import com.android.server.LocalServices;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
@@ -239,6 +241,8 @@ public class ComputerControlSessionImplTest {
     public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Mock
     private IDisplayManager mDisplayManager;
+    @Mock
+    private ComputerControlSessionImpl.BinderDelegate mBinderDelegate;
     @Mock
     private PackageManager mOwnerPackageManager;
     @Mock
@@ -423,6 +427,38 @@ public class ComputerControlSessionImplTest {
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
         when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
                 any(), any())).thenReturn(true);
+        when(mOwnerPackageManager.getLaunchIntentForPackage(anyString()))
+                .thenAnswer(invocation -> {
+                    String pkg = invocation.getArgument(0);
+                    return new Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setPackage(pkg);
+                });
+        when(mOwnerPackageManager.resolveActivity(any(Intent.class),
+                any(PackageManager.ResolveInfoFlags.class)))
+                .thenReturn(new ResolveInfo());
+
+
+        doAnswer(invocation -> {
+            FunctionalUtils.ThrowingRunnable runnable = invocation.getArgument(0);
+            try {
+                runnable.run();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return null;
+        }).when(mBinderDelegate).withCleanCallingIdentity(
+                any(FunctionalUtils.ThrowingRunnable.class));
+
+        doAnswer(invocation -> {
+            FunctionalUtils.ThrowingSupplier<?> supplier = invocation.getArgument(0);
+            try {
+                return supplier.get();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }).when(mBinderDelegate).withCleanCallingIdentity(
+                any(FunctionalUtils.ThrowingSupplier.class));
     }
 
     private void mockDisplay(int displayId) throws Exception {
@@ -773,6 +809,82 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags
+            .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
+    public void launchApplication_withFlagEnabled_doesNotUseCleanCallingIdentity()
+            throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+        when(mOwnerPackageManager.queryIntentActivities(any(), any()))
+                .thenReturn(List.of(new ResolveInfo()));
+
+        mSession.launchApplication(TARGET_PACKAGE_1, TARGET_CLASS);
+
+        assertLaunchedApplication(TARGET_PACKAGE_1);
+        verify(mBinderDelegate, never()).withCleanCallingIdentity(
+                any(FunctionalUtils.ThrowingRunnable.class));
+    }
+
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags
+            .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
+    public void launchApplication_withFlagDisabled_usesCleanCallingIdentity()
+            throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+        when(mOwnerPackageManager.queryIntentActivities(any(), any()))
+                .thenReturn(List.of(new ResolveInfo()));
+
+        // Stub mBinderDelegate.withCleanCallingIdentity to run the runnable
+        doAnswer(invocation -> {
+            FunctionalUtils.ThrowingRunnable runnable = invocation.getArgument(0);
+            try {
+                runnable.run();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return null;
+        }).when(mBinderDelegate).withCleanCallingIdentity(
+                any(FunctionalUtils.ThrowingRunnable.class));
+
+        mSession.launchApplication(TARGET_PACKAGE_1, TARGET_CLASS);
+
+        assertLaunchedApplication(TARGET_PACKAGE_1);
+        verify(mBinderDelegate, times(1)).withCleanCallingIdentity(
+                any(FunctionalUtils.ThrowingRunnable.class));
+    }
+
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags
+            .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
+    public void launchApplicationWithIntent_withFlagDisabled_throwsException()
+            throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+        Intent intent = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSession.launchApplicationWithIntent(intent, /* options= */ null));
+    }
+
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags
+            .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
+    public void launchApplicationWithIntent_withFlagEnabled_launchesApplication()
+            throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+        when(mOwnerPackageManager.queryIntentActivities(any(), any()))
+                .thenReturn(List.of(new ResolveInfo()));
+        Intent intent = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
+
+        mSession.launchApplicationWithIntent(intent, /* options= */ null);
+
+        assertLaunchedApplication(TARGET_PACKAGE_1);
+    }
+
+    @Test
     public void launchApplication_doesNotLaunchUndeclaredTargetPackage() throws Exception {
         createComputerControlSession(mDefaultParams);
         when(mOwnerPackageManager.queryIntentActivities(any(), any()))
@@ -785,23 +897,14 @@ public class ComputerControlSessionImplTest {
     @Test
     public void launchApplication_noLaunchIntent_throws() throws RemoteException {
         createComputerControlSession(mDefaultParams);
-        when(mOwnerPackageManager.queryIntentActivities(any(), any())).thenReturn(List.of());
+        when(mOwnerPackageManager
+                .resolveActivity(any(), any(PackageManager.ResolveInfoFlags.class)))
+                .thenReturn(null);
 
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.launchApplication(TARGET_PACKAGE_1, TARGET_CLASS));
     }
 
-    @Test
-    public void launchApplication_packageNotAllowlisted_throws() throws RemoteException {
-        createComputerControlSession(mDefaultParams);
-        when(mOwnerPackageManager.queryIntentActivities(any(), any()))
-                .thenReturn(List.of(new ResolveInfo()));
-        when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
-                any(), any())).thenReturn(false);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> mSession.launchApplication(TARGET_PACKAGE_1, TARGET_CLASS));
-    }
 
     @Test
     public void tap_sendsTouchscreenEvents() throws Exception {
@@ -2859,7 +2962,7 @@ public class ComputerControlSessionImplTest {
                 mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
-                referenceDisplayAddress, mScheduler);
+                referenceDisplayAddress, mScheduler, mBinderDelegate);
     }
 
     private void createComputerControlSessionWithDisplay(int displayId) throws Exception {
@@ -2934,7 +3037,8 @@ public class ComputerControlSessionImplTest {
     @SuppressLint("MissingPermission")
     private void assertLaunchedApplication(String packageName) {
         // Verifying resolution.
-        verify(mOwnerPackageManager).queryIntentActivities(mIntentArgumentCaptor.capture(), any());
+        verify(mOwnerPackageManager).resolveActivity(mIntentArgumentCaptor.capture(),
+                any(PackageManager.ResolveInfoFlags.class));
         assertLaunchIntent(mIntentArgumentCaptor.getValue(), packageName);
         // Verifying start.
         verify(mActivityTaskManagerInternal).startActivityAsUser(

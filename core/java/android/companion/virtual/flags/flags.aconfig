@@ -309,3 +309,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_computer_control_start_activity_identity"
+    namespace: "virtual_devices"
+    description: "Fix calling identity when starting activity in computer control session"
+    bug: "502508104"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

@@ -41,6 +41,7 @@ import static org.testng.Assert.assertThrows;
 import android.companion.virtual.computercontrol.ComputerControlSession.InteractionException;
 import android.companion.virtual.computercontrol.ComputerControlSession.ScreenshotException;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.IDisplayManager;
@@ -223,6 +224,14 @@ public class ComputerControlSessionTest {
     public void launchApplication_withComponentName_launchesApplication() throws RemoteException {
         mSession.launchApplication(new ComponentName(TARGET_PACKAGE, TARGET_CLASS));
         verify(mMockSession).launchApplication(TARGET_PACKAGE, TARGET_CLASS);
+    }
+
+    @Test
+    public void launchApplication_withIntent_launchesApplicationWithIntent()
+            throws RemoteException {
+        Intent intent = new Intent(Intent.ACTION_MAIN).setPackage(TARGET_PACKAGE);
+        mSession.launchApplication(intent, null);
+        verify(mMockSession).launchApplicationWithIntent(intent, null);
     }
 
     @Test

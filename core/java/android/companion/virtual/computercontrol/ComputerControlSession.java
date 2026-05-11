@@ -35,6 +35,7 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -368,8 +369,7 @@ public final class ComputerControlSession implements AutoCloseable {
             @NonNull IComputerControlSession session,
             @NonNull InjectedA11yManager a11yManager,
             @NonNull Runnable onClosedRunnable) {
-        this(displayId, session, a11yManager, onClosedRunnable,
-                DisplayManagerGlobal.getInstance());
+        this(displayId, session, a11yManager, onClosedRunnable, DisplayManagerGlobal.getInstance());
     }
 
     /** @hide */
@@ -413,11 +413,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see ComputerControlSessionParams#getTargetPackageNames()
      */
     public void launchApplication(@NonNull String packageName) {
-        try {
-            mSession.launchApplication(packageName, /* className= */ null);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        launchApplication(packageName, /* className= */ null);
         mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
     }
 
@@ -428,8 +424,24 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see ComputerControlSessionParams#getTargetPackageNames()
      */
     public void launchApplication(@NonNull ComponentName component) {
+        launchApplication(component.getPackageName(), component.getClassName());
+        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+    }
+
+    /**
+     * Launches an application using the provided intent in the computer control
+     * session.
+     *
+     * @param intent the intent to launch. Must have a package or component set.
+     * @param options additional options for launching the activity, typically constructed
+     *                using {@link android.app.ActivityOptions} (e.g., via
+     *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
+     *                display will be overridden by the session.
+     * @throws IllegalArgumentException if the intent does not have a package or component set.
+     */
+    public void launchApplication(@NonNull Intent intent, @Nullable Bundle options) {
         try {
-            mSession.launchApplication(component.getPackageName(), component.getClassName());
+            mSession.launchApplicationWithIntent(intent, options);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1166,6 +1178,15 @@ public final class ComputerControlSession implements AutoCloseable {
     public void close() {
         try {
             mSession.close();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private void launchApplication(@NonNull String packageName,
+            @Nullable String className) {
+        try {
+            mSession.launchApplication(packageName, className);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

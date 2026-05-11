@@ -32,6 +32,7 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.media.Image;
 import android.media.ImageReader;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.util.Size;
@@ -313,6 +314,22 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public void launchApplication(@NonNull ComponentName component) {
         mSession.launchApplication(component);
+    }
+
+    /**
+     * Launches an application using the provided intent in the computer control
+     * session.
+     *
+     * @param intent the intent to launch. Must have a package or component set.
+     * @param options additional options for launching the activity, typically constructed
+     *                using {@link android.app.ActivityOptions} (e.g., via
+     *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
+     *                display will be overridden by the session.
+     *
+     * @throws IllegalArgumentException if the intent does not have a package or component set.
+     */
+    public void launchApplication(@NonNull Intent intent, @Nullable Bundle options) {
+        mSession.launchApplication(intent, options);
     }
 
     /**
