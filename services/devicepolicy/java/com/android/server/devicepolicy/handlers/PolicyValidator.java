@@ -132,6 +132,11 @@ public abstract class PolicyValidator<T> {
                                         + " for policy "
                                         + policy.getId());
                     }
+
+                    if (!stringPolicy.isUnstrippedStringAllowed() && !value.equals(value.strip())) {
+                        throw new IllegalArgumentException(
+                                "Unstripped string is not allowed for policy " + policy.getId());
+                    }
                 }
             };
 

@@ -164,7 +164,7 @@ class StringPolicyHandlerTest {
     @Test
     fun setPolicyUnchecked_pureWhitespaceAllowed_shouldAllowPureWhitespace() {
         val metadataAllowingPureWhitespace =
-            StringPolicy.metadata.copy(pureWhitespaceAllowed = true)
+            StringPolicy.metadata.copy(pureWhitespaceAllowed = true, unstrippedStringAllowed = true)
         val handler = createHandler(metadata = metadataAllowingPureWhitespace)
 
         handler.setPolicyUnchecked(anyCaller, anyScope, PolicyValueTransport.stringField("   "))
@@ -188,7 +188,10 @@ class StringPolicyHandlerTest {
     @Test
     fun setPolicyUnchecked_pureWhitespaceDisallowed_shouldRejectPureWhitespace() {
         val metadataBlockingPureWhitespace =
-            StringPolicy.metadata.copy(pureWhitespaceAllowed = false)
+            StringPolicy.metadata.copy(
+                pureWhitespaceAllowed = false,
+                unstrippedStringAllowed = true,
+            )
         val handler = createHandler(metadata = metadataBlockingPureWhitespace)
 
         val exception =
@@ -201,6 +204,57 @@ class StringPolicyHandlerTest {
             }
         assertThat(exception.message)
             .contains("Pure whitespace is not allowed for policy ${StringPolicy.key}")
+    }
+
+    @Test
+    fun setPolicyUnchecked_unstrippedStringAllowed_shouldAllowUnstrippedString() {
+        val metadataAllowingUnstrippedString =
+            StringPolicy.metadata.copy(unstrippedStringAllowed = true)
+        val handler = createHandler(metadata = metadataAllowingUnstrippedString)
+
+        handler.setPolicyUnchecked(
+            anyCaller,
+            anyScope,
+            PolicyValueTransport.stringField("  test_value_1  "),
+        )
+
+        verify(mockDelegate)
+            .storePolicy(
+                anyCaller,
+                StringPolicy.definition,
+                anyScope,
+                StringPolicyValue("  test_value_1  "),
+            )
+    }
+
+    @Test
+    fun setPolicyUnchecked_unstrippedStringDisallowed_shouldRejectUnstrippedString() {
+        val metadataBlockingUnstrippedString =
+            StringPolicy.metadata.copy(unstrippedStringAllowed = false)
+        val handler = createHandler(metadata = metadataBlockingUnstrippedString)
+
+        val exception =
+            assertFailsWith<IllegalArgumentException> {
+                handler.setPolicyUnchecked(
+                    anyCaller,
+                    anyScope,
+                    PolicyValueTransport.stringField("  test_value_1  "),
+                )
+            }
+        assertThat(exception.message)
+            .contains("Unstripped string is not allowed for policy ${StringPolicy.key}")
+    }
+
+    @Test
+    fun setPolicyUnchecked_unstrippedStringAllowed_shouldAllowEmptyString() {
+        val metadataAllowingUnstrippedString =
+            StringPolicy.metadata.copy(unstrippedStringAllowed = true, emptyStringAllowed = true)
+        val handler = createHandler(metadata = metadataAllowingUnstrippedString)
+
+        handler.setPolicyUnchecked(anyCaller, anyScope, PolicyValueTransport.stringField(""))
+
+        verify(mockDelegate)
+            .storePolicy(anyCaller, StringPolicy.definition, anyScope, StringPolicyValue(""))
     }
 
     @Test

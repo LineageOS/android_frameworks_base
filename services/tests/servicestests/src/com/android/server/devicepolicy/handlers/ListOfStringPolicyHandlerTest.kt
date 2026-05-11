@@ -154,6 +154,7 @@ class ListOfStringPolicyHandlerTest {
             ListOfStringPolicy.metadata.copy(
                 pureWhitespaceAllowed = true,
                 unprintableCharactersAllowed = true,
+                unstrippedStringAllowed = true,
             )
         val handler = createHandler(metadata = metadataAllowingPureWhitespace)
 
@@ -179,6 +180,7 @@ class ListOfStringPolicyHandlerTest {
             ListOfStringPolicy.metadata.copy(
                 pureWhitespaceAllowed = false,
                 unprintableCharactersAllowed = true,
+                unstrippedStringAllowed = true,
             )
         val handler = createHandler(metadata = metadataBlockingPureWhitespace)
 
@@ -215,5 +217,55 @@ class ListOfStringPolicyHandlerTest {
             .contains(
                 "The list size is 3, which is larger than the maximum allowed list length 2 for policy ${ListOfStringPolicy.name}"
             )
+    }
+
+    @Test
+    fun setPolicyUnchecked_unstrippedStringAllowed_shouldAllowUnstrippedString() {
+        val metadataAllowingUnstrippedString =
+            ListOfStringPolicy.metadata.copy(
+                pureWhitespaceAllowed = true,
+                unstrippedStringAllowed = true,
+            )
+        val handler = createHandler(metadata = metadataAllowingUnstrippedString)
+
+        val unstrippedStrings = listOf("  middle  ", "prefix  ", "suffix  ", "  ")
+        handler.setPolicyUnchecked(
+            anyCaller,
+            anyScope,
+            PolicyValueTransport.listOfStringField(unstrippedStrings),
+        )
+
+        verify(mockDelegate)
+            .storePolicy(
+                anyCaller,
+                ListOfStringPolicy.definition,
+                anyScope,
+                ListOfStringPolicyValue(unstrippedStrings),
+            )
+    }
+
+    @Test
+    fun setPolicyUnchecked_unstrippedStringDisallowed_shouldRejectUnstrippedString() {
+        val metadataBlockingUnstrippedString =
+            ListOfStringPolicy.metadata.copy(
+                pureWhitespaceAllowed = true,
+                unstrippedStringAllowed = false,
+            )
+        val handler = createHandler(metadata = metadataBlockingUnstrippedString)
+
+        for (unstrippedString in listOf("  middle  ", "prefix  ", "suffix  ", "  ")) {
+            val exception =
+                assertFailsWith<IllegalArgumentException> {
+                    handler.setPolicyUnchecked(
+                        anyCaller,
+                        anyScope,
+                        PolicyValueTransport.listOfStringField(listOf(unstrippedString)),
+                    )
+                }
+            assertThat(exception.message)
+                .contains(
+                    "Unstripped string is not allowed for policy ${ListOfStringPolicy.name}#elements"
+                )
+        }
     }
 }
