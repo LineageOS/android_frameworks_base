@@ -22,7 +22,6 @@ import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 import static android.window.TransitionInfo.FLAG_NO_ANIMATION;
 
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MIXPATCHER;
-import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TRANSITIONS;
 import static com.android.wm.shell.transition.Transitions.transitTypeToString;
 
 import android.annotation.NonNull;
@@ -44,6 +43,7 @@ import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.keyguard.KeyguardTransitionPlanner;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -188,6 +188,10 @@ public class TransitionMixpatcher {
 
     /** List of {@link Runnable} instances to run when the last active transition has finished. */
     private final ArrayList<Runnable> mRunWhenIdleQueue = new ArrayList<>();
+
+    /** Notifier for {@link Transitions.TransitionObserver} on transition lifecycle events. */
+    @ShellMainThread
+    private final TransitionObserverNotifier mObserverNotifier = new TransitionObserverNotifier();
 
     private float mAnimScaleSetting = 1.0f;
 
@@ -349,7 +353,7 @@ public class TransitionMixpatcher {
             @NonNull SurfaceControl.Transaction startT,
             @NonNull SurfaceControl.Transaction finishT) {
         ProtoLog.v(WM_SHELL_MIXPATCHER, "onTransitionReady| %s info=%s", transition, info);
-        // TODO: hookup observers? (for housekeeping)
+        mObserverNotifier.onTransitionReady(transition, info, startT, finishT);
         TransitionState state = takeTransition(transition, mPending);
         if (state == null) {
             if (getKnownTransition(transition) != null) {
@@ -468,6 +472,14 @@ public class TransitionMixpatcher {
                 plan.mToDetach.computeIfAbsent(priorAnim, k -> new ArrayList<>()).add(container);
                 mContainers.get(existing).mAnimation = nextAnim;
             }
+        }
+
+        // Only notify the start of the first transition, otherwise treat it like a merge to be
+        // consistent with Shell
+        if (mReadyOrder.size() > 1) {
+            mObserverNotifier.onTransitionMerged(state.mTransition, mReadyOrder.get(0).mTransition);
+        } else {
+            mObserverNotifier.onTransitionStarting(state.mTransition);
         }
 
         if (plan.hasPendingTransfer()) {
@@ -669,6 +681,7 @@ public class TransitionMixpatcher {
                     state.mTransition);
             mOrganizer.finishTransition(state.mTransition, null /* wct */);
         }
+        mObserverNotifier.onTransitionFinished(mReadyOrder.get(0).mTransition, false);
         mReadyOrder.clear();
         mFinished.clear();
         executeIdle();
@@ -696,6 +709,28 @@ public class TransitionMixpatcher {
             mRunWhenIdleQueue.get(i).run();
         }
         mRunWhenIdleQueue.clear();
+    }
+
+    /**
+     * Registers an observer on the lifecycle of transitions.
+     * Note: This is intended only for bridging legacy observer systems in {@link Transitions}.
+     * New features should use {@link ITransitionPlanner} instead of relying on observers.
+     */
+    void registerObserver(@NonNull Transitions.TransitionObserver observer) {
+        mObserverNotifier.addObserver(observer);
+    }
+
+    /**
+     * Unregisters the observer.
+     * Note: This is intended only for bridging legacy observer systems in {@link Transitions}.
+     */
+    void unregisterObserver(@NonNull Transitions.TransitionObserver observer) {
+        mObserverNotifier.removeObserver(observer);
+    }
+
+    /** Dumps the registered observers. */
+    void dumpObservers(@NonNull PrintWriter pw, @NonNull String prefix) {
+        mObserverNotifier.dump(pw, prefix);
     }
 
     private static class InvisiblesPlanner implements ITransitionPlanner {

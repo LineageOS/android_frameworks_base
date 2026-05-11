@@ -107,6 +107,7 @@ import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.annotations.ExternalThread;
+import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -254,7 +255,8 @@ public class Transitions implements RemoteCallable<Transitions>,
     /** List of possible handlers. Ordered by specificity (eg. tapped back to front). */
     private final ArrayList<TransitionHandler> mHandlers = new ArrayList<>();
 
-    private final ArrayList<TransitionObserver> mObservers = new ArrayList<>();
+    @ShellMainThread
+    private final TransitionObserverNotifier mObserverNotifier = new TransitionObserverNotifier();
 
     private HomeTransitionObserver mHomeTransitionObserver;
     private FocusTransitionObserver mFocusTransitionObserver;
@@ -594,12 +596,20 @@ public class Transitions implements RemoteCallable<Transitions>,
 
     /** Registers an observer on the lifecycle of transitions. */
     public void registerObserver(@NonNull TransitionObserver observer) {
-        mObservers.add(observer);
+        if (mMixpatcher != null) {
+            mMixpatcher.registerObserver(observer);
+        } else {
+            mObserverNotifier.addObserver(observer);
+        }
     }
 
     /** Unregisters the observer. */
     public void unregisterObserver(@NonNull TransitionObserver observer) {
-        mObservers.remove(observer);
+        if (mMixpatcher != null) {
+            mMixpatcher.unregisterObserver(observer);
+        } else {
+            mObserverNotifier.removeObserver(observer);
+        }
     }
 
     /** Boosts the process priority of remote animation player. */
@@ -882,20 +892,8 @@ public class Transitions implements RemoteCallable<Transitions>,
         if (com.android.window.flags.Flags.enableDesktopFocusObserverPipelineFix()) {
             mFocusTransitionObserver.updateFocusState(info);
         }
-
-        for (int i = 0; i < mObservers.size(); ++i) {
-            final boolean useTrace = Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER);
-            if (useTrace) {
-                Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER,
-                        mObservers.get(i).getClass().getSimpleName() + "#onTransitionReady: "
-                                + transitTypeToString(info.getType()));
-            }
-            mObservers.get(i).onTransitionReady(
-                    active.mToken, info, active.mStartT, active.mFinishT);
-            if (useTrace) {
-                Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-            }
-        }
+        mObserverNotifier.onTransitionReady(
+                active.mToken, info, active.mStartT, active.mFinishT);
 
         /*
          * Some transitions we always need to report to keyguard even if they are empty.
@@ -1082,9 +1080,7 @@ public class Transitions implements RemoteCallable<Transitions>,
         if (merged.mHandler != null && !merged.mAborted) {
             merged.mHandler.onTransitionConsumed(merged.mToken, false /* abort */, merged.mFinishT);
         }
-        for (int i = 0; i < mObservers.size(); ++i) {
-            mObservers.get(i).onTransitionMerged(merged.mToken, playing.mToken);
-        }
+        mObserverNotifier.onTransitionMerged(merged.mToken, playing.mToken);
         mTransitionTracer.logMerged(merged.mInfo.getDebugId(), playing.mInfo.getDebugId());
         // See if we should merge another transition.
         processReadyQueue(track);
@@ -1105,10 +1101,7 @@ public class Transitions implements RemoteCallable<Transitions>,
     private void playTransition(@NonNull ActiveTransition active) {
         ProtoLog.v(WM_SHELL_TRANSITIONS, "Playing animation for %s", active);
         final var token = active.mToken;
-
-        for (int i = 0; i < mObservers.size(); ++i) {
-            mObservers.get(i).onTransitionStarting(token);
-        }
+        mObserverNotifier.onTransitionStarting(token);
 
         setupAnimHierarchy(active.mInfo, active.mStartT);
 
@@ -1314,9 +1307,7 @@ public class Transitions implements RemoteCallable<Transitions>,
         }
         track.mActiveTransition = null;
 
-        for (int i = 0; i < mObservers.size(); ++i) {
-            mObservers.get(i).onTransitionFinished(active.mToken, active.mAborted);
-        }
+        mObserverNotifier.onTransitionFinished(active.mToken, active.mAborted);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "Transition animation finished "
                 + "(aborted=%b), notifying core %s", active.mAborted, active);
         if (active.mStartT != null) {
@@ -2358,10 +2349,10 @@ public class Transitions implements RemoteCallable<Transitions>,
 
         mRemoteTransitionHandler.dump(pw, prefix);
 
-        pw.println(prefix + "Observers:");
-        for (TransitionObserver observer : mObservers) {
-            pw.print(innerPrefix);
-            pw.println(observer.getClass().getSimpleName());
+        if (mMixpatcher != null) {
+            mMixpatcher.dumpObservers(pw, prefix);
+        } else {
+            mObserverNotifier.dump(pw, prefix);
         }
 
         pw.println(prefix + "Pending Transitions:");
