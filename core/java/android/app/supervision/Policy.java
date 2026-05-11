@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Base class for supervision policies.
- *
- * @hide
  */
 @SystemApi
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
@@ -156,7 +154,6 @@ public abstract class Policy implements Parcelable {
      *
      * @param <P> the type of {@link Policy} this builder builds
      * @param <B> the concrete builder implementation
-     * @hide
      */
     @SuppressLint("StaticFinalBuilder")
     @SystemApi

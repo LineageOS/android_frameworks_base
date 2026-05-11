@@ -45,8 +45,6 @@ import java.util.Objects;
  * Configuration for creation of a virtual sensor.
  *
  * @see VirtualSensor
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensorConfig implements Parcelable {
@@ -279,8 +277,6 @@ public final class VirtualSensorConfig implements Parcelable {
 
     /**
      * Returns the sensor flags.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

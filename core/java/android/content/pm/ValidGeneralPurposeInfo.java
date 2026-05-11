@@ -27,8 +27,6 @@ import com.android.internal.util.DataClass;
 /**
  * Information about {@link android.R.styleable#AndroidManifestValidGeneralPurpose
  * &lt;valid-general-purpose&gt;} tag parsed from the manifest.
- *
- * @hide
  */
 @DataClass(genConstructor = false, genParcelable = true, genEqualsHashCode = true)
 @SystemApi
@@ -49,7 +47,6 @@ public final class ValidGeneralPurposeInfo implements Parcelable {
     /**
      * @param name Name of valid general purpose,
      * @param maxTargetSdkVersion Max target SDK version this purpose is valid for,
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_PPD_MANIFEST_ENABLED)

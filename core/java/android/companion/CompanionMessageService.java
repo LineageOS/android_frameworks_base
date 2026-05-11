@@ -60,7 +60,6 @@ import java.util.Objects;
  * The {@code receiving_message_type} {@code meta-data} value must be one of the
  * strings defined in {@link CompanionDeviceManager.MessageType}.
  * </p>
- * @hide
  */
 @SystemApi
 @FlaggedApi(android.companion.Flags.FLAG_MESSAGE_RECEIVER)

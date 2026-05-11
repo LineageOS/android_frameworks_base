@@ -317,7 +317,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @Override
     @SystemApi
@@ -350,8 +349,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * Returns the category of the current overlay.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -361,8 +358,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * Returns user handle for which this overlay applies to.
-     *
-     * @hide
      */
     @SystemApi
     @UserIdInt
@@ -497,8 +492,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      * Disabled overlay packages are installed but are currently not in use.
      *
      * @return true if the overlay is enabled, else false.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isEnabled() {

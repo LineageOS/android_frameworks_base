@@ -38,8 +38,6 @@ import java.util.Objects;
  * TimeManager#updateTimeConfiguration(TimeConfiguration)} and those settings will not be changed.
  * Not all configuration settings can be modified by all users: see {@link
  * TimeManager#getTimeCapabilitiesAndConfig()} and {@link TimeCapabilities} for details.
- *
- * @hide
  */
 @SystemApi
 public final class TimeConfiguration implements Parcelable {
@@ -148,8 +146,6 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * A builder for {@link TimeConfiguration} objects.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

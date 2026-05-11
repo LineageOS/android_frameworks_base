@@ -1389,8 +1389,6 @@ public class AppWidgetManager {
      * @param packageName The package whose permission is being changed
      * @param userId The user under which the package is running.
      * @param permission Whether to give the package permission to bind widgets
-     *
-     * @hide
      */
     @TestApi
     public void setBindAppWidgetPermission(

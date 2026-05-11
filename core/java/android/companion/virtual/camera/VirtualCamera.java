@@ -52,7 +52,6 @@ import java.util.concurrent.Executor;
  * @see VirtualCameraConfig.Builder#setVirtualCameraCallback(Executor, VirtualCameraCallback)
  * @see android.hardware.camera2.CameraManager#openCamera(String, CameraDevice.StateCallback,
  *     android.os.Handler)
- * @hide
  */
 @SystemApi
 public final class VirtualCamera implements Closeable {
@@ -143,7 +142,6 @@ public final class VirtualCamera implements Closeable {
 
     /**
      * Returns the id of this virtual camera instance.
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

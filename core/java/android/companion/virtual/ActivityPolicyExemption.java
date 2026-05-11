@@ -36,8 +36,6 @@ import java.util.Objects;
  * @see VirtualDeviceManager.VirtualDevice#setDevicePolicy
  * @see VirtualDeviceManager.VirtualDevice#addActivityPolicyExemption(ActivityPolicyExemption)
  * @see VirtualDeviceManager.VirtualDevice#removeActivityPolicyExemption(ActivityPolicyExemption)
- *
- * @hide
  */
 @SystemApi
 public final class ActivityPolicyExemption implements Parcelable {

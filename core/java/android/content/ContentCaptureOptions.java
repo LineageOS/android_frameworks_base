@@ -44,8 +44,6 @@ import java.util.stream.IntStream;
  *
  * <p>This object is created by the Content Capture System Service and passed back to the app when
  * the application is created.
- *
- * @hide
  */
 @TestApi
 public final class ContentCaptureOptions implements Parcelable {

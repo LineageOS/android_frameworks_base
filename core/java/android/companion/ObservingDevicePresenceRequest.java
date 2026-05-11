@@ -92,7 +92,6 @@ public final class ObservingDevicePresenceRequest implements Parcelable {
 
     /**
      * @return the device id for observing device presence.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -241,7 +240,6 @@ public final class ObservingDevicePresenceRequest implements Parcelable {
          * @see AssociationInfo#getDeviceId()
          * @see AssociationInfo#getId()
          * @see CompanionDeviceManager#createAndSetDeviceId(int, DeviceId)
-         * @hide
          */
         @NonNull
         @SystemApi

@@ -365,7 +365,6 @@ public abstract class Context {
 
         /**
          * @return Return flags in 64 bits long integer.
-         * @hide
          */
         @TestApi
         @FlaggedApi(FLAG_ENABLE_UPDATE_SERVICE_BINDINGS)
@@ -587,7 +586,6 @@ public abstract class Context {
 
     /**
      * Do not use. This flag is no longer needed nor used.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -608,7 +606,6 @@ public abstract class Context {
      * process.
      * This flag is only respected if the caller is holding
      * {@link android.Manifest.permission#START_ACTIVITIES_FROM_BACKGROUND}.
-     * @hide
      */
     @SystemApi
     public static final int BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS = 0x00100000;
@@ -655,7 +652,6 @@ public abstract class Context {
      * instead of the normal maximum of IMPORTANT_FOREGROUND.  That is, this is
      * saying that the process shouldn't participate in the normal power reduction
      * modes (removing network access etc).
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE)
@@ -761,8 +757,6 @@ public abstract class Context {
      * made on the bound service.
      *
      * <p> Currently, this is only meant for outgoing bindings from the system process.
-     *
-     * @hide
      */
     @TestApi
     @SuppressWarnings("UnflaggedApi") // @TestApi without associated feature.
@@ -847,7 +841,6 @@ public abstract class Context {
 
     /**
      * @deprecated Use {@link #RECEIVER_NOT_EXPORTED} or {@link #RECEIVER_EXPORTED} instead.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -1689,7 +1682,6 @@ public abstract class Context {
      *
      * @param crateId the relative validated file name under {@link Context#getDataDir()}/crates
      * @return the crate directory file.
-     * @hide
      */
     @NonNull
     @TestApi
@@ -2123,7 +2115,6 @@ public abstract class Context {
      * Returns absolute path to application-specific directory in the preloaded cache.
      * <p>Files stored in the cache directory can be deleted when the device runs low on storage.
      * There is no guarantee when these files will be deleted.
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @Nullable
@@ -2456,7 +2447,6 @@ public abstract class Context {
      * @param intent The description of the activity to start.
      * @param user The UserHandle of the user to start this activity for.
      * @throws ActivityNotFoundException &nbsp;
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     @SystemApi
@@ -2504,7 +2494,6 @@ public abstract class Context {
      * for building it manually.
      * @param userId The UserHandle of the user to start this activity for.
      * @throws ActivityNotFoundException &nbsp;
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     @SystemApi
@@ -2814,7 +2803,6 @@ public abstract class Context {
      *                {@link android.app.BroadcastOptions}.
      * @see #sendBroadcastMultiplePermissions(Intent, String[])
      * @see android.app.BroadcastOptions
-     * @hide
      */
     @SystemApi
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
@@ -3121,7 +3109,6 @@ public abstract class Context {
      * {@link android.app.BroadcastOptions}.
      *
      * @see #sendBroadcast(Intent, String, Bundle)
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -3319,7 +3306,6 @@ public abstract class Context {
     /**
      * Like {@link #sendOrderedBroadcast(Intent, String, String, BroadcastReceiver, Handler, int,
      * String, Bundle)}, but also allows specification of a list of multiple permissions.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ORDERED_BROADCAST_MULTIPLE_PERMISSIONS)
     @SystemApi
@@ -3823,7 +3809,6 @@ public abstract class Context {
      * @see #registerReceiver(BroadcastReceiver, IntentFilter, String, Handler)
      * @see #sendBroadcast
      * @see #unregisterReceiver
-     * @hide
      */
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
@@ -3864,7 +3849,6 @@ public abstract class Context {
      * @see #registerReceiver(BroadcastReceiver, IntentFilter, String, Handler, int)
      * @see #sendBroadcast
      * @see #unregisterReceiver
-     * @hide
      */
     @SuppressLint("IntentBuilderName")
     @Nullable
@@ -3972,8 +3956,6 @@ public abstract class Context {
      *         registered.
      *
      * @throws NullPointerException if the {@code receiver} is {@code null}.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // TestApi
     @TestApi
@@ -4990,7 +4972,6 @@ public abstract class Context {
      * manager service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String SYSTEM_UPDATE_SERVICE = "system_update";
@@ -5281,7 +5262,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.PacProxyManager
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final String PAC_PROXY_SERVICE = "pac_proxy";
@@ -5292,7 +5272,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.vcn.VcnManager
-     * @hide
      */
     @FlaggedApi(android.os.Flags.FLAG_MAINLINE_VCN_PLATFORM_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -5301,9 +5280,7 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.net.INetd} for communicating with the network stack
-     * @hide
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String NETD_SERVICE = "netd";
@@ -5334,7 +5311,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.thread.ThreadNetworkManager
-     * @hide
      */
     @FlaggedApi(com.android.net.thread.platform.flags.Flags.FLAG_THREAD_ENABLED_PLATFORM)
     @SystemApi
@@ -5372,7 +5348,6 @@ public abstract class Context {
      * android.net.TestNetworkManager} for building TUNs and limited-use Networks
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @TestApi @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final String TEST_NETWORK_SERVICE = "test_network";
@@ -5432,7 +5407,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.wifi.wificond.WifiNl80211Manager
-     * @hide
      */
     @SystemApi
     @SuppressLint("ServiceName")
@@ -5464,7 +5438,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.wifi.WifiScanner
-     * @hide
      */
     @SystemApi
     public static final String WIFI_SCANNING_SERVICE = "wifiscanner";
@@ -5475,7 +5448,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.wifi.RttManager
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -5497,7 +5469,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.wifi.usd.UsdManager
-     * @hide
      */
     @FlaggedApi(android.net.wifi.flags.Flags.FLAG_USD)
     @SystemApi
@@ -5521,8 +5492,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.EthernetManager
-     *
-     * @hide
      */
     @SystemApi
     public static final String ETHERNET_SERVICE = "ethernet";
@@ -5548,7 +5517,6 @@ public abstract class Context {
     public static final String AUDIO_SERVICE = "audio";
 
     /**
-     * @hide
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.media.AudioDeviceVolumeManager} for handling management of audio device
      * (e.g. speaker, USB headset) volume.
@@ -5562,8 +5530,6 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link
      * android.media.MediaTranscodingManager} for transcoding media.
-     *
-     * @hide
      * @see #getSystemService(String)
      * @see android.media.MediaTranscodingManager
      */
@@ -5600,8 +5566,6 @@ public abstract class Context {
      * android.security.authenticationpolicy.AuthenticationPolicyManager}.
      * @see #getSystemService
      * @see android.security.authenticationpolicy.AuthenticationPolicyManager
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -5743,7 +5707,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.telephony.euicc.EuiccCardManager
-     * @hide
      */
     @SystemApi
     public static final String EUICC_CARD_SERVICE = "euicc_card";
@@ -5792,7 +5755,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.graphics.fonts.FontManager
-     * @hide
      */
     @SystemApi
     @TestApi
@@ -5801,7 +5763,6 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link com.android.server.attention.AttentionManagerService} for attention services.
-     * @hide
      *
      * @see #getSystemService(String)
      * @see com.android.server.attention.AttentionManagerService
@@ -5873,8 +5834,6 @@ public abstract class Context {
 
     /**
      * Official published name of the content capture service.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @TestApi
@@ -5883,8 +5842,6 @@ public abstract class Context {
 
     /**
      * Official published name of the translation service.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5893,8 +5850,6 @@ public abstract class Context {
 
     /**
      * Official published name of the translation service which supports ui translation function.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5902,8 +5857,6 @@ public abstract class Context {
 
     /**
      * Used for getting content selections and classifications for task snapshots.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5914,8 +5867,6 @@ public abstract class Context {
      *
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(APP_PREDICTION_SERVICE)} should check for {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5933,8 +5884,6 @@ public abstract class Context {
      *
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(SEARCH_UI_SERVICE)} should check for {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5945,8 +5894,6 @@ public abstract class Context {
      *
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(SMARTSPACE_SERVICE)} should check for {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5957,8 +5904,6 @@ public abstract class Context {
      *
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(CONTEXTUAL_SEARCH_SERVICE)} must check for {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -5969,8 +5914,6 @@ public abstract class Context {
      *
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(CLOUDSEARCH_SERVICE)} should check for {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -6000,8 +5943,6 @@ public abstract class Context {
      * <p><b>NOTE: </b> this service is optional; callers of
      * {@code Context.getSystemServiceName(WALLPAPER_EFFECTS_GENERATION_SERVICE)} should check for
      * {@code null}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -6010,8 +5951,6 @@ public abstract class Context {
 
     /**
      * Used to access {@link MusicRecognitionManagerService}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
     @SystemApi
@@ -6021,7 +5960,6 @@ public abstract class Context {
      * Official published name of the (internal) permission service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String PERMISSION_SERVICE = "permission";
@@ -6039,7 +5977,6 @@ public abstract class Context {
      * Official published name of the (internal) permission controller service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String PERMISSION_CONTROLLER_SERVICE = "permission_controller";
@@ -6064,7 +6001,6 @@ public abstract class Context {
      * Use with {@link #getSystemService(String) to retrieve an
      * {@link android.apphibernation.AppHibernationManager}} for
      * communicating with the hibernation service.
-     * @hide
      *
      * @see #getSystemService(String)
      */
@@ -6075,7 +6011,6 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.app.backup.IBackupManager IBackupManager} for communicating
      * with the backup mechanism.
-     * @hide
      *
      * @see #getSystemService(String)
      */
@@ -6088,7 +6023,6 @@ public abstract class Context {
      * with the rollback manager
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String ROLLBACK_SERVICE = "rollback";
@@ -6099,7 +6033,6 @@ public abstract class Context {
      * with the reboot readiness detector.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String REBOOT_READINESS_SERVICE = "reboot_readiness";
@@ -6142,7 +6075,6 @@ public abstract class Context {
     /**
      * System service name for the DeviceIdleManager.
      * @see #getSystemService(String)
-     * @hide
      */
     @TestApi
     @SuppressLint("ServiceName")  // TODO: This should be renamed to DEVICE_IDLE_SERVICE
@@ -6152,7 +6084,6 @@ public abstract class Context {
      * System service name for the PowerWhitelistManager.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -6163,7 +6094,6 @@ public abstract class Context {
      * System service name for the PowerExemptionManager.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @TestApi
     public static final String POWER_EXEMPTION_SERVICE = "power_exemption";
@@ -6265,7 +6195,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.hardware.hdmi.HdmiControlManager
-     * @hide
      */
     @SystemApi
     public static final String HDMI_CONTROL_SERVICE = "hdmi_control";
@@ -6453,7 +6382,6 @@ public abstract class Context {
      * @deprecated see
      * <a href="{@docRoot}guide/topics/connectivity/wifi-suggest">Wi-Fi Suggestion API</a>
      * for alternative API to propose WiFi networks.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -6493,7 +6421,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.service.oemlock.OemLockManager
-     * @hide
      */
     @SystemApi
     public static final String OEM_LOCK_SERVICE = "oem_lock";
@@ -6576,8 +6503,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.hardware.location.ContextHubManager
-     *
-     * @hide
      */
     @SystemApi
     public static final String CONTEXTHUB_SERVICE = "contexthub";
@@ -6642,7 +6567,6 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve an {@link android.app.StatsManager}.
-     * @hide
      */
     @SystemApi
     public static final String STATS_MANAGER = "stats";
@@ -6714,7 +6638,6 @@ public abstract class Context {
      * {@link VrManager} for accessing the VR service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String VR_SERVICE = "vrmanager";
@@ -6731,8 +6654,6 @@ public abstract class Context {
      * Use with {@link #getSystemService} to retrieve a
      * {@link android.se.omapi.ISecureElementService}
      * for accessing the SecureElementService.
-     *
-     * @hide
      */
     @SystemApi
     public static final String SECURE_ELEMENT_SERVICE = "secure_element";
@@ -6779,7 +6700,6 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.os.SystemConfigManager}.
-     * @hide
      */
     @SystemApi
     public static final String SYSTEM_CONFIG_SERVICE = "system_config";
@@ -6818,7 +6738,6 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.os.BatteryStatsManager}.
-     * @hide
      */
     @SystemApi
     @SuppressLint("ServiceName")
@@ -6846,7 +6765,6 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.content.integrity.AppIntegrityManager}.
-     * @hide
      */
     @SystemApi
     public static final String APP_INTEGRITY_SERVICE = "app_integrity";
@@ -6928,7 +6846,6 @@ public abstract class Context {
      * {@link android.uwb.UwbManager}.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @SystemApi
     public static final String UWB_SERVICE = "uwb";
@@ -6938,7 +6855,6 @@ public abstract class Context {
      * {@link android.ranging.RangingManager}.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @FlaggedApi(com.android.ranging.flags.Flags.FLAG_RANGING_STACK_ENABLED)
     @SystemApi
@@ -6949,8 +6865,6 @@ public abstract class Context {
      * {@link android.app.DreamManager} for controlling Dream states.
      *
      * @see #getSystemService(String)
-
-     * @hide
      */
     @TestApi
     public static final String DREAM_SERVICE = "dream";
@@ -7050,7 +6964,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.safetycenter.SafetyCenterManager
-     * @hide
      */
     @SystemApi
     public static final String SAFETY_CENTER_SERVICE = "safety_center";
@@ -7061,7 +6974,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.nearby.NearbyManager
-     * @hide
      */
     @SystemApi
     public static final String NEARBY_SERVICE = "nearby";
@@ -7083,7 +6995,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see AmbientContextManager
-     * @hide
      */
     @SystemApi
     public static final String AMBIENT_CONTEXT_SERVICE = "ambient_context";
@@ -7094,7 +7005,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see WearableSensingManager
-     * @hide
      */
     @SystemApi
     public static final String WEARABLE_SENSING_SERVICE = "wearable_sensing";
@@ -7115,7 +7025,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see OnDeviceIntelligenceManager
-     * @hide
      */
     @SystemApi
     public static final String ON_DEVICE_INTELLIGENCE_SERVICE = "on_device_intelligence";
@@ -7126,7 +7035,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.contentsafety.ContentSafetyManager
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY)
@@ -7195,7 +7103,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.system.virtualmachine.VirtualMachineManager
-     * @hide
      */
     @SystemApi
     public static final String VIRTUALIZATION_SERVICE = "virtualization";
@@ -7224,7 +7131,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.wifi.sharedconnectivity.app.SharedConnectivityManager
-     * @hide
      */
     @SystemApi
     public static final String SHARED_CONNECTIVITY_SERVICE = "shared_connectivity";
@@ -7245,7 +7151,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.ecm.EnhancedConfirmationManager
-     * @hide
      */
     @FlaggedApi(android.permission.flags.Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)
     @SystemApi
@@ -7285,7 +7190,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.webkit.WebViewUpdateManager
-     * @hide
      */
     @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -7299,7 +7203,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.provider.BlockedNumbersManager
-     * @hide
      */
     @FlaggedApi(
             com.android.server.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_BLOCKED_NUMBERS_MANAGER)
@@ -7332,7 +7235,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.supervision.SupervisionManager
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.app.supervision.flags.Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -7357,7 +7259,6 @@ public abstract class Context {
 
     /**
      * Bridge service used by uprobestats.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.security.Flags.FLAG_UPROBESTATS_BRIDGE_SERVICE)
@@ -7382,8 +7283,6 @@ public abstract class Context {
      * {@link android.os.profiling.anomaly.AnomalyDetectorManager}.
      *
      * @see #getSystemService(String)
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.os.profiling.anomaly.flags.Flags.FLAG_ANOMALY_DETECTOR_CORE_C)
@@ -7398,7 +7297,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.aiseal.AiSealManager
-     * @hide
      */
     @FlaggedApi(android.aiseal.Flags.FLAG_AISEAL_HOST_APIS)
     @SystemApi
@@ -7409,7 +7307,6 @@ public abstract class Context {
      * {@link AllowlistManager}.
      *
      * @see #getSystemService(String)
-     * @hide
      */
     @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
     @SystemApi
@@ -7421,7 +7318,6 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.bettertogether.D2dConnectivityManager
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.bettertogether.flags.Flags.FLAG_ENABLE_D2D_CONNECTIVITY_SERVICE)
@@ -8151,8 +8047,6 @@ public abstract class Context {
      * Similar to {@link #createPackageContext(String, int)}, but with a
      * different {@link UserHandle}. For example, {@link #getContentResolver()}
      * will open any {@link Uri} as the given user.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -8169,8 +8063,6 @@ public abstract class Context {
      * Similar to {@link #createPackageContext(String, int)}, but for the own package with a
      * different {@link UserHandle}. For example, {@link #getContentResolver()}
      * will open any {@link Uri} as the given user.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -8202,8 +8094,6 @@ public abstract class Context {
      * @throws PackageManager.NameNotFoundException if there is no application with
      * the given package name.
      * @throws SecurityException if caller is not a SdkSandbox process.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -8230,8 +8120,6 @@ public abstract class Context {
      * Get the user associated with this context.
      *
      * @return the user associated with this context
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -8243,7 +8131,6 @@ public abstract class Context {
 
     /**
      * Get the user associated with this context
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -8563,7 +8450,6 @@ public abstract class Context {
      * fairly lightweight.
      *
      * @see #isCredentialProtectedStorage()
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -8629,7 +8515,6 @@ public abstract class Context {
      *
      * @return display ID associated with this {@link Context}.
      * @see #getDisplay()
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @TestApi
@@ -8651,8 +8536,6 @@ public abstract class Context {
 
     /**
      * Updates the display association of this Context with the display with the given ID.
-     *
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -8673,7 +8556,6 @@ public abstract class Context {
      *         device or a virtual device.
      *
      * @see #createDeviceContext(int)
-     * @hide
      */
     @TestApi
     public void updateDeviceId(int deviceId) {
@@ -8778,7 +8660,6 @@ public abstract class Context {
      * credential-protected storage.
      *
      * @see #createCredentialProtectedStorageContext()
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
@@ -8849,7 +8730,6 @@ public abstract class Context {
 
     /**
      * Used by a mainline module to uniquely identify a specific app process.
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -8902,9 +8782,6 @@ public abstract class Context {
         return null;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setAutofillOptions(@SuppressWarnings("unused") @Nullable AutofillOptions options) {
     }
@@ -8919,9 +8796,6 @@ public abstract class Context {
         return null;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setContentCaptureOptions(
             @SuppressWarnings("unused") @Nullable ContentCaptureOptions options) {

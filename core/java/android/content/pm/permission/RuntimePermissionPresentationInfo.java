@@ -28,8 +28,6 @@ import android.os.Parcelable;
  * permissions, e.g. the location permission may control both the
  * coarse and fine platform permissions.
  *
- * @hide
- *
  * @deprecated Not used anymore. Use {@link android.permission.RuntimePermissionPresentationInfo}
  * instead
  */

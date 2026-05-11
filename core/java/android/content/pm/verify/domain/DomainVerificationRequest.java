@@ -34,8 +34,6 @@ import java.util.Set;
  * This contains the set of packages which have been invalidated and will require re-verification.
  * The exact domains can be retrieved with
  * {@link DomainVerificationManager#getDomainVerificationInfo(String)}
- *
- * @hide
  */
 @SuppressWarnings("DefaultAnnotationParam")
 @DataClass(genHiddenConstructor = true, genAidl = false, genEqualsHashCode = true)

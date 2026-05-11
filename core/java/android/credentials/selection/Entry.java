@@ -33,8 +33,6 @@ import com.android.internal.util.AnnotationValidations;
 
 /**
  * A credential, create, or action entry to be rendered.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

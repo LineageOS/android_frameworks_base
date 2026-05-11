@@ -37,8 +37,6 @@ import java.util.Objects;
  *
  * <p>The elapsed realtime clock can be obtained using methods like {@link
  * SystemClock#elapsedRealtime()} or {@link SystemClock#elapsedRealtimeClock()}.
- *
- * @hide
  */
 @SystemApi
 public final class UnixEpochTime implements Parcelable {

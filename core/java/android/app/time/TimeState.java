@@ -36,8 +36,6 @@ import java.util.Objects;
  * suggests that the user be asked to confirm the {@code unixEpochTime} value is correct via {@link
  * TimeManager#confirmTime}. If it is not correct, the value can usually be changed via {@link
  * TimeManager#setManualTime}.
- *
- * @hide
  */
 @SystemApi
 public final class TimeState implements Parcelable {

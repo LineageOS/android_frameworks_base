@@ -253,8 +253,6 @@ public class PackageInfo implements Parcelable {
      * android.R.styleable#AndroidManifestUsesPermission &lt;uses-permission&gt;} that have purpose
      * related info. This is only filled in if the flag {@link PackageManager#GET_PERMISSIONS}
      * was set.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi

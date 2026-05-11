@@ -36,8 +36,6 @@ import java.io.PrintWriter;
  *
  * <p>This object is created by the Autofill System Service and passed back to the app when the
  * application is created.
- *
- * @hide
  */
 @TestApi
 public final class AutofillOptions implements Parcelable {
@@ -121,9 +119,6 @@ public final class AutofillOptions implements Parcelable {
         return false;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static AutofillOptions forWhitelistingItself() {
         final ActivityThread at = ActivityThread.currentActivityThread();

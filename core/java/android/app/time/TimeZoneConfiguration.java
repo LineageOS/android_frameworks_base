@@ -40,8 +40,6 @@ import java.util.Objects;
  * TimeManager#updateTimeZoneConfiguration(TimeZoneConfiguration)} and those settings will not be
  * changed. Not all configuration settings can be modified by all users: see {@link
  * TimeManager#getTimeZoneCapabilitiesAndConfig()} and {@link TimeZoneCapabilities} for details.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneConfiguration implements Parcelable {
@@ -251,8 +249,6 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * A builder for {@link TimeZoneConfiguration} objects.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

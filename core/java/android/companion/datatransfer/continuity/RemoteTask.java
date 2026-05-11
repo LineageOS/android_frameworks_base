@@ -32,8 +32,6 @@ import java.util.Objects;
  * <p>Consumers should use this class to display remote tasks to the user in an interface (such as
  * the device's launcher). When the user wishes to hand off this task to the current device, this
  * object can be passed back to {@link TaskContinuityManager#requestHandoff}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)

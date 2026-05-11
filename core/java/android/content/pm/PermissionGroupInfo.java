@@ -46,8 +46,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
     /**
      * A string resource identifier (in the package's resources) used to request the permissions.
      * From the "request" attribute or, if not set, 0.
-     *
-     * @hide
      */
     @SystemApi
     public @StringRes int requestRes;
@@ -58,8 +56,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "requestDetail" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int requestDetailResourceId;
@@ -70,8 +66,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "backgroundRequest" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int backgroundRequestResourceId;
@@ -82,8 +76,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "backgroundRequestDetail" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int backgroundRequestDetailResourceId;

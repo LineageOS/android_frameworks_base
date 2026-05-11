@@ -52,8 +52,6 @@ public final class VoiceInteractionManager {
      * Activity action: Launch UI to for an assistant to request access to screen context.
      *
      * <p>Output: Nothing.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
     @SystemApi
@@ -165,8 +163,6 @@ public final class VoiceInteractionManager {
      * {@link #READ_SCREEN_CONTEXT_REQUEST_STATE_GRANTED},
      * {@link #READ_SCREEN_CONTEXT_REQUEST_STATE_REQUESTABLE},
      * or {@link #READ_SCREEN_CONTEXT_REQUEST_STATE_UNREQUESTABLE}
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
     @RequiresPermission(allOf = {
@@ -216,8 +212,6 @@ public final class VoiceInteractionManager {
      *
      * @see #createRequestAssistStructureIntent()
      * @see #getReadScreenContextRequestState()
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
     @RequiresPermission(allOf = {
@@ -244,8 +238,6 @@ public final class VoiceInteractionManager {
      *
      * @see #createRequestAssistStructureIntent()
      * @see #getReadScreenContextRequestState()
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
     @RequiresPermission(allOf = {

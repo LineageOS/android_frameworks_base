@@ -359,9 +359,9 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * @hide
      */
     public static final int RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION = 1;
+
     /**
      * Activity explicitly requested to be resizeable.
-     * @hide
      */
     @TestApi
     public static final int RESIZE_MODE_RESIZEABLE = 2;
@@ -1165,7 +1165,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id forces the packages it is applied to be resizable. It won't change whether
      * the app can be put into multi-windowing mode, but allow the app to resize when the window
      * container resizes, such as display size change.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1175,7 +1174,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * This change id forces the packages it is applied to to be non-resizable.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1229,7 +1227,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id makes the restriction of fixed orientation, aspect ratio, and resizability
      * of the app to be ignored, which means making the app fill the given available area.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1243,7 +1240,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * response to an app calling {@link android.app.Activity#setRequestedOrientation}. See
      * com.android.server.wm.LetterboxUiController#shouldIgnoreRequestedOrientation for
      * details.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1258,7 +1254,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * than twice in one second if an activity is not letterboxed for fixed orientation.
      * See com.android.server.wm.LetterboxUiController#shouldIgnoreRequestedOrientation
      * for details.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1272,7 +1267,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id forces the packages it is applied to never have Display API sandboxing
      * applied for a letterbox or SCM activity. The Display APIs will continue to provide
      * DisplayArea bounds.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1283,7 +1277,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id forces the packages it is applied to always have Display API sandboxing
      * applied, regardless of windowing mode. The Display APIs will always provide the app bounds.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1305,7 +1298,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id excludes the packages it is applied to from the camera compat force rotation
      * treatment. See com.android.server.wm.DisplayRotationCompatPolicy for context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1318,7 +1310,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id excludes the packages it is applied to from activity refresh after camera
      * compat force rotation treatment. See com.android.server.wm.DisplayRotationCompatPolicy for
      * context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1331,7 +1322,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * force rotation treatment using "resumed -> paused -> resumed" cycle rather than "resumed ->
      * ... -> stopped -> ... -> resumed" cycle. See
      * com.android.server.wm.DisplayRotationCompatPolicy for context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1358,8 +1348,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      *
      * <p>By setting this override to {@code true}, it disables the camera compatibility treatment
      * which simulates app's requested orientation.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1388,7 +1376,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * the screen, with left coordinate equal to 0. This may not be the case of applications in
      * multi-window and in letterbox modes. This can lead to shifted or out of bounds UI elements in
      * case the activity is Letterboxed or is in multi-window mode.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1409,7 +1396,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * will be overridden to the largest enabled aspect ratio treatment unless the app's manifest
      * value is higher. By default, this will only apply to activities with fixed portrait
      * orientation if OVERRIDE_MIN_ASPECT_RATIO_PORTRAIT_ONLY is not explicitly disabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1471,7 +1457,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      *
      * This treatment is enabled by default and only takes effect if OVERRIDE_MIN_ASPECT_RATIO is
      * also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1499,7 +1484,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1507,7 +1491,9 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @TestApi
     public static final long OVERRIDE_MIN_ASPECT_RATIO_MEDIUM = 180326845L; // buganizer id
 
-    /** @hide Medium override aspect ratio, currently 3:2.  */
+    /**
+     * Medium override aspect ratio, currently 3:2.
+     */
     @TestApi
     public static final float OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE = 3 / 2f;
 
@@ -1516,7 +1502,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1524,14 +1509,15 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @TestApi
     public static final long OVERRIDE_MIN_ASPECT_RATIO_LARGE = 180326787L; // buganizer id
 
-    /** @hide Large override aspect ratio, currently 16:9 */
+    /**
+     * Large override aspect ratio, currently 16:9
+     */
     @TestApi
     public static final float OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE = 16 / 9f;
 
     /**
      * Enables the use of split screen aspect ratio. This allows an app to use all the available
      * space in split mode avoiding letterboxing.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1542,7 +1528,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Overrides the min aspect ratio restriction in portrait fullscreen in order to use all
      * available screen space.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1554,7 +1539,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables sending fake focus for unfocused apps in splitscreen. Some game engines
      * wait to get focus before drawing the content of the app so fake focus helps them to avoid
      * staying blacked out when they are resumed and do not have focus yet.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1570,7 +1554,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables {@link #SCREEN_ORIENTATION_PORTRAIT}. Unless OVERRIDE_ANY_ORIENTATION
      * is enabled, this override is used only when no other fixed orientation was specified by the
      * activity.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1582,7 +1565,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables {@link #SCREEN_ORIENTATION_NOSENSOR}. Unless OVERRIDE_ANY_ORIENTATION
      * is enabled, this override is used only when no other fixed orientation was specified by the
      * activity.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1596,7 +1578,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This can help apps that assume that landscape display orientation corresponds to {@link
      * android.view.Surface#ROTATION_90}, while on some devices it can be {@link
      * android.view.Surface#ROTATION_270}.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1642,8 +1623,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * assume alignment with natural device orientation. Such activities can automatically be
      * rotated with com.android.server.wm.DisplayRotationCompatPolicy but not all of them can
      * handle dynamic rotation and thus can benefit from this override.
-     *
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1719,8 +1698,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * When the override is enabled, the activity receives configuration coupled with caption bar
      * insets. Normally, caption bar insets are decoupled from configuration.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1799,8 +1776,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This is disabled by default, and can be enabled by device manufacturers on a per-application
      * basis, controlled via
      * <a href="https://developer.android.com/guide/practices/device-compatibility-mode#device_manufacturer_per-app_overrides">Device manufacturer per-app overrides</a>.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1815,8 +1790,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * {@link #CONFIG_TOUCHSCREEN}, {@link #CONFIG_COLOR_MODE} and {@link #CONFIG_UI_MODE} (only if
      * it is changed from or to {@link Configuration#UI_MODE_TYPE_DESK}), unless the corresponding
      * flag is explicitly defined in the {@link android.R.attr#recreateOnConfigChanges} attribute.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -2437,7 +2410,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Determines whether the {@link Activity} is considered translucent or floating.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi

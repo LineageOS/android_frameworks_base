@@ -47,8 +47,6 @@ import java.util.concurrent.Executor;
  * CancellationSignal, Executor, OutcomeReceiver)} flow, authentication entries are a special type
  * of entries that require the user to unlock the given provider before its credential options
  * can be fully rendered.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

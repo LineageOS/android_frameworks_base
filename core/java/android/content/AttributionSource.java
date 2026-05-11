@@ -105,7 +105,6 @@ public final class AttributionSource implements Parcelable {
     private @Nullable AttributionSource mNextCached;
     private @Nullable Set<String> mRenouncedPermissionsCached;
 
-    /** @hide */
     @TestApi
     public AttributionSource(int uid, @Nullable String packageName,
             @Nullable String attributionTag) {
@@ -125,7 +124,6 @@ public final class AttributionSource implements Parcelable {
         this(uid, pid, packageName, attributionTag, sDefaultToken);
     }
 
-    /** @hide */
     @TestApi
     public AttributionSource(int uid, @Nullable String packageName,
             @Nullable String attributionTag, @NonNull IBinder token) {
@@ -140,7 +138,6 @@ public final class AttributionSource implements Parcelable {
                 Context.DEVICE_ID_DEFAULT, /*next*/ null);
     }
 
-    /** @hide */
     @TestApi
     public AttributionSource(int uid, @Nullable String packageName,
             @Nullable String attributionTag, @Nullable Set<String> renouncedPermissions,
@@ -166,7 +163,6 @@ public final class AttributionSource implements Parcelable {
                 next);
     }
 
-    /** @hide */
     @TestApi
     @FlaggedApi(Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)
     public AttributionSource(int uid, int pid, @Nullable String packageName,
@@ -374,7 +370,6 @@ public final class AttributionSource implements Parcelable {
      * case, calling enforceCallingPid is guaranteed to fail. The caller should anticipate this.
      *
      * @throws SecurityException if the attribution source cannot be trusted to be from the caller.
-     * @hide
      */
     @TestApi
     public void enforceCallingPid() {
@@ -502,8 +497,6 @@ public final class AttributionSource implements Parcelable {
 
     /**
      * Permissions that should be considered revoked regardless if granted.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)
@@ -732,7 +725,6 @@ public final class AttributionSource implements Parcelable {
          * @param renouncedPermissions The set of permissions to treat as
          *            renounced, which is as if not granted.
          * @return This builder.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)

@@ -253,7 +253,6 @@ public final class DevicePresenceEvent implements Parcelable {
      * Builder for creating a {@link DevicePresenceEvent}.
      * <p>
      * An event must be identified by either an association ID or a UUID, but not both.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     @SystemApi

@@ -121,7 +121,6 @@ public final class DomainVerificationUserState implements Parcelable {
 
     /**
      * @see DomainVerificationInfo#getIdentifier
-     * @hide
      */
     @SystemApi
     public @NonNull UUID getIdentifier() {

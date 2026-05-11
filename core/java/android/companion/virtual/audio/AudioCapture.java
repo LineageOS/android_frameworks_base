@@ -36,8 +36,6 @@ import java.nio.ByteBuffer;
 /**
  * Wrapper around {@link AudioRecord} that allows for the underlying {@link AudioRecord} to
  * be swapped out while recording is ongoing.
- *
- * @hide
  */
 // The stop() actually doesn't release resources, so should not force implementing Closeable.
 @SuppressLint("NotCloseable")

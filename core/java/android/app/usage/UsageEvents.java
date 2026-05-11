@@ -160,7 +160,6 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * An event type denoting that a package was interacted with in some way by the system.
-         * @hide
          */
         @SystemApi
         public static final int SYSTEM_INTERACTION = 6;
@@ -185,7 +184,6 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * An event type denoting that a notification was viewed by the user.
-         * @hide
          */
         @SystemApi
         public static final int NOTIFICATION_SEEN = 10;
@@ -201,21 +199,18 @@ public final class UsageEvents implements Parcelable {
         /**
          * An event type denoting that an app posted an interruptive notification. Visual and
          * audible interruptions are included.
-         * @hide
          */
         @SystemApi
         public static final int NOTIFICATION_INTERRUPTION = 12;
 
         /**
          * A Slice was pinned by the default launcher or the default assistant.
-         * @hide
          */
         @SystemApi
         public static final int SLICE_PINNED_PRIV = 13;
 
         /**
          * A Slice was pinned by an app.
-         * @hide
          */
         @SystemApi
         public static final int SLICE_PINNED = 14;
@@ -599,7 +594,6 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * Indicates whether it is an instant app.
-         * @hide
          */
         @SystemApi
         public boolean isInstantApp() {
@@ -617,7 +611,6 @@ public final class UsageEvents implements Parcelable {
         /**
          *  An activity can be instantiated multiple times, this is the unique activity instance ID.
          *  For non-activity class, instance ID is always zero.
-         *  @hide
          */
         @SystemApi
         public int getInstanceId() {
@@ -628,7 +621,6 @@ public final class UsageEvents implements Parcelable {
          * The package name of the task root when this event was reported.
          * Or {@code null} for queries from apps without {@link
          * android.Manifest.permission#PACKAGE_USAGE_STATS}
-         * @hide
          */
         @SystemApi
         public @Nullable String getTaskRootPackageName() {
@@ -639,7 +631,6 @@ public final class UsageEvents implements Parcelable {
          * The class name of the task root when this event was reported.
          * Or {@code null} for queries from apps without {@link
          * android.Manifest.permission#PACKAGE_USAGE_STATS}
-         * @hide
          */
         @SystemApi
         public @Nullable String getTaskRootClassName() {
@@ -727,7 +718,6 @@ public final class UsageEvents implements Parcelable {
         /**
          * Returns the ID of the {@link android.app.NotificationChannel} for this event if the
          * event is of type {@link #NOTIFICATION_INTERRUPTION}, otherwise it returns null;
-         * @hide
          */
         @Nullable
         @SystemApi

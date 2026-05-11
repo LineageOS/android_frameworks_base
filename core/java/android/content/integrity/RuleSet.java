@@ -26,8 +26,6 @@ import java.util.Objects;
 
 /**
  * Immutable data class encapsulating all parameters of a rule set.
- *
- * @hide
  */
 @SystemApi
 public class RuleSet {

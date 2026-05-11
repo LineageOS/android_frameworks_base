@@ -37,8 +37,6 @@ import java.util.concurrent.Executor;
 /**
  * The class stores an {@link AudioCapture} for audio capturing and an {@link AudioInjection} for
  * audio injection.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualAudioDevice implements Closeable {
@@ -46,8 +44,6 @@ public final class VirtualAudioDevice implements Closeable {
     /**
      * Interface to be notified when playback or recording configuration of applications running on
      * virtual display was changed.
-     *
-     * @hide
      */
     @SystemApi
     public interface AudioConfigurationChangeCallback {

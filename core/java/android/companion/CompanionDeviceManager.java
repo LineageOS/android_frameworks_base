@@ -245,7 +245,6 @@ public final class CompanionDeviceManager {
      * Used by {@link #enableSystemDataSyncForTypes(int, int)}}.
      * Synchronize copied content across devices for Universal Clipboard.
      * Disabled by default.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
@@ -330,8 +329,6 @@ public final class CompanionDeviceManager {
 
     /**
      * Message header assigned to PCC (Private Compute Core) messages.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TRUSTED_DEVICES)
     @SystemApi
@@ -1107,8 +1104,6 @@ public final class CompanionDeviceManager {
      * @param user the user handle that currently hosts the package being queried for a companion
      *             device association
      * @return whether a corresponding association record exists
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
@@ -1138,7 +1133,6 @@ public final class CompanionDeviceManager {
      * @return the associations list
      * @see #addOnAssociationsChangedListener(Executor, OnAssociationsChangedListener)
      * @see #removeOnAssociationsChangedListener(OnAssociationsChangedListener)
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -1179,7 +1173,6 @@ public final class CompanionDeviceManager {
      * @see #addOnAssociationsChangedListener(Executor, OnAssociationsChangedListener)
      * @see #removeOnAssociationsChangedListener(OnAssociationsChangedListener)
      * @see #attachSystemDataTransport(int, InputStream, OutputStream)
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TRUSTED_DEVICES)
     @SystemApi
@@ -1202,8 +1195,6 @@ public final class CompanionDeviceManager {
 
     /**
      * Listener for any changes to {@link AssociationInfo}.
-     *
-     * @hide
      */
     @SystemApi
     public interface OnAssociationsChangedListener {
@@ -1220,7 +1211,6 @@ public final class CompanionDeviceManager {
      * Register listener for any changes to {@link AssociationInfo}.
      *
      * @see #getAllAssociations()
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -1261,7 +1251,6 @@ public final class CompanionDeviceManager {
      * Unregister listener for any changes to {@link AssociationInfo}.
      *
      * @see #getAllAssociations()
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -1384,8 +1373,6 @@ public final class CompanionDeviceManager {
      *
      * @see #attachSystemDataTransport(int, InputStream, OutputStream)
      * @see #associate(AssociationRequest, Executor, Callback)
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TRUSTED_DEVICES)
     @SystemApi
@@ -1410,7 +1397,6 @@ public final class CompanionDeviceManager {
      * @param messageType Message type to be subscribed to.
      * @param listener Called when a message is received. Contains the association ID of the message
      *                 sender and the message payload as a byte array.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TRUSTED_DEVICES)
     @SystemApi
@@ -1440,8 +1426,6 @@ public final class CompanionDeviceManager {
 
     /**
      * Removes the registered listener for received messages of given type.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TRUSTED_DEVICES)
     @SystemApi
@@ -1626,8 +1610,6 @@ public final class CompanionDeviceManager {
      *                    identify and manage the listener.
      * @param executor The executor on which to deliver the callback.
      * @param listener The listener that will receive the action results.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
@@ -1672,7 +1654,6 @@ public final class CompanionDeviceManager {
      *                    BiConsumer)
      *                    register the listener}.
      * @see #setOnActionResultListener(int[], String, Executor, BiConsumer)
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
@@ -1703,7 +1684,6 @@ public final class CompanionDeviceManager {
      * @param user the user handle that currently hosts the package being queried for a companion
      *             device association
      * @return true if it was recently associated and we can bypass the dialog, false otherwise
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
@@ -2036,8 +2016,6 @@ public final class CompanionDeviceManager {
      * @param packageName package name of the companion app
      * @param macAddress mac address of the device to associate
      * @param certificate The SHA256 digest of the companion app's signing certificate
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_COMPANION_DEVICES)
@@ -2074,7 +2052,6 @@ public final class CompanionDeviceManager {
      * recorded by CompanionDeviceManager
      *
      * @deprecated use {@link #notifyDevicePresence(int, DevicePresenceEvent)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_COMPANION_SELF_MANAGED)
@@ -2103,7 +2080,6 @@ public final class CompanionDeviceManager {
      * recorded by CompanionDeviceManager
      *
      * @deprecated use {@link #notifyDevicePresence(int, DevicePresenceEvent)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_COMPANION_SELF_MANAGED)
@@ -2134,8 +2110,6 @@ public final class CompanionDeviceManager {
      * @param associationId the unique {@link AssociationInfo#getId ID} assigned to the Association
      * recorded by CompanionDeviceManager
      * @param event for device presence
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_COMPANION_SELF_MANAGED)
@@ -2365,7 +2339,6 @@ public final class CompanionDeviceManager {
      * DO NOT USE outside of testing.
      *
      * @param override 0 for default, 1 for raw, 2 for secure.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -2454,7 +2427,6 @@ public final class CompanionDeviceManager {
      * @param deviceId A device id represents a device identifier managed by the companion app.
      *
      * @see #createAndSetDeviceId(int, DeviceId)
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
     @UserHandleAware
@@ -2590,7 +2562,6 @@ public final class CompanionDeviceManager {
      * @param associationIds The array of association IDs to target with this action.
      *
      * @see #setOnActionResultListener(int[], String, Executor, BiConsumer)
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
@@ -2670,7 +2641,6 @@ public final class CompanionDeviceManager {
      * the requests.
      *
      * @param allowList A list of service component names to allow, or {@code null} to disable.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)

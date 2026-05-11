@@ -49,7 +49,6 @@ import java.util.List;
  * </pre>
  *
  * @deprecated The automatic dependency installation feature is no longer supported.
- * @hide
  */
 @SystemApi
 @Deprecated

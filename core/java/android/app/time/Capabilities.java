@@ -34,8 +34,6 @@ import java.lang.annotation.RetentionPolicy;
  * <p>Actions have associated methods, see the documentation for each action for details.
  *
  * <p>Note: Capabilities are independent of app permissions required to call the associated APIs.
- *
- * @hide
  */
 @SystemApi
 public final class Capabilities {

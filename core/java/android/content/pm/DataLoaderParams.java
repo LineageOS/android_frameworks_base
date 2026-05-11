@@ -24,7 +24,6 @@ import android.content.ComponentName;
  * This class represents the parameters used to configure a DataLoader.
  *
  * @see android.service.dataloader.DataLoaderService.DataLoader
- * @hide
  */
 @SystemApi
 public class DataLoaderParams {
@@ -48,8 +47,6 @@ public class DataLoaderParams {
      *
      * @param componentName DataLoaderService component supporting Incremental installation.
      * @param arguments free form installation arguments
-     *
-     * @hide
      */
     @SystemApi
     public static final @NonNull DataLoaderParams forIncremental(

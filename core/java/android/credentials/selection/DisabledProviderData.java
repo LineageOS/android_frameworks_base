@@ -26,8 +26,6 @@ import android.os.Parcelable;
 
 /**
  * Metadata of a disabled provider.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

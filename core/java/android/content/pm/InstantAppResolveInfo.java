@@ -59,7 +59,6 @@ import java.util.Random;
  *         populated.
  *     </li>
  * </ul>
- * @hide
  */
 @SystemApi
 public final class InstantAppResolveInfo implements Parcelable {
@@ -227,8 +226,6 @@ public final class InstantAppResolveInfo implements Parcelable {
      * domain [eg “*.google.com”], the resolver is presented with multiple
      * hash prefixes. For example, "a.b.c.d.e" generates digests for
      * "d.e", "c.d.e", "b.c.d.e" and "a.b.c.d.e".
-     *
-     * @hide
      */
     @SystemApi
     public static final class InstantAppDigest implements Parcelable {

@@ -562,8 +562,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Value for {@link #privateFlags}: set to {@code true} if the application
      * is permitted to hold privileged permissions.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -928,7 +926,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Private/hidden flags. See {@code PRIVATE_FLAG_...} constants.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -1157,8 +1154,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Full path to the credential-protected directory assigned to the package
      * for its persistent data.
-     *
-     * @hide
      */
     @SystemApi
     public String credentialProtectedDataDir;
@@ -1330,7 +1325,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Version of the sandbox the application wants to run in.
-     * @hide
      */
     @SystemApi
     public int targetSandboxVersion;
@@ -1752,28 +1746,27 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Represents the default policy. The actual policy used will depend on other properties of
      * the application, e.g. the target SDK version.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int HIDDEN_API_ENFORCEMENT_DEFAULT = -1;
+
     /**
      * No API enforcement; the app can access the entire internal private API. Only for use by
      * system apps.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int HIDDEN_API_ENFORCEMENT_DISABLED = 0;
+
     /**
      * No API enforcement, but enable the detection logic and warnings. Observed behaviour is the
      * same as {@link #HIDDEN_API_ENFORCEMENT_DISABLED} but you may see warnings in the log when
      * APIs are accessed.
-     * @hide
-     * */
+     */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int HIDDEN_API_ENFORCEMENT_JUST_WARN = 1;
+
     /**
      * Dark grey list enforcement. Enforces the dark grey and black lists
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int HIDDEN_API_ENFORCEMENT_ENABLED = 2;
@@ -2548,8 +2541,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Whether an app needs to keep the app data on uninstall.
      *
      * @return {@code true} if the app indicates that it needs to keep the app data
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DELETE_PACKAGES)
@@ -2666,7 +2657,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Get the resource Id of the network security config file for this app.
      *
      * @return the resource Id of the NSC.
-     * @hide
      */
     @FlaggedApi(android.security.Flags.FLAG_CONSCRYPT_NETWORK_SECURITY_CONFIG)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -2749,8 +2739,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * @see #isDirectBootAware()
      * @see #isPartiallyDirectBootAware()
-     *
-     * @hide
      */
     @SystemApi
     public boolean isEncryptionAware() {
@@ -2764,7 +2752,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * True if the application is installed as an instant app.
-     * @hide
      */
     @SystemApi
     public boolean isInstantApp() {
@@ -2778,7 +2765,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * True if the application is pre-installed on the OEM partition of the system image.
-     * @hide
      */
     @SystemApi
     public boolean isOem() {
@@ -2802,8 +2788,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * @return {@code true} if the application is permitted to hold privileged permissions.
-     *
-     * @hide */
+     */
     @TestApi
     @SystemApi
     @RequiresPermission(Manifest.permission.INSTALL_PACKAGES)
@@ -2821,7 +2806,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_STATIC_SHARED_LIBRARY) != 0;
     }
 
-    /** @hide */
     @TestApi
     public boolean isSystemApp() {
         return (flags & ApplicationInfo.FLAG_SYSTEM) != 0;
@@ -2834,7 +2818,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * True if the application is pre-installed on the vendor partition of the system image.
-     * @hide
      */
     @SystemApi
     public boolean isVendor() {
@@ -2843,7 +2826,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * True if the application is pre-installed on the product partition of the system image.
-     * @hide
      */
     @SystemApi
     public boolean isProduct() {
@@ -2938,7 +2920,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * @return whether the app has requested exemption from the foreground service restrictions.
      * This does not take any affect for now.
-     * @hide
      */
     @TestApi
     public boolean hasRequestForegroundServiceExemption() {
@@ -2950,8 +2931,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Returns whether the application will use the {@link android.window.OnBackInvokedCallback}
      * navigation system instead of the {@link android.view.KeyEvent#KEYCODE_BACK} and related
      * callbacks.
-     *
-     * @hide
      */
     @TestApi
     public boolean isOnBackInvokedCallbackEnabled() {
@@ -3089,8 +3068,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *  PackageManager.GET_SHARED_LIBRARY_FILES} flag was used when retrieving the structure.
      *
      *  NOTE: the list also contains the result of {@link #getOptionalSharedLibraryInfos}.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -3105,8 +3082,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *  List of all shared libraries this application is optionally linked against. This
      *  list will only be set if the {@link PackageManager#GET_SHARED_LIBRARY_FILES
      *  PackageManager.GET_SHARED_LIBRARY_FILES} flag was used when retrieving the structure.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -3150,7 +3125,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * callbacks. Intended to be used from tests only.
      *
      * @see #isOnBackInvokedCallbackEnabled()
-     * @hide
      */
     @TestApi
     public void setEnableOnBackInvokedCallback(boolean isEnable) {

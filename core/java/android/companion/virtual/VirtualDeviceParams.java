@@ -63,8 +63,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Parameters that can be configured when creating virtual devices.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualDeviceParams implements Parcelable {
@@ -147,8 +145,6 @@ public final class VirtualDeviceParams implements Parcelable {
     /**
      * Indicates that there is no valid virtual device and it should be treated as an error
      * scenario (or however the caller sees fit).
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -690,7 +686,6 @@ public final class VirtualDeviceParams implements Parcelable {
      * device.
      *
      * @see Builder#setLocalDeviceOnly(boolean)
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -1359,7 +1354,6 @@ public final class VirtualDeviceParams implements Parcelable {
          * device ({@code false} by default).
          *
          * @see VirtualDeviceParams#isLocalDeviceOnly()
-         * @hide
          */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         @TestApi

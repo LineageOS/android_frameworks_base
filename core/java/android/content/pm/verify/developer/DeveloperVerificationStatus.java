@@ -31,7 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * This class is used by the developer verifier to describe the status of the verification request,
  * whether it's successful or it has failed along with any relevant details.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)

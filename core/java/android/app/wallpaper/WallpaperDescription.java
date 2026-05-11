@@ -151,7 +151,6 @@ public final class WallpaperDescription implements Parcelable {
     /**
      * @return the cropping for the current image as described in
      * {@link Builder#setCropHints(SparseArray)}
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -405,7 +404,6 @@ public final class WallpaperDescription implements Parcelable {
          * Specify the component for this wallpaper.
          *
          * @param component component name, or {@code null} for static wallpaper
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
@@ -513,7 +511,6 @@ public final class WallpaperDescription implements Parcelable {
          *                  parallax effect. If the map is empty or some entries are missing, the
          *                  system will apply a default strategy to position the wallpaper for
          *                  any unspecified screen dimensions.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -529,7 +526,6 @@ public final class WallpaperDescription implements Parcelable {
          *
          * @param cropHints map from {@link ScreenOrientation} to a sub-region of the image to
          *                  display for that screen orientation.
-         * @hide
          */
         @NonNull
         @SystemApi

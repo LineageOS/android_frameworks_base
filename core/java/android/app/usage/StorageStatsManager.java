@@ -65,7 +65,6 @@ public class StorageStatsManager {
         mService = Objects.requireNonNull(service);
     }
 
-    /** @hide */
     @TestApi
     public boolean isQuotaSupported(@NonNull UUID storageUuid) {
         try {
@@ -81,7 +80,6 @@ public class StorageStatsManager {
         return isQuotaSupported(convert(uuid));
     }
 
-    /** @hide */
     @TestApi
     public boolean isReservedSupported(@NonNull UUID storageUuid) {
         try {
@@ -361,7 +359,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @TestApi
     @WorkerThread
@@ -393,7 +390,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @WorkerThread
     @TestApi
@@ -425,7 +421,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @WorkerThread
     @TestApi

@@ -33,8 +33,6 @@ import java.util.Objects;
  * Parameters related to {@link ViewConfiguration} that can be configured when creating a virtual
  * device. When these parameters are set, {@link ViewConfiguration} methods would return the
  * configured values for any context associated with the virtual device.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_VIEWCONFIGURATION_APIS)

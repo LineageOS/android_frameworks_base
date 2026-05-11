@@ -35,8 +35,6 @@ import java.util.Objects;
  * Represent rules to be used in the rule evaluation engine to match against app installs.
  *
  * <p>Instances of this class are immutable.
- *
- * @hide
  */
 @SystemApi
 @VisibleForTesting

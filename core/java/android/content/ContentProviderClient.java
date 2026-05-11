@@ -167,7 +167,6 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
      * @param timeoutMillis the duration for which a pending call is allowed block before the remote
      *     provider is considered to be unresponsive. Set to {@code 0} to allow pending calls to
      *     block indefinitely with no action taken.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REMOVE_TASKS)
@@ -216,7 +215,6 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
      *     calls that take a {@link CancellationSignal}. If set to greater than {@code 0}, fixed
      *     timeout will not apply to such calls. If set to {@code 0}, fixed timeout will be used for
      *     all calls, regardless if they take a cancellation signal or not.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENT_PROVIDER_CLIENT_ANR_ON_CANCEL)

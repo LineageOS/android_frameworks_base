@@ -25,7 +25,6 @@ import com.android.input.flags.Flags;
 /**
  * Information about the interaction, used by InteractionListener.
  * @see android.attention.InteractionListener
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_ATTENTION_SERVICE_APIS)

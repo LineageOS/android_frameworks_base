@@ -37,7 +37,6 @@ import java.util.function.ObjLongConsumer;
  * from the framework and the camera system.
  *
  * @see VirtualCameraConfig.Builder#setVirtualCameraCallback(Executor, VirtualCameraCallback)
- * @hide
  */
 @SystemApi
 public interface VirtualCameraCallback {

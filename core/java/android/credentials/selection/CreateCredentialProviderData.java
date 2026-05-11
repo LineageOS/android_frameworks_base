@@ -32,8 +32,6 @@ import java.util.List;
 
 /**
  * Per-provider metadata and entries for the create-credential flow.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -112,8 +110,6 @@ public final class CreateCredentialProviderData extends ProviderData implements 
 
     /**
      * Builder for {@link CreateCredentialProviderData}.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

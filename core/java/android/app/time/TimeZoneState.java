@@ -36,8 +36,6 @@ import java.util.Objects;
  * suggests that the user be asked to confirm the {@code id} value is correct via {@link
  * TimeManager#confirmTimeZone}. If it is not correct, the value can usually be changed via {@link
  * TimeManager#setManualTimeZone}.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneState implements Parcelable {

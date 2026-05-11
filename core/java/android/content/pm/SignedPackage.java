@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * A data class representing a package and an optional SHA-256 hash of its signing certificate.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)

@@ -70,8 +70,6 @@ import java.util.function.Consumer;
  *
  * <p>The use of "Wearable" here is not the same as the Android Wear platform and should be treated
  * separately.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.WEARABLE_SENSING_SERVICE)

@@ -33,8 +33,6 @@ import java.util.Arrays;
 
 /**
  * Represents a rule logic/content.
- *
- * @hide
  */
 @SystemApi
 @VisibleForTesting

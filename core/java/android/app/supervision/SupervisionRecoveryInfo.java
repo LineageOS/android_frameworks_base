@@ -39,8 +39,6 @@ import java.util.Objects;
  * credentials recovery activity. This activity is hosted by the holder of the {@code
  * android.app.role.RoleManager#ROLE_SYSTEM_SUPERVISION} role and is generally launched to set up a
  * recovery method or to reset the supervision credentials.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)

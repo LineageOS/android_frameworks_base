@@ -33,8 +33,6 @@ import java.util.List;
 
 /**
  * Per-provider metadata and entries for the get-credential flow.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -142,8 +140,6 @@ public final class GetCredentialProviderData extends ProviderData implements Par
 
     /**
      * Builder for {@link GetCredentialProviderData}.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

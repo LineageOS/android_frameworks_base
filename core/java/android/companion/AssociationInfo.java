@@ -188,7 +188,6 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return the package name of the app which this association refers to.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -661,8 +660,6 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * Builder for {@link AssociationInfo}
-     *
-     * @hide
      */
     @TestApi
     public static final class Builder {
@@ -691,7 +688,6 @@ public final class AssociationInfo implements Parcelable {
         private Set<String> mExtraPermissions = new HashSet<>();
         private boolean mRemoteAiAgentSupported;
 
-        /** @hide */
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
             mId = id;
@@ -699,7 +695,6 @@ public final class AssociationInfo implements Parcelable {
             mPackageName = packageName;
         }
 
-        /** @hide */
         @TestApi
         public Builder(@NonNull AssociationInfo info) {
             this(info.mId, info.mUserId, info.mPackageName, info);
@@ -737,7 +732,6 @@ public final class AssociationInfo implements Parcelable {
             mRemoteAiAgentSupported = info.mRemoteAiAgentSupported;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceId(@Nullable DeviceId deviceId) {
@@ -745,7 +739,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceMacAddress(@Nullable MacAddress deviceMacAddress) {
@@ -753,7 +746,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDisplayName(@Nullable CharSequence displayName) {
@@ -761,7 +753,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceProfile(@Nullable String deviceProfile) {
@@ -769,7 +760,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setAssociatedDevice(@Nullable AssociatedDevice associatedDevice) {
@@ -777,7 +767,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setSelfManaged(boolean selfManaged) {
@@ -785,7 +774,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -794,7 +782,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -819,7 +806,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -832,7 +818,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -846,7 +831,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setSystemDataSyncFlags(int flags) {
@@ -854,7 +838,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -864,7 +847,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -874,7 +856,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -884,7 +865,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -894,7 +874,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -906,7 +885,6 @@ public final class AssociationInfo implements Parcelable {
 
         /**
          * Sets the set of extra permissions to be requested during the association.
-         * @hide
          * @param extraPermissions A set of Android permission strings to request.
          * @return This {@code Builder} instance for method chaining.
          */
@@ -919,7 +897,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -929,7 +906,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public AssociationInfo build() {

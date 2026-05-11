@@ -25,8 +25,6 @@ import java.util.Objects;
 
 /**
  * A pair containing a user's {@link TimeCapabilities} and {@link TimeConfiguration}.
- *
- * @hide
  */
 @SystemApi
 public final class TimeCapabilitiesAndConfig implements Parcelable {

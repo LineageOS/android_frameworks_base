@@ -33,8 +33,6 @@ import java.util.Objects;
  *     <li> sub-card icon </li>
  *     <li> sub-card text </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class SubCardTemplateData extends BaseTemplateData {
@@ -151,8 +149,6 @@ public final class SubCardTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link SubCardTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {

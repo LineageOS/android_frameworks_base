@@ -117,8 +117,6 @@ public final class OverlayManagerTransaction implements Parcelable {
      * Get the iterator of requests
      *
      * @return the iterator of request
-     *
-     * @hide
      */
     @SuppressLint("ReferencesHidden")
     @NonNull
@@ -140,8 +138,6 @@ public final class OverlayManagerTransaction implements Parcelable {
     /**
      * A single unit of the transaction, such as a request to enable an
      * overlay, or to disable an overlay.
-     *
-     * @hide
      */
     @SystemApi(client = SYSTEM_SERVER)
     public static final class Request {
