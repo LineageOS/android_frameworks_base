@@ -86,7 +86,8 @@ constructor(
      */
     suspend fun setLockscreenNoteTakingAccepted(accepted: Boolean) {
         withContext(bgDispatcher) {
-            val user = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
+            val rawUser = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
+            val user = userResolver.resolveParentUserIfManaged(rawUser) ?: return@withContext
             secureSettings.putIntForUser(
                 Settings.Secure.LOCK_SCREEN_NOTE_TAKING_CONSENT,
                 if (accepted) CONSENT_GRANTED else CONSENT_NOT_GRANTED,
