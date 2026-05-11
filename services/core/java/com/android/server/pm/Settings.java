@@ -4087,17 +4087,44 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             if ((flags & MATCH_DEFAULT_ONLY) != 0) {
                 filter.addCategory(Intent.CATEGORY_DEFAULT);
             }
-            if (scheme != null) {
-                filter.addDataScheme(scheme);
-            }
-            if (ssp != null) {
-                filter.addDataSchemeSpecificPart(ssp.getPath(), ssp.getType());
-            }
-            if (auth != null) {
-                filter.addDataAuthority(auth);
-            }
-            if (path != null) {
-                filter.addDataPath(path);
+            if (Flags.preferredActivityXmlScheme()) {
+                // Use the same logic as ResolverActivity when creating IntentFilters:
+                // Only add the data specifications if there was no type OR if the scheme
+                // is not "file" or "content".
+                //
+                // This special teatment is necessary to make sure the PreferredActivity we create
+                // can be overridden later in ResolverActivity i.e. if we create a PreferredActivity
+                // with an IntentFilter that includes scheme=content, it will always be more
+                // specific than the IntentFilter created by ResolverActivity and removeExisting in
+                // in PreferredActivityHelper.addPreferredActivity won't work as expected.
+                int matchCategory = systemMatch & IntentFilter.MATCH_CATEGORY_MASK;
+                boolean noMatchType = matchCategory != IntentFilter.MATCH_CATEGORY_TYPE;
+                boolean schemeNotFileContent = !"file".equals(scheme) && !"content".equals(scheme);
+                if (scheme != null && (noMatchType || schemeNotFileContent)) {
+                    filter.addDataScheme(scheme);
+                    if (ssp != null) {
+                        filter.addDataSchemeSpecificPart(ssp.getPath(), ssp.getType());
+                    }
+                    if (auth != null) {
+                        filter.addDataAuthority(auth);
+                    }
+                    if (path != null) {
+                        filter.addDataPath(path);
+                    }
+                }
+            } else {
+                if (scheme != null) {
+                    filter.addDataScheme(scheme);
+                }
+                if (ssp != null) {
+                    filter.addDataSchemeSpecificPart(ssp.getPath(), ssp.getType());
+                }
+                if (auth != null) {
+                    filter.addDataAuthority(auth);
+                }
+                if (path != null) {
+                    filter.addDataPath(path);
+                }
             }
             if (intent.getType() != null) {
                 try {
