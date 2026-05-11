@@ -290,7 +290,14 @@ ResourceConfigValue* ResourceEntry::FindReadWriteFlagValue(const aapt::FeatureFl
 
 bool ResourceEntry::HasDefaultValue() const {
   // The default config should be at the top of the list, since the list is sorted.
-  return !values.empty() && values.front()->config == ConfigDescription::DefaultConfig();
+  if (!values.empty() && values.front()->config == ConfigDescription::DefaultConfig()) {
+    return true;
+  }
+  if (!readwrite_flag_values.empty() &&
+      readwrite_flag_values.front()->config == ConfigDescription::DefaultConfig()) {
+    return true;
+  }
+  return false;
 }
 
 ResourceTable::CollisionResult ResourceTable::ResolveFlagCollision(FlagStatus existing,
