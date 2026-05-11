@@ -16,6 +16,8 @@
 
 package com.android.externalstorage;
 
+import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
+
 import static com.android.externalstorage.ExternalStorageProvider.AUTHORITY;
 import static com.android.internal.content.storage.flags.Flags.FLAG_USE_FILE_SYSTEM_PROVIDER_SEARCH_LIMITS;
 
@@ -162,6 +164,53 @@ public class FakeStorageManagerTests {
         assertTrue(c.moveToFirst());
         assertEquals(
                 "subTest.txt",
+                c.getString(c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)));
+    }
+
+    @Test
+    public void querySearchDocuments_rootSearch_doesNotIncludeRoot() throws IOException {
+        // Create a folder that matches the root's name as a substring
+        File matchChild = new File(mTemporaryFilesDir, mRootId + "/" + mRootId + "_child");
+        assertTrue(matchChild.mkdir());
+
+        // Search from the root for the root's name
+        final Bundle queryArgs = new Bundle();
+        queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, mRootId);
+
+        Cursor c = mExternalStorageProvider.querySearchDocuments(mRootId, null, queryArgs);
+
+        // The root 'fakeVolume' should NOT be found, but 'fakeVolume_child' SHOULD be found.
+        assertEquals(1, c.getCount());
+        assertTrue(c.moveToFirst());
+        assertEquals(
+                mRootId + "_child",
+                c.getString(c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void querySearchDocuments_subtreeSearch_doesNotIncludeSearchRoot() throws IOException {
+        // Create a subdirectory to search in
+        File subDir = new File(mTemporaryFilesDir, mRootId + "/subDir");
+        assertTrue(subDir.mkdir());
+
+        // Create a folder inside subDir that matches 'subDir' as a substring
+        File matchChild = new File(subDir, "subDir_child");
+        assertTrue(matchChild.mkdir());
+
+        // Search from 'subDir' for 'subDir'
+        final String parentDocId = mRootId + ":subDir";
+        final Bundle queryArgs = new Bundle();
+        queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, "subDir");
+
+        Cursor c =
+                mExternalStorageProvider.querySearchDocuments(parentDocId, null, queryArgs, null);
+
+        // 'subDir' itself should NOT be found, but 'subDir_child' SHOULD be found.
+        assertEquals(1, c.getCount());
+        assertTrue(c.moveToFirst());
+        assertEquals(
+                "subDir_child",
                 c.getString(c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)));
     }
 
