@@ -348,7 +348,6 @@ public abstract class Connection extends Conferenceable {
      * Used for IMS calls to indicate that mobile-terminated (incoming) call audio setup should take
      * place as soon as the device answers the call, but prior to it being connected.  This is an
      * optimization some IMS stacks depend on to ensure prompt setup of call audio.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_SPEED_UP_MT_AUDIO = 0x00040000;
@@ -385,7 +384,6 @@ public abstract class Connection extends Conferenceable {
      * conference connection shown in the list of calls on a Bluetooth device, where if the
      * conference has children, only the children will be shown in the list of calls on a Bluetooth
      * device.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_CONFERENCE_HAS_NO_CHILDREN = 0x00200000;
@@ -466,7 +464,6 @@ public abstract class Connection extends Conferenceable {
      * Indicates that the current device callback number should be shown.
      * <p>
      * Supports Telephony calls where CDMA emergency callback mode is active.
-     * @hide
      */
     @SystemApi
     public static final int PROPERTY_EMERGENCY_CALLBACK_MODE = 1<<0;
@@ -476,7 +473,6 @@ public abstract class Connection extends Conferenceable {
      * participants in the conference (eg. on CDMA).
      * <p>
      * Supports legacy telephony CDMA calls.
-     * @hide
      */
     @SystemApi
     public static final int PROPERTY_GENERIC_CONFERENCE = 1<<1;
@@ -527,7 +523,6 @@ public abstract class Connection extends Conferenceable {
      * <p>
      * This property is set when an IMS conference undergoes SRVCC and is re-added to Telecom as a
      * new entity to indicate that the new connection was a conference.
-     * @hide
      */
     @SystemApi
     public static final int PROPERTY_IS_DOWNGRADED_CONFERENCE = 1<<6;
@@ -570,7 +565,6 @@ public abstract class Connection extends Conferenceable {
      * and the current device is a participant of that conference.
      * <p>
      * This property is specific to IMS conference calls originating in Telephony.
-     * @hide
      */
     @SystemApi
     public static final int PROPERTY_REMOTELY_HOSTED = 1 << 11;
@@ -763,7 +757,6 @@ public abstract class Connection extends Conferenceable {
      * <p>
      * Used for mobile-network calls to identify scenarios where carrier requirements preclude
      * adding another call at the current time.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DISABLE_ADD_CALL =
@@ -1019,7 +1012,6 @@ public abstract class Connection extends Conferenceable {
      * {@link CallDiagnostics#sendDeviceToDeviceMessage(int, int)}, it will be routed to telephony
      * via {@link Connection#onCallEvent(String, Bundle)}.  The telephony stack will relay the
      * message to the other device.
-     * @hide
      */
     @SystemApi
     public static final String EVENT_DEVICE_TO_DEVICE_MESSAGE =
@@ -1030,7 +1022,6 @@ public abstract class Connection extends Conferenceable {
      * message type.
      *
      * See {@link CallDiagnostics} for more information.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DEVICE_TO_DEVICE_MESSAGE_TYPE =
@@ -1041,7 +1032,6 @@ public abstract class Connection extends Conferenceable {
      * message value.
      * <p>
      * See {@link CallDiagnostics} for more information.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DEVICE_TO_DEVICE_MESSAGE_VALUE =
@@ -1051,7 +1041,6 @@ public abstract class Connection extends Conferenceable {
      * Connection event used to communicate a {@link android.telephony.CallQuality} report from
      * telephony to Telecom for relaying to
      * {@link CallDiagnostics#onCallQualityReceived(CallQuality)}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -1061,7 +1050,6 @@ public abstract class Connection extends Conferenceable {
     /**
      * Extra sent with {@link #EVENT_CALL_QUALITY_REPORT} containing the
      * {@link android.telephony.CallQuality} data.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -2261,7 +2249,6 @@ public abstract class Connection extends Conferenceable {
      * provided to facilitate debugging of the Telephony stack only.
      *
      * @return The Telecom call ID, or {@code null} if it was not set.
-     * @hide
      */
     @SystemApi
     public final @Nullable String getTelecomCallId() {
@@ -2323,7 +2310,6 @@ public abstract class Connection extends Conferenceable {
      *         being routed by the system. This is {@code null} if this Connection
      *         does not directly know about its audio state.
      * @deprecated Use {@link #getCallAudioState()} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -2380,8 +2366,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @return The time at which the {@code Connnection} was connected. Will be a value as retrieved
      * from {@link System#currentTimeMillis()}.
-     *
-     * @hide
      */
     @SystemApi
     public final @IntRange(from = 0) long getConnectTimeMillis() {
@@ -2404,8 +2388,6 @@ public abstract class Connection extends Conferenceable {
      * this method.
      *
      * @return The time at which the {@link Connection} was connected.
-     *
-     * @hide
      */
     @SystemApi
     public final @ElapsedRealtimeLong long getConnectionStartElapsedRealtimeMillis() {
@@ -2487,7 +2469,6 @@ public abstract class Connection extends Conferenceable {
      * method does NOT change any functionality in Telephony or Telecom and impacts only logging.
      *
      * @param callId The telecom call ID.
-     * @hide
      */
     @SystemApi
     public void setTelecomCallId(@NonNull String callId) {
@@ -2884,7 +2865,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @param supportedAudioRoutes the supported audio routes as a bitmask.
      *                             See {@link CallAudioState}
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
@@ -2943,8 +2923,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @param connectTimeMillis The connection time, in milliseconds.  Should be set using a value
      *                          obtained from {@link System#currentTimeMillis()}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
@@ -2966,7 +2944,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @param connectElapsedTimeMillis The connection time, in milliseconds.  Stored in the format
      *                              {@link SystemClock#elapsedRealtime()}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
@@ -3036,7 +3013,6 @@ public abstract class Connection extends Conferenceable {
      * Resets the CDMA connection time.
      * <p>
      * This is an implementation detail specific to legacy CDMA calls on mobile networks.
-     * @hide
      */
     @SystemApi
     public final void resetConnectionTime() {
@@ -3366,7 +3342,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @param state The new connection audio state.
      * @deprecated Use {@link #onCallAudioStateChanged(CallAudioState)} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3769,8 +3744,6 @@ public abstract class Connection extends Conferenceable {
 
     /**
      * Information provided to a {@link Connection} upon completion of call filtering in Telecom.
-     *
-     * @hide
      */
     @SystemApi
     public static final class CallFilteringCompletionInfo implements Parcelable {
@@ -3892,7 +3865,6 @@ public abstract class Connection extends Conferenceable {
      * filtering apps.
      *
      * @param callFilteringCompletionInfo Info provided by Telecom on the results of call filtering.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_CONTACTS)
@@ -4064,7 +4036,6 @@ public abstract class Connection extends Conferenceable {
      * which take place after call initiation (important for emergency calling scenarios).
      *
      * @param phoneAccountHandle the phone account handle to set.
-     * @hide
      */
     @SystemApi
     public void setPhoneAccountHandle(@NonNull PhoneAccountHandle phoneAccountHandle) {
@@ -4082,7 +4053,6 @@ public abstract class Connection extends Conferenceable {
      *
      * @return the phone account handle specified via
      * {@link #setPhoneAccountHandle(PhoneAccountHandle)}, or {@code null} if none was set.
-     * @hide
      */
     @SystemApi
     public @Nullable PhoneAccountHandle getPhoneAccountHandle() {
@@ -4135,7 +4105,6 @@ public abstract class Connection extends Conferenceable {
     /**
      * Retrieves the direction of this connection.
      * @return The direction of the call.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -4150,7 +4119,6 @@ public abstract class Connection extends Conferenceable {
      * call direction.
      *
      * @param callDirection The direction of this connection.
-     * @hide
      */
     @SystemApi
     public void setCallDirection(@Call.Details.CallDirection int callDirection) {

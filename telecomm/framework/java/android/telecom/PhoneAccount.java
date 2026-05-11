@@ -71,7 +71,6 @@ public final class PhoneAccount implements Parcelable {
      *
      * An example of a sort order key is slot index (see {@link TelephonyManager#getSlotIndex()}),
      * which is the one used by the cell Telephony stack.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SORT_ORDER =
@@ -186,7 +185,6 @@ public final class PhoneAccount implements Parcelable {
      * while in a phone call.  Audio policies no longer make this possible.  Further, this API was
      * never actually used.  Call recording solutions integrated in an OEM dialer app must use
      * appropriate recording signals to inform the caller/callee of the recording.
-     * @hide
      */
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
     @Deprecated
@@ -201,7 +199,6 @@ public final class PhoneAccount implements Parcelable {
      * If not specified, this will default to false; all calls will undergo call filtering unless
      * specifically exempted (e.g. {@link Connection#PROPERTY_EMERGENCY_CALLBACK_MODE}.) However,
      * this may be used to skip call filtering when it has already been performed on another device.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -228,8 +225,6 @@ public final class PhoneAccount implements Parcelable {
      * threshold at which a low battery alert should be played.
      * If this extra is not set, low battery alerting will not be enabled for calls on this
      * {@link PhoneAccount}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPPORT_LOW_BATTERY_ALERT)
@@ -241,8 +236,6 @@ public final class PhoneAccount implements Parcelable {
      * seconds at which a low battery alert should be played during a voice call.
      * If this extra is not set, low battery alerting will not be enabled for calls on this
      * {@link PhoneAccount}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPPORT_LOW_BATTERY_ALERT)
@@ -260,7 +253,6 @@ public final class PhoneAccount implements Parcelable {
      * <p>
      * The allowed range of local voicemail timeout is dictated by constraints placed by a mobile
      * operator.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -279,7 +271,6 @@ public final class PhoneAccount implements Parcelable {
      * <p>
      * The allowed range of local voicemail timeout is dictated by constraints placed by a mobile
      * operator.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -346,7 +337,6 @@ public final class PhoneAccount implements Parcelable {
      * should only be used by system apps (and will be ignored for all other apps trying to use it).
      * <p>
      * See {@link #getCapabilities}
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_MULTI_USER = 0x20;
@@ -364,7 +354,6 @@ public final class PhoneAccount implements Parcelable {
      * Flag indicating that this {@code PhoneAccount} should only be used for emergency calls.
      * <p>
      * See {@link #getCapabilities}
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_CALLS_ONLY = 0x80;
@@ -391,7 +380,6 @@ public final class PhoneAccount implements Parcelable {
      * <p>
      * When set, Telecom will allow emergency video calls to be placed.  When not set, Telecom will
      * convert all outgoing video calls to emergency numbers to audio-only.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_VIDEO_CALLING = 0x200;
@@ -455,8 +443,6 @@ public final class PhoneAccount implements Parcelable {
      * even if the emergency call was placed with a specific {@link PhoneAccount} set using the
      * extra{@link TelecomManager#EXTRA_PHONE_ACCOUNT_HANDLE} in
      * {@link Intent#ACTION_CALL_EMERGENCY} or {@link TelecomManager#placeCall(Uri, Bundle)}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_PREFERRED = 0x2000;
@@ -900,7 +886,6 @@ public final class PhoneAccount implements Parcelable {
          * @param groupId The group Id of the {@link PhoneAccount} that will replace any other
          * registered {@link PhoneAccount} in Telecom with the same Group Id.
          * @return The builder
-         * @hide
          */
         @SystemApi
         @RequiresPermission(MODIFY_PHONE_STATE)

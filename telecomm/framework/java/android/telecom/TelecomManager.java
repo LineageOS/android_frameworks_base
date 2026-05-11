@@ -303,8 +303,6 @@ public class TelecomManager {
      * incoming call via {@link #addNewIncomingCall(PhoneAccountHandle, Bundle)}, this extra can be
      * included in the extras {@link android.os.Bundle} and set to {@code true} to prevent the call
      * from being logged.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_PROMOTE_EXTRA_DO_NOT_LOG_CALL_TO_SYSTEM_API)
@@ -506,8 +504,6 @@ public class TelecomManager {
      * acting as an HFP headset and the Bluetooth stack has received an in-band ringtone from the
      * the HFP host which must be played instead of any local ringtone the device would otherwise
      * have generated.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALL_HAS_IN_BAND_RINGTONE =
@@ -528,8 +524,6 @@ public class TelecomManager {
      * number is ambiguous, identified as both emergency number and any other non-emergency number;
      * e.g. in some situation, 611 could be both an emergency number in a country and a
      * non-emergency number of a carrier's customer service hotline.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_IS_USER_INTENT_EMERGENCY_CALL =
@@ -539,7 +533,6 @@ public class TelecomManager {
      * A mandatory extra containing a {@link Uri} to be passed in when calling
      * {@link #addNewUnknownCall(PhoneAccountHandle, Bundle)}. The {@link Uri} value indicates
      * the remote handle of the new call.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_UNKNOWN_CALL_HANDLE =
@@ -619,7 +612,6 @@ public class TelecomManager {
     /**
      * Optional extra for {@link android.telephony.TelephonyManager#ACTION_PHONE_STATE_CHANGED}
      * containing the component name of the associated connection service.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CONNECTION_SERVICE =
@@ -635,7 +627,6 @@ public class TelecomManager {
      *     <li>{@link TelephonyManager#PHONE_TYPE_THIRD_PARTY}</li>
      *     <li>{@link TelephonyManager#PHONE_TYPE_SIP}</li>
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALL_TECHNOLOGY_TYPE =
@@ -924,7 +915,6 @@ public class TelecomManager {
      * TTY (teletypewriter) mode is off.
      *
      * @deprecated Use {@link TelephonyManager#TTY_MODE_OFF} instead
-     * @hide
      */
     @Deprecated
     @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
@@ -936,7 +926,6 @@ public class TelecomManager {
      * will communicate with the remote party by sending and receiving text messages.
      *
      * @deprecated Use {@link TelephonyManager#TTY_MODE_FULL} instead
-     * @hide
      */
     @Deprecated
     @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
@@ -949,7 +938,6 @@ public class TelecomManager {
      * hearing an audible reply.
      *
      * @deprecated Use {@link TelephonyManager#TTY_MODE_HCO} instead
-     * @hide
      */
     @Deprecated
     @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
@@ -962,7 +950,6 @@ public class TelecomManager {
      * text message replies.
      *
      * @deprecated Use {@link TelephonyManager#TTY_MODE_VCO} instead
-     * @hide
      */
     @Deprecated
     @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
@@ -974,7 +961,6 @@ public class TelecomManager {
      *
      * This intent will contain {@link #EXTRA_CURRENT_TTY_MODE} as an intent extra, giving the new
      * TTY mode.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_CURRENT_TTY_MODE_CHANGED =
@@ -996,7 +982,6 @@ public class TelecomManager {
      * This TTY mode is distinct from the one sent via {@link #ACTION_TTY_PREFERRED_MODE_CHANGED},
      * since the current TTY mode will always be {@link TelephonyManager#TTY_MODE_OFF}unless a TTY
      * terminal is plugged into the device.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CURRENT_TTY_MODE =
@@ -1007,7 +992,6 @@ public class TelecomManager {
      *
      * This intent will contain {@link #EXTRA_TTY_PREFERRED_MODE} as an intent extra, giving the new
      * preferred TTY mode.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_TTY_PREFERRED_MODE_CHANGED =
@@ -1025,7 +1009,6 @@ public class TelecomManager {
      *     <li>{@link TelephonyManager#TTY_MODE_HCO}</li>
      *     <li>{@link TelephonyManager#TTY_MODE_VCO}</li>
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_TTY_PREFERRED_MODE =
@@ -1057,7 +1040,6 @@ public class TelecomManager {
      * Included in the extras of the {@link #ACTION_SHOW_MISSED_CALLS_NOTIFICATION}, provides a
      * pending intent which can be used to clear the missed calls notification and mark unread
      * missed call log entries as read.
-     * @hide
      * @deprecated Use {@link #cancelMissedCallsNotification()} instead.
      */
     @Deprecated
@@ -1067,7 +1049,6 @@ public class TelecomManager {
 
     /**
      * The intent to call back a missed call.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALL_BACK_INTENT =
@@ -1100,7 +1081,6 @@ public class TelecomManager {
      * {@link TelecomManager#CALL_SOURCE_EMERGENCY_SHORTCUT}.
      *
      * Intended for use with the platform emergency dialer only.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALL_SOURCE = "android.telecom.extra.CALL_SOURCE";
@@ -1124,24 +1104,18 @@ public class TelecomManager {
 
     /**
      * Indicating the call is initiated via emergency dialer's shortcut button.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_SOURCE_EMERGENCY_SHORTCUT = 2;
 
     /**
      * Indicating the call is initiated via emergency dialer's dialpad.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_SOURCE_EMERGENCY_DIALPAD = 1;
 
     /**
      * Indicating the call source is not specified.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CALL_SOURCE_UNSPECIFIED = 0;
@@ -1248,7 +1222,6 @@ public class TelecomManager {
      * <p>
      * Used with {@link #setCallConnectedIndicatorPreference} and
      * {@link #getCallConnectedIndicatorPreference()}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
@@ -1261,7 +1234,6 @@ public class TelecomManager {
      * <p>
      * Used with {@link #setCallConnectedIndicatorPreference} and
      * {@link #getCallConnectedIndicatorPreference()}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
@@ -1274,7 +1246,6 @@ public class TelecomManager {
      * <p>
      * Used with {@link #setCallConnectedIndicatorPreference} and
      * {@link #getCallConnectedIndicatorPreference()}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
@@ -1282,7 +1253,6 @@ public class TelecomManager {
 
     /**
      * Permission required by the TelecomUi to access telecom info.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
@@ -1397,7 +1367,6 @@ public class TelecomManager {
      * @param accountHandle The {@link PhoneAccountHandle} which will be used by default for making
      *                      outgoing voice calls, or {@code null} if no default is specified (the
      *                      user will be asked each time a call is placed in this case).
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -1486,7 +1455,6 @@ public class TelecomManager {
      * {@link PhoneAccount} for the default voice subscription.
      *
      * @return The phone account handle of the current connection manager.
-     * @hide
      */
     @SystemApi
     public PhoneAccountHandle getConnectionManager() {
@@ -1504,7 +1472,6 @@ public class TelecomManager {
      *
      * @param uriScheme The URI scheme.
      * @return A list of {@code PhoneAccountHandle} objects supporting the URI scheme.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1653,7 +1620,6 @@ public class TelecomManager {
      *                                when {@code false}, only enabled phone accounts will be
      *                                included.
      * @return A list of {@code PhoneAccountHandle} objects.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(READ_PRIVILEGED_PHONE_STATE)
@@ -1682,7 +1648,6 @@ public class TelecomManager {
      * @return A list of {@code PhoneAccountHandle} objects.
      *
      * @throws IllegalStateException if telecom service is null.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_WORK_PROFILE_API_SPLIT)
@@ -1709,7 +1674,6 @@ public class TelecomManager {
      * @deprecated Use {@link #getSelfManagedPhoneAccounts()} instead to get only self-managed
      * {@link PhoneAccountHandle} for the calling package.
      * @return A list of {@code PhoneAccountHandle} objects.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -1752,7 +1716,6 @@ public class TelecomManager {
      * Returns a count of all {@link PhoneAccount}s.
      *
      * @return The count of {@link PhoneAccount}s.
-     * @hide
      */
     @SystemApi
     public int getAllPhoneAccountsCount() {
@@ -1771,7 +1734,6 @@ public class TelecomManager {
      * Returns a list of all {@link PhoneAccount}s.
      *
      * @return All {@link PhoneAccount}s.
-     * @hide
      */
     @SystemApi
     public List<PhoneAccount> getAllPhoneAccounts() {
@@ -1790,7 +1752,6 @@ public class TelecomManager {
      * Returns a list of all {@link PhoneAccountHandle}s.
      *
      * @return All {@link PhoneAccountHandle}s.
-     * @hide
      */
     @SystemApi
     public List<PhoneAccountHandle> getAllPhoneAccountHandles() {
@@ -1873,17 +1834,16 @@ public class TelecomManager {
 
     /**
      * Remove all Accounts that belong to the calling package from the system.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
     public void clearPhoneAccounts() {
         clearAccounts();
     }
+
     /**
      * Remove all Accounts that belong to the calling package from the system.
      * @deprecated Use {@link #clearPhoneAccounts()} instead.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -1919,7 +1879,6 @@ public class TelecomManager {
     /**
      * @deprecated - Use {@link TelecomManager#getDefaultDialerPackage} to directly access
      *         the default dialer's package name instead.
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -1959,7 +1918,6 @@ public class TelecomManager {
      * @param userHandle the user id to query the default dialer package for.
      * @return package name for the default dialer package or null if no package has been
      *         selected as the default dialer.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(READ_PRIVILEGED_PHONE_STATE)
@@ -1985,8 +1943,6 @@ public class TelecomManager {
      * @result {@code true} if the default dialer was successfully changed, {@code false} if
      *         the specified package does not correspond to an installed dialer, or is already
      *         the default dialer.
-     *
-     * @hide
      * @deprecated Use
      * {@link android.app.role.RoleManager#addRoleHolderAsUser(String, String, int, UserHandle,
      * Executor, java.util.function.Consumer)} instead.
@@ -2078,8 +2034,6 @@ public class TelecomManager {
      *
      * @param handle of the voip app that is being checked
      * @return true if the app has foreground service delegation. Otherwise, false.
-     *
-     * @hide
      */
     @TestApi
     public boolean hasForegroundServiceDelegation(@Nullable PhoneAccountHandle handle) {
@@ -2245,8 +2199,6 @@ public class TelecomManager {
      * Requires Permission:
      * {@link android.Manifest.permission#READ_PHONE_STATE READ_PHONE_STATE} for applications
      * targeting API level 31+.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {READ_PRIVILEGED_PHONE_STATE,
             android.Manifest.permission.READ_PHONE_STATE}, conditional = true)
@@ -2268,7 +2220,6 @@ public class TelecomManager {
      * Returns whether there currently exists is a ringing incoming-call.
      *
      * @return {@code true} if there is a managed or self-managed ringing call.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -2429,7 +2380,6 @@ public class TelecomManager {
      * @return the current TTY mode of the device.
      *
      * @deprecated Use {@link TelephonyManager#getCurrentTtyMode()} instead
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -2569,7 +2519,6 @@ public class TelecomManager {
      *            {@link #registerPhoneAccount}.
      * @param extras A bundle that will be passed through to
      *            {@link ConnectionService#onCreateIncomingConnection}.
-     * @hide
      */
     @SystemApi
     public void addNewUnknownCall(PhoneAccountHandle phoneAccount, Bundle extras) {
@@ -2820,7 +2769,6 @@ public class TelecomManager {
      *
      * @param handle Handle to the phone account.
      * @param isEnabled Enable state of the phone account.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -2839,7 +2787,6 @@ public class TelecomManager {
      * Dumps telecom analytics for uploading.
      *
      * @return
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DUMP)
@@ -2884,7 +2831,6 @@ public class TelecomManager {
      * launch the activity for emergency dialer.
      *
      * @param number Optional number to call in emergency dialer
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -3041,7 +2987,6 @@ public class TelecomManager {
      * call, as identified by the dialed number, or because a call was identified by the network
      * as an emergency call.
      * @return {@code true} if there is an ongoing emergency call, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -3069,7 +3014,6 @@ public class TelecomManager {
      * @return {@code true} if there are ongoing calls, {@code false} otherwise.
      * @throws SecurityException if the userHandle is not the calling user and the caller does not
      * grant the ability to interact across users.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -3225,7 +3169,6 @@ public class TelecomManager {
      * <p>
      * See {@link #setCallConnectedIndicatorPreference(int)} for more information.
      * @return Returns the current preference for the call connected indicator.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
@@ -3251,7 +3194,6 @@ public class TelecomManager {
      * connected by playing a call connected tone and/or generating a haptic vibration.
      * @param preference The preference of the call connected indicator.
      * @throws IllegalArgumentException if an invalid preference is specified.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
@@ -3278,8 +3220,6 @@ public class TelecomManager {
      * @return A map of the VoIP package names that support integrating calls into the system call
      *         log.
      * @throws SecurityException if the caller does not have the required permissions.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
@@ -3305,8 +3245,6 @@ public class TelecomManager {
      * @throws SecurityException if the caller does not have the required permissions.
      * @throws IllegalArgumentException if the package name is non-existent or does not support call
      *         log integration.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
@@ -3336,7 +3274,6 @@ public class TelecomManager {
      * and take a message for the user.
      *
      * @return {@code true} if local voicemail is supported, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -3376,7 +3313,6 @@ public class TelecomManager {
      * @throws IllegalArgumentException if an invalid {@link PhoneAccountHandle} is specified.
      * @throws IllegalArgumentException if {@link #isLocalVoicemailSupported()} is {@code false}.
      * @throws IllegalArgumentException if the {@link Duration} is not within the allowed range.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -3412,7 +3348,6 @@ public class TelecomManager {
      *                           disabled.
      * @throws IllegalArgumentException if an invalid {@link PhoneAccountHandle} is specified.
      * @throws IllegalArgumentException if {@link #isLocalVoicemailSupported()} is {@code false}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -3444,7 +3379,6 @@ public class TelecomManager {
      * @return {@code true} if local voicemail is enabled for the specified
      * {@link PhoneAccountHandle} or {@code false} otherwise.
      * @throws IllegalArgumentException if {@link #isLocalVoicemailSupported()} is {@code false}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
@@ -3486,7 +3420,6 @@ public class TelecomManager {
      * @throws IllegalArgumentException if {@link #isLocalVoicemailSupported()} is {@code false}.
      * @throws IllegalArgumentException if local voicemail is disabled for the specified
      * {@link PhoneAccountHandle}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)

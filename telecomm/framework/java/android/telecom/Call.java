@@ -98,7 +98,6 @@ public final class Call {
     public static final int STATE_SELECT_PHONE_ACCOUNT = 8;
 
     /**
-     * @hide
      * @deprecated use STATE_SELECT_PHONE_ACCOUNT.
      */
     @Deprecated
@@ -1034,7 +1033,6 @@ public final class Call {
         @FlaggedApi(Flags.FLAG_CALL_DETAILS_ID_CHANGES)
         public @NonNull String getId() { return mTelecomCallId; }
 
-        /** @hide */
         @TestApi
         public String getTelecomCallId() {
             return mTelecomCallId;
@@ -1824,7 +1822,6 @@ public final class Call {
 
     /**
      * @deprecated Use {@code Call.Callback} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1964,7 +1961,6 @@ public final class Call {
      * The {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MICROPHONE} attribute should be specified.
      * @see <a href="https://developer.android.com/preview/privacy/foreground-service-types">
      * the Android Developer Site</a> for more information.
-     * @hide
      * @deprecated New {@link Call#enterBackgroundAudioProcessing(int useCase)}.
      */
     @SystemApi
@@ -1996,7 +1992,6 @@ public final class Call {
      * @see <a href="https://developer.android.com/preview/privacy/foreground-service-types">
      * the Android Developer Site</a> for more information.
      * @param useCase the reason that the call is in STATE_AUDIO_PROCESSING.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.CAPTURE_AUDIO_OUTPUT,
@@ -2019,7 +2014,6 @@ public final class Call {
      *                   {@link #STATE_SIMULATED_RINGING} state and notify other apps that there is
      *                   a ringing call. Otherwise, the call will go into {@link #STATE_ACTIVE}
      *                   immediately.
-     * @hide
      */
     @SystemApi
     public void exitBackgroundAudioProcessing(boolean shouldRing) {
@@ -2631,7 +2625,6 @@ public final class Call {
      *
      * @param listener A {@code Listener}.
      * @deprecated Use {@link #registerCallback} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -2644,7 +2637,6 @@ public final class Call {
      *
      * @param listener A {@code Listener}.
      * @deprecated Use {@link #unregisterCallback} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi

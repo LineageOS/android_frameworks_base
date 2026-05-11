@@ -47,9 +47,6 @@ public final class StatusHints implements Parcelable {
     private final Bundle mExtras;
     private static final String TAG = StatusHints.class.getSimpleName();
 
-    /**
-     * @hide
-     */
     @SystemApi @Deprecated
     public StatusHints(ComponentName packageName, CharSequence label, int iconResId,
             Bundle extras) {
@@ -85,8 +82,6 @@ public final class StatusHints implements Parcelable {
 
     /**
      * @return A package used to load the icon.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public ComponentName getPackageName() {
@@ -105,8 +100,6 @@ public final class StatusHints implements Parcelable {
      * The icon resource ID for the icon to show.
      *
      * @return A resource ID.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public int getIconResId() {
@@ -116,8 +109,6 @@ public final class StatusHints implements Parcelable {
 
     /**
      * @return An icon displayed in the in-call UI.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public Drawable getIcon(Context context) {

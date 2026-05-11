@@ -420,7 +420,6 @@ public abstract class CallScreeningService extends Service {
              *     the Android Developer Site</a> for more information.
              *
              * @param shouldScreenCallViaAudioProcessing Whether to request further call screening.
-             * @hide
              */
             @SystemApi
             @RequiresPermission(Manifest.permission.CAPTURE_AUDIO_OUTPUT)

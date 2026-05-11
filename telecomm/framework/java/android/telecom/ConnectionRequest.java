@@ -38,7 +38,6 @@ public final class ConnectionRequest implements Parcelable {
 
     /**
      * Builder class for {@link ConnectionRequest}
-     * @hide
      */
     @TestApi // For convenience in CTS tests
     public static final class Builder {
@@ -326,7 +325,6 @@ public final class ConnectionRequest implements Parcelable {
      * Returns the internal Telecom ID associated with the connection request.
      *
      * @return The Telecom ID.
-     * @hide
      */
     @SystemApi
     public @Nullable String getTelecomCallId() {

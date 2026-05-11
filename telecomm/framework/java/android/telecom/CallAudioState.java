@@ -102,7 +102,6 @@ public final class CallAudioState implements Parcelable {
         this(muted, route, supportedRouteMask, null, Collections.emptyList());
     }
 
-    /** @hide */
     @TestApi
     public CallAudioState(boolean isMuted, @CallAudioRoute int route,
             @CallAudioRoute int supportedRouteMask,

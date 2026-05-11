@@ -59,8 +59,6 @@ import java.util.concurrent.Executor;
  * <p>
  * The voicemail app can call {@link #disconnectCall()} to terminate the call.  The voicemail
  * service may want to do this to limit the length of incoming messages.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)

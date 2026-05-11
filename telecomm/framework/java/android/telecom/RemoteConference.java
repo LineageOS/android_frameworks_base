@@ -522,7 +522,6 @@ public final class RemoteConference {
      *
      * @see android.telecom.AudioState
      * @deprecated Use {@link #setCallAudioState(CallAudioState)} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated

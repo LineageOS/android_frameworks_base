@@ -47,7 +47,6 @@ import java.util.concurrent.Executor;
  * All incoming IPC from Telecom in this class will use the same {@link Executor} as the
  * {@link CallDiagnosticService}. See {@link CallDiagnosticService#setExecutor(Executor)} for more
  * information.
- * @hide
  */
 @SystemApi
 public abstract class CallDiagnostics {
