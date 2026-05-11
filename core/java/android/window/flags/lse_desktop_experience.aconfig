@@ -609,9 +609,19 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables freeform fallback transition observer to recover orphan freeform tasks."
     bug: "469481730"
-     metadata {
-            purpose: PURPOSE_BUGFIX
-        }
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_fullscreen_header_animation"
+    namespace: "lse_desktop_experience"
+    description: "Enable fade in and fade out animation for transient header for fullscreen."
+    bug: "508214255"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
