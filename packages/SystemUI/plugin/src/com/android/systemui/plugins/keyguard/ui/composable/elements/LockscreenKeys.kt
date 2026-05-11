@@ -163,6 +163,9 @@ object LockscreenElementKeys {
         /** The card view is the large smartspace view which shows contextual information. */
         val Cards = MovableElementKey("SmartspaceCards", ContentPicker)
 
+        /** Slice view, used in AOSP where Smartspace isn't available */
+        val SliceView = MovableElementKey("SliceView", ContentPicker)
+
         /**
          * DWA is the parent element for date/weather/alarm elements. The relative layout of these
          * elements is currently controlled by smartspace on the view side. The large / small views

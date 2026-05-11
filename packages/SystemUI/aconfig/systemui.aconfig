@@ -667,6 +667,16 @@ flag {
 }
 
 flag {
+    name: "flexiglass_aosp_slice_view"
+    namespace: "systemui"
+    description: "Adds KeyguardSliceView to Flexiglass"
+    bug: "452320338"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "flexiglass_report_expensive_frames"
   namespace: "systemui"
   description: "Enable expensive frame reporting to renderer from Flexiglass"
