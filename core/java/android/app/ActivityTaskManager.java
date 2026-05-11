@@ -46,8 +46,6 @@ import java.util.List;
 /**
  * This class gives information about, and interacts with activities and their containers like task,
  * stacks, and displays.
- *
- * @hide
  */
 @TestApi
 @SystemService(Context.ACTIVITY_TASK_SERVICE)

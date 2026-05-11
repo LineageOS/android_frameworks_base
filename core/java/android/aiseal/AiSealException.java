@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * An exception thrown by {@link android.aiseal.AiSealManager}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_AISEAL_HOST_APIS)
 @SystemApi

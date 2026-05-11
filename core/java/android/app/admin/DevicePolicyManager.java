@@ -574,6 +574,7 @@ public class DevicePolicyManager {
     // can be moved out of the ACTION_PROVISION_* constant group and potentially
     // migrated to an enum with other modes. Also, consider renaming the
     // checkProvisioningPrecondition parameter to managementMode.
+
     /**
      * Constant to indicate multiuser device provisioning.
      *
@@ -584,8 +585,6 @@ public class DevicePolicyManager {
      *
      * <p> This can also be passed to {@link #checkProvisioningPrecondition} to check if the
      * multiuser device provisioning is allowed.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -598,8 +597,6 @@ public class DevicePolicyManager {
      *
      * <p>It is possible to check if provisioning is allowed or not by querying the methods {@link
      * #isProvisioningAllowed(String)} and {@link #checkProvisioningPrecondition(String, String)}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -623,7 +620,6 @@ public class DevicePolicyManager {
      *
      * @deprecated Starting from Android 13, the system no longer launches an intent with this
      * action when user provisioning completes.
-     * @hide
      */
     @Deprecated
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -715,8 +711,6 @@ public class DevicePolicyManager {
      * <li>{@link #EXTRA_PROVISIONING_SKIP_EDUCATION_SCREENS}, optional - when not used for
      * cloud enrollment, NFC or QR provisioning</li>
      * </ul>
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -814,8 +808,6 @@ public class DevicePolicyManager {
      *     <li>{@link UserManager#DISALLOW_OUTGOING_CALLS}</li>
      * </ul>
      * </ul>
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -834,8 +826,6 @@ public class DevicePolicyManager {
      * <p>If a device policy management role holder (DPMRH) is present on the device and
      * valid, the provisioning flow will be deferred to it via the {@link
      * #ACTION_ROLE_HOLDER_PROVISION_FINALIZATION} intent.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -863,8 +853,6 @@ public class DevicePolicyManager {
      * is used instead.
      *
      * @see #ACTION_PROVISION_MANAGED_PROFILE
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.LAUNCH_DEVICE_MANAGER_SETUP)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -877,8 +865,6 @@ public class DevicePolicyManager {
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} or {@link
      * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent handlers if a work
      * profile has been created.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RESULT_WORK_PROFILE_CREATED = 122;
@@ -888,8 +874,6 @@ public class DevicePolicyManager {
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} or {@link
      * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent handlers if the
      * device owner was set.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RESULT_DEVICE_OWNER_SET = 123;
@@ -899,8 +883,6 @@ public class DevicePolicyManager {
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} or {@link
      * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent handlers if the
      * multi-user device was provisioned.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -927,8 +909,6 @@ public class DevicePolicyManager {
      * {@link Activity#RESULT_CANCELED} if provisioning failed.
      *
      * @see #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.LAUNCH_DEVICE_MANAGER_SETUP)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -953,8 +933,6 @@ public class DevicePolicyManager {
      * implies the provisioning finalization flow has failed.
      *
      * @see #ACTION_PROVISION_FINALIZATION
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.LAUNCH_DEVICE_MANAGER_SETUP)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -969,8 +947,6 @@ public class DevicePolicyManager {
      * to the role holder is required.
      *
      * <p>This result code can be accompanied by {@link #EXTRA_ROLE_HOLDER_STATE}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RESULT_UPDATE_ROLE_HOLDER = 2;
@@ -988,8 +964,6 @@ public class DevicePolicyManager {
      * <p>The content of this {@link PersistableBundle} is entirely up to the role holder. It
      * should contain anything the role holder needs to restore its original state when it gets
      * restarted.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ROLE_HOLDER_STATE = "android.app.extra.ROLE_HOLDER_STATE";
@@ -1001,8 +975,6 @@ public class DevicePolicyManager {
      *
      * <p>This extra can be provided to intents with action {@link
      * #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_FORCE_UPDATE_ROLE_HOLDER =
@@ -1028,8 +1000,6 @@ public class DevicePolicyManager {
      * <p>Use in an intent with action {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}
      * or in an NFC record with {@link #MIME_TYPE_PROVISIONING_NFC} that starts device owner
      * provisioning via an NFC bump.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_ROLE_HOLDER_PACKAGE_DOWNLOAD_LOCATION =
@@ -1052,8 +1022,6 @@ public class DevicePolicyManager {
      * <p>Use in an intent with action {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}
      * or in an NFC record with {@link #MIME_TYPE_PROVISIONING_NFC} that starts device owner
      * provisioning via an NFC bump.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_ROLE_HOLDER_SIGNATURE_CHECKSUM =
@@ -1066,8 +1034,6 @@ public class DevicePolicyManager {
      * <p>Use in an intent with action {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}
      * or in an NFC record with {@link #MIME_TYPE_PROVISIONING_NFC} that starts device owner
      * provisioning via an NFC bump.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_ROLE_HOLDER_PACKAGE_DOWNLOAD_COOKIE_HEADER =
@@ -1086,8 +1052,6 @@ public class DevicePolicyManager {
      * <p>Use in an intent with action {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}
      * or in an NFC record with {@link #MIME_TYPE_PROVISIONING_NFC} that starts device owner
      * provisioning via an NFC bump.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_ROLE_HOLDER_EXTRAS_BUNDLE =
@@ -1098,8 +1062,6 @@ public class DevicePolicyManager {
      *
      * <p>Use in an intent with action {@link
      * #ACTION_ROLE_HOLDER_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ROLE_HOLDER_PROVISIONING_INITIATOR_PACKAGE =
@@ -1554,8 +1516,6 @@ public class DevicePolicyManager {
      * The name is displayed only during provisioning.
      *
      * <p>Use in an intent with action {@link #ACTION_PROVISION_FINANCED_DEVICE}
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_ORGANIZATION_NAME =
@@ -1567,8 +1527,6 @@ public class DevicePolicyManager {
      *
      * <p>Use in an intent with action {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}
      * or {@link #ACTION_PROVISION_FINANCED_DEVICE}
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_SUPPORT_URL =
@@ -1582,7 +1540,6 @@ public class DevicePolicyManager {
      * or {@link #ACTION_PROVISION_FINANCED_DEVICE}
      *
      * @deprecated This extra is no longer respected in the provisioning flow.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1609,7 +1566,6 @@ public class DevicePolicyManager {
      * or {@link #ACTION_PROVISION_FINANCED_DEVICE}
      *
      * @deprecated This extra is no longer respected in the provisioning flow.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -1937,7 +1893,6 @@ public class DevicePolicyManager {
      *
      * <p>Use in an intent with action {@link
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_TRIGGER =
@@ -1950,7 +1905,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_QR_CODE
      * @see #PROVISIONING_TRIGGER_MANAGED_ACCOUNT
      * @see #PROVISIONING_TRIGGER_NFC
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_TRIGGER_UNSPECIFIED = 0;
@@ -1962,7 +1916,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_MANAGED_ACCOUNT
      * @see #PROVISIONING_TRIGGER_UNSPECIFIED
      * @see #PROVISIONING_TRIGGER_NFC
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_TRIGGER_CLOUD_ENROLLMENT = 1;
@@ -1974,7 +1927,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_MANAGED_ACCOUNT
      * @see #PROVISIONING_TRIGGER_UNSPECIFIED
      * @see #PROVISIONING_TRIGGER_NFC
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_TRIGGER_QR_CODE = 2;
@@ -1994,7 +1946,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_QR_CODE
      * @see #PROVISIONING_TRIGGER_UNSPECIFIED
      * @see #PROVISIONING_TRIGGER_NFC
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -2008,7 +1959,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_QR_CODE
      * @see #PROVISIONING_TRIGGER_UNSPECIFIED
      * @see #PROVISIONING_TRIGGER_NFC
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_TRIGGER_MANAGED_ACCOUNT = 4;
@@ -2020,7 +1970,6 @@ public class DevicePolicyManager {
      * @see #PROVISIONING_TRIGGER_QR_CODE
      * @see #PROVISIONING_TRIGGER_UNSPECIFIED
      * @see #PROVISIONING_TRIGGER_MANAGED_ACCOUNT
-     * @hide
      */
     @SystemApi
     public static final int PROVISIONING_TRIGGER_NFC = 5;
@@ -2040,8 +1989,6 @@ public class DevicePolicyManager {
      * the {@link #EXTRA_PROVISIONING_ALLOWED_PROVISIONING_MODES} array extra contain {@link
      * #PROVISIONING_MODE_MANAGED_PROFILE}, {@link #PROVISIONING_MODE_FULLY_MANAGED_DEVICE} and
      * {@link #PROVISIONING_MODE_MANAGED_PROFILE_ON_PERSONAL_DEVICE}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED = 1;
@@ -2063,8 +2010,6 @@ public class DevicePolicyManager {
      * {@link #EXTRA_PROVISIONING_ALLOWED_PROVISIONING_MODES} array extra contain {@link
      * #PROVISIONING_MODE_MANAGED_PROFILE}, {@link #PROVISIONING_MODE_FULLY_MANAGED_DEVICE} and
      * {@link #PROVISIONING_MODE_MANAGED_PROFILE_ON_PERSONAL_DEVICE}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_SUPPORTED_MODES_PERSONALLY_OWNED = 1 << 1;
@@ -2072,8 +2017,6 @@ public class DevicePolicyManager {
     /**
      * Flag for {@link #EXTRA_PROVISIONING_SUPPORTED_MODES} indicating that the only
      * supported provisioning mode is device owner.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_SUPPORTED_MODES_DEVICE_OWNER = 1 << 2;
@@ -2228,7 +2171,6 @@ public class DevicePolicyManager {
             = "android.app.action.ADD_DEVICE_ADMIN";
 
     /**
-     * @hide
      * Activity action: ask the user to add a new device administrator as the profile owner
      * for this user. Only system apps can launch this intent.
      *
@@ -2253,7 +2195,6 @@ public class DevicePolicyManager {
             = "android.app.action.SET_PROFILE_OWNER";
 
     /**
-     * @hide
      * Name of the profile owner admin that controls the user.
      */
     @SystemApi
@@ -2288,7 +2229,6 @@ public class DevicePolicyManager {
      * Broadcast action: sent when the factory reset protection (FRP) policy is changed.
      *
      * @see #setFactoryResetProtectionPolicy
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_FACTORY_RESET_PROTECTION)
     @SystemApi
@@ -2300,7 +2240,6 @@ public class DevicePolicyManager {
      * broadcast is explicitly sent to the device policy controller app only.
      *
      * @see DevicePolicyManager#sendLostModeLocationUpdate
-     * @hide
      */
     @SystemApi
     public static final String ACTION_LOST_MODE_LOCATION_UPDATE =
@@ -2311,7 +2250,6 @@ public class DevicePolicyManager {
      * in lost mode. Value is {@code Location}.
      *
      * @see DevicePolicyManager#sendLostModeLocationUpdate
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_LOST_MODE_LOCATION =
@@ -2358,7 +2296,6 @@ public class DevicePolicyManager {
      * {@link UserManager}, e.g. {@link UserManager#DISALLOW_ADJUST_VOLUME}, or one of the values
      * {@link #POLICY_DISABLE_CAMERA} or {@link #POLICY_DISABLE_SCREEN_CAPTURE}.
      * @see #createAdminSupportIntent(String)
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_RESTRICTION = "android.app.extra.RESTRICTION";
@@ -2366,7 +2303,6 @@ public class DevicePolicyManager {
     /**
      * A parcelable extra that contains {@link EnforcingAdmin} information that enforces a user
      * restriction or policy.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENFORCING_ADMIN_EXTRA_ENABLED)
@@ -2620,7 +2556,6 @@ public class DevicePolicyManager {
      * Broadcast action from ManagedProvisioning to notify that the latest change to
      * {@link UserManager#DISALLOW_SHARE_INTO_MANAGED_PROFILE} restriction has been successfully
      * applied (cross profile intent filters updated). Only usesd for CTS tests.
-     * @hide
      */
     @SuppressLint("ActionValue")
     @TestApi
@@ -2631,7 +2566,6 @@ public class DevicePolicyManager {
     /**
      * Broadcast action: notify that a value of {@link Settings.Global#DEVICE_POLICY_CONSTANTS}
      * has been changed.
-     * @hide
      */
     @SuppressLint("ActionValue")
     @TestApi
@@ -2787,35 +2721,30 @@ public class DevicePolicyManager {
 
     /**
      * No management for current user in-effect. This is the default.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_UNMANAGED = 0;
 
     /**
      * Management partially setup, user setup needs to be completed.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_SETUP_INCOMPLETE = 1;
 
     /**
      * Management partially setup, user setup completed.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_SETUP_COMPLETE = 2;
 
     /**
      * Management setup and active on current user.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_SETUP_FINALIZED = 3;
 
     /**
      * Management partially setup on a managed profile.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_PROFILE_COMPLETE = 4;
@@ -2824,7 +2753,6 @@ public class DevicePolicyManager {
      * Management setup on a managed profile.
      * <p>This is used as an intermediate state after {@link #STATE_USER_PROFILE_COMPLETE} once the
      * work profile has been created.
-     * @hide
      */
     @SystemApi
     public static final int STATE_USER_PROFILE_FINALIZED = 5;
@@ -2848,8 +2776,6 @@ public class DevicePolicyManager {
      *
      * <p>Unknown error code returned  for {@link #ACTION_PROVISION_MANAGED_DEVICE},
      * {@link #ACTION_PROVISION_MANAGED_PROFILE} and {@link #ACTION_PROVISION_MANAGED_USER}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_UNKNOWN_ERROR = -1;
@@ -2860,8 +2786,6 @@ public class DevicePolicyManager {
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE},
      * {@link #ACTION_PROVISION_MANAGED_PROFILE} and {@link #ACTION_PROVISION_MANAGED_USER}
      * when provisioning is allowed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_OK = 0;
@@ -2874,8 +2798,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the user already has a
      * device owner.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_HAS_DEVICE_OWNER = 1;
@@ -2888,8 +2810,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the user already has a
      * profile owner.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_USER_HAS_PROFILE_OWNER = 2;
@@ -2898,8 +2818,6 @@ public class DevicePolicyManager {
      * Result code for {@link #checkProvisioningPrecondition}.
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} when the user isn't running.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_USER_NOT_RUNNING = 3;
@@ -2912,24 +2830,18 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} and {@link
      * #ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE} if the user has already been setup.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_USER_SETUP_COMPLETED = 4;
 
     /**
      * Code used to indicate that the device also has a user other than the system user.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_NONSYSTEM_USER_EXISTS = 5;
 
     /**
      * Code used to indicate that device has an account that prevents provisioning.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_ACCOUNTS_NOT_EMPTY = 6;
@@ -2938,8 +2850,6 @@ public class DevicePolicyManager {
      * Result code for {@link #checkProvisioningPrecondition}.
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} if the user is not a system user.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_NOT_SYSTEM_USER = 7;
@@ -2949,8 +2859,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} and
      * {@link #ACTION_PROVISION_MANAGED_USER} when the device is a watch and is already paired.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_HAS_PAIRED = 8;
@@ -2963,7 +2871,6 @@ public class DevicePolicyManager {
      * devices which do not support managed users.
      *
      * @see {@link PackageManager#FEATURE_MANAGED_USERS}
-     * @hide
      */
     @SystemApi
     public static final int STATUS_MANAGED_USERS_NOT_SUPPORTED = 9;
@@ -2977,8 +2884,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} if the user is a system
      * user.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_SYSTEM_USER = 10;
@@ -2988,8 +2893,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_PROFILE} when the user cannot have more
      * managed profiles.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_CANNOT_ADD_MANAGED_PROFILE = 11;
@@ -3000,8 +2903,6 @@ public class DevicePolicyManager {
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE},
      * {@link #ACTION_PROVISION_MANAGED_PROFILE} on devices which do not support device
      * admins.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_DEVICE_ADMIN_NOT_SUPPORTED = 13;
@@ -3009,8 +2910,6 @@ public class DevicePolicyManager {
     /**
      * TODO (b/137101239): clean up split system user codes
      * Result code for {@link #checkProvisioningPrecondition}.
-     *
-     * @hide
      * @deprecated not used anymore but can't be removed since it's a @TestApi.
      */
     @Deprecated
@@ -3022,8 +2921,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} and
      * {@link #ACTION_PROVISION_MANAGED_PROFILE} on devices which do not support provisioning.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS = 15;
@@ -3033,8 +2930,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} when provisioning a DPC which does
      * not support headless system user mode on a headless system user mode device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED = 16;
@@ -3045,8 +2940,6 @@ public class DevicePolicyManager {
      * <p>Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} when provisioning a DPC into the
      * {@link DeviceAdminInfo#HEADLESS_DEVICE_OWNER_MODE_SINGLE_USER} mode but only the system
      * user exists on the device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_HEADLESS_ONLY_SYSTEM_USER = 17;
@@ -3070,8 +2963,6 @@ public class DevicePolicyManager {
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE} and
      * {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the device is not
      * running in headless system user mode.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -3083,8 +2974,6 @@ public class DevicePolicyManager {
      * <p>A generic error that is returned by {@link #checkProvisioningPrecondition} if none of
      * the more specific error code applies. Clients should always handle this error code for
      * forward compatibility reasons.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_INTRODUCE_GENERIC_PROVISIONING_ERROR)
@@ -3095,8 +2984,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when provisioned user is
      * not a full user.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -3107,8 +2994,6 @@ public class DevicePolicyManager {
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when provisioned user
      * already has a profile.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -3120,8 +3005,6 @@ public class DevicePolicyManager {
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE} and
      * {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the device doesn't support multi user
      * management.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -3133,8 +3016,6 @@ public class DevicePolicyManager {
      * <p> Returned for {@link #ACTION_PROVISION_MANAGED_DEVICE} and
      * {@link #ACTION_PROVISION_MANAGED_PROFILE} when the DPC is not marked
      * as test-only and a non-default Device Policy Management role holder exists.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_ADB_ROLE_BYPASSING)
@@ -3254,8 +3135,6 @@ public class DevicePolicyManager {
     /**
      * Enable quick settings actions during LockTask mode. This feature flag can only be used in
      * combination with {@link #LOCK_TASK_FEATURE_NOTIFICATIONS}.
-     *
-     * @hide
      */
     @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     @SystemApi
@@ -3595,7 +3474,6 @@ public class DevicePolicyManager {
      * @see #FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED
      * @see #FLAG_SUPPORTED_MODES_PERSONALLY_OWNED
      * @see #FLAG_SUPPORTED_MODES_DEVICE_OWNER
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_SUPPORTED_MODES =
@@ -3610,8 +3488,6 @@ public class DevicePolicyManager {
      *
      * <p>This extra is only respected when provided alongside the {@link
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent action.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_SKIP_OWNERSHIP_DISCLAIMER =
@@ -3668,8 +3544,6 @@ public class DevicePolicyManager {
      *
      * <p>This extra is only respected when provided alongside the {@link
      * #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent action.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PROVISIONING_RETURN_BEFORE_POLICY_COMPLIANCE =
@@ -3722,8 +3596,6 @@ public class DevicePolicyManager {
      *
      * <p>If this activity has additional internal conditions which are not met, it should return
      * {@link #RESULT_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_UNRECOVERABLE_ERROR}.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.LAUNCH_DEVICE_MANAGER_SETUP)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3735,8 +3607,6 @@ public class DevicePolicyManager {
      * Result code that can be returned by the {@link
      * #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER} handler if it encounters a problem
      * that may be solved by relaunching it again.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RESULT_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_RECOVERABLE_ERROR =
@@ -3746,8 +3616,6 @@ public class DevicePolicyManager {
      * Result code that can be returned by the {@link
      * #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER} handler if it encounters a problem that
      * will not be solved by relaunching it again.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RESULT_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_UNRECOVERABLE_ERROR =
@@ -3757,8 +3625,6 @@ public class DevicePolicyManager {
      * Result code that can be returned by the {@link
      * #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER} handler if role holder provisioning
      * is disabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int
@@ -3837,8 +3703,6 @@ public class DevicePolicyManager {
      *    <li>Any other value returned by {@link
      *    #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER}
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ROLE_HOLDER_UPDATE_RESULT_CODE =
@@ -3878,8 +3742,6 @@ public class DevicePolicyManager {
      * returned, otherwise {@link Activity#RESULT_CANCELED} is returned. The device policy
      * management role holder should ensure that the provisioning flow terminates immediately if
      * consent is not granted by the user.
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     @SystemApi
@@ -3925,8 +3787,6 @@ public class DevicePolicyManager {
      *
      * If network connection is established, {@link Activity#RESULT_OK} will be returned. Otherwise
      * the result will be {@link Activity#RESULT_CANCELED}.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.DISPATCH_PROVISIONING_MESSAGE)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -3943,7 +3803,6 @@ public class DevicePolicyManager {
     /**
      * Service Action: Service implemented by a device owner or profile owner supervision app to
      * provide a secondary lockscreen.
-     * @hide
      */
     @SystemApi
     public static final String ACTION_BIND_SECONDARY_LOCKSCREEN_SERVICE =
@@ -3981,16 +3840,12 @@ public class DevicePolicyManager {
 
     /**
      * The default device owner type for a managed device.
-     *
-     * @hide
      */
     @TestApi
     public static final int DEVICE_OWNER_TYPE_DEFAULT = 0;
 
     /**
      * The device owner type for a financed device.
-     *
-     * @hide
      */
     @TestApi
     public static final int DEVICE_OWNER_TYPE_FINANCED = 1;
@@ -4007,132 +3862,130 @@ public class DevicePolicyManager {
     })
     public @interface DeviceOwnerType {}
 
-    /** @hide */
     @TestApi
     public static final int OPERATION_LOCK_NOW = 1;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SWITCH_USER = 2;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_START_USER_IN_BACKGROUND = 3;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_STOP_USER = 4;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_CREATE_AND_MANAGE_USER = 5;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_REMOVE_USER = 6;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_REBOOT = 7;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_WIPE_DATA = 8;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_LOGOUT_USER = 9;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_USER_RESTRICTION = 10;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_SYSTEM_SETTING = 11;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_KEYGUARD_DISABLED = 12;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_STATUS_BAR_DISABLED = 13;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_SYSTEM_UPDATE_POLICY = 14;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_APPLICATION_HIDDEN = 15;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_APPLICATION_RESTRICTIONS = 16;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_KEEP_UNINSTALLED_PACKAGES = 17;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_LOCK_TASK_FEATURES = 18;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_LOCK_TASK_PACKAGES = 19;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_PACKAGES_SUSPENDED = 20;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_TRUST_AGENT_CONFIGURATION = 21;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_USER_CONTROL_DISABLED_PACKAGES = 22;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_CLEAR_APPLICATION_USER_DATA = 23;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_INSTALL_CA_CERT = 24;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_INSTALL_KEY_PAIR = 25;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_INSTALL_SYSTEM_UPDATE = 26;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_REMOVE_ACTIVE_ADMIN = 27;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_REMOVE_KEY_PAIR = 28;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_REQUEST_BUGREPORT = 29;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_ALWAYS_ON_VPN_PACKAGE = 30;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_CAMERA_DISABLED = 31;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_FACTORY_RESET_PROTECTION_POLICY = 32;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_GLOBAL_PRIVATE_DNS = 33;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_LOGOUT_ENABLED = 34;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_MASTER_VOLUME_MUTED = 35;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_OVERRIDE_APNS_ENABLED = 36;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_PERMISSION_GRANT_STATE = 37;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_PERMISSION_POLICY = 38;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_SET_RESTRICTIONS_PROVIDER = 39;
-    /** @hide */
+
     @TestApi
     public static final int OPERATION_UNINSTALL_CA_CERT = 40;
-    /** @hide */
+
     @TestApi
     @FlaggedApi(android.view.contentprotection.flags.Flags.FLAG_MANAGE_DEVICE_POLICY_ENABLED)
     public static final int OPERATION_SET_CONTENT_PROTECTION_POLICY = 41;
 
-    /** @hide */
     @TestApi
     @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int OPERATION_SET_APP_FUNCTIONS_POLICY = 42;
@@ -4188,7 +4041,6 @@ public class DevicePolicyManager {
     public static @interface DevicePolicyOperation {
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public static String operationToString(@DevicePolicyOperation int operation) {
@@ -4206,7 +4058,6 @@ public class DevicePolicyManager {
     public static @interface OperationSafetyReason {
     }
 
-    /** @hide */
     @TestApi
     public static final int OPERATION_SAFETY_REASON_NONE = -1;
 
@@ -4218,8 +4069,6 @@ public class DevicePolicyManager {
 
     /**
      * Prevent an app from being suspended.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EXEMPT_FROM_SUSPENSION =  0;
@@ -4232,24 +4081,18 @@ public class DevicePolicyManager {
      *
      * <p>In spite of the name, this exemption only affects non-dismissible notifications,
      * and has no impact on dismissible notifications.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EXEMPT_FROM_DISMISSIBLE_NOTIFICATIONS =  1;
 
     /**
      * Allows an application to start an activity while running in the background.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EXEMPT_FROM_ACTIVITY_BG_START_RESTRICTION = 2;
 
     /**
      * Prevent an app from entering hibernation.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EXEMPT_FROM_HIBERNATION =  3;
@@ -4261,8 +4104,6 @@ public class DevicePolicyManager {
      *
      * <p><strong>Note:</strong> This option does NOT exempt apps from Doze mode. In fact,
      * DPC apps themselves are not automatically exempted from Doze mode either.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EXEMPT_FROM_POWER_RESTRICTIONS =  4;
@@ -4695,7 +4536,6 @@ public class DevicePolicyManager {
         sDpmCaches.disableAllForCurrentProcess();
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public static String operationSafetyReasonToString(@OperationSafetyReason int reason) {
@@ -4736,8 +4576,6 @@ public class DevicePolicyManager {
      * Acknowledges that the new managed user disclaimer was viewed by the (human) user
      * so that {@link #ACTION_SHOW_NEW_USER_DISCLAIMER broadcast} is not sent again the next time
      * this user is switched to.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -4756,8 +4594,6 @@ public class DevicePolicyManager {
 
     /**
      * Checks whether the new managed user disclaimer was viewed by the user.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -4804,7 +4640,6 @@ public class DevicePolicyManager {
     /**
      * Return true if the given administrator component is currently being removed
      * for the user.
-     * @hide
      */
     @TestApi
     public boolean isRemovingAdmin(@NonNull ComponentName admin, int userId) {
@@ -4847,7 +4682,6 @@ public class DevicePolicyManager {
     /**
      * Used by package administration code to determine if a package can be stopped
      * or uninstalled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
@@ -4994,7 +4828,6 @@ public class DevicePolicyManager {
     public static final int PASSWORD_QUALITY_MANAGED = 0x80000;
 
     /**
-     * @hide
      *
      * adb shell dpm set-{device,profile}-owner will normally not allow installing an owner to
      * a user with accounts.  {@link #ACCOUNT_FEATURE_DEVICE_OR_PROFILE_OWNER_ALLOWED}
@@ -5017,7 +4850,9 @@ public class DevicePolicyManager {
     public static final String ACCOUNT_FEATURE_DEVICE_OR_PROFILE_OWNER_ALLOWED =
             "android.account.DEVICE_OR_PROFILE_OWNER_ALLOWED";
 
-    /** @hide See {@link #ACCOUNT_FEATURE_DEVICE_OR_PROFILE_OWNER_ALLOWED} */
+    /**
+     * See {@link #ACCOUNT_FEATURE_DEVICE_OR_PROFILE_OWNER_ALLOWED}
+     */
     @SystemApi
     public static final String ACCOUNT_FEATURE_DEVICE_OR_PROFILE_OWNER_DISALLOWED =
             "android.account.DEVICE_OR_PROFILE_OWNER_DISALLOWED";
@@ -5028,7 +4863,6 @@ public class DevicePolicyManager {
      * managed users.
      * <p>Being declared as a required app prevents removal of this package during the
      * provisioning process.
-     * @hide
      */
     @SystemApi
     public static final String REQUIRED_APP_MANAGED_USER = "android.app.REQUIRED_APP_MANAGED_USER";
@@ -5039,7 +4873,6 @@ public class DevicePolicyManager {
      * managed devices.
      * <p>Being declared as a required app prevents removal of this package during the
      * provisioning process.
-     * @hide
      */
     @SystemApi
     public static final String REQUIRED_APP_MANAGED_DEVICE =
@@ -5051,7 +4884,6 @@ public class DevicePolicyManager {
      * managed profiles.
      * <p>Being declared as a required app prevents removal of this package during the
      * provisioning process.
-     * @hide
      */
     @SystemApi
     public static final String REQUIRED_APP_MANAGED_PROFILE =
@@ -7221,7 +7053,6 @@ public class DevicePolicyManager {
      * @param executor The executor through which the callback should be invoked.
      * @param callback A callback object that will inform the caller whether a lost mode location
      *                 update was successfully sent
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TRIGGER_LOST_MODE)
@@ -7500,8 +7331,6 @@ public class DevicePolicyManager {
     /**
      * Broadcast action: notify system that a new (Android) user was added when the device is
      * managed by a device owner, so receivers can show the proper disclaimer to the (human) user.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -9821,9 +9650,6 @@ public class DevicePolicyManager {
         setActiveAdmin(policyReceiver, refreshing, myUserId());
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @RequiresPermission(allOf = {
@@ -9835,9 +9661,6 @@ public class DevicePolicyManager {
         setActiveAdminInternal(policyReceiver, refreshing, userHandle, null);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @RequiresPermission(allOf = {
             MANAGE_DEVICE_ADMINS,
@@ -10015,8 +9838,6 @@ public class DevicePolicyManager {
      *
      * @throws IllegalArgumentException if the package name is {@code null} or invalid.
      * @throws IllegalStateException If the preconditions mentioned are not met.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -10036,8 +9857,6 @@ public class DevicePolicyManager {
      * Same as {@link #setDeviceOwner(ComponentName, int)}, but without setting the profile
      * owner on current user when running on headless system user mode - should be used only by
      * testing infra.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -10124,8 +9943,6 @@ public class DevicePolicyManager {
 
     /**
      * @return device owner component name, even if it's running on a different user.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -10178,8 +9995,6 @@ public class DevicePolicyManager {
 
     /**
      * @return Handle of the user who runs device owner, or {@code null} if there's no device owner.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     @SystemApi
@@ -10246,8 +10061,6 @@ public class DevicePolicyManager {
      * Returns the device owner package name, only if it's running on the calling user.
      *
      * <p>Bundled components should use {@code getDeviceOwnerComponentOnCallingUser()} for clarity.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -10280,8 +10093,6 @@ public class DevicePolicyManager {
      * @throws SecurityException if the caller is not the device or the profile owner,
      *         does not hold MANAGE_USERS or MANAGE_PROFILE_AND_DEVICE_OWNERS permissions
      *         and is not the system.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -10303,7 +10114,6 @@ public class DevicePolicyManager {
     /**
      * Constant for {@link #getMultiuserManagedDeviceProvisioningState()}: the device is not
      * managed.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -10312,7 +10122,6 @@ public class DevicePolicyManager {
     /**
      * Constant for {@link #getMultiuserManagedDeviceProvisioningState()}: managed device
      * provisioning has started.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -10320,7 +10129,6 @@ public class DevicePolicyManager {
 
     /**
      * Constant for {@link #getMultiuserManagedDeviceProvisioningState()}: the device is managed.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -10356,7 +10164,6 @@ public class DevicePolicyManager {
      * @throws SecurityException if the caller does not hold
      *         {@code MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE} or
      *         {@code MANAGE_PROFILE_AND_DEVICE_OWNERS} permission.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -10385,7 +10192,6 @@ public class DevicePolicyManager {
      * device provisioning.
      *
      * @throws IllegalArgumentException if called after the device has already been provisioned.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -10403,8 +10209,6 @@ public class DevicePolicyManager {
     /**
      * Returns the device owner name.  Note this method *will* return the device owner
      * name when it's running on a different user.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -10424,7 +10228,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * @deprecated Use #ACTION_SET_PROFILE_OWNER
      * Sets the given component as an active admin and registers the package as the profile
      * owner for this user. The package must already be installed and there shouldn't be
@@ -10723,7 +10526,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * @return the packageName of the owner of the given user profile or {@code null} if no profile
      * owner has been set for that user.
      * @throws IllegalArgumentException if the userId is invalid.
@@ -10820,7 +10622,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * @param userId The user for whom to fetch the profile owner name, if any.
      * @return the human readable name of the organisation associated with this profile owner or
      *         null if one is not set.
@@ -11564,7 +11365,6 @@ public class DevicePolicyManager {
      * @param userHandle The user for whom to check the contacts search permission
      * @param packageName the name of the package requesting access
      * @return true if package should be granted access, false otherwise
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean hasManagedProfileCallerIdAccess(@NonNull UserHandle userHandle,
@@ -11638,7 +11438,6 @@ public class DevicePolicyManager {
      * @param userHandle The user for whom to check the contacts search permission
      * @param packageName packageName requesting access to contact search
      * @return true when package is allowed access, false otherwise
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean hasManagedProfileContactsAccess(@NonNull UserHandle userHandle,
@@ -11845,7 +11644,6 @@ public class DevicePolicyManager {
      * This API works on managed profile UserHandle only.
      *
      * @param userHandle The user for whom to check the caller-id permission
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.INTERACT_ACROSS_USERS)
@@ -12002,7 +11800,6 @@ public class DevicePolicyManager {
      *
      * @param userId which user to check for.
      * @return List of accessibility service package names.
-     * @hide
      */
      @SystemApi
      @RequiresPermission(anyOf = {
@@ -12151,7 +11948,6 @@ public class DevicePolicyManager {
      * owners that apply to this user. It will also include any system input methods.
      *
      * @return List of input method package names.
-     * @hide
      *
      * @see #setPermittedAccessibilityServices(ComponentName, List)
      */
@@ -12587,8 +12383,6 @@ public class DevicePolicyManager {
      *   <li>Called by system (like Settings), not admin.
      *   <li>It logs out the current user, not the caller.
      * </ul>
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -12608,8 +12402,6 @@ public class DevicePolicyManager {
      * {@link #switchUser(ComponentName, UserHandle) switched} or
      * {@link #startUserInBackground(ComponentName, UserHandle) started in background} by the
      * device admin.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -13529,7 +13321,6 @@ public class DevicePolicyManager {
      * @throws SecurityException if {@code admin} is not a device or profile owner.
      * @see #isSecondaryLockscreenEnabled
      * @deprecated Use {@link #setSecondaryLockscreenEnabled(boolean,PersistableBundle)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -13555,7 +13346,6 @@ public class DevicePolicyManager {
      *
      * @param enabled Whether or not the lockscreen needs to be shown.
      * @param options A {@link PersistableBundle} to supply options to the lock screen.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECONDARY_LOCKSCREEN_API_ENABLED)
@@ -13574,7 +13364,6 @@ public class DevicePolicyManager {
     /**
      * Returns whether the secondary lock screen needs to be shown.
      * @see #setSecondaryLockscreenEnabled
-     * @hide
      */
     @SystemApi
     public boolean isSecondaryLockscreenEnabled(@NonNull UserHandle userHandle) {
@@ -14542,7 +14331,6 @@ public class DevicePolicyManager {
 
     /**
      * Reset record of previous system update freeze period the device went through.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.CLEAR_FREEZE_PERIOD)
@@ -14661,7 +14449,6 @@ public class DevicePolicyManager {
      *         indicating when the current pending update was first available. {@code -1} if no
      *         update is available.
      * @see #notifyPendingSystemUpdate(long, boolean)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_PENDING_SYSTEM_UPDATE)
@@ -14689,7 +14476,6 @@ public class DevicePolicyManager {
      * @param isSecurityPatch {@code true} if this system update is purely a security patch;
      *         {@code false} if not.
      * @see #notifyPendingSystemUpdate(long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_PENDING_SYSTEM_UPDATE)
@@ -14974,7 +14760,6 @@ public class DevicePolicyManager {
      * @param packageName The package of the component that would be set as device, user, or profile
      *        owner.
      * @return An int constant value indicating whether provisioning is allowed.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -15346,8 +15131,6 @@ public class DevicePolicyManager {
 
     /**
      * Controls whether audit logging is enabled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING)
@@ -15362,8 +15145,6 @@ public class DevicePolicyManager {
 
     /**
      * @return Whether audit logging is enabled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING)
@@ -15384,7 +15165,6 @@ public class DevicePolicyManager {
      *
      * @param callback The callback to invoke when new audit log events become available.
      * @param executor The executor through which the callback should be invoked.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING)
@@ -15409,8 +15189,6 @@ public class DevicePolicyManager {
     /**
      * Clears audit log event callback. If a callback was set previously, it may still get invoked
      * after this call returns if it was already scheduled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING)
@@ -15464,7 +15242,6 @@ public class DevicePolicyManager {
     /**
      * Makes all accumulated network logs available to DPC in a new batch.
      * If throttled, returns time to wait in milliseconds, otherwise 0.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.FORCE_DEVICE_POLICY_MANAGER_LOGS)
@@ -15482,7 +15259,6 @@ public class DevicePolicyManager {
     /**
      * Forces a batch of security logs to be fetched from logd and makes it available for DPC.
      * If throttled, returns time to wait in milliseconds, otherwise 0.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.FORCE_DEVICE_POLICY_MANAGER_LOGS)
@@ -15764,8 +15540,6 @@ public class DevicePolicyManager {
      * @return The organization name or {@code null} if none is set.
      * @throws SecurityException if the caller is not the device owner, does not hold the
      *         MANAGE_USERS permission and is not the system.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("RequiresPermission")
@@ -15792,7 +15566,6 @@ public class DevicePolicyManager {
     /**
      * @return the {@link UserProvisioningState} for the current user - for unmanaged users will
      *         return {@link #STATE_USER_UNMANAGED}
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -15852,8 +15625,6 @@ public class DevicePolicyManager {
      * @param state to store
      * @param userHandle for user
      * @throws IllegalStateException if called with an invalid state change.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -15967,7 +15738,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Remove a test admin synchronously without sending it a broadcast about being removed.
      * If the admin is a profile owner or device owner it will still be removed.
      *
@@ -15994,7 +15764,6 @@ public class DevicePolicyManager {
      * @param deviceControllerPackageName Package name of the device controller.
      * @throws SecurityException if the caller is not shell / root or the admin package
      *         isn't a test application see {@link ApplicationInfo#FLAG_TEST_APP}.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -16013,8 +15782,6 @@ public class DevicePolicyManager {
      * Returns whether the device has been provisioned.
      *
      * <p>Not for use by third-party applications.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -16033,8 +15800,6 @@ public class DevicePolicyManager {
       * permission.
       *
       * <p>Not for use by third-party applications.
-      *
-      * @hide
       */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -16054,8 +15819,6 @@ public class DevicePolicyManager {
      * <p>Not for use by third-party applications.
      *
      * @return whether the provisioning configuration has been applied.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
@@ -16068,7 +15831,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Force update user setup completed status for the given {@code userId}.
      * @throws SecurityException if the caller has no
      *         {@code android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS}.
@@ -16364,8 +16126,6 @@ public class DevicePolicyManager {
      *         in milliseconds since epoch; -1 if security logging entries were never retrieved.
      * @throws SecurityException if the caller is not the device owner, does not hold the
      *         MANAGE_USERS permission and is not the system.
-     *
-     * @hide
      */
     @TestApi
     public long getLastSecurityLogRetrievalTime() {
@@ -16383,8 +16143,6 @@ public class DevicePolicyManager {
      *         milliseconds since epoch; -1 if a bug report was never requested.
      * @throws SecurityException if the caller is not the device owner, does not hold the
      *         MANAGE_USERS permission and is not the system.
-     *
-     * @hide
      */
     @TestApi
     public long getLastBugReportRequestTime() {
@@ -16404,8 +16162,6 @@ public class DevicePolicyManager {
      *         never retrieved.
      * @throws SecurityException if the caller is not the device owner, does not hold the
      *         MANAGE_USERS permission and is not the system.
-     *
-     * @hide
      */
     @TestApi
     public long getLastNetworkLogRetrievalTime() {
@@ -16423,8 +16179,6 @@ public class DevicePolicyManager {
      * of the QUERY_ADMIN_POLICY permission.
      *
      * @throws SecurityException if the caller is not authorized
-     *
-     * @hide
      */
     @TestApi
     public boolean isCurrentInputMethodSetByOwner() {
@@ -16446,8 +16200,6 @@ public class DevicePolicyManager {
      * @return list of aliases identifying CA certificates installed by the device or profile owner
      * @throws SecurityException if the caller does not have permission to retrieve information
      *         about the given user's CA certificates.
-     *
-     * @hide
      */
     @TestApi
     public List<String> getOwnerInstalledCaCerts(@NonNull UserHandle user) {
@@ -16462,8 +16214,6 @@ public class DevicePolicyManager {
      * Returns whether factory reset protection policy is supported on the device.
      *
      * @return {@code true} if the device support factory reset protection policy.
-     *
-     * @hide
      */
     @TestApi
     public boolean isFactoryResetProtectionPolicySupported() {
@@ -16561,8 +16311,6 @@ public class DevicePolicyManager {
      * @param provisioningAction action indicating type of provisioning, should be one of
      * {@link #ACTION_PROVISION_MANAGED_DEVICE}, {@link #ACTION_PROVISION_MANAGED_PROFILE} or
      * {@link #ACTION_PROVISION_MANAGED_USER}.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Set<String> getDisallowedSystemApps(@NonNull ComponentName admin,
@@ -17118,8 +16866,6 @@ public class DevicePolicyManager {
      * or above, will throw an UnsupportedOperationException when called.
      *
      * @deprecated Use {@link #setProfileOwnerOnOrganizationOwnedDevice} instead.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -17140,8 +16886,6 @@ public class DevicePolicyManager {
      * Sets whether the profile owner of the given user as managing an organization-owned device.
      * Managing an organization-owned device will give it access to device identifiers (such as
      * serial number, IMEI and MEID) as well as other privileges.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {
@@ -17387,8 +17131,6 @@ public class DevicePolicyManager {
      * cross-profile without being explicitly enabled by the admin, via {@link
      * com.android.internal.R.array#cross_profile_apps} and {@link com.android.internal.R.array
      * #vendor_cross_profile_apps}.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull Set<String> getDefaultCrossProfilePackages() {
@@ -17426,8 +17168,6 @@ public class DevicePolicyManager {
      * the duration of the user's session, since the user has an expectation of privacy in these
      * conditions that more closely resembles use of a personal device. In those cases, see {@link
      * #isUnattendedManagedKiosk()}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -17458,8 +17198,6 @@ public class DevicePolicyManager {
      * <p>See {@link #isManagedKiosk()} for context. This is a stronger requirement that also
      * ensures that the device hasn't been interacted with recently, making it an appropriate check
      * for privacy-sensitive APIs that wouldn't be appropriate during an active user session.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -17525,7 +17263,6 @@ public class DevicePolicyManager {
      *             {@link  android.Manifest.permission#MANAGE_DEVICE_POLICY_APP_EXEMPTIONS}
      * @throws NameNotFoundException If either the package is not installed or the package is not
      *              visible to the caller.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_DEVICE_POLICY_APP_EXEMPTIONS)
@@ -17562,7 +17299,6 @@ public class DevicePolicyManager {
      *             {@link  android.Manifest.permission#MANAGE_DEVICE_POLICY_APP_EXEMPTIONS}
      * @throws NameNotFoundException If either the package is not installed or the package is not
      *              visible to the caller.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -17912,8 +17648,6 @@ public class DevicePolicyManager {
 
     /**
      * Used by CTS to set the result of the next safety operation check.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(MANAGE_DEVICE_ADMINS)
@@ -18006,7 +17740,6 @@ public class DevicePolicyManager {
 
     /**
      * Clears organization ID set by the DPC and resets the precomputed enrollment specific ID.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18037,7 +17770,6 @@ public class DevicePolicyManager {
      * {@link android.Manifest.permission#MANAGE_PROFILE_AND_DEVICE_OWNERS}.
      * @throws ProvisioningException if an error occurred during provisioning.
      * @deprecated Use {@link #createManagedProfile} and {@link #finalizeCreateManagedProfile}
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -18074,7 +17806,6 @@ public class DevicePolicyManager {
      * @return The {@link UserHandle} of the created profile or {@code null} if the service is
      * not available.
      * @throws ProvisioningException if an error occurred during provisioning.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -18103,7 +17834,6 @@ public class DevicePolicyManager {
      * see {@link ManagedProfileProvisioningParams}.
      * @param managedProfileUser The recently created managed profile.
      * @throws ProvisioningException if an error occurred during provisioning.
-     * @hide
      */
     @SuppressLint("UserHandle")
     @SystemApi
@@ -18134,8 +17864,6 @@ public class DevicePolicyManager {
      * @return {@code true} when removal of managed profile was successful, {@code false} when
      * removal was unsuccessful or throws IllegalArgumentException when specified user was not a
      * managed profile
-     *
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -18157,7 +17885,6 @@ public class DevicePolicyManager {
      *
      * @throws SecurityException if the caller does not hold
      * {@link android.Manifest.permission#MANAGE_PROFILE_AND_DEVICE_OWNERS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18200,8 +17927,6 @@ public class DevicePolicyManager {
      * see {@link FullyManagedDeviceProvisioningParams}.
      *
      * @throws ProvisioningException if an error occurred during provisioning.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -18231,8 +17956,6 @@ public class DevicePolicyManager {
      * {@link MultiuserManagedDeviceProvisioningParams}.
      *
      * @throws ProvisioningException if an error occurred during provisioning.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
@@ -18264,8 +17987,6 @@ public class DevicePolicyManager {
      * @param provisioningParams Params required to provision a managed full user, see
      *                           {@link MultiuserManagedUserProvisioningParams}.
      * @throws ProvisioningException if an error occurred during provisioning.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -18291,8 +18012,6 @@ public class DevicePolicyManager {
      * Resets the default cross profile intent filters that were set during
      * {@link #createAndProvisionManagedProfile} between {@code userId} and all it's managed
      * profiles if any.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18341,8 +18060,6 @@ public class DevicePolicyManager {
      *     owner, or attempting to set the device owner type again for the same admin.
      * @throws SecurityException If the caller does not have the permission
      *     {@link permission#MANAGE_PROFILE_AND_DEVICE_OWNERS}.
-     *
-     * @hide
      */
     @TestApi
     public void setDeviceOwnerType(@NonNull ComponentName admin,
@@ -18367,7 +18084,6 @@ public class DevicePolicyManager {
      * @throws IllegalStateException When admin is not the device owner or there is no device owner.
      *
      * @deprecated Use type-specific APIs (e.g. {@link #isFinancedDevice}).
-     * @hide
      */
     @TestApi
     @DeviceOwnerType
@@ -18511,8 +18227,6 @@ public class DevicePolicyManager {
     /**
      * Lists apps that are exempt from policies (such as
      * {@link #setPackagesSuspended(ComponentName, String[], boolean)}).
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(value = MANAGE_DEVICE_ADMINS)
@@ -18546,8 +18260,6 @@ public class DevicePolicyManager {
      * @return a {@link #ACTION_PROVISION_MANAGED_DEVICE_FROM_TRUSTED_SOURCE} intent with
      * intent extras as read by {@code nfcIntent}'s NFC properties or {@code null} if the
      * prerequisites are not met or if an error occurs when reading the NFC properties.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -18648,7 +18360,6 @@ public class DevicePolicyManager {
     /**
      *
      * Returns whether the device considers itself to be potentially stolen.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = QUERY_DEVICE_STOLEN_STATE)
@@ -18680,8 +18391,6 @@ public class DevicePolicyManager {
      * has been downloaded during provisioning.
      *
      * <p>If true is returned, then any attempts to begin setup again should result in factory reset
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18703,8 +18412,6 @@ public class DevicePolicyManager {
      *
      * @param downloaded {@code true} if the dpc has been downloaded during provisioning.
      *                               {@code false} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18737,8 +18444,6 @@ public class DevicePolicyManager {
      *
      * <p>If the device policy management role holder updater is not configured for this device,
      * returns {@code null}.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -18756,8 +18461,6 @@ public class DevicePolicyManager {
      * group of the given user, or an empty {@link List} if there is not one.
      *
      * @param user the user whose profile group to look within to return managed profiles
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18800,8 +18503,6 @@ public class DevicePolicyManager {
 
     /**
      * Reset cache for {@link #shouldAllowBypassingDevicePolicyManagementRoleQualification}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
@@ -18817,8 +18518,6 @@ public class DevicePolicyManager {
 
     /**
      * Recalculate the incompatible accounts cache.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18835,8 +18534,6 @@ public class DevicePolicyManager {
     /**
      * @return {@code true} if bypassing the device policy management role qualification is allowed
      * with the current state of the device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
@@ -18854,8 +18551,6 @@ public class DevicePolicyManager {
     /**
      * @return {@code true} if bypassing the device policy management role qualification is allowed
      * with the current state of the device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
@@ -18878,8 +18573,6 @@ public class DevicePolicyManager {
      * Returns a {@link DevicePolicyState} object containing information about the current state
      * of device policies (e.g. values set by different admins, info about the enforcing admins,
      * resolved policy, etc).
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -18901,8 +18594,6 @@ public class DevicePolicyManager {
      * triggering the migration.
      *
      * <p>Returns {@code true} if migration was completed successfully, {@code false} otherwise.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -18953,7 +18644,6 @@ public class DevicePolicyManager {
      *
      * @return the package name of the application holding the role or {@code null} if the role is
      * not held by any applications.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -19024,8 +18714,6 @@ public class DevicePolicyManager {
      * Setting a limit of -1 effectively removes any storage restrictions.
      *
      * @param storageLimit Maximum storage allowed in bytes. Use -1 to disable limits.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -19043,8 +18731,6 @@ public class DevicePolicyManager {
      * Retrieves the current maximum storage limit for policies associated with an admin.
      *
      * @return The maximum storage limit in bytes, or -1 if no limit is enforced.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
@@ -19066,8 +18752,6 @@ public class DevicePolicyManager {
      * effectively removes any storage restrictions.
      *
      * @param storageLimit Maximum storage allowed in bytes. Use -1 to disable limits.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT)
@@ -19083,8 +18767,6 @@ public class DevicePolicyManager {
 
     /**
      * Retrieves the size of the current policies set by the {@code admin}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT)
@@ -19102,8 +18784,6 @@ public class DevicePolicyManager {
     /**
      * @return The headless device owner mode for the current set DO, returns
      * {@link DeviceAdminInfo#HEADLESS_DEVICE_OWNER_MODE_UNSUPPORTED} if no DO is set.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)

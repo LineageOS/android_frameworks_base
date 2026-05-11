@@ -120,16 +120,12 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * String extra containing the policy identifier.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_KEY = "android.app.admin.extra.POLICY_KEY";
 
     /**
      * Bundle extra containing additional information related to a policy.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_BUNDLE_KEY =
@@ -137,8 +133,6 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * Int extra containing the {@link PolicyUpdateResult} code.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_UPDATE_RESULT_KEY =
@@ -146,8 +140,6 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * Int extra containing the target user this policy update applies to.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_TARGET_USER_ID =

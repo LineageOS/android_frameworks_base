@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Used to pass in the required information for updating an enterprise string resource using
  * {@link DevicePolicyResourcesManager#setStrings}.
- *
- * @hide
  */
 @SystemApi
 public final class DevicePolicyStringResource implements Parcelable {

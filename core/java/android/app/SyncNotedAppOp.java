@@ -60,7 +60,6 @@ public final class SyncNotedAppOp implements Parcelable {
 
     /**
      * Native code relies on parcel ordering, do not change
-     * @hide
      */
     @TestApi
     public SyncNotedAppOp(int opMode, @IntRange(from = 0L) int opCode,

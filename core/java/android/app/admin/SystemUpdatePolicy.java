@@ -147,7 +147,6 @@ public final class SystemUpdatePolicy implements Parcelable {
      * maintenance window.
      *
      * @see InstallationOption
-     * @hide
      */
     @SystemApi
     public static final int TYPE_PAUSE = 4;
@@ -554,7 +553,6 @@ public final class SystemUpdatePolicy implements Parcelable {
      * time, in milliseconds.
      *
      * This is an internal API for system update clients.
-     * @hide
      */
     @SystemApi
     public static class InstallationOption {
@@ -615,7 +613,6 @@ public final class SystemUpdatePolicy implements Parcelable {
      * @param when At what time the intallation option is being queried, specified in number of
            milliseonds since the epoch.
      * @see InstallationOption
-     * @hide
      */
     @SystemApi
     public InstallationOption getInstallationOptionAt(long when) {

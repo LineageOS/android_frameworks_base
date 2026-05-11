@@ -27,8 +27,6 @@ import android.os.Parcelable;
 /**
  * Default implementation for {@link PolicyKey} used to identify a policy that doesn't require any
  * additional arguments to be represented.
- *
- * @hide
  */
 @SystemApi
 public final class NoArgsPolicyKey extends PolicyKey {

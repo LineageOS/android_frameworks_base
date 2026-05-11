@@ -699,7 +699,6 @@ public class ActivityOptions extends ComponentOptions {
      * has finished running.
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when starting an activity.
-     * @hide
      */
     @TestApi
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Context.class)
@@ -733,7 +732,6 @@ public class ActivityOptions extends ComponentOptions {
      *
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when starting an activity.
-     * @hide
      */
     @RequiresPermission(START_TASKS_FROM_RECENTS)
     @TestApi
@@ -807,7 +805,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Callback for finding out when the given animation has started running.
-     * @hide
      */
     @TestApi
     public interface OnAnimationStartedListener {
@@ -845,7 +842,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Callback for finding out when the given animation has drawn its last frame.
-     * @hide
      */
     @TestApi
     public interface OnAnimationFinishedListener {
@@ -1156,8 +1152,6 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Needed for virtual devices because they can be slow enough that the 1 second timeout
      * triggers when it doesn't on normal devices.
-     *
-     * @hide
      */
     @TestApi
     public static void setExitTransitionTimeout(long timeoutMillis) {
@@ -1641,7 +1635,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Whether the activity is eligible to show a legacy permission prompt
-     * @hide
      */
     @TestApi
     public boolean isEligibleForLegacyPermissionPrompt() {
@@ -1650,7 +1643,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets whether the activity is eligible to show a legacy permission prompt
-     * @hide
      */
     @TestApi
     public void setEligibleForLegacyPermissionPrompt(boolean eligible) {
@@ -1767,7 +1759,6 @@ public class ActivityOptions extends ComponentOptions {
      * Note: It is possible to have TaskDisplayAreas with the same featureId on multiple displays.
      * If launch display id is not specified, the TaskDisplayArea on the default display will be
      * used.
-     * @hide
      */
     @TestApi
     public void setLaunchTaskDisplayAreaFeatureId(int launchTaskDisplayAreaFeatureId) {
@@ -1804,7 +1795,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets the windowing mode the activity should launch into.
-     * @hide
      */
     @TestApi
     @RequiresPermission(MANAGE_ACTIVITY_TASKS)
@@ -1907,7 +1897,6 @@ public class ActivityOptions extends ComponentOptions {
         return mLaunchActivityType;
     }
 
-    /** @hide */
     @TestApi
     public void setLaunchActivityType(int activityType) {
         mLaunchActivityType = activityType;
@@ -1915,7 +1904,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets the task the activity will be launched in.
-     * @hide
      */
     @RequiresPermission(START_TASKS_FROM_RECENTS)
     @SystemApi
@@ -1923,9 +1911,6 @@ public class ActivityOptions extends ComponentOptions {
         mLaunchTaskId = taskId;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public int getLaunchTaskId() {
         return mLaunchTaskId;
@@ -1967,7 +1952,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Set's whether the task for the activity launched with this option should always be on top.
-     * @hide
      */
     @TestApi
     public void setTaskAlwaysOnTop(boolean alwaysOnTop) {
@@ -2002,7 +1986,6 @@ public class ActivityOptions extends ComponentOptions {
      * Set's whether the activity launched with this option should be a task overlay. That is the
      * activity will always be the top activity of the task.
      * @param canResume {@code false} if the task will also not be moved to the front of the stack.
-     * @hide
      */
     @TestApi
     public void setTaskOverlay(boolean taskOverlay, boolean canResume) {
@@ -2109,8 +2092,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * An opaque token to use with {@link #setLaunchCookie(LaunchCookie)}.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -2118,7 +2099,6 @@ public class ActivityOptions extends ComponentOptions {
         /** @hide */
         public final IBinder binder;
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         public LaunchCookie() {
@@ -2134,7 +2114,6 @@ public class ActivityOptions extends ComponentOptions {
             this.binder = binder;
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @Override
@@ -2142,7 +2121,6 @@ public class ActivityOptions extends ComponentOptions {
             return 0;
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @Override
@@ -2168,7 +2146,6 @@ public class ActivityOptions extends ComponentOptions {
             }
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @NonNull
@@ -2207,8 +2184,6 @@ public class ActivityOptions extends ComponentOptions {
      * another activity immediately, the cookie will be transferred to the next activity.
      *
      * @param launchCookie a developer specified identifier for a specific task.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -2270,7 +2245,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets whether this activity is launched from a bubble.
-     * @hide
      */
     @TestApi
     public void setLaunchedFromBubble(boolean fromBubble) {

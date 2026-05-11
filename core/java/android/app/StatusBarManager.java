@@ -401,8 +401,6 @@ public class StatusBarManager {
 
     /**
      * Constant for {@link #setNavBarMode(int)} indicating the default navbar mode.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NAV_BAR_MODE_DEFAULT = 0;
@@ -412,8 +410,6 @@ public class StatusBarManager {
      *
      * <p>When used, back and home icons will change drawables and layout, recents will be hidden,
      * and enables the setting to force navbar visible, even when apps are in immersive mode.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NAV_BAR_MODE_KIDS = 1;
@@ -440,8 +436,6 @@ public class StatusBarManager {
      *     playing media locally and the media should be transferred to be played on the receiver
      *     device instead.</li>
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_ALMOST_CLOSE_TO_START_CAST = 0;
@@ -459,8 +453,6 @@ public class StatusBarManager {
      *     played on the receiver device and the media should be transferred to play locally
      *     instead.</li>
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_ALMOST_CLOSE_TO_END_CAST = 1;
@@ -472,8 +464,6 @@ public class StatusBarManager {
      * Important note: This state is for *starting* a cast. It should be used when this device is
      * currently playing media locally and the media has started being transferred to the receiver
      * device instead.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_RECEIVER_TRIGGERED = 2;
@@ -485,8 +475,6 @@ public class StatusBarManager {
      * Important note: This state is for *ending* a cast. It should be used when media is currently
      * being played on the receiver device and the media has started being transferred to play
      * locally instead.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_THIS_DEVICE_TRIGGERED = 3;
@@ -498,8 +486,6 @@ public class StatusBarManager {
      * Important note: This state is for *starting* a cast. It should be used when this device had
      * previously been playing media locally and the media has successfully been transferred to the
      * receiver device instead.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_RECEIVER_SUCCEEDED = 4;
@@ -511,32 +497,24 @@ public class StatusBarManager {
      * Important note: This state is for *ending* a cast. It should be used when media was
      * previously being played on the receiver device and has been successfully transferred to play
      * locally on this device instead.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_THIS_DEVICE_SUCCEEDED = 5;
 
     /**
      * State indicating that the attempted transfer to the receiver device has failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_RECEIVER_FAILED = 6;
 
     /**
      * State indicating that the attempted transfer back to this device has failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_TRANSFER_TO_THIS_DEVICE_FAILED = 7;
 
     /**
      * State indicating that this sender device is no longer close to the receiver device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_FAR_FROM_RECEIVER = 8;
@@ -564,32 +542,24 @@ public class StatusBarManager {
      * Important note: This state represents that the device is close enough to inform the user that
      * transferring is an option, but the device is *not* close enough to actually initiate a
      * transfer yet.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_RECEIVER_STATE_CLOSE_TO_SENDER = 0;
 
     /**
      * State indicating that this receiver device is no longer close to the sender device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_RECEIVER_STATE_FAR_FROM_SENDER = 1;
 
     /**
      * State indicating that media transfer to this receiver device is succeeded.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_RECEIVER_STATE_TRANSFER_TO_RECEIVER_SUCCEEDED = 2;
 
     /**
      * State indicating that media transfer to this receiver device is failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int MEDIA_TRANSFER_RECEIVER_STATE_TRANSFER_TO_RECEIVER_FAILED = 3;
@@ -752,8 +722,6 @@ public class StatusBarManager {
 
     /**
      * Simulate notification click for testing
-     *
-     * @hide
      */
     @TestApi
     public void clickNotification(@Nullable String key, int rank, int count, boolean visible) {
@@ -774,8 +742,6 @@ public class StatusBarManager {
 
     /**
      * Simulate notification feedback for testing
-     *
-     * @hide
      */
     @TestApi
     public void sendNotificationFeedback(@Nullable String key, @Nullable Bundle feedback) {
@@ -791,8 +757,6 @@ public class StatusBarManager {
 
     /**
      * Expand the notifications panel.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -813,8 +777,6 @@ public class StatusBarManager {
      * Starting in Android {@link Build.VERSION_CODES#S}, apps targeting SDK level {@link
      * Build.VERSION_CODES#S} or higher will need {@link android.Manifest.permission#STATUS_BAR}
      * permission to call this API.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, publicAlternatives = "This operation"
@@ -835,8 +797,6 @@ public class StatusBarManager {
 
     /**
      * Toggles the notification panel.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @TestApi
@@ -853,8 +813,6 @@ public class StatusBarManager {
 
     /**
      * Sends system keys to the status bar.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @TestApi
@@ -876,7 +834,6 @@ public class StatusBarManager {
      * status bar, will return -1.
      *
      * @return the keycode of the last KeyEvent that has been sent to the system.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @TestApi
@@ -929,8 +886,6 @@ public class StatusBarManager {
      * @param iconLevel the level for the icon
      * @see android.graphics.drawable.Drawable#setLevel
      * @param contentDescription the content description for the icon
-     *
-     * @hide
      */
     @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -952,7 +907,6 @@ public class StatusBarManager {
      * Gets the resource id of an icon for the given slot in the status bar.
      * @param slot the slot to get the resource from. see {@link #setIcon}.
      * @throws IllegalArgumentException if no icon is found for the specified slot.
-     * @hide
      */
     @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -970,8 +924,6 @@ public class StatusBarManager {
      * Removes the icon for a given slot in the status bar.
      *
      * @param slot the name of the slot to remove the icon from. see {@link #setIcon}.
-     *
-     * @hide
      */
     @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -1007,8 +959,6 @@ public class StatusBarManager {
      * device setup.
      *
      * @param disabled whether to apply or remove the disabled flags
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -1033,7 +983,6 @@ public class StatusBarManager {
      *
      * @param disabled If {@code true}, the status bar will be set to non-expandable. If
      *                 {@code false}, re-enables expansion of the status bar.
-     * @hide
      */
     @TestApi
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -1055,8 +1004,6 @@ public class StatusBarManager {
      * Get this app's currently requested disabled components
      *
      * @return a new DisableInfo
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -1162,7 +1109,6 @@ public class StatusBarManager {
     }
 
     /**
-     * @hide
      * @param packageName
      */
     @TestApi
@@ -1180,8 +1126,6 @@ public class StatusBarManager {
      * Sets or removes the navigation bar mode.
      *
      * @param navBarMode the mode of the navigation bar to be set.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -1202,8 +1146,6 @@ public class StatusBarManager {
 
     /**
      * Gets the navigation bar mode. Returns default value if no mode is set.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
@@ -1238,8 +1180,6 @@ public class StatusBarManager {
      * @throws IllegalArgumentException if an undo callback is provided for states that are not a
      *   succeeded state.
      * @throws IllegalArgumentException if an executor is not provided when a callback is.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1280,8 +1220,6 @@ public class StatusBarManager {
      * @param routeInfo the media route information for the media being transferred.
      * @param appIcon the icon of the app playing the media.
      * @param appName the name of the app playing the media.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1308,7 +1246,6 @@ public class StatusBarManager {
      * <p>
      * @param provider the nearby device information provider to register
      * <p>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1338,7 +1275,6 @@ public class StatusBarManager {
      * <p>
      * @param provider the nearby device information provider to unregister
      * <p>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -1515,7 +1451,6 @@ public class StatusBarManager {
      *                      SystemUi to bind to that will provide the motion cue events.
      * @param motionCuesSettings The initial {@link MotionCuesSettings} to configure the appearance
      *                           and layout of the motion cues.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES)
@@ -1538,8 +1473,6 @@ public class StatusBarManager {
      * previously started with {@link #startMotionCuesSession(ComponentName, MotionCuesSettings)}.
      *
      * <p>If no motion cues session is currently active, calling this method has no effect.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES)
@@ -1580,8 +1513,6 @@ public class StatusBarManager {
     /**
      * DisableInfo describes this app's requested state of the StatusBar with regards to which
      * components are enabled/disabled
-     *
-     * @hide
      */
     @SystemApi
     public static final class DisableInfo {
@@ -1616,8 +1547,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if expanding the notification shade is disabled
-         *
-         * @hide
          */
         @SystemApi
         public boolean isStatusBarExpansionDisabled() {
@@ -1631,8 +1560,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if navigation home is disabled
-         *
-         * @hide
          */
         @SystemApi
         public boolean isNavigateToHomeDisabled() {
@@ -1646,8 +1573,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if notification peeking (heads-up notification) is disabled
-         *
-         * @hide
          */
         @SystemApi
         public boolean isNotificationPeekingDisabled() {
@@ -1661,8 +1586,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if mRecents/overview is disabled
-         *
-         * @hide
          */
         @SystemApi
         public boolean isRecentsDisabled() {
@@ -1676,8 +1599,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if mSearch is disabled
-         *
-         * @hide
          */
         @SystemApi
         public boolean isSearchDisabled() {
@@ -1733,8 +1654,6 @@ public class StatusBarManager {
 
         /**
          * Returns whether the rotation suggestion is disabled.
-         *
-         * @hide
          */
         @TestApi
         public boolean isRotationSuggestionDisabled() {
@@ -1757,7 +1676,6 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if no components are disabled (default state)
-         * @hide
          */
         @SystemApi
         public boolean areAllComponentsEnabled() {

@@ -34,8 +34,6 @@ import java.util.Locale;
 /**
  * Params required to provision a fully managed device, see
  * {@link DevicePolicyManager#provisionFullyManagedDevice}.
- *
- * @hide
  */
 @SystemApi
 public final class FullyManagedDeviceProvisioningParams implements Parcelable {

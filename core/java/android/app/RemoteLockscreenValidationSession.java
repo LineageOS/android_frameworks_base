@@ -26,8 +26,6 @@ import java.util.Objects;
 
 /**
  * Provides information necessary to perform remote lock screen credentials check.
- *
- * @hide
  */
 @SystemApi
 public final class RemoteLockscreenValidationSession implements Parcelable {

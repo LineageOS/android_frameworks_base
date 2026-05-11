@@ -30,17 +30,12 @@ import java.util.Objects;
  * Class used to identify a policy that relates to a certain user restriction
  * (See {@link DevicePolicyManager#addUserRestriction} and
  * {@link DevicePolicyManager#addUserRestrictionGlobally}).
- *
- * @hide
  */
 @SystemApi
 public final class UserRestrictionPolicyKey extends PolicyKey {
 
     private final String mRestriction;
 
-    /**
-     * @hide
-     */
     @TestApi
     public UserRestrictionPolicyKey(@NonNull String identifier, @NonNull String restriction) {
         super(identifier);

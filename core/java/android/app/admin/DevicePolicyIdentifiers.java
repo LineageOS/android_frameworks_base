@@ -54,8 +54,6 @@ public final class DevicePolicyIdentifiers {
 
     /**
      * String identifier for {@link DevicePolicyManager#setAuditLogEnabled}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String AUDIT_LOGGING_POLICY = "auditLogging";
@@ -134,24 +132,18 @@ public final class DevicePolicyIdentifiers {
 
     /**
      * String identifier for {@link DevicePolicyManager#setPermittedInputMethods}.
-     *
-     * @hide
      */
     @TestApi
     public static final String PERMITTED_INPUT_METHODS_POLICY = "permittedInputMethods";
 
     /**
      * String identifier for {@link DevicePolicyManager#setPersonalAppsSuspended}.
-     *
-     * @hide
      */
     @TestApi
     public static final String PERSONAL_APPS_SUSPENDED_POLICY = "personalAppsSuspended";
 
     /**
      * String identifier for {@link DevicePolicyManager#setScreenCaptureDisabled}.
-     *
-     * @hide
      */
     @TestApi
     public static final String SCREEN_CAPTURE_DISABLED_POLICY = "screenCaptureDisabled";

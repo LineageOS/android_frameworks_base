@@ -39,7 +39,6 @@ import android.view.SurfaceControlViewHost;
  * will fail to bind to the service and continue to unlock.
  *
  * @see DevicePolicyManager#setSecondaryLockscreenEnabled
- * @hide
  */
 @SystemApi
 public class DevicePolicyKeyguardService extends Service {

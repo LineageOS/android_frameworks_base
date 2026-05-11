@@ -708,7 +708,6 @@ public class SecurityLog {
             this(source.readLong(), source.createByteArray());
         }
 
-        /** @hide */
         @TestApi
         public SecurityEvent(long id, byte[] data) {
             mId = id;
@@ -1015,8 +1014,6 @@ public class SecurityLog {
      * @param payloads a list of payload values. Each tag dictates the expected payload types
      *                 and their meanings
      * @see DevicePolicyManager#setSecurityLoggingEnabled(ComponentName, boolean)
-     *
-     * @hide
      */
     // TODO(b/218658622): enforce WRITE_SECURITY_LOG in logd.
     @SystemApi

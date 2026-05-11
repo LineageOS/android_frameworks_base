@@ -41,8 +41,6 @@ import java.util.concurrent.Executor;
  * extras bundle.
  * The caller can then use this token to get {@link ContextualSearchState} by calling
  * {@link #getContextualSearchState}.
- *
- * @hide
  */
 @SystemApi
 public final class CallbackToken implements Parcelable {
@@ -110,8 +108,6 @@ public final class CallbackToken implements Parcelable {
 
     /**
      * Return the token necessary for validating the caller of {@link #getContextualSearchState}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

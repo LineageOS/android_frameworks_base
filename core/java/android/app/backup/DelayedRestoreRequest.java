@@ -38,8 +38,6 @@ import java.util.Set;
  * <p>The populated DelayedRestoreRequest is registered with the {@link BackupManager} via {@link
  * BackupManager#scheduleDelayedRestore(DelayedRestoreRequest)}, which will trigger the delayed
  * restore flow once the specified condition is met.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)

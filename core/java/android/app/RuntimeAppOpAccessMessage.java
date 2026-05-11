@@ -28,7 +28,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Message for noted runtime permission access.
- * @hide
  */
 @Immutable
 @SystemApi

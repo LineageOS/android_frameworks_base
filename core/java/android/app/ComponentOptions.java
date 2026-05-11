@@ -32,7 +32,6 @@ import android.os.Bundle;
 
 /**
  * Base class for {@link ActivityOptions} and {@link BroadcastOptions}.
- * @hide
  */
 // Expose the methods and constants required to test the SystemApis in subclasses.
 @TestApi

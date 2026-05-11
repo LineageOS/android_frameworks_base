@@ -75,13 +75,12 @@ public class BackupDataOutput {
     /**
      * Construct a BackupDataOutput purely for data-stream manipulation.  This instance will
      * not report usable quota information.
-     * @hide */
+     */
     @SystemApi
     public BackupDataOutput(FileDescriptor fd) {
         this(fd, /*quota=*/ -1, /*transportFlags=*/ 0);
     }
 
-    /** @hide */
     @SystemApi
     public BackupDataOutput(FileDescriptor fd, long quota) {
         this(fd, quota, /*transportFlags=*/ 0);

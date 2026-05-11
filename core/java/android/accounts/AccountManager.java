@@ -2014,7 +2014,6 @@ public class AccountManager {
      *     null for no callback
      * @return An {@link AccountManagerFuture} which resolves to a Boolean indicated whether it
      * succeeded.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -3324,7 +3323,6 @@ public class AccountManager {
 
     /**
      * @see #finishSession
-     * @hide
      */
     @SystemApi
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)

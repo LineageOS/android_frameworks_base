@@ -202,9 +202,6 @@ public final class NotificationChannelGroup implements Parcelable {
         mDescription = getTrimmedString(description);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setBlocked(boolean blocked) {
         mBlocked = blocked;
@@ -227,9 +224,6 @@ public final class NotificationChannelGroup implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void lockFields(int field) {
         mUserLockedFields |= field;
@@ -242,9 +236,6 @@ public final class NotificationChannelGroup implements Parcelable {
         mUserLockedFields &= ~field;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public int getUserLockedFields() {
         return mUserLockedFields;
@@ -278,9 +269,6 @@ public final class NotificationChannelGroup implements Parcelable {
         out.endTag(null, TAG_GROUP);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public JSONObject toJson() throws JSONException {
         JSONObject record = new JSONObject();

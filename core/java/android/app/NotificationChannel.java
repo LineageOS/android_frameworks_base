@@ -84,27 +84,27 @@ public final class NotificationChannel implements Parcelable {
      *  @hide
      */
     public static final String DYNAMIC_BUNDLE_PREFIX = "android.app.dynamic.";
+
     /**
      * A reserved id for a system channel reserved for promotional notifications.
-     *  @hide
      */
     @TestApi
     public static final String PROMOTIONS_ID = "android.app.promotions";
+
     /**
      * A reserved id for a system channel reserved for non-conversation social media notifications.
-     *  @hide
      */
     @TestApi
     public static final String SOCIAL_MEDIA_ID = "android.app.social";
+
     /**
      * A reserved id for a system channel reserved for news notifications.
-     *  @hide
      */
     @TestApi
     public static final String NEWS_ID = "android.app.news";
+
     /**
      * A reserved id for a system channel reserved for content recommendation notifications.
-     *  @hide
      */
     @TestApi
     public static final String RECS_ID = "android.app.recs";
@@ -234,9 +234,7 @@ public final class NotificationChannel implements Parcelable {
      * @hide
      */
     public static final int USER_LOCKED_VIBRATION = 0x00000010;
-    /**
-     * @hide
-     */
+
     @SystemApi
     public static final int USER_LOCKED_SOUND = 0x00000020;
 
@@ -502,7 +500,6 @@ public final class NotificationChannel implements Parcelable {
         }
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public NotificationChannel copy() {
@@ -538,9 +535,6 @@ public final class NotificationChannel implements Parcelable {
         return copy;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void lockFields(int field) {
         mUserLockedFields |= field;
@@ -553,31 +547,21 @@ public final class NotificationChannel implements Parcelable {
         mUserLockedFields &= ~field;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setUserVisibleTaskShown(boolean shown) {
         mUserVisibleTaskShown = shown;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDeleted(boolean deleted) {
         mDeleted = deleted;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDeletedTimeMs(long time) {
         mDeletedTime = time;
     }
 
-    /** @hide */
     @TestApi
     @SystemApi
     @FlaggedApi(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_MANAGEMENT)
@@ -1100,8 +1084,6 @@ public final class NotificationChannel implements Parcelable {
 
     /**
      * Returns whether this channel backs a bundle.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -1110,9 +1092,6 @@ public final class NotificationChannel implements Parcelable {
                 || (Flags.nmContextualDisplayLaunch() && mIsBundleChannel);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public boolean isDeleted() {
         return mDeleted;
@@ -1125,9 +1104,6 @@ public final class NotificationChannel implements Parcelable {
         return mDeletedTime;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public int getUserLockedFields() {
         return mUserLockedFields;
@@ -1148,17 +1124,11 @@ public final class NotificationChannel implements Parcelable {
         return mBlockableSystem;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setImportanceLockedByCriticalDeviceFunction(boolean locked) {
         mImportanceLockedDefaultApp = locked;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isImportanceLockedByCriticalDeviceFunction() {
         return mImportanceLockedDefaultApp;
@@ -1177,17 +1147,11 @@ public final class NotificationChannel implements Parcelable {
         return mOriginalImportance;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setOriginalImportance(@Importance int importance) {
         mOriginalImportance = importance;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDemoted(boolean demoted) {
         mDemoted = demoted;
@@ -1258,9 +1222,6 @@ public final class NotificationChannel implements Parcelable {
         populateFromXml(XmlUtils.makeTyped(parser), true, pkgInstalled, context);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void populateFromXml(XmlPullParser parser) {
         populateFromXml(XmlUtils.makeTyped(parser), false, true, null);
@@ -1350,9 +1311,6 @@ public final class NotificationChannel implements Parcelable {
         mSoundRestored = soundRestored;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void writeXml(XmlSerializer out) throws IOException {
         writeXml(XmlUtils.makeTyped(out), false, null);
@@ -1475,9 +1433,6 @@ public final class NotificationChannel implements Parcelable {
         out.endTag(null, TAG_CHANNEL);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public JSONObject toJson() throws JSONException {
         JSONObject record = new JSONObject();

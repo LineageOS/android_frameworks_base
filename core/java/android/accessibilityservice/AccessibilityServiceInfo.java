@@ -926,9 +926,6 @@ public class AccessibilityServiceInfo implements Parcelable {
         mResolveInfo = resolveInfo;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @NonNull
     public ComponentName getComponentName() {
@@ -1129,7 +1126,6 @@ public class AccessibilityServiceInfo implements Parcelable {
      * @see AccessibilityService#onMotionEvent
      * @see #MotionEventSources
      * @see #setMotionEventSources(int)
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MOTION_EVENT_OBSERVING)
     @TestApi
@@ -1152,8 +1148,6 @@ public class AccessibilityServiceInfo implements Parcelable {
      * requested to listen to them using {@link #setMotionEventSources(int)}. Events from these
      * sources will be sent to the rest of the input pipeline without being consumed by
      * accessibility services. This service will still be able to see them.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MOTION_EVENT_OBSERVING)
     @MotionEventSources
@@ -1340,8 +1334,6 @@ public class AccessibilityServiceInfo implements Parcelable {
      * configurable by a standard {@link AccessibilityService} so it's not possible to update the
      * copy held by the system with this method.
      * </p>
-     *
-     * @hide
      */
     @SystemApi
     public void setAccessibilityTool(boolean isAccessibilityTool) {

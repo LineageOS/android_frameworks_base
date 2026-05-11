@@ -129,8 +129,6 @@ public final class AppFunctionManager {
      * the calling agent is requesting access of.
      *
      * <p>Output: Nothing.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
     @SystemApi
@@ -197,8 +195,6 @@ public final class AppFunctionManager {
 
     /**
      * A flag indicating the app function access state has been pregranted by the system
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -206,8 +202,6 @@ public final class AppFunctionManager {
 
     /**
      * A flag indicating the app function access state has been granted as part of a system upgrade
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -215,8 +209,6 @@ public final class AppFunctionManager {
 
     /**
      * A flag indicating the user granted the app function access state through UI
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -225,8 +217,6 @@ public final class AppFunctionManager {
     /**
      * A flag indicating the app function access state has been denied by the user. If set,
      * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -235,8 +225,6 @@ public final class AppFunctionManager {
     /**
      * A flag indicating the app function access is granted through a mechanism not tied to any
      * other flag (e.g. ADB)
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -245,8 +233,6 @@ public final class AppFunctionManager {
     /**
      * A flag indicating the app function access state has been denied by some other mechanism not
      * covered by another flag (e.g. ADB, self revoke)
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
@@ -254,8 +240,6 @@ public final class AppFunctionManager {
 
     /**
      * All USER flags
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
@@ -264,8 +248,6 @@ public final class AppFunctionManager {
 
     /**
      * All OTHER flags
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
@@ -274,8 +256,6 @@ public final class AppFunctionManager {
 
     /**
      * All access flags
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
@@ -1053,7 +1033,6 @@ public final class AppFunctionManager {
      * @param targetPackageName The package name of the target
      * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
      *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
@@ -1098,7 +1077,6 @@ public final class AppFunctionManager {
      * @param agentPackageName The package name of the agent
      * @param targetPackageName The package name of the target
      * @return The flags for the given agent and target app, or 0 if the combination is not valid
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
@@ -1128,7 +1106,6 @@ public final class AppFunctionManager {
      *     USER_GRANTED and USER_DENIED) are set together, or a flag with an opposite is set,
      *     without its opposite being explicitly cleared (via being included in the flag mask, but
      *     not the flag set).
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
@@ -1170,7 +1147,6 @@ public final class AppFunctionManager {
      * Gets all {@link #getAccessRequestState(String) valid} agents.
      *
      * @return A list of all valid agent package names
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
@@ -1188,7 +1164,6 @@ public final class AppFunctionManager {
      *
      * @return A list of all target app package names in the current user that the agent can request
      *     access for
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
@@ -1222,8 +1197,6 @@ public final class AppFunctionManager {
 
     /**
      * Gets the current agent allowlist
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
@@ -1240,7 +1213,6 @@ public final class AppFunctionManager {
      *
      * @param executor The executor to run the listener callbacks on
      * @param listener The listener to add
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -1271,7 +1243,6 @@ public final class AppFunctionManager {
      * the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL} permission.
      *
      * @param listener The listener to remove
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -1318,8 +1289,6 @@ public final class AppFunctionManager {
 
     /**
      * Listener for changes to app function access for an agent.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)

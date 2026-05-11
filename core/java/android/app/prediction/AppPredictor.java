@@ -72,8 +72,6 @@ import java.util.function.Consumer;
  *    }
  *
  * }}</pre>
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictor {
@@ -337,8 +335,6 @@ public final class AppPredictor {
 
     /**
      * Returns the id of this prediction session.
-     *
-     * @hide
      */
     @TestApi
     public AppPredictionSessionId getSessionId() {

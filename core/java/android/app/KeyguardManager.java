@@ -217,8 +217,6 @@ public class KeyguardManager {
     /**
      *
      * Password lock type, see {@link #setLock}
-     *
-     * @hide
      */
     @SystemApi
     public static final int PASSWORD = 0;
@@ -226,8 +224,6 @@ public class KeyguardManager {
     /**
      *
      * Pin lock type, see {@link #setLock}
-     *
-     * @hide
      */
     @SystemApi
     public static final int PIN = 1;
@@ -235,8 +231,6 @@ public class KeyguardManager {
     /**
      *
      * Pattern lock type, see {@link #setLock}
-     *
-     * @hide
      */
     @SystemApi
     public static final int PATTERN = 2;
@@ -377,7 +371,6 @@ public class KeyguardManager {
      * @throws UnsupportedOperationException if the device does not support factory reset
      *                                       credentials
      * @throws IllegalStateException if the device has already been provisioned
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     @SystemApi
@@ -437,7 +430,6 @@ public class KeyguardManager {
      * @param alternateButtonLabel if not empty, a button is provided with the given label. Upon
      *                             clicking this button, the activity returns
      *                             {@link #RESULT_ALTERNATE}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CHECK_REMOTE_LOCKSCREEN)
@@ -472,7 +464,6 @@ public class KeyguardManager {
      *
      * @param allow secure notifications can be shown if {@code true},
      * secure notifications cannot be shown if {@code false}
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     @RequiresPermission(Manifest.permission.CONTROL_KEYGUARD_SECURE_NOTIFICATIONS)
@@ -491,7 +482,6 @@ public class KeyguardManager {
      *
      * @return {@code true} if secure notifications can be shown, {@code false} otherwise.
      * By default, private notifications are allowed.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     @RequiresPermission(Manifest.permission.CONTROL_KEYGUARD_SECURE_NOTIFICATIONS)
@@ -615,7 +605,6 @@ public class KeyguardManager {
      * Callback passed to
      * {@link KeyguardManager#addWeakEscrowToken}
      * to notify caller of state change.
-     * @hide
      */
     @SystemApi
     public interface WeakEscrowTokenActivatedListener {
@@ -632,7 +621,6 @@ public class KeyguardManager {
      * {@link KeyguardManager#registerWeakEscrowTokenRemovedListener} and
      * {@link KeyguardManager#unregisterWeakEscrowTokenRemovedListener}
      * to notify caller of an weak escrow token has been removed.
-     * @hide
      */
     @SystemApi
     public interface WeakEscrowTokenRemovedListener {
@@ -905,7 +893,6 @@ public class KeyguardManager {
      *                 or {@code null} if the caller isn't interested in knowing the result. The
      *                 callback will not be invoked if the activity was destroyed before the
      *                 callback was received.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.SHOW_KEYGUARD_MESSAGE)
     @SystemApi
@@ -995,7 +982,6 @@ public class KeyguardManager {
     * @param complexity - complexity level imposed by the requester
     *        as defined in {@code DevicePolicyManager.PasswordComplexity}
     * @return {@code true} if the password is valid, false otherwise
-    * @hide
     */
     @RequiresPermission(Manifest.permission.SET_INITIAL_LOCK)
     @SystemApi
@@ -1021,7 +1007,6 @@ public class KeyguardManager {
     * @param complexity - complexity level imposed by the requester
     *        as defined in {@code DevicePolicyManager.PasswordComplexity}
     * @return minimum allowable password length
-    * @hide
     */
     @RequiresPermission(Manifest.permission.SET_INITIAL_LOCK)
     @SystemApi
@@ -1048,7 +1033,6 @@ public class KeyguardManager {
     * @param complexity - complexity level imposed by the requester
     *        as defined in {@code DevicePolicyManager.PasswordComplexity}
     * @return {@code true} if the lock is successfully set, false otherwise
-    * @hide
     */
     @RequiresPermission(Manifest.permission.SET_INITIAL_LOCK)
     @SystemApi
@@ -1094,7 +1078,6 @@ public class KeyguardManager {
      * be removed.
      *
      * @return a unique 64-bit token handle which is needed to refer to this token later.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1129,7 +1112,6 @@ public class KeyguardManager {
      *
      * @return {@code true} if the given handle refers to a valid weak token previously returned
      * from {@link #addWeakEscrowToken}, whether it's active or not. return false otherwise.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1141,7 +1123,6 @@ public class KeyguardManager {
 
     /**
      * Check if the given weak escrow token is active or not.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1153,7 +1134,6 @@ public class KeyguardManager {
 
     /**
      * Check if the given weak escrow token is validate.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1169,7 +1149,6 @@ public class KeyguardManager {
      * Register the given WeakEscrowTokenRemovedListener.
      *
      * @return {@code true} if the listener is registered successfully, return false otherwise.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1207,7 +1186,6 @@ public class KeyguardManager {
      * Unregister the given WeakEscrowTokenRemovedListener.
      *
      * @return {@code true} if the listener is unregistered successfully, return false otherwise.
-     * @hide
      */
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
     @RequiresPermission(Manifest.permission.MANAGE_WEAK_ESCROW_TOKEN)
@@ -1236,8 +1214,6 @@ public class KeyguardManager {
      *
      * @throws IllegalArgumentException if {@code newLockType} or {@code currentLockType}
      * is invalid.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {
@@ -1270,8 +1246,6 @@ public class KeyguardManager {
      * @return {@code true} if credentials match
      *
      * @throws IllegalArgumentException if {@code lockType} is invalid.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {
@@ -1289,7 +1263,8 @@ public class KeyguardManager {
         }
     }
 
-    /** Starts a session to verify lockscreen credentials provided by a remote device.
+    /**
+     * Starts a session to verify lockscreen credentials provided by a remote device.
      *
      * The session and corresponding public key will be removed when
      * {@code validateRemoteLockScreen} provides a correct guess or after 10 minutes of inactivity.
@@ -1299,8 +1274,6 @@ public class KeyguardManager {
      * short lived public key used to send encrypted guess and lock screen type.
      *
      * @throws IllegalStateException if lock screen is not set
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CHECK_REMOTE_LOCKSCREEN)
@@ -1317,8 +1290,6 @@ public class KeyguardManager {
      * and header set to {@code "encrypted_remote_credentials"} in UTF-8 encoding.
      *
      * @throws IllegalStateException if there was a decryption error.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CHECK_REMOTE_LOCKSCREEN)

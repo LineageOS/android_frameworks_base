@@ -53,8 +53,6 @@ import android.util.Log;
  *     </intent-filter>
  * </service>
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -64,8 +62,6 @@ public abstract class MotionCuesService extends Service {
     /**
      * Intent extra key for the {@link IBinder} of the {@link IMotionCuesCallback} interface. The
      * SystemUI component binding to this service must include this extra in the Intent's extras.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -156,8 +152,6 @@ public abstract class MotionCuesService extends Service {
     /**
      * Called when SystemUI has successfully bound and provided a callback. The service
      * implementation should start any necessary operations here.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -166,8 +160,6 @@ public abstract class MotionCuesService extends Service {
     /**
      * Called when the SystemUI client has disconnected (unbound). The service implementation should
      * stop any ongoing operations here.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -182,8 +174,6 @@ public abstract class MotionCuesService extends Service {
 
     /**
      * Sends bubble position updates to SystemUI.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -199,8 +189,6 @@ public abstract class MotionCuesService extends Service {
 
     /**
      * Sends updates for bubble visual properties (e.g., color, shape) to SystemUI.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)

@@ -37,7 +37,6 @@ import java.util.Objects;
  * of a specific mode.
  *
  * @see ContextualModeManager
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_ENABLE_DND_SYNC)

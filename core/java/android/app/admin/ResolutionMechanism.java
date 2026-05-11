@@ -23,8 +23,6 @@ import android.os.Parcelable;
 /**
  * Abstract class to identify a resolution mechanism that is used to resolve the enforced
  * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 // This is ok as the constructor is hidden and all subclasses have implemented
 // Parcelable.

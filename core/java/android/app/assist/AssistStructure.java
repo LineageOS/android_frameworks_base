@@ -802,7 +802,7 @@ public class AssistStructure implements Parcelable {
 
         // TODO(b/111276913): temporarily made public / @hide until we decide what will be used by
         // COntent Capture.
-        /** @hide */
+
         @SystemApi
         public ViewNode() {
         }

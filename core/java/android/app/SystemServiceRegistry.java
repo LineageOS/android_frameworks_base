@@ -345,8 +345,6 @@ import java.util.Objects;
 /**
  * Manages all of the system services that can be returned by {@link Context#getSystemService}.
  * Used by {@link ContextImpl}.
- *
- * @hide
  */
 @SystemApi
 @RavenwoodKeepPartialClass(comment =
@@ -2394,7 +2392,6 @@ public final class SystemServiceRegistry {
 
     /**
      * Gets a system service which has opted-in to being fetched without a context.
-     * @hide
      */
     @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -2476,8 +2473,6 @@ public final class SystemServiceRegistry {
      * constructor.
      *
      * @param <TServiceClass> type of the service wrapper class.
-     *
-     * @hide
      */
     @SystemApi
     public interface StaticServiceProducerWithoutBinder<TServiceClass> {
@@ -2494,8 +2489,6 @@ public final class SystemServiceRegistry {
      * that's not tied to any context and takes a service binder object in the constructor.
      *
      * @param <TServiceClass> type of the service wrapper class.
-     *
-     * @hide
      */
     @SystemApi
     public interface StaticServiceProducerWithBinder<TServiceClass> {
@@ -2515,8 +2508,6 @@ public final class SystemServiceRegistry {
      * constructor.
      *
      * @param <TServiceClass> type of the service wrapper class.
-     *
-     * @hide
      */
     @SystemApi
     public interface ContextAwareServiceProducerWithoutBinder<TServiceClass> {
@@ -2536,8 +2527,6 @@ public final class SystemServiceRegistry {
      * that's tied to a specific context and takes a service binder object in the constructor.
      *
      * @param <TServiceClass> type of the service wrapper class.
-     *
-     * @hide
      */
     @SystemApi
     public interface ContextAwareServiceProducerWithBinder<TServiceClass> {
@@ -2562,8 +2551,6 @@ public final class SystemServiceRegistry {
      *     {@link android.app.job.JobScheduler}.
      * @param serviceProducer Callback that takes the service binder object with the name
      *     {@code serviceName} and returns an actual service wrapper instance.
-     *
-     * @hide
      */
     @SystemApi
     public static <TServiceClass> void registerStaticService(
@@ -2600,8 +2587,6 @@ public final class SystemServiceRegistry {
      *     {@link android.app.job.JobScheduler}.
      * @param serviceProducer Callback that takes the service binder object with the name
      *     {@code serviceName} and returns an actual service wrapper instance.
-     *
-     * @hide
      */
     @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -2630,8 +2615,6 @@ public final class SystemServiceRegistry {
     /**
      * Similar to {@link #registerStaticService(String, Class, StaticServiceProducerWithBinder)},
      * but used for a "service wrapper" that doesn't take a service binder in its constructor.
-     *
-     * @hide
      */
     @SystemApi
     public static <TServiceClass> void registerStaticService(
@@ -2663,8 +2646,6 @@ public final class SystemServiceRegistry {
      *     {@link android.app.job.JobScheduler}.
      * @param serviceProducer lambda that takes the service binder object with the name
      *     {@code serviceName}, a {@link Context} and returns an actual service wrapper instance.
-     *
-     * @hide
      */
     @SystemApi
     public static <TServiceClass> void registerContextAwareService(
@@ -2691,8 +2672,6 @@ public final class SystemServiceRegistry {
      * Similar to {@link #registerContextAwareService(String, Class,
      * ContextAwareServiceProducerWithBinder)},
      * but used for a "service wrapper" that doesn't take a service binder in its constructor.
-     *
-     * @hide
      */
     @SystemApi
     public static <TServiceClass> void registerContextAwareService(

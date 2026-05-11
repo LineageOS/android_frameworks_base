@@ -43,7 +43,6 @@ public final class UnsafeStateException extends IllegalStateException implements
     private final @DevicePolicyOperation int mOperation;
     private final @OperationSafetyReason int mReason;
 
-    /** @hide */
     @TestApi
     public UnsafeStateException(@DevicePolicyOperation int operation,
             @OperationSafetyReason int reason) {
@@ -54,7 +53,6 @@ public final class UnsafeStateException extends IllegalStateException implements
         mReason = reason;
     }
 
-    /** @hide */
     @TestApi
     public @DevicePolicyOperation int getOperation() {
         return mOperation;

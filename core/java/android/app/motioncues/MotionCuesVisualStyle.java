@@ -29,8 +29,6 @@ import android.os.Parcelable;
  * Represents the core visual properties of the motion cues bubbles that are likely to change
  * dynamically while motion cues are active. This object is designed to be sent from the motion cues
  * service to the drawing layer.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -45,7 +43,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * @param color The color for the cues.
      * @param shapeRes The drawable resource ID for the shape. Must be a valid resource ID.
      *                 If 0 is provided, a default shape will be used.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -58,7 +55,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * Constructs a MotionCuesVisualStyle instance as a copy of another.
      *
      * @param original The {@link MotionCuesVisualStyle} instance to copy values from.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -81,7 +77,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * Gets the color of the motion cues.
      *
      * @return An integer representing the color.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -94,7 +89,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * Gets the shape of the motion cues.
      *
      * @return A vector drawable resource representing the shape.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -120,7 +114,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
 
     /**
      * Standard Parcelable CREATOR field.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)

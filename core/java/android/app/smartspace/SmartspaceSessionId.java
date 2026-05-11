@@ -27,8 +27,6 @@ import java.util.Objects;
 
 /**
  * The id for an Smartspace session. See {@link SmartspaceSession}.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceSessionId implements Parcelable {

@@ -37,8 +37,6 @@ import java.util.Objects;
  * Generic representation of a feature to support different data types. Only exactly one type can be
  * set. This class is used for a) specifying constants in the People Inference config and b) holding
  * feature values during inference.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

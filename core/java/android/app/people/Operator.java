@@ -25,8 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Defines all operators supported in an {@link Expression}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

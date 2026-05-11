@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * A representation of an app target event.
- *
- * @hide
  */
 @SystemApi
 public final class AppTargetEvent implements Parcelable {
@@ -148,8 +146,6 @@ public final class AppTargetEvent implements Parcelable {
 
     /**
      * A builder for app target events.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

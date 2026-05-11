@@ -33,9 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Thrown to indicate a failure during {@link DevicePolicyManager#provisionFullyManagedDevice} and
  * {@link DevicePolicyManager#createAndProvisionManagedProfile}.
- *
- * @hide
- *
  */
 @SystemApi
 public class ProvisioningException extends AndroidException {

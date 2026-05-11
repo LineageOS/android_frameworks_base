@@ -38,8 +38,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain account type
  * (e.g. {@link DevicePolicyManager#setAccountManagementDisabled}).
- *
- * @hide
  */
 @SystemApi
 public final class AccountTypePolicyKey extends PolicyKey {
@@ -47,9 +45,6 @@ public final class AccountTypePolicyKey extends PolicyKey {
 
     private final String mAccountType;
 
-    /**
-     * @hide
-     */
     @TestApi
     public AccountTypePolicyKey(@NonNull String key, @NonNull String accountType) {
         super(key);

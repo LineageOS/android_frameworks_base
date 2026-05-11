@@ -44,8 +44,6 @@ import java.util.List;
  * authority of identifying background installed applications. Consumers can use this as a
  * supplementary signal, but must perform additional due diligence to confirm the install nature
  * of the package.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_BIC_CLIENT)
 @SystemApi(client = PRIVILEGED_APPS)
@@ -81,8 +79,6 @@ public final class BackgroundInstallControlManager {
      * {@link PackageManager#getInstalledPackages(PackageInfoFlags)} to retrieve installed packages.
      * @return A list of packages retrieved from {@link PackageManager} with non-background
      * installed app filter applied.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BIC_CLIENT)
     @SystemApi

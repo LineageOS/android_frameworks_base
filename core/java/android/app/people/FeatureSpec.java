@@ -46,8 +46,6 @@ import java.util.Objects;
  *
  * At inference time, the actual feature value of "contact_name" will be substituted into this
  * feature specification to produce the derived feature value.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -124,8 +122,6 @@ public final class FeatureSpec implements Parcelable {
 
     /**
      * Builder for {@link FeatureSpec}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A {@link SearchRequest} is the data class having all the information passed to search providers.
- *
- * @hide
  */
 @SystemApi
 public final class SearchRequest implements Parcelable {
@@ -154,14 +152,12 @@ public final class SearchRequest implements Parcelable {
 
     /**
      * The builder for {@link SearchRequest}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
+
         /**
          * @param query the query for search.
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull String query) {
@@ -202,8 +198,6 @@ public final class SearchRequest implements Parcelable {
 
         /**
          * Sets the caller, and this will be set by the system server.
-         *
-         * @hide
          */
         @NonNull
         @TestApi

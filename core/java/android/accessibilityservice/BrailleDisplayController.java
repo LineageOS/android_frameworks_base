@@ -268,8 +268,6 @@ public interface BrailleDisplayController {
      * Provides test Braille display data to be used for automated CTS tests.
      *
      * <p>See {@code TEST_BRAILLE_DISPLAY_*} bundle keys.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @RequiresPermission(android.Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -289,19 +287,18 @@ public interface BrailleDisplayController {
         }
     }
 
-    /** @hide */
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_HIDRAW_PATH = "HIDRAW_PATH";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_DESCRIPTOR = "DESCRIPTOR";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_BUS_BLUETOOTH = "BUS_BLUETOOTH";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_UNIQUE_ID = "UNIQUE_ID";

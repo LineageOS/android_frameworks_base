@@ -566,28 +566,24 @@ public class TaskInfo {
         return isVisible;
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public WindowContainerToken getToken() {
         return token;
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public Configuration getConfiguration() {
         return configuration;
     }
 
-    /** @hide */
     @Nullable
     @TestApi
     public PictureInPictureParams getPictureInPictureParams() {
         return pictureInPictureParams;
     }
 
-    /** @hide */
     @TestApi
     public boolean shouldDockBigOverlays() {
         return shouldDockBigOverlays;
@@ -619,7 +615,6 @@ public class TaskInfo {
 
     /**
      * @return {@code true} if this task contains the launch cookie.
-     * @hide
      */
     @TestApi
     public boolean containsLaunchCookie(@NonNull IBinder cookie) {
@@ -628,14 +623,12 @@ public class TaskInfo {
 
     /**
      * @return The parent task id of this task.
-     * @hide
      */
     @TestApi
     public int getParentTaskId() {
         return parentTaskId;
     }
 
-    /** @hide */
     @TestApi
     public boolean hasParentTask() {
         return parentTaskId != INVALID_TASK_ID;
@@ -643,7 +636,6 @@ public class TaskInfo {
 
     /**
      * @return The id of the display this task is associated with.
-     * @hide
      */
     @TestApi
     public int getDisplayId() {

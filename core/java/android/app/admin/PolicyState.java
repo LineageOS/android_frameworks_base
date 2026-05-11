@@ -34,8 +34,6 @@ import java.util.Objects;
  * of the values in {@link #getPoliciesSetByAdmins()} as some policies might be affected by a
  * conflicting global policy set on the device (retrieved using
  * {@link DevicePolicyState#getPoliciesForUser} with {@link android.os.UserHandle#ALL}.
- *
- * @hide
  */
 @SystemApi
 public final class PolicyState<V> implements Parcelable {
@@ -97,8 +95,6 @@ public final class PolicyState<V> implements Parcelable {
     /**
      * Returns the resolution mechanism used to resolve the enforced policy when the policy has
      * been set by multiple enforcing admins {@link EnforcingAdmin}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

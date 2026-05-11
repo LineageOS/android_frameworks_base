@@ -36,7 +36,6 @@ import java.util.List;
  *
  * @see ContextualModeManager
  * @see ContextualMode
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_ENABLE_DND_SYNC)

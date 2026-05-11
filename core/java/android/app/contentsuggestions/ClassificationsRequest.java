@@ -30,8 +30,6 @@ import java.util.List;
  *
  * <p>The request contains a list of {@link ContentSelection} objects to be classified along with
  * implementation specific extras.
- *
- * @hide
  */
 @SystemApi
 public final class ClassificationsRequest implements Parcelable {
@@ -88,7 +86,6 @@ public final class ClassificationsRequest implements Parcelable {
 
     /**
      * A builder for classifications request events.
-     * @hide
      */
     @SystemApi
     public static final class Builder {

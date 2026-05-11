@@ -1268,7 +1268,6 @@ public abstract class BackupAgent extends ContextWrapper {
      * @param newState An open, read/write ParcelFileDescriptor pointing to an empty file. The
      *     application should record the final backup state here after restoring its data from the
      *     <code>data</code> stream.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)
     @SystemApi
@@ -1304,8 +1303,6 @@ public abstract class BackupAgent extends ContextWrapper {
      *
      * @param request The {@link DelayedRestoreRequest} request requested by this application, whose
      *     condition has been met.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)
     @SystemApi

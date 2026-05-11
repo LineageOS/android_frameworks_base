@@ -710,8 +710,6 @@ public class Notification implements Parcelable
     /**
      * Bit to be bitwise-ORed into the {@link #flags} field that should be
      * set if this notification is the group summary for an auto-group of notifications.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_AUTOGROUP_SUMMARY  = 0x00000400;
@@ -756,7 +754,6 @@ public class Notification implements Parcelable
      * set if this notification represents a currently running user-initiated job.
      *
      * <p>This flag is for internal use only; applications cannot set this flag directly.
-     * @hide
      */
     @TestApi
     public static final int FLAG_USER_INITIATED_JOB = 0x00008000;
@@ -1233,21 +1230,18 @@ public class Notification implements Parcelable
 
     /**
      * Notification category: extreme car emergencies.
-     * @hide
      */
     @SystemApi
     public static final String CATEGORY_CAR_EMERGENCY = "car_emergency";
 
     /**
      * Notification category: car warnings.
-     * @hide
      */
     @SystemApi
     public static final String CATEGORY_CAR_WARNING = "car_warning";
 
     /**
      * Notification category: general car system information.
-     * @hide
      */
     @SystemApi
     public static final String CATEGORY_CAR_INFORMATION = "car_information";
@@ -1599,7 +1593,6 @@ public class Notification implements Parcelable
     /**
      * Allow certain system-generated notifications to appear before the device is provisioned.
      * Only available to notifications coming from the android package.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFICATION_DURING_SETUP)
@@ -1626,7 +1619,6 @@ public class Notification implements Parcelable
      * {@link #extras} key: A {@code CharSequence} name of a remote device used for a media session
      * associated with a {@link Notification.MediaStyle} notification. This will show in the media
      * controls output switcher instead of the local device name.
-     * @hide
      */
     @TestApi
     public static final String EXTRA_MEDIA_REMOTE_DEVICE = "android.mediaRemoteDevice";
@@ -1634,7 +1626,6 @@ public class Notification implements Parcelable
     /**
      * {@link #extras} key: A {@code int} resource ID for an icon that should show in the output
      * switcher of the media controls for a {@link Notification.MediaStyle} notification.
-     * @hide
      */
     @TestApi
     public static final String EXTRA_MEDIA_REMOTE_ICON = "android.mediaRemoteIcon";
@@ -1643,7 +1634,6 @@ public class Notification implements Parcelable
      * {@link #extras} key: A {@code PendingIntent} that will replace the default action for the
      * media controls output switcher chip, associated with a {@link Notification.MediaStyle}
      * notification. This should launch an activity.
-     * @hide
      */
     @TestApi
     public static final String EXTRA_MEDIA_REMOTE_INTENT = "android.mediaRemoteIntent";
@@ -1880,7 +1870,6 @@ public class Notification implements Parcelable
      */
     public static final String EXTRA_AUDIO_CONTENTS_URI = "android.audioContents";
 
-    /** @hide */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SUBSTITUTE_NOTIFICATION_APP_NAME)
     public static final String EXTRA_SUBSTITUTE_APP_NAME = "android.substName";
@@ -1897,8 +1886,6 @@ public class Notification implements Parcelable
 
     /**
      * Extra provided to indicate that the notification icon shouldn't be shown in the status bar.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.HIDE_STATUS_BAR_NOTIFICATION)
@@ -2131,7 +2118,6 @@ public class Notification implements Parcelable
          * {@code SemanticAction}: Mark the conversation associated with the notification as a
          * priority. Note that this is only for use by the notification assistant services. The
          * type will be ignored for actions an app adds to its own notifications.
-         * @hide
          */
         @SystemApi
         public static final int SEMANTIC_ACTION_MARK_CONVERSATION_AS_PRIORITY = 11;
@@ -2140,7 +2126,6 @@ public class Notification implements Parcelable
          * {@code SemanticAction}: Mark content as a potential phishing attempt.
          * Note that this is only for use by the notification assistant services. The type will
          * be ignored for actions an app adds to its own notifications.
-         * @hide
          */
         @SystemApi
         public static final int SEMANTIC_ACTION_CONVERSATION_IS_PHISHING = 12;
@@ -2171,7 +2156,6 @@ public class Notification implements Parcelable
         /**
          * {@link #extras} key to a boolean defining if this action requires special visual
          * treatment.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_NOTIFICATION_IS_ANIMATED_ACTION_API)
@@ -4452,8 +4436,6 @@ public class Notification implements Parcelable
      * Associates an {@link ApplicationInfo} object to this notification, which should point to the
      * package that posted it. This is normally done by {@code NotificationManagerService} before
      * forwarding the Notification to NLSes, but can be used in tests to fake that mechanism.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_API_NOTIFICATION_CHIP)
@@ -5377,7 +5359,6 @@ public class Notification implements Parcelable
          * Sets the metadata for notifications which originate from another device. This metadata
          * is used to display the notifications in a distinct way from local notifications, to
          * reflect their source.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -8861,7 +8842,6 @@ public class Notification implements Parcelable
 
     /**
      * @return whether this notification is associated with a user initiated job
-     * @hide
      */
     @TestApi
     public boolean isUserInitiatedJob() {
@@ -8908,7 +8888,6 @@ public class Notification implements Parcelable
      *
      * @return whether this notification should be displayed immediately when
      * its associated service transitions to the foreground state
-     * @hide
      */
     @TestApi
     public boolean shouldShowForegroundImmediately() {
@@ -13656,8 +13635,8 @@ public class Notification implements Parcelable
 
             private static final int LOWER_BOUND_FRACTION_DIGITS = 0;
             private static final int UPPER_BOUND_FRACTION_DIGITS = 6;
-            /** @hide */ @TestApi public static final int DEFAULT_MIN_FRACTION_DIGITS = 0;
-            /** @hide */ @TestApi public static final int DEFAULT_MAX_FRACTION_DIGITS = 2;
+            @TestApi public static final int DEFAULT_MIN_FRACTION_DIGITS = 0;
+            @TestApi public static final int DEFAULT_MAX_FRACTION_DIGITS = 2;
 
             private static final String KEY_VALUE = "value";
             private static final String KEY_UNIT = "unit";
@@ -17999,8 +17978,6 @@ public class Notification implements Parcelable
          * Specifies the channel the notification should be delivered on when shown on TV.
          * It can be different from the channel that the notification is delivered to when
          * posting on a non-TV device. Prefer to use {@link #setChannelId(String)}.
-         *
-         * @hide
          */
         @SystemApi
         public TvExtender setChannel(String channelId) {
@@ -18023,7 +18000,6 @@ public class Notification implements Parcelable
 
         /**
          * @removed
-         * @hide
          */
         @Deprecated
         @SystemApi
@@ -18105,8 +18081,6 @@ public class Notification implements Parcelable
         /**
          * Returns {@code true} if this notification should not show messages over top of apps
          * outside of the launcher.
-         *
-         * @hide
          */
         @SystemApi
         public boolean getSuppressShowOverApps() {
@@ -18152,9 +18126,9 @@ public class Notification implements Parcelable
      */
     @FlaggedApi(Flags.FLAG_API_PROJECTED_EXTENDER)
     public static final class ProjectedExtender implements Extender {
-        /** @hide */ @TestApi public static final String EXTRA_PROJECTED_EXTENDER =
+        @TestApi public static final String EXTRA_PROJECTED_EXTENDER =
                 "android.projected.EXTENSIONS";
-        /** @hide */ @TestApi public static final String KEY_CONTENT_INTENT = "content_intent";
+        @TestApi public static final String KEY_CONTENT_INTENT = "content_intent";
 
         private PendingIntent mContentIntent;
 

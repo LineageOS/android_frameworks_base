@@ -35,8 +35,6 @@ import java.util.Objects;
 /**
  * Abstract class used to identify a policy returned from
  * {@link DevicePolicyManager#getDevicePolicyState()}.
- *
- * @hide
  */
 // This is ok as the constructor is hidden and all subclasses have implemented Parcelable.
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})

@@ -32,7 +32,6 @@ import java.util.concurrent.Executor;
 /**
  * A listener that will be invoked when the visibility of the home screen changes.
  * Register this callback via {@link ActivityManager#addHomeVisibilityListener}
- * @hide
  */
 // This is a single-method listener that needs a bunch of supporting code, so it can't be an
 // interface

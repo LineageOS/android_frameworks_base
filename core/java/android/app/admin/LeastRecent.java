@@ -28,8 +28,6 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
  * Class to identify a least-recent-setter wins resolution mechanism that is used to resolve the
  * enforced policy when being set by multiple admins (see {@link
  * PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 @FlaggedApi(FLAG_POLICY_STREAMLINING)
 @TestApi

@@ -47,8 +47,6 @@ import java.util.Objects;
  * {link @BackupRestoreDataType} values, as determined by the underlying implementation. Apps are
  * expected to have a small pre-defined set of data type values they use. Attempts to log too many
  * unique values will be rejected.
- *
- * @hide
  */
 @SystemApi
 public final class BackupRestoreEventLogger {

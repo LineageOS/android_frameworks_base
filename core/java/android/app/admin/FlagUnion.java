@@ -26,8 +26,6 @@ import android.os.Parcelable;
  * Class to identify a union resolution mechanism for flag policies, it's used to resolve the
  * enforced policy when being set by multiple admins (see
  * {@link PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 @TestApi
 public final class FlagUnion extends ResolutionMechanism<Integer> {

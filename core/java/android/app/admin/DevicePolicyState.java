@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * A class containing information about the current state of device policies (e.g. values set by
  * different admins, info about the enforcing admins, resolved policy, etc).
- *
- * @hide
  */
 @SystemApi
 public final class DevicePolicyState implements Parcelable {

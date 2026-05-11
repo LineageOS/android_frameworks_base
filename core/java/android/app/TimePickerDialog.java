@@ -134,7 +134,6 @@ public class TimePickerDialog extends AlertDialog implements OnClickListener,
 
     /**
      * @return the time picker displayed in the dialog
-     * @hide For testing only.
      */
     @TestApi
     public TimePicker getTimePicker() {

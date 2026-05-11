@@ -29,8 +29,6 @@ import java.util.Objects;
 /**
  * Class that provides contextual information about the environment in which the app prediction is
  * used, such as package name, UI in which the app targets are shown, and number of targets.
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictionContext implements Parcelable {
@@ -133,7 +131,6 @@ public final class AppPredictionContext implements Parcelable {
 
     /**
      * A builder for app prediction contexts.
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -149,8 +146,6 @@ public final class AppPredictionContext implements Parcelable {
 
         /**
          * @param context The {@link Context} of the prediction client.
-         *
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull Context context) {

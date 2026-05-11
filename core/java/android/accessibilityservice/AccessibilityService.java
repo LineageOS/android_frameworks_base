@@ -782,7 +782,6 @@ public abstract class AccessibilityService extends Service {
     /**
      * The interval time of calling
      * {@link AccessibilityService#takeScreenshot(int, Executor, Consumer)} API.
-     * @hide
      */
     @TestApi
     public static final int ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS = 333;

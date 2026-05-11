@@ -982,8 +982,6 @@ public class SearchManager
      *         {@link android.service.voice.VoiceInteractionSession#onShow VoiceInteractionSession}
      *         (or as {@link Intent#getExtras() extras} along
      *         {@link Intent#ACTION_ASSIST ACTION_ASSIST} for legacy assistants)
-     *
-     * @hide
      */
     @SystemApi
     public void launchAssist(@Nullable Bundle args) {

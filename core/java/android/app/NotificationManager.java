@@ -213,7 +213,6 @@ public class NotificationManager {
      *
      * Input: nothing
      * Output: nothing
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
@@ -235,7 +234,6 @@ public class NotificationManager {
      *
      * Input: nothing
      * Output: nothing
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
@@ -258,7 +256,6 @@ public class NotificationManager {
      *
      * Input: nothing.
      * Output: nothing.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
@@ -491,7 +488,6 @@ public class NotificationManager {
     /**
      * Intent that is broadcast when the state of
      * {@link #hasEnabledNotificationListener(String, UserHandle)} changes.
-     * @hide
      */
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -1201,7 +1197,6 @@ public class NotificationManager {
 
     /**
      * Setter for {@link #canPostPromotedNotifications()}. Only callable by the OS.
-     * @hide
      */
     @TestApi
     public void setCanPostPromotedNotifications(@NonNull String pkg, int uid, boolean allowed) {
@@ -1464,9 +1459,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void updateNotificationChannel(@NonNull String pkg, int uid,
             @NonNull NotificationChannel channel) {
@@ -1575,9 +1567,6 @@ public class NotificationManager {
         mNotificationChannelGroupsCache.testPropertyName();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public ComponentName getEffectsSuppressor() {
         INotificationManager service = service();
@@ -1600,9 +1589,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void cleanUpCallersAfter(long timeThreshold) {
         INotificationManager service = service();
@@ -1774,7 +1760,6 @@ public class NotificationManager {
         return addAutomaticZenRule(automaticZenRule, /* fromUser= */ false);
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public String addAutomaticZenRule(@NonNull AutomaticZenRule automaticZenRule,
@@ -1809,7 +1794,6 @@ public class NotificationManager {
         return updateAutomaticZenRule(id, automaticZenRule, /* fromUser= */ false);
     }
 
-    /** @hide */
     @TestApi
     public boolean updateAutomaticZenRule(@NonNull String id,
             @NonNull AutomaticZenRule automaticZenRule, boolean fromUser) {
@@ -1902,7 +1886,6 @@ public class NotificationManager {
         return removeAutomaticZenRule(id, /* fromUser= */ false);
     }
 
-    /** @hide */
     @TestApi
     public boolean removeAutomaticZenRule(@NonNull String id, boolean fromUser) {
         INotificationManager service = service();
@@ -2107,7 +2090,6 @@ public class NotificationManager {
      * matches the system intent action
      * TODO: STOPSHIP: Add correct intent
      * {@link android.provider.Settings#ACTION_MANAGE_DEFAULT_APPS_SETTINGS}.
-     * @hide
      */
     @SystemApi
     public boolean isNotificationAssistantAccessGranted(@NonNull ComponentName assistant) {
@@ -2142,7 +2124,6 @@ public class NotificationManager {
      * <p>Only callable by the current
      * {@link android.service.notification.NotificationAssistantService}.
      * See {@link #isNotificationAssistantAccessGranted(ComponentName)}</p>
-     * @hide
      */
     @SystemApi
     public @NonNull @Adjustment.Keys List<String> getAllowedAssistantAdjustments() {
@@ -2154,9 +2135,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void allowAssistantAdjustment(@NonNull String capability) {
         INotificationManager service = service();
@@ -2167,9 +2145,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void disallowAssistantAdjustment(@NonNull String capability) {
         INotificationManager service = service();
@@ -2180,9 +2155,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public void requestSystemAdjustments(@NonNull List<Adjustment> adjustments) {
@@ -2194,7 +2166,6 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
     @TestApi
     public boolean isNotificationPolicyAccessGrantedForPackage(@NonNull String pkg) {
         INotificationManager service = service();
@@ -2205,9 +2176,6 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setAssistantAdjustmentKeyTypeState(int type, boolean enabled) {
         setAssistantClassificationTypeState(type, enabled);
@@ -2296,7 +2264,6 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
     @FlaggedApi(android.companion.Flags.FLAG_ENABLE_MEDICAL_PROFILE)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_NOTIFICATIONS)
@@ -2314,9 +2281,9 @@ public class NotificationManager {
             @NonNull ComponentName listener, boolean granted) {
         setNotificationListenerAccessGranted(listener, granted, true);
     }
+
     /**
      * Gets the device-default notification policy as a ZenPolicy.
-     * @hide
      */
     @TestApi
     public @NonNull ZenPolicy getDefaultZenPolicy() {
@@ -2361,7 +2328,6 @@ public class NotificationManager {
      * @param listener Name of component to grant/revoke access
      * @param granted  Grant/revoke access
      * @param userSet  Whether the action was triggered explicitly by user
-     * @hide
      */
     @SystemApi
     @TestApi
@@ -2403,7 +2369,6 @@ public class NotificationManager {
      * @param assistant Name of component to grant/revoke access or {@code null} to revoke access to
      *                  current assistant
      * @param granted Grant/revoke access
-     * @hide
      */
     @SystemApi
     public void setNotificationAssistantAccessGranted(@Nullable ComponentName assistant,
@@ -2422,7 +2387,6 @@ public class NotificationManager {
      * provided by {@link Context#createPackageContextAsUser}
      *
      * @return the list of {@link ComponentName}s of the notification listeners
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_NOTIFICATION_LISTENERS)
@@ -2442,7 +2406,6 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
     @SystemApi
     public @Nullable ComponentName getAllowedNotificationAssistant() {
         INotificationManager service = service();
@@ -2459,7 +2422,6 @@ public class NotificationManager {
      *
      * @param packageName the package name of the NotificationListenerService class
      * @param userHandle the handle of the user that set the listener
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("UserHandle")
@@ -2482,7 +2444,6 @@ public class NotificationManager {
      * Controls whether toast rate limiting is enabled for the calling uid.
      *
      * @param enable true to enable toast rate limiting, false to disable it
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TOAST_RATE_LIMITING)
@@ -3396,7 +3357,6 @@ public class NotificationManager {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_NOTIFICATION_LIST) == 0;
         }
 
-        /** @hide **/
         @TestApi // so CTS tests can read this state without having to use implementation detail
         public boolean allowPriorityChannels() {
             if (state == STATE_UNSET) {
@@ -3597,7 +3557,6 @@ public class NotificationManager {
 
     /**
      * Callback to receive updates when a call notification has been posted or removed
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.service.notification.Flags.FLAG_CALLSTYLE_CALLBACK_API)
@@ -3656,7 +3615,6 @@ public class NotificationManager {
      * @param userHandle Which user to monitor
      * @param executor Callback will run on this executor
      * @param listener Listener to register
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -3692,7 +3650,6 @@ public class NotificationManager {
      * registered with {@link #registerCallNotificationEventListener}
      *
      * @param listener Listener to unregister
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.service.notification.Flags.FLAG_CALLSTYLE_CALLBACK_API)
@@ -3720,7 +3677,6 @@ public class NotificationManager {
     /**
      * Returns the list of {@link Adjustment} keys that the current approved
      * {@link android.service.notification.NotificationAssistantService} does not support.
-     * @hide
      */
     @TestApi
     public @NonNull Set<String> getUnsupportedAdjustmentTypes() {
@@ -3734,8 +3690,6 @@ public class NotificationManager {
 
     /**
      * Returns the list of {@link NotificationRule notification rules}.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -3751,7 +3705,6 @@ public class NotificationManager {
     /**
      * Returns the created {@link NotificationRule notification rule} or null if the rule could not
      * be created.
-     * @hide
      */
     @TestApi
     @FlaggedApi(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -3769,7 +3722,6 @@ public class NotificationManager {
     /**
      * Returns the updated {@link NotificationRule notification rule} or null if the rule could not
      * be updated.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
@@ -3785,7 +3737,6 @@ public class NotificationManager {
 
     /**
      * Removes the notification rule with the specified rule ID. Returns true if a rule was removed.
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)

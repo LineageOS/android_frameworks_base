@@ -23,8 +23,6 @@ import android.os.Parcelable;
 
 /**
  * Abstract class used to identify the authority of the {@link EnforcingAdmin}.
- *
- * @hide
  */
 // This is ok as the constructor is package-protected and all subclasses have implemented
 // Parcelable.

@@ -41,8 +41,6 @@ import java.util.Objects;
  * supposed to be fired when the conditions are met. For example, a user can invoke a dismiss/block
  * action on a game score card but the intention is to only block the team and not the entire
  * feature.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceAction implements Parcelable {
@@ -235,8 +233,6 @@ public final class SmartspaceAction implements Parcelable {
 
     /**
      * A builder for Smartspace action object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

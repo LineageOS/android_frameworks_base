@@ -164,7 +164,6 @@ public final class AccessibilityGestureEvent implements Parcelable {
         mMotionEvents.addAll(motionEvents);
     }
 
-    /** @hide */
     @TestApi
     public AccessibilityGestureEvent(int gestureId, int displayId) {
         this(gestureId, displayId, new ArrayList<MotionEvent>());

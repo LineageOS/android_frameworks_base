@@ -37,8 +37,6 @@ import java.util.Objects;
 /**
  * Configures how a ranked list of {@link Entity} should be computed, including filters for
  * determining the eligible {@link Entity}s and scorers for calculating their scores, etc.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -158,8 +156,6 @@ public final class RankingSpec implements Parcelable {
 
     /**
      * Builder for {@link RankingSpec}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

@@ -28,8 +28,6 @@ import androidx.annotation.NonNull;
 /**
  * Represents a set of initial configuration options for motion cues.
  * These settings are typically applied once when a motion cues session is started.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -58,7 +56,6 @@ public final class MotionCuesSettings implements Parcelable {
      * in dp.
      *
      * @return The horizontal spacing in dp.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -71,7 +68,6 @@ public final class MotionCuesSettings implements Parcelable {
      * in dp.
      *
      * @return The vertical spacing in dp.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -83,7 +79,6 @@ public final class MotionCuesSettings implements Parcelable {
      * Gets the margin size around the area where motion cues can be drawn, in dp.
      *
      * @return The margin size in dp.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -95,7 +90,6 @@ public final class MotionCuesSettings implements Parcelable {
      * Gets the base radius of the motion cues, in dp.
      *
      * @return The radius in dp.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -105,7 +99,6 @@ public final class MotionCuesSettings implements Parcelable {
 
     /**
      * Standard Parcelable CREATOR field.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -143,7 +136,6 @@ public final class MotionCuesSettings implements Parcelable {
      * Builder class for creating {@link MotionCuesSettings} instances.
      *
      * <p>This builder allows for a flexible construction of the settings object.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -155,8 +147,6 @@ public final class MotionCuesSettings implements Parcelable {
 
         /**
          * Creates a new Builder with default values.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -167,7 +157,6 @@ public final class MotionCuesSettings implements Parcelable {
          * MotionCuesSettings}.
          *
          * @param original The {@link MotionCuesSettings} instance to copy values from.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -183,7 +172,6 @@ public final class MotionCuesSettings implements Parcelable {
          *
          * @param horizontalSpacingDp The horizontal spacing in dp.
          * @return This Builder instance for chaining.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -197,7 +185,6 @@ public final class MotionCuesSettings implements Parcelable {
          *
          * @param verticalSpacingDp The vertical spacing in dp.
          * @return This Builder instance for chaining.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -211,7 +198,6 @@ public final class MotionCuesSettings implements Parcelable {
          *
          * @param marginSize The margin size in dp.
          * @return This Builder instance for chaining.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -225,7 +211,6 @@ public final class MotionCuesSettings implements Parcelable {
          *
          * @param radius The bubble radius in dp.
          * @return This Builder instance for chaining.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -238,7 +223,6 @@ public final class MotionCuesSettings implements Parcelable {
          * Builds and returns the {@link MotionCuesSettings} instance.
          *
          * @return A new {@link MotionCuesSettings} instance with the configured values.
-         * @hide
          */
         @SystemApi
         @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)

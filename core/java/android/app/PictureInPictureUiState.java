@@ -39,7 +39,6 @@ public final class PictureInPictureUiState implements Parcelable {
         mIsTransitioningToPip = in.readBoolean();
     }
 
-    /** @hide */
     @TestApi
     public PictureInPictureUiState(boolean isStashed) {
         this(isStashed, false /* isEnteringPip */);

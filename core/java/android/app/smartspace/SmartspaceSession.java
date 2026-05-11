@@ -67,8 +67,6 @@ import java.util.function.Consumer;
  *    }
  *
  * }}</pre>
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceSession implements AutoCloseable {

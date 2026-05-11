@@ -29,8 +29,6 @@ import java.util.Set;
 /**
  * Class used to identify the authority of the {@link EnforcingAdmin} based on a certain role/roles
  * it holds.
- *
- * @hide
  */
 @SystemApi
 public final class RoleAuthority extends Authority {

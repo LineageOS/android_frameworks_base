@@ -34,8 +34,6 @@ import com.android.internal.annotations.Immutable;
  * that need to request operations on a specific Activity. For example, the system provides this in
  * {@link ContentCaptureContext} to {@link ContentCaptureService} which can use it to issue requests
  * like {@link UiTranslationManager#startTranslation}.
- *
- * @hide
  */
 @Immutable
 @SystemApi
@@ -52,9 +50,6 @@ public final class ActivityId implements Parcelable {
     @Nullable
     private final IBinder mActivityId;
 
-    /**
-     * @hide
-     */
     @TestApi
     public ActivityId(int taskId, @Nullable IBinder activityId) {
         mTaskId = taskId;
@@ -71,7 +66,6 @@ public final class ActivityId implements Parcelable {
 
     /**
      * The identifier of the task this activity is in.
-     * @hide
      */
     @TestApi
     public int getTaskId() {
@@ -81,7 +75,6 @@ public final class ActivityId implements Parcelable {
     /**
      * The identifier of the activity. In some case, this value may be null, e.g. the child session
      * of content capture.
-     * @hide
      */
     @Nullable
     @TestApi

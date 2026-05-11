@@ -35,8 +35,6 @@ import androidx.annotation.NonNull;
  * It provides the caller of {@link ContextualSearchManager#getContextualSearchState} with an
  * {@link AssistStructure}, {@link AssistContent} and a {@link Bundle} extras containing any
  * relevant data added by th system server. When invoked via the Launcher, this bundle is empty.
- *
- * @hide
  */
 @SystemApi
 public final class ContextualSearchState implements Parcelable {
