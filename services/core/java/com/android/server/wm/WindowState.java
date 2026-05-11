@@ -741,6 +741,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      */
     private InsetsState mFrozenInsetsState;
 
+    /** Whether the insets state changed while this window was invisible. */
+    boolean mHasPendingInsetsStateChange;
+
     private KeyInterceptionInfo mKeyInterceptionInfo;
 
     /**
@@ -915,10 +918,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * {@link InsetsStateController#notifyInsetsChanged}.
      */
     boolean isReadyToDispatchInsetsState() {
-        if (mStartingData != null) {
-            // Starting window doesn't consider insets.
-            return false;
-        }
         final boolean visible = mToken.shouldCheckTokenVisibleRequested()
                 ? isVisibleRequested() : isVisible();
         return visible && mFrozenInsetsState == null;
@@ -3951,6 +3950,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // No need to copy for the recorded.
             mLastReportedInsetsState.set(outInsetsState, false /* copySources */);
         }
+        mHasPendingInsetsStateChange = false;
     }
 
     void fillInsetsSourceControls(@NonNull InsetsSourceControl.Array outArray,
@@ -4097,6 +4097,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * Called when the insets state changed.
      */
     void notifyInsetsChanged() {
+        if (mStartingData != null) {
+            // Starting window doesn't consider insets.
+            return;
+        }
         ProtoLog.d(WM_DEBUG_WINDOW_INSETS, "notifyInsetsChanged for %s ", this);
         if (!mWindowFrames.hasInsetsChanged()) {
             mWindowFrames.setInsetsChanged(true);

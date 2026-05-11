@@ -2959,6 +2959,10 @@ public class WindowManagerService extends IWindowManager.Stub
 
             if (outInsetsState != null) {
                 win.fillInsetsState(outInsetsState, true /* copySources */);
+            } else if (becameVisible && win.mHasPendingInsetsStateChange
+                    && !displayContent.getInsetsStateController().hasPendingControls(win)) {
+                // Notify latest insets for async relayout on becoming visible.
+                win.notifyInsetsControlChanged(displayContent.mDisplayId);
             }
 
             ProtoLog.v(WM_DEBUG_FOCUS, "Relayout of %s: focusMayChange=%b",

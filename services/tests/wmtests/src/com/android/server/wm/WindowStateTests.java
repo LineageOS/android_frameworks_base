@@ -1887,6 +1887,40 @@ public class WindowStateTests extends WindowTestsBase {
         assertTrue(state.isSourceOrDefaultVisible(ID_IME, ime()));
     }
 
+    @SetupWindows(addWindows = { W_INPUT_METHOD })
+    @Test
+    public void testNotifyInsetsStateChange_pendingWhenInvisible() {
+        final InsetsStateController controller = mDisplayContent.getInsetsStateController();
+        final ImeInsetsSourceProvider imeInsetsSourceProvider = controller.getImeSourceProvider();
+        imeInsetsSourceProvider.setWindow(mImeWindow, null /* frameProvider */,
+                null /* overrideFrameProviders */);
+        final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
+        final WindowState overlay = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY).build();
+        mWm.mWindowMap.put(overlay.mClient.asBinder(), overlay);
+        controller.notifyControlTargetChanged(app, imeInsetsSourceProvider);
+
+        // Initially visible IME.
+        app.setRequestedVisibleTypes(ime(), ime());
+        controller.onRequestedVisibleTypesChanged(app, WindowInsets.Type.ime(),
+                null /* statsToken */);
+        // Make window invisible.
+        overlay.setViewVisibility(View.GONE);
+        // Hide IME.
+        app.setRequestedVisibleTypes(0 /* visibleTypes */, ime());
+        controller.onRequestedVisibleTypesChanged(app, WindowInsets.Type.ime(),
+                null /* statsToken */);
+
+        assertTrue(overlay.mHasPendingInsetsStateChange);
+
+        spyOn(overlay);
+        // Make window visible.
+        mWm.relayoutWindow(overlay.mSession, overlay.mClient, overlay.mAttrs, 10, 10,
+                View.VISIBLE, 0, 1, 0, null, new SurfaceControl());
+
+        assertFalse(overlay.mHasPendingInsetsStateChange);
+        verify(overlay).notifyInsetsControlChanged(mDisplayContent.mDisplayId);
+    }
+
     @Test
     public void testRequestedVisibility() {
         final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
