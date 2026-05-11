@@ -93,7 +93,9 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                 )
             )
-        cursor.addRow(arrayOf("id", "name", 1, 0, "Explanation", "Action", null, null, "Title"))
+        cursor.addRow(
+            arrayOf<Any?>("id", "name", 1, 0, "Explanation", "Action", null, null, "Title")
+        )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(cursor)
 
@@ -135,7 +137,9 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                 )
             )
-        cursor.addRow(arrayOf("id", "name", 1, 0, "Explanation", "Action", null, null, "Title"))
+        cursor.addRow(
+            arrayOf<Any?>("id", "name", 1, 0, "Explanation", "Action", null, null, "Title")
+        )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(cursor)
 
