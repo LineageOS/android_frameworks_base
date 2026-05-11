@@ -241,11 +241,12 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
      * if a new device becomes active.
      */
     private MotionEvent mLastActiveDeviceMotionEvent = null;
+    private long mLastDispatchedTouchDownTimeNanos = -1;
 
     @Nullable
     private final AccessibilityInputDebugger mInputDebugger;
 
-    private static MotionEvent cancelMotion(MotionEvent event) {
+    private MotionEvent cancelMotion(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_CANCEL
                 || event.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT
                 || event.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -262,6 +263,16 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         AccessibilityMotionEventBuilder builder = AccessibilityMotionEventBuilder.fromBaseEvent(
                         event)
                 .setAction(action);
+
+        if (Flags.fixStuckPointersOnReconfig()) {
+            final long targetDownTimeNanos = (mLastDispatchedTouchDownTimeNanos != -1)
+                    ? mLastDispatchedTouchDownTimeNanos
+                    : event.getDownTimeNanos();
+            final long targetEventTimeNanos = Math.max(SystemClock.uptimeMillis() * 1_000_000L,
+                    targetDownTimeNanos);
+            builder.setDownTimeNanos(targetDownTimeNanos)
+                    .setEventTimeNanos(targetEventTimeNanos);
+        }
 
         if (event.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
             // When cancelling a POINTER_UP event, the pointer that went up is excluded from the
@@ -367,6 +378,13 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     @Override
     public void sendInputEvent(InputEvent event, int policyFlags) {
+        if (event instanceof MotionEvent motion) {
+            if (motion.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                    && mLastActiveDeviceMotionEvent != null
+                    && motion.getDeviceId() == mLastActiveDeviceMotionEvent.getDeviceId()) {
+                mLastDispatchedTouchDownTimeNanos = motion.getDownTimeNanos();
+            }
+        }
         if (mInputDebugger != null) {
             mInputDebugger.onSendEvent(event);
         }
@@ -476,6 +494,16 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
     }
 
+    private boolean isEventFromCurrentDevice(MotionEvent motion) {
+        if (Flags.fixStuckPointersOnReconfig()) {
+            return mLastActiveDeviceMotionEvent == null
+                    || mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
+        } else {
+            return mLastActiveDeviceMotionEvent != null
+                    && mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
+        }
+    }
+
     boolean shouldProcessMultiDeviceEvent(InputEvent event, int policyFlags) {
         if (event instanceof MotionEvent motion) {
             if (!motion.isFromSource(SOURCE_CLASS_POINTER) || motion.getAction() == ACTION_SCROLL) {
@@ -488,8 +516,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             // If the event is from an active device, let it through.
             // If the event is not from an active device, only let it through if it starts a new
             // gesture like ACTION_DOWN or ACTION_HOVER_ENTER
-            final boolean eventIsFromCurrentDevice = mLastActiveDeviceMotionEvent != null
-                    && mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
+            final boolean eventIsFromCurrentDevice = isEventFromCurrentDevice(motion);
             final int actionMasked = motion.getActionMasked();
             switch (actionMasked) {
                 case MotionEvent.ACTION_DOWN,
@@ -552,8 +579,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                 return;
             }
 
-            final boolean eventIsFromCurrentDevice = mLastActiveDeviceMotionEvent != null
-                    && mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
+            final boolean eventIsFromCurrentDevice = isEventFromCurrentDevice(motion);
 
             final int actionMasked = motion.getActionMasked();
             switch (actionMasked) {
@@ -583,6 +609,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                             mLastActiveDeviceMotionEvent.recycle();
                         }
                         mLastActiveDeviceMotionEvent = null;
+                        mLastDispatchedTouchDownTimeNanos = -1;
                     }
                 }
                 default -> {
@@ -1143,10 +1170,15 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                 && mLastActiveDeviceMotionEvent.isFromSource(
                         InputDevice.SOURCE_TOUCHSCREEN)) {
             final MotionEvent cancelEvent = cancelMotion(mLastActiveDeviceMotionEvent);
+            Slog.i(TAG, "sendTouchCancelEventIfNeeded: injecting cancel event=" + cancelEvent);
             super.onInputEvent(cancelEvent, WindowManagerPolicy.FLAG_PASS_TO_USER);
             cancelEvent.recycle();
             mLastActiveDeviceMotionEvent.recycle();
             mLastActiveDeviceMotionEvent = null;
+            mLastDispatchedTouchDownTimeNanos = -1;
+        } else if (DEBUG) {
+            Slog.d(TAG, "sendTouchCancelEventIfNeeded: skipped. motionEvent="
+                    + mLastActiveDeviceMotionEvent);
         }
     }
     void resetStreamStateForDisplay(int displayId) {

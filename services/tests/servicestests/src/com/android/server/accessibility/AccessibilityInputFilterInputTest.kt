@@ -23,6 +23,7 @@ import android.hardware.input.IInputManager
 import android.hardware.input.InputManager
 import android.hardware.input.InputManagerGlobal
 import android.os.SystemClock
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -57,10 +58,10 @@ import com.android.server.LocalServices
 import com.android.server.accessibility.gestures.EventDispatcher
 import com.android.server.accessibility.magnification.MagnificationProcessor
 import com.android.server.wm.WindowManagerInternal
+import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.LinkedBlockingQueue
 import org.hamcrest.Matchers.allOf
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -697,6 +698,148 @@ class AccessibilityInputFilterInputTest {
         verifier.assertReceivedMotion(fromJoystick)
     }
 
+    @Test
+    fun testMotionEvents_midGestureFeatureEnable_shouldPassOrphanedUpToSuper() {
+        enableFeatures(0)
+
+        val downTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_DOWN, downTime, downTime)
+
+        enableFeatures(ALL_A11Y_FEATURES)
+
+        inputEvents.clear()
+
+        val eventTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_UP, downTime, eventTime)
+        verifier.assertReceivedMotion(allOf(fromTouchScreen, withMotionAction(ACTION_UP)))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testMotionEvents_midGestureReconfiguration_shouldPassOrphanedUpToSuper() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+
+        val downTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_DOWN, downTime, downTime)
+
+        enableFeatures(ALL_A11Y_FEATURES)
+
+        inputEvents.clear()
+
+        val eventTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_UP, downTime, eventTime)
+
+        verifier.assertReceivedMotion(allOf(fromTouchScreen, withMotionAction(ACTION_UP)))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testMotionEvents_midGestureReconfiguration_flagDisabled_dropsEvents() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+
+        val downTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_DOWN, downTime, downTime)
+
+        enableFeatures(ALL_A11Y_FEATURES)
+
+        inputEvents.clear()
+
+        val eventTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_UP, downTime, eventTime)
+
+        verifier.assertNoEvents()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testMotionEvents_reEstablishesDeviceTracking_onIntermediateEvent() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+        val downTime = SystemClock.uptimeMillis()
+        enableFeatures(ALL_A11Y_FEATURES)
+
+        inputEvents.clear()
+
+        // Send orphaned intermediate event from Device 0. Should fall-through successfully.
+        val move0 = createMotionEvent(
+            ACTION_MOVE,
+            downTime,
+            SystemClock.uptimeMillis(),
+            SOURCE_TOUCHSCREEN,
+            deviceId = 0
+        )
+        send(move0)
+        verifier.assertReceivedMotion(allOf(withDeviceId(0), withMotionAction(ACTION_MOVE)))
+
+        // Send concurrent intermediate event from Device 1. Should now be BLOCKED.
+        val move1 = createMotionEvent(
+            ACTION_MOVE,
+            downTime,
+            SystemClock.uptimeMillis(),
+            SOURCE_TOUCHSCREEN,
+            deviceId = 1
+        )
+        send(move1)
+        verifier.assertNoEvents()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testCancelEventUsesDispatchedTimestampCache_flagEnabled() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION)
+
+        val rawTime = SystemClock.uptimeMillis()
+        val rawEvent =
+            createMotionEvent(ACTION_DOWN, rawTime, rawTime, SOURCE_TOUCHSCREEN, touchDeviceId)
+        a11yInputFilter.filterInputEvent(rawEvent, FLAG_PASS_TO_USER)
+        testableLooper.processAllMessages()
+
+        val modifiedDownTimeNanos = (rawTime + 100) * 1_000_000L
+        val transformedEvent = AccessibilityMotionEventBuilder.fromBaseEvent(rawEvent)
+            .setDownTimeNanos(modifiedDownTimeNanos)
+            .setEventTimeNanos(modifiedDownTimeNanos)
+            .build()
+
+        a11yInputFilter.onMotionEvent(transformedEvent, rawEvent, FLAG_PASS_TO_USER)
+        testableLooper.processAllMessages()
+
+        inputEvents.clear()
+
+        enableFeatures(0)
+
+        val capturedEvent = inputEvents.poll() as MotionEvent
+        assertThat(capturedEvent.actionMasked).isEqualTo(ACTION_CANCEL)
+        assertThat(capturedEvent.downTimeNanos).isEqualTo(modifiedDownTimeNanos)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testCancelEventIgnoresDispatchedTimestampCache_flagDisabled() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION)
+
+        val rawTime = SystemClock.uptimeMillis()
+        val rawEvent =
+            createMotionEvent(ACTION_DOWN, rawTime, rawTime, SOURCE_TOUCHSCREEN, touchDeviceId)
+        a11yInputFilter.filterInputEvent(rawEvent, FLAG_PASS_TO_USER)
+        testableLooper.processAllMessages()
+
+        val modifiedDownTimeNanos = (rawTime + 100) * 1_000_000L
+        val transformedEvent = AccessibilityMotionEventBuilder.fromBaseEvent(rawEvent)
+            .setDownTimeNanos(modifiedDownTimeNanos)
+            .setEventTimeNanos(modifiedDownTimeNanos)
+            .build()
+
+        a11yInputFilter.onMotionEvent(transformedEvent, rawEvent, FLAG_PASS_TO_USER)
+        testableLooper.processAllMessages()
+
+        inputEvents.clear()
+
+        enableFeatures(0)
+
+        val capturedEvent = inputEvents.poll() as MotionEvent
+        assertThat(capturedEvent.actionMasked).isEqualTo(ACTION_CANCEL)
+        assertThat(capturedEvent.downTimeNanos).isEqualTo(rawTime * 1_000_000L)
+    }
+
     private fun createStubDisplay(displayId: Int, displayInfo: DisplayInfo): Display {
         val display = Display(
             DisplayManagerGlobal.getInstance(), displayId,
@@ -707,7 +850,7 @@ class AccessibilityInputFilterInputTest {
 
     private fun sendTouchEvent(action: Int, downTime: Long, eventTime: Long, displayId: Int = DEFAULT_DISPLAY) {
         if (action == ACTION_DOWN) {
-            assertEquals(downTime, eventTime)
+            assertThat(eventTime).isEqualTo(downTime)
         }
         val event =
             createMotionEvent(action, downTime, eventTime, SOURCE_TOUCHSCREEN, touchDeviceId)
@@ -717,7 +860,7 @@ class AccessibilityInputFilterInputTest {
 
     private fun sendStylusEvent(action: Int, downTime: Long, eventTime: Long) {
         if (action == ACTION_DOWN) {
-            assertEquals(downTime, eventTime)
+            assertThat(eventTime).isEqualTo(downTime)
         }
         send(createMotionEvent(action, downTime, eventTime, STYLUS_SOURCE, stylusDeviceId))
     }
