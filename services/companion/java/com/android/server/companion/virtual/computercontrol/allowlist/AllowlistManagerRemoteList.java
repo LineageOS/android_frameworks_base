@@ -48,12 +48,20 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
     private final int mAllowlistId;
     private final Executor mExecutor;
     private final AllowlistRequest mRequest;
+    private final boolean mSkipCertificateChecks;
 
     AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
             @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor) {
+        this(allowlistManager, allowlistId, executor, false /* skipCertificateChecks */);
+    }
+
+    AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
+            @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor,
+            boolean skipCertificateChecks) {
         mAllowlistManager = allowlistManager;
         mAllowlistId = allowlistId;
         mExecutor = executor;
+        mSkipCertificateChecks = skipCertificateChecks;
 
         final Bundle requestData = new Bundle();
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
@@ -124,7 +132,8 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
 
             if (allowedPackages != null) {
                 for (android.content.pm.SignedPackage pkg : allowedPackages) {
-                    internalSignedPackages.add(toInternalSignedPackage(pkg));
+                    internalSignedPackages.add(
+                            toInternalSignedPackage(pkg, mSkipCertificateChecks));
                 }
             }
 
@@ -132,7 +141,8 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                 for (List<android.content.pm.SignedPackage> pkgList :
                         allowedPackageMultiMap.getMap().values()) {
                     for (android.content.pm.SignedPackage pkg : pkgList) {
-                        final SignedPackage internalPkg = toInternalSignedPackage(pkg);
+                        final SignedPackage internalPkg =
+                                toInternalSignedPackage(pkg, mSkipCertificateChecks);
                         if (!internalSignedPackages.contains(internalPkg)) {
                             internalSignedPackages.add(internalPkg);
                         }
@@ -150,8 +160,10 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
 
     @NonNull
     private static SignedPackage toInternalSignedPackage(
-            @NonNull android.content.pm.SignedPackage pkg) {
+            @NonNull android.content.pm.SignedPackage pkg, boolean skipCertificateCheck) {
         return new SignedPackage(pkg.getPackageName(),
-                HexFormat.of().withUpperCase().formatHex(pkg.getCertificateDigest()));
+                skipCertificateCheck ? null
+                        : HexFormat.of().withUpperCase().formatHex(pkg.getCertificateDigest()),
+                skipCertificateCheck);
     }
 }

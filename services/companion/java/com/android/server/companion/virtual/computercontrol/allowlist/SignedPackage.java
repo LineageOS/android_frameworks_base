@@ -17,6 +17,7 @@
 package com.android.server.companion.virtual.computercontrol.allowlist;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 
 import java.util.Objects;
 
@@ -26,11 +27,19 @@ import java.util.Objects;
 final class SignedPackage {
     private static final String MATCH_ANY_PREINSTALLED = "PREINSTALLED";
     private final String mPackageName;
+    @Nullable
     private final String mCertificateDigest;
+    private final boolean mSkipCertificateCheck;
 
     SignedPackage(@NonNull String packageName, @NonNull String certificateDigest) {
+        this(packageName, certificateDigest, false /* skipCertificateCheck */);
+    }
+
+    SignedPackage(@NonNull String packageName, @Nullable String certificateDigest,
+            boolean skipCertificateCheck) {
         mPackageName = packageName;
         mCertificateDigest = certificateDigest;
+        mSkipCertificateCheck = skipCertificateCheck;
     }
 
     @NonNull
@@ -38,9 +47,13 @@ final class SignedPackage {
         return mPackageName;
     }
 
-    @NonNull
+    @Nullable
     String getCertificateDigest() {
         return mCertificateDigest;
+    }
+
+    boolean skipCertificateCheck() {
+        return mSkipCertificateCheck;
     }
 
     boolean matchAnyPreinstalled() {
@@ -49,7 +62,7 @@ final class SignedPackage {
 
     @Override
     public String toString() {
-        return mPackageName + ":" + mCertificateDigest;
+        return mPackageName + ":" + mCertificateDigest + ":" + mSkipCertificateCheck;
     }
 
     @Override
@@ -57,12 +70,13 @@ final class SignedPackage {
         if (!(o instanceof SignedPackage that)) {
             return false;
         }
-        return Objects.equals(mPackageName, that.mPackageName)
+        return mSkipCertificateCheck == that.mSkipCertificateCheck
+                && Objects.equals(mPackageName, that.mPackageName)
                 && Objects.equals(mCertificateDigest, that.mCertificateDigest);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPackageName, mCertificateDigest);
+        return Objects.hash(mPackageName, mCertificateDigest, mSkipCertificateCheck);
     }
 }
