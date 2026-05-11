@@ -50,7 +50,10 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.qsShadeComponentsToTestTag
 import com.android.systemui.qs.panels.ui.model.EditModeTab
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
@@ -68,10 +71,21 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @get:Rule val composeRule = createComposeRule()
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val Kosmos.sharedQsShadeComponentsInteractor by
+        Kosmos.Fixture { qsShadeComponentsInteractor }
 
     @Before
     fun setUp() {
         kosmos.apply {
+            qsShadeComponentsViewModelFactory =
+                object : QsShadeComponentsViewModel.Factory {
+                    override fun create(isDualShade: Boolean): QsShadeComponentsViewModel =
+                        QsShadeComponentsViewModelImpl(
+                            sharedQsShadeComponentsInteractor,
+                            isDualShade,
+                        )
+                }
+
             editModeViewModel.startEditing()
             usingMediaInComposeFragment = false
         }
@@ -105,7 +119,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+            sharedQsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             composeRule.setLayoutTabContent()
 
@@ -130,7 +144,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+            sharedQsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             composeRule.setLayoutTabContent()
 
@@ -211,9 +225,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     ) {
         val actualComponents =
             if (isDualShade) {
-                qsShadeComponentsInteractor.qsDualShadeComponents
+                sharedQsShadeComponentsInteractor.qsDualShadeComponents
             } else {
-                qsShadeComponentsInteractor.qsSingleShadeComponents
+                sharedQsShadeComponentsInteractor.qsSingleShadeComponents
             }
         assertThat(actualComponents.elements).containsExactlyElementsIn(expected.elements).inOrder()
     }

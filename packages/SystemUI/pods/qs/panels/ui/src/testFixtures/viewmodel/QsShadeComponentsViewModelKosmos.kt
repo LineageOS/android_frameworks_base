@@ -19,7 +19,7 @@ package com.android.systemui.qs.panels.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
 
-val Kosmos.qsShadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory by
+var Kosmos.qsShadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory by
     Kosmos.Fixture {
         object : QsShadeComponentsViewModel.Factory {
             override fun create(isDualShade: Boolean): QsShadeComponentsViewModel =
