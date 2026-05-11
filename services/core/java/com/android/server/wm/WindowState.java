@@ -3437,13 +3437,15 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     void sendAppVisibilityToClients() {
-        if (mAttrs.type == TYPE_APPLICATION_STARTING) {
-            // Starting windows should remain visible on the client side.
+        super.sendAppVisibilityToClients();
+
+        final boolean clientVisible = mToken.isClientVisible();
+        // TODO(shell-transitions): This is currently only applicable to app windows, BUT we
+        //                          want to extend the "starting" concept to other windows.
+        if (mAttrs.type == TYPE_APPLICATION_STARTING && !clientVisible) {
+            // Don't hide the starting window.
             return;
         }
-
-        super.sendAppVisibilityToClients();
-        final boolean clientVisible = mToken.isClientVisible();
 
         try {
             if (DEBUG_VISIBILITY) Slog.v(TAG,
