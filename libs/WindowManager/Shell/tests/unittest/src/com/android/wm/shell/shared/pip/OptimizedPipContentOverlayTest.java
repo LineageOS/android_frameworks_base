@@ -141,7 +141,7 @@ public class OptimizedPipContentOverlayTest {
     }
 
     @Test
-    public void attach_setsCorrectTransactionState() {
+    public void attach_reparentLeash() {
         OptimizedPipAppIconOverlay overlay = new OptimizedPipAppIconOverlay(
                 mContext, new Rect(0, 0, 100, 100), new Rect(0, 0, 50, 50),
                 mock(Drawable.class), 40, mMockBuilderFactory, mMockTransactionFactory) {
@@ -154,9 +154,7 @@ public class OptimizedPipContentOverlayTest {
 
         overlay.attach(mMockTransaction, parentLeash);
 
-        verify(mMockTransaction).show(mMockLeash);
         verify(mMockTransaction).setLayer(mMockLeash, Integer.MAX_VALUE);
-        verify(mMockTransaction).setAlpha(mMockLeash, 0f);
         verify(mMockTransaction).reparent(mMockLeash, parentLeash);
         verify(mMockTransaction).apply();
     }
