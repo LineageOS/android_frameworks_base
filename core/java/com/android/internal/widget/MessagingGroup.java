@@ -149,6 +149,10 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
                 R.dimen.messaging_group_singleline_sender_padding_end);
         mNotificationTextMarginTop = res.getDimensionPixelSize(
                 R.dimen.notification_text_margin_top);
+        if (mShowingAvatar) {
+            setMinimumHeight(res.getDimensionPixelSize(
+                    R.dimen.notification_icon_circle_size));
+        }
     }
 
     public void updateClipRect() {
@@ -212,6 +216,8 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
     public void setShowingAvatar(boolean showingAvatar) {
         mAvatarView.setVisibility(showingAvatar ? VISIBLE : GONE);
         mShowingAvatar = showingAvatar;
+        setMinimumHeight(showingAvatar ? mContext.getResources().getDimensionPixelSize(
+                R.dimen.notification_icon_circle_size) : 0);
     }
 
     public void setSending(boolean sending) {
@@ -339,6 +345,9 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
 
     @Override
     public int getMeasuredType() {
+        if (mShowingAvatar && getMeasuredHeight() < getMinimumHeight()) {
+            return MEASURED_TOO_SMALL;
+        }
         if (mIsolatedMessage != null) {
             // We only want to show one group if we have an inline image, so let's return shortened
             // to avoid displaying the other ones.
