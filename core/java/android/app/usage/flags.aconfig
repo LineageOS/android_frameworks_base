@@ -50,3 +50,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enforce_caller_check_on_usage_reporting"
+    namespace: "backstage_power"
+    description: "Feature flag to enforce caller check on usage reporting APIs"
+    bug: "494770427"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

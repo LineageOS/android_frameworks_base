@@ -17,6 +17,7 @@
 package com.android.server.usage;
 
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
+import static android.app.usage.Flags.FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
@@ -53,6 +54,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
+import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -625,6 +627,73 @@ public class UsageStatsServiceTest {
         ParceledListSlice<AppStandbyInfo> slice = mService.new BinderService()
                 .getAppStandbyBuckets(TEST_PKG, TEST_USER_ID);
         assertTrue(slice.getList().isEmpty());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportPastUsageStart_throwsSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportPastUsageStart");
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().reportPastUsageStart(
+                        mock(IBinder.class), "token", 0, OTHER_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportUsageStop_throwsSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportUsageStop");
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().reportUsageStop(
+                        mock(IBinder.class), "token", OTHER_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportPastUsageStart_doesNotThrowSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportPastUsageStart");
+        mService.new BinderService().reportPastUsageStart(
+                mock(IBinder.class), "token", 0, OTHER_PKG);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportUsageStop_doesNotThrowSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportUsageStop");
+        // An IllegalArgumentException is expected here because the usage session was never
+        // started, rather than a SecurityException because the caller check is not enabled
+        // (i.e. the flag is OFF).
+        assertThrows(IllegalArgumentException.class,
+                () -> mService.new BinderService().reportUsageStop(
+                        mock(IBinder.class), "token", OTHER_PKG));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportUsageStart_throwsSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportUsageStart");
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().reportUsageStart(
+                        mock(IBinder.class), "token", OTHER_PKG));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING)
+    public void reportUsageStart_doesNotThrowSecurityExceptionWithMismatchedPackage()
+            throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, OTHER_PKG, OTHER_UID,
+                "reportUsageStart");
+        mService.new BinderService().reportUsageStart(
+                mock(IBinder.class), "token", OTHER_PKG);
     }
 
     private static class TestUsageEventListener implements
