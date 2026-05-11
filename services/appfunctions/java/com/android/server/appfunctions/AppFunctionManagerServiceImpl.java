@@ -99,6 +99,7 @@ import android.os.ShellCallback;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -118,6 +119,7 @@ import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.appfunctions.AppFunctionExecutors.SerialExecutor;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -145,6 +147,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     private final ServiceConfig mServiceConfig;
     private final Context mContext;
     private final Map<String, Object> mLocks = new WeakHashMap<>();
+    private final ArrayMap<String, SerialExecutor> mPerPackageSerialExecutors = new ArrayMap<>();
     private final AppFunctionsLoggerWrapper mLoggerWrapper;
     private final PackageManagerInternal mPackageManagerInternal;
     // Not Guarded by lock since this is only accessed in main thread.
@@ -378,8 +381,12 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull ParcelFileDescriptor err,
             @NonNull String[] args) {
         return new AppFunctionManagerServiceShellCommand(mContext, this)
-                .exec(this,in.getFileDescriptor(), out.getFileDescriptor(),
-                        err.getFileDescriptor(), args);
+                .exec(
+                        this,
+                        in.getFileDescriptor(),
+                        out.getFileDescriptor(),
+                        err.getFileDescriptor(),
+                        args);
     }
 
     @Override
@@ -1056,19 +1063,46 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             reportException(callback, e);
             return;
         }
-        THREAD_POOL_EXECUTOR.execute(
-                () -> {
-                    try {
-                        synchronized (getLockForPackage(callingPackage)) {
-                            setAppFunctionEnabledInternalLocked(
-                                    callingPackage, functionIdentifier, userHandle, enabledState);
+        if (android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()) {
+            // By using a serial executor, we can ensure that subsequent calls to
+            // setAppFunctionEnabledfor the same package will wait for the previous call to
+            // complete, without requiring a package-level lock.
+            getSerialExecutorForPackage(callingPackage)
+                    .execute(
+                            () -> {
+                                try {
+                                    setAppFunctionEnabledInternalLocked(
+                                            callingPackage,
+                                            functionIdentifier,
+                                            userHandle,
+                                            enabledState);
+                                    callback.onSuccess();
+                                } catch (Exception e) {
+                                    Slog.e(TAG, "Error in setAppFunctionEnabled: ", e);
+                                    reportException(callback, e);
+                                }
+                            });
+
+        } else {
+            THREAD_POOL_EXECUTOR.execute(
+                    () -> {
+                        try {
+                            synchronized (getLockForPackage(callingPackage)) {
+                                // Okay to use a simple executor here because the call back just
+                                // completes the future.
+                                setAppFunctionEnabledInternalLocked(
+                                        callingPackage,
+                                        functionIdentifier,
+                                        userHandle,
+                                        enabledState);
+                            }
+                            callback.onSuccess();
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Error in setAppFunctionEnabled: ", e);
+                            reportException(callback, e);
                         }
-                        callback.onSuccess();
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Error in setAppFunctionEnabled: ", e);
-                        reportException(callback, e);
-                    }
-                });
+                    });
+        }
     }
 
     @Override
@@ -1320,11 +1354,10 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     /**
      * Sets the enabled status of a specified app function.
      *
-     * <p>Required to hold a lock to call this function to avoid document changes during the
-     * process.
+     * <p>Caller is required to ensure that the multiple calls to this method for a single package
+     * are not executed concurrently.
      */
     @WorkerThread
-    @GuardedBy("getLockForPackage(callingPackage)")
     private void setAppFunctionEnabledInternalLocked(
             @NonNull String callingPackage,
             @NonNull String functionIdentifier,
@@ -1349,7 +1382,11 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         try (FutureAppSearchSession runtimeMetadataSearchSession =
                 new FutureAppSearchSessionImpl(
                         perUserAppSearchManager,
-                        THREAD_POOL_EXECUTOR,
+                        // Okay to use a simple executor here because the call back just completes
+                        // the future.
+                        android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()
+                                ? Runnable::run
+                                : THREAD_POOL_EXECUTOR,
                         runtimeMetadataSearchContext)) {
             AppFunctionRuntimeMetadata existingMetadata =
                     new AppFunctionRuntimeMetadata(
@@ -1375,8 +1412,13 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
     }
 
+    /**
+     * Sets the enabled status of a specified app function.
+     *
+     * <p>Caller is required to ensure that the multiple calls to this method for a single package
+     * are not executed concurrently.
+     */
     @WorkerThread
-    @GuardedBy("getLockForPackage(callingPackage)")
     private void setAppFunctionEnabledInternalLocked2(
             @NonNull String callingPackage,
             @NonNull String functionIdentifier,
@@ -1404,7 +1446,11 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         try (FutureAppSearchSession runtimeMetadataSearchSession =
                 new FutureAppSearchSessionImpl(
                         perUserAppSearchManager,
-                        THREAD_POOL_EXECUTOR,
+                        // Okay to use a simple executor here because the call back just completes
+                        // the future.
+                        android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()
+                                ? Runnable::run
+                                : THREAD_POOL_EXECUTOR,
                         runtimeMetadataSearchContext)) {
 
             AppFunctionMetadataReader.AppFunctionEnabledState existingEnabledState =
@@ -1677,6 +1723,27 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             // map grow without an upper bound.
             mLocks.values().removeAll(Collections.singleton(null)); // Remove null values
             return mLocks.computeIfAbsent(callingPackage, k -> new Object());
+        }
+    }
+
+    /**
+     * Retrieves the serial executor associated with the given package name.
+     *
+     * <p>This method returns the executor from the {@link mPerPackageSerialExecutors} map if it
+     * exists. If no executor is found for the given package name, a new serial executor is created,
+     * stored in the map, and returned.
+     */
+    @VisibleForTesting
+    @NonNull
+    SerialExecutor getSerialExecutorForPackage(String callingPackage) {
+        synchronized (mPerPackageSerialExecutors) {
+            // Get or create the executor for the given package.
+            SerialExecutor executor = mPerPackageSerialExecutors.get(callingPackage);
+            if (executor == null) {
+                executor = new SerialExecutor(THREAD_POOL_EXECUTOR);
+                mPerPackageSerialExecutors.put(callingPackage, executor);
+            }
+            return executor;
         }
     }
 
