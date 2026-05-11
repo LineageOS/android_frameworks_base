@@ -1106,7 +1106,8 @@ public class InsetsControllerTest {
 
     @Test
     @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
-    public void testThreadAnimation_noEndWithoutPrepare() {
+    public void testNoEndWithoutPrepare_onAnimationThread() {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(false);
         prepareControls();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             clearInvocations(mTestHost);
@@ -1115,16 +1116,45 @@ public class InsetsControllerTest {
             mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
                     false /* skipsCallbacks */, null /* statsToken */);
 
-            // Verify that prepare was NOT called
-            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(any(), anyBoolean(),
-                    anyBoolean(), anyBoolean());
+            // Verify that prepare was not called when running on the animation thread.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
 
             // Cancel the animation
             mController.cancelExistingAnimations();
 
-            // Verify that end was NOT called
-            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(any(), anyBoolean(),
-                    anyBoolean(), anyBoolean());
+            // Verify that end was not called when running on the animation thread.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+        });
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testEndWithoutPrepare_onAppThread() {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // Call applyAnimation which should use InsetsAnimationThreadControlRunner
+            mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
+                    false /* skipsCallbacks */, null /* statsToken */);
+
+            // Verify that prepare was called when running on the application thread.
+            verify(mTestHost).dispatchWindowInsetsAnimationPrepare(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+
+            // Verify that end was not called yet.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+
+            // Cancel the animation
+            mController.cancelExistingAnimations();
+
+            // Verify that end was called from cancel when running on the application thread.
+            verify(mTestHost).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
         });
     }
 
