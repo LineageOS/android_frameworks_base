@@ -27,6 +27,7 @@ import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputManager;
 import android.hardware.input.SystemAction;
 import android.os.UserHandle;
+import android.util.ArrayMap;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -218,15 +219,24 @@ final class PeripheralCustomizationController {
                 return;
             }
         }
-        AidlCustomizationTrigger trigger = data.trigger;
+        AidlCustomizationTrigger aidlTrigger = data.trigger;
         List<InputDevice> devices = validateAndGetDevices(data.vendorId, data.productId);
-        validateTrigger(data.vendorId, data.productId, trigger);
+        validateTrigger(data.vendorId, data.productId, aidlTrigger);
 
         int toKey = getKeyCodeForActionType(data.systemAction.actionType);
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
+            CustomizationTrigger trigger =
+                    CustomizationTrigger.createTriggerForKey(aidlTrigger.mCode);
+            synchronized (mUserLock) {
+                PeripheralCustomizationRecord pData =
+                        getOrCreateLocalCustomizationDataLocked(userId, data.vendorId,
+                                data.productId);
+                pData.keyRemappingMap().put(trigger,
+                        new SystemAction(data.systemAction.actionType));
+            }
             for (InputDevice device : devices) {
                 mInputDeviceRemapper.remapKey(userId, device.getIdentifier(),
-                        trigger.mCode,
+                        aidlTrigger.mCode,
                         toKey);
             }
         } else {
@@ -235,35 +245,82 @@ final class PeripheralCustomizationController {
         }
     }
 
+    @GuardedBy("mUserLock")
+    private PeripheralCustomizationRecord getOrCreateLocalCustomizationDataLocked(
+            @UserIdInt int userId, int vendorId, int productId) {
+
+        Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
+                mPeripheralCustomizations.get(userId);
+        if (userMap == null) {
+            userMap = new ArrayMap<>();
+            mPeripheralCustomizations.put(userId, userMap);
+        }
+
+        Pair<Integer, Integer> modelKey = new Pair<>(vendorId, productId);
+        PeripheralCustomizationRecord record = userMap.get(modelKey);
+        if (record == null) {
+            record = new PeripheralCustomizationRecord(vendorId, productId, new ArrayMap<>());
+            userMap.put(modelKey, record);
+        }
+        return record;
+    }
+
     public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
                                               @NonNull AidlCustomizationTrigger trigger) {
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        validateTrigger(vendorId, productId, trigger);
+
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
                 // persistence is implemented.
                 return;
             }
+            Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
+                    mPeripheralCustomizations.get(userId);
+            if (userMap != null) {
+                Pair<Integer, Integer> modelKey = new Pair<>(vendorId, productId);
+                PeripheralCustomizationRecord record = userMap.get(modelKey);
+                if (record != null) {
+                    record.keyRemappingMap()
+                            .remove(CustomizationTrigger.createTriggerForKey(trigger.mCode));
+                    if (record.keyRemappingMap().isEmpty()) {
+                        userMap.remove(modelKey);
+                    }
+                }
+
+                if (userMap.isEmpty()) {
+                    mPeripheralCustomizations.remove(userId);
+                }
+            }
         }
-        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+
         for (InputDevice device : devices) {
-            // TODO(b/508638193): Remove the customization from mPeripheralCustomizations map.
             mInputDeviceRemapper.removeKeyRemapping(userId, device.getIdentifier(), trigger.mCode);
         }
     }
 
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
                                                   int productId) {
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
                 // persistence is implemented.
                 return;
             }
+            Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
+                    mPeripheralCustomizations.get(userId);
+            if (userMap != null) {
+                userMap.remove(new Pair<>(vendorId, productId));
+
+                if (userMap.isEmpty()) {
+                    mPeripheralCustomizations.remove(userId);
+                }
+            }
         }
-        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
 
         for (InputDevice device : devices) {
-            // TODO(b/508638193): Remove all the customization from mPeripheralCustomizations map.
             mInputDeviceRemapper.clearAllKeyRemappings(userId, device.getIdentifier());
         }
     }
