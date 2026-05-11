@@ -58,6 +58,7 @@ constructor(private val optionalContextualCursorInteractor: Optional<ContextualC
                 }
             },
             isSelected = isSelected,
+            contentDescription = contentDescription,
         )
 
     @AssistedFactory
