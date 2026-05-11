@@ -22,11 +22,9 @@ import static com.android.media.flags.Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTE
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.Context;
 import android.media.MediaRoute2Info.RoutingType;
-import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -80,8 +78,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
     private final List<String> mAllowedPackages;
 
     private final boolean mShouldPerformActiveScan;
-    @Nullable
-    private final Bundle mExtras;
 
     /**
      * An empty discovery preference.
@@ -96,7 +92,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
         mPackageOrder = builder.mPackageOrder;
         mAllowedPackages = builder.mAllowedPackages;
         mShouldPerformActiveScan = builder.mActiveScan;
-        mExtras = builder.mExtras;
     }
 
     RouteDiscoveryPreference(@NonNull Parcel in) {
@@ -108,7 +103,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
         mPackageOrder = in.createStringArrayList();
         mAllowedPackages = in.createStringArrayList();
         mShouldPerformActiveScan = in.readBoolean();
-        mExtras = in.readBundle();
     }
 
     /**
@@ -190,12 +184,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
         return !mPackageOrder.isEmpty();
     }
 
-    /** @hide */
-    @Nullable
-    public Bundle getExtras() {
-        return mExtras;
-    }
-
     @Override
     public int describeContents() {
         return 0;
@@ -208,7 +196,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
         dest.writeStringList(mPackageOrder);
         dest.writeStringList(mAllowedPackages);
         dest.writeBoolean(mShouldPerformActiveScan);
-        dest.writeBundle(mExtras);
     }
 
     /**
@@ -231,7 +218,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
                         + MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes));
         pw.println(indent + "mPackageOrder=" + mPackageOrder);
         pw.println(indent + "mAllowedPackages=" + mAllowedPackages);
-        pw.println(indent + "mExtras=" + mExtras);
     }
 
     @Override
@@ -282,10 +268,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
         Set<Integer> mRoutingTypes;
         List<String> mPackageOrder;
         List<String> mAllowedPackages;
-
         boolean mActiveScan;
-
-        Bundle mExtras;
 
         public Builder(@NonNull List<String> preferredFeatures, boolean activeScan) {
             Objects.requireNonNull(preferredFeatures, "preferredFeatures must not be null");
@@ -305,7 +288,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
             mPackageOrder = preference.getDeduplicationPackageOrder();
             mAllowedPackages = preference.getAllowedPackages();
             mActiveScan = preference.shouldPerformActiveScan();
-            mExtras = preference.getExtras();
         }
 
         /**
@@ -424,16 +406,6 @@ public final class RouteDiscoveryPreference implements Parcelable {
         public Builder setDeduplicationPackageOrder(@NonNull List<String> packageOrder) {
             Objects.requireNonNull(packageOrder, "packageOrder must not be null");
             mPackageOrder = List.copyOf(packageOrder);
-            return this;
-        }
-
-        /**
-         * Sets the extras of the route.
-         * @hide
-         */
-        @NonNull
-        public Builder setExtras(@Nullable Bundle extras) {
-            mExtras = extras;
             return this;
         }
 
