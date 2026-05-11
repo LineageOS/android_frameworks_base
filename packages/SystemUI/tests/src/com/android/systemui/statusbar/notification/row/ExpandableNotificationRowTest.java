@@ -79,6 +79,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
 import com.android.systemui.statusbar.notification.AboveShelfChangedListener;
 import com.android.systemui.statusbar.notification.SourceType;
+import com.android.systemui.statusbar.notification.LaunchAnimationParameters;
 import com.android.systemui.statusbar.notification.collection.BundleSpec;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.icon.IconPack;
@@ -1483,6 +1484,28 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.setActualHeight(100, true);
 
         verify(mAnimatedNotificationBackground).setActualHeight(100);
+        verify(mAnimatedNotificationBackground).onAppearAnimationFinished(false, false);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void applyLaunchAnimationParams_propagatesRadiiToAnimatedBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        LaunchAnimationParameters params =
+                new LaunchAnimationParameters(
+                        /* top= */ 0,
+                        /* bottom= */ 100,
+                        /* left= */ 0,
+                        /* right= */ 100,
+                        /* topCornerRadius= */ 32f,
+                        /* bottomCornerRadius= */ 32f);
+        params.setVisible(true);
+        row.applyLaunchAnimationParams(params);
+
+        verify(mAnimatedNotificationBackground).setRadii(32f, 32f);
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
