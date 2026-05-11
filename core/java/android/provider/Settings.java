@@ -22011,6 +22011,14 @@ public final class Settings {
             @Readable
             public static final String RAISE_TO_TALK_ENABLED = "raise_to_talk_enabled";
 
+            /**
+             * Whether Gemini is enabled and ready to support Raise-to-Talk
+             *
+             * @hide
+             */
+            @Readable
+            public static final String RAISE_TO_TALK_GEMINI_ENABLED =
+                    "raise_to_talk_gemini_enabled";
 
             /**
              * Whether Raise-to-Talk is actually enabled based on both the user setting and the
