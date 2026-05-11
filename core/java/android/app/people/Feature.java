@@ -26,12 +26,15 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Generic representation of a feature to support different data types. Only exactly one type can be
@@ -71,34 +74,118 @@ public final class Feature implements Parcelable {
         mValues = checkNotNull(values, "values cannot be null");
     }
 
-    /** Creates a new {@link Feature} of type {@link #KIND_BOOLEAN}. */
+    /**
+     * Creates a new {@link Feature} of type {@link #KIND_BOOLEAN}.
+     *
+     * @param values The boolean values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
     @NonNull
     public static Feature booleanFeature(@NonNull List<Boolean> values) {
-        return new Feature(KIND_BOOLEAN, values);
+        return new Feature(KIND_BOOLEAN, Collections.unmodifiableList(values));
     }
 
-    /** Creates a new {@link Feature} of type {@link #KIND_LONG}. */
+    /**
+     * Same as above but accepts vararg.
+     *
+     * @param values The boolean values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
+    @NonNull
+    public static Feature booleanFeature(@NonNull boolean... values) {
+        List<Boolean> allValues = new ArrayList<>(values.length);
+        for (boolean v : values) {
+            allValues.add(v);
+        }
+        return Feature.booleanFeature(allValues);
+    }
+
+    /**
+     * Creates a new {@link Feature} of type {@link #KIND_LONG}.
+     *
+     * @param values The long values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
     @NonNull
     public static Feature longFeature(@NonNull List<Long> values) {
-        return new Feature(KIND_LONG, values);
+        return new Feature(KIND_LONG, Collections.unmodifiableList(values));
     }
 
-    /** Creates a new {@link Feature} of type {@link #KIND_DOUBLE}. */
+    /**
+     * Same as above but accepts vararg.
+     *
+     * @param values The long values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
+    @NonNull
+    public static Feature longFeature(@NonNull long... values) {
+        return Feature.longFeature(Arrays.stream(values).boxed().collect(Collectors.toList()));
+    }
+
+    /**
+     * Creates a new {@link Feature} of type {@link #KIND_DOUBLE}.
+     *
+     * @param values The double values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
     @NonNull
     public static Feature doubleFeature(@NonNull List<Double> values) {
-        return new Feature(KIND_DOUBLE, values);
+        return new Feature(KIND_DOUBLE, Collections.unmodifiableList(values));
     }
 
-    /** Creates a new {@link Feature} of type {@link #KIND_STRING}. */
+    /**
+     * Same as above but accepts vararg.
+     *
+     * @param values The double values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
+    @NonNull
+    public static Feature doubleFeature(@NonNull double... values) {
+        return Feature.doubleFeature(Arrays.stream(values).boxed().collect(Collectors.toList()));
+    }
+
+    /**
+     * Creates a new {@link Feature} of type {@link #KIND_STRING}.
+     *
+     * @param values The string values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
     @NonNull
     public static Feature stringFeature(@NonNull List<String> values) {
-        return new Feature(KIND_STRING, values);
+        return new Feature(KIND_STRING, Collections.unmodifiableList(values));
     }
 
-    /** Creates a new {@link Feature} of type {@link #KIND_BYTES}. */
+    /**
+     * Same as above but accepts vararg.
+     *
+     * @param values The string values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
+    @NonNull
+    public static Feature stringFeature(@NonNull String... values) {
+        return Feature.stringFeature(Arrays.asList(values));
+    }
+
+    /**
+     * Creates a new {@link Feature} of type {@link #KIND_BYTES}.
+     *
+     * @param values The bytes values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
     @NonNull
     public static Feature bytesFeature(@NonNull List<byte[]> values) {
-        return new Feature(KIND_BYTES, values);
+        return new Feature(KIND_BYTES, Collections.unmodifiableList(values));
+    }
+
+    /**
+     * Same as above but accepts vararg.
+     *
+     * @param values The bytes values of the feature.
+     * @return A new {@link Feature} with the given values.
+     */
+    @NonNull
+    public static Feature bytesFeature(@NonNull byte[]... values) {
+        return Feature.bytesFeature(Arrays.asList(values));
     }
 
     /** Returns the data type of this {@link Feature}. */
@@ -178,15 +265,17 @@ public final class Feature implements Parcelable {
                     int kind = in.readInt();
                     return switch (kind) {
                         case KIND_BOOLEAN ->
-                                new Feature(kind, readListFromParcel(in, Boolean.class));
-                        case KIND_LONG -> new Feature(kind, readListFromParcel(in, Long.class));
-                        case KIND_DOUBLE -> new Feature(kind, readListFromParcel(in, Double.class));
+                                Feature.booleanFeature(readListFromParcel(in, Boolean.class));
+                        case KIND_LONG -> Feature.longFeature(readListFromParcel(in, Long.class));
+                        case KIND_DOUBLE ->
+                                Feature.doubleFeature(readListFromParcel(in, Double.class));
                         case KIND_STRING -> {
                             List<String> list = new ArrayList<>();
                             in.readStringList(list);
-                            yield new Feature(kind, Collections.unmodifiableList(list));
+                            yield Feature.stringFeature(list);
                         }
-                        case KIND_BYTES -> new Feature(kind, readListFromParcel(in, byte[].class));
+                        case KIND_BYTES ->
+                                Feature.bytesFeature(readListFromParcel(in, byte[].class));
                         default ->
                                 throw new IllegalArgumentException("Unknown feature kind: " + kind);
                     };
@@ -202,6 +291,6 @@ public final class Feature implements Parcelable {
     private static <T> List<T> readListFromParcel(@NonNull Parcel in, Class<T> clazz) {
         List<T> list = new ArrayList<>();
         in.readList(list, clazz.getClassLoader(), clazz);
-        return Collections.unmodifiableList(list);
+        return list;
     }
 }
