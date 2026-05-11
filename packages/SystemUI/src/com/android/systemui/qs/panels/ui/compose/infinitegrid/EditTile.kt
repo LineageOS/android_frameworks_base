@@ -18,6 +18,7 @@
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColor
@@ -168,6 +169,7 @@ import com.android.compose.modifiers.height
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.brightness.ui.compose.BrightnessSliderContent
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.icons.Undo
@@ -185,7 +187,6 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileArrangementPadding
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileHeight
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.ToggleTargetSize
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Brightness
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.TilesGrid
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AUTO_SCROLL_DISTANCE
@@ -401,9 +402,15 @@ fun DefaultEditTileGrid(
                                 is EditModeTab.LayoutTab -> {
                                     layoutTabComposer.Content(
                                         viewmodel = layoutTabViewModel,
-                                        brightness = { Brightness() },
+                                        brightness = { QsBrightness() },
                                         tilesGrid = { TilesGrid() },
-                                        media = { Media() },
+                                        media = {
+                                            Media(
+                                                textColor = MaterialTheme.colorScheme.onSurface,
+                                                backgroundColor =
+                                                    LocalAndroidColorScheme.current.surfaceEffect0,
+                                            )
+                                        },
                                         modifier =
                                             Modifier.fillMaxSize()
                                                 .sysuiResTag(EDIT_MODE_LAYOUT_TAB_ROOT_TAG),
@@ -438,7 +445,7 @@ fun DefaultEditTileGrid(
             if (tabsViewModel?.selectedTab == EditModeTab.LayoutTab) {
                 layoutTabComposer.DragShadow(
                     layoutTabViewModel,
-                    brightness = { Brightness() },
+                    brightness = { QsBrightness() },
                     tilesGrid = { TilesGrid() },
                     media = { Media() },
                     modifier = Modifier,
@@ -1547,6 +1554,18 @@ fun EditTile(
             modifier = Modifier.weight(1f).graphicsLayer { this.alpha = progress() },
         )
     }
+}
+
+@VisibleForTesting
+@Composable
+fun QsBrightness(modifier: Modifier = Modifier) {
+    BrightnessSliderContent(
+        value = 50f,
+        onValueChange = {},
+        valueRange = 0f..100f,
+        enabled = false,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 private fun MeasureScope.iconHorizontalCenter(
