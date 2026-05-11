@@ -23,13 +23,10 @@ import android.net.wifi.WifiManager
 import android.net.wifi.WifiManager.UNKNOWN_SSID
 import android.net.wifi.sharedconnectivity.app.NetworkProviderInfo
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
@@ -1209,8 +1206,7 @@ class WifiRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT)
-    fun oneUserVerifyCreatingWifiPickerTracker_multiuserFlagEnabled() =
+    fun oneUserVerifyCreatingWifiPickerTracker() =
         testScope.runTest {
             val primaryUserMockContext = mock<Context>()
             mContext.prepareCreateContextAsUser(
@@ -1230,8 +1226,7 @@ class WifiRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT)
-    fun changeUserVerifyCreatingWifiPickerTracker_multiuserEnabled() =
+    fun changeUserVerifyCreatingWifiPickerTracker() =
         testScope.runTest {
             val primaryUserMockContext = mock<Context>()
             mContext.prepareCreateContextAsUser(
@@ -1262,43 +1257,6 @@ class WifiRepositoryImplTest : SysuiTestCase() {
             verify(wifiPickerTrackerFactory).create(newCaptor.capture(), any(), any(), any())
             verify(wifiPickerTracker).close()
             assertThat(newCaptor.firstValue).isEqualTo(otherUserMockContext)
-        }
-
-    @Test
-    @DisableFlags(FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT)
-    fun changeUserVerifyCreatingWifiPickerTracker_multiuserDisabled() =
-        testScope.runTest {
-            val primaryUserMockContext = mock<Context>()
-            mContext.prepareCreateContextAsUser(
-                UserHandle.of(PRIMARY_USER_ID),
-                primaryUserMockContext,
-            )
-
-            userRepository.setSelectedUserInfo(PRIMARY_USER)
-
-            collectLastValue(underTest.wifiNetwork)
-
-            val contextCaptor = argumentCaptor<Context>()
-            verify(wifiPickerTrackerFactory).create(contextCaptor.capture(), any(), any(), any())
-            // If the flag is off, verify that we do NOT use the context from #createContextAsUser
-            // and we instead use the top-level context
-            assertThat(contextCaptor.firstValue).isNotEqualTo(primaryUserMockContext)
-            assertThat(contextCaptor.firstValue).isEqualTo(mContext)
-
-            reset(wifiPickerTrackerFactory)
-
-            // WHEN we switch to a different user
-            val otherUserMockContext = mock<Context>()
-            mContext.prepareCreateContextAsUser(
-                UserHandle.of(ANOTHER_USER_ID),
-                otherUserMockContext,
-            )
-            userRepository.setSelectedUserInfo(ANOTHER_USER)
-
-            // THEN we do NOT re-create WifiPickerTracker because the multiuser flag is off
-            verify(wifiPickerTrackerFactory, never()).create(any(), any(), any(), any())
-            verify(wifiPickerTracker, never()).onStop()
-            verify(wifiPickerTracker, never()).close()
         }
 
     @Test

@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.connectivity;
 
-import static com.android.systemui.Flags.multiuserWifiPickerTrackerSupport;
-
 import android.content.Context;
 import android.content.Intent;
 import android.os.UserHandle;
@@ -126,11 +124,6 @@ public class AccessPointControllerImpl implements AccessPointController,
 
     void onUserSwitched(int newUserId) {
         mCurrentUser = newUserId;
-        // Return early if multiuser support is not enabled.
-        if (!multiuserWifiPickerTrackerSupport()) {
-            return;
-        }
-
         if (mWifiPickerTracker != null) {
             mWifiPickerTracker.close();
         }

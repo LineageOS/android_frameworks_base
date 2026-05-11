@@ -1032,16 +1032,6 @@ flag {
 }
 
 flag {
-   name: "multiuser_wifi_picker_tracker_support"
-   namespace: "systemui"
-   description: "Adds WifiPickerTracker support for multiple users to support when HSUM is enabled."
-   bug: "371586248"
-   metadata {
-        purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
     name: "nesteddraggable_gesture_pickup"
     namespace: "systemui"
     description: "Gesture drag pick up in NestedDraggable"

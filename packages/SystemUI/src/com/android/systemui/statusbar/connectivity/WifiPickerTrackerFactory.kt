@@ -22,7 +22,6 @@ import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.SimpleClock
 import androidx.lifecycle.Lifecycle
-import com.android.systemui.Flags.multiuserWifiPickerTrackerSupport
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.util.concurrency.ThreadFactory
@@ -42,7 +41,6 @@ import javax.inject.Inject
 class WifiPickerTrackerFactory
 @Inject
 constructor(
-    private val applicationContext: Context,
     private val wifiManager: WifiManager?,
     private val connectivityManager: ConnectivityManager,
     private val systemClock: SystemClock,
@@ -73,15 +71,9 @@ constructor(
         return if (wifiManager == null) {
             null
         } else {
-            val contextToUse =
-                if (multiuserWifiPickerTrackerSupport()) {
-                    userContext
-                } else {
-                    applicationContext
-                }
             WifiPickerTracker(
                 lifecycle,
-                contextToUse,
+                userContext,
                 wifiManager,
                 connectivityManager,
                 mainHandler,
