@@ -273,7 +273,8 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
-    public void testExternalDisplayNoLongerAutoEnabled() {
+    public void testExternalDisplayNoLongerAutoEnabledWithUpdatedDialogFlag() {
+        when(mMockedFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockedLogicalDisplay.canHostTasksLocked()).thenReturn(true);
         mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(mMockedLogicalDisplay);
         mExternalDisplayPolicy.onBootCompleted();
@@ -282,6 +283,7 @@ public class ExternalDisplayPolicyTest {
 
     @Test
     public void testExternalDisplayAutoEnabledWithLayoutConfiguration() {
+        when(mMockedFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockedLogicalDisplay.canHostTasksLocked()).thenReturn(true);
         when(mMockedLogicalDisplayMapper.isEnabledInLayoutLocked(any())).thenReturn(true);
         mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(mMockedLogicalDisplay);
@@ -385,8 +387,6 @@ public class ExternalDisplayPolicyTest {
         final IThermalEventListener listener = mThermalEventListenerCaptor.getValue();
         assertThat(listener).isNotNull();
         assertThat(mThermalEventTypeCaptor.getValue()).isEqualTo(Temperature.TYPE_SKIN);
-        // Clear invocations to avoid interference from onBootCompleted().
-        clearInvocations(mMockedLogicalDisplayMapper);
         return listener;
     }
 }

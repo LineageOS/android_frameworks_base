@@ -20,6 +20,7 @@ import android.os.Build;
 import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.Slog;
+import android.window.DesktopExperienceFlags;
 
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugUtils;
@@ -66,6 +67,10 @@ public class DisplayManagerFlags {
     private final FlagState mEnableHdrOverridePluginTypeFlagState = new FlagState(
             Flags.FLAG_ENABLE_HDR_OVERRIDE_PLUGIN_TYPE,
             Flags::enableHdrOverridePluginType
+    );
+    private final FlagState mEnableDisplayContentModeManagementFlagState = new FlagState(
+            Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
+            DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT::isTrue
     );
 
     private final FlagState mSubscribeGranularDisplayEvents = new FlagState(
@@ -135,6 +140,10 @@ public class DisplayManagerFlags {
 
     public boolean isHdrOverrideEnabled() {
         return mEnableHdrOverridePluginTypeFlagState.isEnabled();
+    }
+
+    public boolean isDisplayContentModeManagementEnabled() {
+        return mEnableDisplayContentModeManagementFlagState.isEnabled();
     }
 
     /**
@@ -207,6 +216,7 @@ public class DisplayManagerFlags {
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mSubscribeGranularDisplayEvents);
+        pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
