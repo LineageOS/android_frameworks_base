@@ -70,7 +70,8 @@ constructor(
             }
             if (
                 (Flags.pressAnyKeyToAccessBouncer() || Flags.pressAnyKeyToAccessBouncer2()) &&
-                    isDeviceAwake()
+                    isDeviceAwake() &&
+                    event.isPrintingKey
             ) {
                 return collapseShadeLockedOrShowPrimaryBouncer(loggingReason = "Key pressed")
             }
