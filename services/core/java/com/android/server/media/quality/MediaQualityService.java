@@ -1172,7 +1172,8 @@ public class MediaQualityService extends SystemService {
                         + "no permission to get all picture profiles for tv input");
                 return new ArrayList<>();
             }
-            String[] columns = MediaQualityUtils.getMediaProfileColumns(/* includeParams= */ true);
+            String[] columns = MediaQualityUtils.getMediaProfileColumns(
+                    /* includeParams= */ true);
             String selection = BaseParameters.PARAMETER_TYPE + " = ? AND "
                     + BaseParameters.PARAMETER_INPUT_ID + " = ?";
             String[] selectionArguments = {
@@ -2308,7 +2309,8 @@ public class MediaQualityService extends SystemService {
             try (
                     Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
                             mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME,
-                            MediaQualityUtils.getMediaProfileColumns(includeParams),
+                            MediaQualityUtils.getMediaProfileColumns(
+                                    includeParams),
                             selection.toString(),
                             selectionArguments.toArray(new String[0]))
             ) {
@@ -2352,7 +2354,8 @@ public class MediaQualityService extends SystemService {
             try (
                     Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
                             mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME,
-                            MediaQualityUtils.getMediaProfileColumns(includeParams),
+                            MediaQualityUtils.getMediaProfileColumns(
+                                    includeParams),
                             selection.toString(),
                             selectionArguments.toArray(new String[0]))
             ) {
@@ -2551,7 +2554,8 @@ public class MediaQualityService extends SystemService {
 
             try (Cursor cursor = getCursorAfterQuerying(
                     mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME,
-                    MediaQualityUtils.getMediaProfileColumns(includeParams), selection,
+                    MediaQualityUtils.getMediaProfileColumns(
+                            includeParams), selection,
                     selectionArguments)) {
                 int count = cursor.getCount();
                 if (count == 0) {
@@ -2593,7 +2597,8 @@ public class MediaQualityService extends SystemService {
 
             try (Cursor cursor = getCursorAfterQuerying(
                     mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME,
-                    MediaQualityUtils.getMediaProfileColumns(includeParams), selection,
+                    MediaQualityUtils.getMediaProfileColumns(
+                            includeParams), selection,
                     selectionArguments)) {
                 int count = cursor.getCount();
                 if (count == 0) {
