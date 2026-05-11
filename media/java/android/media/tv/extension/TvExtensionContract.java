@@ -1307,10 +1307,85 @@ public class TvExtensionContract {
         public @interface HBBTV_PRIVACY_POLICY_PERSISTENT_STORAGE {}
 
        /**
-        *  Json string represent oppapp launch parameters
+        *  Json string represent opapp launch parameters
         *
         */
         public static final String COLUMN_OPAPP_LAUNCH_PARAMS = "opapp_launch_params";
+
+        /**
+         * The value is a {@link AeasFilterAudience}.
+         * @hide
+         */
+        public static final String COLUMN_AEAS_FILTER_AUDIENCE = "aeas_filter_audience";
+
+        /** @hide */
+        public static final int AEAS_FILTER_AUDIENCE_NONE = 0;
+        /** @hide */
+        public static final int AEAS_FILTER_AUDIENCE_PUBLIC = 1;
+        /** @hide */
+        public static final int AEAS_FILTER_AUDIENCE_RESTRICTED = 2;
+        /** @hide */
+        public static final int AEAS_FILTER_AUDIENCE_PRIVATE = 3;
+
+        /** @hide */
+        @IntDef({
+            AEAS_FILTER_AUDIENCE_NONE,
+            AEAS_FILTER_AUDIENCE_PUBLIC,
+            AEAS_FILTER_AUDIENCE_RESTRICTED,
+            AEAS_FILTER_AUDIENCE_PRIVATE
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface AeasFilterAudience {}
+
+        /**
+         * The value is a {@link AeasFilterPriority}.
+         * @hide
+         */
+        public static final String COLUMN_AEAS_FILTER_PRIORITY = "aeas_filter_priority";
+
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_NONE = 0;
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_MINOR = 1;
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_LOW = 2;
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_MODERATE = 3;
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_HIGH = 4;
+        /** @hide */
+        public static final int AEAS_FILTER_PRIORITY_MAXIMUM = 5;
+
+        /** @hide */
+        @IntDef({
+            AEAS_FILTER_PRIORITY_NONE,
+            AEAS_FILTER_PRIORITY_MINOR,
+            AEAS_FILTER_PRIORITY_LOW,
+            AEAS_FILTER_PRIORITY_MODERATE,
+            AEAS_FILTER_PRIORITY_HIGH,
+            AEAS_FILTER_PRIORITY_MAXIMUM
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface AeasFilterPriority {}
+
+        /**
+         * Whether ATSC 3.0 is supported by hardware. Value is 0 (not supported) or 1 (supported).
+         * @hide
+         */
+        public static final String COLUMN_IS_ATSC_3_0_SUPPORTED = "is_atsc_3_0_supported";
+
+        /**
+         * Whether AEAS audio setting is enabled. Value is 0 (disabled, text only) or 1 (enabled).
+         * @hide
+         */
+        public static final String COLUMN_IS_AEAS_AUDIO_ENABLED = "is_aeas_audio_enabled";
+
+        /**
+         * Whether signed signal check is enabled. Value is 0 (disabled) or 1 (enabled).
+         * @hide
+         */
+        public static final String COLUMN_SIGNED_SIGNAL_CHECK_ENABLED =
+                "signed_signal_check_enabled";
     }
 
     private static Uri buildTableUri(String path) {
