@@ -99,7 +99,7 @@ fun Kosmos.enableDualShade(wideLayout: Boolean? = null, enabledBySetting: Boolea
     } else {
         overrideResource(com.android.settingslib.R.bool.config_useDualShadeSetting, false)
     }
-    fakeConfigurationRepository.onAnyConfigurationChange()
+    fakeConfigurationRepository.onConfigurationChange()
 
     if (wideLayout != null) {
         overrideLargeScreenResources(isLargeScreen = wideLayout)
@@ -116,7 +116,7 @@ fun Kosmos.disableDualShade(disabledBySetting: Boolean = true) {
         overrideResource(com.android.settingslib.R.bool.config_useDualShadeSetting, false)
         overrideResource(R.bool.config_dualShadeEnabledByDefault, false)
     }
-    fakeConfigurationRepository.onAnyConfigurationChange()
+    fakeConfigurationRepository.onConfigurationChange()
 }
 
 fun Kosmos.enableSingleShade(wideLayout: Boolean = false) {
@@ -143,7 +143,6 @@ private fun Kosmos.overrideLargeScreenResources(isLargeScreen: Boolean) {
     overrideResource(R.bool.config_use_split_notification_shade, isLargeScreen)
     overrideResource(R.bool.config_use_large_screen_shade_header, isLargeScreen)
     fakeConfigurationRepository.onConfigurationChange()
-    fakeConfigurationRepository.onAnyConfigurationChange()
 }
 
 private fun Kosmos.overrideResource(id: Int, value: Boolean) {

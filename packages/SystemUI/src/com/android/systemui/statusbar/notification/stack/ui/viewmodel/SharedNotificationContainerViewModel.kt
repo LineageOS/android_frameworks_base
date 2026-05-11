@@ -616,10 +616,13 @@ constructor(
                                 }
                             }
                         Dual ->
-                            headsUpNotificationInteractor
-                                .get()
-                                .isHeadsUpOrAnimatingAway
-                                .transformLatestConflated { isHeadsUpOrAnimatingAway ->
+                            combine(
+                                    headsUpNotificationInteractor.get().isHeadsUpOrAnimatingAway,
+                                    shadeInteractor.isNotificationsExpanded,
+                                    ::Pair,
+                                )
+                                .transformLatestConflated {
+                                    (isHeadsUpOrAnimatingAway, isNotificationsExpanded) ->
                                     if (isHeadsUpOrAnimatingAway) {
                                         // Ensure HUNs will be visible in QS shade (at least
                                         // while unlocked)
@@ -628,6 +631,13 @@ constructor(
                                         // On a narrow screen, the QS shade overlaps with
                                         // lockscreen notifications. Fade them out as the QS
                                         // shade expands.
+                                        //
+                                        // [isNotificationsExpanded] is not used explicitly here,
+                                        // but depending on it above makes this flow re-emit a value
+                                        // when [isNotificationsExpanded] changes to true. That
+                                        // ensures that when opening notifications in dual shade,
+                                        // the container's alpha is not stuck at 0 from some
+                                        // previous transition.
                                         emitAll(shadeInteractor.qsExpansionFlow.map { 1f - it })
                                     }
                                 }
