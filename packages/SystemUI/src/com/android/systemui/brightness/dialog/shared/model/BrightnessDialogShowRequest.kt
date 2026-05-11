@@ -17,8 +17,9 @@
 package com.android.systemui.brightness.dialog.shared.model
 
 /** Represents a request from the system to show the Brightness Dialog. */
-@JvmInline
-public value class BrightnessDialogShowRequest(
+data class BrightnessDialogShowRequest(
     /** Whether the show request was triggered by a physical brightness key press. */
-    val triggeredByKeyPress: Boolean
+    val triggeredByKeyPress: Boolean,
+    /** The IBinder window token that triggered the dialog, if available. */
+    val triggerWindowToken: android.os.IBinder?,
 )

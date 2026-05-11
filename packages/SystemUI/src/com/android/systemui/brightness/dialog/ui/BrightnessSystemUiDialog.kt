@@ -71,6 +71,7 @@ constructor(
     private val brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory,
     private val dialogViewModelFactory: BrightnessDialogViewModel.Factory,
     @Assisted(TRIGGERED_BY_BRIGHTNESS_KEY) private val triggeredByBrightnessKey: Boolean,
+    @Assisted private val triggerWindowToken: android.os.IBinder?,
     @Assisted(IS_EXPANDED_AUDIO_TILE_DETAILS_ENABLED)
     private val isExpandedAudioTileDetailsEnabled: Boolean,
 ) : SystemUIDialog.Delegate {
@@ -95,14 +96,15 @@ constructor(
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setBackgroundDrawableResource(android.R.color.transparent)
 
-            setGravity(
-                Gravity.TOP or
-                    if (isExpandedAudioTileDetailsEnabled) {
-                        Gravity.END
-                    } else {
-                        Gravity.START
-                    }
-            )
+            if (isExpandedAudioTileDetailsEnabled) {
+                setGravity(Gravity.TOP or Gravity.END)
+            } else {
+                if (triggerWindowToken != null) {
+                    attributes.token = triggerWindowToken
+                    attributes.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+                }
+                setGravity(Gravity.TOP or Gravity.START)
+            }
 
             // Configure Attributes
             attributes =
@@ -152,19 +154,20 @@ constructor(
 
     override fun getWidth(dialog: SystemUIDialog): Int {
         val resources = dialog.context.resources
-        return if (isExpandedAudioTileDetailsEnabled) {
-            resources.getDimensionPixelSize(R.dimen.brightness_dialog_expanded_width)
-        } else {
-            val availableWidth = getWindowAvailableWidth()
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                availableWidth / 2
-            } else {
-                availableWidth
-            }
+        return when {
+            isExpandedAudioTileDetailsEnabled ->
+                resources.getDimensionPixelSize(R.dimen.brightness_dialog_expanded_width)
+            triggerWindowToken != null -> WindowManager.LayoutParams.MATCH_PARENT
+            triggeredByBrightnessKey &&
+                resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ->
+                getWindowAvailableWidth() / 2
+            else -> getWindowAvailableWidth()
         }
     }
 
     override fun getHeight(dialog: SystemUIDialog): Int = WRAP_CONTENT
+
+    override fun shouldStashTaskbar(dialog: SystemUIDialog): Boolean = false
 
     @Composable
     fun Content(dialog: SystemUIDialog) {
@@ -242,6 +245,7 @@ constructor(
     interface Factory {
         fun create(
             @Assisted(TRIGGERED_BY_BRIGHTNESS_KEY) triggeredByBrightnessKey: Boolean,
+            @Assisted triggerWindowToken: android.os.IBinder?,
             @Assisted(IS_EXPANDED_AUDIO_TILE_DETAILS_ENABLED)
             isExpandedAudioTileDetailsEnabled: Boolean,
         ): BrightnessSystemUiDialog

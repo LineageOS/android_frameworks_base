@@ -62,19 +62,26 @@ constructor(
                 // via invokeOnCancellation.
                 .collectLatest { state ->
                     if (state is BrightnessDialogVisibilityModel.Visible) {
-                        showBrightnessDialog(state.triggeredByBrightnessKey)
+                        showBrightnessDialog(
+                            state.triggeredByBrightnessKey,
+                            state.triggerWindowToken,
+                        )
                     }
                 }
         }
     }
 
-    private suspend fun showBrightnessDialog(triggeredByBrightnessKey: Boolean): Unit =
+    private suspend fun showBrightnessDialog(
+        triggeredByBrightnessKey: Boolean,
+        triggerWindowToken: android.os.IBinder?,
+    ): Unit =
         withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { continuation ->
                 val dialog =
                     brightnessSystemUiDialogFactory
                         .create(
                             triggeredByBrightnessKey,
+                            triggerWindowToken,
                             viewModel.isExpandedAudioTileDetailsEnabled,
                         )
                         .createDialog()

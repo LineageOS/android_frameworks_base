@@ -66,15 +66,20 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun show_updatesRepository() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = true)
+            underTest.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
             assertThat(kosmos.brightnessDialogVisibilityRepositoryImpl.visibility)
-                .isEqualTo(BrightnessDialogVisibilityModel.Visible(triggeredByBrightnessKey = true))
+                .isEqualTo(
+                    BrightnessDialogVisibilityModel.Visible(
+                        triggeredByBrightnessKey = true,
+                        triggerWindowToken = null,
+                    )
+                )
         }
 
     @Test
     fun hide_updatesRepository() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = true)
+            underTest.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
             underTest.hide()
             assertThat(kosmos.brightnessDialogVisibilityRepositoryImpl.visibility)
                 .isEqualTo(BrightnessDialogVisibilityModel.Invisible)
@@ -92,7 +97,12 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
             )
 
             assertThat(underTest.state)
-                .isEqualTo(BrightnessDialogVisibilityModel.Visible(triggeredByBrightnessKey = true))
+                .isEqualTo(
+                    BrightnessDialogVisibilityModel.Visible(
+                        triggeredByBrightnessKey = true,
+                        triggerWindowToken = null,
+                    )
+                )
         }
 
     @Test
@@ -113,7 +123,7 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun timeout_hidesDialog_ifTriggeredByKey() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = true)
+            underTest.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
 
             testScope.testScheduler.advanceTimeBy(3001)
             assertThat(underTest.state).isEqualTo(BrightnessDialogVisibilityModel.Invisible)
@@ -122,7 +132,7 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun timeout_doesNotHide_ifNotTriggeredByKey() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = false)
+            underTest.show(triggeredByBrightnessKey = false, triggerWindowToken = null)
 
             testScope.testScheduler.advanceTimeBy(3001)
             assertThat(underTest.state)
@@ -132,7 +142,7 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun onUserInteraction_resetsTimeout() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = true)
+            underTest.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
 
             testScope.testScheduler.advanceTimeBy(2000)
             underTest.onUserInteraction(isPressed = true)
@@ -149,7 +159,7 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun shadeExpansion_hidesDialog() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = false)
+            underTest.show(triggeredByBrightnessKey = false, triggerWindowToken = null)
 
             kosmos.shadeTestUtil.setQsExpansion(1f)
             assertThat(underTest.state).isEqualTo(BrightnessDialogVisibilityModel.Invisible)
@@ -158,7 +168,7 @@ class BrightnessDialogVisibilityInteractorTest : SysuiTestCase() {
     @Test
     fun volumeDialogShowing_hidesDialog() =
         kosmos.runTest {
-            underTest.show(triggeredByBrightnessKey = false)
+            underTest.show(triggeredByBrightnessKey = false, triggerWindowToken = null)
 
             kosmos.volumeDialogVisibilityRepository.updateVisibility {
                 VolumeDialogVisibilityModel.Visible(1, true, 1)

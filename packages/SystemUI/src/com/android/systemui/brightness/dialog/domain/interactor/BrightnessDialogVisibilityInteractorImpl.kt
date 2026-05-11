@@ -59,7 +59,7 @@ constructor(
                     repository.showDialogExternalRequests.collect { request ->
                         if (shadeInteractor.isQsExpanded.value) return@collect
 
-                        show(request.triggeredByKeyPress)
+                        show(request.triggeredByKeyPress, request.triggerWindowToken)
                     }
                 }
 
@@ -81,8 +81,8 @@ constructor(
         }
     }
 
-    override fun show(triggeredByBrightnessKey: Boolean) {
-        repository.showDialog(triggeredByBrightnessKey)
+    override fun show(triggeredByBrightnessKey: Boolean, triggerWindowToken: android.os.IBinder?) {
+        repository.showDialog(triggeredByBrightnessKey, triggerWindowToken)
         if (triggeredByBrightnessKey) {
             scheduleTimeout()
         } else {

@@ -4490,6 +4490,14 @@ public class Intent implements Parcelable, Cloneable {
             "android.intent.extra.BRIGHTNESS_DIALOG_IS_FULL_WIDTH";
 
     /**
+     * Intent Extra: holds the IBinder window token of the calling window.
+     * This is used to launch the dialog within the bounds of that window.
+     * @hide
+     */
+    public static final String EXTRA_BRIGHTNESS_DIALOG_WINDOW_TOKEN =
+            "android.intent.extra.BRIGHTNESS_DIALOG_WINDOW_TOKEN";
+
+    /**
      * Broadcast Action:  A global button was pressed.  Includes a single
      * extra field, {@link #EXTRA_KEY_EVENT}, containing the key event that
      * caused the broadcast.

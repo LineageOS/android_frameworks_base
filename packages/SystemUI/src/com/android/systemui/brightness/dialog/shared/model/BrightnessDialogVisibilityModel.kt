@@ -18,8 +18,14 @@ package com.android.systemui.brightness.dialog.shared.model
 
 /** Represents if the brightness dialog is currently visible. */
 sealed interface BrightnessDialogVisibilityModel {
-    @JvmInline
-    value class Visible(val triggeredByBrightnessKey: Boolean) : BrightnessDialogVisibilityModel
+    data class Visible(
+        val triggeredByBrightnessKey: Boolean,
+        /**
+         * The IBinder window token that triggered the dialog, if available. This is used to launch
+         * the dialog within the bounds of the window.
+         */
+        val triggerWindowToken: android.os.IBinder?,
+    ) : BrightnessDialogVisibilityModel
 
     data object Invisible : BrightnessDialogVisibilityModel
 }
