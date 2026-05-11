@@ -4249,6 +4249,16 @@
                 android:protectionLevel="internal|role"
                 android:featureFlag="android.app.admin.flags.policy_streamlining_cellular_data_usage" />
 
+    <!-- Allows the holder to manage the mobile data enabled state on behalf of a device policy.
+         This permission is required to call TelephonyManager.setDataEnabledForReason with
+         the reason code DATA_ENABLED_REASON_DEVICE_POLICY.
+         <p>Protection level: internal
+         @hide
+         @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_DATA_STATE"
+                android:protectionLevel="internal"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_cellular_data_usage" />
+
     <!-- Allows an application to set policy related to screen capture.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
         required to call APIs protected by this permission on users different to the calling user.
