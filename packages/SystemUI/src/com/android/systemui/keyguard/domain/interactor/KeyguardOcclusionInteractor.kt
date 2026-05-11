@@ -122,7 +122,7 @@ constructor(
                 // GONE, in which case we're going back to GONE and launching the insecure camera).
                 powerInteractor.detailedWakefulness
                     .sample(
-                        transitionInteractor.isFinishedIn(
+                        transitionInteractor.isFinishingFrom(
                             content = Scenes.Gone,
                             stateWithoutSceneContainer = KeyguardState.GONE,
                         ),
