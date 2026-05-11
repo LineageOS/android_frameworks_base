@@ -34,6 +34,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.util.Log;
+import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewGroup;
 import android.window.WindowContainerToken;
@@ -285,6 +286,13 @@ public class BubbleTaskViewListener implements TaskView.Listener {
     @Override
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
         if (BubbleFlagHelper.enableCreateAnyBubble()) {
+            if (mTaskView != null
+                    && com.android.window.flags.Flags.addBgColorForTransparentBubbles()) {
+                boolean enableBg = taskInfo.isTopActivityTransparent && taskInfo.numActivities == 1;
+                SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                mTaskView.setBackgroundLayerEnabled(t, enableBg);
+                t.apply();
+            }
             mCallback.onTaskInfoChanged(taskInfo);
         }
     }

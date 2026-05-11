@@ -50,6 +50,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Looper;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.UsesFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.testing.TestableLooper;
@@ -669,6 +670,25 @@ public class TaskViewTest extends ShellTestCase {
         assertThat(taskViewState.mBounds).isEqualTo(newBounds);
     }
 
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ADD_BG_COLOR_FOR_TRANSPARENT_BUBBLES)
+    public void testPrepareOpenAnimation_withTransparentActivity_enablesBackground() {
+        mTaskViewTaskController.setTaskViewBase(mTaskViewBase);
+        mTaskInfo.isTopActivityTransparent = true;
+
+        mTaskViewTransitions.prepareOpenAnimation(
+                mTaskViewTaskController,
+                true /* newTask */,
+                new SurfaceControl.Transaction(),
+                new SurfaceControl.Transaction(),
+                mTaskInfo,
+                mLeash,
+                new WindowContainerTransaction(),
+                true /* showBackgroundForTopTransparentActivity */);
+
+        verify(mTaskViewBase).setBackgroundLayerEnabled(any(), eq(true));
+    }
+
     @NonNull
     private WindowContainerTransaction prepareOpenAnimation(boolean newTask) {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
@@ -684,6 +704,7 @@ public class TaskViewTest extends ShellTestCase {
                 new SurfaceControl.Transaction(),
                 mTaskInfo,
                 mLeash,
-                wct);
+                wct,
+                false /* showBackgroundForTopTransparentActivity */);
     }
 }

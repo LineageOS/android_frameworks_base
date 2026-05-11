@@ -160,6 +160,11 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
         mTaskViewBase.setResizeBgColor(t, bgColor);
     }
 
+    /** Sets whether the background layer should be enabled on the surface view. */
+    public void setBackgroundLayerEnabled(SurfaceControl.Transaction t, boolean enabled) {
+        mTaskViewBase.setBackgroundLayerEnabled(t, enabled);
+    }
+
     /**
      * Only one listener may be set on the view, throws an exception otherwise.
      */

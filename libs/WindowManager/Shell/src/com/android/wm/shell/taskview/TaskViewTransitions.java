@@ -1156,6 +1156,33 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             SurfaceControl.Transaction finishTransaction,
             ActivityManager.RunningTaskInfo taskInfo, SurfaceControl leash,
             WindowContainerTransaction wct) {
+        return prepareOpenAnimation(taskView, newTask, startTransaction, finishTransaction,
+                taskInfo, leash, wct, false /* showBackgroundForTopTransparentActivity */);
+    }
+
+    /**
+     * Prepares the TaskView for an open animation.
+     *
+     * @param taskView the {@link TaskViewTaskController} for the TaskView being opened.
+     * @param newTask whether the task is considered new within this {@link TaskView}.
+     * @param startTransaction the transaction to apply before the animation starts.
+     * @param finishTransaction the transaction to apply after the animation finishes.
+     * @param taskInfo information about the running task to animate.
+     * @param leash the surface leash representing the task's surface.
+     * @param wct a {@link WindowContainerTransaction} to apply changes.
+     * @param showBackgroundForTopTransparentActivity whether to show background color when top
+     *                                                activity is transparent.
+     * @return {@code true} if the TaskView's surface is created and ready for animation,
+     * {@code false} if the surface was destroyed and the animation should be deferred.
+     */
+    @VisibleForTesting
+    public boolean prepareOpenAnimation(TaskViewTaskController taskView,
+            final boolean newTask,
+            SurfaceControl.Transaction startTransaction,
+            SurfaceControl.Transaction finishTransaction,
+            ActivityManager.RunningTaskInfo taskInfo, SurfaceControl leash,
+            WindowContainerTransaction wct,
+            boolean showBackgroundForTopTransparentActivity) {
         final Rect boundsOnScreen = taskView.prepareOpen(taskInfo, leash);
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.prepareOpenAnimation(): taskView=%d "
                         + "newTask=%b bounds=%s", taskView.hashCode(), newTask, boundsOnScreen);
@@ -1181,6 +1208,12 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (taskInfo.taskDescription != null) {
             int backgroundColor = taskInfo.taskDescription.getBackgroundColor();
             taskView.setResizeBgColor(startTransaction, backgroundColor);
+        }
+
+        if (showBackgroundForTopTransparentActivity
+                && com.android.window.flags.Flags.addBgColorForTransparentBubbles()) {
+            taskView.setBackgroundLayerEnabled(startTransaction,
+                    taskInfo.isTopActivityTransparent);
         }
 
         // After the embedded task has appeared, set it to non-trimmable. This is important

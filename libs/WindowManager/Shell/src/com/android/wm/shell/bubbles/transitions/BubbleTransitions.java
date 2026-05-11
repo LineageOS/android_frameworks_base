@@ -813,8 +813,11 @@ public class BubbleTransitions {
                     .reparent(mTaskLeash, mBubble.getTaskView().getSurfaceControl())
                     .setAlpha(mTaskLeash, 1f)
                     .show(mTaskLeash);
+            final ActivityManager.RunningTaskInfo taskInfo =
+                    (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mTaskInfo);
             mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
-                    (ActivityManager.RunningTaskInfo) mTaskInfo, mTaskLeash, mFinishWct);
+                    taskInfo, mTaskLeash, mFinishWct,
+                    true /* showBackgroundForTopTransparentActivity */);
             // Add the task view task listener manually since we aren't going through
             // TaskViewTransitions (which normally sets up the listener via a pending launch cookie)
             // Note: In this path, because a new task is being started, the transition may receive
@@ -1082,8 +1085,11 @@ public class BubbleTransitions {
                     .setPosition(mTaskLeash, 0, 0)
                     .reparent(mTaskLeash, openingTaskViewLeash)
                     .show(mTaskLeash);
+            final ActivityManager.RunningTaskInfo taskInfo =
+                    (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mOpeningTaskInfo);
             mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
-                    (ActivityManager.RunningTaskInfo) mOpeningTaskInfo, mTaskLeash, mFinishWct);
+                    taskInfo, mTaskLeash, mFinishWct,
+                    true /* showBackgroundForTopTransparentActivity */);
             startT.apply();
 
             // Add the task view task listener manually since we aren't going through
@@ -1448,8 +1454,11 @@ public class BubbleTransitions {
                         .setAlpha(mTaskLeash, 1f)
                         .show(mTaskLeash);
             }
+            final ActivityManager.RunningTaskInfo taskInfo =
+                    (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mTaskInfo);
             mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
-                    (ActivityManager.RunningTaskInfo) mTaskInfo, mTaskLeash, mFinishWct);
+                    taskInfo, mTaskLeash, mFinishWct,
+                    true /* showBackgroundForTopTransparentActivity */);
 
             if (mFinishWct.isEmpty()) {
                 mFinishWct = null;
@@ -1895,8 +1904,11 @@ public class BubbleTransitions {
             final SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
             // Set task position to 0,0 as it will be placed inside the TaskView
             startT.setPosition(mTaskLeash, 0, 0);
+            final ActivityManager.RunningTaskInfo taskInfo =
+                    (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mTaskInfo);
             mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
-                    (ActivityManager.RunningTaskInfo) mTaskInfo, mTaskLeash, mFinishWct);
+                    taskInfo, mTaskLeash, mFinishWct,
+                    true /* showBackgroundForTopTransparentActivity */);
             // Add the task view task listener manually since we aren't going through
             // TaskViewTransitions (which normally sets up the listener via a pending launch cookie)
             mTaskOrganizer.addListenerForTaskId(tv, mTaskInfo.taskId);
