@@ -58,7 +58,7 @@
           android:textSize="18sp"/>
 
       <com.google.android.material.button.MaterialButton
-          android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+          android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
           android:id="@+id/clear_button"
           android:layout_width="@dimen/settingslib_expressive_space_medium2"
           android:layout_height="@dimen/settingslib_expressive_space_small4"
