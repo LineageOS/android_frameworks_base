@@ -38,7 +38,6 @@ import com.android.internal.hidden_from_bootclasspath.android.companion.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.clipboard.ClipboardManagerInternal;
-import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
 import com.android.server.companion.datatransfer.continuity.handoff.settings.HandoffPreferenceStore;
 import com.android.server.companion.datatransfer.continuity.handoff.settings.HandoffSettingsManager;
@@ -61,7 +60,7 @@ public final class TaskContinuityManagerService extends SystemService {
 
     private static final String TAG = TaskContinuityManagerService.class.getSimpleName();
 
-    private final MultiUserResourceCache<HandoffController> mHandoffControllerCache;
+    private final HandoffControllerCache mHandoffControllerCache;
     private final MultiUserResourceCache<UniversalClipboardController>
             mUniversalClipboardControllerCache;
     private HandoffPreferenceStore mHandoffPreferenceStore;
@@ -136,7 +135,7 @@ public final class TaskContinuityManagerService extends SystemService {
                 @NonNull ParcelFileDescriptor out,
                 @NonNull ParcelFileDescriptor err,
                 @NonNull String[] args) {
-            return new TaskContinuityShellCommand(new HandoffShellCommand())
+            return new TaskContinuityShellCommand(new HandoffShellCommand(mHandoffControllerCache))
                     .exec(
                             this,
                             Objects.requireNonNull(in).getFileDescriptor(),
