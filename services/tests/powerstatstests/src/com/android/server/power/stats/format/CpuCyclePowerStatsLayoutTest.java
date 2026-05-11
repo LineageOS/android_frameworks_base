@@ -62,10 +62,13 @@ public final class CpuCyclePowerStatsLayoutTest {
         assertThat(layoutFromDescriptor.getUidStatsArrayLength())
                 .isEqualTo(mLayout.getUidStatsArrayLength());
 
-        // Verify that the restored layout correctly parses positions and handles energy access
+        // Verify that the restored layout correctly parses positions and handles energy and
+        // duration access
         long[] deviceStats = new long[layoutFromDescriptor.getDeviceStatsArrayLength()];
         layoutFromDescriptor.setDeviceCpuEnergy(deviceStats, 123456L);
         assertThat(layoutFromDescriptor.getDeviceCpuEnergy(deviceStats)).isEqualTo(123456L);
+        layoutFromDescriptor.setUsageDuration(deviceStats, 5000L);
+        assertThat(layoutFromDescriptor.getUsageDuration(deviceStats)).isEqualTo(5000L);
 
         long[] uidStats = new long[layoutFromDescriptor.getUidStatsArrayLength()];
         layoutFromDescriptor.setUidCpuEnergy(uidStats, 987654L);
@@ -78,6 +81,27 @@ public final class CpuCyclePowerStatsLayoutTest {
 
         mLayout.setDeviceCpuEnergy(stats, 123456L);
         assertThat(mLayout.getDeviceCpuEnergy(stats)).isEqualTo(123456L);
+    }
+
+    @Test
+    public void setAndGetUsageDuration_shouldReturnSameValue() {
+        long[] stats = new long[mLayout.getDeviceStatsArrayLength()];
+
+        mLayout.setUsageDuration(stats, 5000L);
+        assertThat(mLayout.getUsageDuration(stats)).isEqualTo(5000L);
+    }
+
+    @Test
+    public void deviceSections_shouldCoexistWithoutOverlapping() {
+        long[] stats = new long[mLayout.getDeviceStatsArrayLength()];
+
+        mLayout.setUsageDuration(stats, 5000L);
+        mLayout.setDeviceCpuEnergy(stats, 123456L);
+        mLayout.setDevicePowerEstimate(stats, 0.123);
+
+        assertThat(mLayout.getUsageDuration(stats)).isEqualTo(5000L);
+        assertThat(mLayout.getDeviceCpuEnergy(stats)).isEqualTo(123456L);
+        assertThat(mLayout.getDevicePowerEstimate(stats)).isWithin(0.0001).of(0.123);
     }
 
     @Test
