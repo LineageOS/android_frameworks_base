@@ -291,4 +291,7 @@ abstract class BaseCommunalViewModel(
         _isTouchConsumed.value = false
         _isNestedScrolling.value = false
     }
+
+    /** Logs errors related to the floating edit menu to the structured log buffer. */
+    open fun logFloatingEditMenuError(msg: String) {}
 }

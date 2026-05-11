@@ -523,16 +523,20 @@ fun CommunalHub(
             }
 
             if (communalFloatingEditMenu()) {
-                checkNotNull(widgetConfigurator) {
-                    "widgetConfigurator was null in edit mode"
+                if (widgetConfigurator == null) {
+                    viewModel.logFloatingEditMenuError(
+                        "Invalid state: widgetConfigurator was null when creating CommunalFloatingBottomToolbar"
+                    )
+                } else {
+                    CommunalFloatingBottomToolbar(
+                        shouldShowEditModeLayout = shouldShowEditModeLayout,
+                        isCommunalContentVisible = isCommunalContentVisible,
+                        viewModel = viewModel,
+                        contentListState = contentListState,
+                        widgetConfigurator = widgetConfigurator,
+                        gridState = gridState,
+                    )
                 }
-                CommunalFloatingBottomToolbar(
-                    shouldShowEditModeLayout = shouldShowEditModeLayout,
-                    isCommunalContentVisible = isCommunalContentVisible,
-                    viewModel = viewModel,
-                    contentListState = contentListState,
-                    widgetConfigurator = widgetConfigurator,
-                )
             }
         }
 
@@ -2084,6 +2088,7 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
     viewModel: BaseCommunalViewModel,
     contentListState: ContentListState,
     widgetConfigurator: WidgetConfigurator,
+    gridState: LazyGridState,
 ) {
     val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
     val selectedIndex = selectedKey?.let { key ->
@@ -2112,20 +2117,21 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
                     initialOffsetY = { it },
                 ),
         exit =
-            fadeOut(
-                animationSpec = tween(durationMillis = 167, easing = LinearEasing)
-            ) +
+            fadeOut(animationSpec = tween(durationMillis = 167, easing = LinearEasing)) +
                 slideOutVertically(
                     animationSpec = tween(durationMillis = 1000, easing = Emphasized),
                     targetOffsetY = { it },
                 ),
         modifier =
-            Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = floatingMenuBottomPadding()),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = floatingMenuBottomPadding()),
     ) {
         CommunalFloatingMenu(
-            onPrevClick = { /* Placeholder */ },
-            onNextClick = { /* Placeholder */ },
+            onPrevClick = {
+                scope.launch { movePrev(selectedIndex, viewModel, contentListState, gridState) }
+            },
+            onNextClick = {
+                scope.launch { moveNext(selectedIndex, viewModel, contentListState, gridState) }
+            },
             onSettingsClick = {
                 if (selectedModel?.reconfigurable == true) {
                     scope.launch { widgetConfigurator.configureWidget(selectedModel.appWidgetId) }
@@ -2137,16 +2143,72 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
                     contentListState.onSaveList()
                     viewModel.setSelectedKey(null)
                 } else {
-                    error("Invalid state: onRemoveClicked but selectedIndex was null")
+                    viewModel.logFloatingEditMenuError(
+                        "Invalid state: onRemoveClicked but selectedIndex was null"
+                    )
                 }
             },
-            showPrev = true, // Placeholder condition
-            showNext = true, // Placeholder condition
+            showPrev = selectedIndex != null && selectedIndex > 0,
+            showNext = selectedIndex != null && selectedIndex < contentListState.list.size - 1,
             showSettings = selectedModel?.reconfigurable == true,
         )
     }
 }
 
+private suspend fun movePrev(
+    selectedIndex: Int?,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    if (selectedIndex == null) {
+        viewModel.logFloatingEditMenuError("Invalid state: movePrev called with null selectedIndex")
+        return
+    }
+    if (selectedIndex <= 0) {
+        viewModel.logFloatingEditMenuError("Invalid state: movePrev called with selectedIndex <= 0")
+        return
+    }
+
+    val newIndex = selectedIndex - 1
+    moveItem(selectedIndex, newIndex, viewModel, contentListState, gridState)
+}
+
+private suspend fun moveNext(
+    selectedIndex: Int?,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    if (selectedIndex == null) {
+        viewModel.logFloatingEditMenuError("Invalid state: moveNext called with null selectedIndex")
+        return
+    }
+    if (selectedIndex >= contentListState.list.size - 1) {
+        viewModel.logFloatingEditMenuError(
+            "Invalid state: moveNext called with selectedIndex >= list.size - 1"
+        )
+        return
+    }
+
+    val newIndex = selectedIndex + 1
+    moveItem(selectedIndex, newIndex, viewModel, contentListState, gridState)
+}
+
+private suspend fun moveItem(
+    selectedIndex: Int,
+    newIndex: Int,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    contentListState.swapItems(selectedIndex, newIndex)
+    contentListState.onSaveList()
+
+    if (gridState.layoutInfo.visibleItemsInfo.none { it.index == newIndex }) {
+        gridState.animateScrollToItem(newIndex)
+    }
+}
 
 /**
  * Text size converted from dp value to the equivalent sp value using the current screen density,
@@ -2173,9 +2235,7 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
         // ensure items are centered vertically.
         val editModeBottomPadding =
             if (communalFloatingEditMenu()) {
-                floatingMenuBottomPadding() +
-                    CommunalFloatingMenuDimens.Height +
-                    itemSpacing
+                floatingMenuBottomPadding() + CommunalFloatingMenuDimens.Height + itemSpacing
             } else {
                 if (isCompactWindow()) itemSpacing else editModeTopPadding
             }
