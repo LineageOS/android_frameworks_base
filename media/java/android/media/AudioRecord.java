@@ -1965,7 +1965,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     /**
      * returns the maximum duration in milliseconds of the audio history that can be requested
      * to be made available to other clients using the same session with
-     * {@Link Builder#setMaxSharedAudioHistory(long)}.
+     * {@link Builder#setMaxSharedAudioHistory(long)}.
      */
     @SystemApi
     public static long getMaxSharedAudioHistoryMillis() {
