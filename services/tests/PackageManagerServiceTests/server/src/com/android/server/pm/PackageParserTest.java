@@ -60,6 +60,7 @@ import android.content.pm.FeatureInfo;
 import android.content.pm.Flags;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.Property;
+import android.content.pm.PackageParser;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.Signature;
@@ -1873,5 +1874,60 @@ public class PackageParserTest {
         } finally {
             testFile.delete();
         }
+    }
+
+    @Test
+    public void testComputeTargetSdkVersion_RelPlatform_PreviewApp() {
+        String[] outError = new String[1];
+        // Test with "CinnamonBun"
+        int targetSdk = PackageParser.computeTargetSdkVersion(0, "CinnamonBun",
+                new String[0], outError);
+        assertEquals(android.os.Build.VERSION.SDK_INT, targetSdk);
+        assertNull(outError[0]);
+
+        // Test with another codename
+        targetSdk = PackageParser.computeTargetSdkVersion(0, "Zatanna", new String[0], outError);
+        assertEquals(android.os.Build.VERSION.SDK_INT, targetSdk);
+        assertNull(outError[0]);
+    }
+
+    @Test
+    public void testComputeMinSdkVersion_RelPlatform_PreviewApp() {
+        String[] outError = new String[1];
+        // Test with "CinnamonBun"
+        int minSdk = PackageParser.computeMinSdkVersion(1, "CinnamonBun",
+                android.os.Build.VERSION.SDK_INT, new String[0], outError);
+        assertEquals(android.os.Build.VERSION.SDK_INT, minSdk);
+        assertNull(outError[0]);
+
+        // Test with another codename
+        minSdk = PackageParser.computeMinSdkVersion(1, "Zatanna",
+                android.os.Build.VERSION.SDK_INT, new String[0], outError);
+        assertEquals(android.os.Build.VERSION.SDK_INT, minSdk);
+        assertNull(outError[0]);
+    }
+
+    @Test
+    public void testComputeTargetSdkVersion_PreRelPlatform_MismatchedPreviewApp() {
+        String[] outError = new String[1];
+        String[] platformCodenames = new String[]{"CinnamonBun"};
+        int targetSdk = PackageParser.computeTargetSdkVersion(0, "Zatanna",
+                platformCodenames, outError);
+        assertEquals(-1, targetSdk);
+        assertNotNull(outError[0]);
+        assertEquals("Requires development platform Zatanna, "
+                + "incompatible with current development platform.", outError[0]);
+    }
+
+    @Test
+    public void testComputeMinSdkVersion_PreRelPlatform_MismatchedPreviewApp() {
+        String[] outError = new String[1];
+        String[] platformCodenames = new String[]{"CinnamonBun"};
+        int minSdk = PackageParser.computeMinSdkVersion(1, "Zatanna",
+                android.os.Build.VERSION.SDK_INT, platformCodenames, outError);
+        assertEquals(-1, minSdk);
+        assertNotNull(outError[0]);
+        assertEquals("Requires development platform Zatanna, "
+                + "incompatible with current development platform.", outError[0]);
     }
 }

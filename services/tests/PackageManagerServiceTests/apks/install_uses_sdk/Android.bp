@@ -55,3 +55,15 @@ android_test_helper_app {
     defaults: ["FrameworksServicesTests_apks_defaults"],
     manifest: "AndroidManifest-0.xml",
 }
+
+android_test_helper_app {
+    name: "FrameworksServicesTests_install_uses_sdk_cinnamonbun",
+    defaults: ["FrameworksServicesTests_apks_defaults"],
+    manifest: "AndroidManifest-cinnamonbun.xml",
+}
+
+android_test_helper_app {
+    name: "FrameworksServicesTests_install_uses_sdk_zatanna",
+    defaults: ["FrameworksServicesTests_apks_defaults"],
+    manifest: "AndroidManifest-zatanna.xml",
+}

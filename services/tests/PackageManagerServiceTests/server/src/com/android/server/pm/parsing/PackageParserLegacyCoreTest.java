@@ -17,6 +17,7 @@
 package com.android.server.pm.parsing;
 
 import static android.content.pm.ActivityInfo.SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE;
+
 import static com.android.window.flags.Flags.FLAG_ENABLE_LESS_ACTIVITY_RECREATION_ON_CONFIG_CHANGE;
 
 import static org.junit.Assert.assertEquals;
@@ -187,30 +188,30 @@ public class PackageParserLegacyCoreTest {
         // DEV: Released API 20
         verifyComputeMinSdkVersion(NEWER_VERSION, RELEASED, true, -1);
 
-        // Don't allow older pre-release minSdkVersion on released platform.
+        // Do allow older pre-release minSdkVersion on released platform.
         // APP: Pre-release API 10
         // DEV: Released API 20
         verifyComputeMinSdkVersion(OLDER_VERSION, OLDER_PRE_RELEASE, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeMinSdkVersion(OLDER_VERSION, OLDER_PRE_RELEASE_WITH_FINGERPRINT, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
 
-        // Don't allow same pre-release minSdkVersion on released platform.
+        // Do allow same pre-release minSdkVersion on released platform.
         // APP: Pre-release API 20
         // DEV: Released API 20
         verifyComputeMinSdkVersion(PLATFORM_VERSION, PRE_RELEASE, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeMinSdkVersion(PLATFORM_VERSION, PRE_RELEASE_WITH_FINGERPRINT, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
 
 
-        // Don't allow newer pre-release minSdkVersion on released platform.
+        // Do allow newer pre-release minSdkVersion on released platform.
         // APP: Pre-release API 30
         // DEV: Released API 20
         verifyComputeMinSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeMinSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE_WITH_FINGERPRINT, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
     }
 
     private void verifyComputeTargetSdkVersion(int targetSdkVersion, String targetSdkCodename,
@@ -310,46 +311,46 @@ public class PackageParserLegacyCoreTest {
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(NEWER_VERSION, RELEASED, true, false, NEWER_VERSION);
 
-        // Don't allow older pre-release targetSdkVersion on released platform.
+        // Do allow older pre-release targetSdkVersion on released platform.
         // APP: Pre-release API 10
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(OLDER_VERSION, OLDER_PRE_RELEASE, true, false,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeTargetSdkVersion(OLDER_VERSION, OLDER_PRE_RELEASE_WITH_FINGERPRINT, true,
-                false, DISALLOW_RELEASED);
+                false, Build.VERSION.SDK_INT);
 
-        // Don't allow same pre-release targetSdkVersion on released platform.
+        // Do allow same pre-release targetSdkVersion on released platform.
         // APP: Pre-release API 20
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(PLATFORM_VERSION, PRE_RELEASE, true, false,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeTargetSdkVersion(PLATFORM_VERSION, PRE_RELEASE_WITH_FINGERPRINT, true, false,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
 
-        // Don't allow same pre-release targetSdkVersion on released platform when
+        // Do allow same pre-release targetSdkVersion on released platform when
         // allowUnknownCodenames is true.
         // APP: Pre-release API 20
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(PLATFORM_VERSION, PRE_RELEASE, true, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeTargetSdkVersion(PLATFORM_VERSION, PRE_RELEASE_WITH_FINGERPRINT, true, true,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
 
-        // Don't allow newer pre-release targetSdkVersion on released platform.
+        // Do allow newer pre-release targetSdkVersion on released platform.
         // APP: Pre-release API 30
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE, true, false,
-                DISALLOW_RELEASED);
+                Build.VERSION.SDK_INT);
         verifyComputeTargetSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE_WITH_FINGERPRINT, true,
-                false, DISALLOW_RELEASED);
+                false, Build.VERSION.SDK_INT);
         // Do allow newer pre-release targetSdkVersion on released platform when
         // allowUnknownCodenames is true.
         // APP: Pre-release API 30
         // DEV: Released API 20
         verifyComputeTargetSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE, true, true,
-                Build.VERSION_CODES.CUR_DEVELOPMENT);
+                Build.VERSION.SDK_INT);
         verifyComputeTargetSdkVersion(NEWER_VERSION, NEWER_PRE_RELEASE_WITH_FINGERPRINT, true,
-                true, Build.VERSION_CODES.CUR_DEVELOPMENT);
+                true, Build.VERSION.SDK_INT);
     }
 
     /**

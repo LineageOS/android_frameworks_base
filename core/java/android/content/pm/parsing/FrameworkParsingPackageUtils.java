@@ -44,7 +44,7 @@ import java.security.PublicKey;
 import java.security.spec.EncodedKeySpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
-import java.util.Arrays;
+
 
 /** @hide */
 public class FrameworkParsingPackageUtils {
@@ -326,25 +326,16 @@ public class FrameworkParsingPackageUtils {
             return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
         }
 
-        // TODO(b/493868910): hack for the pre-release SDK, we will remove the incompatible
-        // pre-release SDK check completely after CinnamonBun is released.
-        if (platformSdkCodenames.length == 0 && "CinnamonBun".equals(minCode)) {
+        if (platformSdkCodenames.length == 0) {
             Slog.w(TAG, "Parsed package requires min development platform " + minCode
-                    + ", returning current version " + Build.VERSION.SDK_INT);
+                    + " but this is a release platform. Allowing anyway.");
             return input.success(Build.VERSION.SDK_INT);
         }
 
         // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + minCode
-                            + " (current platform is any of "
-                            + Arrays.toString(platformSdkCodenames) + ")");
-        } else {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + minCode
-                            + " but this is a release platform.");
-        }
+        return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
+                "Requires development platform " + minCode
+                        + ", incompatible with current development platform.");
     }
 
     /**
@@ -392,11 +383,9 @@ public class FrameworkParsingPackageUtils {
             return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
         }
 
-        // TODO(b/493868910): hack for the pre-release SDK, we will remove the incompatible
-        // pre-release SDK check completely after CinnamonBun is released.
-        if (platformSdkCodenames.length == 0 && "CinnamonBun".equals(targetCode)) {
+        if (platformSdkCodenames.length == 0) {
             Slog.w(TAG, "Parsed package requires development platform " + targetCode
-                    + ", returning current version " + Build.VERSION.SDK_INT);
+                    + " but this is a release platform. Allowing anyway.");
             return input.success(Build.VERSION.SDK_INT);
         }
 
@@ -409,16 +398,9 @@ public class FrameworkParsingPackageUtils {
         }
 
         // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + targetCode
-                            + " (current platform is any of "
-                            + Arrays.toString(platformSdkCodenames) + ")");
-        } else {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + targetCode
-                            + " but this is a release platform.");
-        }
+        return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
+                "Requires development platform " + targetCode
+                        + ", incompatible with current development platform.");
     }
 
     /**

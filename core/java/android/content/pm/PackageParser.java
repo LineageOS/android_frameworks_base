@@ -2624,23 +2624,15 @@ public class PackageParser {
             return Build.VERSION_CODES.CUR_DEVELOPMENT;
         }
 
-        // TODO(b/493868910): hack for the pre-release SDK, we will remove the incompatible
-        // pre-release SDK check completely after CinnamonBun is released.
-        if (platformSdkCodenames.length == 0 && "CinnamonBun".equals(targetCode)) {
+        if (platformSdkCodenames.length == 0) {
             Slog.w(TAG, "Package requires development platform " + targetCode
-                    + ", returning current version " + Build.VERSION.SDK_INT);
+                    + " but this is a release platform. Allowing anyway.");
             return Build.VERSION.SDK_INT;
         }
 
         // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            outError[0] = "Requires development platform " + targetCode
-                    + " (current platform is any of "
-                    + Arrays.toString(platformSdkCodenames) + ")";
-        } else {
-            outError[0] = "Requires development platform " + targetCode
-                    + " but this is a release platform.";
-        }
+        outError[0] = "Requires development platform " + targetCode
+                + ", incompatible with current development platform.";
         return -1;
     }
 
@@ -2703,23 +2695,15 @@ public class PackageParser {
             return Build.VERSION_CODES.CUR_DEVELOPMENT;
         }
 
-        // TODO(b/493868910): hack for the pre-release SDK, we will remove the incompatible
-        // pre-release SDK check completely after CinnamonBun is released.
-        if (platformSdkCodenames.length == 0 && "CinnamonBun".equals(minCode)) {
+        if (platformSdkCodenames.length == 0) {
             Slog.w(TAG, "Package requires min development platform " + minCode
-                    + ", returning current version " + Build.VERSION.SDK_INT);
+                    + " but this is a release platform. Allowing anyway.");
             return Build.VERSION.SDK_INT;
         }
 
         // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            outError[0] = "Requires development platform " + minCode
-                    + " (current platform is any of "
-                    + Arrays.toString(platformSdkCodenames) + ")";
-        } else {
-            outError[0] = "Requires development platform " + minCode
-                    + " but this is a release platform.";
-        }
+        outError[0] = "Requires development platform " + minCode
+                + ", incompatible with current development platform.";
         return -1;
     }
 
