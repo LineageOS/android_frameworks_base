@@ -19,7 +19,7 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 import android.app.Notification
 import android.app.Notification.EXTRA_SUMMARIZED_CONTENT
 import android.content.Context
-import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Animatable
 import android.text.TextUtils
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shade.ShadeDisplayAware
@@ -33,7 +33,9 @@ import com.android.systemui.statusbar.notification.collection.coordinator.shared
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Invalidator
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.android.systemui.statusbar.notification.data.model.SummarizationIconViewModel
+import com.android.systemui.statusbar.notification.data.repository.AnimationState
 import com.android.systemui.statusbar.notification.domain.interactor.SummarizationInteractor
+import com.android.systemui.statusbar.policy.ConfigurationController
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -49,8 +51,13 @@ constructor(
     private val decorator: SummarizationDecorator,
     private val interactor: SummarizationInteractor,
     private val viewModel: SummarizationIconViewModel,
-) : Coordinator {
+    @ShadeDisplayAware private val configurationController: ConfigurationController,
+) : Coordinator, ConfigurationController.ConfigurationListener {
+    private var mPipeline: NotifPipeline? = null
+
     override fun attach(pipeline: NotifPipeline) {
+        mPipeline = pipeline
+        configurationController.addCallback(this)
         bindOnboardingAffordanceInvalidator(pipeline)
 
         // Use this implementation for decoration if either NmSummAll or AllowAnim is enabled
@@ -138,7 +145,7 @@ constructor(
         if (!TextUtils.isEmpty(entry.summarization)) {
             // Use previously existing icon if present, otherwise make one
             val icon = decorator.decorateSummarization(entry, interactor.iconForEntry(entry.key))
-            if (icon is AnimatedVectorDrawable) {
+            if (icon is Animatable) {
                 interactor.trackDecoratedEntry(entry, icon)
             }
         } else {
@@ -159,5 +166,34 @@ constructor(
 
     private fun cleanupSummarizationAnimatable(entry: NotificationEntry) {
         interactor.cleanupEntry(entry)
+    }
+
+    override fun onUiModeChanged() {
+        refreshIcons()
+    }
+
+    override fun onThemeChanged() {
+        refreshIcons()
+    }
+
+    override fun onDensityOrFontScaleChanged() {
+        refreshIcons()
+    }
+
+    private fun refreshIcons() {
+        mPipeline?.allNotifs?.forEach { entry ->
+            if (interactor.iconForEntry(entry.key) != null) {
+                val isPlayed =
+                    interactor.repository.animationHistory[entry.key] == AnimationState.HAS_ANIMATED
+                val newIcon =
+                    if (isPlayed) {
+                        decorator.getEndStateIconRes()
+                    } else {
+                        decorator.getIconRes()
+                    }
+                decorator.decorateSummarization(entry, newIcon)
+                interactor.trackDecoratedEntry(entry, newIcon)
+            }
+        }
     }
 }

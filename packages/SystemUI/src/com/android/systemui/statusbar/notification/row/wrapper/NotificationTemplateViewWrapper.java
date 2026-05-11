@@ -431,6 +431,15 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
     }
 
     /**
+     * Binds animation callbacks for drawables in ImageSpans.
+     */
+    public void bindAnimationCallbacks() {
+        if (mText != null) {
+            bindAnimationCallbacks(mText);
+        }
+    }
+
+    /**
      * Registers listeners for pending intent cancellation when Action views are attached
      * to window.
      * It calls onCancelPendingIntentForActionView when a PendingIntent is cancelled.

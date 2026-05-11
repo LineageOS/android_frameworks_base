@@ -33,18 +33,19 @@ import android.view.NotificationHeaderView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-
 import androidx.compose.ui.platform.ComposeView;
-
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.ColorUtils;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.internal.widget.CachingIconView;
 import com.android.systemui.statusbar.CrossFadeHelper;
 import com.android.systemui.statusbar.TransformableView;
+import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
 import com.android.systemui.statusbar.notification.NotificationFadeAware;
 import com.android.systemui.statusbar.notification.TransformState;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
+import com.android.systemui.statusbar.notification.row.ImageSpanHandlingDrawable;
 
 /**
  * Wraps the actual notification content view; used to implement behaviors which are different for
@@ -429,5 +430,23 @@ public abstract class NotificationViewWrapper implements TransformableView {
      * @param running Whether the animations should be set to run.
      */
     public void setAnimationsRunning(boolean running) {
+    }
+
+    /**
+     * Binds animation callbacks for drawables in ImageSpans.
+     */
+    public void bindAnimationCallbacks() {
+        if (!NmSummarizationAllFlag.isEnabled() || mView == null) return;
+        TextView textView = mView.findViewById(com.android.internal.R.id.text);
+        if (textView != null) {
+            bindAnimationCallbacks(textView);
+        }
+    }
+
+    // Bind callback for inline notification summary animations
+    protected void bindAnimationCallbacks(TextView textView) {
+        if (NotificationSummarizationAllowAnimation.isEnabled()) {
+            ImageSpanHandlingDrawable.bindSpansForTextView(textView);
+        }
     }
 }

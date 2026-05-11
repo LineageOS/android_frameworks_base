@@ -70,4 +70,10 @@ constructor(@ShadeDisplayAware private val context: Context) {
                 .getDrawable(com.android.internal.R.drawable.ic_notification_summarization)
                 ?.mutate()
     }
+
+    open fun getEndStateIconRes(): Drawable? {
+        return context
+            .getDrawable(com.android.internal.R.drawable.ic_notification_summarization)
+            ?.mutate()
+    }
 }

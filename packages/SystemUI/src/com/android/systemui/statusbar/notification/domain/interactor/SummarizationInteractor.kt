@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
-import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Drawable
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -49,7 +49,7 @@ constructor(
     val keyguardTransitionInteractor: KeyguardTransitionInteractor,
 ) {
 
-    fun trackDecoratedEntry(entry: NotificationEntry, drawable: AnimatedVectorDrawable?) {
+    fun trackDecoratedEntry(entry: NotificationEntry, drawable: Drawable?) {
         if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
         if (drawable != null) {
             repository.animationHistory.putIfAbsent(entry.key, AnimationState.NEEDS_ANIMATION)
@@ -66,12 +66,17 @@ constructor(
         repository.animationHistory.remove(entry.key)
     }
 
-    fun iconForEntry(entryKey: String): AnimatedVectorDrawable? {
+    fun iconForEntry(entryKey: String): Drawable? {
         if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return null
         return repository.drawables[entryKey]
     }
 
     fun onTriggered(entryKey: String) {
+        if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
+        repository.animationHistory[entryKey] = AnimationState.HAS_ANIMATED
+    }
+
+    fun onSkipped(entryKey: String) {
         if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
         repository.animationHistory[entryKey] = AnimationState.HAS_ANIMATED
     }

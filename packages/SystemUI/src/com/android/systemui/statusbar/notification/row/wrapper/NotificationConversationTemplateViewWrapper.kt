@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.drawable.AnimatedImageDrawable
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.view.isVisible
 import com.android.internal.widget.CachingIconView
 import com.android.internal.widget.ConversationLayout
@@ -30,7 +31,9 @@ import com.android.internal.widget.NotificationRowIconView
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.NotificationFadeAware
 import com.android.systemui.statusbar.notification.NotificationUtils
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
+import com.android.systemui.statusbar.notification.row.ImageSpanHandlingDrawable
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationMessagingTemplateViewWrapper.setCustomImageMessageTransform
 import com.android.systemui.util.children
 
@@ -162,6 +165,22 @@ class NotificationConversationTemplateViewWrapper(
                 running -> it.start()
                 !running -> it.stop()
             }
+        }
+    }
+
+    // Bind callback for inline notification summary animations
+    override fun bindAnimationCallbacks() {
+        if (NotificationSummarizationAllowAnimation.isEnabled) {
+            messagingLinearLayout.messagingLayout.messagingGroups
+                .lastOrNull()
+                ?.messages
+                ?.lastOrNull()
+                ?.view
+                ?.let { view ->
+                    if (view is TextView) {
+                        ImageSpanHandlingDrawable.bindSpansForTextView(view)
+                    }
+                }
         }
     }
 }

@@ -118,6 +118,7 @@ import com.android.systemui.statusbar.notification.collection.BundleEntryAdapter
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.AnyAnimatedNotificationBackgroundUi;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.collection.provider.NotificationDismissibilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
@@ -692,6 +693,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         for (NotificationContentView l : mLayouts) {
             l.onNotificationUpdated();
+            if (NotificationSummarizationAllowAnimation.isEnabled()) {
+                l.bindAnimationCallbacks();
+            }
         }
         mShowingPublicInitialized = false;
         if (mMenuRow != null) {
