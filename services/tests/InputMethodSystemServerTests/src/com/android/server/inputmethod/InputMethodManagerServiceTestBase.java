@@ -38,7 +38,9 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManagerInternal;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.IContentService;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -81,7 +83,6 @@ import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -132,6 +133,7 @@ public class InputMethodManagerServiceTestBase {
     @Mock protected IProtoLogConfigurationService.Stub mMockProtoLogConfigurationService;
     @Mock protected VirtualDeviceManagerInternal mMockVirtualDeviceManagerInternal;
     @Mock protected StatusBarManagerInternal mMockStatusBarManagerInternal;
+    @Mock protected IContentService.Stub mMockContentService;
 
     protected Context mContext;
     protected MockitoSession mMockingSession;
@@ -151,14 +153,6 @@ public class InputMethodManagerServiceTestBase {
         mRegisteredLocalServices.add(type);
         LocalServices.removeServiceForTest(type);
         LocalServices.addService(type, service);
-    }
-
-    @BeforeClass
-    public static void setupClass() {
-        // Make sure DeviceConfig's lazy-initialized ContentProvider gets
-        // a real instance before we stub out all system services below.
-        // TODO(b/272229177): remove dependency on real ContentProvider
-        new InputMethodDeviceConfigs().destroy();
     }
 
     @Before
@@ -198,6 +192,8 @@ public class InputMethodManagerServiceTestBase {
         doReturn(mMockProtoLogConfigurationService)
                 .when(() -> ServiceManager.getServiceOrThrow(
                         Context.PROTOLOG_CONFIGURATION_SERVICE));
+        doReturn(mMockContentService)
+                .when(() -> ServiceManager.getService(ContentResolver.CONTENT_SERVICE_NAME));
 
         // Stubbing out context related methods to avoid the system holding strong references to
         // InputMethodManagerService.
@@ -311,10 +307,6 @@ public class InputMethodManagerServiceTestBase {
     @After
     public void tearDown() {
         InputMethodSettingsRepository.remove(mUserId);
-
-        if (mInputMethodManagerService != null) {
-            mInputMethodManagerService.mInputMethodDeviceConfigs.destroy();
-        }
 
         if (mIoThread != null) {
             mIoThread.quitSafely();
