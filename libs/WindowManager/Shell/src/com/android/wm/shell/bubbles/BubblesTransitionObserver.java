@@ -33,8 +33,10 @@ import android.window.WindowContainerTransaction;
 import androidx.annotation.NonNull;
 
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.taskview.TaskViewTaskController;
 import com.android.wm.shell.taskview.TaskViewTransitions;
@@ -52,13 +54,17 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
     private final BubbleData mBubbleData;
     @NonNull
     private final TaskViewTransitions mTaskViewTransitions;
+    @NonNull
+    private final BubbleFeatureConfig mFeatureConfig;
 
     public BubblesTransitionObserver(@NonNull BubbleController controller,
             @NonNull BubbleData bubbleData,
-            @NonNull TaskViewTransitions taskViewTransitions) {
+            @NonNull TaskViewTransitions taskViewTransitions,
+            @NonNull BubbleFeatureConfig featureConfig) {
         mBubbleController = controller;
         mBubbleData = bubbleData;
         mTaskViewTransitions = taskViewTransitions;
+        mFeatureConfig = featureConfig;
     }
 
     @Override
@@ -91,8 +97,14 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
 
         final int bubbleViewDisplayId = mBubbleController.getCurrentViewDisplayId();
         for (TransitionInfo.Change change : info.getChanges()) {
+            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
             // We only care about opens / move to fronts.
             if (!TransitionUtil.isOpeningType(change.getMode())) {
+                ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                                + "skip collapsing, change mode is not opening type - instead "
+                                + "change mode=%d "
+                                + "for taskId=%d", change.getMode(),
+                        (taskInfo == null ? INVALID_TASK_ID : taskInfo.taskId));
                 continue;
             }
             // If the opening transition is on a different display, skip collapsing because
@@ -101,10 +113,10 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
                 continue;
             }
 
-            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+
             final ActivityTransitionInfo activityInfo = change.getActivityTransitionInfo();
             if (taskInfo != null) {  // Task transition.
-                if (shouldBypassCollapseForTask(taskInfo.taskId, expandedTaskId)) {
+                if (shouldBypassCollapseForChange(change, taskInfo.taskId, expandedTaskId)) {
                     continue;
                 }
 
@@ -118,7 +130,8 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
                     continue;
                 }
             } else if (activityInfo != null) {  // Activity transition.
-                if (shouldBypassCollapseForTask(activityInfo.getTaskId(), expandedTaskId)) {
+                if (shouldBypassCollapseForChange(change, activityInfo.getTaskId(),
+                        expandedTaskId)) {
                     continue;
                 }
             } else {  // Invalid transition.
@@ -132,8 +145,9 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
         }
     }
 
-    /** Checks if a task should be skipped for bubble collapse based on task ID. */
-    private boolean shouldBypassCollapseForTask(int taskId, int expandedTaskId) {
+    /** Checks if a transition change should be skipped for bubble collapse. */
+    private boolean shouldBypassCollapseForChange(TransitionInfo.Change change, int taskId,
+            int expandedTaskId) {
         if (taskId == INVALID_TASK_ID) {
             ProtoLog.w(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
                     + "task id is invalid so skip collapsing");
@@ -154,7 +168,37 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
             return true;
         }
 
-        return false;
+        final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+        if (taskInfo == null) {
+            // Return now if there is no task transition to inspect, allow collapse to go ahead.
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                            + "taskId=%d is has change mode=%d; fall back to collapsing",
+                    taskId, change.getMode());
+            return false;
+        }
+
+        // Only continue examining the transition to decide if the task should stay expanded;
+        // otherwise allow bubble to collapse.
+        if (!(Flags.enableBubblePinOverTaskReorganization() && mFeatureConfig.isPinningEnabled(
+                mBubbleController.getContext().getDisplayId()))) {
+            return false;
+        }
+
+        final int activityType = taskInfo.getActivityType();
+        if (activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+                || activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS) {
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                    + "taskId=%d is home/recents so collapse", taskId);
+            return false;
+        }
+
+        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                        + "taskId=%d change mode=%d windowingMode=%d only skip collapse if "
+                        + "opening mode",
+                taskId, change.getMode(), taskInfo.getWindowingMode());
+        // When bubble pinning is enabled, keep the bubble expanded for new task launches, or the
+        // task being moved to the front.
+        return TransitionUtil.isOpeningMode(change.getMode());
     }
 
     private void removeBubbleIfLaunchingToAnotherRootTask(@NonNull TransitionInfo info) {
