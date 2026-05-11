@@ -37,6 +37,9 @@ import android.view.InsetsState;
 import android.view.WindowInsets;
 import android.window.AppCompatTransitionInfo;
 
+import com.android.internal.R;
+import com.android.window.flags.Flags;
+
 import java.util.function.BooleanSupplier;
 
 /**
@@ -369,5 +372,42 @@ final class AppCompatUtils {
         info.topActivityLetterboxBounds = null;
         info.topNonResizableActivityAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
         info.clearTopActivityFlags();
+    }
+
+    /**
+     * Calculates the aspect ratio of the available display area when an app enters split-screen on
+     * a given device, taking into account any dividers and insets.
+     */
+    static float computeSplitScreenAspectRatio(@NonNull DisplayArea displayArea,
+            @NonNull Context context) {
+        final int dividerWindowWidth =
+                context.getResources().getDimensionPixelSize(
+                        R.dimen.docked_stack_divider_thickness);
+        final int dividerInsets =
+                context.getResources().getDimensionPixelSize(
+                        R.dimen.docked_stack_divider_insets);
+        final int dividerSize = dividerWindowWidth - dividerInsets * 2;
+        final Rect bounds = new Rect(displayArea.getWindowConfiguration().getAppBounds());
+        if (Flags.fixSplitScreenAspectRatioDivider()) {
+            // Calculate exact primary pane dimensions directly rather than using independent
+            // left/right insets. This avoids geometric off-by-one rounding errors when the
+            // scaled divider thickness evaluates to an odd pixel integer.
+            if (bounds.width() >= bounds.height()) {
+                final int splitWidth = (bounds.width() - dividerSize) / 2;
+                bounds.right = bounds.left + splitWidth;
+            } else {
+                final int splitHeight = (bounds.height() - dividerSize) / 2;
+                bounds.bottom = bounds.top + splitHeight;
+            }
+        } else {
+            if (bounds.width() >= bounds.height()) {
+                bounds.inset(/* dx */ dividerSize / 2, /* dy */ 0);
+                bounds.right = bounds.centerX();
+            } else {
+                bounds.inset(/* dx */ 0, /* dy */ dividerSize / 2);
+                bounds.bottom = bounds.centerY();
+            }
+        }
+        return computeAspectRatio(bounds);
     }
 }

@@ -36,7 +36,6 @@ import android.app.WindowConfiguration;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
 
-import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
 // TODO(b/359217664): Consider refactoring into AppCompatAspectRatioPolicy.
@@ -129,22 +128,8 @@ public class DesktopAppCompatAspectRatioPolicy {
     private float getSplitScreenAspectRatio(@NonNull Task task) {
         // Getting the same aspect ratio that apps get in split screen.
         final DisplayArea displayArea = task.getDisplayArea();
-        final int dividerWindowWidth =
-                mActivityRecord.mWmService.mContext.getResources().getDimensionPixelSize(
-                        R.dimen.docked_stack_divider_thickness);
-        final int dividerInsets =
-                mActivityRecord.mWmService.mContext.getResources().getDimensionPixelSize(
-                        R.dimen.docked_stack_divider_insets);
-        final int dividerSize = dividerWindowWidth - dividerInsets * 2;
-        final Rect bounds = new Rect(displayArea.getWindowConfiguration().getAppBounds());
-        if (bounds.width() >= bounds.height()) {
-            bounds.inset(/* dx */ dividerSize / 2, /* dy */ 0);
-            bounds.right = bounds.centerX();
-        } else {
-            bounds.inset(/* dx */ 0, /* dy */ dividerSize / 2);
-            bounds.bottom = bounds.centerY();
-        }
-        return AppCompatUtils.computeAspectRatio(bounds);
+        return AppCompatUtils.computeSplitScreenAspectRatio(displayArea,
+                mActivityRecord.mWmService.mContext);
     }
 
 
