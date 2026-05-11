@@ -29,7 +29,6 @@ import com.android.server.LocalServices;
  * {@link ActivityInterceptorCallback}. For other system services, this function should be used
  * instead {@link ActivityTaskManagerInternal#registerActivityStartInterceptor(
  * int, ActivityInterceptorCallback)}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public class ActivityInterceptorCallbackRegistry {

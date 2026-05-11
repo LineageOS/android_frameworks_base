@@ -33,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
  * be higher than the app's actual process state if the app is in the background. This can help keep
  * the app in memory and potentially give it extra run-time. The app does not need to define an
  * actual service component nor add it to their manifest file.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)

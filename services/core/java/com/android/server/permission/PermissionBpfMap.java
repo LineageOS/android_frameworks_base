@@ -29,8 +29,6 @@ import android.util.SparseIntArray;
  *
  * <p>Implementations of this interface are responsible for interacting with an actual BPF map and
  * ensuring that the permission states inside it are correctly updated.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @FlaggedApi(android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)

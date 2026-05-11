@@ -64,8 +64,6 @@ import java.util.Objects;
  * </ul><p>
  * NOTE: All lifecycle methods are called from the system server's main looper thread.
  * </p>
- *
- * @hide
  */
 @SystemApi(client = Client.SYSTEM_SERVER)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -150,7 +148,6 @@ public abstract class SystemService {
 
     /**
      * Class representing user in question in the lifecycle callbacks.
-     * @hide
      */
     @SystemApi(client = Client.SYSTEM_SERVER)
     public static final class TargetUser {

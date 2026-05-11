@@ -25,8 +25,6 @@ import java.util.Set;
 
 /**
  * Helper inside the platform for role service.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface RoleServicePlatformHelper {

@@ -26,9 +26,7 @@ import android.os.UserHandle;
 
 /**
  * Provides helper methods for the Statsd APEX
- *
- * @hide
- **/
+ */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public final class StatsHelper {
     private StatsHelper() {}

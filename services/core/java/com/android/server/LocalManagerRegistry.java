@@ -31,8 +31,6 @@ import java.util.Objects;
  * <p>
  * In-process module interfaces should be named with the suffix {@code ManagerLocal} for
  * consistency.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public final class LocalManagerRegistry {

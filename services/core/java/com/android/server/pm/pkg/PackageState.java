@@ -52,8 +52,6 @@ import java.util.Set;
  *
  * This also means the data is immutable and will throw {@link UnsupportedOperationException} if
  * any collection type is mutated.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable
