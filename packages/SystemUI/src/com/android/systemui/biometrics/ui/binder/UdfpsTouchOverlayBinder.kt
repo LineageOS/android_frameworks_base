@@ -45,7 +45,6 @@ object UdfpsTouchOverlayBinder {
     ) {
         view.repeatWhenAttached(
             coroutineContext = udfpsUiHandler.asCoroutineDispatcher(),
-            assertOnMainThread = !UdfpsDedicatedWindowThread.isEnabled,
         ) {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 launch {

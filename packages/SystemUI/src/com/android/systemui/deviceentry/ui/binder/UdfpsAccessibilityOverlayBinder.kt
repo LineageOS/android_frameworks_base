@@ -46,7 +46,7 @@ object UdfpsAccessibilityOverlayBinder {
         }
         view.repeatWhenAttached(
             coroutineContext = coroutineContext,
-            assertOnMainThread = coroutineContext == EmptyCoroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
             // Repeat on CREATED because we update the visibility of the view
             repeatOnLifecycle(Lifecycle.State.CREATED) {

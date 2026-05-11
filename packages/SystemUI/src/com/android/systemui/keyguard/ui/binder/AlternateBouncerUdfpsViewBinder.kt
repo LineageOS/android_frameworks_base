@@ -49,7 +49,7 @@ object AlternateBouncerUdfpsViewBinder {
 
         view.repeatWhenAttached(
             coroutineContext = coroutineContext,
-            assertOnMainThread = coroutineContext == EmptyCoroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 view.alpha = 0f
@@ -75,7 +75,7 @@ object AlternateBouncerUdfpsViewBinder {
 
         fgIconView.repeatWhenAttached(
             coroutineContext = coroutineContext,
-            assertOnMainThread = coroutineContext == EmptyCoroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.fgViewModel.collect { fgViewModel ->
@@ -97,7 +97,7 @@ object AlternateBouncerUdfpsViewBinder {
         bgView.visibility = View.VISIBLE
         bgView.repeatWhenAttached(
             coroutineContext = coroutineContext,
-            assertOnMainThread = coroutineContext == EmptyCoroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch("$TAG#viewModel.bgColor") {

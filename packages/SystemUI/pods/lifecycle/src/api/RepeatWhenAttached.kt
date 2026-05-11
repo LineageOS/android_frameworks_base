@@ -18,6 +18,7 @@
 package com.android.systemui.lifecycle
 
 import android.annotation.SuppressLint
+import android.os.Looper
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.MainThread
@@ -49,8 +50,8 @@ import kotlinx.coroutines.flow.onStart
  * function, if the view was already attached), automatically canceling the work when the `View`
  * becomes detached.
  *
- * Only use from the main thread. (Unless you are sure that the view is freshly inflated and not
- * attached to a window, in which case you can pass `assertOnMainThread = false`.)
+ * Only use from the UI thread. (Unless you are sure that the view is freshly inflated and not
+ * attached to a window, in which case you can pass `assertOnUiThread = false`.)
  *
  * When [block] is run, it is run in the context of a [ViewLifecycleOwner] which the caller can use
  * to launch jobs, with confidence that the jobs will be properly canceled when the view is
@@ -64,7 +65,7 @@ import kotlinx.coroutines.flow.onStart
  *   invoked on.
  * @param block The block of code that should be run when the view becomes attached. It can end up
  *   being invoked multiple times if the view is reattached after being detached.
- * @param assertOnMainThread In general, callers should always be on the main thread. However, in
+ * @param assertOnUiThread In general, callers should always be on the UI thread. However, in
  *   some rare cases views are inflated on a background thread. If the caller knows that the view is
  *   freshly inflated, they can choose to skip this assertion.
  * @return A [DisposableHandle] to invoke when the caller of the function destroys its [View] and is
@@ -76,13 +77,13 @@ import kotlinx.coroutines.flow.onStart
 @MainThread
 public fun View.repeatWhenAttached(
     coroutineContext: CoroutineContext = EmptyCoroutineContext,
-    assertOnMainThread: Boolean = true,
+    assertOnUiThread: Boolean = true,
     block: suspend LifecycleOwner.(View) -> Unit,
 ): DisposableHandle {
-    if (assertOnMainThread) {
-        Assert.isMainThread()
-    }
     val view = this
+    if (assertOnUiThread) {
+        view.assertOnUiThread()
+    }
     // The suspend block will run on the app's main thread unless the caller supplies a different
     // dispatcher to use. We don't want it to run on the Dispatchers.Default thread pool as
     // default behavior. Instead, we want it to run on the view's UI thread since the user will
@@ -92,8 +93,8 @@ public fun View.repeatWhenAttached(
     val onAttachListener =
         object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                if (assertOnMainThread) {
-                    Assert.isMainThread()
+                if (assertOnUiThread) {
+                    v.assertOnUiThread()
                 }
                 lifecycleOwner?.onDestroy()
                 lifecycleOwner =
@@ -101,7 +102,7 @@ public fun View.repeatWhenAttached(
                         view = view,
                         coroutineContext = lifecycleCoroutineContext,
                         block = block,
-                        useSeparateThreadUnsafe = !assertOnMainThread,
+                        useSeparateThreadUnsafe = !assertOnUiThread,
                     )
             }
 
@@ -118,13 +119,13 @@ public fun View.repeatWhenAttached(
                 view = view,
                 coroutineContext = lifecycleCoroutineContext,
                 block = block,
-                useSeparateThreadUnsafe = !assertOnMainThread,
+                useSeparateThreadUnsafe = !assertOnUiThread,
             )
     }
 
     return DisposableHandle {
-        if (assertOnMainThread) {
-            Assert.isMainThread()
+        if (assertOnUiThread) {
+            view.assertOnUiThread()
         }
 
         lifecycleOwner?.onDestroy()
@@ -263,18 +264,18 @@ public suspend fun View.repeatOnWindowLifecycle(
  * function, if the view was already attached), automatically canceling the work when the view
  * becomes detached.
  *
- * Only use from the main thread. (Unless you are sure that the view was added to the window from a
- * different thread, in which case you can pass `assertOnMainThread = false`.)
+ * Only use from the UI thread. (Unless you are sure that the view was added to the window from a
+ * different thread, in which case you can pass `assertOnUiThread = false`.)
  *
  * [block] may be run multiple times, running once per every time the view is attached.
  */
 @MainThread
 public suspend fun View.repeatWhenAttachedToWindow(
-    assertOnMainThread: Boolean = true,
+    assertOnUiThread: Boolean = true,
     block: suspend CoroutineScope.() -> Unit,
 ): Nothing {
-    if (assertOnMainThread) {
-        Assert.isMainThread()
+    if (assertOnUiThread) {
+        assertOnUiThread()
     }
     isAttached.collectLatest { if (it) coroutineScope { block() } }
     awaitCancellation() // satisfies return type of Nothing
@@ -329,6 +330,17 @@ public enum class WindowLifecycleState {
      * and focused.
      */
     FOCUSED,
+}
+
+private fun View.assertOnUiThread() {
+    val h = this.handler
+    if (h != null) {
+        check(Looper.myLooper() == h.looper) {
+            "Expected to be called on the view's UI thread"
+        }
+    } else {
+        Assert.isMainThread()
+    }
 }
 
 private val View.isAttached
