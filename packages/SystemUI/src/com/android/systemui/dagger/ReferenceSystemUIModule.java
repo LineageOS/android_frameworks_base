@@ -41,6 +41,7 @@ import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent;
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent;
 import com.android.systemui.display.data.repository.DisplayPhoneModule;
 import com.android.systemui.display.ui.viewmodel.ConnectingDisplayViewModel;
+import com.android.systemui.display.wireless.dagger.WirelessConnectedDisplaysModule;
 import com.android.systemui.dock.DockManager;
 import com.android.systemui.dock.DockManagerImpl;
 import com.android.systemui.doze.DozeHost;
@@ -194,6 +195,7 @@ import javax.inject.Provider;
         ContextualEducationModule.class,
         ActionCornerModule.class,
         CursorPositionModule.class,
+        WirelessConnectedDisplaysModule.class,
 }, subcomponents = {
         ReferenceSysUIDisplaySubcomponent.class
 })
