@@ -146,9 +146,10 @@ class EnsureActivitiesVisibleHelper {
             final Task task = mTaskFragment.asTask();
             // The task should 1) be visible; 2) an activity would resume if put into the task.
             final boolean isTaskResumed = canTopActivityResume && task.isVisibleRequested();
-            final Transition collecting = task.mTransitionController.getCollectingTransition();
-            task.mTransitionController.recordLifecycle(task);
-            task.setInteractive(isTaskResumed);
+            if (isTaskResumed != task.isInteractive()) {
+                task.mTransitionController.recordLifecycle(task);
+                task.setInteractive(isTaskResumed);
+            }
         }
     }
 
