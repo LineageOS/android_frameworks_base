@@ -177,12 +177,13 @@ public final class HostingRecord {
 
     public HostingRecord(@NonNull String hostingType, ComponentName hostingName,
             String definingPackageName, int definingUid, String definingProcessName,
-            String triggerType, boolean isPcc, int callerUid, @Nullable String callerProcessName) {
+            String triggerType, boolean isNativeService, boolean isPcc, int callerUid,
+            @Nullable String callerProcessName) {
         this(hostingType, hostingName.toShortString(), ZYGOTE_TYPE_REGULAR,
                 definingPackageName, definingUid, false /* isTopApp */,
                 definingProcessName, null /* action */, triggerType, isPcc,
-                false /* isNativeService */, callerUid, callerProcessName,
-                null /* hostingAuthority */, false /* isProviderStable */);
+                isNativeService, callerUid, callerProcessName, null /* hostingAuthority */,
+                false /* isProviderStable */);
     }
 
     public HostingRecord(@NonNull String hostingType, ComponentName hostingName,
@@ -369,16 +370,24 @@ public final class HostingRecord {
      * Creates a HostingRecord for a process that must spawn from the webview zygote
      * @param hostingType type of the component to be hosted in this process
      * @param hostingName name of the component to be hosted in this process
+     * @param definingPackageName name of the package defining the service
+     * @param definingUid uid of the package defining the service
+     * @param definingProcessName process name from the manifest
+     * @param isNativeService if true, the process will be spawned from the Native WebView Zygote to
+     *                        support services with {@code android:nativeService="true"}.
+     * @param callerUid uid of the caller
+     * @param callerProcessName process name of the caller
      * @return The constructed HostingRecord
      */
     public static HostingRecord byWebviewZygote(@NonNull String hostingType,
             ComponentName hostingName, String definingPackageName, int definingUid,
-            String definingProcessName, int callerUid, @Nullable String callerProcessName) {
+            String definingProcessName, boolean isNativeService, int callerUid,
+            @Nullable String callerProcessName) {
         return new HostingRecord(hostingType, hostingName.toShortString(),
                 ZYGOTE_TYPE_WEBVIEW, definingPackageName, definingUid, false /* isTopApp */,
                 definingProcessName, null /* action */, TRIGGER_TYPE_UNKNOWN, false /* isPcc */,
-                false /* isNativeService */, callerUid, callerProcessName,
-                null /* authority */, false /* isProviderStable */);
+                isNativeService, callerUid, callerProcessName, null /* authority */,
+                false /* isProviderStable */);
     }
 
     /**

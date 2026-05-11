@@ -70,6 +70,7 @@ import android.service.voice.HotwordDetectionService;
 import android.service.voice.VisualQueryDetectionService;
 import android.service.wearable.WearableSensingService;
 import android.util.ArraySet;
+import android.webkit.WebViewZygote;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -105,6 +106,7 @@ public final class ActiveServicesTest {
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .setStrictness(Strictness.LENIENT)
             .mockStatic(CompatChanges.class)
+            .mockStatic(WebViewZygote.class)
             .build();
 
     private static final String PACKAGE_NAME_1 = "com.foo";
@@ -1742,5 +1744,68 @@ public final class ActiveServicesTest {
                 mock(ProcessRecord.class), mock(ProcessRecord.class));
 
         return new ConnectionRecord(abr, null, null, flags, 0, null, 0, null, null, null);
+    }
+
+    @Test
+    public void testBringUpServiceLocked_NativeWebViewZygote_NativeService() throws Exception {
+        verifyWebViewZygoteRouting(/* isNativeWebViewZygoteEnabled */ true,
+                /* isNativeService */ true, HostingRecord.ZYGOTE_TYPE_WEBVIEW);
+    }
+
+    @Test
+    public void testBringUpServiceLocked_NativeWebViewZygote_JavaService() throws Exception {
+        verifyWebViewZygoteRouting(/* isNativeWebViewZygoteEnabled */ true,
+                /* isNativeService */ false, HostingRecord.ZYGOTE_TYPE_REGULAR);
+    }
+
+    @Test
+    public void testBringUpServiceLocked_JavaWebViewZygote_JavaService() throws Exception {
+        verifyWebViewZygoteRouting(/* isNativeWebViewZygoteEnabled */ false,
+                /* isNativeService */ false, HostingRecord.ZYGOTE_TYPE_WEBVIEW);
+    }
+
+    @Test
+    public void testBringUpServiceLocked_JavaWebViewZygote_NativeService() throws Exception {
+        verifyWebViewZygoteRouting(/* isNativeWebViewZygoteEnabled */ false,
+                /* isNativeService */ true, HostingRecord.ZYGOTE_TYPE_REGULAR);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private void verifyWebViewZygoteRouting(boolean isNativeWebViewZygoteEnabled,
+            boolean isNativeService, int expectedHostingZygoteType) throws Exception {
+        prepareTestRescheduleServiceRestarts();
+        setupBringUpServiceLocked();
+
+        when(WebViewZygote.isMultiprocessEnabled()).thenReturn(true);
+        when(WebViewZygote.getPackageName()).thenReturn(PACKAGE_NAME_1);
+        when(WebViewZygote.isNativeWebViewZygoteEnabled()).thenReturn(isNativeWebViewZygoteEnabled);
+
+        final ServiceRecord r = createServiceRecord();
+        r.serviceInfo.flags |= ServiceInfo.FLAG_ISOLATED_PROCESS;
+        r.serviceInfo.packageName = PACKAGE_NAME_1;
+        setFieldValue(ServiceRecord.class, r, "mIsNativeIsolated", isNativeService);
+
+        mActiveServices.bringUpServiceLocked(
+                r, r.serviceInfo.flags, /* execInFg */ false, /* whileRestarting */ false,
+                /* permissionsReviewRequired */ false, /* packageFrozen */ false,
+                /* enqueueOomAdj */ false, /* serviceBindingOomAdjPolicy */ 0);
+
+        final ArgumentCaptor<HostingRecord> hostingRecord =
+                ArgumentCaptor.forClass(HostingRecord.class);
+        verify(mService)
+                .startProcessLocked(
+                        anyString(),
+                        any(),
+                        anyBoolean(),
+                        anyInt(),
+                        hostingRecord.capture(),
+                        anyInt(),
+                        anyBoolean(),
+                        anyBoolean());
+
+        assertThat(hostingRecord.getValue().getHostingZygote())
+                .isEqualTo(expectedHostingZygoteType);
+        assertThat(hostingRecord.getValue().isNativeService())
+                .isEqualTo(isNativeService);
     }
 }

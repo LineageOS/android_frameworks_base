@@ -40,6 +40,23 @@ public final class HostingRecordTest {
     private static final String DEFINING_PROCESS_NAME = "proc";
 
     @Test
+    public void testIsNativeService() {
+        HostingRecord javaRecord = new HostingRecord(
+                HostingRecord.HOSTING_TYPE_STARTED_SERVICE, COMPONENT_NAME,
+                DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
+                HostingRecord.TRIGGER_TYPE_UNKNOWN, /* isNativeService */ false,
+                /* isPcc */ false, CALLER_UID, CALLER_PROCESS_NAME);
+        assertThat(javaRecord.isNativeService()).isFalse();
+
+        HostingRecord nativeRecord = new HostingRecord(
+                HostingRecord.HOSTING_TYPE_STARTED_SERVICE, COMPONENT_NAME,
+                DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
+                HostingRecord.TRIGGER_TYPE_UNKNOWN, /* isNativeService */ true,
+                /* isPcc */ false, CALLER_UID, CALLER_PROCESS_NAME);
+        assertThat(nativeRecord.isNativeService()).isTrue();
+    }
+
+    @Test
     public void testAppZygoteAndNativeService() {
         HostingRecord nativeServiceRecord = HostingRecord.byAppZygote(
                 HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
@@ -74,7 +91,7 @@ public final class HostingRecordTest {
                 HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
                 COMPONENT_NAME,
                 DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
-                CALLER_UID, CALLER_PROCESS_NAME);
+                /* isNativeService */ false, CALLER_UID, CALLER_PROCESS_NAME);
         assertThat(record.getCallerUid()).isEqualTo(CALLER_UID);
         assertThat(record.getCallerProcessName()).isEqualTo(CALLER_PROCESS_NAME);
     }
@@ -101,8 +118,19 @@ public final class HostingRecordTest {
         HostingRecord webviewRecord = HostingRecord.byWebviewZygote(
                 HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
                 COMPONENT_NAME, DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
-                CALLER_UID, CALLER_PROCESS_NAME);
+                /* isNativeService */ false, CALLER_UID, CALLER_PROCESS_NAME);
         assertThat(webviewRecord.getHostingZygote()).isEqualTo(HostingRecord.ZYGOTE_TYPE_WEBVIEW);
+        assertThat(webviewRecord.isNativeService()).isFalse();
+    }
+
+    @Test
+    public void testGetHostingZygote_typeNativeWebview() {
+        HostingRecord webviewRecord = HostingRecord.byWebviewZygote(
+                HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                COMPONENT_NAME, DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
+                /* isNativeService */ true, CALLER_UID, CALLER_PROCESS_NAME);
+        assertThat(webviewRecord.getHostingZygote()).isEqualTo(HostingRecord.ZYGOTE_TYPE_WEBVIEW);
+        assertThat(webviewRecord.isNativeService()).isTrue();
     }
 
     @Test
@@ -112,6 +140,17 @@ public final class HostingRecordTest {
                 COMPONENT_NAME, DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
                 /* isNativeService */ false, CALLER_UID, CALLER_PROCESS_NAME);
         assertThat(appZygoteRecord.getHostingZygote()).isEqualTo(HostingRecord.ZYGOTE_TYPE_APP);
+        assertThat(appZygoteRecord.isNativeService()).isFalse();
+    }
+
+    @Test
+    public void testGetHostingZygote_typeNativeApp() {
+        HostingRecord appZygoteRecord = HostingRecord.byAppZygote(
+                HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                COMPONENT_NAME, DEFINING_PACKAGE_NAME, DEFINING_UID, DEFINING_PROCESS_NAME,
+                /* isNativeService */ true, CALLER_UID, CALLER_PROCESS_NAME);
+        assertThat(appZygoteRecord.getHostingZygote()).isEqualTo(HostingRecord.ZYGOTE_TYPE_APP);
+        assertThat(appZygoteRecord.isNativeService()).isTrue();
     }
 
     @Test

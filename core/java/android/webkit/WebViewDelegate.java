@@ -228,7 +228,7 @@ public final class WebViewDelegate {
     @FlaggedApi(Flags.FLAG_NATIVE_WEBVIEW_ZYGOTE_API)
     public boolean isNativeWebViewZygoteEnabled() {
         PackageInfo pkg = WebView.getCurrentWebViewPackage();
-        return WebViewZygote.isNativeWebViewZygoteEnabled(pkg);
+        return WebViewZygote.isNativeWebViewZygoteEnabledForPackage(pkg);
     }
 
     /**
