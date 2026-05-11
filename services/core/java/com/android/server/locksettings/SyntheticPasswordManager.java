@@ -1673,6 +1673,13 @@ class SyntheticPasswordManager {
 
             // Perform verifyChallenge to refresh auth tokens for GK if user password exists.
             result.response = verifyChallenge(gatekeeper, result.syntheticPassword, 0L, userId);
+            if (result.response == null && !credential.isNone()) {
+                Slog.e(
+                        TAG,
+                        "Bad state: user has screen lock but no Gatekeeper password handle."
+                            + " Authentication-bound keystore keys won't work");
+                result.response = VerifyCredentialResponse.OK;
+            }
 
             // Upgrade case: store the metrics if the device did not have stored metrics before,
             // should only happen once on old protectors.

@@ -1318,6 +1318,26 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
     }
 
+    // Test that the 0000000000000000.handle file being missing isn't considered a fatal error when
+    // verifying the LSKF.
+    @Test
+    public void testVerifyCredentialWithMissingGatekeeperPasswordHandle() {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential pin = newPin("1234");
+
+        // Set a PIN.
+        assertTrue(mService.setLockCredential(pin, nonePassword(), userId));
+
+        // Delete the 0000000000000000.handle file.
+        assertTrue(mSpManager.hasSidForUser(userId));
+        mSpManager.clearSidForUser(userId);
+        assertFalse(mSpManager.hasSidForUser(userId));
+
+        // Verifying the PIN should still succeed.
+        VerifyCredentialResponse response = mService.verifyCredential(pin, userId, 0);
+        assertTrue(response.isMatched());
+    }
+
     private void guessWrongCredential(int userId, int times) {
         guessWrongCredential(userId, times, Duration.ZERO);
     }
