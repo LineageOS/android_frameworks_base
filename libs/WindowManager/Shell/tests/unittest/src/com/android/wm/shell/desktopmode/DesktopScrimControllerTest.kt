@@ -133,12 +133,12 @@ class DesktopScrimControllerTest : ShellTestCase() {
                 shellInit,
                 desktopHomeScreenPeekState,
             )
+        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
     }
 
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun disableScrimEffectWhenTopFullscreenLaunched() {
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.handleExitCleanUp(
             DEFAULT_DISPLAY,
             shouldEndUpAtHome = false,
@@ -152,7 +152,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun doNotDisableScrimEffectWhenNotBackToHomeAndNotLaunchingFullscreen() {
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.handleExitCleanUp(
             DEFAULT_DISPLAY,
             shouldEndUpAtHome = false,
@@ -167,7 +166,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun updateImmersiveAppearance_notifyDesktopScrimListener() {
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.updateDesktopScrim(DEFAULT_DISPLAY, true /* applyLightOutEffect */)
         shellExecutor.flushAll()
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
@@ -182,7 +180,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun updateDesktopScrim_cacheRedundantUpdates() {
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.updateDesktopScrim(DEFAULT_DISPLAY, true /* applyLightOutEffect */)
         shellExecutor.flushAll()
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
@@ -212,7 +209,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun disableScrimEffectWhenKeyguardStateChanged_bugFixEnabled() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         // Set the keyguard to be locked
         whenever(keyguardManager.isKeyguardLocked).thenReturn(true)
         whenever(keyguardManager.isKeyguardSecure).thenReturn(true)
@@ -230,7 +226,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixEnabled_isSecureFalse() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
 
         whenever(keyguardManager.isKeyguardSecure).thenReturn(false)
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
@@ -250,7 +245,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun updateScrimEffectWhenKeyguardUnlocked_unsecureLockFixEnabled_isSecureTrue() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
 
         whenever(keyguardManager.isKeyguardSecure).thenReturn(true)
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
@@ -269,7 +263,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun disableScrimEffectWhenOverviewShown_bugFixEnabled() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         // Send the overview shown callback
         controller.onOverviewShown(DEFAULT_DISPLAY)
         shellExecutor.flushAll()
@@ -284,7 +277,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun onPeekStarted_hideDesktopScrim() {
         controller.onInit()
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(true)
 
         controller.onPeekStarted(DEFAULT_DISPLAY)
@@ -304,8 +296,6 @@ class DesktopScrimControllerTest : ShellTestCase() {
         whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(false)
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         setUpFreeformTask(bounds = stableBounds)
-
-        controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         clearInvocations(desktopScrimListener)
 
         controller.onUnpeekFinished(DEFAULT_DISPLAY)

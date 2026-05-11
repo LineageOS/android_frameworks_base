@@ -43,6 +43,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.launcher3.icons.BaseIconFactory
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -52,6 +53,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
+import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
@@ -108,6 +110,7 @@ class DesktopTilingWindowDecoration(
     private val desksOrganizer: DesksOrganizer,
     private val transactionSupplier: Supplier<Transaction> = Supplier { Transaction() },
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val desktopScrimController: DesktopScrimController,
 ) :
     Transitions.TransitionHandler,
     ShellTaskOrganizer.TaskVanishedListener,
@@ -321,6 +324,7 @@ class DesktopTilingWindowDecoration(
                     return
                 }
                 isTilingManagerInitialised = true
+                notifyScrimController(isVisible = true)
 
                 focusTransitionObserver.setLocalFocusTransitionListener(this, mainExecutor)
             }
@@ -873,6 +877,7 @@ class DesktopTilingWindowDecoration(
         if (config != null) {
             desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, config)
         }
+        notifyScrimController(isVisible = (desktopTilingDividerWindowManager != null))
     }
 
     override fun onDisplayConfigurationChanged(displayId: Int, config: Configuration?) {
@@ -904,11 +909,21 @@ class DesktopTilingWindowDecoration(
     }
 
     fun hideDividerBar() {
-        desktopTilingDividerWindowManager?.hideDividerBar()
+        val manager = desktopTilingDividerWindowManager ?: return
+        manager.hideDividerBar()
+        notifyScrimController(isVisible = false)
     }
 
     fun showDividerBar(isTilingVisibleAfterRecents: Boolean) {
-        desktopTilingDividerWindowManager?.showDividerBar(isTilingVisibleAfterRecents)
+        val manager = desktopTilingDividerWindowManager ?: return
+        manager.showDividerBar(isTilingVisibleAfterRecents)
+        notifyScrimController(isVisible = true)
+    }
+
+    private fun notifyScrimController(isVisible: Boolean) {
+        if (Flags.desktopScrimUseDividerBarSignal()) {
+            desktopScrimController.onTilingDividerBarStateChanged(displayId, isVisible)
+        }
     }
 
     /**
@@ -1068,6 +1083,7 @@ class DesktopTilingWindowDecoration(
         isTilingManagerInitialised = false
         desktopTilingDividerWindowManager?.release()
         desktopTilingDividerWindowManager = null
+        notifyScrimController(isVisible = false)
     }
 
     // TODO(b/478792808): Remove suppression

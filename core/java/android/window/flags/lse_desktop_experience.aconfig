@@ -99,6 +99,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_use_divider_bar_signal"
+    namespace: "lse_desktop_experience"
+    description: "Uses the tiling divider bar visibility as the signal for applying desktop scrim for tiled tasks."
+    bug: "505944731"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "different_display_launch_focus_restriction"
     namespace: "lse_desktop_experience"
     description: "Limits launching tasks on different displays only to focused tasks."

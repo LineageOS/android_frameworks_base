@@ -1020,7 +1020,8 @@ public abstract class WMShellModule {
             InteractionJankMonitor interactionJankMonitor,
             DecorThemeUtil.Factory decorThemeUtilFactory,
             @DynamicOverride DesksOrganizer desksOrganizer,
-            DesktopHomeScreenPeekState desktopHomeScreenPeekState
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            DesktopScrimController desktopScrimController
     ) {
         return new DesktopTilingDecorViewModel(
                 context,
@@ -1045,7 +1046,8 @@ public abstract class WMShellModule {
                 interactionJankMonitor,
                 decorThemeUtilFactory,
                 desksOrganizer,
-                desktopHomeScreenPeekState
+                desktopHomeScreenPeekState,
+                desktopScrimController
         );
     }
 

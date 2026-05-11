@@ -39,6 +39,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
+import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
@@ -85,6 +86,7 @@ class DesktopTilingDecorViewModel(
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
     private val desksOrganizer: DesksOrganizer,
     private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+    private val desktopScrimController: DesktopScrimController,
 ) :
     DisplayChangeController.OnDisplayChangingListener,
     DesktopHomeScreenPeekState.OnPeekStateChangeListener {
@@ -146,6 +148,7 @@ class DesktopTilingDecorViewModel(
                             interactionJankMonitor,
                             decorThemeUtilFactory = decorThemeUtilFactory,
                             desksOrganizer = desksOrganizer,
+                            desktopScrimController = desktopScrimController,
                         )
                         .also { userHandlerList[deskId] = it }
                 }

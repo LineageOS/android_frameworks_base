@@ -68,6 +68,8 @@ class DesktopScrimController(
     private val lastAppliedScrimState =
         mutableMapOf<Int, Boolean>() // displayId to applyLightOutEffect
 
+    private val tilingDividerBarVisible = mutableMapOf<Int, Boolean>() // displayId to isVisible
+
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
             keyguardManager.addKeyguardLockedStateListener(mainExecutor, this)
@@ -100,6 +102,20 @@ class DesktopScrimController(
     }
 
     /**
+     * Notify that the tiling divider bar visibility has changed.
+     *
+     * @param displayId the display ID.
+     * @param isVisible whether the divider bar is visible.
+     */
+    fun onTilingDividerBarStateChanged(displayId: Int, isVisible: Boolean) {
+        if (tilingDividerBarVisible[displayId] == isVisible) {
+            return
+        }
+        tilingDividerBarVisible[displayId] = isVisible
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+    }
+
+    /**
      * Check the current desktop condition and if should apply, apply the scrim effect.
      *
      * @param displayId the display ID.
@@ -122,6 +138,17 @@ class DesktopScrimController(
             when {
                 Flags.enableHomeScreenPeeking() &&
                     desktopHomeScreenPeekState.isPeeking(displayId) -> false
+
+                Flags.desktopScrimUseDividerBarSignal() ->
+                    (tilingDividerBarVisible[displayId] ?: false) ||
+                        isAnyTaskMaximized(
+                            displayId,
+                            userId,
+                            excludeTaskId,
+                            targetDeskId,
+                            pendingTaskBounds,
+                            ignoreVisibility,
+                        )
 
                 Flags.fixWallpaperDimIssues26q2() ->
                     isAnyTaskMaximizedOrDoubleTiled(

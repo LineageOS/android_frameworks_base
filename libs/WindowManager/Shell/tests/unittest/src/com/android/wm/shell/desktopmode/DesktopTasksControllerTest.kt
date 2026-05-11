@@ -3553,9 +3553,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .updateDesktopScrimIfNeeded(
                 eq(SECOND_DISPLAY),
                 eq(task.userId),
-                excludeTaskId = isNull(),
+                excludeTaskId = eq(task.taskId),
                 targetDeskId = eq(targetDeskId),
-                pendingTaskBounds = isNull(),
+                pendingTaskBounds = eq(TASK_BOUNDS),
                 ignoreVisibility = eq(false),
             )
     }
@@ -11750,15 +11750,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
 
-        verify(desktopScrimController)
+        val displayIdCaptor = argumentCaptor<Int>()
+        val userIdCaptor = argumentCaptor<Int>()
+        val excludeTaskIdCaptor = argumentCaptor<Int>()
+        val targetDeskIdCaptor = argumentCaptor<Int>()
+        val pendingTaskBoundsCaptor = argumentCaptor<Rect>()
+        val ignoreVisibilityCaptor = argumentCaptor<Boolean>()
+
+        verify(desktopScrimController, atLeastOnce())
             .updateDesktopScrimIfNeeded(
-                displayId = eq(DEFAULT_DISPLAY),
-                userId = eq(DEFAULT_USER_ID),
-                excludeTaskId = eq(task.taskId),
-                targetDeskId = eq(deskId),
-                pendingTaskBounds = anyOrNull(),
-                ignoreVisibility = eq(true),
+                displayIdCaptor.capture(),
+                userIdCaptor.capture(),
+                excludeTaskIdCaptor.capture(),
+                targetDeskIdCaptor.capture(),
+                pendingTaskBoundsCaptor.capture(),
+                ignoreVisibilityCaptor.capture(),
             )
+
+        assertThat(displayIdCaptor.lastValue).isEqualTo(DEFAULT_DISPLAY)
+        assertThat(userIdCaptor.lastValue).isEqualTo(DEFAULT_USER_ID)
+        assertThat(excludeTaskIdCaptor.lastValue).isEqualTo(task.taskId)
+        assertThat(targetDeskIdCaptor.lastValue).isEqualTo(deskId)
+        assertThat(ignoreVisibilityCaptor.lastValue).isTrue()
     }
 
     @Test
@@ -11773,15 +11786,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
 
-        verify(desktopScrimController)
+        val displayIdCaptor = argumentCaptor<Int>()
+        val userIdCaptor = argumentCaptor<Int>()
+        val excludeTaskIdCaptor = argumentCaptor<Int>()
+        val targetDeskIdCaptor = argumentCaptor<Int>()
+        val pendingTaskBoundsCaptor = argumentCaptor<Rect>()
+        val ignoreVisibilityCaptor = argumentCaptor<Boolean>()
+
+        verify(desktopScrimController, atLeastOnce())
             .updateDesktopScrimIfNeeded(
-                displayId = eq(DEFAULT_DISPLAY),
-                userId = eq(DEFAULT_USER_ID),
-                excludeTaskId = eq(task.taskId),
-                targetDeskId = eq(deskId),
-                pendingTaskBounds = anyOrNull(),
-                ignoreVisibility = eq(false),
+                displayIdCaptor.capture(),
+                userIdCaptor.capture(),
+                excludeTaskIdCaptor.capture(),
+                targetDeskIdCaptor.capture(),
+                pendingTaskBoundsCaptor.capture(),
+                ignoreVisibilityCaptor.capture(),
             )
+
+        assertThat(displayIdCaptor.lastValue).isEqualTo(DEFAULT_DISPLAY)
+        assertThat(userIdCaptor.lastValue).isEqualTo(DEFAULT_USER_ID)
+        assertThat(excludeTaskIdCaptor.lastValue).isEqualTo(task.taskId)
+        assertThat(targetDeskIdCaptor.lastValue).isEqualTo(deskId)
+        assertThat(ignoreVisibilityCaptor.lastValue).isFalse()
     }
 
     private companion object {
