@@ -87,6 +87,7 @@ class ShadeInteractorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Before
     fun setup() {
         underTest = kosmos.shadeInteractorImpl
+        testScope.runCurrent()
     }
 
     @Test
