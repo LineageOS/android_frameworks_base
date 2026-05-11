@@ -96,6 +96,25 @@ public class WindowAnimationTest extends ShellTestCase {
     }
 
     @Test
+    public void testWindowAnimation_callbackOnlyOnce() {
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .setFinishCallback(mFinishCallback, mTestShellExecutor)
+                .build();
+
+        final var listenerCaptor = ArgumentCaptor.forClass(AnimatorListenerAdapter.class);
+        verify(mAnimator).addListener(listenerCaptor.capture());
+
+        listenerCaptor.getValue().onAnimationCancel(mAnimator);
+        mTestShellExecutor.flushAll();
+        verify(mFinishCallback, times(1)).accept(anim);
+
+        listenerCaptor.getValue().onAnimationEnd(mAnimator);
+        mTestShellExecutor.flushAll();
+        verify(mFinishCallback, times(1)).accept(anim);
+    }
+
+    @Test
     public void testWindowAnimation_getState_calculatesBoundsAndScale() {
         final WindowAnimation anim = WindowAnimation.Builder
                 .withAnimation(mChange, mAnimator, mAnimation)

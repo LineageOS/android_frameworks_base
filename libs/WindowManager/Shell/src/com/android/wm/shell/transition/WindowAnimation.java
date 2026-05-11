@@ -203,8 +203,14 @@ class WindowAnimation {
     public void addFinishCallback(@NonNull Consumer<WindowAnimation> finishCallback,
             @NonNull ShellExecutor mainExecutor) {
         mAnimator.addListener(new AnimatorListenerAdapter() {
+
+            private boolean mFinished = false;
+
             private void onFinish() {
-                mainExecutor.execute(() -> finishCallback.accept(WindowAnimation.this));
+                if (!mFinished) {
+                    mFinished = true;
+                    mainExecutor.execute(() -> finishCallback.accept(WindowAnimation.this));
+                }
             }
 
             @Override
