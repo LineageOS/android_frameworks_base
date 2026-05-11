@@ -106,16 +106,6 @@ public abstract class MagnificationGestureHandler extends BaseEventStreamTransfo
          * @param mode The magnification mode
          */
         void onTemporaryModeEnd(int displayId, int mode);
-
-        /**
-         * Called when the magnification shortcut (e.g., Accessibility Button) is clicked,
-         * or when the user taps the screen to zoom after the shortcut is triggered.
-         *
-         * @param displayId The logical display id
-         * @param mode The magnification mode
-         * @param isShortcutTrigger True if initiated by a shortcut trigger, false otherwise.
-         */
-        void onShortcutTriggerChanged(int displayId, int mode, boolean isShortcutTrigger);
     }
 
     private final AccessibilityTraceManager mTrace;
