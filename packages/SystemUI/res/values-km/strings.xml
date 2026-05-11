@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"កាមេរ៉ាកំពុងជាប់ប្រើ"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"មីក្រូហ្វូនកំពុងជាប់ប្រើ"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"កាមេរ៉ា និង​មីក្រូហ្វូនកំពុងជាប់ប្រើ"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"កំពុងប្រើប្រាស់កាមេរ៉ា។ ការ​បង្ហាញ​អេក្រង់​ត្រូវបានបើក។"</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"កំពុងប្រើប្រាស់មីក្រូហ្វូន។ ការ​បង្ហាញ​អេក្រង់​ត្រូវបានបើក។"</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"កំពុងប្រើប្រាស់កាមេរ៉ា និង​មីក្រូហ្វូន។ ការ​បង្ហាញ​អេក្រង់​ត្រូវបានបើក។"</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"ទិន្នន័យទូរសព្ទចល័តបានផ្អាក"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"ទិន្នន័យត្រូវបានផ្អាក"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"បានឈានដល់កម្រិតទិន្នន័យដែលអ្នកបានកំណត់ហើយ។ ឥឡូវ​អ្នកមិនប្រើទិន្នន័យទូរសព្ទចល័តទៀតទេ។\n\nអាចនឹងគិតថ្លៃលើការប្រើទិន្នន័យ ប្រសិនបើអ្នកបន្តប្រើឡើងវិញ។"</string>
@@ -713,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"កែ <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"ចូលទៅកាន់ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ធាតុ​រក្សា​អេក្រង់ច្រើនទៀត"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"បើកម៉ឺនុយជ្រើសរើសមុខងារធាតុរក្សាអេក្រង់"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ប្ដូរ​អ្នក​ប្រើប្រាស់"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ម៉ឺនុយ​ទាញចុះ"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"កម្មវិធី និងទិន្នន័យ​ទាំងអស់​ក្នុង​វគ្គ​នេះ​នឹង​ត្រូវ​លុប។"</string>
@@ -849,8 +847,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"បិទ"</string>
     <string name="sound_settings" msgid="8874581353127418308">"សំឡេង និងការញ័រ"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"ការកំណត់"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"​ការកំណត់កម្រិតសំឡេង"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"អក្សររត់ក្នុងពេលជាក់ស្ដែង"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"បានបន្ថយកម្រិតសំឡេងមកកម្រិតដែលកាន់តែមានសុវត្ថិភាព"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"កម្រិតសំឡេងកាសមានកម្រិតខ្ពស់យូរជាងរយៈពេលដែលបានណែនាំ"</string>
@@ -919,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"បានបិទសំឡេង"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"ញ័រ"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"កំពុងចាក់​​ <xliff:g id="LABEL">%s</xliff:g> នៅ​លើ"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"មេឌៀនឹងចាក់នៅលើ"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"កំពុងនិយាយទូរសព្ទ"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"កម្មវិធីសម្រួល UI ប្រព័ន្ធ"</string>
     <string name="status_bar" msgid="4357390266055077437">"របារស្ថានភាព"</string>
@@ -992,10 +988,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"រួចរាល់"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"ប្រើ"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"បិទ"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"ទូរសព្ទ"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"ការកំណត់ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"ស្ងាត់"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"លំនាំដើម"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"ស្វ័យប្រវត្តិ"</string>
@@ -1127,8 +1121,7 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"បិទ​វិនដូ​បច្ចុប្បន្ន"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"បង្ហាញ/លាក់កុំព្យូទ័រ"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ប្ដូររវាងដែសថប"</string>
-    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
-    <skip />
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"ផ្លាស់ទីវិនដូដែលសកម្មរវាងកុំព្យូទ័រ"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"បញ្ចូល"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"ប្ដូរទៅភាសាបន្ទាប់"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ប្ដូរទៅភាសាមុន"</string>
@@ -1195,8 +1188,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"កែ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ប្លង់​"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ចុចដើម្បីកំណត់ទីតាំងប្រអប់"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"ចុចដើម្បីកំណត់ទីតាំងសមាសធាតុ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"កែប្រអប់"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"ប្ដូរទំហំប្រអប់​ការកំណត់រហ័ស"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"ការកំណត់"</string>
@@ -1245,6 +1237,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"កុំបើក"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"បើកផ្លូវ​កាត់"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566"><annotation id="action_key_icon">"រូប"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> គឺជាផ្លូវកាត់​ក្ដារ​ចុចសម្រាប់ប្រើការបញ្ច្រាស​ពណ៌។ ការបញ្ច្រាស​ពណ៌​ប្រែក្លាយ​អេក្រង់​ដែលភ្លឺ​ទៅជា​ងងឹត។ វាក៏ប្រែក្លាយអេក្រង់ដែលងងឹតទៅភ្លឺផងដែរ។"</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"ផ្លូវកាត់​ក្ដារ​ចុចនៃ<xliff:g id="ID_1">%1$s</xliff:g>ត្រូវបានបើក"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"រូប"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> គឺជាផ្លូវកាត់​ក្ដារ​ចុចសម្រាប់ប្រើ <xliff:g id="ID_4">^4</xliff:g> ដែលជាមុខងារភាពងាយស្រួល។ វាអនុញ្ញាតឱ្យអ្នកពង្រីកនៅលើអេក្រង់យ៉ាងរហ័ស ដើម្បីធ្វើឱ្យខ្លឹមសារកាន់តែធំ។ នៅពេលការ​ពង្រីកត្រូវបានបើក សូមចុច<xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"រូប"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> និង \"+\" ឬ \"-\" ដើម្បីកែតម្រូវការពង្រីកបង្រួម។"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"បិទ​ផ្លូវកាត់"</string>
@@ -1640,8 +1636,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• យ៉ាងហោចអាចប្រើឧបករណ៍ ឬផ្ទាំងឧបករណ៍មួយបាន"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ជ្រើសរើសកម្មវិធីកំណត់ចំណាំលំនាំដើម ដើម្បីប្រើផ្លូវកាត់សម្រាប់ការកត់ចំណាំ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ជ្រើសរើសកម្មវិធី"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"អាចមើលឃើញកំណត់ចំណាំ នៅពេលឧបករណ៍ត្រូវបានចាក់សោ\n\nកម្មវិធីមួយចំនួនអាចបង្ហាញកំណត់ចំណាំ អនុញ្ញាតឱ្យកែ ឬលុប នៅពេលឧបករណ៍របស់អ្នកត្រូវបានចាក់សោ។ សូមប្រុងប្រយ័ត្នចំពោះព័ត៌មានដែលអ្នករួមបញ្ចូលនៅក្នុងកំណត់ចំណាំរបស់អ្នក។\n\nអ្នកអាចបិទមុខងារនេះនៅពេលណាក៏បាននៅក្នុងការកំណត់។"</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ការយល់ព្រម"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ចុចឱ្យជាប់លើផ្លូវកាត់"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"បោះបង់"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"ប្ដូរអេក្រង់ឥឡូវនេះ"</string>

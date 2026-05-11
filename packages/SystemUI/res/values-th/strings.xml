@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"ใช้กล้องอยู่"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"ใช้ไมโครโฟนอยู่"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"ใช้กล้องและไมโครโฟนอยู่"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"ใช้กล้องอยู่ การแชร์หน้าจอเปิดอยู่"</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"ใช้ไมโครโฟนอยู่ การแชร์หน้าจอเปิดอยู่"</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"ใช้กล้องและไมโครโฟนอยู่ การแชร์หน้าจอเปิดอยู่"</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"หยุดการใช้อินเทอร์เน็ตมือถือชั่วคราว"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"หยุดการใช้ข้อมูลชั่วคราวแล้ว"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"คุณใช้อินเทอร์เน็ตถึงปริมาณที่กำหนดไว้แล้ว คุณไม่ได้ใช้อินเทอร์เน็ตมือถือแล้วในขณะนี้\n\nหากใช้ต่อ อาจมีการเรียกเก็บค่าบริการอินเทอร์เน็ต"</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"เครื่องมือ"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"คำบรรยายสด"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"การตั้งค่า"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"การจดบันทึก"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"แป้นพิมพ์"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"เลิกบล็อกไมโครโฟนของอุปกรณ์ใช่ไหม"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"เลิกบล็อกกล้องของอุปกรณ์ใช่ไหม"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"แก้ไข <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"ไปที่ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ภาพพักหน้าจอเพิ่มเติม"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"เปิดเมนูการเลือก Dream"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"สลับผู้ใช้"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"เมนูแบบเลื่อนลง"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"ระบบจะลบแอปและข้อมูลทั้งหมดในเซสชันนี้"</string>
@@ -919,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"ปิดเสียงอยู่"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"สั่น"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"กำลังเล่น <xliff:g id="LABEL">%s</xliff:g> ใน"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"สื่อจะเล่นใน"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"กำลังโทรติดต่อ"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"ตัวรับสัญญาณ UI ระบบ"</string>
     <string name="status_bar" msgid="4357390266055077437">"แถบสถานะ"</string>
@@ -1125,8 +1121,7 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"ปิดหน้าต่างปัจจุบัน"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"ดู/ซ่อนเดสก์ท็อป"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ย้ายไปมาระหว่างเดสก์ท็อป"</string>
-    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
-    <skip />
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"ย้ายหน้าต่างที่ใช้งานอยู่ไปมาระหว่างเดสก์ท็อป"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"อินพุต"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"เปลี่ยนเป็นภาษาถัดไป"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"เปลี่ยนเป็นภาษาก่อนหน้า"</string>
@@ -1193,8 +1188,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"แก้ไข"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"เลย์เอาต์"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"แตะเพื่อกำหนดตำแหน่งการ์ด"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"แตะเพื่อวางตำแหน่งคอมโพเนนต์"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"แก้ไขการ์ด"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"ปรับขนาดการ์ดการตั้งค่าด่วน"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"การตั้งค่า"</string>
@@ -1243,6 +1237,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"ไม่ต้องเปิด"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"เปิดแป้นพิมพ์ลัด"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ไอคอน"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> คือแป้นพิมพ์ลัดเพื่อใช้การกลับสี การกลับสีปรับหน้าจอที่สว่างให้มืดลง และยังปรับหน้าจอที่มืดให้สว่างขึ้นด้วย"</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"เปิดแป้นพิมพ์ลัด<xliff:g id="ID_1">%1$s</xliff:g>แล้ว"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ไอคอน"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> คือแป้นพิมพ์ลัดเพื่อใช้<xliff:g id="ID_4">^4</xliff:g> ซึ่งเป็นฟีเจอร์การช่วยเหลือพิเศษ การดำเนินการนี้จะช่วยให้คุณซูมเข้าบนหน้าจอได้อย่างรวดเร็วเพื่อปรับเนื้อหาให้มีขนาดใหญ่ขึ้น เมื่อเปิดการขยายแล้ว ให้กด <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"ไอคอน"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> และ \"+\" หรือ \"-\" เพื่อปรับการซูม"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"ปิดแป้นพิมพ์ลัด"</string>
@@ -1638,8 +1636,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• มีอุปกรณ์หรือแผงอุปกรณ์พร้อมใช้งานอย่างน้อย 1 รายการ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"เลือกแอปโน้ตเริ่มต้นเพื่อใช้ทางลัดการจดบันทึก"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"เลือกแอป"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"โน้ตอาจแสดงเมื่ออุปกรณ์ล็อกอยู่\n\nบางแอปอาจแสดงโน้ต อนุญาตให้แก้ไขหรือลบโน้ตเมื่ออุปกรณ์ล็อกอยู่ โปรดบันทึกข้อมูลในโน้ตอย่างระมัดระวัง\n\nคุณปิดฟีเจอร์นี้ได้ทุกเมื่อในการตั้งค่า"</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"ให้ความยินยอม"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"แตะทางลัดค้างไว้"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ยกเลิก"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"สลับหน้าจอเลย"</string>

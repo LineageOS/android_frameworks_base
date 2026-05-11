@@ -207,14 +207,11 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Veldu skjá til að deila"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"Deila hljóði"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"Deila forritsglugga"</string>
-    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
-    <skip />
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"Deila forritsglugga með <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"Deila flipa"</string>
-    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
-    <skip />
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"Deila flipa með <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"Deildu öllum skjánum"</string>
-    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
-    <skip />
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"Deila öllum skjánum með <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"Þegar þú deilir forriti er allt sem sést eða er spilað í því forriti sýnilegt <xliff:g id="APP_NAME">%1$s</xliff:g>. Passaðu því upp á viðkvæmar upplýsingar."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"Þegar þú deilir flipa er allt í flipanum sýnilegt <xliff:g id="APP_NAME">%1$s</xliff:g>. Passaðu því upp á viðkvæmar upplýsingar."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"Þegar þú deilir öllum skjánum verður allt á skjánum sýnilegt <xliff:g id="APP_NAME">%1$s</xliff:g>. Passaðu því upp á viðkvæmar upplýsingar."</string>
@@ -412,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Myndavél í notkun"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Hljóðnemi í notkun"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Myndavél og hljóðnemi í notkun"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Myndavél í notkun. Kveikt er á skjádeilingu."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Hljóðnemi í notkun. Kveikt er á skjádeilingu."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Myndavél og hljóðnemi í notkun. Kveikt er á skjádeilingu."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Hlé gert á farsímagögnum"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Slökkt er á gagnanotkun"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Gagnamörkunum sem þú stilltir hefur verið náð. Þú ert ekki lengur að nota farsímagögn.\n\nEf þú heldur áfram gætu gjöld verið innheimt fyrir gagnanotkun."</string>
@@ -500,8 +494,7 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"Hljóðstyrkur hljóðnema verður stilltur sjálfkrafa"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"Brellur"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"Birtustig"</string>
-    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
-    <skip />
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"Birtustigsgluggi"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"Umsnúningur lita"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"Litaleiðrétting"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"Leturstærð"</string>
@@ -591,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Verkfæri"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Skjátextar í rauntíma"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Stillingar"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Glósugerð"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Lyklaborð"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Opna fyrir hljóðnema tækisins?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Opna fyrir myndavél tækisins?"</string>
@@ -718,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Breyta <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Opna <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Fleiri skjávarar"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Opna valmynd draums"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Skipta um notanda"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"Fellivalmynd"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Öllum forritum og gögnum í þessari lotu verður eytt."</string>
@@ -854,8 +847,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"slökkva"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Hljóð og titringur"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Stillingar"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"Stillingar hljóðstyrks"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Skjátextar í rauntíma"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Hljóð lækkað í öruggari hljóðstyrk"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"Hljóðstyrkur í heyrnartólum hefur verið hár í lengri tíma en mælt er með"</string>
@@ -924,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"þaggað"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"titringur"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"Í spilun í <xliff:g id="LABEL">%s</xliff:g>"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Efni verður spilað í"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Símtal í gangi"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Fínstillingar kerfisviðmóts"</string>
     <string name="status_bar" msgid="4357390266055077437">"Stöðustika"</string>
@@ -997,10 +988,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Lokið"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Nota"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Slökkva"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"Sími"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> Stillingar"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Hljóðlaust"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Sjálfgefið"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Sjálfvirk"</string>
@@ -1200,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Breyta"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Uppsetning"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Ýttu til að staðsetja flís"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Ýttu til að staðsetja íhlut"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Breyta flísum"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Breyta stærð flýtistillingareita"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Stillingar"</string>
@@ -1250,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Ekki virkja"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Virkja flýtilykil"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g>-"<annotation id="action_key_icon">"táknið"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> er flýtilykillinn fyrir umsnúning lita. Umsnúningur lita gerir ljósa skjái dökka. Hann lýsir einnig upp dökka skjái."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Kveikt á lyklaborðsflýtileiðinni <xliff:g id="ID_1">%1$s</xliff:g>"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g>-"<annotation id="action_key_icon">"táknið"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> er flýtilykill aðgengiseiginleikans „<xliff:g id="ID_4">^4</xliff:g>“. Þetta gerir þér kleift að auka aðdráttinn á skjánum hratt til að stækka efnið á honum. Ýttu á <xliff:g id="ID_5">^1</xliff:g>-"<annotation id="action_key_icon">"táknið"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> og „+“ eða „-“ til að stækka eða minnka skjáinn þegar kveikt er á stækkun."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Slökkva á flýtileið"</string>
@@ -1645,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Að minnsta kosti eitt tæki eða tækjasvæði tiltækt"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Veldu sjálfgefið glósuforrit til að nota flýtileið fyrir glósugerð"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Velja forrit"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Glósur kunna að vera sýnilegar þegar tækið er læst\n\nSum forrit kunna að sýna glósur, leyfa breytingar eða eyðingu þegar tækið er læst. Hafðu í huga hvaða upplýsingar þú lætur fylgja með glósum.\n\nÞú getur slökkt á þessum eiginleika hvenær sem er í stillingunum."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Samþykki"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Haltu flýtilyklinum inni"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Hætta við"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Skipta um skjá núna"</string>
