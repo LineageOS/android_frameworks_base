@@ -559,7 +559,6 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * This is only applicable when {@link #isUserAuthenticationRequired} is {@code true}
      *
      * @see KeymasterUtils#addUserAuthArgs
-     * @hide
      */
     @TestApi
     public long getBoundToSpecificSecureUserId() {
@@ -1091,7 +1090,6 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * {@code true}
          *
          * @see KeyProtection#getBoundToSpecificSecureUserId()
-         * @hide
          */
         @TestApi
         public Builder setBoundToSpecificSecureUserId(long secureUserId) {

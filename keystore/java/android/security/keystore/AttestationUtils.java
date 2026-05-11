@@ -39,8 +39,6 @@ import java.util.Random;
 
 /**
  * Utilities for attesting the device's hardware identifiers.
- *
- * @hide
  */
 @SystemApi
 public abstract class AttestationUtils {

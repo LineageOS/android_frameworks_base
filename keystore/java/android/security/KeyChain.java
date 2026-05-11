@@ -790,7 +790,6 @@ public final class KeyChain {
      *                             policy determines which alias for a private key and certificate
      *                             pair should be used for authentication.
      * @return {@code true} if the credential management app was successfully added.
-     * @hide
      */
     @TestApi
     @WorkerThread
@@ -1154,7 +1153,6 @@ public final class KeyChain {
      * @return grant string or null if key is not granted or doesn't exist.
      *
      * The key should be granted to Process.WIFI_UID.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -1176,7 +1174,6 @@ public final class KeyChain {
 
     /**
      * Returns whether the key is granted to WiFi stack.
-     * @hide
      */
     @SystemApi
     @WorkerThread

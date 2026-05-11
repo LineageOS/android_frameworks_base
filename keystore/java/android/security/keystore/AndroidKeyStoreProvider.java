@@ -33,8 +33,6 @@ import javax.crypto.Mac;
 
 /**
  * A provider focused on providing JCA interfaces for the Android KeyStore.
- *
- * @hide
  */
 @SystemApi
 public class AndroidKeyStoreProvider extends Provider {
@@ -80,7 +78,6 @@ public class AndroidKeyStoreProvider extends Provider {
      * available from the specified provider.
      * @throws NoSuchProviderException If the specified provider is not registered in the security
      * provider list.
-     * @hide
      */
     @SystemApi
     @NonNull

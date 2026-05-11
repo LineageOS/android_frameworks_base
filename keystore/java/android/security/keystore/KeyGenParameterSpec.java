@@ -545,7 +545,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      *         SEPolicy.
      *         See <a href="https://source.android.com/security/keystore#access-control">
      *             Keystore 2.0 access control</a>
-     * @hide
      */
     @SystemApi
     public @KeyProperties.Namespace int getNamespace() {
@@ -883,7 +882,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
     }
 
     /**
-     * @hide
      * Allows the caller to specify device IDs to be attested to in the certificate for the
      * generated key pair. These values are the enums specified in
      * {@link android.security.keystore.AttestationUtils}
@@ -1132,8 +1130,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * the keystore2_key_contexts files. The functionality of this method will be supported
          * by mapping knows special UIDs, such as WIFI, to the newly configured SELinux based
          * namespaces. Unknown UIDs will yield {@link IllegalArgumentException}.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -1156,8 +1152,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          *         See <a href="https://source.android.com/security/keystore#access-control">
          *             Keystore 2.0 access control</a>
          * @return this Builder object.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -1714,7 +1708,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         }
 
         /**
-         * @hide
          * Sets which IDs to attest in the attestation certificate for the key. The acceptable
          * values in this integer array are the enums specified in
          * {@link android.security.keystore.AttestationUtils}
@@ -1734,7 +1727,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         }
 
         /**
-         * @hide Only system apps can use this method.
          *
          * Sets whether to include a temporary unique ID field in the attestation certificate.
          */
