@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.windowdecor.caption.fullscreenheader
 
-import android.annotation.ColorInt
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
 import android.content.res.ColorStateList
@@ -36,7 +35,6 @@ import android.widget.TextView
 import android.window.DesktopModeFlags
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isGone
@@ -59,15 +57,13 @@ import com.android.wm.shell.windowdecor.MaximizeButtonView
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+import com.android.wm.shell.windowdecor.caption.customizable.HeaderStyle
+import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
-import com.android.wm.shell.windowdecor.common.OPACITY_100
-import com.android.wm.shell.windowdecor.common.OPACITY_55
-import com.android.wm.shell.windowdecor.common.OPACITY_65
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
-import com.android.wm.shell.windowdecor.extension.isLightCaptionBarAppearance
 import com.android.wm.shell.windowdecor.extension.setDimensions
 import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 
@@ -424,17 +420,22 @@ class FullscreenHeaderViewHolder(
         isCaptionVisible: Boolean,
     ) {
         currentTaskInfo = taskInfo
-        val header = fillHeaderInfo(taskInfo, hasGlobalFocus)
-        val headerStyle = getHeaderStyle(header)
+        val headerState =
+            HeaderThemeResolver.getHeaderState(
+                taskInfo,
+                hasGlobalFocus,
+                decorThemeUtil.getAppTheme(taskInfo),
+            )
+        val headerStyle = HeaderThemeResolver.getHeaderStyle(headerState, lightColors, darkColors)
 
         if (DesktopModeFlags.ENABLE_DESKTOP_APP_HANDLE_ANIMATION.isTrue()) {
             setCaptionVisibility(isCaptionVisible)
         }
 
         // Caption Background
-        when (headerStyle.background) {
+        when (val background = headerStyle.background) {
             is HeaderStyle.Background.Opaque -> {
-                captionView.setBackgroundColor(headerStyle.background.color)
+                captionView.setBackgroundColor(background.color)
             }
             HeaderStyle.Background.Transparent -> {
                 captionView.setBackgroundColor(Color.TRANSPARENT)
@@ -486,7 +487,7 @@ class FullscreenHeaderViewHolder(
         // Exit fullscreen button.
         exitFullscreenButtonView.apply {
             setAnimationTints(
-                darkMode = header.appTheme == Theme.DARK,
+                darkMode = headerState.appTheme == Theme.DARK,
                 iconForegroundColor = colorStateList,
                 baseForegroundColor = foregroundColor,
                 backgroundDrawable =
@@ -582,87 +583,6 @@ class FullscreenHeaderViewHolder(
         val exitFullscreenButtonLocation = IntArray(2)
         exitFullscreenWindowButton.getLocationInWindow(exitFullscreenButtonLocation)
         return exitFullscreenButtonLocation
-    }
-
-    private fun getHeaderStyle(header: Header): HeaderStyle {
-        return HeaderStyle(
-            background = getHeaderBackground(header),
-            foreground = getHeaderForeground(header),
-        )
-    }
-
-    private fun getHeaderBackground(header: Header): HeaderStyle.Background {
-        return when (header.appTheme) {
-            Theme.LIGHT -> {
-                if (header.isFocused) {
-                    HeaderStyle.Background.Opaque(lightColors.secondaryContainer.toArgb())
-                } else {
-                    HeaderStyle.Background.Opaque(lightColors.surfaceContainerLow.toArgb())
-                }
-            }
-            Theme.DARK -> {
-                if (header.isFocused) {
-                    HeaderStyle.Background.Opaque(darkColors.surfaceContainerHigh.toArgb())
-                } else {
-                    HeaderStyle.Background.Opaque(darkColors.surfaceDim.toArgb())
-                }
-            }
-        }
-    }
-
-    private fun getHeaderForeground(header: Header): HeaderStyle.Foreground {
-        return when (header.appTheme) {
-            Theme.LIGHT -> {
-                if (header.isFocused) {
-                    HeaderStyle.Foreground(
-                        color = lightColors.onSecondaryContainer.toArgb(),
-                        opacity = OPACITY_100,
-                    )
-                } else {
-                    HeaderStyle.Foreground(
-                        color = lightColors.onSecondaryContainer.toArgb(),
-                        opacity = OPACITY_65,
-                    )
-                }
-            }
-            Theme.DARK -> {
-                if (header.isFocused) {
-                    HeaderStyle.Foreground(
-                        color = darkColors.onSurface.toArgb(),
-                        opacity = OPACITY_100,
-                    )
-                } else {
-                    HeaderStyle.Foreground(
-                        color = darkColors.onSurface.toArgb(),
-                        opacity = OPACITY_55,
-                    )
-                }
-            }
-        }
-    }
-
-    private fun fillHeaderInfo(taskInfo: RunningTaskInfo, hasGlobalFocus: Boolean): Header {
-        return Header(
-            appTheme = decorThemeUtil.getAppTheme(taskInfo),
-            isFocused = hasGlobalFocus,
-            isAppearanceCaptionLight = taskInfo.isLightCaptionBarAppearance,
-        )
-    }
-
-    private data class Header(
-        val appTheme: Theme,
-        val isFocused: Boolean,
-        val isAppearanceCaptionLight: Boolean,
-    )
-
-    private data class HeaderStyle(val background: Background, val foreground: Foreground) {
-        data class Foreground(@ColorInt val color: Int, val opacity: Int)
-
-        sealed class Background {
-            data object Transparent : Background()
-
-            data class Opaque(@ColorInt val color: Int) : Background()
-        }
     }
 
     override fun setTaskFocusState(taskFocusState: Boolean) {
