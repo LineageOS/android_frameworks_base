@@ -17,6 +17,7 @@ package com.android.server.usb.hal.port;
 
 import static android.hardware.usb.UsbManager.USB_HAL_V2_0;
 import static android.hardware.usb.UsbOperationInternal.USB_OPERATION_ERROR_INTERNAL;
+import static android.hardware.usb.UsbOperationInternal.USB_OPERATION_ERROR_NOT_SUPPORTED;
 import static android.hardware.usb.UsbOperationInternal.USB_OPERATION_SUCCESS;
 
 import static com.android.server.usb.UsbPortManager.logAndPrint;
@@ -1064,9 +1065,12 @@ public final class UsbPortAidl implements UsbPortHal {
             try {
                 IUsbOperationInternal callback = sCallbacks.get(operationID);
                 if (callback != null) {
-                    sCallbacks.get(operationID).onOperationComplete(retval == Status.SUCCESS
-                            ? USB_OPERATION_SUCCESS
-                            : USB_OPERATION_ERROR_INTERNAL);
+                    int status = switch (retval) {
+                        case Status.SUCCESS -> USB_OPERATION_SUCCESS;
+                        case Status.NOT_SUPPORTED -> USB_OPERATION_ERROR_NOT_SUPPORTED;
+                        default -> USB_OPERATION_ERROR_INTERNAL;
+                    };
+                    sCallbacks.get(operationID).onOperationComplete(status);
                 }
             } catch (RemoteException e) {
                 logAndPrintException(mPw,
