@@ -325,6 +325,13 @@ flag {
 }
 
 flag {
+    name: "virtual_device_owner_self_permissions"
+    namespace: "virtual_devices"
+    description: "Pre-grant camera and audio permissions to virtual device owner"
+    bug: "365995180"
+}
+
+flag {
     name: "vdm_propagate_device_id_to_attribution_context"
     namespace: "virtual_devices"
     description: "Propagate device ID from next attribution source in createContext"
