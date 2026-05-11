@@ -264,8 +264,8 @@ public class DeferredDisplayUpdaterDiffTest {
             field.set(first, "one");
             field.set(second, "two");
         } else if (type.equals(DisplayAddress.class)) {
-            field.set(first, DisplayAddress.fromPhysicalDisplayId(0));
-            field.set(second, DisplayAddress.fromPhysicalDisplayId(1));
+            field.set(first, DisplayAddress.fromPhysicalDisplayId(0, 0));
+            field.set(second, DisplayAddress.fromPhysicalDisplayId(1, 0));
         } else if (type.equals(DeviceProductInfo.class)) {
             field.set(first, new DeviceProductInfo("name", "pnp_id", "product_id1", 2023,
                     CONNECTION_TO_SINK_UNKNOWN));

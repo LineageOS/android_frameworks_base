@@ -546,7 +546,8 @@ public class ComputerControlSessionImplTest {
         secondaryInfo.logicalWidth = secondaryWidth;
         secondaryInfo.logicalHeight = secondaryHeight;
         secondaryInfo.logicalDensityDpi = DISPLAY_DPI;
-        secondaryInfo.address = DisplayAddress.fromPhysicalDisplayId(physicalAddress);
+        secondaryInfo.address = DisplayAddress.fromPhysicalDisplayId(
+                physicalAddress, /* port= */ 0);
         when(mDisplayManager.getDisplayIds(true)).thenReturn(
                 new int[]{MAIN_DISPLAY_ID, secondaryDisplayId});
         when(mDisplayManager.getDisplayInfo(secondaryDisplayId)).thenReturn(secondaryInfo);
