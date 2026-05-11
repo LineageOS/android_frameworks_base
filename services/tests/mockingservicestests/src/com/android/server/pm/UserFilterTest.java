@@ -107,7 +107,8 @@ public final class UserFilterTest {
                 .withPartialUsers()
                 .withDyingUsers()
                 .excludeUserId(ADMIN_USER_ID)
-                .setRequiredFlags(FLAG_MAIN);
+                .setRequiredFlags(FLAG_MAIN)
+                .setRequiredUserType(USER_TYPE_FULL_SECONDARY);
         UserFilter withEverything1 = builderWithEverything.build();
         UserFilter withEverything2 = builderWithEverything.build();
 
@@ -149,12 +150,23 @@ public final class UserFilterTest {
                 .isEqualTo("UserFilter{includePartial, includeDying"
                         + ", excludedIds=[4, 8, 15, 16, 23, 42], requiredFlags=ADMIN}");
 
+        var filterWithTypeOnly = createBuilder()
+                .setRequiredUserType(USER_TYPE_FULL_SECONDARY)
+                .build();
+
+        expect.withMessage("filter with user type only")
+                .that(filterWithTypeOnly.toString())
+                .isEqualTo("UserFilter{requiredUserType=" + USER_TYPE_FULL_SECONDARY
+                        + ", noRequiredFlags}");
+
         var filterWithEverything = builderWithEverythingExceptFlags
                 .setRequiredFlags(FLAG_ADMIN | FLAG_MAIN)
+                .setRequiredUserType(USER_TYPE_FULL_SECONDARY)
                 .build();
         expect.withMessage("filter with everything and multiple flags")
                 .that(filterWithEverything.toString())
-                .isEqualTo("UserFilter{includePartial, includeDying"
+                .isEqualTo("UserFilter{includePartial, includeDying, requiredUserType="
+                        + USER_TYPE_FULL_SECONDARY
                         + ", excludedIds=[4, 8, 15, 16, 23, 42], requiredFlags=ADMIN|MAIN}");
     }
 
@@ -359,6 +371,26 @@ public final class UserFilterTest {
         expectMatches(filter, mPartialUser, false);
         expectMatches(filter, mDyingUser, false);
         expectMatches(filter, mPreCreatedUser, false);
+    }
+
+    @Test
+    public void testUserTypeFiltering() {
+        UserFilter secondaryOnly = createBuilder()
+                .setRequiredUserType(USER_TYPE_FULL_SECONDARY)
+                .build();
+
+        // Matches: Both mAdminUser and mNonAdminUser are USER_TYPE_FULL_SECONDARY
+        expectMatches(secondaryOnly, mAdminUser, true);
+        expectMatches(secondaryOnly, mNonAdminUser, true);
+
+        // Does NOT Match: System users have different types
+        expectMatches(secondaryOnly, mFullSystemUser, false);
+        expectMatches(secondaryOnly, mHeadlessSystemUser, false);
+
+        // Default filter (null type) matches regardless of type
+        UserFilter anyType = createBuilder().build();
+        expectMatches(anyType, mAdminUser, true);
+        expectMatches(anyType, mFullSystemUser, true);
     }
 
     private void expectMatches(UserFilter filter, UserInfo user, boolean value) {
