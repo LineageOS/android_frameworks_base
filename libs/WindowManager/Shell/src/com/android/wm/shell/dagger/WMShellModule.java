@@ -1056,7 +1056,8 @@ public abstract class WMShellModule {
             DesktopState desktopState,
             ShellController shellController,
             Optional<PinnedLayerController> pinnedLayerController,
-            @DynamicOverride DesksOrganizer desksOrganizer) {
+            @DynamicOverride DesksOrganizer desksOrganizer,
+            Lazy<DesktopScrimController> desktopScrimController) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(
                     new DesktopTaskChangeListener(
@@ -1064,7 +1065,8 @@ public abstract class WMShellModule {
                             desktopState,
                             shellController,
                             pinnedLayerController.orElse(null),
-                            desksOrganizer));
+                            desksOrganizer,
+                            desktopScrimController));
         }
         return Optional.empty();
     }
