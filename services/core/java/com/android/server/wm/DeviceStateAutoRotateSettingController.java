@@ -278,8 +278,6 @@ public class DeviceStateAutoRotateSettingController {
                     + "in inconsistent auto-rotate values.");
         }
 
-        // TODO(b/412714949): Add logging or a mechanism to dump the state whenever changes are made
-        //  to relevant settings
         updateInMemoryStateFromEvent(event);
 
         // At this point, all in-memory properties should be updated, excluding any changes made
