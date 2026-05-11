@@ -1210,16 +1210,6 @@ flag {
 }
 
 flag {
-    name: "mask_presentation_flags_on_internal_displays"
-    namespace: "lse_desktop_experience"
-    description: "Mask Display.FLAG_PRESENTATION for certain apps on internal displays"
-    bug: "483802160"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "merge_display_window_settings_on_restore"
     namespace: "lse_desktop_experience"
     description: "Merges restored display window settings with existing ones."
