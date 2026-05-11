@@ -22,6 +22,7 @@ import android.util.Slog
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
@@ -29,6 +30,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
+import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.composable.LargeScreenImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
 import com.android.systemui.statusbar.core.StatusBarForDesktop
@@ -58,7 +60,11 @@ constructor(
         }
         val dialog =
             sysuiDialogFactory.create(context = context, dialogDelegate = this) {
-                LargeScreenImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
+                if (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop()) {
+                    LargeScreenImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
+                } else {
+                    ImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
+                }
             }
 
         dialog.setCanceledOnTouchOutside(true)

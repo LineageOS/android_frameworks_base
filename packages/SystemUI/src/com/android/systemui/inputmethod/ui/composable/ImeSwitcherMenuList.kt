@@ -16,7 +16,6 @@
 
 package com.android.systemui.inputmethod.ui.composable
 
-import android.view.inputmethod.Flags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -90,13 +89,8 @@ fun ImeSwitcherMenuList(
     }
 
     // TODO(b/308488505): Add scroll indicators to the LazyColumn once implemented.
-    if (
-        (Flags.imeSwitcherMenuSystemuiStyleUpdate() && !useLargeScreenLayout) ||
-            (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop() && useLargeScreenLayout)
-    ) {
-        val specs: LayoutSpecs =
-            if (useLargeScreenLayout) LayoutSpecsDefaults.largeScreen()
-            else LayoutSpecsDefaults.base()
+    if (useLargeScreenLayout) {
+        val specs: LayoutSpecs = LayoutSpecsDefaults.largeScreen()
         LazyColumn(
             state = listState,
             modifier = Modifier.heightIn(max = 373.dp),
