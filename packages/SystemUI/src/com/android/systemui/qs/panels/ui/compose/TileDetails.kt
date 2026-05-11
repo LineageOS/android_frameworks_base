@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -54,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContent
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsViewModel
 import com.android.systemui.plugins.qs.TileDetailsViewModel
@@ -112,6 +116,28 @@ fun TileDetails(
     trace(tileDetailedViewModel.traceName) {
         DisposableEffectWithLifecycle(Unit) { onDispose { detailsViewModel.closeDetailedView() } }
 
+        val view = LocalView.current
+        val jankMonitor = remember { InteractionJankMonitor.getInstance() }
+        val cuj = tileDetailedViewModel.openCuj ?: Cuj.CUJ_SHADE_TILE_DETAILS_OPEN
+
+        // Track if jank monitoring is active to ensure we only call end() once,
+        // as animateContentSize's finishedListener can be called multiple times.
+        var isJankMonitoring by remember(tileDetailedViewModel) { mutableStateOf(false) }
+
+        // Start monitoring when content is ready to capture the resize animation.
+        DisposableEffect(isContentReady) {
+            if (isContentReady) {
+                jankMonitor.begin(view, cuj, tileDetailedViewModel.title)
+                isJankMonitoring = true
+            }
+
+            onDispose {
+                if (isJankMonitoring) {
+                    jankMonitor.cancel(cuj)
+                }
+            }
+        }
+
         val title = tileDetailedViewModel.title
         val subTitle = tileDetailedViewModel.subTitle
         val showSettings = detailsViewModel.showSettings
@@ -121,7 +147,14 @@ fun TileDetails(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .animateContentSize()
+                    .animateContentSize(
+                        finishedListener = { _, _ ->
+                            if (isJankMonitoring) {
+                                jankMonitor.end(cuj)
+                                isJankMonitoring = false
+                            }
+                        }
+                    )
                     .then(
                         // Keep the detailed view at its initial height while async content loads.
                         // This prevents the view from briefly collapsing before the content is
