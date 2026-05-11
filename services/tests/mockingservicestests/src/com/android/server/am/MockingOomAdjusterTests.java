@@ -887,12 +887,7 @@ public class MockingOomAdjusterTests {
         mOomConstants.mTopToFgsGraceDuration = 100_000;
         mOomConstants.mShortFgsProcStateExtraWaitDuration = 200_000;
 
-        ServiceRecord s = ServiceRecord.newEmptyInstanceForTest(mService);
-        s.appInfo = new ApplicationInfo();
-        mProcessStateController.setStartRequested(s, true);
-        mProcessStateController.setIsForegroundService(s, true);
-        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
-        s.setShortFgsInfo(SystemClock.uptimeMillis());
+        ServiceRecord s = makeShortFgsServiceRecord(SystemClock.uptimeMillis());
 
         // SHORT_SERVICE FGS will get IMP_FG and a slightly different recent-adjustment.
         {
@@ -932,13 +927,7 @@ public class MockingOomAdjusterTests {
         }
 
         // SHORT_SERVICE, timed out already.
-        s = ServiceRecord.newEmptyInstanceForTest(mService);
-        s.appInfo = new ApplicationInfo();
-
-        mProcessStateController.setStartRequested(s, true);
-        mProcessStateController.setIsForegroundService(s, true);
-        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
-        s.setShortFgsInfo(SystemClock.uptimeMillis()
+        s = makeShortFgsServiceRecord(SystemClock.uptimeMillis()
                 - mOomConstants.mShortFgsTimeoutDuration
                 - mOomConstants.mShortFgsProcStateExtraWaitDuration);
         {
@@ -958,6 +947,58 @@ public class MockingOomAdjusterTests {
             assertThatProcess(app).notHasCapability(PROCESS_CAPABILITY_BFSL);
         }
     }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_REVOKE_AUDIO_CAPABILITY_ABOVE_BFGS)
+    public void testUpdateOomAdj_alwaysRevokeAudioCapabilityAboveBfgs_enabled() {
+        runTestUpdateOomAdj_alwaysRevokeAudioCapabilityAboveBfgs(/* expectRevoked= */ true);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @DisableFlags(Flags.FLAG_ALWAYS_REVOKE_AUDIO_CAPABILITY_ABOVE_BFGS)
+    public void testUpdateOomAdj_alwaysRevokeAudioCapabilityAboveBfgs_disabled() {
+        runTestUpdateOomAdj_alwaysRevokeAudioCapabilityAboveBfgs(/* expectRevoked= */ false);
+    }
+
+    private void runTestUpdateOomAdj_alwaysRevokeAudioCapabilityAboveBfgs(boolean expectRevoked) {
+        mOomConstants.mTopToFgsGraceDuration = 100_000;
+        mOomConstants.mShortFgsProcStateExtraWaitDuration = 200_000;
+
+        // We want a timed-out short FGS here so that the process state is demoted to
+        // PROCESS_STATE_SERVICE (which is > PROCESS_STATE_BOUND_FOREGROUND_SERVICE). This provides
+        // the exact condition where capability revocation should occur.
+        ServiceRecord s = makeShortFgsServiceRecord(SystemClock.uptimeMillis()
+                - mOomConstants.mShortFgsTimeoutDuration
+                - mOomConstants.mShortFgsProcStateExtraWaitDuration);
+
+        // We want isFgsAllowedWiu_forCapabilities to return true so that the service is initially
+        // granted the PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL capability (which requires
+        // while-in-use permission). Without this, the capability won't even be granted in the first
+        // place, causing the revocation test to be meaningless.
+        doReturn(true).when(s).isFgsAllowedWiu_forCapabilities();
+
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID,
+                MOCKAPP_PROCESSNAME, MOCKAPP_PACKAGENAME, true);
+        mProcessStateController.setHasForegroundServices(app.mServices, true,
+                FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, /* hasNoneType=*/false);
+        app.mServices.startService(s);
+
+        MockUtils.setLastTopTime(app,
+                SystemClock.uptimeMillis() - mOomConstants.mTopToFgsGraceDuration);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+
+        updateOomAdj(app);
+
+        assertEquals(PROCESS_STATE_SERVICE, app.getSetProcState());
+        if (expectRevoked) {
+            assertThatProcess(app).notHasCapability(PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
+        } else {
+            assertThatProcess(app).hasCapability(PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
+        }
+    }
+
 
     @SuppressWarnings("GuardedBy")
     @Test
@@ -2063,12 +2104,7 @@ public class MockingOomAdjusterTests {
         bindService(app, client, null, null, 0, mock(IBinder.class));
 
         // In order to trick OomAdjuster to think it has a short-service, we need this logic.
-        ServiceRecord s = ServiceRecord.newEmptyInstanceForTest(mService);
-        s.appInfo = new ApplicationInfo();
-        mProcessStateController.setStartRequested(s, true);
-        mProcessStateController.setIsForegroundService(s, true);
-        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
-        s.setShortFgsInfo(SystemClock.uptimeMillis());
+        ServiceRecord s = makeShortFgsServiceRecord(SystemClock.uptimeMillis());
         client.mServices.startService(s);
         MockUtils.setLastTopTime(client, SystemClock.uptimeMillis());
 
@@ -2094,12 +2130,7 @@ public class MockingOomAdjusterTests {
                 MOCKAPP3_PROCESSNAME, MOCKAPP3_PACKAGENAME, false);
 
         // In order to trick OomAdjuster to think it has a short-service, we need this logic.
-        ServiceRecord s = ServiceRecord.newEmptyInstanceForTest(mService);
-        s.appInfo = new ApplicationInfo();
-        mProcessStateController.setStartRequested(s, true);
-        mProcessStateController.setIsForegroundService(s, true);
-        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
-        s.setShortFgsInfo(SystemClock.uptimeMillis());
+        ServiceRecord s = makeShortFgsServiceRecord(SystemClock.uptimeMillis());
         app2.mServices.startService(s);
         MockUtils.setLastTopTime(app2, SystemClock.uptimeMillis());
 
@@ -2413,12 +2444,7 @@ public class MockingOomAdjusterTests {
                 MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
 
         // In order to trick OomAdjuster to think it has a short-service, we need this logic.
-        ServiceRecord s = ServiceRecord.newEmptyInstanceForTest(mService);
-        s.appInfo = new ApplicationInfo();
-        mProcessStateController.setStartRequested(s, true);
-        mProcessStateController.setIsForegroundService(s, true);
-        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
-        s.setShortFgsInfo(SystemClock.uptimeMillis());
+        ServiceRecord s = makeShortFgsServiceRecord(SystemClock.uptimeMillis());
         client.mServices.startService(s);
         MockUtils.setLastTopTime(client, SystemClock.uptimeMillis());
 
@@ -4755,6 +4781,17 @@ public class MockingOomAdjusterTests {
         setFieldValue(ServiceRecordInternal.class, record, "isSdkSandbox", app.isSdkSandbox);
         return record;
     }
+
+    private ServiceRecord makeShortFgsServiceRecord(long startTimeMs) {
+        ServiceRecord s = spy(ServiceRecord.newEmptyInstanceForTest(mService));
+        s.appInfo = new ApplicationInfo();
+        mProcessStateController.setStartRequested(s, true);
+        mProcessStateController.setIsForegroundService(s, true);
+        mProcessStateController.setForegroundServiceType(s, FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
+        s.setShortFgsInfo(startTimeMs);
+        return s;
+    }
+
 
     private void setServiceMap(ServiceRecord s, int uid, ComponentName cn) {
         ActiveServices.ServiceMap serviceMap = mService.mServices.mServiceMap.get(

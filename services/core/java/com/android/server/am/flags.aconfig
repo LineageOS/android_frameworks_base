@@ -123,6 +123,16 @@ flag {
 }
 
 flag {
+    name: "always_revoke_audio_capability_above_bfgs"
+    namespace: "backstage_power"
+    description: "Always revoke AUDIO_CONTROL capability when proc-state > BFGS"
+    bug: "503129374"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_procstate_controller_computation"
     namespace: "backstage_power"
     description: "Enable ProcStateController computation with no side-effect"

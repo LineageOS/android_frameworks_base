@@ -1957,10 +1957,12 @@ public class OomAdjusterImpl extends OomAdjuster {
         capability |= getImplicitCpuCapability(app, adj);
 
         // LINT.IfChange(computeOomAdjLSP_revokeBfslAndAudio)
-        // Procstates below BFGS should never have this capability.
+        // Procstates below BFGS should never have these capabilities.
         if (procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
             capability &= ~PROCESS_CAPABILITY_BFSL;
-            // TODO: b/503129374 - Audio capability should also be revoked here.
+            if (Flags.alwaysRevokeAudioCapabilityAboveBfgs()) {
+                capability &= ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
+            }
         }
         // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
 
