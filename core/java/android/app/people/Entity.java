@@ -28,6 +28,7 @@ import android.annotation.TestApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +37,8 @@ import java.util.Objects;
 /**
  * Representation of a single People Inference result item, e.g. a ranked contact, shortcut, phone
  * number, etc.
+ *
+ * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -126,6 +129,8 @@ public final class Entity implements Parcelable {
 
     /**
      * Builder for {@link Entity}.
+     *
+     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -152,6 +157,10 @@ public final class Entity implements Parcelable {
 
         /**
          * Sets the score on this entity. This method should be only for internal use.
+         *
+         * @param score The score of this entity.
+         * @return The {@link Builder} for chaining.
+         * @hide
          */
         @TestApi
         @NonNull
@@ -163,6 +172,10 @@ public final class Entity implements Parcelable {
 
         /**
          * Sets the labels on this entity. This method should be only for internal use.
+         *
+         * @param labels The labels on this entity.
+         * @return The {@link Builder} for chaining.
+         * @hide
          */
         @TestApi
         @NonNull

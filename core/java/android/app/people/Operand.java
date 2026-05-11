@@ -26,6 +26,7 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
@@ -71,19 +72,34 @@ public final class Operand implements Parcelable {
         mValue = checkNotNull(value, "value cannot be null");
     }
 
-    /** Returns an {@link Operand} with the given key. */
+    /**
+     * Creates an {@link Operand} with the given key.
+     *
+     * @param key The key of the operand.
+     * @return A new {@link Operand} with the given key.
+     */
     @NonNull
     public static Operand key(@NonNull String key) {
         return new Operand(TYPE_KEY, key);
     }
 
-    /** Returns an {@link Operand} with the given constant. */
+    /**
+     * Creates an {@link Operand} with the given constant.
+     *
+     * @param constant The constant of the operand.
+     * @return A new {@link Operand} with the given constant.
+     */
     @NonNull
     public static Operand constant(@NonNull Feature constant) {
         return new Operand(TYPE_CONSTANT, constant);
     }
 
-    /** Returns an {@link Operand} with the given expression. */
+    /**
+     * Creates an {@link Operand} with the given expression.
+     *
+     * @param expression The expression of the operand.
+     * @return A new {@link Operand} with the given expression.
+     */
     @NonNull
     public static Operand expression(@NonNull Expression expression) {
         return new Operand(TYPE_EXPRESSION, expression);

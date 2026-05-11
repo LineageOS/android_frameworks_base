@@ -29,6 +29,7 @@ import android.content.pm.ShortcutId;
 import android.content.pm.UserPackage;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
@@ -87,19 +88,34 @@ public final class EntityId implements Parcelable {
         mValue = checkNotNull(value, "value cannot be null");
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_CONTACT_ID}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_CONTACT_ID}.
+     *
+     * @param contactId The long-valued contact ID.
+     * @return A new {@link EntityId} with the given contact ID.
+     */
     @NonNull
     public static EntityId contactId(long contactId) {
         return new EntityId(TYPE_CONTACT_ID, contactId);
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_NAME}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_NAME}.
+     *
+     * @param name The string-valued name.
+     * @return A new {@link EntityId} with the given name.
+     */
     @NonNull
     public static EntityId name(@NonNull String name) {
         return new EntityId(TYPE_NAME, name);
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_EMAIL_ADDRESS}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_EMAIL_ADDRESS}.
+     *
+     * @param emailAddress The string-valued email address.
+     * @return A new {@link EntityId} with the given email address.
+     */
     @NonNull
     public static EntityId emailAddress(@NonNull String emailAddress) {
         return new EntityId(TYPE_EMAIL_ADDRESS, emailAddress);
@@ -108,25 +124,43 @@ public final class EntityId implements Parcelable {
     /**
      * Creates a new {@link EntityId} of type {@link #TYPE_PHONE_NUMBER}. Any valid phone number is
      * allowed. E164 normalization is preferred but not required.
+     *
+     * @param phoneNumber The string-valued phone number.
+     * @return A new {@link EntityId} with the given phone number.
      */
     @NonNull
     public static EntityId phoneNumber(@NonNull String phoneNumber) {
         return new EntityId(TYPE_PHONE_NUMBER, phoneNumber);
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_SHORTCUT_ID}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_SHORTCUT_ID}.
+     *
+     * @param shortcutId The {@link ShortcutId} of a shortcut.
+     * @return A new {@link EntityId} with the given shortcut ID.
+     */
     @NonNull
     public static EntityId shortcutId(@NonNull ShortcutId shortcutId) {
         return new EntityId(TYPE_SHORTCUT_ID, shortcutId);
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_SHARE_TARGET_ID}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_SHARE_TARGET_ID}.
+     *
+     * @param shareTargetId The {@link ShareTargetId} of a share target.
+     * @return A new {@link EntityId} with the given share target ID.
+     */
     @NonNull
     public static EntityId shareTargetId(@NonNull ShareTargetId shareTargetId) {
         return new EntityId(TYPE_SHARE_TARGET_ID, shareTargetId);
     }
 
-    /** Creates a new {@link EntityId} of type {@link #TYPE_USER_PACKAGE}. */
+    /**
+     * Creates a new {@link EntityId} of type {@link #TYPE_USER_PACKAGE}.
+     *
+     * @param userPackage A {@link UserPackage}.
+     * @return A new {@link EntityId} with the given {@link UserPackage}.
+     */
     @NonNull
     public static EntityId userPackage(@NonNull UserPackage userPackage) {
         return new EntityId(TYPE_USER_PACKAGE, userPackage);

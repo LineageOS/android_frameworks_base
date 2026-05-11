@@ -25,6 +25,7 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.Objects;
 
 /**
@@ -129,12 +130,21 @@ public final class FeatureSpec implements Parcelable {
         @NonNull private final Expression mFormula;
         @Nullable private Feature mDefaultValue = null;
 
-        /** Constructs a new {@link Builder} with the given formula. */
+        /**
+         * Constructs a new {@link Builder} with the given formula.
+         *
+         * @param formula The formula for calculating the feature.
+         */
         public Builder(@NonNull Expression formula) {
             mFormula = checkNotNull(formula, "formula cannot be null");
         }
 
-        /** Sets the default value for the feature. */
+        /**
+         * Sets the default value for the feature.
+         *
+         * @param defaultValue The default value for the feature.
+         * @return The {@link Builder} for chaining.
+         */
         @NonNull
         public Builder setDefaultValue(@Nullable Feature defaultValue) {
             mDefaultValue = defaultValue;
