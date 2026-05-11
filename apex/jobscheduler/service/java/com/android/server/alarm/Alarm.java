@@ -128,7 +128,6 @@ class Alarm {
     public int priorityClass;
     /** Broadcast options to use when delivering this alarm */
     public Bundle mIdleOptions;
-    public boolean mUsingReserveQuota;
 
     Alarm(int type, long when, long requestedWhenElapsed, long windowLength, long interval,
             PendingIntent op, IAlarmListener rec, String listenerTag, WorkSource ws, int flags,
@@ -157,7 +156,6 @@ class Alarm {
         this.exactAllowReason = exactAllowReason;
         sourcePackage = (operation != null) ? operation.getCreatorPackage() : packageName;
         creatorUid = (operation != null) ? operation.getCreatorUid() : this.uid;
-        mUsingReserveQuota = false;
         priorityClass = PRIORITY_NORMAL;
     }
 
@@ -350,9 +348,6 @@ class Alarm {
         TimeUtils.formatDuration(getWhenElapsed(), nowELAPSED, ipw);
         ipw.print(" maxWhenElapsed=");
         TimeUtils.formatDuration(mMaxWhenElapsed, nowELAPSED, ipw);
-        if (mUsingReserveQuota) {
-            ipw.print(" usingReserveQuota=true");
-        }
         ipw.println();
 
         if (alarmClock != null) {
