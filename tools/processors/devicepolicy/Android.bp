@@ -22,6 +22,14 @@ java_library_host {
     },
 }
 
+python_library_host {
+    name: "PolicyMetadataProtoPython",
+    srcs: ["proto/policy_metadata.proto"],
+    proto: {
+        canonical_path_from_root: false,
+    },
+}
+
 java_library_host {
     name: "DevicePolicyAnnotationProcessorHostLibrary",
     srcs: [

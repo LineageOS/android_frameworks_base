@@ -816,9 +816,9 @@ genrule {
     name: "export_policies_textproto",
     device_first_srcs: [":framework-minus-apex{.plugin_outputs_policies.textproto}"],
     out: ["policies.textproto"],
-    // There is a`policies.textproto` file in every shard. All of them are zero sized except one.
-    // Concatenate them all to get the right result.
-    cmd: "cat $(locations :framework-minus-apex{.plugin_outputs_policies.textproto}) > $(out)",
+    tools: ["combine_textprotos.py"],
+    // Combine the different `policies.textproto` files from all shards into one.
+    cmd: "$(location combine_textprotos.py) --input $(locations :framework-minus-apex{.plugin_outputs_policies.textproto}) --output $(out)",
     dist: {
         targets: [
             "droidcore",

@@ -55,6 +55,13 @@ filegroup {
     visibility: ["//visibility:private"],
 }
 
+python_binary_host {
+    name: "combine_textprotos.py",
+    main: "scripts/combine_textprotos.py",
+    srcs: ["scripts/combine_textprotos.py"],
+    libs: ["PolicyMetadataProtoPython"],
+}
+
 genrule {
     name: "GeneratedPolicyMetadata",
     tools: ["PolicyMetadataGenerator"],

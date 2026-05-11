@@ -63,6 +63,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             // doesn't run get the warning
             //      The following options were not recognized by any processor:
             //        [soong.plugin_outputs.policies.textproto]'
+            // TODO(b/510185977): Figure out a way so we do not need to run in every shard.
             add("*")
         }
 
