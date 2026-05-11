@@ -173,6 +173,18 @@ constructor(
                     enablementActionIntent =
                         Intent(context, NoteTaskSetConsentActivity::class.java).apply {
                             setPackage(context.packageName)
+                            putExtra(
+                                NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT,
+                                NoteTaskSetConsentActivity.ConsentResult.ACCEPTED.name,
+                            )
+                        },
+                    enablementCancelIntent =
+                        Intent(context, NoteTaskSetConsentActivity::class.java).apply {
+                            setPackage(context.packageName)
+                            putExtra(
+                                NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT,
+                                NoteTaskSetConsentActivity.ConsentResult.CANCELED.name,
+                            )
                         },
                 )
             }

@@ -50,6 +50,9 @@ data class KeyguardQuickAffordancePickerRepresentation(
     /** Optional [Intent] to use to start an activity to re-enable this affordance. */
     val enablementActionIntent: Intent? = null,
 
+    /** Optional [Intent] to use to start an activity when the enablement dialog is canceled. */
+    val enablementCancelIntent: Intent? = null,
+
     /** Optional [Intent] to use to start an activity to configure this affordance. */
     val configureIntent: Intent? = null,
 )

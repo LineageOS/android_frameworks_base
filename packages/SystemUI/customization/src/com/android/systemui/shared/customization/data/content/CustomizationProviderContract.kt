@@ -117,6 +117,12 @@ object CustomizationProviderContract {
                  */
                 const val ENABLEMENT_ACTION_INTENT = "enablement_action_intent"
                 /**
+                 * String. Optional URI-formatted `Intent` (formatted using
+                 * `Intent#toUri(Intent.URI_INTENT_SCHEME)` used to start an activity when the
+                 * enablement dialog is cancelled.
+                 */
+                const val ENABLEMENT_ACTION_CANCEL_INTENT = "enablement_action_cancel_intent"
+                /**
                  * String. Optional parcelled `Intent` to use to start an activity that can be used
                  * to configure the affordance.
                  */

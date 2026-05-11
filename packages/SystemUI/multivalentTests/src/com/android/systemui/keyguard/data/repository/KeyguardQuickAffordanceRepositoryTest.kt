@@ -195,12 +195,14 @@ class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
             val explanation = "Explanation"
             val actionText = "Action"
             val actionIntent = mock<Intent>()
+            val canceledIntent = mock<Intent>()
             config1.setPickerScreenState(
                 KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
                     enablementTitle = title,
                     enablementExplanation = explanation,
                     enablementActionText = actionText,
                     enablementActionIntent = actionIntent,
+                    enablementCancelIntent = canceledIntent,
                 )
             )
 
@@ -215,6 +217,7 @@ class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
                         enablementExplanation = explanation,
                         enablementActionText = actionText,
                         enablementActionIntent = actionIntent,
+                        enablementCancelIntent = canceledIntent,
                     )
                 )
         }
@@ -253,12 +256,14 @@ class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
             val explanation = "Explanation"
             val actionText = "Action"
             val actionIntent = mock<Intent>()
+            val canceledIntent = mock<Intent>()
             config1.setPickerScreenState(
                 KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
                     enablementTitle = title,
                     enablementExplanation = explanation,
                     enablementActionText = actionText,
                     enablementActionIntent = actionIntent,
+                    enablementCancelIntent = canceledIntent,
                 )
             )
 
@@ -273,6 +278,7 @@ class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
                         enablementExplanation = explanation,
                         enablementActionText = actionText,
                         enablementActionIntent = actionIntent,
+                        enablementCancelIntent = null, // Guarded by flag
                     )
                 )
         }

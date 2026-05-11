@@ -25,7 +25,6 @@ import com.android.systemui.notetask.NoteTaskEntryPoint.QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskEntryPoint.TAIL_BUTTON
 import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY
-import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_KEYGUARD_QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_STYLUS_TAIL_BUTTON
@@ -93,6 +92,16 @@ class NoteTaskEventLogger @Inject constructor(private val uiEventLogger: UiEvent
         uiEventLogger.log(event, info.uid, info.packageName)
     }
 
+    /** Logs when the user accepts the lockscreen notes consent dialog. */
+    fun logConsentAccepted() {
+        uiEventLogger.log(NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED)
+    }
+
+    /** Logs when the user cancels the lockscreen notes consent dialog. */
+    fun logConsentCanceled() {
+        uiEventLogger.log(NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED)
+    }
+
     /** IDs of UI events accepted by [NoteTaskController]. */
     enum class NoteTaskUiEvent(private val _id: Int) : UiEventLogger.UiEventEnum {
 
@@ -114,7 +123,11 @@ class NoteTaskEventLogger @Inject constructor(private val uiEventLogger: UiEvent
         NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON(1311),
         @UiEvent(doc = "Note closed via a tail button while device is locked")
         NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON_LOCKED(1312),
-        @UiEvent(doc = "Note opened via action corner") NOTE_OPENED_VIA_ACTION_CORNER(2541);
+        @UiEvent(doc = "Note opened via action corner") NOTE_OPENED_VIA_ACTION_CORNER(2541),
+        @UiEvent(doc = "User accepted the lockscreen notes consent dialog.")
+        NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED(2761),
+        @UiEvent(doc = "User canceled the lockscreen notes consent dialog.")
+        NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED(2762);
 
         override fun getId() = _id
     }

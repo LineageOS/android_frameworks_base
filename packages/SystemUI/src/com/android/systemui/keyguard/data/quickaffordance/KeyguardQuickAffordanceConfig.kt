@@ -104,6 +104,11 @@ interface KeyguardQuickAffordanceConfig {
              * quick affordance and make it enabled.
              */
             val enablementActionIntent: Intent? = null,
+            /**
+             * Optional [Intent] that opens an `Activity` when the user cancels the enablement
+             * dialog.
+             */
+            val enablementCancelIntent: Intent? = null,
         ) : PickerScreenState() {
             init {
                 check(enablementExplanation.isNotEmpty()) { "Explanation must not be empty!" }
@@ -112,8 +117,8 @@ interface KeyguardQuickAffordanceConfig {
                         (!enablementActionText.isNullOrEmpty() && enablementActionIntent != null)
                 ) {
                     """
-                        enablementActionText and enablementActionIntent must either both be null/empty or both be
-                        non-null and non-empty!
+                    enablementActionText and enablementActionIntent must either both be null/empty or both be
+                    non-null and non-empty!
                     """
                         .trimIndent()
                 }

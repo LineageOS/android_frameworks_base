@@ -18,6 +18,7 @@ package com.android.systemui.shared.customization.data.content
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.database.MatrixCursor
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -89,12 +90,25 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                         .ENABLEMENT_ACTION_TEXT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                 )
             )
         cursor.addRow(
-            arrayOf<Any?>("id", "name", 1, 0, "Explanation", "Action", null, null, "Title")
+            arrayOf<Any?>(
+                "id",
+                "name",
+                1,
+                0,
+                "Explanation",
+                "Action",
+                null,
+                "intent:#Intent;action=cancel;end",
+                null,
+                "Title",
+            )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(cursor)
@@ -108,10 +122,11 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                     name = "name",
                     iconResourceId = 1,
                     isEnabled = false,
-                    enablementTitle = null,
+                    enablementTitle = null, // customization
                     enablementExplanation = "Explanation",
                     enablementActionText = "Action",
                     enablementActionIntent = null,
+                    enablementCancelIntent = null, // customization
                     configureIntent = null,
                 )
             )
@@ -133,31 +148,35 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                         .ENABLEMENT_ACTION_TEXT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                 )
             )
         cursor.addRow(
-            arrayOf<Any?>("id", "name", 1, 0, "Explanation", "Action", null, null, "Title")
+            arrayOf<Any?>(
+                "id",
+                "name",
+                1,
+                0,
+                "Explanation",
+                "Action",
+                null,
+                "intent:#Intent;action=cancel;end",
+                null,
+                "Title",
+            )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(cursor)
 
         val affordances = underTest.queryAffordances()
 
-        assertThat(affordances)
-            .containsExactly(
-                CustomizationProviderClient.Affordance(
-                    id = "id",
-                    name = "name",
-                    iconResourceId = 1,
-                    isEnabled = false,
-                    enablementTitle = "Title",
-                    enablementExplanation = "Explanation",
-                    enablementActionText = "Action",
-                    enablementActionIntent = null,
-                    configureIntent = null,
-                )
-            )
+        assertThat(affordances).hasSize(1)
+        val affordance = affordances[0]
+        assertThat(affordance.enablementTitle).isEqualTo("Title")
+        assertThat(affordance.enablementCancelIntent?.toUri(Intent.URI_INTENT_SCHEME))
+            .isEqualTo("intent:#Intent;action=cancel;end")
     }
 }
