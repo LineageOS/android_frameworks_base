@@ -254,14 +254,14 @@
      This represents 16dp for the left margin + 24dp for the icon + 12dp for the right margin -->
     <dimen name="notification_compact_content_margin_start">52dp</dimen>
 
-    <!-- The margin on the start of the content view (accommodates the icon), 2025 redesign version
+    <!-- The margin on the start of the content view (accommodates the icon).
      This represents 16dp for the left margin + 40dp for the icon + 16dp for the right margin -->
-    <dimen name="notification_2025_content_margin_start">72dp</dimen>
+    <dimen name="notification_content_margin_start">72dp</dimen>
 
-    <!-- The margin on the start of the content view (accommodates the icon), 2025 redesign version
+    <!-- The margin on the start of the content view (accommodates the icon).
      This represents 16dp for the left margin + 40dp for the icon + 16dp for the right margin, minus
       5dp for padding the inner view needs to avoid truncating italic text -->
-    <dimen name="notification_2025_content_margin_start_summarization">67dp</dimen>
+    <dimen name="notification_content_margin_start_summarization">67dp</dimen>
 
     <!-- The margin value to use for text message views that are displaying a summarization -->
     <dimen name="notification_text_message_start_padding_summarization">5dp</dimen>
@@ -274,34 +274,34 @@
      stock media action icons will align, but icons may be visually up to 20x20 and remain in-spec,
      in which case they will protrude into the start column slightly.
      72dp (content margin) - 8dp (media action padding) - 6dp (visual padding within drawable) -->
-    <dimen name="notification_2025_media_actions_margin_start">58dp</dimen>
+    <dimen name="notification_media_actions_margin_start">58dp</dimen>
 
-    <!-- The margin on the start of notification actions (2025 redesign version), to align them to
+    <!-- The margin on the start of notification actions, to align them to
      the rest of the notification content. Note that this can be set to 0 if the actions would not
      fit with it included.
      72dp (content margin) - 12dp (action padding) - 4dp (button inset) -->
-    <dimen name="notification_2025_actions_margin_start">56dp</dimen>
+    <dimen name="notification_actions_margin_start">56dp</dimen>
 
     <!-- The margin at the end of the top line in collapsed notifications to accommodate the expader.
-     28dp (notification_2025_expand_button_pill_width) + 2 * 16dp (notification_2025_margin) -->
-    <dimen name="notification_2025_content_margin_end">60dp</dimen>
+     28dp (notification_expand_button_pill_width) + 2 * 16dp (notification_margin) -->
+    <dimen name="notification_content_margin_end">60dp</dimen>
 
     <!-- The vertical spacing for the smart reply/smart action container.
      Note that the button background itself also has an inset of 6dp (making the height of the
      tappable area 48dp total, 32dp for the visible button plus 6dp top and bottom), so the visible
      space between the button and the other content is going to be 16dp. -->
-    <dimen name="notification_2025_smart_reply_container_margin">10dp</dimen>
+    <dimen name="notification_smart_reply_container_margin">10dp</dimen>
 
-    <!-- The total height of the notification action list (2025 redesign version) -->
-    <dimen name="notification_2025_action_list_height">48dp</dimen>
+    <!-- The total height of the notification action list -->
+    <dimen name="notification_action_list_height">48dp</dimen>
 
-    <!-- The margin of the notification action list at the bottom in the 2025 redesign -->
-    <dimen name="notification_2025_action_list_margin_bottom">6dp</dimen>
+    <!-- The margin of the notification action list at the bottom -->
+    <dimen name="notification_action_list_margin_bottom">6dp</dimen>
 
     <!-- The minimum height of the notification action container, to act as a bottom padding for the
          notification when there are no actions. This should always be equal to
-         notification_2025_margin - notification_2025_action_list_margin_bottom. -->
-    <dimen name="notification_2025_action_list_min_height">10dp</dimen>
+         notification_margin - notification_action_list_margin_bottom. -->
+    <dimen name="notification_action_list_min_height">10dp</dimen>
 
     <!-- The overall height of the emphasized notification action -->
     <dimen name="notification_action_emphasized_height">48dp</dimen>
@@ -320,8 +320,8 @@
     <!-- The minimum width of the system actions added to the CallStyle notifications. -->
     <dimen name="call_notification_system_action_min_width">100dp</dimen>
 
-    <!-- The size of icon actions in notification_material_action_list (2025 redesign version) -->
-    <dimen name="notification_2025_actions_icon_size">48dp</dimen>
+    <!-- The size of icon actions in notification_material_action_list -->
+    <dimen name="notification_actions_icon_size">48dp</dimen>
 
     <!-- The size of icons for visual actions in the notification_material_action_list -->
     <dimen name="notification_actions_icon_drawable_size">20dp</dimen>
@@ -337,7 +337,7 @@
          This value is chosen so that, taking into account the text spacing for both the text in the
          top line and the text in the content, the distance between them is 4dp with the default
          screen configuration (and will grow accordingly for larger font sizes) -->
-    <dimen name="notification_2025_content_margin_top">10sp</dimen>
+    <dimen name="notification_content_margin_top">10sp</dimen>
 
     <!-- The height of the progress bar. -->
     <dimen name="notification_progress_bar_height">15dp</dimen>
@@ -351,8 +351,8 @@
     <!-- height of the notification header for minimal HUNs -->
     <dimen name="notification_compact_header_height">56dp</dimen>
 
-    <!-- height of the notification header (2025 redesign version) -->
-    <dimen name="notification_2025_header_height">72dp</dimen>
+    <!-- height of the notification header -->
+    <dimen name="notification_header_height">72dp</dimen>
 
     <!-- The height of the background for a notification header on a group -->
     <dimen name="notification_header_background_height">49.5dp</dimen>
@@ -363,9 +363,8 @@
     <!-- size (width and height) of the circle around the icon in the minimal HUN header -->
     <dimen name="notification_compact_icon_circle_size">24dp</dimen>
 
-    <!-- size (width and height) of the circular icon in the notification header
-         (2025 redesign version) -->
-    <dimen name="notification_2025_icon_circle_size">40dp</dimen>
+    <!-- size (width and height) of the circular icon in the notification header -->
+    <dimen name="notification_icon_circle_size">40dp</dimen>
 
     <!-- padding between the notification icon and the circle containing it in minimal HUNs -->
     <dimen name="notification_compact_icon_circle_padding">4dp</dimen>
@@ -373,9 +372,8 @@
     <!-- size (width and height) of the circle icon in the notification header subtext -->
     <dimen name="notification_header_subtext_icon_size">14sp</dimen>
 
-    <!-- padding between the notification icon and the circle containing it
-         (2025 redesign version) -->
-    <dimen name="notification_2025_icon_circle_padding">8dp</dimen>
+    <!-- padding between the notification icon and the circle containing it -->
+    <dimen name="notification_icon_circle_padding">8dp</dimen>
 
     <!-- size (width and height) of the icon in the notification header -->
     <dimen name="notification_header_icon_size_ambient">18dp</dimen>
@@ -387,37 +385,37 @@
     <dimen name="notification_header_separating_margin">2dp</dimen>
 
     <!-- Margin to allow space for the expand button when showing the right icon. -->
-    <!-- The notification_2025_extra_space_for_expander should be used in addition to this -->
+    <!-- The notification_extra_space_for_expander should be used in addition to this -->
     <!-- to ensure the spacing adjusts with the font size accordingly -->
-    <dimen name="notification_2025_right_icon_margin_end">42dp</dimen>
+    <dimen name="notification_right_icon_margin_end">42dp</dimen>
 
     <!-- sp-based additional spacing for the expand button, to scale with the font size -->
-    <dimen name="notification_2025_extra_space_for_expander">10sp</dimen>
+    <dimen name="notification_extra_space_for_expander">10sp</dimen>
 
     <!-- The large icon has a smaller vertical margin than most other notification content, to -->
     <!-- allow it to grow up to 48dp. -->
-    <dimen name="notification_2025_right_icon_vertical_margin">12dp</dimen>
+    <dimen name="notification_right_icon_vertical_margin">12dp</dimen>
 
-    <!-- the height of the expand button pill (2025 redesign version) -->
-    <dimen name="notification_2025_expand_button_pill_height">18dp</dimen>
+    <!-- the height of the expand button pill -->
+    <dimen name="notification_expand_button_pill_height">18dp</dimen>
 
-    <!-- the width of the expand button pill (2025 redesign version) -->
-    <dimen name="notification_2025_expand_button_pill_width">26dp</dimen>
+    <!-- the width of the expand button pill -->
+    <dimen name="notification_expand_button_pill_width">26dp</dimen>
 
-    <!-- the size of the expand arrow (2025 redesign version) -->
-    <dimen name="notification_2025_expand_button_icon_size">16sp</dimen>
-
-    <!-- the padding of the expand icon in the notification header -->
-    <dimen name="notification_2025_expand_button_vertical_icon_padding">1dp</dimen>
+    <!-- the size of the expand arrow -->
+    <dimen name="notification_expand_button_icon_size">16sp</dimen>
 
     <!-- the padding of the expand icon in the notification header -->
-    <dimen name="notification_2025_expand_button_horizontal_icon_padding">5dp</dimen>
+    <dimen name="notification_expand_button_vertical_icon_padding">1dp</dimen>
+
+    <!-- the padding of the expand icon in the notification header -->
+    <dimen name="notification_expand_button_horizontal_icon_padding">5dp</dimen>
 
     <!-- smaller padding for the end of the expand icon, for use when showing the number -->
-    <dimen name="notification_2025_expand_button_reduced_end_padding">3dp</dimen>
+    <dimen name="notification_expand_button_reduced_end_padding">3dp</dimen>
 
     <!-- the space needed between the expander pill and the large icon when visible -->
-    <dimen name="notification_2025_expand_button_right_icon_spacing">8dp</dimen>
+    <dimen name="notification_expand_button_right_icon_spacing">8dp</dimen>
 
     <!-- the size of the notification close button -->
     <dimen name="notification_close_button_size">16dp</dimen>
@@ -425,23 +423,23 @@
     <dimen name="notification_close_button_padding">2dp</dimen>
 
     <!-- Margin for all notification content -->
-    <dimen name="notification_2025_margin">16dp</dimen>
+    <dimen name="notification_margin">16dp</dimen>
 
     <!-- A smaller version of the margin to be used when we need more space for the content -->
-    <dimen name="notification_2025_reduced_margin">12dp</dimen>
+    <dimen name="notification_reduced_margin">12dp</dimen>
 
     <!-- The difference between the usual margin and the reduced margin -->
-    <dimen name="notification_2025_additional_margin">4dp</dimen>
+    <dimen name="notification_additional_margin">4dp</dimen>
 
     <!-- The minimum height of the notification content (even when there's only one line of text) -->
-    <dimen name="notification_2025_content_min_height">40dp</dimen>
+    <dimen name="notification_content_min_height">40dp</dimen>
 
     <!-- Max height of a collapsed (headerless) notification with a summarization -->
     <dimen name="notification_collapsed_height_with_summarization">300dp</dimen>
 
     <!-- Max height of a collapsed (headerless) notification with one or two lines -->
     <!-- 14 * 2 (reduced margins) + 48 (max collapsed content height) = 72 (notification) -->
-    <dimen name="notification_2025_min_height">72dp</dimen>
+    <dimen name="notification_min_height">72dp</dimen>
 
     <!-- The width of the big icons in notifications. -->
     <dimen name="notification_large_icon_width">64dp</dimen>
@@ -470,8 +468,8 @@
     <!-- The padding at the end of actions when the snooze and bubble buttons are gone-->
     <dimen name="snooze_and_bubble_gone_padding_end">12dp</dimen>
 
-    <!-- The spacing between messages in Notification.MessagingStyle (2025 redesign version) -->
-    <dimen name="notification_2025_messaging_spacing">14dp</dimen>
+    <!-- The spacing between messages in Notification.MessagingStyle -->
+    <dimen name="notification_messaging_spacing">14dp</dimen>
 
     <!-- The rounding for messaging images -->
     <dimen name="messaging_image_rounding">4dp</dimen>
@@ -592,7 +590,7 @@
     <dimen name="notification_top_pad_large_text_narrow">-4dp</dimen>
 
     <!-- The margin on top of the text of the notification to accommodate the large icon -->
-    <dimen name="notification_2025_text_margin_top">8dp</dimen>
+    <dimen name="notification_text_margin_top">8dp</dimen>
 
     <!-- Height of a single line text view in a notification -->
     <dimen name="notification_text_height">20sp</dimen>
@@ -600,16 +598,16 @@
     <!-- The padding on top of inbox style elements -->
     <dimen name="notification_inbox_item_top_padding">5dp</dimen>
 
-    <!-- Size of the (work) profile badge for notifications (2025 redesign version).
+    <!-- Size of the (work) profile badge for notifications.
          Scales with font size. Chosen to look good alongside notification_subtext_size text. -->
-    <dimen name="notification_2025_badge_size">14sp</dimen>
+    <dimen name="notification_badge_size">14sp</dimen>
 
     <!-- Baseline for aligning icons in the top line (like the work profile icon or alerting icon)
-         to the text properly. This is equal to notification_2025_badge_size - 2sp. -->
-    <dimen name="notification_2025_badge_baseline">12sp</dimen>
+         to the text properly. This is equal to notification_badge_size - 2sp. -->
+    <dimen name="notification_badge_baseline">12sp</dimen>
 
     <!-- Spacing for the top line icons (e.g. the work profile badge). -->
-    <dimen name="notification_2025_badge_margin">4dp</dimen>
+    <dimen name="notification_badge_margin">4dp</dimen>
 
     <!-- Spacing for collapsed metric items -->
     <dimen name="notification_collapsed_metric_margin">16dp</dimen>
@@ -888,19 +886,19 @@
     <!-- The maximum width of any image in a  remote view. This value is determined a maximum notification width -->
     <dimen name="notification_custom_view_max_image_width">320dp</dimen>
     <dimen name="notification_bubble_size">60dp</dimen>
-    <!-- The maximum height of a big picture in a notification. This value is determined by the maximum notification height ~ notification_max_height - notification_2025_header_height -->
+    <!-- The maximum height of a big picture in a notification. This value is determined by the maximum notification height ~ notification_max_height - notification_header_height -->
     <dimen name="notification_big_picture_max_height">284dp</dimen>
     <!-- The maximum width of a big picture in a notification. The images will be reduced to that width in case they are bigger. This value is determined by the standard panel size -->
     <dimen name="notification_big_picture_max_width">320dp</dimen>
     <!-- The size of the right icon -->
     <dimen name="notification_right_icon_size">48dp</dimen>
-    <!-- The margin between the right icon and the content. (2025 redesign version) -->
-    <dimen name="notification_2025_right_icon_content_margin">16dp</dimen>
+    <!-- The margin between the right icon and the content. -->
+    <dimen name="notification_right_icon_content_margin">16dp</dimen>
     <!-- The top margin of the right icon in the "big" notification states -->
     <!--  TODO(b/181048615): Move the large icon below the expander in big states  -->
     <dimen name="notification_right_icon_big_margin_top">16dp</dimen>
-    <!-- The size of the left icon (2025 redesign version) -->
-    <dimen name="notification_2025_left_icon_size">@dimen/notification_2025_icon_circle_size</dimen>
+    <!-- The size of the left icon -->
+    <dimen name="notification_left_icon_size">@dimen/notification_icon_circle_size</dimen>
     <!-- The alpha of a disabled notification button -->
     <item type="dimen" format="float" name="notification_action_disabled_alpha">0.5</item>
     <!-- The maximum size of Person avatar image in MessagingStyle notifications.
@@ -935,8 +933,8 @@
     <!-- The maximum size of the grayscale icon -->
     <dimen name="notification_grayscale_icon_max_size">256dp</dimen>
 
-    <!-- size of the face pile icons (2025 redesign version) -->
-    <dimen name="notification_2025_face_pile_avatar_size">24dp</dimen>
+    <!-- size of the face pile icons -->
+    <dimen name="notification_face_pile_avatar_size">24dp</dimen>
     <!-- size of the compact face pile -->
     <dimen name="conversation_compact_face_pile_size">24dp</dimen>
     <!-- size of the face pile avatar -->
@@ -951,16 +949,16 @@
     <dimen name="importance_ring_size">20dp</dimen>
 
     <!-- The spacing around the app icon badge shown next to the conversation icon -->
-    <dimen name="notification_2025_conversation_icon_badge_padding">2dp</dimen>
+    <dimen name="notification_conversation_icon_badge_padding">2dp</dimen>
 
     <!-- Top and start margin for the app icon badge shown next to the conversation icon, to align
         it to the bottom end corner.
         40dp (conversation icon size) - 16dp (actual size of badge) - 2dp (badge padding) -->
-    <dimen name="notification_2025_conversation_icon_badge_position">22dp</dimen>
+    <dimen name="notification_conversation_icon_badge_position">22dp</dimen>
 
     <!-- The size of the app icon badge shown next to the conversation icon, including its padding.
         The actual size of the icon is 16dp, plus 2dp for each side for the padding. -->
-    <dimen name="notification_2025_conversation_icon_badge_size">20dp</dimen>
+    <dimen name="notification_conversation_icon_badge_size">20dp</dimen>
 
     <!-- Padding between text and sender when singleline -->
     <dimen name="messaging_group_singleline_sender_padding_end">4dp</dimen>

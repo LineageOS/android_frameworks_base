@@ -55,7 +55,7 @@ public class FooterViewTest extends SysuiTestCase {
     @Before
     public void setUp() {
         mView = (FooterView) LayoutInflater.from(mSpyContext).inflate(
-                R.layout.notification_2025_footer, null, false);
+                R.layout.notification_footer, null, false);
         mView.setAnimationDuration(0);
     }
 

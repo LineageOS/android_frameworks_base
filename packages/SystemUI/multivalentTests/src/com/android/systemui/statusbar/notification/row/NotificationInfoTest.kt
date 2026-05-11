@@ -121,7 +121,7 @@ class NotificationInfoTest : SysuiTestCase() {
 
         // Inflate the layout
         val inflater = LayoutInflater.from(mContext)
-        underTest = inflater.inflate(R.layout.notification_2025_info, null) as NotificationInfo
+        underTest = inflater.inflate(R.layout.notification_info, null) as NotificationInfo
 
         underTest.setGutsParent(mock<NotificationGuts>())
 

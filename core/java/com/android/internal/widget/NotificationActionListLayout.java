@@ -64,7 +64,7 @@ public class NotificationActionListLayout extends LinearLayout {
     public NotificationActionListLayout(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
 
-        mCollapsibleIndentDimen = R.dimen.notification_2025_actions_margin_start;
+        mCollapsibleIndentDimen = R.dimen.notification_actions_margin_start;
 
         int[] attrIds = { android.R.attr.gravity };
         TypedArray ta = context.obtainStyledAttributes(attrs, attrIds, defStyleAttr, defStyleRes);

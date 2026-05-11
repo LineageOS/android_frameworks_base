@@ -180,7 +180,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
         mDependency.injectTestDependency(ShadeController.class, mShadeController);
         // Inflate the layout
         final LayoutInflater layoutInflater = LayoutInflater.from(mContext);
-        int layoutId = R.layout.notification_2025_conversation_info;
+        int layoutId = R.layout.notification_conversation_info;
         mNotificationInfo = (NotificationConversationInfo) layoutInflater.inflate(
                 layoutId,
                 null);

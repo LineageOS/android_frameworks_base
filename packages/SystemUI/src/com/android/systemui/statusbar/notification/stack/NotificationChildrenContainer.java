@@ -187,9 +187,9 @@ public class NotificationChildrenContainer extends ViewGroup
         mDividerHeight = res.getDimensionPixelOffset(
                 R.dimen.notification_children_container_divider_height);
         mDividerAlpha = res.getFloat(R.dimen.notification_divider_alpha);
-        mHeaderHeight = res.getDimensionPixelSize(R.dimen.notification_2025_header_height);
+        mHeaderHeight = res.getDimensionPixelSize(R.dimen.notification_header_height);
         mCollapsedHeaderMargin = Notification.Builder.getContentMarginTop(getContext(),
-                R.dimen.notification_2025_children_container_margin_top);
+                R.dimen.notification_children_container_margin_top);
         mAdditionalExpandedHeaderMargin = getHeaderHeight() - getCollapsedHeaderMargin();
 
         mCollapsedBottomPadding = res.getDimensionPixelOffset(
@@ -203,7 +203,7 @@ public class NotificationChildrenContainer extends ViewGroup
         mHideDividersDuringExpand =
                 res.getBoolean(R.bool.config_hideDividersDuringExpand);
         mTranslationForHeader = res.getDimensionPixelOffset(
-                com.android.internal.R.dimen.notification_2025_margin)
+                com.android.internal.R.dimen.notification_margin)
                 - getCollapsedHeaderMargin();
         mHybridGroupManager.initDimens();
 
@@ -212,7 +212,7 @@ public class NotificationChildrenContainer extends ViewGroup
         int iconHeight =
                 getResources()
                         .getDimensionPixelSize(
-                                R.dimen.notification_2025_single_line_face_pile_size);
+                                R.dimen.notification_single_line_face_pile_size);
         int textHeight =
                 getResources()
                         .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);

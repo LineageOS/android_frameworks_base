@@ -54,7 +54,7 @@ public class NotificationMaxHeightFrameLayout extends FrameLayout {
         super(context, attrs, defStyleAttr, defStyleRes);
         // `notification_min_height` refers to "minimized" not "minimum"; it is a max height
         mNotificationMaxHeight = getFontScaledHeight(mContext,
-                com.android.internal.R.dimen.notification_2025_min_height);
+                com.android.internal.R.dimen.notification_min_height);
     }
 
     @Override

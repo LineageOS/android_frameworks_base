@@ -827,27 +827,27 @@ public class Notification implements Parcelable
 
     private static boolean isStandardLayout(int layoutId) {
         return switch (layoutId) {
-            case R.layout.notification_2025_template_collapsed_base,
-                 R.layout.notification_2025_template_expanded_base,
-                 R.layout.notification_2025_template_heads_up_base,
-                 R.layout.notification_2025_template_header,
-                 R.layout.notification_2025_template_collapsed_conversation,
-                 R.layout.notification_2025_template_expanded_conversation,
-                 R.layout.notification_2025_template_collapsed_call,
-                 R.layout.notification_2025_template_expanded_call,
-                 R.layout.notification_2025_template_collapsed_messaging,
-                 R.layout.notification_2025_template_expanded_messaging,
-                 R.layout.notification_2025_template_collapsed_media,
-                 R.layout.notification_2025_template_expanded_media,
-                 R.layout.notification_2025_template_expanded_big_picture,
-                 R.layout.notification_2025_template_expanded_big_text,
-                 R.layout.notification_2025_template_expanded_progress,
-                 R.layout.notification_2025_template_expanded_inbox -> true;
-            case R.layout.notification_2025_template_collapsed_metric
+            case R.layout.notification_template_collapsed_base,
+                 R.layout.notification_template_expanded_base,
+                 R.layout.notification_template_heads_up_base,
+                 R.layout.notification_template_header,
+                 R.layout.notification_template_collapsed_conversation,
+                 R.layout.notification_template_expanded_conversation,
+                 R.layout.notification_template_collapsed_call,
+                 R.layout.notification_template_expanded_call,
+                 R.layout.notification_template_collapsed_messaging,
+                 R.layout.notification_template_expanded_messaging,
+                 R.layout.notification_template_collapsed_media,
+                 R.layout.notification_template_expanded_media,
+                 R.layout.notification_template_expanded_big_picture,
+                 R.layout.notification_template_expanded_big_text,
+                 R.layout.notification_template_expanded_progress,
+                 R.layout.notification_template_expanded_inbox -> true;
+            case R.layout.notification_template_collapsed_metric
                     -> Flags.apiMetricStyle();
-            case R.layout.notification_2025_template_expanded_metric
+            case R.layout.notification_template_expanded_metric
                     -> Flags.apiMetricStyle();
-            case R.layout.notification_2025_template_expanded_single_metric
+            case R.layout.notification_template_expanded_single_metric
                     -> Flags.apiMetricStyle();
             default -> false;
         };
@@ -3572,7 +3572,7 @@ public class Notification implements Parcelable
             return null;
         }
         final int size = context.getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_badge_size);
+                R.dimen.notification_badge_size);
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         badge.setBounds(0, 0, size, size);
@@ -6734,13 +6734,13 @@ public class Notification implements Parcelable
                 // that have content that will be displayed under the small icon also use a
                 // different margin.
                 int margin = getContentMarginTop(mContext,
-                        R.dimen.notification_2025_content_margin_top);
+                        R.dimen.notification_content_margin_top);
                 contentView.setViewLayoutMargin(R.id.notification_main_column,
                         RemoteViews.MARGIN_TOP, margin, COMPLEX_UNIT_PX);
 
                 // Use a slightly larger text margin for expanded text
                 int textMarginForLargeIcon = mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_2025_text_margin_top);
+                        R.dimen.notification_text_margin_top);
                 contentView.setViewLayoutMargin(p.mTextViewId, RemoteViews.MARGIN_TOP,
                         textMarginForLargeIcon, COMPLEX_UNIT_PX);
             }
@@ -6890,9 +6890,9 @@ public class Notification implements Parcelable
 
         private void adjustExpandButtonPadding(RemoteViews contentView, boolean rightIconVisible) {
             final Resources res = mContext.getResources();
-            int normalPadding = res.getDimensionPixelSize(R.dimen.notification_2025_margin);
+            int normalPadding = res.getDimensionPixelSize(R.dimen.notification_margin);
             int iconSpacing = res.getDimensionPixelSize(
-                    R.dimen.notification_2025_expand_button_right_icon_spacing);
+                    R.dimen.notification_expand_button_right_icon_spacing);
             contentView.setInt(R.id.expand_button, "setStartPadding",
                     rightIconVisible ? iconSpacing : normalPadding);
         }
@@ -6906,12 +6906,12 @@ public class Notification implements Parcelable
                 @NonNull TemplateBindResult result) {
             final Resources resources = mContext.getResources();
             final float density = resources.getDisplayMetrics().density;
-            int notifMarginId = R.dimen.notification_2025_margin;
+            int notifMarginId = R.dimen.notification_margin;
             final float notificationMarginDp = resources.getDimension(notifMarginId) / density;
-            int iconMarginId = R.dimen.notification_2025_right_icon_content_margin;
+            int iconMarginId = R.dimen.notification_right_icon_content_margin;
             final float iconMarginDp = resources.getDimension(iconMarginId) / density;
             final float contentMarginDp = resources.getDimension(
-                    R.dimen.notification_2025_margin) / density;
+                    R.dimen.notification_margin) / density;
             float spaceForExpanderDp;
             if (mN.isPromotedOngoing() && !mParams.mHeaderless) {
                 // No expander is shown in promoted notifications
@@ -7002,13 +7002,13 @@ public class Notification implements Parcelable
 
             if (mN.isPromotedOngoing() && !p.mHeaderless) {
                 // Promoted notifications don't need space for the expand button
-                return res.getDimensionPixelSize(R.dimen.notification_2025_margin);
+                return res.getDimensionPixelSize(R.dimen.notification_margin);
             }
 
             int rightIconMarginPx = res.getDimensionPixelSize(
-                    R.dimen.notification_2025_right_icon_margin_end);
+                    R.dimen.notification_right_icon_margin_end);
             int extraSpaceForExpanderPx = res.getDimensionPixelSize(
-                    R.dimen.notification_2025_extra_space_for_expander);
+                    R.dimen.notification_extra_space_for_expander);
             return rightIconMarginPx + extraSpaceForExpanderPx;
         }
 
@@ -7711,16 +7711,16 @@ public class Notification implements Parcelable
                 // margins.
                 contentView.setViewLayoutMarginDimen(R.id.actions_container,
                         RemoteViews.MARGIN_TOP,
-                        R.dimen.notification_2025_smart_reply_container_margin);
+                        R.dimen.notification_smart_reply_container_margin);
                 contentView.setViewLayoutMarginDimen(R.id.actions_container,
                         RemoteViews.MARGIN_BOTTOM,
-                        R.dimen.notification_2025_smart_reply_container_margin);
+                        R.dimen.notification_smart_reply_container_margin);
             } else {
                 contentView.setViewLayoutMarginDimen(R.id.actions_container,
                         RemoteViews.MARGIN_TOP, 0);
                 contentView.setViewLayoutMarginDimen(R.id.actions_container,
                         RemoteViews.MARGIN_BOTTOM,
-                        R.dimen.notification_2025_action_list_margin_bottom);
+                        R.dimen.notification_action_list_margin_bottom);
             }
         }
 
@@ -7733,7 +7733,7 @@ public class Notification implements Parcelable
         public static int getContentMarginTop(Context context, @DimenRes int spacingRes) {
             final Resources resources = context.getResources();
             // The margin above the text, at the top of the notification (originally in dp)
-            int notifMargin = resources.getDimensionPixelSize(R.dimen.notification_2025_margin);
+            int notifMargin = resources.getDimensionPixelSize(R.dimen.notification_margin);
             // Spacing between the text lines, scaling with the font size (originally in sp)
             int spacing = resources.getDimensionPixelSize(spacingRes);
             // Size of the text in the notification top line (originally in sp)
@@ -8587,103 +8587,103 @@ public class Notification implements Parcelable
         }
 
         private int getHeaderLayoutResource() {
-            return R.layout.notification_2025_template_header;
+            return R.layout.notification_template_header;
         }
 
         @UnsupportedAppUsage
         private int getCollapsedBaseLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_base;
+            return R.layout.notification_template_collapsed_base;
         }
 
         private int getHeadsUpBaseLayoutResource() {
-            return R.layout.notification_2025_template_heads_up_base;
+            return R.layout.notification_template_heads_up_base;
         }
 
         private int getCompactHeadsUpBaseLayoutResource() {
-            return R.layout.notification_2025_template_compact_heads_up_base;
+            return R.layout.notification_template_compact_heads_up_base;
         }
 
         private int getMessagingCompactHeadsUpLayoutResource() {
-            return R.layout.notification_2025_template_compact_heads_up_messaging;
+            return R.layout.notification_template_compact_heads_up_messaging;
         }
 
         private int getExpandedBaseLayoutResource() {
-            return R.layout.notification_2025_template_expanded_base;
+            return R.layout.notification_template_expanded_base;
         }
 
         private int getBigPictureLayoutResource() {
-            return R.layout.notification_2025_template_expanded_big_picture;
+            return R.layout.notification_template_expanded_big_picture;
         }
 
         private int getBigTextLayoutResource() {
-            return R.layout.notification_2025_template_expanded_big_text;
+            return R.layout.notification_template_expanded_big_text;
         }
 
         private int getInboxLayoutResource() {
-            return R.layout.notification_2025_template_expanded_inbox;
+            return R.layout.notification_template_expanded_inbox;
         }
 
         private int getCollapsedMessagingLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_messaging;
+            return R.layout.notification_template_collapsed_messaging;
         }
 
         private int getExpandedMessagingLayoutResource() {
-            return R.layout.notification_2025_template_expanded_messaging;
+            return R.layout.notification_template_expanded_messaging;
         }
 
         private int getCompactHeadsUpMetricLayoutResource() {
-            return R.layout.notification_2025_template_compact_heads_up_metric;
+            return R.layout.notification_template_compact_heads_up_metric;
         }
 
         private int getCollapsedMetricLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_metric;
+            return R.layout.notification_template_collapsed_metric;
         }
 
         private int getHeadsUpMetricLayoutResource() {
-            return R.layout.notification_2025_template_heads_up_metric;
+            return R.layout.notification_template_heads_up_metric;
         }
 
         private int getExpandedMetricLayoutResource() {
-            return R.layout.notification_2025_template_expanded_metric;
+            return R.layout.notification_template_expanded_metric;
         }
 
         private int getExpandedSingleMetricLayoutResource() {
-            return R.layout.notification_2025_template_expanded_single_metric;
+            return R.layout.notification_template_expanded_single_metric;
         }
         private int getPromotedSingleMetricLayoutResource() {
-            return R.layout.notification_2025_template_promoted_single_metric;
+            return R.layout.notification_template_promoted_single_metric;
         }
 
         private int getCollapsedMediaLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_media;
+            return R.layout.notification_template_collapsed_media;
         }
 
         private int getExpandedMediaLayoutResource() {
-            return R.layout.notification_2025_template_expanded_media;
+            return R.layout.notification_template_expanded_media;
         }
 
         private int getCollapsedConversationLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_conversation;
+            return R.layout.notification_template_collapsed_conversation;
         }
 
         private int getExpandedConversationLayoutResource() {
-            return R.layout.notification_2025_template_expanded_conversation;
+            return R.layout.notification_template_expanded_conversation;
         }
 
         private int getCollapsedCallLayoutResource() {
-            return R.layout.notification_2025_template_collapsed_call;
+            return R.layout.notification_template_collapsed_call;
         }
 
         private int getExpandedCallLayoutResource() {
-            return R.layout.notification_2025_template_expanded_call;
+            return R.layout.notification_template_expanded_call;
         }
 
         private int getProgressLayoutResource() {
-            return R.layout.notification_2025_template_expanded_progress;
+            return R.layout.notification_template_expanded_progress;
         }
 
         private int getPromotedProgressLayoutResource() {
-            return R.layout.notification_2025_template_promoted_progress;
+            return R.layout.notification_template_promoted_progress;
         }
 
         private int getActionLayoutResource() {
@@ -9163,7 +9163,7 @@ public class Notification implements Parcelable
             } else {
                 Resources resources = context.getResources();
                 result.mTitleMarginSet.applyToView(template, R.id.notification_main_column,
-                        resources.getDimension(R.dimen.notification_2025_margin)
+                        resources.getDimension(R.dimen.notification_margin)
                                 / resources.getDisplayMetrics().density);
             }
             template.removeAllViewsExceptId(R.id.notification_main_column, R.id.progress);
@@ -10601,7 +10601,7 @@ public class Notification implements Parcelable
                 // content since it can contain icons that are displayed below the app icon.
                 Resources res = mBuilder.mContext.getResources();
                 int marginStart = res.getDimensionPixelSize(
-                        R.dimen.notification_2025_content_margin_start);
+                        R.dimen.notification_content_margin_start);
                 contentView.setViewLayoutMargin(R.id.title,
                         RemoteViews.MARGIN_START, marginStart, COMPLEX_UNIT_PX);
             }
@@ -11314,7 +11314,7 @@ public class Notification implements Parcelable
             if (onlyViewId != 0) {
                 // We only have 1 entry, lets make it look like the normal Text of a Bigtext
                 topPadding = mBuilder.mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_2025_text_margin_top);
+                        R.dimen.notification_text_margin_top);
                 contentView.setViewPadding(onlyViewId, 0, topPadding, 0, 0);
             }
 

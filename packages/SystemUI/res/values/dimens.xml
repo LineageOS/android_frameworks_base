@@ -262,7 +262,7 @@
     <item name="status_bar_icon_scale_factor" format="float" type="dimen">1.0</item>
 
     <dimen name="group_overflow_number_size">@*android:dimen/notification_text_size</dimen>
-    <dimen name="group_overflow_number_padding">@*android:dimen/notification_2025_margin
+    <dimen name="group_overflow_number_padding">@*android:dimen/notification_margin
     </dimen>
 
     <!-- End margin for the RSSI status icon of a device connected via bluetooth. -->
@@ -271,17 +271,17 @@
     <!-- The size of a bluetooth indicator icon that displays next to the RSSI status icon. -->
     <dimen name="status_bar_connected_device_bt_indicator_size">17dp</dimen>
 
-    <!-- Height of a small notification in the status bar (2025 redesign version) -->
-    <dimen name="notification_2025_header_height">@*android:dimen/notification_2025_header_height</dimen>
+    <!-- Height of the notification header -->
+    <dimen name="notification_header_height">@*android:dimen/notification_header_height</dimen>
 
-    <!-- Height of a small notification in the status bar (2025 redesign version) -->
-    <dimen name="notification_2025_min_height">@*android:dimen/notification_2025_min_height</dimen>
+    <!-- Height of a small notification in the status bar -->
+    <dimen name="notification_min_height">@*android:dimen/notification_min_height</dimen>
 
     <!-- Minimum allowed height of notifications -->
     <dimen name="notification_validation_minimum_allowed_height">10dp</dimen>
 
     <!-- Minimum height for displaying notification content. -->
-    <dimen name="notification_2025_content_min_height">@*android:dimen/notification_2025_content_min_height</dimen>
+    <dimen name="notification_content_min_height">@*android:dimen/notification_content_min_height</dimen>
 
     <!-- Reference width used when validating notification layouts -->
     <dimen name="notification_validation_reference_width">320dp</dimen>
@@ -414,9 +414,9 @@
 
     <!-- Size of icon buttons in notification info. -->
     <!-- 24dp for the icon itself + 16dp * 2 for top and bottom padding -->
-    <dimen name="notification_2025_guts_button_size">56dp</dimen>
+    <dimen name="notification_guts_button_size">56dp</dimen>
 
-    <dimen name="notification_2025_min_tap_target_size">48dp</dimen>
+    <dimen name="notification_min_tap_target_size">48dp</dimen>
 
     <dimen name="notification_importance_button_separation">8dp</dimen>
     <dimen name="notification_importance_drawable_padding">8dp</dimen>
@@ -428,9 +428,9 @@
     <dimen name="notification_importance_button_description_top_margin">12dp</dimen>
     <dimen name="rect_button_radius">8dp</dimen>
 
-    <!-- Padding for importance selection buttons in notification info, 2025 redesign version -->
-    <dimen name="notification_2025_importance_button_padding_vertical">12dp</dimen>
-    <dimen name="notification_2025_importance_button_padding_horizontal">16dp</dimen>
+    <!-- Padding for importance selection buttons in notification info -->
+    <dimen name="notification_importance_button_padding_vertical">12dp</dimen>
+    <dimen name="notification_importance_button_padding_horizontal">16dp</dimen>
 
     <dimen name="notification_demote_button_icon_size">16sp</dimen>
 
@@ -809,7 +809,7 @@
          account the text spacing for both the text in the top line and the text in the container,
          the distance between them is 4dp with the default screen configuration (and will grow
          accordingly for larger font sizes). -->
-    <dimen name="notification_2025_children_container_margin_top">@*android:dimen/notification_2025_content_margin_top</dimen>
+    <dimen name="notification_children_container_margin_top">@*android:dimen/notification_content_margin_top</dimen>
 
     <!-- The height of the gap between adjacent notification sections. -->
     <dimen name="notification_section_divider_height">@dimen/notification_side_paddings_single</dimen>
@@ -817,17 +817,15 @@
     <!-- The height of the gap between adjacent notification sections on lockscreen. -->
     <dimen name="notification_section_divider_height_lockscreen">4dp</dimen>
 
-    <!-- Size of the face pile shown on one-line (children of a group) conversation notifications
-         (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_face_pile_size">16dp</dimen>
+    <!-- Size of the face pile shown on one-line (children of a group) conversation notifications -->
+    <dimen name="notification_single_line_face_pile_size">16dp</dimen>
 
     <!-- Size of the avatars within a face pile shown on one-line (children of a group) conversation
-         notifications (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_face_pile_avatar_size">11dp</dimen>
+         notifications -->
+    <dimen name="notification_single_line_face_pile_avatar_size">11dp</dimen>
 
-    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications
-         (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_avatar_size">16dp</dimen>
+    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications -->
+    <dimen name="notification_single_line_avatar_size">16dp</dimen>
 
     <!-- Border width for avatars in the face pile shown on one-line (children of a group) conversation notifications -->
     <dimen name="conversation_single_line_face_pile_protection_width">1dp</dimen>
@@ -1144,13 +1142,13 @@
     <dimen name="smart_reply_button_stroke_width">1dp</dimen>
     <dimen name="smart_action_button_icon_size">18dp</dimen>
     <dimen name="smart_action_button_icon_padding">8dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_corner_radius">24dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_min_height">48dp</dimen>
+    <dimen name="notification_smart_reply_button_corner_radius">24dp</dimen>
+    <dimen name="notification_smart_reply_button_min_height">48dp</dimen>
     <!-- The "inner" padding between the chip and the text should be 8dp, but since the chip
          drawable has an 8dp inset, we set the padding to be 8dp + 8dp to account for that. -->
-    <dimen name="notification_2025_smart_reply_button_padding_vertical">16dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_padding_horizontal">12dp</dimen>
-    <dimen name="notification_2025_smart_action_button_icon_size">20dp</dimen>
+    <dimen name="notification_smart_reply_button_padding_vertical">16dp</dimen>
+    <dimen name="notification_smart_reply_button_padding_horizontal">12dp</dimen>
+    <dimen name="notification_smart_action_button_icon_size">20dp</dimen>
 
     <!-- Animated Action params. -->
     <!-- Corner radius = half of min_height to create rounded sides. -->

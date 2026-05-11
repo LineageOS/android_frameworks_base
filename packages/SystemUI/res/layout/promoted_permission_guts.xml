@@ -31,7 +31,7 @@
         android:id="@+id/promoted_guts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/notification_2025_min_height">
+        android:minHeight="@dimen/notification_min_height">
 
         <ImageView
             android:id="@+id/unpin_icon"
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:layout_below="@id/demote_explain"
             android:layout_centerHorizontal="true"
-            android:padding="@*android:dimen/notification_2025_margin"
+            android:padding="@*android:dimen/notification_margin"
             android:textColor="@color/materialColorOnSurface"
             android:minWidth="@dimen/min_clickable_item_size"
             android:minHeight="@dimen/min_clickable_item_size"

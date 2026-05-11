@@ -439,7 +439,7 @@ constructor(
     ): Button {
         val button =
             LayoutInflater.from(parent.context)
-                .inflate(R.layout.notification_2025_smart_action_button, parent, false) as Button
+                .inflate(R.layout.notification_smart_action_button, parent, false) as Button
 
         button.apply {
             text = action.title
@@ -448,7 +448,7 @@ constructor(
             // to reference icon resources.
             val iconSize =
                 context.resources.getDimensionPixelSize(
-                    R.dimen.notification_2025_smart_action_button_icon_size
+                    R.dimen.notification_smart_action_button_icon_size
                 )
             val iconDrawable =
                 loadIconDrawableWithTimeout(action.getIcon(), packageContext, iconSize)
@@ -536,7 +536,7 @@ constructor(
     ): Button {
         val button =
             LayoutInflater.from(parent.context)
-                .inflate(R.layout.notification_2025_smart_reply_button, parent, false) as Button
+                .inflate(R.layout.notification_smart_reply_button, parent, false) as Button
 
         button.apply {
             text = choice

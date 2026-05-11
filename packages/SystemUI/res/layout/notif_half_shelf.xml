@@ -112,8 +112,8 @@
                 android:text="@string/see_more_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="@dimen/notification_2025_min_tap_target_size"
-                android:minHeight="@dimen/notification_2025_min_tap_target_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="200dp"
                 style="@style/Widget.Dialog.Button.BorderButton"/>
             <Space
@@ -126,8 +126,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxWidth="125dp"
-                android:minWidth="@dimen/notification_2025_min_tap_target_size"
-                android:minHeight="@dimen/notification_2025_min_tap_target_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 style="@style/Widget.Dialog.Button"/>
         </LinearLayout>
     </LinearLayout>

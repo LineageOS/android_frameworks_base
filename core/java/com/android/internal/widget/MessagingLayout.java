@@ -129,9 +129,9 @@ public class MessagingLayout extends FrameLayout
 
         // Calculate the amount of space necessary for the expander (adjusted with the font size).
         int iconMarginEnd = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_right_icon_margin_end);
+                R.dimen.notification_right_icon_margin_end);
         int extraSpaceForExpander = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_extra_space_for_expander);
+                R.dimen.notification_extra_space_for_expander);
         mSpacingForExpander = iconMarginEnd + extraSpaceForExpander;
 
         // Unlike large icons which can be wider than tall, isolated image messages can only
@@ -140,7 +140,7 @@ public class MessagingLayout extends FrameLayout
         int imageWidth = getResources().getDimensionPixelSize(
                 R.dimen.notification_right_icon_size);
         int iconMarginStart = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_right_icon_content_margin);
+                R.dimen.notification_right_icon_content_margin);
         mSpacingForImage = iconMarginStart + imageWidth;
 
         // The left_icon in the header has the default rounded square background. Make sure
@@ -148,7 +148,7 @@ public class MessagingLayout extends FrameLayout
         ImageView leftIcon = findViewById(R.id.left_icon);
         if (leftIcon != null) {
             leftIcon.setBackgroundResource(
-                    R.drawable.notification_2025_conversation_icon_background);
+                    R.drawable.notification_conversation_icon_background);
         }
         // We still want to clip, but only on the top, since views can temporarily out of bounds
         // during transitions.
@@ -159,9 +159,9 @@ public class MessagingLayout extends FrameLayout
 
         mMessageContentView = findViewById(R.id.notification_main_column);
         mDefaultStartMargin = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_content_margin_start);
+                R.dimen.notification_content_margin_start);
         mSummarizationStartMargin = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_content_margin_start_summarization);
+                R.dimen.notification_content_margin_start_summarization);
     }
 
     @RemotableViewMethod(asyncImpl = "setAvatarReplacementAsync")

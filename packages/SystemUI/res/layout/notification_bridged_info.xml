@@ -27,7 +27,7 @@
     android:clipChildren="false"
     android:clipToPadding="true"
     android:orientation="vertical"
-    android:paddingStart="@*android:dimen/notification_2025_margin">
+    android:paddingStart="@*android:dimen/notification_margin">
 
     <!-- Package Info -->
     <LinearLayout
@@ -38,18 +38,18 @@
         android:clipToPadding="true">
         <ImageView
             android:id="@+id/pkg_icon"
-            android:layout_width="@*android:dimen/notification_2025_icon_circle_size"
-            android:layout_height="@*android:dimen/notification_2025_icon_circle_size"
-            android:layout_marginTop="@*android:dimen/notification_2025_margin"
-            android:layout_marginEnd="@*android:dimen/notification_2025_margin" />
+            android:layout_width="@*android:dimen/notification_icon_circle_size"
+            android:layout_height="@*android:dimen/notification_icon_circle_size"
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:layout_marginEnd="@*android:dimen/notification_margin" />
         <LinearLayout
             android:id="@+id/names"
             android:layout_weight="1"
             android:layout_width="0dp"
             android:orientation="vertical"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@*android:dimen/notification_2025_margin"
-            android:minHeight="@*android:dimen/notification_2025_icon_circle_size">
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:minHeight="@*android:dimen/notification_icon_circle_size">
             <TextView
                 android:id="@+id/channel_name"
                 android:layout_width="match_parent"
@@ -97,8 +97,8 @@
         android:id="@+id/inline_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="@*android:dimen/notification_2025_margin"
-        android:layout_marginTop="@*android:dimen/notification_2025_margin"
+        android:layout_marginEnd="@*android:dimen/notification_margin"
+        android:layout_marginTop="@*android:dimen/notification_margin"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical">
@@ -138,8 +138,8 @@
             android:id="@+id/bottom_buttons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@*android:dimen/notification_2025_margin"
-            android:minHeight="@dimen/notification_2025_guts_button_size"
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:minHeight="@dimen/notification_guts_button_size"
             android:layout_gravity="center_vertical"
             android:theme="@style/Theme.SystemUI.Dialog"
             >
@@ -150,8 +150,8 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:gravity="center"
-                android:minWidth="@dimen/notification_2025_min_tap_target_size"
-                android:minHeight="@dimen/notification_2025_min_tap_target_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="150dp"
                 android:layout_marginEnd="8dp"
                 style="@style/Widget.Dialog.Button.BorderButton"
@@ -163,8 +163,8 @@
                 android:layout_height="wrap_content"
                 android:layout_toEndOf="@id/inline_dismiss"
                 android:gravity="center"
-                android:minWidth="@dimen/notification_2025_min_tap_target_size"
-                android:minHeight="@dimen/notification_2025_min_tap_target_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="150dp"
                 style="@style/Widget.Dialog.Button.BorderButton"
                 />
@@ -175,8 +175,8 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:gravity="center"
-                android:minWidth="@dimen/notification_2025_min_tap_target_size"
-                android:minHeight="@dimen/notification_2025_min_tap_target_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="125dp"
                 style="@style/Widget.Dialog.Button"
                 />

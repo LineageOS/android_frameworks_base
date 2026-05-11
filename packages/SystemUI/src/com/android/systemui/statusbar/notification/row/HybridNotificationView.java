@@ -81,11 +81,11 @@ public class HybridNotificationView extends AlphaOptimizedLinearLayout
     public static int getLayoutResource(SingleLineViewPayload payload) {
         return switch (payload) {
             case SingleLineViewPayload.ConversationData ignored ->
-                    R.layout.notification_2025_hybrid_conversation;
+                    R.layout.notification_hybrid_conversation;
             case SingleLineViewPayload.MetricPayload ignored ->
-                    R.layout.notification_2025_hybrid_metric;
+                    R.layout.notification_hybrid_metric;
             case SingleLineViewPayload.StandardPayload ignored ->
-                    R.layout.notification_2025_hybrid;
+                    R.layout.notification_hybrid;
             case null, default -> throw new IllegalArgumentException("Unknown payload type");
         };
     }

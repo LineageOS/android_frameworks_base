@@ -76,12 +76,12 @@ public class HybridConversationNotificationView extends HybridNotificationView {
         mConversationSenderName = requireViewById(R.id.conversation_notification_sender);
         applyTextColor(mConversationSenderName, mTextColor);
         mFacePileSize = getResources()
-                .getDimensionPixelSize(R.dimen.notification_2025_single_line_face_pile_size);
+                .getDimensionPixelSize(R.dimen.notification_single_line_face_pile_size);
         mFacePileAvatarSize = getResources()
                 .getDimensionPixelSize(
-                        R.dimen.notification_2025_single_line_face_pile_avatar_size);
+                        R.dimen.notification_single_line_face_pile_avatar_size);
         mSingleAvatarSize = getResources()
-                .getDimensionPixelSize(R.dimen.notification_2025_single_line_avatar_size);
+                .getDimensionPixelSize(R.dimen.notification_single_line_avatar_size);
         mFacePileProtectionWidth = getResources().getDimensionPixelSize(
                 R.dimen.conversation_single_line_face_pile_protection_width);
         mTransformationHelper.setCustomTransformation(

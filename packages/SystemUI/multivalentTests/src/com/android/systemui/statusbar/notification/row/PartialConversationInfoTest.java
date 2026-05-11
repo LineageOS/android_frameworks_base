@@ -119,7 +119,7 @@ public class PartialConversationInfoTest extends SysuiTestCase {
         mDependency.injectTestDependency(MetricsLogger.class, mMetricsLogger);
         // Inflate the layout
         final LayoutInflater layoutInflater = LayoutInflater.from(mContext);
-        int layoutId = R.layout.notification_2025_partial_conversation_info;
+        int layoutId = R.layout.notification_partial_conversation_info;
         mInfo = (PartialConversationInfo) layoutInflater.inflate(layoutId,
                 null);
         mInfo.setGutsParent(mock(NotificationGuts.class));
