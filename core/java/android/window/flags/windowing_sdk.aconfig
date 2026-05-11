@@ -208,3 +208,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "respect_display_phase_in_modifiers"
+    description: "Respect PHASE_DISPLAY in DesktopModeLaunchParamsModifier and CarLaunchParamsModifierUpdatableImpl to avoid unnecessary calculations."
+    bug: "509758732"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

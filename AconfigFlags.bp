@@ -353,6 +353,11 @@ java_aconfig_library {
     name: "com.android.window.flags.window-aconfig-java",
     aconfig_declarations: "com.android.window.flags.window-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
+    apex_available: [
+        "//apex_available:platform",
+        // TODO(b/509758732): remove it along with the future flag removal
+        "com.android.car.framework",
+    ],
 }
 
 java_aconfig_library {
