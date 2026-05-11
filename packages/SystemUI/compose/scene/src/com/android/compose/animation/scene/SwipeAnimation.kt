@@ -35,6 +35,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Companion.DistanceUnspecified
 import com.android.compose.animation.scene.mechanics.UserActionGesture
 import com.android.compose.animation.scene.mechanics.UserActionGestureFlag
+import com.android.compose.gesture.DynamicFlingSpringFlag
 import com.android.compose.gesture.animateToScrollOffsetTarget
 import com.android.mechanics.GestureContext
 import com.android.mechanics.MotionValue
@@ -397,6 +398,8 @@ internal class SwipeAnimation<T : ContentKey>(
     /**
      * Animate the offset to a [targetContent], using the [initialVelocity] and an optional [spec]
      *
+     * @param spec The animation spec to use. When null, the spec is derived based on heuristics,
+     *   assuming a spatial animation.
      * @return the velocity consumed
      */
     suspend fun animateOffset(
@@ -458,12 +461,21 @@ internal class SwipeAnimation<T : ContentKey>(
         val velocityConsumed = CompletableDeferred<Float>()
         offsetAnimationRunnable.complete {
             val animationResult =
-                animatable.animateToScrollOffsetTarget(
-                    targetOffset,
-                    initialVelocity,
-                    decayAnimationSpec,
-                    spec ?: layoutState.motionScheme.slowSpatialSpec(),
-                )
+                if (DynamicFlingSpringFlag.isEnabled && spec != null) {
+                    // Whenever a spec was explicitly provided, always animating using this spec.
+                    animatable.animateTo(
+                        targetValue = targetOffset,
+                        animationSpec = spec,
+                        initialVelocity = initialVelocity,
+                    )
+                } else {
+                    animatable.animateToScrollOffsetTarget(
+                        targetOffset,
+                        initialVelocity,
+                        decayAnimationSpec,
+                        spec ?: layoutState.motionScheme.slowSpatialSpec(),
+                    )
+                }
 
             val consumed = initialVelocity - animationResult.endState.velocity
             velocityConsumed.complete(consumed)

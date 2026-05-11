@@ -26,7 +26,7 @@ import com.android.systemui.Flags.stlFlingDynamicSpring
  * - Fling gestures use dynamically computed spring parameters to match the gesture intensity
  * - Overscroll offsets are animated based on the visual offset
  */
-internal object DynamicFlingSpringFlag {
+object DynamicFlingSpringFlag {
 
     val FLAG_NAMES =
         listOf(FLAG_STL_FLING_DYNAMIC_SPRING, FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT)

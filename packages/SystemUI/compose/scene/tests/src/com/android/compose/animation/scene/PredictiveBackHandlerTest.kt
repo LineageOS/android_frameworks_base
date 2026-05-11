@@ -38,6 +38,7 @@ import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.UserActionResult.ShowOverlay
 import com.android.compose.animation.scene.subjects.assertThat
 import com.android.systemui.Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
+import com.android.systemui.Flags.FLAG_STL_FLING_DYNAMIC_SPRING
 import com.android.systemui.Flags.FLAG_STL_USER_ACTION_GESTURE
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,7 @@ class PredictiveBackHandlerTest(flags: FlagsParameterization) {
             return FlagsParameterization.allCombinationsOf(
                 FLAG_STL_USER_ACTION_GESTURE,
                 FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT,
+                FLAG_STL_FLING_DYNAMIC_SPRING,
             )
         }
     }
