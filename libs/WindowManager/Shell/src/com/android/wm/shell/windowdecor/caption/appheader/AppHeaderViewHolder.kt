@@ -243,6 +243,16 @@ class AppHeaderViewHolder(
                 R.id.action_maximize_restore,
                 context.getString(R.string.desktop_mode_a11y_action_maximize_restore),
             )
+        val a11yActionFullscreen =
+            AccessibilityAction(
+                R.id.action_fullscreen,
+                context.getString(R.string.desktop_mode_a11y_action_fullscreen),
+            )
+        val a11yActionSplitScreen =
+            AccessibilityAction(
+                R.id.action_split_screen,
+                context.getString(R.string.desktop_mode_a11y_action_split_screen),
+            )
 
         captionHandle.accessibilityDelegate =
             object : View.AccessibilityDelegate() {
@@ -305,6 +315,10 @@ class AppHeaderViewHolder(
                     info.addAction(a11yActionSnapLeft)
                     info.addAction(a11yActionSnapRight)
                     info.addAction(a11yActionMaximizeRestore)
+                    if (Flags.enableConsolidatedWindowOptions()) {
+                        info.addAction(a11yActionFullscreen)
+                        info.addAction(a11yActionSplitScreen)
+                    }
                     host.isClickable = true
                 }
 
@@ -350,6 +364,14 @@ class AppHeaderViewHolder(
                                 AmbiguousSource.HEADER_BUTTON,
                                 InputMethod.ACCESSIBILITY,
                             )
+                        }
+                        R.id.action_fullscreen -> {
+                            windowDecorationActions.onToFullscreen(currentTaskInfo.taskId)
+                            return true
+                        }
+                        R.id.action_split_screen -> {
+                            windowDecorationActions.onToSplitScreen(currentTaskInfo.taskId)
+                            return true
                         }
                     }
 
