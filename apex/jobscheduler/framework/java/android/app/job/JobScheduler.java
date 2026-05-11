@@ -418,7 +418,6 @@ public abstract class JobScheduler {
      *                    used to track battery usage and appIdleState.
      * @param userId    User on behalf of whom this job is to be scheduled.
      * @param tag Debugging tag for dumps associated with this job (instead of the service class)
-     * @hide
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi

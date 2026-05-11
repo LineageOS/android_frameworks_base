@@ -111,9 +111,9 @@ public class JobParameters implements Parcelable {
      */
     public static final int INTERNAL_STOP_REASON_SUCCESSFUL_FINISH =
             JobProtoEnums.INTERNAL_STOP_REASON_SUCCESSFUL_FINISH; // 10.
+
     /**
      * The user stopped the job via some UI (eg. Task Manager).
-     * @hide
      */
     @TestApi
     public static final int INTERNAL_STOP_REASON_USER_UI_STOP =

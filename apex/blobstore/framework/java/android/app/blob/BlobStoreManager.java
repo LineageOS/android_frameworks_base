@@ -570,8 +570,6 @@ public class BlobStoreManager {
 
     /**
      * Wait until any pending tasks (like persisting data to disk) have finished.
-     *
-     * @hide
      */
     @TestApi
     public void waitForIdle(long timeoutMillis) throws InterruptedException, TimeoutException {
@@ -639,8 +637,6 @@ public class BlobStoreManager {
      * @throws SecurityException when the blob represented by the {@code blobHandle} does not
      *                           exist or the caller does not have access to it.
      * @throws IllegalArgumentException when {@code blobHandle} is invalid.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
