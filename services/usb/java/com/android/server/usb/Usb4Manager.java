@@ -78,14 +78,13 @@ public class Usb4Manager {
     /**
      * Native methods for the Usb4Manager.
      *
-     * <p> This class exists to make testing easier. The native methods are loaded in the
-     * init(), and can be mocked in tests.
+     * <p>This class exists to make testing easier. The native methods are loaded in the init(), and
+     * can be mocked in tests.
      */
     public static class Usb4ManagerNative {
         private Usb4Manager mUsb4Manager;
 
-        public Usb4ManagerNative() {
-        }
+        public Usb4ManagerNative() {}
 
         void init(Usb4Manager usb4Manager) {
             mUsb4Manager = usb4Manager;
@@ -144,12 +143,14 @@ public class Usb4Manager {
 
         // Load stored preference asynchronously and apply it.
         if (android.hardware.usb.flags.Flags.enablePciTunnelControl()) {
-            AsyncTask.execute(() -> {
-                synchronized (mLock) {
-                    loadPciTunnelPreference();
-                    setPciTunnelingEnabledInternal(mPciTunnelsEnabled, /* storePreference= */false);
-                }
-            });
+            AsyncTask.execute(
+                    () -> {
+                        synchronized (mLock) {
+                            loadPciTunnelPreference();
+                            setPciTunnelingEnabledInternal(
+                                    mPciTunnelsEnabled, /* storePreference= */ false);
+                        }
+                    });
         }
     }
 
@@ -158,8 +159,10 @@ public class Usb4Manager {
     }
 
     private static SharedPreferences getSharedPreferences(Context context) {
-        final File prefsFile = new File(
-                Environment.getDataSystemDeDirectory(UserHandle.USER_SYSTEM), USB4_PREFS_XML);
+        final File prefsFile =
+                new File(
+                        Environment.getDataSystemDeDirectory(UserHandle.USER_SYSTEM),
+                        USB4_PREFS_XML);
         return context.createDeviceProtectedStorageContext()
                 .getSharedPreferences(prefsFile, Context.MODE_PRIVATE);
     }
@@ -182,7 +185,12 @@ public class Usb4Manager {
 
     @GuardedBy("mLock")
     private void setPciTunnelingEnabledInternal(boolean enable, boolean storePreference) {
-        Slog.d(TAG, "setPciTunnelingEnabledInternal: " + enable + ", " + storePreference);
+        Slog.d(
+                TAG,
+                "setPciTunnelingEnabledInternal enable: "
+                        + enable
+                        + ", preference: "
+                        + storePreference);
 
         mPciTunnelsEnabled = enable;
         mUsb4ManagerNative.enablePciTunnels(mPciTunnelsEnabled);
@@ -341,12 +349,13 @@ public class Usb4Manager {
         return true;
     }
 
-    /**
-     * Native methods for the Usb4Manager. Called by Usb4ManagerNative for testing.
-     */
+    /** Native methods for the Usb4Manager. Called by Usb4ManagerNative for testing. */
     native void nativeInit();
+
     native void enablePciTunnels(boolean enable);
+
     native void updateLockState(boolean locked);
+
     native void updateLoggedInState(boolean loggedIn, long userId);
 
     native boolean checkPciTunnelsSupported();
