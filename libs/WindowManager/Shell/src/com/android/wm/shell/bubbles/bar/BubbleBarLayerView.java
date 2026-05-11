@@ -458,7 +458,7 @@ public class BubbleBarLayerView extends FrameLayout
                                     "BubbleBarLayerView drag released but mExpandedBubble is null");
                             }
                             if (inDismiss && mExpandedBubble != null) {
-                                if (com.android.wm.shell.Flags.bugDontRemoveTaskBubble()) {
+                                if (Flags.bugDontRemoveTaskBubble()) {
                                     if (mExpandedBubble instanceof Bubble) {
                                         ((Bubble) mExpandedBubble).setTaskShouldBeRemoved(true);
                                     }
