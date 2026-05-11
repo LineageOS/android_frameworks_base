@@ -720,19 +720,29 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
         pw.println(indent + "audioAttrs=" + mAudioAttrs);
         pw.append(indent)
                 .append("volumeType=")
-                .append(toVolumeTypeString(mVolumeType))
+                .append(getVolumeTypeString())
                 .append(", controlType=")
                 .append(toVolumeControlTypeString(mVolumeControlType))
                 .append(", max=")
                 .append(Integer.toString(mMaxVolume))
                 .append(", current=")
                 .append(Integer.toString(mCurrentVolume))
-                .append(", volumeControlId=")
-                .append(mVolumeControlId)
                 .println();
         pw.println(indent + "metadata: " + mMetadataDescription);
         pw.println(indent + "queueTitle=" + mQueueTitle + ", size="
                 + (mQueue == null ? 0 : mQueue.size()));
+    }
+
+    /**
+     * Returns a human-readable representation of the volume type and, if it's remote, the
+     * associated volume control id.
+     */
+    /* package */ String getVolumeTypeString() {
+        return switch (mVolumeType) {
+            case PLAYBACK_TYPE_LOCAL -> "LOCAL";
+            case PLAYBACK_TYPE_REMOTE -> "REMOTE(volumeControlId=" + mVolumeControlId + ")";
+            default -> TextUtils.formatSimple("unknown(%d)", mVolumeType);
+        };
     }
 
     private static String toVolumeControlTypeString(
@@ -745,13 +755,6 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
         };
     }
 
-    private static String toVolumeTypeString(@PlaybackInfo.PlaybackType int volumeType) {
-        return switch (volumeType) {
-            case PLAYBACK_TYPE_LOCAL -> "LOCAL";
-            case PLAYBACK_TYPE_REMOTE -> "REMOTE";
-            default -> TextUtils.formatSimple("unknown(%d)", volumeType);
-        };
-    }
 
     @Override
     public String toString() {
