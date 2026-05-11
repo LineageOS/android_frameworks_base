@@ -16,6 +16,8 @@
 
 package com.android.server.companion.virtual;
 
+import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.RECORD_AUDIO;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALID;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS;
@@ -61,6 +63,7 @@ import android.compat.annotation.EnabledAfter;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManagerInternal;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.os.Binder;
@@ -74,7 +77,9 @@ import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.UserHandle;
+import android.permission.IPermissionManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.ExceptionUtils;
@@ -102,6 +107,7 @@ import com.android.server.companion.virtual.VirtualDeviceImpl.PendingTrampoline;
 import com.android.server.companion.virtual.computercontrol.AutomatedPackagesRepository;
 import com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor;
 import com.android.server.companion.virtual.computercontrol.ComputerControlSessionRequest;
+import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
@@ -691,6 +697,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 mVirtualDevices.put(deviceId, virtualDevice);
             }
 
+            if (Flags.virtualDeviceOwnerSelfPermissions()) {
+                grantSelfPermissions(virtualDevice.getPersistentDeviceId(), userHandle,
+                        packageName, params, deviceId);
+            }
+
             if (Flags.viewconfigurationApis()) {
                 virtualDevice.applyViewConfigurationParams(params.getViewConfigurationParams());
             }
@@ -709,6 +720,61 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                     "virtual_devices.value_virtual_devices_created_with_uid_count",
                     attributionSource.getUid());
             return virtualDevice;
+        }
+
+        private void grantSelfPermissions(@Nullable String persistentDeviceId,
+                UserHandle userHandle, String packageName, VirtualDeviceParams params,
+                int deviceId) {
+            if (persistentDeviceId == null) {
+                Slog.w(TAG, "Virtual device has no persistent device ID, "
+                        + "skipping self-permission grant");
+                return;
+            }
+            final int userId = userHandle.getIdentifier();
+            final PackageManagerInternal pmi = LocalServices.getService(
+                    PackageManagerInternal.class);
+            final AndroidPackage pkg = pmi != null ? pmi.getPackage(packageName) : null;
+
+            if (pkg == null) {
+                return;
+            }
+            final Set<String> requestedPermissions = pkg.getRequestedPermissions();
+            final IPermissionManager permissionManager = IPermissionManager.Stub
+                    .asInterface(ServiceManager.getService("permissionmgr"));
+
+            if (permissionManager == null) {
+                Slog.w(TAG, "Failed to get PermissionManager, skipping self-permission grant");
+                return;
+            }
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                if (params.getDevicePolicy(VirtualDeviceParams.POLICY_TYPE_CAMERA)
+                        == VirtualDeviceParams.DEVICE_POLICY_CUSTOM
+                        && requestedPermissions.contains(CAMERA)) {
+                    try {
+                        permissionManager.grantRuntimePermission(packageName,
+                                CAMERA, persistentDeviceId, userId);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Failed to grant CAMERA permission to "
+                                + packageName
+                                + " for virtual device " + deviceId, e);
+                    }
+                }
+                if (params.getDevicePolicy(VirtualDeviceParams.POLICY_TYPE_AUDIO)
+                        == VirtualDeviceParams.DEVICE_POLICY_CUSTOM
+                        && requestedPermissions.contains(RECORD_AUDIO)) {
+                    try {
+                        permissionManager.grantRuntimePermission(packageName,
+                                RECORD_AUDIO, persistentDeviceId, userId);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Failed to grant RECORD_AUDIO permission to "
+                                + packageName
+                                + " for virtual device " + deviceId, e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
         }
 
         @Override // Binder call
