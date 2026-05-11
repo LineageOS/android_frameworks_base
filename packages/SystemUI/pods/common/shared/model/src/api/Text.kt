@@ -29,6 +29,34 @@ public sealed class Text {
 
     public data class Resource(@StringRes val res: Int) : Text()
 
+    /**
+     * Models a text that can be resolved by the UI layer on demand. This allows the resolution of a
+     * dynamic localized string in the UI layer.
+     *
+     * @param data The raw data payload containing the state or values to be displayed.
+     * @param resolver A lambda that transforms the raw [data] into a localized [String] using the
+     *   provided [Context].
+     */
+    public class Resolvable<T>(public val data: T, private val resolver: (Context, T) -> String) :
+        Text() {
+
+        fun resolve(context: Context): String = resolver(context, data)
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (javaClass != other?.javaClass) return false
+
+            // Equality is intentionally based ONLY on [data]. Ignore [resolver] so that recreating
+            // the lambda doesn't trigger false UI updates.
+            return data == (other as? Resolvable<*>)?.data
+        }
+
+        override fun hashCode(): Int {
+            // Hash code is intentionally based ONLY on [data] to match [equals].
+            return data?.hashCode() ?: 0
+        }
+    }
+
     public companion object {
         /**
          * Returns the loaded test string, or null if we don't have one.
@@ -41,6 +69,7 @@ public sealed class Text {
                 null -> null
                 is Loaded -> this.text
                 is Resource -> context.getString(this.res)
+                is Resolvable<*> -> this.resolve(context)
             }
         }
     }

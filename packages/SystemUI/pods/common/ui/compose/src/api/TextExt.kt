@@ -20,6 +20,7 @@ package com.android.systemui.common.ui.compose
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.android.systemui.common.shared.model.Text
@@ -32,6 +33,7 @@ public fun Text.load(): String? {
     return when (this) {
         is Text.Loaded -> text
         is Text.Resource -> stringResource(res)
+        is Text.Resolvable<*> -> this.resolve(LocalContext.current)
     }
 }
 
