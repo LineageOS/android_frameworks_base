@@ -115,6 +115,7 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         val displayLayout = DISPLAY_0.getSpyDisplayLayout(mContext.resources)
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
         whenever(mockDisplayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
+        whenever(mockDisplayController.getDisplayContext(DEFAULT_DISPLAY)).thenReturn(context)
         whenever(mockWindowDecorationExclusionTracker.getExclusionRegion(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayExclusionRegion)
         whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), eq(false))).thenReturn(true)
