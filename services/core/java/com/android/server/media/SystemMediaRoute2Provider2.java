@@ -41,6 +41,7 @@ import android.media.MediaRoute2ProviderInfo;
 import android.media.MediaRoute2ProviderService;
 import android.media.MediaRoute2ProviderService.Reason;
 import android.media.MediaRouter2Utils;
+import android.media.RouteDiscoveryPreference;
 import android.media.RoutingSessionInfo;
 import android.os.Binder;
 import android.os.Looper;
@@ -58,6 +59,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -102,6 +104,9 @@ import java.util.stream.Stream;
 
     @GuardedBy("mLock")
     private MediaRoute2ProviderInfo mLastSystemProviderInfo;
+
+    @GuardedBy("mLock")
+    private Set<Integer> mRequestedRoutingTypes = Set.of();
 
     @GuardedBy("mLock")
     private final Map<String, ProviderProxyRecord> mProxyRecords = new ArrayMap<>();
@@ -414,6 +419,25 @@ import java.util.stream.Stream;
     }
 
     @Override
+    public void updateDiscoveryPreference(
+            Set<String> activelyScanningPackages,
+            RouteDiscoveryPreference discoveryPreference,
+            Map<String, RouteDiscoveryPreference> perAppPreferences) {
+        synchronized (mLock) {
+            Set<Integer> requestedRoutingTypes =
+                    discoveryPreference.getRoutingTypes().stream()
+                            .filter(MediaRoute2Info::isPrivilegedRoutingType)
+                            .collect(Collectors.toSet());
+            if (mRequestedRoutingTypes.equals(requestedRoutingTypes)) {
+                return;
+            }
+            mRequestedRoutingTypes = requestedRoutingTypes;
+            updateProviderInfo();
+        }
+        notifyProviderStateChanged();
+    }
+
+    @Override
     protected void onSystemSessionInfoUpdated() {
         updateSessionInfo();
     }
@@ -511,8 +535,14 @@ import java.util.stream.Stream;
         mOriginalRouteIdToProviderId.clear();
         for (var proxyRecord : mProxyRecords.values()) {
             String proxyId = proxyRecord.mProxy.mUniqueId;
+            var requestedRoutingTypes = mRequestedRoutingTypes; // Keep @GuardedBy happy.
             proxyRecord
                     .getRoutesStream()
+                    .filter(
+                            route ->
+                                    !Collections.disjoint(
+                                            requestedRoutingTypes,
+                                            route.getSupportedRoutingTypes()))
                     .forEach(
                             route -> {
                                 builder.addRoute(route);
@@ -755,6 +785,21 @@ import java.util.stream.Stream;
         /**
          * Returns a new instance, or null if the given {@code serviceProxy} doesn't have an
          * associated {@link MediaRoute2ProviderInfo}.
+         *
+         * <p>This method creates a new route object per routing type supported by a given
+         * privileged route. This enables this provider to know the routing type to use when there's
+         * an incoming request for a session creation or transfer, without having the transfer
+         * initiator specify the routing type for the session as a separate parameter. For example,
+         * let's imagine a privileged provider publishes a route with supported routing types {@link
+         * MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}, {@link
+         * MediaRoute2Info#ROUTING_TYPE_REMOTE}, and {@link
+         * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING}. This provider will create two
+         * corresponding system routes, one for {@link
+         * MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION} and one for {@link
+         * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING} ({@link
+         * MediaRoute2Info#ROUTING_TYPE_REMOTE} is ignored, as it's not a privileged routing type).
+         * That way, this provider can derive the routing type experience to start based on the
+         * single supported routing type of the requested system route.
          */
         @Nullable
         public static ProviderProxyRecord createFor(MediaRoute2ProviderServiceProxy serviceProxy) {
@@ -768,24 +813,46 @@ import java.util.stream.Stream;
                 if (!sourceRoute.supportsPrivilegedRoutingTypes()) {
                     continue;
                 }
-                String id =
-                        asUniqueSystemId(providerInfo.getUniqueId(), sourceRoute.getOriginalId());
-                var newRouteBuilder = new MediaRoute2Info.Builder(id, sourceRoute);
-                Set<Integer> supportedRoutingTypes = sourceRoute.getSupportedRoutingTypes();
-                if (supportedRoutingTypes.contains(ROUTING_TYPE_AUDIO_PROJECTION)
-                        || supportedRoutingTypes.contains(
-                                ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION)) {
-                    newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
+
+                for (int routingType : sourceRoute.getSupportedRoutingTypes()) {
+                    if (!MediaRoute2Info.isPrivilegedRoutingType(routingType)) {
+                        continue;
+                    }
+
+                    String id =
+                            asUniqueSystemId(
+                                    providerInfo.getUniqueId(),
+                                    sourceRoute.getOriginalId() + ":" + routingType);
+                    // Note we clear the extras in the source route. Extras are typically used by
+                    // remote routes to include protocol-specific information for apps, and are not
+                    // relevant in privileged routes whose clients are privileged components such as
+                    // system ui. By clearing extras we save binder space when sending routes across
+                    // processes.
+                    var newRouteBuilder =
+                            new MediaRoute2Info.Builder(id, sourceRoute)
+                                    .setType(routingType)
+                                    .setSupportedRoutingTypes(Set.of(routingType))
+                                    .setSystemRoute(true)
+                                    .setExtras(null);
+
+                    if (routingType == ROUTING_TYPE_AUDIO_PROJECTION) {
+                        newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
+                    } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING
+                            || routingType == ROUTING_TYPE_DISPLAY_EXTENSION
+                            || routingType == ROUTING_TYPE_APP_PROJECTION) {
+                        newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
+                    } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION) {
+                        newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
+                        newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
+                    } else {
+                        Log.e(
+                                TAG,
+                                "Unexpected routing type: "
+                                        + MediaRoute2Info.getRoutingTypeString(routingType));
+                    }
+                    routesMap.put(id, newRouteBuilder.build());
+                    idMap.put(id, sourceRoute.getOriginalId());
                 }
-                if (supportedRoutingTypes.contains(ROUTING_TYPE_DISPLAY_MIRRORING)
-                        || supportedRoutingTypes.contains(
-                                ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION)
-                        || supportedRoutingTypes.contains(ROUTING_TYPE_DISPLAY_EXTENSION)
-                        || supportedRoutingTypes.contains(ROUTING_TYPE_APP_PROJECTION)) {
-                    newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
-                }
-                routesMap.put(id, newRouteBuilder.build());
-                idMap.put(id, sourceRoute.getOriginalId());
             }
             return new ProviderProxyRecord(
                     serviceProxy,

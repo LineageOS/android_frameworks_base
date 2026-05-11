@@ -19,6 +19,7 @@ package com.android.server.media;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
 import static android.media.MediaRoute2Info.RoutingType;
 import static android.media.MediaRoute2ProviderService.REASON_UNKNOWN_ERROR;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
@@ -130,6 +131,7 @@ class MediaRouter2ServiceImpl {
     // TODO: (In Android S or later) if we add callback methods for generic failures
     //       in MediaRouter2, remove this constant and replace the usages with the real request IDs.
     private static final long DUMMY_REQUEST_ID = -1;
+    private static final Set<Integer> ROUTING_TYPES_REMOTE = Set.of(ROUTING_TYPE_REMOTE);
 
     private static final int REQUIRED_PACKAGE_IMPORTANCE_FOR_SCANNING = IMPORTANCE_FOREGROUND;
 
@@ -1542,6 +1544,16 @@ class MediaRouter2ServiceImpl {
     @GuardedBy("mLock")
     private void setDiscoveryRequestWithRouter2Locked(@NonNull RouterRecord routerRecord,
             @NonNull RouteDiscoveryPreference discoveryRequest) {
+        if (Flags.enableMirroringInMediaRouter2()
+                && !ROUTING_TYPES_REMOTE.equals(discoveryRequest.getRoutingTypes())) {
+            // Since this method is for non-proxy routers, we don't include any privileged routing
+            // types in the discovery preference. Only proxy routers are allowed to scan for
+            // privileged routes.
+            discoveryRequest =
+                    new RouteDiscoveryPreference.Builder(discoveryRequest)
+                            .setRoutingTypes(ROUTING_TYPES_REMOTE)
+                            .build();
+        }
         if (routerRecord.mDiscoveryPreference.equals(discoveryRequest)) {
             return;
         }
@@ -3140,6 +3152,7 @@ class MediaRouter2ServiceImpl {
         @Nullable public SessionCreationRequest mLastSessionCreationRequest;
 
         public @ScanningState int mScanningState = SCANNING_STATE_NOT_SCANNING;
+        public Set<Integer> mRoutingTypes = Set.of();
 
         @Nullable private final PackageManager mTargetPkgPm;
 
@@ -3399,12 +3412,16 @@ class MediaRouter2ServiceImpl {
 
         private void updateScanningState(
                 @ScanningState int scanningState, Set<@RoutingType Integer> routingTypes) {
-            if (mScanningState == scanningState) {
+            if (mScanningState == scanningState
+                    && (!Flags.enableMirroringInMediaRouter2()
+                            || mRoutingTypes.equals(routingTypes))) {
                 return;
             }
 
             mScanningState = scanningState;
-            // TODO: b/479156700 - Propagate routing types to providers.
+            if (Flags.enableMirroringInMediaRouter2()) {
+                mRoutingTypes = routingTypes;
+            }
 
             mUserRecord.mHandler.sendMessage(
                     obtainMessage(
@@ -4464,7 +4481,8 @@ class MediaRouter2ServiceImpl {
             List<RouterRecord> activeRouterRecords;
             List<RouterRecord> allRouterRecords = getRouterRecords();
 
-            boolean areManagersScanning = areManagersScanning(getManagerRecords());
+            List<ManagerRecord> managerRecords = getManagerRecords();
+            boolean areManagersScanning = areManagersScanning(managerRecords);
 
             if (areManagersScanning) {
                 activeRouterRecords = allRouterRecords;
@@ -4472,17 +4490,33 @@ class MediaRouter2ServiceImpl {
                 activeRouterRecords = getIndividuallyActiveRouters(allRouterRecords);
             }
 
+            Set<Integer> preferredRoutingTypes = new HashSet<>();
+            if (Flags.enableMirroringInMediaRouter2()) {
+                for (ManagerRecord managerRecord : managerRecords) {
+                    if (managerRecord.mScanningState != SCANNING_STATE_NOT_SCANNING) {
+                        preferredRoutingTypes.addAll(managerRecord.mRoutingTypes);
+                    }
+                }
+                if (!activeRouterRecords.isEmpty()) {
+                    // One or more local routers are scanning, and they only support remote routes.
+                    preferredRoutingTypes.add(ROUTING_TYPE_REMOTE);
+                }
+            }
+
             Set<String> activelyScanningPackages = new HashSet<>();
             RouteDiscoveryPreference newPreference =
                     buildCompositeDiscoveryPreference(
-                            activeRouterRecords, areManagersScanning, activelyScanningPackages);
+                            activeRouterRecords,
+                            preferredRoutingTypes,
+                            areManagersScanning,
+                            activelyScanningPackages);
 
             Slog.i(
                     TAG,
                     TextUtils.formatSimple(
                             "Updating composite discovery preference | preference: %s, active"
-                                    + " routers: %s",
-                            newPreference, activelyScanningPackages));
+                                    + " routers: %s, preferredRoutingTypes: %s",
+                            newPreference, activelyScanningPackages, preferredRoutingTypes));
 
             Map<String, RouteDiscoveryPreference> perAppPreferences = new HashMap<>();
             for (RouterRecord record : activeRouterRecords) {
@@ -4497,7 +4531,8 @@ class MediaRouter2ServiceImpl {
         private void updateDiscoveryPreferenceForProviders(Set<String> activelyScanningPackages) {
             for (MediaRoute2Provider provider : mRouteProviders) {
                 provider.updateDiscoveryPreference(
-                        activelyScanningPackages, mUserRecord.mCompositeDiscoveryPreference,
+                        activelyScanningPackages,
+                        mUserRecord.mCompositeDiscoveryPreference,
                         mUserRecord.mPerAppPreferences);
             }
         }
@@ -4544,6 +4579,7 @@ class MediaRouter2ServiceImpl {
         @NonNull
         private static RouteDiscoveryPreference buildCompositeDiscoveryPreference(
                 List<RouterRecord> activeRouterRecords,
+                Set<Integer> preferredRoutingTypes,
                 boolean shouldForceActiveScan,
                 Set<String> activelyScanningPackages) {
             Set<String> preferredFeatures = new HashSet<>();
@@ -4561,9 +4597,13 @@ class MediaRouter2ServiceImpl {
                     activelyScanningPackages.add(activeRouterRecord.mPackageName);
                 }
             }
-            return new RouteDiscoveryPreference.Builder(
-                            List.copyOf(preferredFeatures), activeScan || shouldForceActiveScan)
-                    .build();
+            var builder =
+                    new RouteDiscoveryPreference.Builder(
+                            List.copyOf(preferredFeatures), activeScan || shouldForceActiveScan);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                builder.setRoutingTypes(preferredRoutingTypes);
+            }
+            return builder.build();
         }
 
         @NonNull

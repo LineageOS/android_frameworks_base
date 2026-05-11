@@ -16,9 +16,16 @@
 
 package android.media;
 
+import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
+
+import static com.android.media.flags.Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2;
+
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.content.Context;
+import android.media.MediaRoute2Info.RoutingType;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,12 +33,14 @@ import android.text.TextUtils;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 /**
@@ -65,8 +74,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     @NonNull
     private final List<String> mPreferredFeatures;
-    @NonNull
-    private final List<String> mPackageOrder;
+    @NonNull private final Set<Integer> mRoutingTypes;
+    @NonNull private final List<String> mPackageOrder;
     @NonNull
     private final List<String> mAllowedPackages;
 
@@ -83,6 +92,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     RouteDiscoveryPreference(@NonNull Builder builder) {
         mPreferredFeatures = builder.mPreferredFeatures;
+        mRoutingTypes = builder.mRoutingTypes;
         mPackageOrder = builder.mPackageOrder;
         mAllowedPackages = builder.mAllowedPackages;
         mShouldPerformActiveScan = builder.mActiveScan;
@@ -91,6 +101,10 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     RouteDiscoveryPreference(@NonNull Parcel in) {
         mPreferredFeatures = in.createStringArrayList();
+        int[] routingTypesArray = in.createIntArray();
+        var routingTypesSet = Arrays.stream(routingTypesArray).boxed().collect(Collectors.toSet());
+        mRoutingTypes =
+                MediaRoute2Info.validateRoutingTypes(routingTypesSet, /* allowEmpty= */ true);
         mPackageOrder = in.createStringArrayList();
         mAllowedPackages = in.createStringArrayList();
         mShouldPerformActiveScan = in.readBoolean();
@@ -109,6 +123,22 @@ public final class RouteDiscoveryPreference implements Parcelable {
     @NonNull
     public List<String> getPreferredFeatures() {
         return mPreferredFeatures;
+    }
+
+    /**
+     * Gets the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} for which there's a
+     * scan request.
+     *
+     * <p>It is ok to {@link MediaRoute2ProviderService#notifyRoutes publish routes} with routing
+     * types that are not in this set.
+     *
+     * <p>A discovered route must support at least one of the routing types in this set in order to
+     * satisfy this discovery preference. It does not need to support all routing types.
+     */
+    @NonNull
+    @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public Set<Integer> getRoutingTypes() {
+        return mRoutingTypes;
     }
 
     /**
@@ -160,9 +190,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
         return !mPackageOrder.isEmpty();
     }
 
-    /**
-     * @hide
-     */
+    /** @hide */
+    @Nullable
     public Bundle getExtras() {
         return mExtras;
     }
@@ -175,6 +204,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeStringList(mPreferredFeatures);
+        dest.writeIntArray(mRoutingTypes.stream().mapToInt(Integer::intValue).toArray());
         dest.writeStringList(mPackageOrder);
         dest.writeStringList(mAllowedPackages);
         dest.writeBoolean(mShouldPerformActiveScan);
@@ -195,6 +225,10 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
         pw.println(indent + "mShouldPerformActiveScan=" + mShouldPerformActiveScan);
         pw.println(indent + "mPreferredFeatures=" + mPreferredFeatures);
+        pw.println(
+                indent
+                        + "mRoutingTypes="
+                        + MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes));
         pw.println(indent + "mPackageOrder=" + mPackageOrder);
         pw.println(indent + "mAllowedPackages=" + mAllowedPackages);
         pw.println(indent + "mExtras=" + mExtras);
@@ -202,14 +236,18 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     @Override
     public String toString() {
-        StringBuilder result = new StringBuilder()
-                .append("RouteDiscoveryRequest{ ")
-                .append("preferredFeatures={")
-                .append(String.join(", ", mPreferredFeatures))
-                .append("}")
-                .append(", activeScan=")
-                .append(mShouldPerformActiveScan)
-                .append(" }");
+        StringBuilder result =
+                new StringBuilder()
+                        .append("RouteDiscoveryRequest{ ")
+                        .append("preferredFeatures={")
+                        .append(String.join(", ", mPreferredFeatures))
+                        .append("}")
+                        .append(", routingTypes={")
+                        .append(MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes))
+                        .append("}")
+                        .append(", activeScan=")
+                        .append(mShouldPerformActiveScan)
+                        .append(" }");
 
         return result.toString();
     }
@@ -224,6 +262,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
         }
         RouteDiscoveryPreference other = (RouteDiscoveryPreference) o;
         return Objects.equals(mPreferredFeatures, other.mPreferredFeatures)
+                && Objects.equals(mRoutingTypes, other.mRoutingTypes)
                 && Objects.equals(mPackageOrder, other.mPackageOrder)
                 && Objects.equals(mAllowedPackages, other.mAllowedPackages)
                 && mShouldPerformActiveScan == other.mShouldPerformActiveScan;
@@ -231,7 +270,11 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPreferredFeatures, mPackageOrder, mAllowedPackages,
+        return Objects.hash(
+                mPreferredFeatures,
+                mRoutingTypes,
+                mPackageOrder,
+                mAllowedPackages,
                 mShouldPerformActiveScan);
     }
 
@@ -240,6 +283,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
      */
     public static final class Builder {
         List<String> mPreferredFeatures;
+        Set<Integer> mRoutingTypes;
         List<String> mPackageOrder;
         List<String> mAllowedPackages;
 
@@ -251,6 +295,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
             Objects.requireNonNull(preferredFeatures, "preferredFeatures must not be null");
             mPreferredFeatures = preferredFeatures.stream().filter(str -> !TextUtils.isEmpty(str))
                     .collect(Collectors.toList());
+            mRoutingTypes = Set.of(ROUTING_TYPE_REMOTE);
             mPackageOrder = List.of();
             mAllowedPackages = List.of();
             mActiveScan = activeScan;
@@ -260,6 +305,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
             Objects.requireNonNull(preference, "preference must not be null");
 
             mPreferredFeatures = preference.getPreferredFeatures();
+            mRoutingTypes = preference.getRoutingTypes();
             mPackageOrder = preference.getDeduplicationPackageOrder();
             mAllowedPackages = preference.getAllowedPackages();
             mActiveScan = preference.shouldPerformActiveScan();
@@ -276,11 +322,13 @@ public final class RouteDiscoveryPreference implements Parcelable {
             Objects.requireNonNull(preferences, "preferences must not be null");
 
             Set<String> preferredFeatures = new HashSet<>();
+            Set<Integer> preferredRoutingTypes = new HashSet<>();
             Set<String> allowedPackages = new HashSet<>();
             mPackageOrder = List.of();
             boolean activeScan = false;
             for (RouteDiscoveryPreference preference : preferences) {
                 preferredFeatures.addAll(preference.mPreferredFeatures);
+                preferredRoutingTypes.addAll(preference.mRoutingTypes);
 
                 allowedPackages.addAll(preference.mAllowedPackages);
                 activeScan |= preference.mShouldPerformActiveScan;
@@ -290,6 +338,7 @@ public final class RouteDiscoveryPreference implements Parcelable {
                 }
             }
             mPreferredFeatures = List.copyOf(preferredFeatures);
+            mRoutingTypes = Set.copyOf(preferredRoutingTypes);
             mAllowedPackages = List.copyOf(allowedPackages);
             mActiveScan = activeScan;
         }
@@ -308,6 +357,31 @@ public final class RouteDiscoveryPreference implements Parcelable {
             Objects.requireNonNull(preferredFeatures, "preferredFeatures must not be null");
             mPreferredFeatures = preferredFeatures.stream().filter(str -> !TextUtils.isEmpty(str))
                     .collect(Collectors.toList());
+            return this;
+        }
+
+        /**
+         * Sets the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} to discover.
+         *
+         * <p>The default value is a singleton set with {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}.
+         *
+         * <p>Routing types other than {@link MediaRoute2Info#ROUTING_TYPE_REMOTE} passed to {@link
+         * MediaRouter2#registerRouteCallback(Executor, MediaRouter2.RouteCallback,
+         * RouteDiscoveryPreference)} will be ignored. Scanning for other routing types requires
+         * using {@link MediaRouter2.ScanRequest#getRoutingTypes() a privileged scan request}, which
+         * is reserved for {@link MediaRouter2#getInstance(Context, String, Executor, Runnable)
+         * proxy routers}.
+         *
+         * @see #getRoutingTypes()
+         */
+        @NonNull
+        @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+        public Builder setRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
+            Objects.requireNonNull(routingTypes, "routingTypes must not be null");
+            mRoutingTypes =
+                    Set.copyOf(
+                            MediaRoute2Info.validateRoutingTypes(
+                                    routingTypes, /* allowEmpty= */ true));
             return this;
         }
 

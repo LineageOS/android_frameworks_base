@@ -799,7 +799,8 @@ public final class MediaRoute2Info implements Parcelable {
                 validateRoutingTypes(
                         Arrays.stream(in.createIntArray())
                                 .boxed()
-                                .collect(Collectors.toUnmodifiableSet()));
+                                .collect(Collectors.toUnmodifiableSet()),
+                        /* allowEmpty= */ false);
         mIsSystem = in.readBoolean();
         mIconUri = in.readParcelable(null, android.net.Uri.class);
         mDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
@@ -1503,8 +1504,12 @@ public final class MediaRoute2Info implements Parcelable {
         }
     }
 
-    /** Returns a human-readable representation of the given {@code routingTypes}. */
-    private static String getSupportedRoutingTypesString(Set<@RoutingType Integer> routingTypes) {
+    /**
+     * Returns a human-readable representation of the given {@code routingTypes}.
+     *
+     * @hide
+     */
+    public static String getSupportedRoutingTypesString(Set<@RoutingType Integer> routingTypes) {
         List<String> typeStrings = new ArrayList<>();
         for (@RoutingType int type : routingTypes) {
             typeStrings.add(getRoutingTypeString(type));
@@ -1552,10 +1557,19 @@ public final class MediaRoute2Info implements Parcelable {
     /**
      * Throws an {@link IllegalArgumentException} if the provided {@code routingTypes} are not
      * valid. Otherwise, returns the provided value.
+     *
+     * @hide
      */
-    private static Set<@RoutingType Integer> validateRoutingTypes(
-            Set<@RoutingType Integer> routingTypes) {
-        if (routingTypes.isEmpty()) {
+    /**
+     * Validates the given {@code routingTypes}.
+     *
+     * @throws IllegalArgumentException if the given set contains an invalid routing type, or if
+     *     it's empty and {@code allowEmpty} is false.
+     * @hide
+     */
+    public static Set<@RoutingType Integer> validateRoutingTypes(
+            Set<@RoutingType Integer> routingTypes, boolean allowEmpty) {
+        if (!allowEmpty && routingTypes.isEmpty()) {
             throw new IllegalArgumentException("routingTypes must not be empty");
         }
         for (int type : routingTypes) {
@@ -1757,7 +1771,8 @@ public final class MediaRoute2Info implements Parcelable {
         @NonNull
         @FlaggedApi(FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
         public Builder setSupportedRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
-            mSupportedRoutingTypes = validateRoutingTypes(Set.copyOf(routingTypes));
+            mSupportedRoutingTypes =
+                    validateRoutingTypes(Set.copyOf(routingTypes), /* allowEmpty= */ false);
             return this;
         }
 
