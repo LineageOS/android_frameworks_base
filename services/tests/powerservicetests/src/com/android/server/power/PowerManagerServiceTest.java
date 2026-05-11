@@ -2362,8 +2362,9 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
+    @DisableFlags(Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
     @Test
-    public void testDreamStateChange_handlesDreamStartAndStopEvents() {
+    public void testDreamStateChange_withIntentReceiver_handlesDreamStartAndStopEvents() {
         setDreamsActivateOnSleep(true);
         setAttentiveTimeout(20000);
         createService();
@@ -2392,6 +2393,34 @@ public class PowerManagerServiceTest {
         // Notify dream stopped after the attentive timeout.
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
         dreamReceiver.getValue().onReceive(mContextSpy, new Intent(Intent.ACTION_DREAMING_STOPPED));
+        advanceTime(10000);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @EnableFlags(Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
+    @Test
+    public void testDreamStateChange_handlesDreamStartedAndStopped() {
+        setDreamsActivateOnSleep(true);
+        setAttentiveTimeout(20000);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream started.
+        mDreamListener.onDreamingStarted();
+        advanceTime(10);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream stopped after the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamListener.onDreamingStopped();
         advanceTime(10000);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
