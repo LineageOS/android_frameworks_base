@@ -42,13 +42,6 @@ flag {
 }
 
 flag {
-    name: "enable_multi_service"
-    namespace: "app_function"
-    description: "Enables indexing and serving app functions from multiple services."
-    bug: "468288106"
-}
-
-flag {
     name: "enable_app_function_search_optimization"
     namespace: "app_function"
     description: "Enable optimization for app function search."
