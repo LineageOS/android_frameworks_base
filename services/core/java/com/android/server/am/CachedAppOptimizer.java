@@ -1835,8 +1835,7 @@ public class CachedAppOptimizer {
         }
         int eventTypeToLog =
                 FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_OTHER_REASONS;
-        String processNameForLogging =
-                (processName != null && processName.equals(packageName)) ? null : processName;
+        final String processNameForLogging = getProcessNameForLogging(processName, packageName);
         long graphicsMemKbVal = 0;
         final KernelAllocationStats.ProcessGpuMem[] gpuAllocations =
                 mKernelAllocationStats.getGpuAllocations();
@@ -1935,8 +1934,9 @@ public class CachedAppOptimizer {
                                     }
                                 }
                                 FrameworkStatsLog.write(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT,
-                                        getZramWritebackEventType(status), uid, processName,
-                                        hasActivities, zramUsedDeltaKb, bytesWritten,
+                                        getZramWritebackEventType(status), uid,
+                                        processNameForLogging, hasActivities, zramUsedDeltaKb,
+                                        bytesWritten,
                                         // the following should both be true if we reach this point.
                                         dmaBufMemTooHigh, gpuMemoryTooHigh,
                                         dmaBufSizeKb,
@@ -1983,8 +1983,9 @@ public class CachedAppOptimizer {
                                 + " eventType: " + eventTypeToLog);
             }
             FrameworkStatsLog.write(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT, eventTypeToLog, uid,
-                    processName, hasActivities, zramUsedDeltaKb, /* zramBytesWritten= */ 0,
-                    dmaBufMemTooHigh, gpuMemoryTooHigh, dmaBufSizeKb, graphicsMemKb);
+                    processNameForLogging, hasActivities, zramUsedDeltaKb,
+                    /* zramBytesWritten= */ 0, dmaBufMemTooHigh, gpuMemoryTooHigh, dmaBufSizeKb,
+                    graphicsMemKb);
         }
     }
 
@@ -1999,6 +2000,17 @@ public class CachedAppOptimizer {
             default:
                 return FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
         }
+    }
+
+    private static String getProcessNameForLogging(String processName, String packageName) {
+        if (processName != null && packageName != null) {
+            if (processName.equals(packageName)) {
+                return null;
+            } else if (processName.startsWith(packageName + ":")) {
+                return processName.substring(packageName.length());
+            }
+        }
+        return processName;
     }
 
     private record ZramWritebackData(ProcessRecord app, int pid, String processName,
@@ -3078,9 +3090,11 @@ public class CachedAppOptimizer {
             }
 
             final int pid = app.getPid();
+            final String processNameForLogging =
+                    getProcessNameForLogging(app.processName, app.info.packageName);
             FrameworkStatsLog.write(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT,
                     FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__PREFETCHED,
-                    app.uid, app.processName, app.hasActivities(),
+                    app.uid, processNameForLogging, app.hasActivities(),
                     /* rss_swap_kb */ 0, /* zram_bytes_written */ 0,
                     /* has_dma_buf */ false, /* has_gpu_memory */ false,
                     /* dma_buf_size_kb */ 0, /* gpu_memory_size_kb */ 0);
