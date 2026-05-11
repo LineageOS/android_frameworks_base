@@ -27,7 +27,6 @@ import com.android.internal.telephony.flags.Flags;
  * Implemented as part of the {@link DomainSelectionService} to implement domain selection
  * for a specific use case and receive signals from the framework to reselect a new domain
  * when a previous domain selection fails or finish a selection when the call connects successfully.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)

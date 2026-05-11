@@ -71,8 +71,6 @@ import java.util.List;
  * emergency broadcasts (ETWS and CMAS). This is intended to prevent any potential for delays or
  * interference with the immediate display of the alert message and playing of the alert sound and
  * vibration pattern, which could be caused by poorly written or malicious non-system code.
- *
- * @hide
  */
 @SystemApi
 public final class SmsCbMessage implements Parcelable {
@@ -426,7 +424,6 @@ public final class SmsCbMessage implements Parcelable {
      * Get the warning area coordinates information represented by polygons and circles.
      * @return a list of geometries, or an empty list if there is no coordinate information
      * associated with this message.
-     * @hide
      */
     @SystemApi
     @NonNull

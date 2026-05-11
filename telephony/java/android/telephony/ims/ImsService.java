@@ -108,8 +108,6 @@ import java.util.function.Supplier;
  * {@link ImsFeature}s. If at any time, the list of supported {@link ImsFeature}s changes,
  * {@link #onUpdateSupportedImsFeatures(ImsFeatureConfiguration)} can be called to tell the
  * framework of the changes.
- *
- * @hide
  */
 @SystemApi
 public class ImsService extends Service {

@@ -58,7 +58,6 @@ import java.util.Objects;
  * <p> This configurations tells a specific logical slot is mapped to a port from an actual physical
  * sim slot @see <a href="https://developer.android.com/guide/topics/connectivity/telecom/telephony-ids">the Android Developer Site</a>
  * for more information.
- * @hide
  */
 @SystemApi
 public final class UiccSlotMapping implements Parcelable {

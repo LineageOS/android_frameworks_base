@@ -25,7 +25,6 @@ import android.telephony.euicc.DownloadableSubscription;
 
 /**
  * Result of a {@link EuiccService#onGetDownloadableSubscriptionMetadata} operation.
- * @hide
  */
 @SystemApi
 public final class GetDownloadableSubscriptionMetadataResult implements Parcelable {

@@ -54,8 +54,6 @@ import java.util.function.Supplier;
  * Base implementation of IImsCallSession, which implements stub versions of the methods available.
  *
  * Override the methods that your implementation of ImsCallSession supports.
- *
- * @hide
  */
 @SystemApi
 // DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you

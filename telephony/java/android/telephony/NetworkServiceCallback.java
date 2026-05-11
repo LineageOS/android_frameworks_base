@@ -32,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  * calling requestNetworkRegistrationInfo, to receive asynchronous feedback from
  * NetworkServiceProvider upon onRequestNetworkRegistrationInfoComplete. It's like a wrapper of
  * INetworkServiceCallback because INetworkServiceCallback can't be a parameter type in public APIs.
- *
- * @hide
  */
 @SystemApi
 public class NetworkServiceCallback {

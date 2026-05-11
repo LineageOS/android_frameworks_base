@@ -59,7 +59,6 @@ import java.util.function.Supplier;
 /**
  * Base implementation of the RcsFeature APIs. Any ImsService wishing to support RCS should extend
  * this class and provide implementations of the RcsFeature methods that they support.
- * @hide
  */
 @SystemApi
 public class RcsFeature extends ImsFeature {

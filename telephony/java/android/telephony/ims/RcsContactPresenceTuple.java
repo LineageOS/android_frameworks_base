@@ -38,7 +38,6 @@ import java.util.List;
 /**
  * Represents a PIDF tuple element that is part of the presence element returned from the carrier
  * network during a SUBSCRIBE request. See RFC3863 for more information.
- * @hide
  */
 @SystemApi
 public final class RcsContactPresenceTuple implements Parcelable {

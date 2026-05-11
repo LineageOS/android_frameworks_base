@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Represents the provisioning state of SatelliteSubscriberInfo.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

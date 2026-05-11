@@ -37,8 +37,6 @@ import java.util.Objects;
 
 /**
  * Information about an embedded profile (subscription) on an eUICC.
- *
- * @hide
  */
 @SystemApi
 public final class EuiccProfileInfo implements Parcelable {

@@ -38,8 +38,6 @@ import java.util.Objects;
  * device. The Telephony framework creates the {@link EpsBearerQosSessionAttributes} object which
  * represents the QOS of the dedicated bearer and notifies the same to applications via
  * {@link QosCallback}.
- *
- * @hide
  */
 @SystemApi
 public final class EpsBearerQosSessionAttributes implements Parcelable, QosSessionAttributes {

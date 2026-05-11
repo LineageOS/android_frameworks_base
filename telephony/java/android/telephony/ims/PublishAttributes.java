@@ -32,7 +32,6 @@ import java.util.Objects;
  * This class provides detailed information related to publish state, SIP information and
  * presence tuples in publication.
  * This allows the application can check the detailed information of publication.
- * @hide
  */
 @SystemApi
 public final class PublishAttributes implements Parcelable {

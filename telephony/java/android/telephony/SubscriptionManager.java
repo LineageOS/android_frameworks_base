@@ -330,7 +330,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -351,8 +350,6 @@ public class SubscriptionManager {
      * {@link Uri#withAppendedPath(Uri, String)}.
      *
      * @see ImsMmTelManager#isAdvancedCallingSettingEnabled()
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -370,7 +367,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -387,7 +383,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -406,7 +401,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -424,7 +418,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -466,7 +459,6 @@ public class SubscriptionManager {
      * delivery of updates to the {@link Uri}.
      * To be notified of changes to a specific subId, append subId to the URI
      * {@link Uri#withAppendedPath(Uri, String)}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -606,7 +598,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is unknown. (for initialization)
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -614,7 +605,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is from the carrier id.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -622,7 +612,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is from SIM EF_SPN.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -630,7 +619,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is from user input
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -639,7 +627,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is carrier (carrier app, carrier config, etc.)
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -647,7 +634,6 @@ public class SubscriptionManager {
 
     /**
      * The name_source is from SIM EF_PNN.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -1057,7 +1043,6 @@ public class SubscriptionManager {
      * the eUICC and provides connectivity to test equipment
      * for the purpose of testing the device and the eUICC. It
      * is not intended to store any operator credentials.
-     * @hide
      */
     @SystemApi
     public static final int PROFILE_CLASS_TESTING = SimInfo.PROFILE_CLASS_TESTING;
@@ -1066,7 +1051,6 @@ public class SubscriptionManager {
      * A provisioning profile is pre-loaded onto the eUICC and
      * provides connectivity to a mobile network solely for the
      * purpose of provisioning profiles.
-     * @hide
      */
     @SystemApi
     public static final int PROFILE_CLASS_PROVISIONING = SimInfo.PROFILE_CLASS_PROVISIONING;
@@ -1075,7 +1059,6 @@ public class SubscriptionManager {
      * An operational profile can be pre-loaded or downloaded
      * onto the eUICC and provides services provided by the
      * operator.
-     * @hide
      */
     @SystemApi
     public static final int PROFILE_CLASS_OPERATIONAL = SimInfo.PROFILE_CLASS_OPERATIONAL;
@@ -1084,14 +1067,12 @@ public class SubscriptionManager {
      * The profile class is unset. This occurs when profile class
      * info is not available. The subscription either has no profile
      * metadata or the profile metadata did not encode profile class.
-     * @hide
      */
     @SystemApi
     public static final int PROFILE_CLASS_UNSET = SimInfo.PROFILE_CLASS_UNSET;
 
     /**
      * Default profile class
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -1443,7 +1424,6 @@ public class SubscriptionManager {
      * <p>
      * Contains {@link #EXTRA_SUBSCRIPTION_INDEX} to indicate which subscription
      * changed.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -1474,8 +1454,6 @@ public class SubscriptionManager {
      * plans available. This can be checked by calling {@link #getEnrollableSubscriptionPlans} and
      * verifying that the returned list is not empty. This avoids launching UI when no enrollable
      * offers are available from the carrier.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -1497,8 +1475,6 @@ public class SubscriptionManager {
      * <p>
      * Receivers should protect themselves by checking that the sender holds the
      * {@code android.permission.MANAGE_SUBSCRIPTION_PLANS} permission.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -1519,8 +1495,6 @@ public class SubscriptionManager {
      *   <li>{@link #EXTRA_SUBSCRIPTION_INDEX} The subscription ID for which the enrollable
      *   plans have changed.
      * </ul>
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -1553,8 +1527,6 @@ public class SubscriptionManager {
      * offers.
      *
      * <p>If this extra is not provided, list all plans or offers.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUBSCRIPTION_PLAN_ENHANCEMENT)
@@ -1564,8 +1536,6 @@ public class SubscriptionManager {
      * Boolean extra used with {@link #ACTION_SHOW_ENROLLABLE_SUBSCRIPTION_PLANS} to indicate
      * whether the receiving application should force a refresh of the subscription
      * plan data from the server.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUBSCRIPTION_PLAN_ENHANCEMENT)
@@ -1726,7 +1696,6 @@ public class SubscriptionManager {
 
     /**
      * The profile has not been transferred or converted to an eSIM.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi
@@ -1734,7 +1703,6 @@ public class SubscriptionManager {
 
     /**
      * The existing profile of the old device has been transferred to an eSIM of the new device.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi
@@ -1742,7 +1710,6 @@ public class SubscriptionManager {
 
     /**
      * The existing profile of the same device has been converted to an eSIM of the same device
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi
@@ -2110,7 +2077,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @Nullable
@@ -2368,7 +2334,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     public @Nullable List<SubscriptionInfo> getAvailableSubscriptionInfoList() {
@@ -2442,7 +2407,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     public void requestEmbeddedSubscriptionInfoListRefresh() {
@@ -2474,7 +2438,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     public void requestEmbeddedSubscriptionInfoListRefresh(int cardId) {
@@ -2569,7 +2532,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void addSubscriptionInfoRecord(@NonNull String uniqueId, @Nullable String displayName,
@@ -2613,7 +2575,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void removeSubscriptionInfoRecord(@NonNull String uniqueId,
@@ -2691,7 +2652,6 @@ public class SubscriptionManager {
      * @throws IllegalArgumentException if {@code subId} is invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -2719,7 +2679,6 @@ public class SubscriptionManager {
      * @throws IllegalArgumentException if {@code subId} is invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
@@ -2902,7 +2861,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -2969,7 +2927,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -3005,7 +2962,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -3140,7 +3096,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3161,7 +3116,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3413,7 +3367,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -3620,8 +3573,6 @@ public class SubscriptionManager {
      * @return A list of {@link SubscriptionPlan} objects available to the user. Returns an empty
      * list if no plans are available or if the information is not provided by the carrier.
      * @throws SecurityException if the caller does not meet the requirements outlined above.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUBSCRIPTION_PLAN_ENHANCEMENT)
@@ -3675,8 +3626,6 @@ public class SubscriptionManager {
      * @throws SecurityException if the caller does not meet the requirements outlined above.
      * @throws IllegalArgumentException if the plans do not meet the requirements defined in
      * {@link SubscriptionPlan}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUBSCRIPTION_PLAN_ENHANCEMENT)
@@ -3857,7 +3806,6 @@ public class SubscriptionManager {
      *
      * @return whether the app is authorized to manage this subscription per its access rules.
      * @see android.telephony.TelephonyManager#hasCarrierPrivileges
-     * @hide
      */
     @SystemApi
     public boolean canManageSubscription(@NonNull SubscriptionInfo info,
@@ -3945,7 +3893,6 @@ public class SubscriptionManager {
      * @throws SecurityException when clients do not have MODIFY_PHONE_STATE permission.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -4405,7 +4352,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -4435,7 +4381,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -4465,7 +4410,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4492,7 +4436,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4618,8 +4561,6 @@ public class SubscriptionManager {
      * @throws SecurityException if callers do not hold the required permission.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -4731,8 +4672,6 @@ public class SubscriptionManager {
      * Called to retrieve SIM-specific settings data to be backed up.
      *
      * @return data in byte[] to be backed up.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -4785,7 +4724,6 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -5425,9 +5363,6 @@ public class SubscriptionManager {
      * Set the transfer status of the subscriptionInfo of the subId.
      * @param subscriptionId The unique SubscriptionInfo key in database.
      * @param status The transfer status to change.
-     *
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi

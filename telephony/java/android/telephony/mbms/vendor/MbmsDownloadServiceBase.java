@@ -41,7 +41,6 @@ import java.util.Map;
 /**
  * Base class for MbmsDownloadService. The middleware should return an instance of this object from
  * its {@link android.app.Service#onBind(Intent)} method.
- * @hide
  */
 @SystemApi
 public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
@@ -572,14 +571,13 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
     }
 
     // Following two methods exist to workaround b/124210145
-    /** @hide */
+
     @SystemApi
     @Override
     public android.os.IBinder asBinder() {
         return super.asBinder();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply,

@@ -208,8 +208,6 @@ public class ApnSetting implements Parcelable {
      * connections.<br/>
      * APN_TYPE_ALL is a special type to indicate that this APN entry can
      * service all data connections.
-     *
-     * @hide
      */
     @SystemApi
     public static final String TYPE_ALL_STRING = "*";
@@ -219,7 +217,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_DEFAULT_STRING = "default";
@@ -230,7 +227,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_MMS_STRING = "mms";
@@ -241,7 +237,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_SUPL_STRING = "supl";
@@ -251,7 +246,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_DUN_STRING = "dun";
@@ -261,7 +255,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_HIPRI_STRING = "hipri";
@@ -271,7 +264,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_FOTA_STRING = "fota";
@@ -281,7 +273,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_IMS_STRING = "ims";
@@ -291,7 +282,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_CBS_STRING = "cbs";
@@ -301,7 +291,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_IA_STRING = "ia";
@@ -312,7 +301,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_EMERGENCY_STRING = "emergency";
@@ -322,7 +310,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_MCX_STRING = "mcx";
@@ -332,7 +319,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_XCAP_STRING = "xcap";
@@ -342,7 +328,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_VSIM_STRING = "vsim";
@@ -352,7 +337,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_BIP_STRING = "bip";
@@ -362,7 +346,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_ENTERPRISE_STRING = "enterprise";
@@ -372,7 +355,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_RCS_STRING = "rcs";
@@ -382,7 +364,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_OEM_PAID_STRING = "oem_paid";
@@ -392,7 +373,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_OEM_PRIVATE_STRING = "oem_private";
@@ -1587,7 +1567,6 @@ public class ApnSetting implements Parcelable {
      * @param apnType APN type as an integer
      * @return String representation of the APN type, or an empty string if the provided integer is
      * not a valid APN type.
-     * @hide
      */
     @SystemApi
     public static @NonNull @ApnTypeString String getApnTypeString(@ApnType int apnType) {
@@ -1604,7 +1583,6 @@ public class ApnSetting implements Parcelable {
      * @param apnType APN type as a string
      * @return Integer representation of the APN type, or 0 if the provided string is not a valid
      * APN type.
-     * @hide
      */
     @SystemApi
     public static @ApnType int getApnTypeInt(@NonNull @ApnTypeString String apnType) {

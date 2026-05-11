@@ -48,8 +48,6 @@ import java.util.Set;
 
 /**
  * Description of the response of a setup data call connection request.
- *
- * @hide
  */
 @SystemApi
 public final class DataCallResponse implements Parcelable {

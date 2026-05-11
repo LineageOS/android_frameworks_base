@@ -35,8 +35,6 @@ import android.telephony.ServiceState.RilRadioTechnology;
 
 /**
  * A single occurrence capturing a network security event detected by the modem.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_NETWORK_SECURITY_EVENT_INDICATIONS)
@@ -325,8 +323,6 @@ public final class NetworkSecurityEvent implements Parcelable {
 
     /**
      * Constructor for new NetworkSecurityEvent instances.
-     *
-     * @hide
      */
     @TestApi
     public NetworkSecurityEvent(

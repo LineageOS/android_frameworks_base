@@ -32,7 +32,6 @@ import java.util.Set;
 /**
  * Contains the full state of the IMS feature tags associated with a SipDelegate and managed by the
  * ImsService.
- * @hide
  */
 @SystemApi
 public final class DelegateRegistrationState implements Parcelable {

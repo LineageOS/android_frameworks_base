@@ -35,8 +35,6 @@ import java.util.TreeSet;
  * <p/>
  * A {@link MediaQualityStatus} should be triggered when any of various
  * attributes pass one of the thresholds defined here.
- *
- *  @hide
  */
 @SystemApi
 public final class MediaThreshold implements Parcelable {
@@ -48,8 +46,6 @@ public final class MediaThreshold implements Parcelable {
      * Retrieves threshold values for RTP packet loss rate in percentage.
      *
      * @return int array including threshold values for packet loss rate
-     *
-     * @hide
      */
     @NonNull
     @SystemApi

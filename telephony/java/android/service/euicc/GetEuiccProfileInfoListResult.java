@@ -25,7 +25,6 @@ import java.util.List;
 
 /**
  * Result of a {@link EuiccService#onGetEuiccProfileInfoList} operation.
- * @hide
  */
 @SystemApi
 public final class GetEuiccProfileInfoListResult implements Parcelable {

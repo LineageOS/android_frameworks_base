@@ -36,8 +36,6 @@ import java.util.Objects;
  * jitter and delay.
  * <p>
  * If there are multiple active calls, the CallQuality will pertain to the call in the foreground.
- *
- * @hide
  */
 @SystemApi
 public final class CallQuality implements Parcelable {

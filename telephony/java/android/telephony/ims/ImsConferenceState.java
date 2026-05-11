@@ -33,8 +33,6 @@ import java.util.Set;
 
 /**
  * Provides the conference information (defined in RFC 4575) for IMS conference call.
- *
- * @hide
  */
 @SystemApi
 public final class ImsConferenceState implements Parcelable {

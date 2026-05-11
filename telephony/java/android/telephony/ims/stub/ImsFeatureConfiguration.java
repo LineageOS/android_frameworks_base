@@ -31,8 +31,6 @@ import java.util.Set;
  * ImsService supports, which are defined in {@link ImsFeature} as
  * {@link ImsFeature#FEATURE_EMERGENCY_MMTEL}, {@link ImsFeature#FEATURE_MMTEL}, and
  * {@link ImsFeature#FEATURE_RCS}.
- *
- * @hide
  */
 @SystemApi
 public final class ImsFeatureConfiguration implements Parcelable {

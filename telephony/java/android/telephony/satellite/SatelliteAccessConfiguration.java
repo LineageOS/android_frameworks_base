@@ -32,8 +32,6 @@ import java.util.Objects;
 /**
  * SatelliteAccessConfiguration is used to store satellite access configuration
  * that will be applied to the satellite communication at the corresponding region.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

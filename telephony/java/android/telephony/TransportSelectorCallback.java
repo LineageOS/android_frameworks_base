@@ -28,7 +28,6 @@ import java.util.function.Consumer;
 /**
  * A callback class used by the domain selection module to notify the framework of the result of
  * selecting a domain for a call.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)

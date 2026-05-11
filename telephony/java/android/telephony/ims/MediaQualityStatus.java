@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * A representation of Media quality status.
- *
- * @hide
  */
 @SystemApi
 public final class MediaQualityStatus implements Parcelable {

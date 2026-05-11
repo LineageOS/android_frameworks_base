@@ -34,7 +34,6 @@ import java.util.Objects;
  * Phone capability which describes the data connection capability of modem.
  * It's used to evaluate possible phone config change, for example from single
  * SIM device to multi-SIM device.
- * @hide
  */
 @SystemApi
 public final class PhoneCapability implements Parcelable {
@@ -56,7 +55,6 @@ public final class PhoneCapability implements Parcelable {
     /**
      * Indicates DEVICE_NR_CAPABILITY_NSA determine that the device enable the non-standalone
      * (NSA) mode of 5G NR.
-     * @hide
      */
     @SystemApi
     public static final int DEVICE_NR_CAPABILITY_NSA = 1;
@@ -64,7 +62,6 @@ public final class PhoneCapability implements Parcelable {
     /**
      * Indicates DEVICE_NR_CAPABILITY_SA determine that the device enable the standalone (SA)
      * mode of 5G NR.
-     * @hide
      */
     @SystemApi
     public static final int DEVICE_NR_CAPABILITY_SA = 2;
@@ -236,7 +233,6 @@ public final class PhoneCapability implements Parcelable {
      * @return the maximum subscriptions that can support simultaneous voice calls. For a dual
      * sim dual standby (DSDS) device it would be one, but for a dual sim dual active device it
      * would be 2.
-     * @hide
      */
     @SystemApi
     public @IntRange(from = 1) int getMaxActiveVoiceSubscriptions() {
@@ -246,7 +242,6 @@ public final class PhoneCapability implements Parcelable {
     /**
      * @return the maximum subscriptions that can support simultaneous data connections.
      * For example, for L+L device it should be 2.
-     * @hide
      */
     @SystemApi
     public @IntRange(from = 1) int getMaxActiveDataSubscriptions() {
@@ -278,7 +273,6 @@ public final class PhoneCapability implements Parcelable {
      * @see DEVICE_NR_CAPABILITY_SA
      *
      * @return List of the device's NR capability.
-     * @hide
      */
     @SystemApi
     public @NonNull @DeviceNrCapability int[] getDeviceNrCapabilities() {

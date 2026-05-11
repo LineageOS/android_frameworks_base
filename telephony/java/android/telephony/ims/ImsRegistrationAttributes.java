@@ -84,7 +84,6 @@ public final class ImsRegistrationAttributes implements Parcelable {
 
     /**
      * Builder for creating {@link ImsRegistrationAttributes} instances.
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -273,7 +272,6 @@ public final class ImsRegistrationAttributes implements Parcelable {
 
     /**
      * @return The Radio Access Technology that the IMS registration has been registered over.
-     * @hide
      */
     @SystemApi
     public @ImsRegistrationImplBase.ImsRegistrationTech int getRegistrationTechnology() {

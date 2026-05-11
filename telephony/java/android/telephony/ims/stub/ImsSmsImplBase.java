@@ -38,8 +38,6 @@ import java.util.concurrent.Executor;
  *
  * Any service wishing to provide SMS over IMS should extend this class and implement all methods
  * that the service supports.
- *
- * @hide
  */
 @SystemApi
 public class ImsSmsImplBase {

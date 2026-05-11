@@ -35,7 +35,6 @@ import android.telephony.ims.stub.SipDelegate;
  * {@link #notifyMessageReceiveError(String, int)}.
  *
  * @see SipDelegateManager#createSipDelegate
- * @hide
  */
 @SystemApi
 public interface SipDelegateConnection {

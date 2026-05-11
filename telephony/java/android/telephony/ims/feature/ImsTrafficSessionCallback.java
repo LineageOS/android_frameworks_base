@@ -21,7 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * A callback class used to receive the result of {@link MmTelFeature#startImsTrafficSession}.
- * @hide
  */
 @SystemApi
 public interface ImsTrafficSessionCallback {

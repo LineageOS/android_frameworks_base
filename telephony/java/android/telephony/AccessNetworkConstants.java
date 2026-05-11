@@ -46,7 +46,6 @@ public final class AccessNetworkConstants {
 
     /**
      * Invalid transport type
-     * @hide
      */
     @SystemApi
     public static final int TRANSPORT_TYPE_INVALID = -1;
@@ -835,24 +834,18 @@ public final class AccessNetworkConstants {
 
         /**
          * Unknown NR frequency.
-         *
-         * @hide
          */
         @SystemApi
         public static final int FREQUENCY_RANGE_GROUP_UNKNOWN = 0;
 
         /**
          * NR frequency group 1 defined in 3GPP TS 38.101-1 table 5.2-1
-         *
-         * @hide
          */
         @SystemApi
         public static final int FREQUENCY_RANGE_GROUP_1 = 1;
 
         /**
          * NR frequency group 2 defined in 3GPP TS 38.101-2 table 5.2-1
-         *
-         * @hide
          */
         @SystemApi
         public static final int FREQUENCY_RANGE_GROUP_2 = 2;
@@ -876,8 +869,6 @@ public final class AccessNetworkConstants {
          *
          * @param band NR band
          * @return The frequency range group
-         *
-         * @hide
          */
         @SystemApi
         public static @FrequencyRangeGroup int getFrequencyRangeGroup(@NgranBand int band) {

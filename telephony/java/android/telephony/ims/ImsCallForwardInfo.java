@@ -29,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Provides the call forward information for the supplementary service configuration.
- *
- * @hide
  */
 @SystemApi
 public final class ImsCallForwardInfo implements Parcelable {

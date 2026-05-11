@@ -26,8 +26,6 @@ import com.android.internal.telephony.flags.Flags;
 
 /**
  * A callback class for monitoring satellite communication access state changed events.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

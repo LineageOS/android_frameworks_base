@@ -42,8 +42,6 @@ import java.util.Objects;
  * consist an {@link ApnSetting} which is needed for 2G/3G/4G networks bring up, and a
  * {@link TrafficDescriptor} contains additional information that can be used for 5G standalone
  * network bring up.
- *
- * @hide
  */
 @SystemApi
 public final class DataProfile implements Parcelable {

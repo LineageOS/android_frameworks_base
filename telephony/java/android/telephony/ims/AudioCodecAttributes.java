@@ -25,8 +25,6 @@ import android.util.Range;
 /**
  * Parcelable object to handle audio codec attributes.
  * It provides the audio codec bitrate, bandwidth and their upper/lower bound.
- *
- * @hide
  */
 @SystemApi
 public final class AudioCodecAttributes implements Parcelable {

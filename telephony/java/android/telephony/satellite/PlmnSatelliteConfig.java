@@ -31,8 +31,6 @@ import java.util.Set;
 
 /**
  * PlmnSatelliteConfig contains per PLMN satellite configuration information.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)

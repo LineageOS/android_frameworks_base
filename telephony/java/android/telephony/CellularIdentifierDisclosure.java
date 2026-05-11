@@ -33,8 +33,6 @@ import java.util.Objects;
 /**
  * A single occurrence of a cellular identifier being disclosed in the clear before a security
  * context is established.
- *
- * @hide
  */
 @SystemApi
 public final class CellularIdentifierDisclosure implements Parcelable {
@@ -121,8 +119,6 @@ public final class CellularIdentifierDisclosure implements Parcelable {
 
     /**
      * Constructor for new CellularIdentifierDisclosure instances.
-     *
-     * @hide
      */
     @TestApi
     public CellularIdentifierDisclosure(@NasProtocolMessage int nasProtocolMessage,

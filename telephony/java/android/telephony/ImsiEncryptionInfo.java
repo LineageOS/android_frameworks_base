@@ -32,7 +32,6 @@ import java.util.Date;
 /**
  * Class to represent information sent by the carrier, which will be used to encrypt
  * the IMSI + IMPI. The ecryption is being done by WLAN, and the modem.
- * @hide
  */
 @SystemApi
 public final class ImsiEncryptionInfo implements Parcelable {

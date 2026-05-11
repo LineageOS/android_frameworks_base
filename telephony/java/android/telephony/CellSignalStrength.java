@@ -168,8 +168,6 @@ public abstract class CellSignalStrength {
     /**
      * Returns the number of signal strength levels.
      * @return Number of signal strength levels, currently defined in the HAL as 5.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static int getNumSignalStrengthLevels() {

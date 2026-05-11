@@ -40,8 +40,6 @@ import java.util.concurrent.Executor;
 /**
  * Listener interface for notifying the Framework's {@link ImsCallSession} for updates to an ongoing
  * IMS call.
- *
- * @hide
  */
 // DO NOT remove or change the existing APIs, only add new ones to this implementation or you
 // will break other implementations of ImsCallSessionListener maintained by other ImsServices.

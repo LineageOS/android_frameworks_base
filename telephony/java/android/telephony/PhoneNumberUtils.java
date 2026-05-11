@@ -190,7 +190,6 @@ public class PhoneNumberUtils {
 
     /**
      * A Test API to get current sMinMatch.
-     * @hide
      */
     @TestApi
     public static int getMinMatchForTest() {
@@ -199,7 +198,6 @@ public class PhoneNumberUtils {
 
     /**
      * A Test API to set sMinMatch.
-     * @hide
      */
     @TestApi
     public static void setMinMatchForTest(int minMatch) {
@@ -1900,7 +1898,6 @@ public class PhoneNumberUtils {
      * @return true if the number is in the list of voicemail. False
      * otherwise, including if the caller does not have the permission
      * to read the VM number.
-     * @hide
      */
     @SystemApi
     public static boolean isVoiceMailNumber(@NonNull Context context, int subId,
@@ -2385,8 +2382,6 @@ public class PhoneNumberUtils {
      * Determines if the specified number is actually a URI
      * (i.e. a SIP address) rather than a regular PSTN phone number,
      * based on whether or not the number contains an "@" character.
-     *
-     * @hide
      * @param number
      * @return true if number contains @
      */
@@ -2405,8 +2400,6 @@ public class PhoneNumberUtils {
      * @param number SIP address of the form "username@domainname"
      *               (or the URI-escaped equivalent "username%40domainname")
      * @see #isUriNumber
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull String getUsernameFromUriNumber(@NonNull String number) {

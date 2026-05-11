@@ -24,7 +24,6 @@ import android.os.Parcelable;
 /**
  * SatelliteDatagram is used to store data that is to be sent or received over satellite.
  * Data is stored in byte array format.
- * @hide
  */
 @SystemApi
 public final class SatelliteDatagram implements Parcelable {

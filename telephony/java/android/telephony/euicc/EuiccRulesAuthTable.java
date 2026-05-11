@@ -33,7 +33,6 @@ import java.util.List;
 
 /**
  * This represents the RAT (Rules Authorisation Table) stored on eUICC.
- * @hide
  */
 @SystemApi
 public final class EuiccRulesAuthTable implements Parcelable {

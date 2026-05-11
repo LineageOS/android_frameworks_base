@@ -35,7 +35,6 @@ import java.util.Objects;
  * the phone screen and negative Y pointing towards left
  * X axis is orthogonal to the Y-Z plane (phone screen), pointing away from the phone screen for
  * positive X and pointing away from back of the phone for negative X.
- * @hide
  */
 @SystemApi
 public final class AntennaDirection implements Parcelable {

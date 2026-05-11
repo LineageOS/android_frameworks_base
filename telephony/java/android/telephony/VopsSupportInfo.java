@@ -27,7 +27,6 @@ import android.telephony.AccessNetworkConstants.AccessNetworkType;
  * Abstract base class for the information related to network VoPS support.
  * This is the base class for XxVopsSupportInfo which represent VoPS support
  * information for specific network access techonology.
- * @hide
  */
 @SuppressLint("ParcelNotFinal")
 @SystemApi

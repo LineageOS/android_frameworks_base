@@ -79,7 +79,6 @@ public final class ImsException extends Exception {
     /**
      * A new {@link ImsException} with an unspecified {@link ImsErrorCode} code.
      * @param message an optional message to detail the error condition more specifically.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message) {
@@ -89,7 +88,6 @@ public final class ImsException extends Exception {
     /**
      * A new {@link ImsException} that includes an {@link ImsErrorCode} error code.
      * @param message an optional message to detail the error condition more specifically.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message, @ImsErrorCode int code) {
@@ -102,7 +100,6 @@ public final class ImsException extends Exception {
      * {@link Throwable} that contains the original error that was thrown to lead to this Exception.
      * @param message an optional message to detail the error condition more specifically.
      * @param cause the {@link Throwable} that caused this {@link ImsException} to be created.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message, @ImsErrorCode  int code,

@@ -31,7 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Parcelable object to handle MultiEndpoint Dialog Event Package Information.
- * @hide
  */
 @SystemApi
 public final class ImsExternalCallState implements Parcelable {

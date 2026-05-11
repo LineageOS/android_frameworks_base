@@ -27,8 +27,6 @@ import android.os.Parcelable;
 /**
  * Parcelable object to handle IMS stream media profile.
  * It provides the media direction, quality of audio and/or video.
- *
- * @hide
  */
 @SystemApi
 public final class ImsStreamMediaProfile implements Parcelable {

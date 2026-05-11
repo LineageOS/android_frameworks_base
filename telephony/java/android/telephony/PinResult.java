@@ -36,8 +36,6 @@ import java.util.Objects;
  * @see TelephonyManager#supplyIccLockPuk
  * @see TelephonyManager#setIccLockEnabled
  * @see TelephonyManager#changeIccLockPin
- *
- * @hide
  */
 @SystemApi
 public final class PinResult implements Parcelable {

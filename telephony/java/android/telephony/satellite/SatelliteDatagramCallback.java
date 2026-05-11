@@ -28,8 +28,6 @@ import java.util.function.Consumer;
  * {@link SatelliteManager#registerForIncomingDatagram(Executor, SatelliteDatagramCallback)},
  * and {@link #onSatelliteDatagramReceived(long, SatelliteDatagram, int, Consumer)} will be invoked
  * when a new datagram is received from satellite.
- *
- * @hide
  */
 @SystemApi
 public interface SatelliteDatagramCallback {

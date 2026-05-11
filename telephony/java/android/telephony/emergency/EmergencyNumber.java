@@ -184,10 +184,9 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * Bit-field which indicates the number is from the platform-maintained database.
      */
     public static final int EMERGENCY_NUMBER_SOURCE_DATABASE =  1 << 4;
+
     /**
      * Bit-field which indicates the number is from test mode.
-     *
-     * @hide
      */
     @TestApi
     public static final int EMERGENCY_NUMBER_SOURCE_TEST =  1 << 5;

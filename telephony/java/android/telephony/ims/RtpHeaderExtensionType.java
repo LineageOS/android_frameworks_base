@@ -35,7 +35,6 @@ import java.util.Objects;
  * identifier ({@link #getLocalIdentifier()}) when RTP header extensions are present on RTP packets.
  * A {@link Uri} ({@link #getUri()}) provides a unique identifier for the RTP header extension
  * format which parties in a call can use to identify supported RTP header extensions.
- * @hide
  */
 @SystemApi
 public final class RtpHeaderExtensionType implements Parcelable {

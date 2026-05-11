@@ -49,7 +49,6 @@ import java.util.List;
  *         <action android:name="android.telephony.NetworkService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class NetworkService extends Service {

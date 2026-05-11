@@ -32,7 +32,6 @@ import java.util.Objects;
 
 /**
  * Defines the call forwarding information.
- * @hide
  */
 @SystemApi
 public final class CallForwardingInfo implements Parcelable {

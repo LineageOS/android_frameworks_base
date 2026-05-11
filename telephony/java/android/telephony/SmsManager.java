@@ -442,28 +442,28 @@ public final class SmsManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PremiumSmsConsent {}
 
-    /** Premium SMS Consent for the package is unknown. This indicates that the user
+    /**
+     * Premium SMS Consent for the package is unknown. This indicates that the user
      *  has not set a permission for this package, because this package has never tried
      *  to send a premium SMS.
-     * @hide
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_UNKNOWN = 0;
 
-    /** Default premium SMS Consent (ask user for each premium SMS sent).
-     * @hide
+    /**
+     * Default premium SMS Consent (ask user for each premium SMS sent).
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_ASK_USER = 1;
 
-    /** Premium SMS Consent when the owner has denied the app from sending premium SMS.
-     * @hide
+    /**
+     * Premium SMS Consent when the owner has denied the app from sending premium SMS.
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_NEVER_ALLOW = 2;
 
-    /** Premium SMS Consent when the owner has allowed the app to send premium SMS.
-     * @hide
+    /**
+     * Premium SMS Consent when the owner has allowed the app to send premium SMS.
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_ALWAYS_ALLOW = 3;
@@ -878,7 +878,6 @@ public final class SmsManager {
      * @param deliveryIntent if not null this <code>PendingIntent</code> is broadcast when the
      *                       message is delivered to the recipient. The raw pdu of the status
      *                       report is in the extended data ("pdu").
-     * @hide
      */
     @RequiresPermission(allOf = {
             android.Manifest.permission.MODIFY_PHONE_STATE,
@@ -936,7 +935,6 @@ public final class SmsManager {
      *                        <code>divideMessage</code>. The {@link PendingIntent} at index
      *                        {@code i} will be broadcast when the message part at index {@code i}
      *                        is successfully delivered to the recipient.
-     * @hide
      */
     @RequiresPermission(allOf = {
             android.Manifest.permission.MODIFY_PHONE_STATE,
@@ -1368,8 +1366,7 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
-     **/
+     */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
@@ -2219,7 +2216,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -2285,7 +2281,6 @@ public final class SmsManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
      *
      * @deprecated Use {@link TelephonyManager#setCellBroadcastIdRanges} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3507,7 +3502,6 @@ public final class SmsManager {
     /**
      * Set Storage Availability in SmsStorageMonitor
      * @param storageAvailable storage availability to be set true or false
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @TestApi
@@ -3526,7 +3520,6 @@ public final class SmsManager {
     /**
      * Clear the memory status override set by
      * {@link #setStorageMonitorMemoryStatusOverride(boolean)}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @TestApi
@@ -3555,36 +3548,35 @@ public final class SmsManager {
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for regular
      * phone numbers.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_NOT_SHORT_CODE = 0;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for free
      * (no cost) short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_FREE_SHORT_CODE = 1;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for
      * standard rate (non-premium)
      * short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_STANDARD_SHORT_CODE = 2;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for possible
      * premium short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE = 3;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for
      * premium short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_PREMIUM_SHORT_CODE = 4;
@@ -3613,8 +3605,6 @@ public final class SmsManager {
      * {@link SmsManager#SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE},
      * {@link SmsManager#SMS_CATEGORY_PREMIUM_SHORT_CODE}, or
      * {@link SmsManager#SMS_CATEGORY_STANDARD_SHORT_CODE}
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PHONE_STATE)
     @TestApi
@@ -3722,7 +3712,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3750,7 +3739,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -3773,7 +3761,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3808,7 +3795,6 @@ public final class SmsManager {
      * @throws IllegalStateException in case of telephony service is not available.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -3867,7 +3853,6 @@ public final class SmsManager {
      * an otp code, provided said apps also have the READ_SMS/RECEIVE_SMS permissions.
      * (respectively). This method is static because SmsManager instances can be null, if the
      * phone process is unavailable.
-     * @hide
      */
     @SuppressLint({"UnflaggedApi"})
     @TestApi
@@ -3935,7 +3920,6 @@ public final class SmsManager {
      * contain an otp code, provided said apps also have the READ_SMS/RECEIVE_SMS permissions.
      * This method is static because SmsManager instances can be null, if the phone process is
      * unavailable.
-     * @hide
      */
     @SuppressLint({"UnflaggedApi"})
     @TestApi

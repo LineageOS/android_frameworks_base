@@ -55,7 +55,6 @@ import java.util.Objects;
  * be generated. The new  {@link SipDelegateConfiguration} instance should not be an incremental
  * update.
  * @see Builder
- * @hide
  */
 @SystemApi
 public final class SipDelegateConfiguration implements Parcelable {

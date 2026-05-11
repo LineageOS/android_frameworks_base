@@ -46,7 +46,6 @@ import static android.telephony.satellite.SatelliteManager.SATELLITE_ENABLEMENT_
 /**
  * EnableRequestAttributes is used to store the attributes of the request
  * {@link SatelliteManager#requestEnabled(EnableRequestAttributes, Executor, Consumer)}
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)

@@ -842,13 +842,12 @@ public final class DataFailCause {
      * no other specific error code available to report the failure.
      */
     public static final int VSNCP_GEN_ERROR = 0x8BD;
+
     /**
      * Data call bring up fails in the VSNCP phase due to a network rejection of the VSNCP
      * configuration request because the requested APN is unauthorized.
      *
      * @deprecated Use {@link #VSNCP_APN_UNAUTHORIZED} instead.
-     *
-     * @hide
      */
     @SystemApi
     @Deprecated

@@ -42,8 +42,6 @@ import java.util.function.Supplier;
 /**
  * Base implementation of IMS UT interface, which implements stubs. Override these methods to
  * implement functionality.
- *
- * @hide
  */
 // DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
 // will break other implementations of ImsUt maintained by other ImsServices.

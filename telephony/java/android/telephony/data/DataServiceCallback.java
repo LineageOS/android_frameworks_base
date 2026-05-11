@@ -34,8 +34,6 @@ import java.util.List;
  * Data service callback, which is for bound data service to invoke for solicited and unsolicited
  * response. The caller is responsible to create a callback object for each single asynchronous
  * request.
- *
- * @hide
  */
 @SystemApi
 public class DataServiceCallback {

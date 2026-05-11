@@ -35,7 +35,6 @@ import java.util.Set;
 
 /**
  * Contains the User Capability Exchange capabilities corresponding to a contact's URI.
- * @hide
  */
 @SystemApi
 public final class RcsContactUceCapability implements Parcelable {

@@ -37,7 +37,6 @@ import java.util.List;
  * its {@link Service} for group calls
  * Subclasses should call this class's {@link #onBind} method to obtain an {@link IBinder} if they
  * override {@link #onBind}.
- * @hide
  */
 @SystemApi
 public class MbmsGroupCallServiceBase extends Service {

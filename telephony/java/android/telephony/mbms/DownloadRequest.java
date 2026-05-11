@@ -182,7 +182,6 @@ public final class DownloadRequest implements Parcelable {
 
         /**
          * Set the service ID for the download request. For use by the middleware only.
-         * @hide
          */
         @SystemApi
         public Builder setServiceId(String serviceId) {

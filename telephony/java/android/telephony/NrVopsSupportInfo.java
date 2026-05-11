@@ -29,7 +29,6 @@ import java.util.Objects;
 
 /**
  * Class stores information related to NR network VoPS support
- * @hide
  */
 @SystemApi
 public final class NrVopsSupportInfo extends VopsSupportInfo {

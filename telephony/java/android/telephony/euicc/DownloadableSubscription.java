@@ -122,7 +122,6 @@ public final class DownloadableSubscription implements Parcelable {
         List<UiccAccessRule> accessRules;
         @Nullable private CarrierIdentifier carrierIdentifier;
 
-        /** @hide */
         @SystemApi
         public Builder() {}
 
@@ -179,7 +178,6 @@ public final class DownloadableSubscription implements Parcelable {
         /**
          * Sets the user-visible carrier name.
          * @param value carrier name.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -191,7 +189,6 @@ public final class DownloadableSubscription implements Parcelable {
         /**
          * Sets the {@link UiccAccessRule}s dictating access to this subscription.
          * @param value A list of {@link UiccAccessRule}s.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -273,7 +270,6 @@ public final class DownloadableSubscription implements Parcelable {
      * <p>Only present for downloadable subscriptions that were queried from a server (as opposed to
      * those created with {@link #forActivationCode}). May be populated with
      * {@link EuiccManager#getDownloadableSubscriptionMetadata}.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -287,7 +283,6 @@ public final class DownloadableSubscription implements Parcelable {
      * <p>Only present for downloadable subscriptions that were queried from a server (as opposed to
      * those created with {@link #forActivationCode}). May be populated with
      * {@link EuiccManager#getDownloadableSubscriptionMetadata}.
-     * @hide
      */
     @SystemApi
     public List<UiccAccessRule> getAccessRules() {

@@ -31,7 +31,6 @@ import java.util.List;
 /**
  * Contains constants and utility methods for MBMS Download middleware apps to communicate with
  * frontend apps.
- * @hide
  */
 @SystemApi
 public class VendorUtils {

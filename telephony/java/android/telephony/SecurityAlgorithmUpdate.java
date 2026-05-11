@@ -37,8 +37,6 @@ import java.util.Objects;
 /**
  * A single occurrence capturing a notable change to previously reported
  * cryptography algorithms for a given network and network event.
- *
- * @hide
  */
 @SystemApi
 public final class SecurityAlgorithmUpdate implements Parcelable {
@@ -245,8 +243,6 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
 
     /**
      * Constructor for new SecurityAlgorithmUpdate instances.
-     *
-     * @hide
      */
     @TestApi
     public SecurityAlgorithmUpdate(@ConnectionEvent int connectionEvent,

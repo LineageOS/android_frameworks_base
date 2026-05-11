@@ -35,7 +35,6 @@ import java.util.Objects;
 
 /**
  * Contains information about the modem's activity. May be useful for power stats reporting.
- * @hide
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
@@ -101,9 +100,6 @@ public final class ModemActivityInfo implements Parcelable {
     private int mSizeOfSpecificInfo;
     private ActivityStatsTechSpecificInfo[] mActivityStatsTechSpecificInfo;
 
-    /**
-     * @hide
-     */
     @TestApi
     public ModemActivityInfo(long timestamp, int sleepTimeMs, int idleTimeMs,
                         @NonNull int[] txTimeMs, int rxTimeMs) {
@@ -542,7 +538,6 @@ public final class ModemActivityInfo implements Parcelable {
      *
      * @return {@code true} if this {@link ModemActivityInfo} record is valid,
      * {@code false} otherwise.
-     * @hide
      */
     @TestApi
     public boolean isValid() {
@@ -565,7 +560,6 @@ public final class ModemActivityInfo implements Parcelable {
         }
     }
 
-    /** @hide */
     @TestApi
     public boolean isEmpty() {
         boolean isTxPowerEmpty = true;

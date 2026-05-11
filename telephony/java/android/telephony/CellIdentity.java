@@ -218,8 +218,6 @@ public abstract class CellIdentity implements Parcelable {
 
     /**
      * @return a CellLocation object for this CellIdentity
-     *
-     * @hide
      */
     @SystemApi
     public abstract @NonNull CellLocation asCellLocation();
@@ -243,8 +241,6 @@ public abstract class CellIdentity implements Parcelable {
      * <li> Channel information (ARFCN, UARFCN, EARFCN, NRARFCN)
      * <li> Physical cell ID (BSIC, PCI)
      * </ul><p>
-     *
-     * @hide
      */
     @SystemApi
     public abstract @NonNull CellIdentity sanitizeLocationInfo();
