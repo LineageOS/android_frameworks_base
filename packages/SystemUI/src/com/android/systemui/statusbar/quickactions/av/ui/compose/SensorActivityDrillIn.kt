@@ -115,6 +115,7 @@ fun SensorActivityDrillIn(
                     Modifier.clip(shape = RoundedCornerShape(size = 1000.dp)) // Make it a circle
                         .width(348.dp)
                         .height(36.dp)
+                        .testTag("SensorActivityDrillIn.SeeAllAccessButton")
                         .clickable(onClick = { viewModel.openPrivacyDashboard() }),
                 colors =
                     ListItemDefaults.colors()
@@ -247,13 +248,17 @@ private fun SupportingContent(
                 text = stringResource(R.string.sensor_activity_close_app_button),
                 style = typography.titleSmallEmphasized,
                 color = colorScheme.primary,
-                modifier = Modifier.clickable(onClick = { viewModel.closeApp(packageName) }),
+                modifier =
+                    Modifier.testTag("SensorActivityDrillIn.CloseAppButton")
+                        .clickable(onClick = { viewModel.closeApp(packageName) }),
             )
             Text(
                 text = stringResource(R.string.sensor_activity_manage_access_button),
                 style = typography.titleSmallEmphasized,
                 color = colorScheme.primary,
-                modifier = Modifier.clickable(onClick = { viewModel.manageApp(packageName) }),
+                modifier =
+                    Modifier.testTag("SensorActivityDrillIn.ManageAccessButton")
+                        .clickable(onClick = { viewModel.manageApp(packageName) }),
             )
         }
     }

@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.avControlsChipInteractor
+import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 
 val Kosmos.sensorActivityViewModelFactory by
     Kosmos.Fixture {
@@ -25,6 +26,7 @@ val Kosmos.sensorActivityViewModelFactory by
             override fun create(setCurrentPage: (PageType) -> Unit): SensorActivityViewModel =
                 SensorActivityViewModel(
                     avControlsChipInteractor = avControlsChipInteractor,
+                    quickActionsInteractor = quickActionsInteractor,
                     setCurrentPage = setCurrentPage,
                 )
         }

@@ -39,7 +39,7 @@ import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.mockito.Mockito.mock
 
-val Kosmos.avControlsChipInteractor: AvControlsChipInteractor by
+var Kosmos.avControlsChipInteractor: AvControlsChipInteractor by
     Kosmos.Fixture {
         PerDisplayStatusBarModule.avControlsChipInteractor(
             scope = backgroundScope,

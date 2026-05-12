@@ -23,6 +23,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -46,6 +47,7 @@ class SensorActivityViewModel
 @AssistedInject
 constructor(
     @DisplayAware private val avControlsChipInteractor: AvControlsChipInteractor,
+    private val quickActionsInteractor: QuickActionsInteractor,
     @Assisted private val setCurrentPage: (PageType) -> Unit,
 ) : HydratedActivatable() {
 
@@ -138,14 +140,23 @@ constructor(
             .hydratedStateOf(initialValue = emptyList())
 
     fun closeApp(packageName: String) {
+        // Close the panel immediately to provide responsive UI feedback before stopping the app
+        // process.
+        quickActionsInteractor.close()
         avControlsChipInteractor.closeApp(packageName)
     }
 
     fun manageApp(packageName: String) {
+        // Close the panel immediately to provide responsive UI feedback before navigating to app
+        // settings.
+        quickActionsInteractor.close()
         avControlsChipInteractor.manageApp(packageName)
     }
 
     fun openPrivacyDashboard() {
+        // Close the panel immediately to provide responsive UI feedback before navigating to the
+        // privacy dashboard.
+        quickActionsInteractor.close()
         avControlsChipInteractor.openPrivacyDashboard()
     }
 
