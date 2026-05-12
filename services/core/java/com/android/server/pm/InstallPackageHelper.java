@@ -1218,8 +1218,8 @@ final class InstallPackageHelper {
         }
     }
 
-    private int[] getNewUsers(InstallRequest installRequest, int[] allUsers)
-            throws PackageManagerException {
+    private int[] getUsersToPrepareData(InstallRequest installRequest, int[] allUsers,
+            boolean introducePcc) throws PackageManagerException {
         final int userId = installRequest.getUserId();
         if (userId != UserHandle.USER_ALL && userId != UserHandle.USER_CURRENT
                 && !ArrayUtils.contains(allUsers, userId)) {
@@ -1228,20 +1228,34 @@ final class InstallPackageHelper {
         }
 
         final IntArray newUserIds = new IntArray();
-        if (userId != UserHandle.USER_ALL) {
+        // When introducing PCC support (i.e., PCC support is newly introduced in this app
+        // update), we need to prepare app data (specifically PCC storage) for all users who
+        // already have the app installed, in addition to the user triggering the install.
+        // This ensures that users who are not explicitly triggering the upgrade (e.g.,
+        // user 0 when upgrading from user 10) still get their PCC storage provisioned.
+        if (userId != UserHandle.USER_ALL && !introducePcc) {
             newUserIds.add(userId);
         } else if (allUsers != null) {
             final int[] installedForUsers = installRequest.getOriginUsers();
             for (int currentUserId : allUsers) {
                 final boolean installedForCurrentUser = ArrayUtils.contains(
                         installedForUsers, currentUserId);
-                final boolean restrictedByPolicy =
-                        mPm.isUserRestricted(currentUserId,
-                                UserManager.DISALLOW_INSTALL_APPS)
-                                || mPm.isUserRestricted(currentUserId,
-                                UserManager.DISALLOW_DEBUGGING_FEATURES);
-                if (installedForCurrentUser || !restrictedByPolicy) {
-                    newUserIds.add(currentUserId);
+                if (userId == UserHandle.USER_ALL) {
+                    final boolean restrictedByPolicy =
+                            mPm.isUserRestricted(currentUserId,
+                                    UserManager.DISALLOW_INSTALL_APPS)
+                                    || mPm.isUserRestricted(currentUserId,
+                                    UserManager.DISALLOW_DEBUGGING_FEATURES);
+                    if (installedForCurrentUser || !restrictedByPolicy) {
+                        newUserIds.add(currentUserId);
+                    }
+                } else {
+                    // PCC support is being introduced for a specific user (userId)
+                    // We only prepare data for users who already have it installed,
+                    // or the user who is explicitly triggering the install.
+                    if (installedForCurrentUser || currentUserId == userId) {
+                        newUserIds.add(currentUserId);
+                    }
                 }
             }
         }
@@ -1274,9 +1288,13 @@ final class InstallPackageHelper {
             }
 
             try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
-                final int[] newUsers = getNewUsers(request, allUsers);
+                final boolean introducePcc = oldPkgSetting != null
+                        && ps != null
+                        && oldPkgSetting.getPccId() == Process.INVALID_UID
+                        && ps.getPccId() != Process.INVALID_UID;
+                final int[] prepareUserIds = getUsersToPrepareData(request, allUsers, introducePcc);
                 // Hardcode previousAppId to 0 to disable any data migration (http://b/221088088)
-                mAppDataHelper.prepareAppDataPostCommitLIF(ps, 0, newUsers);
+                mAppDataHelper.prepareAppDataPostCommitLIF(ps, 0, prepareUserIds);
                 if (request.isClearCodeCache()) {
                     mAppDataHelper.clearAppDataLIF(ps.getPkg(), UserHandle.USER_ALL,
                             FLAG_STORAGE_DE | FLAG_STORAGE_CE | FLAG_STORAGE_EXTERNAL
