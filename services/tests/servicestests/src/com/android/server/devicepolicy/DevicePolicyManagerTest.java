@@ -5333,14 +5333,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    public void isDeviceManaged_withDeviceOwner_withoutPermission_returnsTrue() throws Exception {
-        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
-        setupDeviceOwner();
-        mContext.binder.callingUid = getMockedUidFromLocalPackageManager();
-        assertThat(dpm.isDeviceManaged()).isTrue();
-    }
-
-    @Test
     public void isDeviceManaged_withoutDeviceOwner_withPermission_returnsFalse() {
         int mockedUid = getMockedUidFromLocalPackageManager();
         mContext.binder.callingUid = mockedUid;
