@@ -778,16 +778,6 @@ flag {
 }
 
 flag {
-  name: "home_controls_dream_hsum"
-  namespace: "systemui"
-  description: "Enables the home controls dream in HSUM"
-  bug: "370691405"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "hsu_qs_changes"
     namespace: "systemui"
     description: "Overall changes on QuickSettings when current user is the Headless System User"
