@@ -4724,7 +4724,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         }
 
         // When a new activity is showing, update dim in this transaction
-        if (Flags.updateDimsWhenWindowShown()) {
+        if (Flags.adjustDimmerOnVisibleToken() || Flags.updateDimsWhenWindowShown()) {
             final Dimmer dimmer = getDimController();
             final WindowContainer<?> dimParent = getDimParent();
             if (dimmer != null && dimParent != null) {
@@ -5506,7 +5506,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             if (isVisibleNow()) {
                 dimmer.adjustAppearance(this, dimAmount, blurRadius, dimColor);
             }
-            dimmer.adjustPosition(geometryParent, this /* relativeParent */);
+            if (!Flags.adjustDimmerOnVisibleToken() || !mToken.shouldCheckTokenVisibleRequested()
+                    || mToken.isVisibleRequested()) {
+                dimmer.adjustParent(geometryParent, this /* relativeParent */);
+            }
         }
     }
 

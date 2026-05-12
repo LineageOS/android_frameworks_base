@@ -187,6 +187,16 @@ flag {
 }
 
 flag {
+  name: "adjust_dimmer_on_visible_token"
+  namespace: "windowing_frontend"
+  description: "Do not set relative parent of dimmer to an invisible requested window"
+  bug: "509881103"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "ensure_keyguard_does_transition_starting_bug_fix"
   namespace: "windowing_frontend"
   description: "Ensure that keyguard is the one starting transitions, instead of delegating to Core"

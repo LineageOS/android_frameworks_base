@@ -1936,6 +1936,29 @@ public class WindowStateTests extends WindowTestsBase {
         assertTrue(app.isVisibleRequested());
     }
 
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ADJUST_DIMMER_ON_VISIBLE_TOKEN)
+    @Test
+    public void testDimmerNotAdjustedOnInvisibleToken() {
+        final WindowState win = newWindowBuilder("win", TYPE_BASE_APPLICATION).build();
+        final ActivityRecord activity = win.mActivityRecord;
+        final Task task = win.getTask();
+        final Dimmer dimmer = task.mDimmer;
+        spyOn(dimmer);
+        win.mAttrs.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+        makeWindowVisible(win);
+        spyOn(win.mWinAnimator);
+        doReturn(true).when(win.mWinAnimator).getShown();
+        activity.setVisibleRequested(false);
+        win.prepareSurfaces();
+
+        verify(dimmer, never()).adjustParent(any(), any());
+
+        activity.setVisibleRequested(true);
+        win.prepareSurfaces();
+
+        verify(dimmer).adjustParent(any(), any());
+    }
+
     @Test
     public void testKeepClearAreas() {
         final WindowState window = newWindowBuilder("window", TYPE_APPLICATION).build();
