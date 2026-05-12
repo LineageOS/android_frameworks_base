@@ -759,6 +759,13 @@ flag {
 }
 
 flag {
+    name: "enable_maximize_non_resizable_in_place"
+    namespace: "lse_desktop_experience"
+    description: "Make non-resizable apps maximize in place instead of centering."
+    bug: "400983893"
+}
+
+flag {
     name: "enable_multi_display_split"
     namespace: "lse_desktop_experience"
     description: "Enables split screen on multiple displays at the same time"

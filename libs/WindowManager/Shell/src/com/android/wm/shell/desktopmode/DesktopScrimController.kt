@@ -236,19 +236,22 @@ class DesktopScrimController(
         willMaximize: Boolean,
         taskInfo: RunningTaskInfo,
         shouldRestoreToSnap: Boolean,
+        destinationBounds: Rect,
     ) {
+        val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
+
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
                 // The maximized / restored task will not be tiled. So just check if it will be
                 // maximized, or any other task is already maximized or double-tiled.
-                willMaximize ||
+                coversAllSpace ||
                     isAnyTaskMaximizedOrDoubleTiled(
                         taskInfo.displayId,
                         taskInfo.userId,
                         excludeTaskId = taskInfo.taskId,
                     )
             } else {
-                willMaximize ||
+                coversAllSpace ||
                     shouldRestoreToSnap ||
                     isAnyTaskMaximizedOrTiled(
                         displayId = taskInfo.displayId,
@@ -493,6 +496,18 @@ class DesktopScrimController(
                 pendingTaskBounds,
                 ignoreVisibility,
             )
+    }
+
+    private fun taskCoversAllSpace(
+        taskInfo: RunningTaskInfo,
+        willMaximize: Boolean,
+        destinationBounds: Rect,
+    ): Boolean {
+        if (!willMaximize) return false
+        if (!Flags.enableMaximizeNonResizableInPlace()) return true
+
+        val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return true
+        return isMaximizedToStableBoundsEdges(displayLayout, destinationBounds)
     }
 
     // TODO(b/478792808): Remove suppression
