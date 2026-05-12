@@ -82,6 +82,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -148,10 +149,16 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     /** Generator for unique sequence numbers. */
     private final AtomicInteger mSequenceGenerator = new AtomicInteger(0);
 
-    private Handler mHandler;
+    protected Handler mHandler;
 
     /** Throttles concurrent background listings to bound system resource usage. */
     protected ExecutorService mFetchExecutor;
+
+    /**
+     * Time to wait before cleaning up an abandoned asynchronous cursor from the cache. This
+     * protects against memory leaks if the caller never retrieves the result.
+     */
+    private static final long ASYNC_CURSOR_TIMEOUT_MS = TimeUnit.MINUTES.toMillis(1);
 
     /** Checks if the calling app has the MANAGE_DOCUMENTS permission. */
     protected boolean callingAppHasManageDocumentsPermissions() {
@@ -184,10 +191,51 @@ public abstract class FileSystemProvider extends DocumentsProvider {
 
         final int sequence = queryArgs.getInt(QUERY_ARG_REQUERY_SEQUENCE);
         Cursor cached = mSequenceCache.remove(sequence);
-        if (cached == null) {
+        if (cached != null) {
+            // We use the cursor instance as the token to ensure strict reference equality.
+            // MessageQueue relies on ==, which would fail with autoboxed integers.
+            mHandler.removeCallbacksAndMessages(cached);
+        } else {
             Log.e(TAG, "Cache miss for async sequence: " + sequence);
         }
         return cached;
+    }
+
+    /**
+     * Adds a populated cursor to the sequence cache and schedules a background cleanup task. If the
+     * cursor is not retrieved (which removes it from the cache) within {@link
+     * #ASYNC_CURSOR_TIMEOUT_MS}, the cleanup task will automatically remove and close it. If the
+     * Cursor is removed, subsequent requests for that sequence will fallback to performing another
+     * asynchronous loading task.
+     *
+     * @param sequence The unique sequence number identifying the asynchronous request.
+     * @param cursor The populated cursor to be cached.
+     */
+    private void addToCacheAndScheduleCleanup(int sequence, Cursor cursor) {
+        mSequenceCache.put(sequence, cursor);
+        // We use the Cursor instance as the identity token. Because MessageQueue relies on
+        // reference equality (==) for cancellation, using the unique Cursor object avoids the
+        // identity bugs caused by autoboxed integer sequences.
+        mHandler.postDelayed(() -> executeCleanup(sequence), cursor, ASYNC_CURSOR_TIMEOUT_MS);
+    }
+
+    private void executeCleanup(int sequence) {
+        // Cache removal and cursor closing occur on the fetch executor to avoid blocking the main
+        // thread with potential file system I/O.
+        try {
+            mFetchExecutor.execute(
+                    () -> {
+                        Cursor abandoned = mSequenceCache.remove(sequence);
+                        if (abandoned != null) {
+                            Log.w(
+                                    TAG,
+                                    "Cleaning up abandoned async cursor for sequence: " + sequence);
+                            abandoned.close();
+                        }
+                    });
+        } catch (RejectedExecutionException e) {
+            Log.w(TAG, "Cleanup task rejected (provider likely shut down): " + e.getMessage());
+        }
     }
 
     /**
@@ -255,6 +303,9 @@ public abstract class FileSystemProvider extends DocumentsProvider {
     @Override
     public void shutdown() {
         if (Flags.espAsyncLoadingSequence()) {
+            if (mHandler != null) {
+                mHandler.removeCallbacksAndMessages(null);
+            }
             synchronized (mObservers) {
                 for (DirectoryObserver observer : mObservers.values()) {
                     observer.stopWatching();
@@ -656,12 +707,13 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             }
         } catch (Exception e) {
             final Bundle extras = new Bundle();
+            // TODO(b/419879340): Use a user-readable error string instead of the raw message.
             extras.putString(DocumentsContract.EXTRA_ERROR, e.getMessage());
             result.setExtras(extras);
             Log.e(TAG, "Failed to load directory", e);
         }
 
-        mSequenceCache.put(sequence, result);
+        addToCacheAndScheduleCleanup(sequence, result);
         loadingCursor.notifyChanged();
     }
 
@@ -789,14 +841,15 @@ public abstract class FileSystemProvider extends DocumentsProvider {
                 }
                 return;
             }
-            mSequenceCache.put(sequence, result);
+            addToCacheAndScheduleCleanup(sequence, result);
             loadingCursor.notifyChanged();
         } catch (Exception e) {
             final MatrixCursor errorResult = new MatrixCursor(resolveProjection(projection));
             final Bundle extras = new Bundle();
+            // TODO(b/419879340): Use a user-readable error string instead of the raw message.
             extras.putString(DocumentsContract.EXTRA_ERROR, e.getMessage());
             errorResult.setExtras(extras);
-            mSequenceCache.put(sequence, errorResult);
+            addToCacheAndScheduleCleanup(sequence, errorResult);
             Log.e(TAG, "Failed to load search results", e);
             loadingCursor.notifyChanged();
         }

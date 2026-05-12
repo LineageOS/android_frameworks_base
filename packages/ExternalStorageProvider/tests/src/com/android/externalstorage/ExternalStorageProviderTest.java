@@ -38,12 +38,17 @@ import android.content.Context;
 import android.content.pm.ProviderInfo;
 import android.database.ContentObserver;
 import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.database.MatrixCursor.RowBuilder;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
+import android.os.SystemClock;
+import android.os.TestLooperManager;
 import android.os.storage.StorageManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -69,7 +74,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -743,19 +748,156 @@ public class ExternalStorageProviderTest {
                 "Job was not interrupted after cursor close", testProvider.awaitTaskInterrupted(5));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_ASYNC_LOADING_SEQUENCE)
+    public void testAsyncCursorCache_Cleanup() throws Exception {
+        final TestExternalStorageProvider testProvider = new TestExternalStorageProvider();
+        final ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.authority = AUTHORITY;
+
+        sInstrumentation.runOnMainSync(
+                () -> testProvider.attachInfoForTesting(sTargetContext, providerInfo));
+
+        // Acquire LooperManager to control the main thread (where FileSystemProvider's
+        // Handler runs).
+        TestLooperManager looperManager =
+                sInstrumentation.acquireLooperManager(Looper.getMainLooper());
+
+        try {
+            Bundle queryArgs = new Bundle();
+            queryArgs.putBoolean(QUERY_ARG_USE_ASYNC, true);
+
+            // Trigger an initial asynchronous load.
+            String rootDocId = EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID + ":";
+            Cursor loadingCursor = testProvider.queryChildDocuments(rootDocId, null, queryArgs);
+
+            // Wait for the background fetch task to complete and populate the sequence cache.
+            assertTrue("Task did not start", testProvider.awaitTaskStarted(5));
+            testProvider.unpauseExecutor();
+            assertTrue("Task did not finish", testProvider.awaitTaskFinished(5));
+
+            // Extract the sequence number. We do NOT perform a re-query yet, as retrieving
+            // the cursor from the cache would remove it and prevent us from testing the cleanup.
+            int sequence = loadingCursor.getExtras().getInt(QUERY_ARG_REQUERY_SEQUENCE);
+            Bundle requeryArgs = new Bundle();
+            requeryArgs.putInt(QUERY_ARG_REQUERY_SEQUENCE, sequence);
+            requeryArgs.putBoolean(QUERY_ARG_USE_ASYNC, true);
+
+            // Trigger the cleanup task using TestLooperManager.
+            testProvider.resetLatches();
+            // Pumping the looper executes the cleanup task which was scheduled without delay.
+            drainLooper(looperManager);
+
+            // Wait for the cleanup task to actually START on the executor and hit our pause
+            // latch.
+            assertTrue("Cleanup task did not start", testProvider.awaitTaskStarted(5));
+
+            // Unpause the executor to allow the cleanup task to remove the cursor and finish.
+            testProvider.unpauseExecutor();
+            assertTrue("Cleanup task did not finish", testProvider.awaitTaskFinished(5));
+
+            // Verify a cache miss. Re-querying with the old sequence should now return a NEW
+            // loading cursor because the previous result was cleaned up.
+            Cursor missCursor = testProvider.queryChildDocuments(rootDocId, null, requeryArgs);
+            assertTrue(
+                    "Re-query after cleanup should return a NEW loading cursor (cache miss)",
+                    missCursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING));
+
+            int newSequence = missCursor.getExtras().getInt(QUERY_ARG_REQUERY_SEQUENCE);
+            assertTrue(
+                    "New sequence should be different from the cleaned-up one",
+                    sequence != newSequence);
+        } finally {
+            looperManager.release();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_ASYNC_LOADING_SEQUENCE)
+    public void testShutdown_ClearsPendingCleanup() throws Exception {
+        final TestExternalStorageProvider testProvider = new TestExternalStorageProvider();
+        final ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.authority = AUTHORITY;
+
+        sInstrumentation.runOnMainSync(
+                () -> testProvider.attachInfoForTesting(sTargetContext, providerInfo));
+
+        TestLooperManager looperManager =
+                sInstrumentation.acquireLooperManager(Looper.getMainLooper());
+
+        try {
+            Bundle queryArgs = new Bundle();
+            queryArgs.putBoolean(QUERY_ARG_USE_ASYNC, true);
+
+            String rootDocId = EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID + ":";
+            testProvider.queryChildDocuments(rootDocId, null, queryArgs);
+
+            // Wait for background task to finish and schedule cleanup
+            assertTrue("Task did not start", testProvider.awaitTaskStarted(5));
+            testProvider.unpauseExecutor();
+            assertTrue("Task did not finish", testProvider.awaitTaskFinished(5));
+
+            // Now there is a cleanup task scheduled in mHandler.
+            // Call shutdown()
+            testProvider.shutdown();
+
+            // Pump the looper and ensure NO cleanup task is executed on the executor.
+            testProvider.resetLatches();
+            drainLooper(looperManager);
+
+            // If cleanup task was cleared, it should NOT start.
+            assertFalse(
+                    "Cleanup task should have been cleared by shutdown",
+                    testProvider.awaitTaskStarted(1));
+        } finally {
+            looperManager.release();
+        }
+    }
+
+    private void drainLooper(TestLooperManager looperManager) {
+        while (true) {
+            Message msg = looperManager.poll();
+            if (msg == null) {
+                break;
+            }
+            looperManager.execute(msg);
+            looperManager.recycle(msg);
+        }
+    }
+
     /**
      * An idiomatic test provider that uses dependency injection to control execution flow and spoof
      * the calling UID.
      */
     public static class TestExternalStorageProvider extends ExternalStorageProvider {
-        private final CountDownLatch mTaskStartedLatch = new CountDownLatch(1);
-        private final CountDownLatch mPauseLatch = new CountDownLatch(1);
-        private final CountDownLatch mInterruptedLatch = new CountDownLatch(1);
+        private CountDownLatch mTaskStartedLatch = new CountDownLatch(1);
+        private CountDownLatch mPauseLatch = new CountDownLatch(1);
+        private CountDownLatch mInterruptedLatch = new CountDownLatch(1);
+        private CountDownLatch mTaskFinishedLatch = new CountDownLatch(1);
+
+        @Override
+        protected boolean callingAppHasManageDocumentsPermissions() {
+            return true;
+        }
+
+        @Override
+        protected RowBuilder includeFile(MatrixCursor result, String docId, File file)
+                throws FileNotFoundException {
+            mTaskStartedLatch.countDown();
+            try {
+                mPauseLatch.await();
+            } catch (InterruptedException e) {
+                mInterruptedLatch.countDown();
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(e);
+            }
+            return super.includeFile(result, docId, file);
+        }
 
         public TestExternalStorageProvider() {
             super();
 
-            // Inject the deterministically paused executor
+            // Inject a custom executor that allows us to pause tasks and track their execution.
             mFetchExecutor =
                     new ThreadPoolExecutor(
                             /* corePoolSize= */ 1,
@@ -764,44 +906,100 @@ public class ExternalStorageProviderTest {
                             TimeUnit.MILLISECONDS,
                             new LinkedBlockingQueue<>()) {
                         @Override
-                        public Future<?> submit(Runnable task) {
-                            return super.submit(
-                                    () -> {
-                                        mTaskStartedLatch
-                                                .countDown(); // Signal main thread that we are
-                                        // running
-                                        try {
-                                            mPauseLatch.await(); // Freeze execution unconditionally
-                                        } catch (InterruptedException e) {
-                                            mInterruptedLatch
-                                                    .countDown(); // Signal main thread that
-                                            // cancel() worked
-                                            return;
-                                        }
-                                        task.run();
-                                    });
+                        public void execute(Runnable command) {
+                            super.execute(() -> runAndMaybePause(command));
+                        }
+
+                        private void runAndMaybePause(Runnable command) {
+                            // Halt execution if it is a cleanup task and the pause latch is
+                            // interrupted.
+                            if (isCleanupTask(command) && !awaitPause()) {
+                                return;
+                            }
+
+                            try {
+                                command.run();
+                            } finally {
+                                mTaskFinishedLatch.countDown();
+                            }
+                        }
+
+                        private boolean isCleanupTask(Runnable command) {
+                            // Framework loaders use submit(), wrapping the payload in a FutureTask.
+                            // The cleanup mechanism uses execute(), passing a raw lambda/Runnable.
+                            return !(command instanceof FutureTask);
+                        }
+
+                        private boolean awaitPause() {
+                            mTaskStartedLatch.countDown();
+                            try {
+                                mPauseLatch.await();
+                                return true;
+                            } catch (InterruptedException e) {
+                                mInterruptedLatch.countDown();
+                                return false;
+                            }
                         }
                     };
         }
 
-        /** Waits for the background task to start and freeze. */
-        public boolean awaitTaskStarted(int timeoutSeconds) throws InterruptedException {
-            return mTaskStartedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        @Override
+        public boolean onCreate() {
+            boolean result = super.onCreate();
+            // Inject a Handler that removes delays for deterministic testing via TestLooperManager.
+            mHandler =
+                    new Handler(Looper.getMainLooper()) {
+                        @Override
+                        public boolean sendMessageAtTime(Message msg, long uptimeMillis) {
+                            return super.sendMessageAtTime(msg, SystemClock.uptimeMillis());
+                        }
+                    };
+            return result;
         }
 
-        /** Unpauses the executor. */
+        /** Resets all lifecycle latches. Useful for testing multi-step background operations. */
+        public void resetLatches() {
+            mTaskStartedLatch = new CountDownLatch(1);
+            mPauseLatch = new CountDownLatch(1);
+            mInterruptedLatch = new CountDownLatch(1);
+            mTaskFinishedLatch = new CountDownLatch(1);
+        }
+
         public void unpauseExecutor() {
             mPauseLatch.countDown();
         }
 
-        /** Waits for the background task to be interrupted. */
-        public boolean awaitTaskInterrupted(int timeoutSeconds) throws InterruptedException {
-            return mInterruptedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        /**
+         * Waits for the background task to start and reach its first latches.
+         *
+         * @param timeoutSeconds The maximum time to wait in seconds.
+         * @return true if the task started within the timeout, false otherwise.
+         * @throws InterruptedException if the thread is interrupted while waiting.
+         */
+        public boolean awaitTaskStarted(long timeoutSeconds) throws InterruptedException {
+            return mTaskStartedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
         }
 
-        @Override
-        protected boolean callingAppHasManageDocumentsPermissions() {
-            return true;
+        /**
+         * Waits for the background task to complete successfully.
+         *
+         * @param timeoutSeconds The maximum time to wait in seconds.
+         * @return true if the task finished within the timeout, false otherwise.
+         * @throws InterruptedException if the thread is interrupted while waiting.
+         */
+        public boolean awaitTaskFinished(long timeoutSeconds) throws InterruptedException {
+            return mTaskFinishedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        }
+
+        /**
+         * Waits for the background task to be interrupted (e.g. via cancellation).
+         *
+         * @param timeoutSeconds The maximum time to wait in seconds.
+         * @return true if the task was interrupted within the timeout, false otherwise.
+         * @throws InterruptedException if the thread is interrupted while waiting.
+         */
+        public boolean awaitTaskInterrupted(long timeoutSeconds) throws InterruptedException {
+            return mInterruptedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
         }
     }
 }
