@@ -4604,10 +4604,6 @@ class UserController implements Handler.Callback {
                             getContext(), permission, pid, uid, pkg);
         }
 
-        protected void startHomeActivity(@UserIdInt int userId, String reason) {
-            mService.mAtmInternal.startHomeActivity(userId, reason);
-        }
-
         void startUserWidgets(@UserIdInt int userId) {
             AppWidgetManagerInternal awm = LocalServices.getService(AppWidgetManagerInternal.class);
             if (awm != null) {
