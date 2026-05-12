@@ -47,7 +47,7 @@ import android.window.RemoteTransition;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.function.TriConsumer;
 import com.android.systemui.animation.ActivityTransitionAnimator;
-import com.android.systemui.animation.DelegateTransitionAnimatorController;
+import com.android.systemui.animation.DelegateActivityTransitionController;
 import com.android.systemui.animation.RemoteAnimationRunnerCompat;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
@@ -821,7 +821,7 @@ public class CompatUIController implements OnDisplaysChangedListener,
             return;
         }
         final ActivityTransitionAnimator.Controller controller =
-                new DelegateTransitionAnimatorController(delegate) {
+                new DelegateActivityTransitionController(delegate) {
                     @Override
                     public void onTransitionAnimationEnd(boolean isExpandingFullyAbove) {
                         if (mUserAspectRatioSettingsLayout != null) {

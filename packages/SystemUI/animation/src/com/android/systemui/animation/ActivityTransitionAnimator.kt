@@ -625,7 +625,7 @@ constructor(
         val controllerFactory =
             object : ControllerFactory(cookie, controller.component) {
                 override suspend fun createController(forLaunch: Boolean): Controller {
-                    return object : DelegateTransitionAnimatorController(controller) {
+                    return object : DelegateActivityTransitionController(controller) {
                         override val isLaunching = forLaunch
 
                         override fun onDispose() {
@@ -814,7 +814,7 @@ constructor(
         var cleanUpRunnable: Runnable? = null
         val returnRunner =
             createEphemeralRunner(
-                object : DelegateTransitionAnimatorController(launchController) {
+                object : DelegateActivityTransitionController(launchController) {
                     override val isLaunching = false
 
                     override fun onTransitionAnimationCancelled(

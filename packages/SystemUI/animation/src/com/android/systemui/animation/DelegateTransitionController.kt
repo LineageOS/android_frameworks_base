@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,10 +17,9 @@
 package com.android.systemui.animation
 
 /**
- * A base class to easily create an implementation of [ActivityTransitionAnimator.Controller] which
- * delegates most of its call to [delegate]. This is mostly useful for Java code which can't easily
+ * A base class to easily create an implementation of [TransitionAnimator.Controller] which
+ * delegates most of its calls to [delegate]. This is mostly useful for Java code which can't easily
  * create such a delegated class.
  */
-open class DelegateTransitionAnimatorController(
-    protected val delegate: ActivityTransitionAnimator.Controller
-) : ActivityTransitionAnimator.Controller by delegate
+open class DelegateTransitionController(protected val delegate: TransitionAnimator.Controller) :
+    TransitionAnimator.Controller by delegate

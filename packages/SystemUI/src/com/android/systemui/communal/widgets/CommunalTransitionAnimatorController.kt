@@ -17,7 +17,7 @@
 package com.android.systemui.communal.widgets
 
 import com.android.systemui.animation.ActivityTransitionAnimator
-import com.android.systemui.animation.DelegateTransitionAnimatorController
+import com.android.systemui.animation.DelegateActivityTransitionController
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -39,7 +39,7 @@ constructor(
     @Assisted delegate: ActivityTransitionAnimator.Controller,
     private val centralSurfaces: Optional<CentralSurfaces>,
     private val communalSceneInteractor: CommunalSceneInteractor,
-) : DelegateTransitionAnimatorController(delegate) {
+) : DelegateActivityTransitionController(delegate) {
 
     @AssistedFactory
     interface Factory {

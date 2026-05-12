@@ -21,7 +21,7 @@ import android.content.ComponentName
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
-import com.android.systemui.animation.DelegateTransitionAnimatorController
+import com.android.systemui.animation.DelegateActivityTransitionController
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
@@ -233,7 +233,7 @@ class ChipTransitionHelper(@Application private val scope: CoroutineScope) {
                             }
                             .first()
 
-                    return object : DelegateTransitionAnimatorController(controller) {
+                    return object : DelegateActivityTransitionController(controller) {
                         override val isLaunching: Boolean
                             get() = forLaunch
 
