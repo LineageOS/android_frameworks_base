@@ -265,39 +265,15 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         when(mPm.queryIntentServicesAsUser(any(), anyInt(), anyInt()))
                 .thenReturn(approved);
 
-        IntArray profileIds = new IntArray();
-        for (UserInfo user : mUsers) {
-            when(mUm.getUserInfo(eq(user.id))).thenReturn(user);
-            when(mUmInternal.getUserInfo(eq(user.id))).thenReturn(user);
-            if (user.isProfile()) {
-                profileIds.add(user.id);
-                when(mUmInternal.getProfileParentId(user.id)).thenReturn(mZero.id);
-                when(mUm.getProfileParent(user.id)).thenReturn(mZero);
-            } else {
-                when(mUmInternal.getProfileParentId(user.id)).thenReturn(user.id);
-                when(mUm.getProfileParent(user.id)).thenReturn(null);
-            }
-            when(mUm.getProfileIds(user.id, false)).thenReturn(new int[] {user.id});
-            when(mUmInternal.getProfileIds(user.id, false)).thenReturn(new int[] {user.id});
-            when(mUm.getEnabledProfileIds(user.id)).thenReturn(new int[] {user.id});
-        }
-        when(mUm.getUsers()).thenReturn(mUsers);
-        when(mUmInternal.getUsers(any())).thenReturn(mUsers);
-        when(mUm.getAliveUsers()).thenReturn(mUsers);
-        when(mUm.getProfileIds(mZero.id, false)).thenReturn(
-                new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
-        when(mUmInternal.getProfileIds(mZero.id, false)).thenReturn(
-                new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
-        when(mUm.getEnabledProfileIds(mZero.id)).thenReturn(
-                new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
-        when(mUm.getProfiles(mZero.id)).thenReturn(
-                List.of(mZero, mZeroProfile, mZeroManagedProfile));
+        setupUsers();
 
         mNm = spy(new TestableNotificationManagerService(mContext, mTestableLooper));
         mNm.init("<notification-policy></notification-policy>", null);
 
         mRuleManager = mNm.mNotificationRuleManager;
         mNm.mDefaultUnsupportedAdjustments = new String[] {};
+
+        setupProfiles();
 
         mNm.setNASMigrationDone(mUserId);
         mRegistry = ExtensionRegistryLite.newInstance();
@@ -316,6 +292,43 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         // a lot of tests verify counts about updating defaults, so ignore counts that
         // happen in init()
         Mockito.clearInvocations(mNm, mAssistants);
+    }
+
+    private void setupUsers() {
+        IntArray profileIds = new IntArray();
+        for (UserInfo user : mUsers) {
+            when(mUm.getUserInfo(eq(user.id))).thenReturn(user);
+            when(mUmInternal.getUserInfo(eq(user.id))).thenReturn(user);
+            if (user.isProfile()) {
+                profileIds.add(user.id);
+                when(mUmInternal.getProfileParentId(user.id)).thenReturn(mZero.id);
+                when(mUm.getProfileParent(user.id)).thenReturn(mZero);
+            } else {
+                when(mUmInternal.getProfileParentId(user.id)).thenReturn(user.id);
+                when(mUm.getProfileParent(user.id)).thenReturn(null);
+            }
+        }
+        when(mUm.getUsers()).thenReturn(mUsers);
+        when(mUmInternal.getUsers(any())).thenReturn(mUsers);
+        when(mUm.getProfiles(mZero.id)).thenReturn(List.of());
+    }
+
+    private void setupProfiles() {
+        for (UserInfo user : mUsers) {
+            when(mUm.getProfileIds(user.id, false)).thenReturn(new int[] {user.id});
+            when(mUmInternal.getProfileIds(user.id, false)).thenReturn(new int[] {user.id});
+            when(mUm.getEnabledProfileIds(user.id)).thenReturn(new int[] {user.id});
+        }
+        when(mUm.getAliveUsers()).thenReturn(mUsers);
+        when(mUm.getProfileIds(mZero.id, false)).thenReturn(
+            new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
+        when(mUmInternal.getProfileIds(mZero.id, false)).thenReturn(
+            new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
+        when(mUm.getEnabledProfileIds(mZero.id)).thenReturn(
+            new int[] {mZero.id, mZeroProfile.id, mZeroManagedProfile.id});
+        when(mUm.getProfiles(mZero.id)).thenReturn(
+                List.of(mZero, mZeroProfile, mZeroManagedProfile));
+        mNm.mUserProfiles.updateCache(mContext);
     }
 
     @After
@@ -1233,16 +1246,20 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     }
 
     private void initFromPolicyXml(String policyXml) throws Exception {
+        setupUsers();
         mNm = spy(new TestableNotificationManagerService(mContext, mTestableLooper));
         mNm.init(policyXml, null);
         mAssistants = mNm.mAssistants;
         mRuleManager = mNm.mNotificationRuleManager;
+        setupProfiles();
     }
 
     private void initFromPolicyAndRuleXml(String policyXml, String rulesXml) throws Exception {
+        setupUsers();
         mNm = spy(new TestableNotificationManagerService(mContext, mTestableLooper));
         mNm.init(policyXml, rulesXml);
         mAssistants = mNm.mAssistants;
+        setupProfiles();
     }
 
     @Test
