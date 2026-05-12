@@ -50,7 +50,6 @@ android_library {
         optimize: true,
         shrink: true,
         shrink_resources: true,
-        proguard_compatibility: false,
     },
 }
 
@@ -74,7 +73,6 @@ android_app {
         optimize: true,
         shrink: true,
         shrink_resources: true,
-        proguard_compatibility: false,
     },
 
     uses_libs: [
