@@ -53,7 +53,6 @@ import com.android.ravenwood.common.SneakyThrow;
 import com.android.server.LocalServices;
 
 import org.junit.runner.Description;
-import org.mockito.Mockito;
 import org.mockito.internal.progress.ThreadSafeMockingProgress;
 
 import java.io.File;
@@ -309,9 +308,6 @@ public class RavenwoodDriver {
         // Mockito internal APIs.
         ThreadSafeMockingProgress.mockingProgress().clearListeners();
         ThreadSafeMockingProgress.mockingProgress().reset();
-
-        // This invalidates all inline mocks globally (NOT thread-local like those above).
-        Mockito.framework().clearInlineMocks();
 
         SystemProperties.clearChangeCallbacksForTest();
     }

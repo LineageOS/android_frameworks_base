@@ -46,7 +46,7 @@ import java.io.PrintWriter
 /**
  * This class implements bytecode transformation of HostStubGen.
  */
-class HostStubGenClassProcessor(
+open class HostStubGenClassProcessor(
     private val options: HostStubGenClassProcessorOptions,
     val allClasses: ClassNodes,
     private val errors: HostStubGenErrors = HostStubGenErrors(),
@@ -57,7 +57,7 @@ class HostStubGenClassProcessor(
     private val packageRedirector = PackageRedirectRemapper(options.packageRedirects)
     private val processedAnnotation = setOf(HostStubGenProcessedAsKeep.CLASS_DESCRIPTOR)
 
-    private fun buildVisitor(base: ClassVisitor, className: String): ClassVisitor {
+    open fun buildVisitor(base: ClassVisitor, className: String): ClassVisitor {
         // Connect to the base visitor
         var outVisitor: ClassVisitor = base
 
