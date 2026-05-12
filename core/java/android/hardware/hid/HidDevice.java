@@ -25,12 +25,13 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.content.Context;
+import android.os.Binder;
 import android.os.DeadObjectException;
+import android.os.IBinder;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.text.TextUtils;
-import android.util.CloseGuard;
 import android.util.Log;
 import android.util.Pair;
 
@@ -99,7 +100,7 @@ public final class HidDevice implements AutoCloseable {
     private final @NonNull Context mContext;
     private final @NonNull HidDeviceInfo mInfo;
     private final Object mDeviceLock = new Object();
-    private final @NonNull CloseGuard mCloseGuard = new CloseGuard();
+    private final @NonNull IBinder mToken = new Binder();
     @GuardedBy("mDeviceLock")
     private final List<Pair<Executor,
             OutcomeReceiver<HidDevice, Exception>>> mPendingOpenCallbacks = new ArrayList<>();
@@ -308,13 +309,11 @@ public final class HidDevice implements AutoCloseable {
                     // TODO(b/508113295): Update the service to include IBinder to detect the crash
                     // and cleanly close.
                     String callingPackage = mContext.getOpPackageName();
-                    mService.open(mInfo, TextUtils.emptyIfNull(callingPackage));
+                    mService.open(mInfo, TextUtils.emptyIfNull(callingPackage), mToken);
 
                     synchronized (mDeviceLock) {
                         if (generation != mOpenGeneration) {
                             superseded = true;
-                        } else {
-                            mCloseGuard.open("close");
                         }
                     }
                 } catch (ServiceSpecificException e) {
@@ -476,14 +475,12 @@ public final class HidDevice implements AutoCloseable {
                 mService.close(mInfo);
                 synchronized (mDeviceLock) {
                     mState = State.CLOSED;
-                    mCloseGuard.close();
                 }
             } catch (DeadObjectException e) {
                 synchronized (mDeviceLock) {
                     // If service process has crashed, the connection is effectively dead.
                     // We transition to CLOSED to allow the local handle to be cleaned up.
                     mState = State.CLOSED;
-                    mCloseGuard.close();
                 }
                 throw e.rethrowAsRuntimeException();
             } catch (RemoteException e) {
@@ -493,18 +490,7 @@ public final class HidDevice implements AutoCloseable {
         }
     }
 
-    /** @hide */
-    @SuppressWarnings("Finalize")
-    protected void finalize() throws Throwable {
-        try {
-            if (mCloseGuard != null) {
-                mCloseGuard.warnIfOpen();
-            }
-            close();
-        } finally {
-            super.finalize();
-        }
-    }
+
 
     /**
      * Dispatches the successful open result to a single callback on its executor.
