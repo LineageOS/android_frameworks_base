@@ -70,8 +70,13 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.compat.testing.PlatformCompatChangeRule;
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
+import org.junit.rules.TestRule;
 import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.SizeF;
@@ -131,6 +136,9 @@ public class AppWidgetServiceImplTest {
 
     @Rule
     public SetFlagsRule setFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     private static final int HOST_ID = 42;
 
@@ -696,10 +704,36 @@ public class AppWidgetServiceImplTest {
     }
 
     @Test
-    public void testWidgetViewsMemoryLimit_pre38_bitmap() {
+    @DisableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
+    public void testWidgetViewsMemoryLimit_changeDisabled_bitmap() {
         RemoteViews viewsWithBitmapOverLimit = new RemoteViews(mTestContext.getPackageName(),
                 R.layout.widget_preview);
-        viewsWithBitmapOverLimit.setBitmap(R.id.widget_preview, "method", createTooBigBitmap());
+        viewsWithBitmapOverLimit.setImageViewBitmap(R.id.widget_preview, createTooBigBitmap());
+        Widget widget = setupWidgetWithTargetSdk(36, viewsWithBitmapOverLimit);
+        assertThrows(IllegalArgumentException.class, () -> {
+            mService.ensureWidgetViewsMemoryLimitLocked(widget);
+        });
+    }
+
+    @Test
+    @DisableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
+    public void testWidgetViewsMemoryLimit_changeDisabled_icon() {
+        RemoteViews viewsWithIconOverLimit = new RemoteViews(mTestContext.getPackageName(),
+                R.layout.widget_preview);
+        viewsWithIconOverLimit.setImageViewIcon(R.id.widget_preview, Icon.createWithBitmap(
+                createTooBigBitmap()));
+        Widget widget = setupWidgetWithTargetSdk(36, viewsWithIconOverLimit);
+        // The following will only log, not throw an error
+        mService.ensureWidgetViewsMemoryLimitLocked(widget);
+    }
+
+    @Test
+    @EnableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
+    public void testWidgetViewsMemoryLimit_changeEnabled_bitmap() {
+        RemoteViews viewsWithBitmapOverLimit = new RemoteViews(mTestContext.getPackageName(),
+                R.layout.widget_preview);
+        viewsWithBitmapOverLimit.setImageViewBitmap(R.id.widget_preview, createTooBigBitmap());
+
         Widget widget = setupWidgetWithTargetSdk(37, viewsWithBitmapOverLimit);
         assertThrows(IllegalArgumentException.class, () -> {
             mService.ensureWidgetViewsMemoryLimitLocked(widget);
@@ -707,36 +741,14 @@ public class AppWidgetServiceImplTest {
     }
 
     @Test
-    public void testWidgetViewsMemoryLimit_pre38_icon() {
+    @EnableCompatChanges({AppWidgetServiceImpl.ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT})
+    public void testWidgetViewsMemoryLimit_changeEnabled_icon() {
         RemoteViews viewsWithIconOverLimit = new RemoteViews(mTestContext.getPackageName(),
                 R.layout.widget_preview);
-        viewsWithIconOverLimit.setIcon(R.id.widget_preview, "method", Icon.createWithBitmap(
+        viewsWithIconOverLimit.setImageViewIcon(R.id.widget_preview, Icon.createWithBitmap(
                 createTooBigBitmap()));
+
         Widget widget = setupWidgetWithTargetSdk(37, viewsWithIconOverLimit);
-        // The following will only log, not throw an error
-        mService.ensureWidgetViewsMemoryLimitLocked(widget);
-    }
-
-    @Test
-    public void testWidgetViewsMemoryLimit_post38_bitmap() {
-        RemoteViews viewsWithBitmapOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
-        viewsWithBitmapOverLimit.setBitmap(R.id.widget_preview, "method", createTooBigBitmap());
-
-        Widget widget = setupWidgetWithTargetSdk(38, viewsWithBitmapOverLimit);
-        assertThrows(IllegalArgumentException.class, () -> {
-            mService.ensureWidgetViewsMemoryLimitLocked(widget);
-        });
-    }
-
-    @Test
-    public void testWidgetViewsMemoryLimit_post38_icon() {
-        RemoteViews viewsWithIconOverLimit = new RemoteViews(mTestContext.getPackageName(),
-                R.layout.widget_preview);
-        viewsWithIconOverLimit.setIcon(R.id.widget_preview, "method", Icon.createWithBitmap(
-                createTooBigBitmap()));
-
-        Widget widget = setupWidgetWithTargetSdk(38, viewsWithIconOverLimit);
         assertThrows(IllegalArgumentException.class, () -> {
             mService.ensureWidgetViewsMemoryLimitLocked(widget);
         });
@@ -805,10 +817,12 @@ public class AppWidgetServiceImplTest {
         return  Bitmap.createBitmap(2 * size.x, 2 * size.y, Bitmap.Config.ARGB_8888);
     }
 
-    private static Widget setupWidgetWithTargetSdk(int targetSdk, RemoteViews views) {
+    private Widget setupWidgetWithTargetSdk(int targetSdk, RemoteViews views) {
         Widget widget = new Widget();
         widget.views = views;
         widget.provider = new Provider();
+        widget.provider.id = new AppWidgetServiceImpl.ProviderId(Process.myUid(),
+                new ComponentName(mPkgName, "Provider"), mTestContext.getUserId());
         widget.provider.info = new AppWidgetProviderInfo();
         widget.provider.info.providerInfo = new ActivityInfo();
         widget.provider.info.providerInfo.applicationInfo = new ApplicationInfo();
