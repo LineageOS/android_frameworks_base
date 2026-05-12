@@ -127,6 +127,9 @@ constructor(
             .map { it.to == KeyguardState.DOZING || it.to == KeyguardState.AOD }
             .hydratedStateOf(initialValue = false)
 
+    val isDeviceUnlocked: Boolean
+        get() = deviceUnlockedInteractor.isUnlocked
+
     val isGestureNavigation: Boolean by
         navigationInteractor.isGesturalMode.hydratedStateOf(initialValue = true)
 

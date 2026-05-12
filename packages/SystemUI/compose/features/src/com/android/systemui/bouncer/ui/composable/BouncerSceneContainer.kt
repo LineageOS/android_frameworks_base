@@ -30,8 +30,8 @@ import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.transitions
+import com.android.systemui.scene.shared.model.BouncerScenes
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.transitions.sharedBouncerTransitions
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
@@ -68,7 +68,13 @@ fun BouncerSceneContainer(
         modifier = modifier,
         debugName = "BouncerTopSTL",
     ) {
-        scene(key = Scenes.Gone, userActions = emptyMap()) { Box(Modifier.fillMaxSize()) }
+        scene(key = BouncerScenes.BouncerNotShowing, userActions = emptyMap()) {
+            Box(Modifier.fillMaxSize())
+        }
+
+        scene(key = BouncerScenes.BouncerDismissed, userActions = emptyMap()) {
+            Box(Modifier.fillMaxSize())
+        }
 
         overlay(key = Overlays.Bouncer, userActions = userActions) {
             with(bouncerOverlay) { this@overlay.Content(Modifier) }

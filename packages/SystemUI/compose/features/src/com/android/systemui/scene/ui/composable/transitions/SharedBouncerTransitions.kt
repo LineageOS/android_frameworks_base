@@ -18,6 +18,7 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import com.android.compose.animation.scene.SceneTransitionsBuilder
 import com.android.compose.animation.scene.TransitionKey
+import com.android.systemui.scene.shared.model.BouncerScenes
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.viewmodel.ToBouncerTransitionViewModel
 
@@ -27,6 +28,9 @@ fun SceneTransitionsBuilder.sharedBouncerTransitions(
 ) {
     to(Overlays.Bouncer) { toBouncerTransition(viewModel = toBouncerTransitionViewModel) }
     from(Overlays.Bouncer) { fromBouncerTransition() }
+    from(Overlays.Bouncer, to = BouncerScenes.BouncerDismissed) {
+        fromBouncerTransition(translateUpwards = true)
+    }
     from(Overlays.Bouncer, key = TransitionKey.PredictiveBack, preview = { fromBouncerPreview() }) {
         fromBouncerTransition()
     }
