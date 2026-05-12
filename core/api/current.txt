@@ -22151,6 +22151,7 @@ package android.hardware.input {
 
   public final class InputManager {
     method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.CustomizationAction);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public java.util.Map<android.hardware.input.CustomizationTrigger, android.hardware.input.CustomizationAction> getAllPeripheralCustomizations(int, int);
     method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
     method @Nullable public android.view.InputDevice getInputDevice(int);
     method public int[] getInputDeviceIds();

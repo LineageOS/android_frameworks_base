@@ -50,6 +50,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Vibrator;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.Display;
 import android.view.InputDevice;
@@ -68,6 +69,7 @@ import android.view.inputmethod.InputMethodSubtype;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -2059,6 +2061,41 @@ public final class InputManager {
                 return null;
             }
             return new SystemAction(data.systemAction.actionType);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Retrieves all input customizations for a specific peripheral device.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @return A map of triggers to actions, or an empty map if none exists.
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected.
+     */
+    @NonNull
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public Map<CustomizationTrigger, CustomizationAction> getAllPeripheralCustomizations(
+            int vendorId, int productId) {
+        try {
+            List<AidlPeripheralCustomizationData> list =
+                    mIm.getAllPeripheralCustomizations(vendorId, productId);
+
+            if (list.isEmpty()) {
+                return Collections.emptyMap();
+            }
+
+            Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
+            for (AidlPeripheralCustomizationData data : list) {
+                AidlCustomizationTrigger aidlTrigger = data.trigger;
+                CustomizationTrigger trigger =
+                        CustomizationTrigger.createTriggerForKey(aidlTrigger.mCode);
+                map.put(trigger, new SystemAction(data.systemAction.actionType));
+            }
+            return map;
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
