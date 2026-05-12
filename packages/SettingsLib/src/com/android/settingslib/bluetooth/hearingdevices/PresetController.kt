@@ -36,7 +36,7 @@ import java.util.concurrent.Executor
  */
 class PresetController(
     private val profileManager: LocalBluetoothProfileManager,
-    private val controlCallback: PresetControlCallback
+    private val controlCallback: PresetControlCallback?
 ) : LocalBluetoothProfileManager.ServiceListener {
 
     private val hapClientProfile: HapClientProfile? = profileManager.hapClientProfile
@@ -52,7 +52,7 @@ class PresetController(
         if (hapClientProfile?.isProfileReady == true) {
             profileManager.removeServiceListener(this)
             registerCallback(ThreadUtils.getBackgroundExecutor())
-            controlCallback.onHapClientServiceConnected()
+            controlCallback?.onHapClientServiceConnected()
         }
     }
 
@@ -226,7 +226,7 @@ class PresetController(
      * A wrapper callback that will pass [BluetoothHapClient.Callback] to
      * [PresetControlCallback].
      */
-    private class PresetCallback(private val callback: PresetControlCallback) :
+    private class PresetCallback(private val callback: PresetControlCallback?) :
         BluetoothHapClient.Callback {
 
         override fun onPresetInfoChanged(
@@ -240,7 +240,7 @@ class PresetController(
                     Log.d(TAG, "    preset ${info.index}=${info.name}")
                 }
             }
-            callback.onPresetInfoChangedFromRemote(device, presetInfos)
+            callback?.onPresetInfoChangedFromRemote(device, presetInfos)
         }
 
         override fun onPresetSelected(device: BluetoothDevice, presetIndex: Int, reason: Int) {
@@ -250,27 +250,27 @@ class PresetController(
                     "onPresetSelected, device=$device, presetIndex=$presetIndex, reason=$reason"
                 )
             }
-            callback.onPresetChangedFromRemote(device, presetIndex)
+            callback?.onPresetChangedFromRemote(device, presetIndex)
         }
 
         override fun onPresetSelectionFailed(device: BluetoothDevice, reason: Int) {
             Log.w(TAG, "onPresetSelectionFailed, device=$device")
-            callback.onCommandFailedFromRemote()
+            callback?.onCommandFailedFromRemote()
         }
 
         override fun onPresetSelectionForGroupFailed(hapGroupId: Int, reason: Int) {
             Log.w(TAG, "onPresetSelectionForGroupFailed, hapGroupId=$hapGroupId")
-            callback.onPresetGroupSelectionFailedFromRemote(hapGroupId)
+            callback?.onPresetGroupSelectionFailedFromRemote(hapGroupId)
         }
 
         override fun onSetPresetNameFailed(device: BluetoothDevice, reason: Int) {
             Log.w(TAG, "onSetPresetNameFailed, device=$device")
-            callback.onCommandFailedFromRemote()
+            callback?.onCommandFailedFromRemote()
         }
 
         override fun onSetPresetNameForGroupFailed(hapGroupId: Int, reason: Int) {
             Log.w(TAG, "onSetPresetNameForGroupFailed, hapGroupId=$hapGroupId")
-            callback.onCommandFailedFromRemote()
+            callback?.onCommandFailedFromRemote()
         }
     }
 
