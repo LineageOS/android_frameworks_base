@@ -2793,6 +2793,21 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SKIP_ADMIN_FEATURE_CHECK_FOR_KEYGUARD_RESTRICTIONS)
+    public void testSetKeyguardDisabledFeatures_noDeviceAdminFeature() throws Exception {
+        setup_DeviceAdminFeatureOff();
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        mContext.packageName = admin1.getPackageName();
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_KEYGUARD);
+
+        dpm.setKeyguardDisabledFeatures(null, DevicePolicyManager.KEYGUARD_DISABLE_FINGERPRINT);
+
+        assertThat(dpm.getKeyguardDisabledFeatures(null)).isEqualTo(
+                DevicePolicyManager.KEYGUARD_DISABLE_FINGERPRINT);
+    }
+
+    @Test
     @Ignore("b/277916462")
     public void testSetApplicationHiddenWithDO() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
