@@ -1137,7 +1137,7 @@ public class InsetsControllerTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             clearInvocations(mTestHost);
 
-            // Call applyAnimation which should use InsetsAnimationThreadControlRunner
+            // Call applyAnimation which should use InsetsAnimationControlImpl
             mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
                     false /* skipsCallbacks */, null /* statsToken */);
 
