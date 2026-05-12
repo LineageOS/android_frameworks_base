@@ -22,7 +22,6 @@ import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
 import androidx.collection.ArraySet
-import androidx.collection.MutableScatterMap
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -36,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastForEach
@@ -573,7 +573,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
         }
 
     /** A map between the content and its state */
-    val contentState: MutableScatterMap<ContentKey, ContentState> = MutableScatterMap()
+    val contentState: SnapshotStateMap<ContentKey, ContentState> = SnapshotStateMap()
 
     override var phaseSafeTransitionStates: List<TransitionState> by
         mutableStateOf(transitionStates)
@@ -986,20 +986,20 @@ internal class MutableSceneTransitionLayoutStateImpl(
         sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
         sb.append(", transitionStates=$transitionStates)")
 
-        contentState.forEach { content, state ->
+        contentState.forEach { (content, state) ->
             sb.appendLine()
             sb.append("  ".repeat(depth))
             sb.append("└─ In content: ${content.debugName}")
 
             val printedStates = mutableSetOf<PhaseSafeStlState>()
-            state.nestedContentToState.forEach { _, childState ->
+            state.nestedContentToState.forEach { (_, childState) ->
                 if (printedStates.add(childState)) {
                     sb.appendLine()
                     childState.buildStringTree(sb, depth + 2)
                     sb.appendLine()
                     sb.append("  ".repeat(depth + 2))
                     sb.append("Child has content: ")
-                    state.nestedContentToState.forEach { key, value ->
+                    state.nestedContentToState.forEach { (key, value) ->
                         if (childState === value) {
                             sb.append(key.debugName)
                             sb.append(", ")

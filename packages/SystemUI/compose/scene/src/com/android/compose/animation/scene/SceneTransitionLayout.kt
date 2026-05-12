@@ -901,8 +901,6 @@ internal fun SceneTransitionLayoutForTesting(
             .also { onLayoutImpl?.invoke(it) }
     }
 
-    // TODO(b/317014852): Move this into the SideEffect {} again once STLImpl.scenes is not a
-    // SnapshotStateMap anymore.
     layoutImpl.updateContents(builder, layoutDirection, defaultEffectFactory)
 
     SideEffect {
@@ -937,7 +935,6 @@ internal fun SceneTransitionLayoutForTesting(
         layoutImpl.swipeDetector = swipeDetector
         layoutImpl.transitionInterceptionThreshold = transitionInterceptionThreshold
         layoutImpl.decayAnimationSpec = decayAnimationSpec
-        layoutImpl.syncParentWithCurrentContents()
     }
 
     layoutImpl.Content(modifier)

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.content.element.DefaultElementLookup
 import com.android.compose.animation.scene.content.element.ElementLookup
+import com.android.compose.animation.scene.content.element.MovableElementLookup
 import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
@@ -29,6 +30,7 @@ import com.android.compose.animation.scene.content.state.TransitionState.Transit
 import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.Transformation
 import com.android.compose.animation.scene.transformation.TransformationMatcher
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -855,6 +857,48 @@ class ElementStateTest {
         assertThat(actualState).isEqualTo(expectedState)
     }
 
+    @Test
+    fun movableElementLookup_isComposedInNestedContent() = runTest {
+        val movableKey =
+            MovableElementKey(
+                "MovableA",
+                contents = setOf(NestedSceneA),
+                nestedInContents = setOf(SceneB),
+            )
+        val lookup = MovableElementLookup(movableKey)
+        val result = fakeSceneTransitionLayoutState(backgroundScope, SceneA) {}
+
+        assertThat(lookup.isComposedInNestedContent(result.state, SceneB)).isTrue()
+        assertThat(lookup.isComposedInNestedContent(result.state, SceneA)).isFalse()
+    }
+
+    @Test
+    fun movableElementLookup_getNestedState() = runTest {
+        val movableKey =
+            MovableElementKey(
+                "MovableA",
+                contents = setOf(NestedSceneA),
+                nestedInContents = setOf(SceneB),
+            )
+        val lookup = MovableElementLookup(movableKey)
+        val result =
+            fakeSceneTransitionLayoutState(
+                backgroundScope,
+                SceneA,
+                elementsComposedInContent = mapOf(TestElement to setOf(NestedSceneA)),
+            ) {
+                transitions(transition(SceneA, SceneB))
+
+                child(nestedInParentContent = SceneB) { transitions(Idle(NestedSceneA)) }
+            }
+
+        val parentState = result.state
+        val childState = parentState.contentState[SceneB]!!.nestedElementToState[TestElement]!!
+
+        val nestedState = lookup.getNestedState(parentState, SceneB)
+        assertThat(nestedState).isEqualTo(childState)
+    }
+
     private class FakeSceneTransitionLayoutStateResult(
         val state: MutableSceneTransitionLayoutStateImpl,
         val elementLookups: Map<ElementKey, ElementLookup>,
@@ -1030,6 +1074,7 @@ class ElementStateTest {
                                         ContentState()
                                     }
                                 contentStateObj.nestedElementToState[elementKey] = childState
+                                contentStateObj.nestedContentToState[childContent] = childState
                             }
                         }
                     }
@@ -1060,6 +1105,28 @@ class ElementStateTest {
         b.builder()
         val state = b.build()
         return FakeSceneTransitionLayoutStateResult(state, b.computedElementLookups)
+    }
+
+    private fun MovableElementKey(
+        debugName: String,
+        contents: Set<ContentKey>,
+        nestedInContents: Set<ContentKey>,
+    ): MovableElementKey {
+        val picker =
+            object : StaticElementContentPicker {
+                override val contents = contents
+                override val nestedInContents = immutableArraySetOf(nestedInContents)
+
+                override fun contentDuringTransition(
+                    element: ElementKey,
+                    transition: Transition,
+                    fromContentZIndex: Long,
+                    toContentZIndex: Long,
+                ): ContentKey {
+                    return pickSingleContentIn(contents + nestedInContents, transition, element)
+                }
+            }
+        return MovableElementKey(debugName, picker)
     }
 }
 

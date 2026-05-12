@@ -47,7 +47,7 @@ internal interface PhaseSafeStlState {
      * Return the child state if it exists.
      *
      * @param parentContent the parent content where the NestedSTL is located in
-     * @param childContent one of the contents that the NestedSTL has
+     * @param childContent one of the contents that the NestedSTL has (this is NOT TRANSITIVE!)
      */
     fun getNestedState(parentContent: ContentKey, childContent: ContentKey): PhaseSafeStlState?
 
@@ -55,7 +55,8 @@ internal interface PhaseSafeStlState {
      * Return the child state if it exists.
      *
      * @param parentContent the parent content where the NestedSTL is located in
-     * @param elementKey the element that is composed in the child STL
+     * @param elementKey the element that is composed in the child STL or any of its children. (this
+     *   is TRANSITIVE!)
      */
     fun getNestedState(parentContent: ContentKey, elementKey: ElementKey): PhaseSafeStlState?
 }
