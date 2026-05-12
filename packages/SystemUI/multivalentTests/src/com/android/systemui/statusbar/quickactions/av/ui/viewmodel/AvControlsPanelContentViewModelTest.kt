@@ -98,7 +98,7 @@ class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
             assertThat(underTest.showBlurControls).isFalse()
             assertThat(underTest.showCameraFramingButton).isFalse()
             assertThat(underTest.showStudioMicButton).isFalse()
-            // Live captions is always shown
-            assertThat(underTest.showLiveCaptionsButton).isTrue()
+            // Live captions is only shown when there's an active sensor
+            assertThat(underTest.showLiveCaptionsButton).isFalse()
         }
 }

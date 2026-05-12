@@ -89,8 +89,12 @@ constructor(
 
     /** True if live captions button should be displayed */
     val showLiveCaptionsButton: Boolean by
-        desktopEffectInteractor.model
-            .map { it.liveCaptionsSupported }
+        combine(
+                avControlsChipInteractor.model.map { it.sensorActivityModel },
+                desktopEffectInteractor.model.map { it.liveCaptionsSupported },
+            ) { sensorActivityModel, supported ->
+                supported && sensorActivityModel is SensorActivityModel.Active
+            }
             .hydratedStateOf(initialValue = false)
 
     /** A factory to be used to create view model instances. */
