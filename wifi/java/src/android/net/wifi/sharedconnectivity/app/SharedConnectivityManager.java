@@ -432,6 +432,9 @@ public class SharedConnectivityManager {
                     }
                 } catch (RemoteException e) {
                     Log.e(TAG, "Exception in registerCallback", e);
+                    synchronized (mProxyDataLock) {
+                        mProxyMap.remove(callback);
+                    }
                     callback.onRegisterCallbackFailed(e);
                 }
             });
