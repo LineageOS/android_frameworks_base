@@ -138,7 +138,7 @@ class InputDataStoreTests {
                     )
                     .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION)
                     .setAppLaunchData(
-                        AppLaunchData.createLaunchDataForRole(RoleManager.ROLE_BROWSER)
+                        AppLaunchData.createLaunchDataForRole(RoleManager.ROLE_BROWSER)!!
                     )
                     .build(),
                 InputGestureData.Builder()

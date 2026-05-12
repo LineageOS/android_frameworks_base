@@ -56,4 +56,8 @@
         category="android.intent.category.APP_FILES"
         androidprv:keycode="KEYCODE_F"
         androidprv:modifierState="META" />
+    <bookmark
+        role="android.app.role.NOTES"
+        androidprv:keycode="KEYCODE_N"
+        androidprv:modifierState="META|CTRL" />
 </bookmarks>

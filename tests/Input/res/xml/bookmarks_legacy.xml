@@ -14,7 +14,7 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<bookmarks>
+<bookmarks xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
     <!-- The key combinations for the following shortcuts are legacy way defining bookmarks and we
          should prefer new way of defining bookmarks as shown in {@link bookmarks.xml} -->
     <bookmark
@@ -54,4 +54,9 @@
         class="com.test.BookmarkTest"
         shortcut="j"
         shift="true" />
+
+    <bookmark
+        role="android.app.role.NOTES"
+        shortcut="n"
+        androidprv:modifierState="META|CTRL" />
 </bookmarks>
