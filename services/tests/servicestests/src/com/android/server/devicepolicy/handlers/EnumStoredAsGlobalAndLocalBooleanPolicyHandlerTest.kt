@@ -217,7 +217,7 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
         assertThat(handler.getPolicyUnchecked(anyCaller, scope)).isNull()
     }
 
-    enum class PerUserResolveTestCase(
+    enum class ResolveTestCase(
         val globalValue: Boolean?,
         val localValue: Boolean?,
         val expectedValue: Int?,
@@ -235,14 +235,14 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
 
     @Test
     fun getResolvedPerUserPolicyValue_shouldResolveBetweenBothDefinitions(
-        @TestParameter testCase: PerUserResolveTestCase
+        @TestParameter testCase: ResolveTestCase
     ) {
         val handler = createHandler()
         val userId = 10
 
         doReturn(testCase.globalValue)
             .`when`(mockDelegate)
-            .getResolvedDeviceWidePolicy(eq(globalDefinition))
+            .getResolvedPerUserPolicy(eq(userId), eq(globalDefinition))
         doReturn(testCase.localValue)
             .`when`(mockDelegate)
             .getResolvedPerUserPolicy(eq(userId), eq(localDefinition))
@@ -251,28 +251,21 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
         assertThat(result?.getIntegerField()).isEqualTo(testCase.expectedValue)
     }
 
-    enum class DeviceWideResolveTestCase(val globalValue: Boolean?, val expectedValue: Int?) {
-        NULL(null, null),
-        TRUE(true, VALUE_TRUE),
-        FALSE(false, VALUE_FALSE),
-    }
-
     @Test
-    fun getResolvedDeviceWidePolicyValue_shouldOnlyCheckGlobalDefinition(
-        @TestParameter testCase: DeviceWideResolveTestCase
+    fun getResolvedDeviceWidePolicyValue_shouldResolveBetweenBothDefinitions(
+        @TestParameter testCase: ResolveTestCase
     ) {
         val handler = createHandler(affectedResource = RESOURCE_DEVICE_WIDE)
 
         doReturn(testCase.globalValue)
             .`when`(mockDelegate)
             .getResolvedDeviceWidePolicy(eq(globalDefinition))
+        doReturn(testCase.localValue)
+            .`when`(mockDelegate)
+            .getResolvedDeviceWidePolicy(eq(localDefinition))
 
         val result = handler.getResolvedDeviceWidePolicyUnchecked()
         assertThat(result?.getIntegerField()).isEqualTo(testCase.expectedValue)
-
-        verify(mockDelegate, never()).getResolvedDeviceWidePolicy(eq(localDefinition))
-        verify(mockDelegate, never())
-            .getResolvedPerUserPolicy(any<Int>(), any<PolicyDefinition<Boolean>>())
     }
 
     private class ScopesProvider : TestParameterValuesProvider() {

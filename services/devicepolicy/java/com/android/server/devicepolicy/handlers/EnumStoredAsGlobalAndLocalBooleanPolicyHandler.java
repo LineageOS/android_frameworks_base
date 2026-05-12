@@ -76,7 +76,8 @@ public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandle
 
     @Override
     protected Integer getResolvedPerUserPolicyValue(int userId) {
-        Boolean globalValue = getDelegate().getResolvedDeviceWidePolicy(mGlobalPolicyDefinition);
+        Boolean globalValue =
+                getDelegate().getResolvedPerUserPolicy(userId, mGlobalPolicyDefinition);
         Boolean localValue = getDelegate().getResolvedPerUserPolicy(userId, mLocalPolicyDefinition);
         return resolveInternal(globalValue, localValue);
     }
@@ -84,7 +85,8 @@ public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandle
     @Override
     protected Integer getResolvedDeviceWidePolicyValue() {
         Boolean globalValue = getDelegate().getResolvedDeviceWidePolicy(mGlobalPolicyDefinition);
-        return boxedBooleanToEnum(globalValue);
+        Boolean localValue = getDelegate().getResolvedDeviceWidePolicy(mLocalPolicyDefinition);
+        return resolveInternal(globalValue, localValue);
     }
 
     @Override
