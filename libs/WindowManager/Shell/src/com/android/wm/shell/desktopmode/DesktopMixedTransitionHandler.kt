@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import android.os.Handler
 import android.os.IBinder
@@ -477,8 +478,24 @@ class DesktopMixedTransitionHandler(
                 finishCb,
             )
         }
-        // There's nothing to animate separately, so let the left over handler animate
+
+        // Try slide in animation if needed
+        subAnimationCount = 1 + topTransparentAnimationCount
+        if (
+            animateLaunchWithSlideInToDeskIfNeeded(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCb,
+            )
+        ) {
+            return true
+        }
+
+        // There's nothing to animate separately, so let the leftover handler animate
         // the entire transition.
+        logV("Dispatching launch transition to leftover handler")
         subAnimationCount = 1 + topTransparentAnimationCount
         return dispatchToLeftoverHandler(
             transition,
@@ -687,6 +704,34 @@ class DesktopMixedTransitionHandler(
             startTransaction,
             finishTransaction,
             finishCallback,
+        )
+    }
+
+    private fun animateLaunchWithSlideInToDeskIfNeeded(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCb: TransitionFinishCallback,
+    ): Boolean {
+        if (!Flags.enableFullscreenToDeskSlideOnLaunch()) {
+            return false
+        }
+        val hasClosingFullscreen =
+            info.changes.any {
+                it.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN &&
+                    TransitionUtil.isClosingType(it.mode)
+            }
+        if (!hasClosingFullscreen) {
+            return false
+        }
+        logV("Launch transition has closing fullscreen task, trying slide animation")
+        return slideToDeskFromFullscreenTransitionHandler.startAnimation(
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCb,
         )
     }
 
