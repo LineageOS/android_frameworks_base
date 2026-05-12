@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"කැමරාව භාවිතයේ ඇත"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"මයික්‍රෆෝනය භාවිතා වේ"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"කැමරාව සහ මයික්‍රෆෝනය භාවිතා වේ"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"කැමරාව භාවිතයේ ඇත. තිරය බෙදා ගැනීම ක්‍රියාත්මකයි."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"මයික්‍රෆෝනය භාවිතා වේ. තිරය බෙදා ගැනීම ක්‍රියාත්මකයි."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"කැමරාව සහ මයික්‍රෆෝනය භාවිතා වේ. තිරය බෙදා ගැනීම ක්‍රියාත්මකයි."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"ජංගම දත්ත විරාම කර ඇත"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"දත්ත විරාම කර ඇත"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"ඔබ සැකසූ දත්ත සීමාව ළඟා වී ඇත. ඔබ තවදුරටත් ජංගම දත්ත භාවිත නොකරයි. \n\nඔබ නැවත ආරම්භ කළහොත්, දත්ත භාවිතය සඳහා ගාස්තු අදාළ විය හැකිය."</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"මෙවලම්"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"සජීවී සිරස්තල"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"සැකසීම්"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"සටහන් කර ගැනීම"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"යතුරු පුවරුව"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"උපාංග මයික්‍රෆෝනය අවහිර කිරීම ඉවත් කරන්නද?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"උපාංග කැමරාව අවහිර කිරීම ඉවත් කරන්නද?"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> සංස්කරණය"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> වෙත යන්න"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"තවත් තිර සුරැකුම්"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"සිහින තේරීම් මෙනුව විවෘත කරන්න"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"පරිශීලක මාරුව"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"නිපතන මෙනුව"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"මෙම සැසියේ සියළුම යෙදුම් සහ දත්ත මකාවී."</string>
@@ -850,8 +847,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"අබල කරන්න"</string>
     <string name="sound_settings" msgid="8874581353127418308">"ශබ්ද සහ කම්පනය"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"සැකසීම්"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"හඬ පරිමා සැකසීම්"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"සජීවී සිරස්තල"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"හඬ පරිමාව සුරක්ෂිත මට්ටමට අඩු කරන ලදි"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"නිර්දේශිත ප්‍රමාණයට වඩා වැඩි කාලයක් හෙඩ්ෆෝන් හඬ පරිමාව ඉහළ මට්ටමක පවතී"</string>
@@ -920,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"නිහඬයි"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"කම්පනය"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> වාදනය කරන්නේ"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"මාධ්‍ය වාදනය වනු ඇත"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"ඇමතීම"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"පද්ධති UI සුසරකය"</string>
     <string name="status_bar" msgid="4357390266055077437">"තත්ත්ව තීරුව"</string>
@@ -993,10 +988,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"නිමයි"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"යොදන්න"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ක්‍රියාවිරහිත කරන්න"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"දුරකථනය"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> සැකසීම්"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"නිහඬ"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"පෙරනිමි"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"ස්වයංක්‍රිය"</string>
@@ -1196,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"සංස්කරණය කරන්න"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"පිරිසැලසුම"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ටයිල් ස්ථානගත කිරීමට තට්ටු කරන්න"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"කොටස ස්ථානගත කිරීමට තට්ටු කරන්න"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ටයිල් සංස්කරණය කරන්න"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"ඉක්මන් සැකසුම් ටයිල් ප්‍රතිප්‍රමාණ කරන්න"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"සැකසීම්"</string>
@@ -1246,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"ක්‍රියාත්මක නොකරන්න"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"කෙටිමඟ ක්‍රියාත්මක කරන්න"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"නිරූපකය"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> යනු වර්ණ අපවර්තනය භාවිතා කිරීමට ඇති යතුරු පුවරු කෙටිමඟයි. වර්ණ අපවර්තනය ළා තිර අඳුරු බවට හරවයි. එය අඳුරු තිර ළා බවටද හරවයි."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> යතුරු පුවරු කෙටිමඟ ක්‍රියාත්මක කර ඇත"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"නිරූපකය"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> යනු ප්‍රවේශ්‍යතා විශේෂාංගයක් වන, <xliff:g id="ID_4">^4</xliff:g> භාවිත කිරීමට යතුරු පුවරු කෙටිමඟයි. අන්තර්ගතය විශාල කිරීම සඳහා තිරය ඉක්මනින් විශාලනය කිරීමට මෙය ඔබට ඉඩ දෙයි. විශාලනය කිරීම ක්‍රියාත්මක වූ පසු, විශාලනය සකස් කිරීමට <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"නිරූපකය"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> සහ \"+\" හෝ \"-\" ඔබන්න."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"කෙටිමඟ ක්‍රියාවිරහිත කරන්න"</string>
@@ -1641,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• අවම වශයෙන් එක් උපාංගයක් හෝ උපාංග පැනලයක් තිබේ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"සටහන් ගැනීමේ කෙටිමඟ භාවිතා කිරීමට පෙරනිමි සටහන් යෙදුමක් තෝරන්න"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"යෙදුම තෝරන්න"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"උපාංගය අගුළු දමා ඇති විට සටහන් දෘශ්‍යමාන විය හැක\n\nසමහර යෙදුම් ඔබේ උපාංගය අගුළු දමා ඇති විට සටහන් පෙන්විය හැක, සංස්කරණය කිරීමට හෝ මකා දැමීමට ඉඩ දෙන්න. ඔබ ඔබේ සටහන්වල ඇතුළත් කරන තොරතුරු ගැන සැලකිලිමත් වන්න.\n\nඔබට සැකසීම් තුළ ඕනෑම වේලාවක මෙම විශේෂාංගය ක්‍රියා විරහිත කළ හැක."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"අනුමත කරන්න"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ස්පර්ශ කර අල්ලා සිටීමේ කෙටිමඟ"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"අවලංගු කරන්න"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"දැන් තිර මාරු කරන්න"</string>

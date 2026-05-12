@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Выкарыстоўваецца камера"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Выкарыстоўваецца мікрафон"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Выкарыстоўваюцца камера і мікрафон"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Выкарыстоўваецца камера. Абагульванне экрана ўключана."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Выкарыстоўваецца мікрафон. Абагульванне экрана ўключана."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Выкарыстоўваюцца камера і мікрафон. Абагульванне экрана ўключана."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Мабільная перадача даных прыпынена"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Перадача даных прыпынена"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Ліміт даных, які вы задалі, быў дасягнуты. Вы больш не выкарыстоўваеце мабільную перадачу даных.\n\nКалі вы ўзновіце карыстанне, можа спаганяцца плата за выкарыстанне трафіка."</string>
@@ -713,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Змяніць \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Перайсці ў праграму \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Больш заставак"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Адкрыць меню выбару заставак \"Dream\""</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Перайсці да іншага карыстальніка"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"высоўнае меню"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Усе праграмы і даныя гэтага сеанса будуць выдалены."</string>
@@ -918,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"гук выключаны"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"вібрацыя"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> прайграецца тут:"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Месца прайгравання:"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Ідзе выклік"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Наладка сістэмнага інтэрфейсу карыстальніка"</string>
     <string name="status_bar" msgid="4357390266055077437">"Панэль стану"</string>
@@ -1192,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Змяніць"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Макет"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Націсніце, каб размясціць плітку"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Націсніце, каб размясціць кампанент"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Змяніць пліткі"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Змяніць памер плітак хуткіх налад"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Налады"</string>
@@ -1242,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Не ўключаць"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Уключыць спалучэнне клавіш"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"Клавіша <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – гэта спалучэнне клавіш для выкарыстання інверсіі колераў. Інверсія колеру мяняе светлыя колеры на экране на цёмныя. А цёмныя – наадварот, на светлыя."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Уключана спалучэнне клавіш для выкарыстання функцыі \"<xliff:g id="ID_1">%1$s</xliff:g>\""</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645"><annotation id="action_key_icon">"Значок"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – гэта спалучэнне клавіш для выкарыстання функцыі спецыяльных магчымасцей \"<xliff:g id="ID_4">^4</xliff:g>\". Гэта функцыя дазваляе хутка павялічыць маштаб змесціва на экране. Каб скарэкціраваць маштаб, пасля ўключэння функцыі павелічэння націсніце "<annotation id="action_key_icon">"значок"</annotation>" <xliff:g id="ID_5">^1</xliff:g> + <xliff:g id="ID_6">^2</xliff:g> і \"+\" або \"-\"."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Выключыць спалучэнне клавіш"</string>
@@ -1637,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Даступная прынамсі адна прылада ці панэль прылады."</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Выберыце стандартную праграму для нататак, якая будзе адкрывацца пры націсканні на ярлык"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Выберыце праграму"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Нататкі могуць быць бачнымі на заблакіраванай прыладзе\n\nНекаторыя праграмы могуць паказваць нататкі, уносіць змяненні і выдаляць іх на заблакіраванай прыладзе. Будзьце ўважлівымі да інфармацыі, якую вы ўключаеце ў нататкі.\n\nГэту функцыю можна выключыць у наладах."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Згадзіцца"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Дакраніцеся і ўтрымлівайце ярлык"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Скасаваць"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Пераключыцца на іншы экран"</string>

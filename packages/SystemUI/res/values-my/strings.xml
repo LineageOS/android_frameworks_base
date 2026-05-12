@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"ကင်မရာကို သုံးနေသည်"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"မိုက်ခရိုဖုန်းကို သုံးနေသည်"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"ကင်မရာနှင့် မိုက်ခရိုဖုန်းကို သုံးနေသည်"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"ကင်မရာ သုံးနေသည်။ ဖန်သားပြင်မျှဝေခြင်း ဖွင့်ထားသည်။"</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"မိုက်ခရိုဖုန်း သုံးနေသည်။ ဖန်သားပြင်မျှဝေခြင်း ဖွင့်ထားသည်။"</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"ကင်မရာနှင့် မိုက်ခရိုဖုန်း သုံးနေသည်။ ဖန်သားပြင်မျှဝေခြင်း ဖွင့်ထားသည်။"</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"မိုဘိုင်းဒေတာကို ခေတ္တရပ်ထားသည်"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"ဒေတာ ခေတ္တရပ်တန့်သည်"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"သင်သတ်မှတ်ထားသော ဒေတာကန့်သတ်ချက်သို့ ရောက်နေပါပြီ။ သင်သည် မိုဘိုင်းဒေတာကို အသုံးပြုနေခြင်း မရှိတော့ပါ။\n\nဆက်သုံးမည်ဆိုလျှင် ဒေတာသုံးစွဲခ ကျသင့်နိုင်ပါသည်။"</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"တူးလ်များ"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"တိုက်ရိုက်စာတန်း"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"ဆက်တင်များ"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"မှတ်စုလိုက်ခြင်း"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"ကီးဘုတ်"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"စက်၏မိုက်ခရိုဖုန်းကို ပြန်ဖွင့်မလား"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"စက်၏ကင်မရာကို ပြန်ဖွင့်မလား"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> ကို တည်းဖြတ်ရန်"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> သို့ သွားရန်"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"နောက်ထပ် စခရင်နားချိန်ပုံများ"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"စိတ်ကူးရွေးချယ်မှု မီနူးကို ဖွင့်ရန်"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"အသုံးပြုသူပြောင်းရန်"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ဆွဲချမီနူး"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"ဒီချိတ်ဆက်မှု ထဲက အက်ပ်များ အားလုံး နှင့် ဒေတာကို ဖျက်ပစ်မည်။"</string>
@@ -919,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"အသံပိတ်ထားသည်"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"တုန်ခါရန်"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> ဖွင့်မည့်နေရာ"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"မီဒီယာဖွင့်မည့်နေရာ-"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"ဖုန်းဆက်နေသည်"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"စနစ် UI ဖမ်းစက်"</string>
     <string name="status_bar" msgid="4357390266055077437">"အခြေအနေပြနေရာ"</string>
@@ -1125,8 +1121,7 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"လက်ရှိဝင်းဒိုး ပိတ်ရန်"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"ဒက်စ်တော့ကို ချောင်းကြည့်ရန်/ချောင်းမကြည့်ရန်"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ဒက်စ်တော့များကြား ရွှေ့ရန်"</string>
-    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
-    <skip />
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"လက်ရှိဝင်းဒိုးကို ဒက်စ်တော့များအကြား ရွှေ့ရန်"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"စာရိုက်ခြင်း"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"နောက်ဘာသာစကားသို့ ပြောင်းရန်"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ယခင်ဘာသာစကားသို့ ပြောင်းရန်"</string>
@@ -1193,8 +1188,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"တည်းဖြတ်ရန်"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"အပြင်အဆင်"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"အကွက်ငယ်နေရာချရန် တို့ပါ"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"အစိတ်အပိုင်းကို နေရာချရန် တို့ပါ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"အကွက်ငယ်များ တည်းဖြတ်ခြင်း"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"‘အမြန်ဆက်တင်များ အကွက်ငယ်’ ကို အရွယ်ပြင်ရန်"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"ဆက်တင်များ"</string>
@@ -1243,6 +1237,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"မဖွင့်ပါနှင့်"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"ဖြတ်လမ်း ဖွင့်ရန်"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"သင်္ကေတ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> သည် အရောင်ပြောင်းပြန်ပြုလုပ်ခြင်းကို သုံးရန် လက်ကွက်ဖြတ်လမ်းဖြစ်သည်။ အရောင်ပြောင်းပြန်ပြုလုပ်ခြင်းသည် လင်းသည့်မျက်နှာပြင်ကို မှောင်စေသည်။ မှောင်သည့်ဖန်သားပြင်ကိုလည်း လင်းစေသည်။"</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> လက်ကွက်ဖြတ်လမ်းကို ဖွင့်ထားသည်"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"သင်္ကေတ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> သည် အများသုံးနိုင်သည့် ဝန်ဆောင်မှု <xliff:g id="ID_4">^4</xliff:g> ကို သုံးရန် လက်ကွက်ဖြတ်လမ်းဖြစ်သည်။ ၎င်းသည် အကြောင်းအရာကို ပိုကြီးအောင်လုပ်ရန်အတွက် စခရင်တွင် အမြန်ဇူးမ်ဆွဲခွင့်ပြုသည်။ ချဲ့ခြင်းကို ဖွင့်ပြီးသည်နှင့် <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"သင်္ကေတ"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> နှင့် ဇူးမ်ချိန်ညှိရန် “+” (သို့) “-” ကို နှိပ်ပါ။"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"ဖြတ်လမ်းလင့်ခ်ကို ပိတ်ရန်"</string>
@@ -1638,8 +1636,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• အနည်းဆုံး စက် (သို့) စက်အကန့် တစ်ခု သုံးနိုင်ရမည်"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"မှတ်စုရေးသည့် ဖြတ်လမ်းလင့်ခ်သုံးရန်အတွက် မူရင်းမှတ်စုများအက်ပ် ရွေးရန်"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"အက်ပ်ရွေးရန်"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"စက်ကို လော့ခ်ချထားသည့်အခါ မှတ်စုများကို မြင်နိုင်သည်\n\nသင့်စက်ကို လော့ခ်ချထားသည့်အခါ အက်ပ်အချို့သည် မှတ်စုများပြနိုင်၊ တည်းဖြတ်ခွင့်ပြုနိုင် (သို့) ဖျက်ခွင့်ပြုနိုင်သည်။ သင့်မှတ်စုများတွင် ထည့်သွင်းသော အချက်အလက်များနှင့် ပတ်သက်၍ သတိပြုပါ။\n\nဤလုပ်ဆောင်ချက်ကို ဆက်တင်များတွင် အချိန်မရွေး ပိတ်နိုင်သည်။"</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"သဘောတူညီချက်"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ဖြတ်လမ်းလင့်ခ်ကို ထိပြီးဖိထားပါ"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"မလုပ်တော့"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"စခရင်များ ယခုပြောင်းရန်"</string>

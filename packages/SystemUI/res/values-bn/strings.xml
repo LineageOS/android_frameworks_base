@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"ক্যামেরা ব্যবহার করা হচ্ছে"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"মাইক্রোফোন ব্যবহার করা হচ্ছে"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"ক্যামেরা এবং মাইক্রোফোন ব্যবহার করা হচ্ছে"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"ক্যামেরা ব্যবহার করা হচ্ছে। স্ক্রিন শেয়ার করা চালু আছে।"</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"মাইক্রোফোন ব্যবহার করা হচ্ছে। স্ক্রিন শেয়ার করা চালু আছে।"</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"ক্যামেরা এবং মাইক্রোফোন ব্যবহার করা হচ্ছে। স্ক্রিন শেয়ার করা চালু আছে।"</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"মোবাইল ডেটা সাময়িক ভাবে বন্ধ করা হয়েছে"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"ডেট বিরতি দেওয়া হয়েছে"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"আপনার সেট করা ডেটার সীমা ফুরিয়ে গেছে। আপনি এখন আর মোবাইল ডেটা ব্যবহার করতে পারবেন না।\n\nযদি আপনি আবার শুরু করেন, ডেটা ব্যবহারের জন্য মূল্য প্রযোজ্য হতে পারে।"</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"টুল"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"লাইভ ক্যাপশন"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"সেটিংস"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"নোট-নেওয়া"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"কীবোর্ড"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"ডিভাইসের মাইক্রোফোন আনব্লক করতে চান?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"ডিভাইসের ক্যামেরা আনব্লক করতে চান?"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> এডিট করুন"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>-এ যান"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"আরও স্ক্রিন সেভার"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"স্বপ্নের তালিকা বেছে নেওয়ার মেনু খুলুন"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ব্যবহারকারী পাল্টে দিন"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"পুলডাউন মেনু"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"এই সেশনের সব অ্যাপ ও ডেটা মুছে ফেলা হবে।"</string>
@@ -850,8 +847,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"বন্ধ হবে"</string>
     <string name="sound_settings" msgid="8874581353127418308">"সাউন্ড ও ভাইব্রেশন"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"সেটিংস"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"ভলিউম সেটিংস"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"লাইভ ক্যাপশন"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"ভলিউম কমিয়ে আরও নিরাপদ মাত্রায় নামানো হয়েছে"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"সাজেস্ট করা সময়ের চেয়ে অতিরিক্ত সময় ধরে হেডফোনের ভলিউম বেশি করা আছে"</string>
@@ -920,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"মিউট করা হয়েছে"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"ভাইব্রেট"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g>-এ প্লে করা হচ্ছে"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"মিডিয়া এতে চলবে"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"কল চালু আছে"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"সিস্টেম UI টিউনার"</string>
     <string name="status_bar" msgid="4357390266055077437">"স্ট্যাটাস বার"</string>
@@ -993,10 +988,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"হয়ে গেছে"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"প্রয়োগ করুন"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"বন্ধ করুন"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"ফোন"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> সেটিংস"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"সাইলেন্ট"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ডিফল্ট"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"অটোমেটিক"</string>
@@ -1196,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"এডিট করুন"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"লেআউট"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"টাইল সঠিক জায়গায় রাখার জন্য ট্যাপ করুন"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"কম্পোনেন্ট পজিশন করতে ট্যাপ করুন"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"টাইল এডিট করুন"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"কুইক সেটিংস টাইল ছোট বড় করুন"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"সেটিংস"</string>
@@ -1246,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"চালু করবেন না"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"শর্টকাট চালু করুন"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"আইকন"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> হল কালার ইনভার্সন ব্যবহার করার কীবোর্ড শর্টকাট। কালার ইনভার্সন হালকা স্ক্রিনকে গাঢ় করে। এছাড়াও এই সুবিধা ব্যবহার করলে গাঢ় রঙের স্ক্রিন হালকা হয়ে যায়।"</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> কীবোর্ড শর্টকাট চালু করা হয়েছে"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"আইকন"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> হল <xliff:g id="ID_4">^4</xliff:g> অ্যাক্সেসিবিলিটি ফিচার ব্যবহার করার কীবোর্ড শর্টকাট। এটি আপনাকে কন্টেন্ট বড় করার জন্য স্ক্রিনে দ্রুত জুম-ইন করার সুযোগ দেয়। \'বড় করে দেখা\' ফিচার চালু হয়ে গেলে, জুম অ্যাডজাস্ট করতে <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"আইকন"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> এবং \"+\" বা \"-\" প্রেস করুন।"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"শর্টকাট বন্ধ করুন"</string>
@@ -1641,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• কমপক্ষে একটি ডিভাইস বা ডিভাইস প্যানেল উপলভ্য আছে"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"নোট নেওয়ার শর্টকাট ব্যবহার করতে, ডিফল্ট কোনও নোট অ্যাপ বেছে নিন"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"অ্যাপ বেছে নিন"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"ডিভাইস লক করা থাকলেও নোট দেখা যেতে পারে\n\nডিভাইস লক করা থাকলেও, কিছু অ্যাপ নোট দেখাতে পারে ও এডিট করা বা মুছে দেওয়ার অনুমতি দিতে পারে। আপনার নোটে কোন কোন তথ্য যোগ করবেন তার ব্যাপারে সতর্ক থাকুন।\n\nআপনি সেটিংস থেকে যেকোনও সময় এই ফিচার বন্ধ করে দিতে পারবেন।"</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"সম্মতি"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"শর্টকাট টাচ করে ধরে রাখুন"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"বাতিল করুন"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"এখন স্ক্রিন পাল্টান"</string>

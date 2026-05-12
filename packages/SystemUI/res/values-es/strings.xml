@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Cámara en uso"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Micrófono en uso"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Cámara y micrófono en uso"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Cámara en uso. La pantalla compartida está activada."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Micrófono en uso. La pantalla compartida está activada."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Cámara y micrófono en uso. La pantalla compartida está activada."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Datos móviles en pausa"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Datos pausados"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Se ha alcanzado el límite de datos establecido. Ya no estás utilizando datos móviles.\n\nSi vuelves a activar el uso de datos, es posible que se apliquen cargos."</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Herramientas"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Subtítulos automáticos"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Ajustes"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Tomar notas"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Teclado"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"¿Desbloquear el micrófono del dispositivo?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"¿Desbloquear la cámara del dispositivo?"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Editar <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ir a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Más salvapantallas"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Abrir menú de selección de sueños"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Cambiar de usuario"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menú desplegable"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Se eliminarán todas las aplicaciones y datos de esta sesión."</string>
@@ -850,8 +847,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"desactivar"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Sonido y vibración"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Ajustes"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"Ajustes de volumen"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Subtítulos automáticos"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Volumen bajado a un nivel más seguro"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"El volumen de los auriculares ha estado alto durante más tiempo del recomendado"</string>
@@ -920,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"silenciado"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"vibrar"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"Reproduciendo <xliff:g id="LABEL">%s</xliff:g> en"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Se reproducirá en"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Llamando desde"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Configurador de UI del sistema"</string>
     <string name="status_bar" msgid="4357390266055077437">"Barra de estado"</string>
@@ -993,10 +988,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Hecho"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Aplicar"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Desactivar"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"Teléfono"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"Ajustes de <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Silencio"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Predeterminado"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automática"</string>
@@ -1196,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Editar"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Diseño"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toca para colocar el recuadro"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Toca para colocar el componente"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Editar recuadros"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Cambiar el tamaño de los recuadros de ajustes rápidos"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Ajustes"</string>
@@ -1246,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"No activar"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Activar"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"La combinación de teclas para usar la inversión de colores es "<annotation id="action_key_icon">"icono"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. La inversión de colores hace que las pantallas claras se vuelvan oscuras. También hace que las pantallas oscuras se vuelvan claras."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Combinación de teclas activada para <xliff:g id="ID_1">%1$s</xliff:g>"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"La combinación de teclas para usar <xliff:g id="ID_4">^4</xliff:g>, una función de accesibilidad, es "<annotation id="action_key_icon">"icono"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Esto te permite ampliar rápidamente la pantalla para que el contenido se vea más grande. Una vez que la ampliación esté activada, pulsa "<annotation id="action_key_icon">"icono"</annotation>" <xliff:g id="ID_5">^1</xliff:g> + <xliff:g id="ID_6">^2</xliff:g> y \"+\" o \"-\" para ajustar el zoom."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Desactivar combinación"</string>
@@ -1641,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Al menos un dispositivo o panel de dispositivos están disponibles"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecciona una aplicación de notas predeterminada para usar el acceso directo de toma de notas"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Seleccionar aplicación"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Las notas pueden ser visibles cuando el dispositivo está bloqueado\n\nAlgunas aplicaciones pueden mostrar notas, permitir editarlas o eliminarlas cuando el dispositivo está bloqueado. Ten en cuenta la información que incluyes en tus notas.\n\nPuedes desactivar esta función en cualquier momento en Ajustes."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Aceptar"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Mantén pulsado el acceso directo"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancelar"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Cambia de pantalla ahora"</string>

@@ -411,12 +411,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"カメラを使用中"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"マイクを使用中"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"カメラとマイクを使用中"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"カメラを使用しています。画面共有がオンになっています。"</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"マイクを使用しています。画面共有がオンになっています。"</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"カメラとマイクを使用しています。画面共有がオンになっています。"</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"モバイルデータが一時停止"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"データの一時停止"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"設定したデータ上限に達しました。現在モバイルデータは使用できません。\n\n再開する場合は、データ使用量について請求が発生する可能性があります。"</string>
@@ -589,8 +586,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"ツール"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"自動字幕起こし"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"設定"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"メモ"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"キーボード"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"デバイスのマイクのブロックを解除しますか？"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"デバイスのカメラのブロックを解除しますか？"</string>
@@ -716,7 +712,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g>を編集"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>に移動"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"その他のスクリーンセーバー"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"ドリーム選択メニューを開く"</string>
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"スクリーン セーバーの選択メニューを開く"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ユーザーを切り替える"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"プルダウン メニュー"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"このセッションでのアプリとデータはすべて削除されます。"</string>
@@ -852,8 +848,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"無効にする"</string>
     <string name="sound_settings" msgid="8874581353127418308">"音とバイブレーション"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"設定"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"音量の設定"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"自動字幕起こし"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"音量を安全なレベルまで下げました"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"推奨時間よりも長くヘッドフォンが大音量で設定されています"</string>
@@ -922,8 +917,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"ミュート中"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"バイブレーション"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> の再生先:"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"メディアの再生先"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"通話デバイス:"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"システムUI調整ツール"</string>
     <string name="status_bar" msgid="4357390266055077437">"ステータスバー"</string>
@@ -995,10 +989,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"完了"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"適用"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"OFF にする"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"電話"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> の設定"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"マナー"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"デフォルト"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"自動"</string>
@@ -1130,8 +1122,7 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"現在のウィンドウを閉じる"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"デスクトップの表示 / 非表示"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"デスクトップ間を移動する"</string>
-    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
-    <skip />
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"アクティブなウィンドウをデスクトップ間で移動する"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"入力"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"次の言語に切り替える"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"前の言語に切り替える"</string>
@@ -1198,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編集"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"レイアウト"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"タップしてタイルを配置"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"タップしてコンポーネントを配置します"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"タイルを編集する"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"クイック設定タイルのサイズを変更します"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"設定"</string>
@@ -1248,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"ON にしない"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"ショートカットを ON にする"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"アイコン"</annotation>"+<xliff:g id="ID_2">^2</xliff:g>+<xliff:g id="ID_3">^3</xliff:g> は、色反転機能を使用するためのキーボード ショートカットです。色反転機能を利用すると、明るい画面が暗くなり、暗い画面が明るくなります。"</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g>のキーボード ショートカットを ON にしました"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"アイコン"</annotation>"+<xliff:g id="ID_2">^2</xliff:g>+<xliff:g id="ID_3">^3</xliff:g> は、<xliff:g id="ID_4">^4</xliff:g>のユーザー補助機能を使用するためのキーボード ショートカットです。画面をすばやくズームインして、コンテンツを拡大できます。拡大機能が ON になったら、<xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"アイコン"</annotation>"+<xliff:g id="ID_6">^2</xliff:g> と「+」または「-」を押して、ズームを調整できます。"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"ショートカットを OFF にする"</string>
@@ -1643,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 利用できるデバイスまたはデバイスパネルが 1 つ以上あります"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"メモのショートカットを使用するデフォルトのメモアプリを選択してください"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"アプリを選択"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"デバイスがロックされているときにメモが表示されることがあります\n\n一部のアプリでは、デバイスがロックされている場合でも、メモの表示、編集、削除ができることがあります。メモに書く内容には十分ご注意ください。\n\nこの機能は [設定] でいつでも OFF にできます。"</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"同意"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ショートカットの長押しが必要です"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"キャンセル"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"画面を切り替える"</string>

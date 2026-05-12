@@ -411,12 +411,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Používá se fotoaparát"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Používá se mikrofon"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Používá se fotoaparát a mikrofon"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Fotoaparát se používá. Sdílení obrazovky je zapnuté."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Používá se mikrofon. Sdílení obrazovky je zapnuté."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Používá se fotoaparát a mikrofon. Sdílení obrazovky je zapnuté."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Mobilní data byla pozastavena"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Data jsou pozastavena"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Byl dosažen limit dat. Mobilní datové připojení již nepoužíváte.\n\nPokud jej obnovíte, mohou vám být účtovány poplatky za využití dat."</string>
@@ -589,8 +586,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Nástroje"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Okamžité titulky"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Nastavení"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Psaní poznámek"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Klávesnice"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Odblokovat mikrofon zařízení?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Odblokovat fotoaparát zařízení?"</string>
@@ -716,7 +712,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Upravit spořič obrazovky <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Přejít do aplikace <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Další spořiče obrazovky"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Otevřít nabídku výběru spořiče obrazovky"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Přepnout uživatele"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"rozbalovací nabídka"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Veškeré aplikace a data v této relaci budou vymazána."</string>
@@ -921,8 +918,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"ztlumeno"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"vibrace"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"Přehrávání <xliff:g id="LABEL">%s</xliff:g> přes"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Výstup médií:"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Volání probíhá na:"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Nástroj na ladění uživatelského rozhraní systému"</string>
     <string name="status_bar" msgid="4357390266055077437">"Stavový řádek"</string>
@@ -1195,8 +1191,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Upravit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Rozvržení"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Klepnutím umístěte dlaždici"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Klepnutím umístíte komponentu"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Úprava dlaždic"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Změnit velikost dlaždic Rychlého nastavení"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Nastavení"</string>
@@ -1245,6 +1240,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Nezapínat"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Zapnout zkratku"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikona"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je klávesová zkratka k převrácení barev. Převrácení barev změní světlou obrazovku na tmavou. Nebo naopak změní tmavou obrazovku na světlou."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Klávesová zkratka <xliff:g id="ID_1">%1$s</xliff:g> je zapnutá"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikona"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je klávesová zkratka k použití funkce <xliff:g id="ID_4">^4</xliff:g>, což je funkce pro usnadnění přístupu. Umožňuje rychle přiblížit obrazovku a zvětšit tak obsah. Po zapnutí zvětšení můžete stisknutím <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"ikony"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> a „+“ nebo „-“ upravovat přiblížení."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Vypnout zkratku"</string>
@@ -1640,8 +1639,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Je k dispozici alespoň jedno zařízení nebo panel zařízení"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Vyberte výchozí aplikaci k psaní poznámek, ke které přidružíte zkratku pro poznámky"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Vyberte aplikaci"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Poznámky můžou být viditelné, když je zařízení zamknuté\n\nNěkteré aplikace můžou zobrazovat poznámky, umožňovat jejich úpravy nebo mazání, když je zařízení zamknuté. Dávejte si pozor na informace, které do poznámek uvádíte.\n\nTuto funkci můžete v Nastavení kdykoli vypnout."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Souhlas"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Podržte zkratku"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Zrušit"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Přepnout obrazovky"</string>

@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Càmera en ús"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Micròfon en ús"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Càmera i micròfon en ús"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"La càmera està en ús. La compartició de pantalla està activada."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"El micròfon està en ús. La compartició de pantalla està activada."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"La càmera i el micròfon estan en ús. La compartició de pantalla està activada."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"S\'han posat en pausa les dades mòbils"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Les dades estan aturades"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"S\'ha assolit el límit de dades establert. Ja no estàs utilitzant dades mòbils.\n\nSi reprens l\'ús de les dades, es poden aplicar càrrecs."</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Eines"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Subtítols instantanis"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Configuració"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Presa de notes"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Teclat"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Vols desbloquejar el micròfon del dispositiu?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Vols desbloquejar la càmera del dispositiu?"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Edita <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ves a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Més estalvis de pantalla"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Obre el menú de selecció de somnis"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Canvia d\'usuari"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menú desplegable"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Totes les aplicacions i les dades d\'aquesta sessió se suprimiran."</string>
@@ -919,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"silenciat"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"vibra"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"S\'està reproduint <xliff:g id="LABEL">%s</xliff:g> a"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Es reproduirà a"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Trucant des de"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Personalitzador d\'interfície d\'usuari"</string>
     <string name="status_bar" msgid="4357390266055077437">"Barra d\'estat"</string>
@@ -1193,8 +1189,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edita"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Disseny"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toca per col·locar la icona"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Toca per col·locar el component"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Edita les icones"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Canvia la mida de les icones de configuració ràpida"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Configuració"</string>
@@ -1243,6 +1238,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"No activis"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Activa la drecera"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"Les tecles de drecera "<annotation id="action_key_icon">"icona"</annotation>" <xliff:g id="ID_1">^1</xliff:g>+<xliff:g id="ID_2">^2</xliff:g>+<xliff:g id="ID_3">^3</xliff:g> serveixen per utilitzar la inversió de color. La inversió dels colors converteix les pantalles clares en fosques. També converteix les pantalles fosques en clares."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Les tecles de drecera per a <xliff:g id="ID_1">%1$s</xliff:g> s\'han activat"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"Les tecles de drecera <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icona"</annotation>"+<xliff:g id="ID_2">^2</xliff:g>+<xliff:g id="ID_3">^3</xliff:g> serveixen per utilitzar <xliff:g id="ID_4">^4</xliff:g>, una funció d\'accessibilitat que et permet ampliar ràpidament la pantalla per fer el contingut més gran. Un cop activada l\'ampliació, prem <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"icona"</annotation>"+<xliff:g id="ID_6">^2</xliff:g> i \"+\" o \"-\" per ajustar el zoom."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Desactiva la drecera"</string>
@@ -1638,8 +1637,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Almenys un dispositiu o tauler de dispositius estan disponibles"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecciona una aplicació de notes predeterminada per utilitzar la drecera de presa de notes"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Selecciona una aplicació"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"És possible que les notes siguin visibles quan el dispositiu estigui bloquejat\n\nÉs possible que algunes aplicacions mostrin notes i permetin editar-les o suprimir-les quan el dispositiu estigui bloquejat. Tingues en compte la informació que inclous a les notes.\n\nPots desactivar aquesta funció en qualsevol moment a Configuració."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Consentiment"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Mantén premuda la drecera"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancel·la"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Canvia de pantalla ara"</string>

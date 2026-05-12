@@ -409,12 +409,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Kamera ishlatilmoqda"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Mikrofon ishlatilmoqda"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Kamera va mikrofon ishlatilmoqda"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Kamera ishlatilmoqda. Ekran ulashuvi yoniq."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Mikrofon ishlatilmoqda. Ekran ulashuvi yoniq."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Kamera va mikrofon ishlatilmoqda. Ekran ulashuvi yoniq."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Mobil internet pauza qilindi"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Internetdan foydalanish to‘xtatib qo‘yildi"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Belgilangan trafik sarflab bo‘lindi. Endi mobil internetdan foydalana olmaysiz.\n\nDavom ettiradigan bo‘lsangiz, trafik uchun to‘lov olinishi mumkin."</string>
@@ -587,8 +584,7 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Vositalar"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Jonli izoh"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Sozlamalar"</string>
-    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
-    <skip />
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Qayd olish"</string>
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Klaviatura"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Qurilma mikrofoni blokdan chiqarilsinmi?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Qurilma kamerasi blokdan chiqarilsinmi?"</string>
@@ -714,7 +710,8 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Tahrirlash: <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> sahifasini ochish"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Boshqa ekran lavhalari"</string>
-    <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Orzu tanlash menyusini ochish"</string>
+    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
+    <skip />
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Foydalanuvchini almashtirish"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"tortib tushiriladigan menyu"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Ushbu seansdagi barcha ilovalar va ma’lumotlar o‘chirib tashlanadi."</string>
@@ -919,8 +916,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"sukutda"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"tebranish"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g>da ijro etilmoqda"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Media ijro etiladi"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Chaqiruv yoniq"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"SystemUI Tuner"</string>
     <string name="status_bar" msgid="4357390266055077437">"Holat qatori"</string>
@@ -1125,8 +1121,7 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Joriy oynani yopish"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Desktop rejimini chiqarish/berkitish"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Desktoplar orasida koʻchirish"</string>
-    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
-    <skip />
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Faol oynani ish stollari aro koʻchirish"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Kiritish"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Keyingi tilga almashtirish"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Avvalgi tilga almashtirish"</string>
@@ -1193,8 +1188,7 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Tahrirlash"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Maket"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Katakni joylash uchun bosing"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
-    <skip />
+    <string name="tap_to_position_component" msgid="713673021513203550">"Komponentni joylashtirish uchun bosing"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Kataklarni tahrirlash"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Tezkor sozlamalar katakchasi oʻlchamini oʻzgartirish"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Sozlamalar"</string>
@@ -1243,6 +1237,10 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Yoqilmasin"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Tezkor tugmalarni yoqish"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"belgisi"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ranglarni akslantirish uchun tezkor tugmadir. Ranglarni akslantirish yorqin ranglarni qora ranglarga almashtiradi. Shuningdek, qora ekranni yorqinlashtiradi."</string>
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> tezkor tugmasi yoqildi"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"belgisi"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – qulaylik funksiyasi boʻlgan <xliff:g id="ID_4">^4</xliff:g> ishlatish uchun tezkor tugmadir. Bu kontentni kattalashtirish uchun ekranda tezkor yaqinlashtirish imkonini beradi. Kattalashtirish yoniqligida zumni sozlash uchun <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"belgisi"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> va “+” or “-” tugmalarini bosing."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Tezkor tugmani faolsizlantirish"</string>
@@ -1638,8 +1636,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Kamida bitta qurilma yoki qurilma paneli mavjud"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Qayd yozish yorligʻidan foydalanish uchun birlamchi qayd ilovasini tanlang"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Ilovani tanlang"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Qurilma qulflanganida qaydlar koʻrinishi mumkin\n\nAyrim ilovalar qurilma qulflanganida qaydlarni koʻrsatishi, tahrirlash yoki oʻchirishga ruxsat berishi mumkin. Qaydlar tarkibiga kiritilgan axborotga diqqatli boʻling.\n\nBu funksiyani istalgan vaqtda Sozlamalar orqali faolsizlantirish mumkin."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Rozilik"</string>
+    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
+    <skip />
+    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
+    <skip />
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Yorliqni bosib turing"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Bekor qilish"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Ekranlarni hozir almashtirish"</string>
