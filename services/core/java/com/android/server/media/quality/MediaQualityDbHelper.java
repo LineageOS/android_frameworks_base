@@ -26,6 +26,7 @@ public class MediaQualityDbHelper extends SQLiteOpenHelper {
     private static final String TAG = "MediaQualityDbHelper";
 
     static final int DATABASE_VERSION_1 = 1;
+    static final int DATABASE_VERSION_2 = 2;
     private static final String DATABASE_NAME = "media_quality.db";
     public static final String PICTURE_QUALITY_TABLE_NAME = "picture_quality";
     public static final String SOUND_QUALITY_TABLE_NAME = "sound_quality";
@@ -37,7 +38,7 @@ public class MediaQualityDbHelper extends SQLiteOpenHelper {
     }
 
     private static int getDbVersion() {
-        return DATABASE_VERSION_1;
+        return DATABASE_VERSION_2;
     }
 
     @Override
@@ -60,7 +61,10 @@ public class MediaQualityDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // to do
+        if (oldVersion < DATABASE_VERSION_2) {
+            db.execSQL("ALTER TABLE " + PICTURE_QUALITY_TABLE_NAME
+                    + " ADD COLUMN " + VARIANTS + " TEXT");
+        }
     }
 
 }
