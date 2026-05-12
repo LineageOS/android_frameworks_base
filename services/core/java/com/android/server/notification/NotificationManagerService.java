@@ -135,6 +135,7 @@ import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_
 import static android.service.notification.Flags.callstyleCallbackApi;
 import static android.service.notification.Flags.listenerHintExemptPackages;
 import static android.service.notification.Flags.notificationBitmapOffloading;
+import static android.service.notification.Flags.notificationRemoteviewBitmapOffloading;
 import static android.service.notification.Flags.notificationRegroupOnClassification;
 import static android.service.notification.Flags.redactSensitiveNotificationsBigTextStyle;
 import static android.service.notification.Flags.redactSensitiveNotificationsFromUntrustedListeners;
@@ -9411,6 +9412,13 @@ public class NotificationManagerService extends SystemService {
         return true;
     }
 
+    private boolean shouldOffloadRemoteViewBitmaps() {
+        if (!notificationRemoteviewBitmapOffloading() || mBitmapOffloader == null) {
+            return false;
+        }
+        return true;
+    }
+
     /**
      * @return True if we successfully processed the notification and handed off the task of
      * enqueueing it to a background thread; false otherwise.
@@ -9887,6 +9895,13 @@ public class NotificationManagerService extends SystemService {
                 notification.extras.putParcelable(Notification.EXTRA_PICTURE, null);
                 notification.extras.putParcelable(Notification.EXTRA_PICTURE_ICON, icon);
             }
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+
+        if (shouldOffloadRemoteViewBitmaps()) {
+            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "offloadNotificationRVBitmaps");
+            notification.offloadRemoteViewBitmaps(
+                    b -> mBitmapOffloader.offloadBitmap(BITMAP_SOURCE_NOTIFICATIONS, b));
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
 

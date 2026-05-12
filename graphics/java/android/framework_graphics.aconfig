@@ -89,3 +89,10 @@ flag {
     description: "Cache and reuse ashmem bitmaps created during parceling/unparcelling"
     bug: "487346401"
 }
+
+flag {
+    name: "icon_allocator_hint"
+    namespace: "system_performance"
+    description: "Enable allocator hints for Icons."
+    bug: "488984571"
+}

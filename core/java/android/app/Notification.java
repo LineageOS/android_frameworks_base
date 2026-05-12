@@ -155,8 +155,10 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -3390,6 +3392,23 @@ public class Notification implements Parcelable
         return getSystemClock().instant()
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
+    }
+
+    /**
+     * Offloads bitmaps in all RemoteViews associated with this notification.
+     * @hide
+     */
+    public void offloadRemoteViewBitmaps(Function<Bitmap, Uri> offloader) {
+        final IdentityHashMap<Bitmap, Uri> cache = new IdentityHashMap<>();
+        Function<Bitmap, Uri> cachedOffloader = b ->
+                cache.computeIfAbsent(b, offloader);
+
+        if (contentView != null) contentView.offloadBitmaps(cachedOffloader);
+        if (bigContentView != null) bigContentView.offloadBitmaps(cachedOffloader);
+        if (headsUpContentView != null) headsUpContentView.offloadBitmaps(cachedOffloader);
+        if (publicVersion != null) {
+            publicVersion.offloadRemoteViewBitmaps(cachedOffloader);
+        }
     }
 
     private static void visitIconUri(@NonNull Consumer<Uri> visitor, @Nullable Icon icon) {

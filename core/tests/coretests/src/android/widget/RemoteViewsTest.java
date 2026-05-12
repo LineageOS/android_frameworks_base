@@ -37,6 +37,7 @@ import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -108,6 +109,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Tests for RemoteViews.
@@ -1000,6 +1002,61 @@ public class RemoteViewsTest {
         assertEquals(b2Memory + (2 * b3Memory), rv.estimateIconMemoryUsage());
         assertEquals(b1Memory + (2 * b2Memory) + (2 * b3Memory),
                 rv.estimateTotalBitmapMemoryUsage());
+    }
+
+    @Test
+    public void offloadBitmaps() {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+                .copy(Bitmap.Config.ARGB_8888, false);
+        Icon icon1 = Icon.createWithBitmap(bitmap1);
+
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, icon1);
+
+        // Verify no URIs initially visited
+        Consumer<Uri> visitor = (Consumer<Uri>) spy(Consumer.class);
+        views.visitUris(visitor);
+        verify(visitor, never()).accept(any());
+
+        // Offload bitmaps
+        Uri expectedUri = Uri.parse("content://offload/bitmap1");
+        Function<Bitmap, Uri> offloader = mock(Function.class);
+        doReturn(expectedUri).when(offloader).apply(any());
+
+        views.offloadBitmaps(offloader);
+
+        // Verify offloader was called with the bitmap
+        verify(offloader, times(1)).apply(eq(bitmap1));
+
+        // Verify the URI is now visited
+        views.visitUris(visitor);
+        verify(visitor, times(1)).accept(eq(expectedUri));
+    }
+
+    @Test
+    public void offloadBitmaps_deduplicated() {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+                .copy(Bitmap.Config.ARGB_8888, false);
+        Icon icon1 = Icon.createWithBitmap(bitmap1);
+        Icon icon2 = Icon.createWithBitmap(bitmap1); // Same bitmap
+
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, icon1);
+        views.setImageViewIcon(R.id.text, icon2);
+
+        Uri expectedUri = Uri.parse("content://offload/bitmap1");
+        Function<Bitmap, Uri> offloader = mock(Function.class);
+        doReturn(expectedUri).when(offloader).apply(any());
+
+        views.offloadBitmaps(offloader);
+
+        // Verify offloader was called only once for the same bitmap
+        verify(offloader, times(1)).apply(eq(bitmap1));
+
+        // Verify the URI is visited for all actions
+        Consumer<Uri> visitor = (Consumer<Uri>) spy(Consumer.class);
+        views.visitUris(visitor);
+        verify(visitor, times(2)).accept(eq(expectedUri)); // 1 for R.id.image, 1 for R.id.text
     }
 
     @Test

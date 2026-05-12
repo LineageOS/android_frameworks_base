@@ -20,6 +20,7 @@ import static android.content.Context.CONTEXT_INCLUDE_CODE;
 import static android.content.Context.CONTEXT_RESTRICTED;
 
 import static com.android.graphics.flags.Flags.downscaleUriIcons;
+import static com.android.graphics.flags.Flags.iconAllocatorHint;
 import static com.android.graphics.flags.Flags.iconLoadDrawableReturnNullWhenUriDecodeFails;
 
 import android.annotation.ColorInt;
@@ -174,6 +175,8 @@ public final class Icon implements Parcelable {
 
     // TYPE_RESOURCE: wrap the monochrome drawable in an InsetDrawable with the specified inset
     private float mInsetScale = 0.0f;
+
+    private @ImageDecoder.Allocator int mAllocatorHint = ImageDecoder.ALLOCATOR_SHARED_MEMORY;
 
     /**
      * Gets the type of the icon provided.
@@ -581,7 +584,15 @@ public final class Icon implements Parcelable {
     }
 
     private @Nullable Bitmap decodeBitmapWithPostscaling(Context context, Uri uri) {
-        if (!downscaleUriIcons() || mInt1 <= 0 || mInt2 <= 0) {
+        // When mType is TYPE_URI or TYPE_URI_ADAPTIVE_BITMAP, mInt1 and mInt2
+        // hold the maxWidth and maxHeight hints for downscaling.
+        final int maxWidth = mInt1;
+        final int maxHeight = mInt2;
+        final boolean shouldDownscale = downscaleUriIcons() && maxWidth > 0 && maxHeight > 0;
+
+        // Gate the always-use-ImageDecoder behavior behind the iconAllocatorHint flag.
+        // If the flag is OFF and we don't need to downscale, revert to the safer BitmapFactory path.
+        if (!iconAllocatorHint() && !shouldDownscale) {
             try (InputStream is = getUriInputStream(context)) {
                 return (is == null) ? null : BitmapFactory.decodeStream(is);
             } catch (IOException e) {
@@ -590,30 +601,49 @@ public final class Icon implements Parcelable {
             }
         }
 
-        // When mType is TYPE_URI or TYPE_URI_ADAPTIVE_BITMAP, mInt1 and mInt2
-        // hold the maxWidth and maxHeight hints for downscaling.
-        final int maxWidth = mInt1;
-        final int maxHeight = mInt2;
-
         try {
-            ImageDecoder.Source source =
-                    ImageDecoder.createSource(context.getContentResolver(), uri);
+            ImageDecoder.Source source;
+            final String scheme = uri.getScheme();
+            // If the scheme is null, it means the Icon was likely created with
+            // Icon.createWithFilePath() which uses a raw local file path.
+            // In this case, we must use ImageDecoder.createSource(File) directly
+            // because ContentResolver (used by createSource(Uri)) cannot resolve
+            // scheme-less URIs.
+            if (scheme == null) {
+                source = ImageDecoder.createSource(new File(mString1));
+            } else {
+                source = ImageDecoder.createSource(context.getContentResolver(), uri);
+            }
+
             return ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
-                int originalWidth = info.getSize().getWidth();
-                int originalHeight = info.getSize().getHeight();
-                if (originalWidth > maxWidth || originalHeight > maxHeight) {
-                    float scale = Math.min((float) maxWidth / originalWidth,
-                            (float) maxHeight / originalHeight);
-                    int newWidth = Math.max(1, (int) (scale * originalWidth));
-                    int newHeight = Math.max(1, (int) (scale * originalHeight));
-                    decoder.setTargetSize(newWidth, newHeight);
+                if (shouldDownscale) {
+                    int originalWidth = info.getSize().getWidth();
+                    int originalHeight = info.getSize().getHeight();
+                    if (originalWidth > maxWidth || originalHeight > maxHeight) {
+                        float scale = Math.min((float) maxWidth / originalWidth,
+                                (float) maxHeight / originalHeight);
+                        int newWidth = Math.max(1, (int) (scale * originalWidth));
+                        int newHeight = Math.max(1, (int) (scale * originalHeight));
+                        decoder.setTargetSize(newWidth, newHeight);
+                    }
                 }
-                decoder.setAllocator(ImageDecoder.ALLOCATOR_SHARED_MEMORY);
+                if (iconAllocatorHint() && isValidAllocator(mAllocatorHint)) {
+                    decoder.setAllocator(mAllocatorHint);
+                } else {
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SHARED_MEMORY);
+                }
             });
         } catch (IOException e) {
             Log.w(TAG, "Unable to decode image from URI: " + uri, e);
             return null;
         }
+    }
+
+    private static boolean isValidAllocator(int allocator) {
+        return allocator == ImageDecoder.ALLOCATOR_DEFAULT
+                || allocator == ImageDecoder.ALLOCATOR_SOFTWARE
+                || allocator == ImageDecoder.ALLOCATOR_SHARED_MEMORY
+                || allocator == ImageDecoder.ALLOCATOR_HARDWARE;
     }
 
     private static int calculateInSampleSize(
@@ -829,6 +859,7 @@ public final class Icon implements Parcelable {
         this.mInsetScale = source.mInsetScale;
         this.mInt1 = source.mInt1;
         this.mInt2 = source.mInt2;
+        this.mAllocatorHint = source.mAllocatorHint;
     }
 
     /**
@@ -1162,6 +1193,24 @@ public final class Icon implements Parcelable {
     }
 
     /**
+     * Sets the preferred allocator for decoding this Icon (if it is a URI icon).
+     * @param allocatorHint preferred allocator, e.g. {@link ImageDecoder#ALLOCATOR_HARDWARE}
+     * @hide
+     */
+    public void setAllocatorHint(@ImageDecoder.Allocator int allocatorHint) {
+        mAllocatorHint = allocatorHint;
+    }
+
+    /**
+     * Returns the preferred allocator for decoding this Icon.
+     * @return preferred allocator
+     * @hide
+     */
+    public @ImageDecoder.Allocator int getAllocatorHint() {
+        return mAllocatorHint;
+    }
+
+    /**
      * Store a blending mode to use whenever this Icon is drawn.
      *
      * @param mode a blending mode, as in {@link Drawable#setTintMode(PorterDuff.Mode)}, may be null
@@ -1305,6 +1354,7 @@ public final class Icon implements Parcelable {
             mTintList = ColorStateList.CREATOR.createFromParcel(in);
         }
         mBlendMode = BlendMode.fromValue(in.readInt());
+        mAllocatorHint = in.readInt();
     }
 
     @Override
@@ -1343,6 +1393,7 @@ public final class Icon implements Parcelable {
             mTintList.writeToParcel(dest, flags);
         }
         dest.writeInt(BlendMode.toValue(mBlendMode));
+        dest.writeInt(mAllocatorHint);
     }
 
     public static final @android.annotation.NonNull Parcelable.Creator<Icon> CREATOR

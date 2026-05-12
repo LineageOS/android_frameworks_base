@@ -75,6 +75,7 @@ import android.content.theming.ThemeStyle;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BlendMode;
+import android.graphics.ImageDecoder;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PorterDuff;
@@ -781,6 +782,14 @@ public class RemoteViews implements Parcelable, Filter {
             // Nothing to visit by default.
         }
 
+        /**
+         * Updates the transient references to the shared ImageCache.
+         * @hide
+         */
+        public void updateActionImageCacheReferences(@NonNull ImageCache sharedCache) {
+            // Do nothing by default
+        }
+
         public abstract void writeToParcel(Parcel dest, int flags);
 
         /**
@@ -904,6 +913,32 @@ public class RemoteViews implements Parcelable, Filter {
         }
         if (mPortrait != null) {
             mPortrait.visitRemoteViews(visitor);
+        }
+    }
+
+    /**
+     * Offloads bitmaps in this RemoteViews and all nested RemoteViews' ImageCaches.
+     * @hide
+     */
+    public void offloadBitmaps(@NonNull Function<Bitmap, Uri> offloader) {
+        if (!mIsRoot) {
+            Log.w(LOG_TAG, "Not offloading bitmaps on non-root RemoteViews");
+            return;
+        }
+
+        boolean modified = mImageCache.offloadBitmaps(offloader);
+
+        if (modified) {
+            final ImageCache rootCache = mImageCache;
+            visitRemoteViews(rv -> rv.updateActionsImageCacheReferencesInternal(rootCache));
+        }
+    }
+
+    private void updateActionsImageCacheReferencesInternal(ImageCache rootCache) {
+        if (mActions != null) {
+            for (int i = 0; i < mActions.size(); i++) {
+                mActions.get(i).updateActionImageCacheReferences(rootCache);
+            }
         }
     }
 
@@ -2632,6 +2667,38 @@ public class RemoteViews implements Parcelable, Filter {
             return total;
         }
 
+        /**
+         * Offloads all bitmap-backed icons in the cache by using the provided offloader.
+         * @hide
+         */
+        public boolean offloadBitmaps(@NonNull Function<Bitmap, Uri> offloader) {
+            boolean modified = false;
+            for (int i = 0; i < mEntries.size(); i++) {
+                LocalImage image = mEntries.get(i);
+                Icon icon = image.getIcon();
+                if (icon != null && (icon.getType() == Icon.TYPE_BITMAP
+                        || icon.getType() == Icon.TYPE_ADAPTIVE_BITMAP)) {
+                    Bitmap bitmap = icon.getBitmap();
+                    if (bitmap != null) {
+                        Uri uri = offloader.apply(bitmap);
+                        if (uri != null) {
+                            Icon newIcon = Icon.createWithContentUri(icon, uri);
+                            newIcon.setAllocatorHint(ImageDecoder.ALLOCATOR_HARDWARE);
+                            LocalImage newImage = new LocalImage(newIcon,
+                                    image.isConvertedFromBitmap());
+                            mEntries.set(i, newImage);
+                            modified = true;
+                        }
+                    }
+                }
+            }
+
+            if (modified) {
+                rebuildHashes();
+            }
+            return modified;
+        }
+
         public LocalImage getLocalImage(int id) {
             return (id == -1 || id >= mEntries.size()) ? null : mEntries.get(id);
         }
@@ -2796,6 +2863,11 @@ public class RemoteViews implements Parcelable, Filter {
             }
             mImageId = rootData.mImageCache.getImageId(mLocalImage);
             mLocalImage = rootData.mImageCache.getLocalImage(mImageId);
+        }
+
+        @Override
+        public void updateActionImageCacheReferences(@NonNull ImageCache sharedCache) {
+            mLocalImage = sharedCache.getLocalImage(mImageId);
         }
 
         @Override
