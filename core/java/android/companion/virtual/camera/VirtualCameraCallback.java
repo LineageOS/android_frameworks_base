@@ -16,12 +16,11 @@
 
 package android.companion.virtual.camera;
 
-import android.annotation.FlaggedApi;
+
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.companion.virtualdevice.flags.Flags;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CaptureRequest;
@@ -52,7 +51,6 @@ public interface VirtualCameraCallback {
      * {@link CameraCaptureSession.StateCallback#onConfigured(CameraCaptureSession)}
      * is called.
      */
-    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_ON_OPEN)
     default void onOpenCamera() {}
 
     /**

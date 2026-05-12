@@ -4567,7 +4567,7 @@ package android.companion.virtual.camera {
 
   public interface VirtualCameraCallback {
     method public default void onConfigureSession(@NonNull android.companion.virtual.camera.VirtualCameraSessionConfig, @Nullable java.util.function.ObjLongConsumer<android.hardware.camera2.CaptureResult>);
-    method @FlaggedApi("android.companion.virtualdevice.flags.virtual_camera_on_open") public default void onOpenCamera();
+    method public default void onOpenCamera();
     method public default void onProcessCaptureRequest(int, long);
     method public default void onProcessCaptureRequest(int, long, @Nullable android.hardware.camera2.CaptureRequest);
     method public void onStreamClosed(int);
