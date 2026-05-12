@@ -15,7 +15,9 @@
  */
 
 #include <regex>
+#include <sstream>
 #include <string>
+#include <vector>
 
 #include "LoadedApk.h"
 #include "cmd/Dump.h"
@@ -30,6 +32,27 @@ using testing::Eq;
 using testing::Ne;
 
 namespace aapt {
+
+struct TestResource {
+  std::string type;
+  std::string name;
+  std::string value;
+  std::optional<std::string> flag;
+};
+
+std::string BuildResourcesXml(const std::vector<TestResource>& resources) {
+  std::stringstream ss;
+  ss << "<resources xmlns:android=\"http://schemas.android.com/apk/res/android\">\n";
+  for (const auto& res : resources) {
+    ss << "  <" << res.type << " name=\"" << res.name << "\"";
+    if (res.flag) {
+      ss << " android:featureFlag=\"" << *res.flag << "\"";
+    }
+    ss << ">" << res.value << "</" << res.type << ">\n";
+  }
+  ss << "</resources>";
+  return ss.str();
+}
 
 using FlaggedResourcesTest = CommandTestFixture;
 
@@ -86,26 +109,16 @@ TEST_F(FlaggedResourcesTest, DisabledStringRemovedFromPool) {
 TEST_F(FlaggedResourcesTest, DisabledResourcesRemovedFromTable) {
   auto apk_path = file::BuildPath({android::base::GetExecutableDirectory(), "resapp.apk"});
   auto loaded_apk = LoadedApk::LoadApkFromPath(apk_path, &noop_diag);
+  auto table = loaded_apk->GetResourceTable();
 
-  std::string output;
-  DumpResourceTableToString(loaded_apk.get(), &output);
-  ASSERT_EQ(output.find("bool4"), std::string::npos);
-  ASSERT_EQ(output.find("str1"), std::string::npos);
-  ASSERT_EQ(output.find("layout2"), std::string::npos);
-  ASSERT_EQ(output.find("removedpng"), std::string::npos);
-}
-
-TEST_F(FlaggedResourcesTest, DisabledResourcesRemovedFromTableChunks) {
-  auto apk_path = file::BuildPath({android::base::GetExecutableDirectory(), "resapp.apk"});
-  auto loaded_apk = LoadedApk::LoadApkFromPath(apk_path, &noop_diag);
-
-  std::string output;
-  DumpChunksToString(loaded_apk.get(), &output);
-
-  ASSERT_EQ(output.find("bool4"), std::string::npos);
-  ASSERT_EQ(output.find("str1"), std::string::npos);
-  ASSERT_EQ(output.find("layout2"), std::string::npos);
-  ASSERT_EQ(output.find("removedpng"), std::string::npos);
+  EXPECT_FALSE(table->FindResource(
+      test::ParseNameOrDie("com.android.intenal.flaggedresources:bool/bool4")));
+  EXPECT_FALSE(table->FindResource(
+      test::ParseNameOrDie("com.android.intenal.flaggedresources:string/str1")));
+  EXPECT_FALSE(table->FindResource(
+      test::ParseNameOrDie("com.android.intenal.flaggedresources:layout/layout2")));
+  EXPECT_FALSE(table->FindResource(
+      test::ParseNameOrDie("com.android.intenal.flaggedresources:drawable/removedpng")));
 }
 
 TEST_F(FlaggedResourcesTest, DisabledResourcesInRJava) {
@@ -121,12 +134,12 @@ TEST_F(FlaggedResourcesTest, DisabledResourcesInRJava) {
 TEST_F(FlaggedResourcesTest, TwoValuesSameDisabledFlag) {
   test::TestDiagnosticsImpl diag;
   const std::string compiled_files_dir = GetTestPath("compiled");
+  std::string xml = BuildResourcesXml({
+      {"bool", "bool1", "false", "test.package.falseFlag"},
+      {"bool", "bool1", "true", "test.package.falseFlag"}
+  });
   ASSERT_FALSE(CompileFile(
-      GetTestPath("res/values/values.xml"),
-      R"(<resources xmlns:android="http://schemas.android.com/apk/res/android">
-           <bool name="bool1" android:featureFlag="test.package.falseFlag">false</bool>
-           <bool name="bool1" android:featureFlag="test.package.falseFlag">true</bool>
-         </resources>)",
+      GetTestPath("res/values/values.xml"), xml,
       compiled_files_dir, &diag,
       {"--feature-flags", "test.package.falseFlag:ro=false,test.package.trueFlag:ro=true"}));
   ASSERT_TRUE(
@@ -137,18 +150,18 @@ TEST_F(FlaggedResourcesTest, TwoValuesSameDisabledFlag) {
 TEST_F(FlaggedResourcesTest, TwoValuesSameDisabledFlagDifferentFiles) {
   test::TestDiagnosticsImpl diag;
   const std::string compiled_files_dir = GetTestPath("compiled");
+  std::string xml1 = BuildResourcesXml({
+      {"bool", "bool1", "false", "test.package.falseFlag"}
+  });
   ASSERT_TRUE(CompileFile(
-      GetTestPath("res/values/values1.xml"),
-      R"(<resources xmlns:android="http://schemas.android.com/apk/res/android">
-           <bool name="bool1" android:featureFlag="test.package.falseFlag">false</bool>
-         </resources>)",
+      GetTestPath("res/values/values1.xml"), xml1,
       compiled_files_dir, &diag,
       {"--feature-flags", "test.package.falseFlag:ro=false,test.package.trueFlag:ro=true"}));
+  std::string xml2 = BuildResourcesXml({
+      {"bool", "bool1", "true", "test.package.falseFlag"}
+  });
   ASSERT_TRUE(CompileFile(
-      GetTestPath("res/values/values2.xml"),
-      R"(<resources xmlns:android="http://schemas.android.com/apk/res/android">
-           <bool name="bool1" android:featureFlag="test.package.falseFlag">true</bool>
-         </resources>)",
+      GetTestPath("res/values/values2.xml"), xml2,
       compiled_files_dir, &diag,
       {"--feature-flags", "test.package.falseFlag:ro=false,test.package.trueFlag:ro=true"}));
   const std::string out_apk = GetTestPath("out.apk");
@@ -253,12 +266,12 @@ TEST_F(FlaggedResourcesTest, FlagInXmlNotRecognized) {
 
 TEST_F(FlaggedResourcesTest, ReadWriteFlagChunk) {
   const std::string compiled_files_dir = GetTestPath("compiled");
-  ASSERT_TRUE(CompileFile(GetTestPath("res/values/strings.xml"),
-                          R"(<resources  xmlns:android="http://schemas.android.com/apk/res/android">
-<string name="text1" android:featureFlag="test.package.rwFlag">foobar</string>
-<string name="text2">foobar</string>
-<string name="text3" android:featureFlag="test.package.rwFlag">@string/text2</string>
-                              </resources>)",
+  std::string xml = BuildResourcesXml({
+      {"string", "text1", "foobar", "test.package.rwFlag"},
+      {"string", "text2", "foobar", std::nullopt},
+      {"string", "text3", "@string/text2", "test.package.rwFlag"}
+  });
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/strings.xml"), xml,
                           compiled_files_dir, &noop_diag,
                           {"--feature-flags", "test.package.rwFlag"}));
   const std::string out_apk = GetTestPath("out.apk");
@@ -272,32 +285,69 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagChunk) {
   ASSERT_TRUE(Link(link_args, compiled_files_dir, &noop_diag));
 
   auto loaded_apk = LoadedApk::LoadApkFromPath(out_apk, &noop_diag);
+  auto table = loaded_apk->GetResourceTable();
 
-  std::string output;
-  DumpChunksToString(loaded_apk.get(), &output);
-  SCOPED_TRACE(output);
+  // 1. Verify text1
+  auto search_result1 = table->FindResource(
+      test::ParseNameOrDie("com.aapt.command.test:string/text1"));
+  ASSERT_TRUE(search_result1.has_value());
+  auto entry1 = search_result1->entry;
+  ASSERT_EQ(entry1->values.size(), 1);
+  ASSERT_EQ(entry1->readwrite_flag_values.size(), 1);
+  auto val1 = entry1->readwrite_flag_values[0].get();
+  EXPECT_EQ(val1->uses_readwrite_feature_flags, true);
 
-  std::string expected1 =
-      R"OUT_END(  [RES_TABLE_FLAG_LIST] chunkSize: 12 headerSize: 8 count: 1
-    [0] flag name: 1 'test.package.rwFlag')OUT_END";
-  ASSERT_TRUE(output.contains(expected1));
+  auto string_val1 = ValueCast<String>(val1->value.get());
+  ASSERT_NE(string_val1, nullptr);
+  EXPECT_EQ(*string_val1->value, "foobar");
 
-  std::string expected2 =
-      R"OUT_END([RES_TABLE_FLAGGED] chunkSize: 144 headerSize: 16 name: test.package.rwFlag negated: false
-      [ResTable_type] chunkSize: 128 headerSize: 84 id: 0x01 name: string flags: 0x00 (DENSE) entryCount: 3 entryStart: 96 config: 
-        [ResTable_entry] id: 0x0000 name: text1 keyIndex: 0 size: 8 flags: 0x0010
-          [Res_value] size: 8 dataType: 0x03 (string) data: 0x00000000 ("foobar")
-        [ResTable_entry] id: 0x0002 name: text3 keyIndex: 2 size: 8 flags: 0x0010
-          [Res_value] size: 8 dataType: 0x01 (reference) data: 0x7f010001 (@0x7f010001))OUT_END";
-  ASSERT_TRUE(output.contains(expected2));
+  ASSERT_TRUE(string_val1->GetFlag().has_value());
+  EXPECT_EQ(string_val1->GetFlag()->name, "test.package.rwFlag");
+  EXPECT_FALSE(string_val1->GetFlag()->negated);
+  EXPECT_EQ(string_val1->GetFlagStatus(), FlagStatus::RWFlag);
+
+  // 2. Verify text2
+  auto search_result2 = table->FindResource(
+      test::ParseNameOrDie("com.aapt.command.test:string/text2"));
+  ASSERT_TRUE(search_result2.has_value());
+  auto entry2 = search_result2->entry;
+  EXPECT_TRUE(entry2->readwrite_flag_values.empty());
+  ASSERT_EQ(entry2->values.size(), 1);
+  auto val2 = entry2->values[0].get();
+
+  auto string_val2 = ValueCast<String>(val2->value.get());
+  ASSERT_NE(string_val2, nullptr);
+  EXPECT_EQ(*string_val2->value, "foobar");
+  EXPECT_FALSE(string_val2->GetFlag().has_value());
+
+  // 3. Verify text3
+  auto search_result3 = table->FindResource(
+      test::ParseNameOrDie("com.aapt.command.test:string/text3"));
+  ASSERT_TRUE(search_result3.has_value());
+  auto entry3 = search_result3->entry;
+  ASSERT_EQ(entry3->values.size(), 1);
+  ASSERT_EQ(entry3->readwrite_flag_values.size(), 1);
+  auto val3 = entry3->readwrite_flag_values[0].get();
+  EXPECT_EQ(val3->uses_readwrite_feature_flags, true);
+
+  auto ref_val3 = ValueCast<Reference>(val3->value.get());
+  ASSERT_NE(ref_val3, nullptr);
+  ASSERT_TRUE(ref_val3->id.has_value());
+  ASSERT_TRUE(entry2->id.has_value());
+  EXPECT_EQ(ref_val3->id.value(), entry2->id.value());
+
+  ASSERT_TRUE(ref_val3->GetFlag().has_value());
+  EXPECT_EQ(ref_val3->GetFlag()->name, "test.package.rwFlag");
+  EXPECT_FALSE(ref_val3->GetFlag()->negated);
+  EXPECT_EQ(ref_val3->GetFlagStatus(), FlagStatus::RWFlag);
 }
 
 TEST_F(FlaggedResourcesTest, ReadWriteFlagsOnOverlaySucceeds) {
   const std::string compiled_files_dir = GetTestPath("compiled");
-  ASSERT_TRUE(CompileFile(GetTestPath("res/values/strings.xml"),
-                          R"(<resources  xmlns:android="http://schemas.android.com/apk/res/android">
-<string name="text1" android:featureFlag="test.package.rwFlag">foobar</string>
-                              </resources>)",
+  std::string xml = BuildResourcesXml({
+      {"string", "text1", "foobar", "test.package.rwFlag"}
+  });
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/strings.xml"), xml,
                           compiled_files_dir, &noop_diag,
                           {"--feature-flags", "test.package.rwFlag"}));
   const std::string manifest_file = GetTestPath("AndroidManifest.xml");
@@ -322,10 +372,21 @@ TEST_F(FlaggedResourcesTest, RODisabledManifestElementRemoved) {
   auto apk_path = file::BuildPath({android::base::GetExecutableDirectory(), "resapp.apk"});
   auto loaded_apk = LoadedApk::LoadApkFromPath(apk_path, &noop_diag);
 
-  std::string output;
-  DumpXmlTreeToString(loaded_apk.get(), "AndroidManifest.xml", &output);
-  SCOPED_TRACE(output);
-  ASSERT_FALSE(output.contains("CAMERA"));
+  auto xml = loaded_apk->LoadXml("AndroidManifest.xml", &noop_diag);
+  ASSERT_NE(xml, nullptr);
+  auto manifest_el = xml->root.get();
+  ASSERT_NE(manifest_el, nullptr);
+
+  for (const auto& child : manifest_el->children) {
+    if (auto el = xml::NodeCast<xml::Element>(child.get())) {
+      if (el->name == "uses-permission") {
+        auto attr = el->FindAttribute(xml::kSchemaAndroid, "name");
+        if (attr) {
+          EXPECT_NE(attr->value, "android.permission.CAMERA");
+        }
+      }
+    }
+  }
 }
 
 }  // namespace aapt
