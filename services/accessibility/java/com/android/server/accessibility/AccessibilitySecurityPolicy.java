@@ -98,6 +98,11 @@ public class AccessibilitySecurityPolicy {
          * Returns the {@link android.os.UserManager#getVisibleUsers() visible users}.
          */
         @Nullable SparseBooleanArray getVisibleUserIdsLocked();
+
+        /**
+         * Returns the userId assigned to the specified display.
+         */
+        int getUserAssignedToDisplayLocked(int displayId);
     }
 
     private final Context mContext;
