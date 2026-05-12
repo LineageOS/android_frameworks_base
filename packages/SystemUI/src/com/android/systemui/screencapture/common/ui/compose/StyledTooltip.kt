@@ -16,6 +16,10 @@
 
 package com.android.systemui.screencapture.common.ui.compose
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +42,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+private const val HOVER_DELAY_MS = 2000L
 
 @Composable
 fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
@@ -54,6 +61,18 @@ fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
         val tooltipMaxWidth = TooltipDefaults.richTooltipMaxWidth
         val tertiaryColor = MaterialTheme.colorScheme.tertiaryFixed
         val onTertiaryColor = MaterialTheme.colorScheme.onTertiaryFixed
+
+        val interactionSource = remember { MutableInteractionSource() }
+        val isHovered by interactionSource.collectIsHoveredAsState()
+
+        LaunchedEffect(isHovered) {
+            if (isHovered) {
+                delay(HOVER_DELAY_MS)
+                tooltipState.show()
+            } else {
+                tooltipState.dismiss()
+            }
+        }
 
         TooltipBox(
             positionProvider =
@@ -84,8 +103,8 @@ fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
             },
             state = tooltipState,
             focusable = false,
-            enableUserInput = true,
-            content = content,
+            enableUserInput = false,
+            content = { Box(Modifier.hoverable(interactionSource)) { content() } },
         )
     } else {
         content()
