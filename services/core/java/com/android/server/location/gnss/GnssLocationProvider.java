@@ -896,11 +896,9 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
         }
         mHandler.post(() -> {
             updateEnabled();
-            if (Flags.gnssRestartLocationRequestOnResume()) {
-                // When exiting suspended mode, if GPS is enabled, restart the location request.
-                if (isExitingSuspend && isGpsEnabled()) {
-                    restartLocationRequest();
-                }
+            // When exiting suspended mode, if GPS is enabled, restart the location request.
+            if (isExitingSuspend && isGpsEnabled()) {
+                restartLocationRequest();
             }
         });
     }
