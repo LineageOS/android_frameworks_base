@@ -147,6 +147,12 @@
     <string name="desktop_mode_talkback_state_minimizing" msgid="7406911785134757827">"Minimizing app window"</string>
     <string name="desktop_mode_talkback_state_focused" msgid="6287982923335568236">"<xliff:g id="APP_NAME">%1$s</xliff:g> (Focused)"</string>
     <string name="desktop_mode_talkback_state_not_focused" msgid="4640618691603218929">"<xliff:g id="APP_NAME">%1$s</xliff:g> (Not Focused)"</string>
+    <!-- no translation found for desktop_mode_talkback_state_peeked (1505577054237541357) -->
+    <skip />
+    <!-- no translation found for desktop_mode_talkback_state_unpeeked (4529710923449923317) -->
+    <skip />
+    <!-- no translation found for desktop_mode_peek_touch_region_description (1099017895958417037) -->
+    <skip />
     <string name="desktop_mode_layout_menu_immersive_button_text" msgid="9009888844507160172">"Immersive"</string>
     <string name="desktop_mode_layout_menu_immersive_restore_button_text" msgid="3110073879417912032">"Restore"</string>
     <string name="desktop_mode_layout_menu_maximize_button_text" msgid="5586863071181530250">"Maximize"</string>

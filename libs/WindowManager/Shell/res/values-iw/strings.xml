@@ -83,14 +83,14 @@
     <string name="bubbles_dont_bubble_conversation" msgid="310000317885712693">"להפסיק להציג בועות לשיחה"</string>
     <string name="bubbles_user_education_title" msgid="2112319053732691899">"שיחות בבועות"</string>
     <string name="bubbles_user_education_description" msgid="4215862563054175407">"שיחות חדשות מופיעות כסמלים צפים או בועות. כדי לפתוח בועה, לוחצים עליה. כדי להזיז בועה, גוררים אותה."</string>
-    <string name="bubbles_user_education_manage_title" msgid="7042699946735628035">"שליטה בבועות, בכל זמן"</string>
+    <string name="bubbles_user_education_manage_title" msgid="7042699946735628035">"השליטה בבועות בידיים שלך"</string>
     <string name="bubbles_user_education_manage" msgid="3460756219946517198">"כדי להשבית את הבועות מהאפליקציה הזו, צריך ללחוץ על \"ניהול\""</string>
     <string name="bubbles_user_education_got_it" msgid="3382046149225428296">"הבנתי"</string>
     <string name="bubble_overflow_empty_title" msgid="2397251267073294968">"אין בועות מהזמן האחרון"</string>
     <string name="bubble_overflow_empty_subtitle" msgid="2627417924958633713">"בועות מהזמן האחרון ובועות שנסגרו יופיעו כאן"</string>
     <string name="bubble_bar_education_stack_title" msgid="2486903590422497245">"צ\'אט בבועות"</string>
     <string name="bubble_bar_education_stack_text" msgid="2446934610817409820">"שיחות חדשות מופיעות כסמלים בפינה התחתונה של המסך. אפשר ללחוץ כדי להרחיב אותן או לגרור כדי לסגור אותן."</string>
-    <string name="bubble_bar_education_manage_title" msgid="6148404487810835924">"שליטה בבועות בכל זמן"</string>
+    <string name="bubble_bar_education_manage_title" msgid="6148404487810835924">"השליטה בבועות בידיים שלך"</string>
     <string name="bubble_bar_education_manage_text" msgid="3199732148641842038">"אפשר ללחוץ כאן כדי לקבוע אילו אפליקציות ושיחות יוכלו להופיע בבועות"</string>
     <string name="notification_bubble_title" msgid="6082910224488253378">"בועה"</string>
     <string name="manage_bubbles_text" msgid="7730624269650594419">"ניהול"</string>
@@ -147,6 +147,12 @@
     <string name="desktop_mode_talkback_state_minimizing" msgid="7406911785134757827">"חלון האפליקציה התמזער"</string>
     <string name="desktop_mode_talkback_state_focused" msgid="6287982923335568236">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> (במיקוד)"</string>
     <string name="desktop_mode_talkback_state_not_focused" msgid="4640618691603218929">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> (לא במיקוד)"</string>
+    <!-- no translation found for desktop_mode_talkback_state_peeked (1505577054237541357) -->
+    <skip />
+    <!-- no translation found for desktop_mode_talkback_state_unpeeked (4529710923449923317) -->
+    <skip />
+    <!-- no translation found for desktop_mode_peek_touch_region_description (1099017895958417037) -->
+    <skip />
     <string name="desktop_mode_layout_menu_immersive_button_text" msgid="9009888844507160172">"הטמעה"</string>
     <string name="desktop_mode_layout_menu_immersive_restore_button_text" msgid="3110073879417912032">"שחזור"</string>
     <string name="desktop_mode_layout_menu_maximize_button_text" msgid="5586863071181530250">"הגדלה"</string>
