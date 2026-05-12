@@ -79,6 +79,27 @@ public class PolicyEnforcementInfo {
     }
 
     /**
+     * Returns true if the policy is only enforced by a supervision admin.
+     * This encompasses restrictions natively enforced by the platform via the
+     * supervision system entity as well as restrictions enforced by a supervision
+     * role authority.
+     *
+     * @hide
+     */
+    public boolean isOnlyEnforcedBySupervision() {
+        return mAllAdmins.size() == 1 && isSupervisionAdmin(mAllAdmins.get(0));
+    }
+
+    /**
+     * Returns true if the policy is only enforced by the supervision system entity.
+     *
+     * @hide
+     */
+    public boolean isOnlyEnforcedBySupervisionSystemEntity() {
+        return mAllAdmins.size() == 1 && isSupervisionSystemEntity(mAllAdmins.get(0));
+    }
+
+    /**
      * Returns true if the policy is enforced by any admin, including system authorities.
      * @hide
      */
