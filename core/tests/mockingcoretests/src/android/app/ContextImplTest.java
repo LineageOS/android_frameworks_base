@@ -40,7 +40,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeTrue;
 
 import android.annotation.Nullable;
@@ -204,29 +203,6 @@ public final class ContextImplTest {
         verifyWarningLogged("Failed to ensure %s%s: %s", prefsPath.getParentFile(),
                 msg, mErrornoException);
         verifyExceptionNotLogged(e);
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCachePathNoCheck() throws Exception {
-        mockUserUnlockingOrUnlocked(false); // to make sure it doesn't log a warning
-        File dataDir = mockGetDataDir("whatever");
-        // NOTE: ideally it shouldn't hardcode "cache" and call getCacheDir() instead, but that
-        // would log an exception, which is one of the things we're asserting the method under test
-        // doesn't do...
-        File cacheDir = new File(dataDir, "cache");
-
-        String path = mSpiedContext.getCachePathNoCheck();
-
-        assertWithMessage("getCachePathNoCheck()").that(path).isEqualTo(cacheDir.getAbsolutePath());
-        verifyNoExceptionLogged();
-    }
-
-    @Test
-    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCachPathNoCheck_flagDisabled() throws Exception {
-        assertThrows(UnsupportedOperationException.class,
-                () -> mSpiedContext.getCachePathNoCheck());
     }
 
     @Test

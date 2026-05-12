@@ -342,29 +342,30 @@ public class ContextTest {
     @Test
     @DisabledOnRavenwood(blockedBy = Context.class)
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCachePathNoCheck() {
+    public void testGetCacheDirNoCheck() {
         Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
         File cacheDir = testContext.getCacheDir();
 
-        String path = testContext.getCachePathNoCheck();
+        File uncheckedCacheDir = testContext.getCacheDirNoCheck();
 
         if (cacheDir == null) {
-            assertWithMessage("getCachePath() when cache dir is null")
-                    .that(path).isNull();
+            assertWithMessage("getCacheDirNoCheck() when cache dir is null")
+                    .that(uncheckedCacheDir).isNull();
         } else {
-            assertWithMessage("getCachePath() when cache dir is not null")
-                    .that(path).isEqualTo(cacheDir.getAbsolutePath());
+            assertWithMessage("path of getCacheDirNoCheck() when cache dir is not null")
+                    .that(uncheckedCacheDir.getAbsolutePath())
+                    .isEqualTo(cacheDir.getAbsolutePath());
         }
     }
 
     @Test
     @DisabledOnRavenwood(blockedBy = Context.class)
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCachePathNoCheck_flagDisabled() {
+    public void testGetCacheDirNoCheck_flagDisabled() {
         Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertThrows(UnsupportedOperationException.class, () -> testContext.getCachePathNoCheck());
+        assertThrows(UnsupportedOperationException.class, () -> testContext.getCacheDirNoCheck());
     }
 }

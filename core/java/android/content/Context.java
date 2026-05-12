@@ -2018,18 +2018,17 @@ public abstract class Context {
     public abstract File getCacheDir();
 
     /**
-     * Gets the path of the {@link #getCacheDir() cache dir}, but without checking if the directory
-     * exists.
+     * Gets the {@link #getCacheDir() cache dir}, but without checking if the directory exists.
      *
      * @hide
      */
     @Nullable
-    public final String getCachePathNoCheck() {
+    public final File getCacheDirNoCheck() {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             throw new UnsupportedOperationException("flag "
                     + "improve_message_on_invalid_context_storage_access is disabled");
         }
-        return new File(getDataDir(), CACHE_DIR).getAbsolutePath();
+        return new File(getDataDir(), CACHE_DIR);
     }
 
     /**
