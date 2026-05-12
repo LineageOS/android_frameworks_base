@@ -106,6 +106,10 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PA
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -170,7 +174,6 @@ import com.android.server.am.psc.ServiceRecordInternal;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.tests.assertutils.FlagAssert;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
-import com.android.server.wm.ActivityStateFlags;
 import com.android.server.wm.ActivityTaskManagerService;
 import com.android.server.wm.WindowProcessController;
 
@@ -765,45 +768,38 @@ public class MockingOomAdjusterTests {
         assertFalse(app.isCached());
         assertFalse(app.isEmpty());
         assertEquals("vis-activity", app.getAdjType());
-        assertFalse(app.isCached());
-        assertFalse(app.isEmpty());
-        assertEquals("vis-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN);
+                | ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_TOP_APP);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
         assertEquals("resumed-split-screen-activity", app.getAdjType());
-        assertEquals("resumed-split-screen-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM);
+                | ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_TOP_APP);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
         assertEquals("perceptible-freeform-activity", app.getAdjType());
-        assertEquals("perceptible-freeform-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE);
+                | ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ,
                 SCHED_GROUP_FOREGROUND_WINDOW);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
         assertEquals("vis-multi-window-activity", app.getAdjType());
-        assertEquals("vis-multi-window-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM);
+                | ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
-        assertEquals("occluded-freeform-activity", app.getAdjType());
         assertEquals("occluded-freeform-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
     }
@@ -4507,7 +4503,6 @@ public class MockingOomAdjusterTests {
         assertProcStates(app, PROCESS_STATE_TOP, FOREGROUND_APP_ADJ, SCHED_GROUP_TOP_APP);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
     }
-
 
     @SuppressWarnings("GuardedBy")
     @Test
