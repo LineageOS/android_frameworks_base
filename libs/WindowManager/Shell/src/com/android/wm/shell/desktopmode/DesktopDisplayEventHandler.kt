@@ -129,7 +129,6 @@ class DesktopDisplayEventHandler(
         val newDisplayLayout = displayController.getDisplayLayout(displayId)
         val oldDisplayLayout = oldDpiLayoutByDisplayId[displayId] ?: oldLayout
         if (oldDisplayLayout == null || newDisplayLayout == null) return
-        newConfig?.let { displayConfigById.put(displayId, it) }
         if (
             newDisplayLayout.densityDpi() == oldDisplayLayout.densityDpi() &&
                 newDisplayLayout.width() == oldDisplayLayout.width() &&
@@ -137,6 +136,7 @@ class DesktopDisplayEventHandler(
         ) {
             return
         }
+        newConfig?.let { displayConfigById.put(displayId, it) }
         oldDpiLayoutByDisplayId[displayId] = oldDisplayLayout
         val oldStableBounds = Rect()
         val newStableBounds = Rect()
@@ -241,6 +241,7 @@ class DesktopDisplayEventHandler(
                     config,
                     oldDpiLayoutByDisplayId[displayId],
                 )
+                displayConfigById.remove(displayId)
                 oldDpiLayoutByDisplayId.remove(displayId)
                 stableBoundsChangedByDisplayId.remove(displayId)
             }
@@ -251,6 +252,7 @@ class DesktopDisplayEventHandler(
                     oldDpiLayoutByDisplayId[displayId],
                 )
                 transitions.unregisterObserver(this)
+                displayConfigById.remove(displayId)
                 oldDpiLayoutByDisplayId.remove(displayId)
                 boundsChangedByDisplayId.remove(displayId)
             }
