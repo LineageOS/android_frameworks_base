@@ -23,9 +23,11 @@ import android.os.UserHandle
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
+import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.statusbar.policy.NextAlarmController
 import com.android.systemui.util.kotlin.emitOnStart
@@ -63,6 +65,7 @@ constructor(
     private val systemClock: SystemClock,
     private val broadcastDispatcher: BroadcastDispatcher,
     private val nextAlarmController: NextAlarmController,
+    @param:Main private val configurationRepository: ConfigurationRepository,
     secureSettingsRepository: SecureSettingsRepository,
 ) : ClockRepository {
 
@@ -130,12 +133,13 @@ constructor(
 
     /** [Flow] that emits `Unit` whenever the time settings have changed. */
     override val onTimeFormatChange: Flow<Unit> =
-        broadcastFlowForActions(
-                Intent.ACTION_TIMEZONE_CHANGED,
-                Intent.ACTION_LOCALE_CHANGED,
-                Intent.ACTION_TIME_CHANGED,
-                Intent.ACTION_CONFIGURATION_CHANGED,
-                Intent.ACTION_USER_SWITCHED,
+        merge(
+                broadcastFlowForActions(
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    Intent.ACTION_TIME_CHANGED,
+                    Intent.ACTION_USER_SWITCHED,
+                ),
+                configurationRepository.onAnyConfigurationChange,
             )
             .emitOnStart()
 

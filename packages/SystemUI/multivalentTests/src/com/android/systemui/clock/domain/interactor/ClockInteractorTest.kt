@@ -27,6 +27,7 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -65,12 +66,11 @@ class ClockInteractorTest : SysuiTestCase() {
             assertThat(formatChanges).hasSize(1)
 
             sendIntentActionBroadcast(Intent.ACTION_TIMEZONE_CHANGED)
-            sendIntentActionBroadcast(Intent.ACTION_LOCALE_CHANGED)
-            sendIntentActionBroadcast(Intent.ACTION_CONFIGURATION_CHANGED)
+            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
             sendIntentActionBroadcast(Intent.ACTION_USER_SWITCHED)
 
-            // 1 (initial) + 4 (broadcasts) = 5
-            assertThat(formatChanges).hasSize(5)
+            // 1 (initial) + 3 (changes) = 4
+            assertThat(formatChanges).hasSize(4)
         }
 
     @Test

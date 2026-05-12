@@ -27,9 +27,11 @@ import com.android.systemui.demoModeController
 import com.android.systemui.demomode.DemoMode
 import com.android.systemui.demomode.DemoMode.ACTION_DEMO
 import com.android.systemui.demomode.DemoModeController
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
@@ -226,6 +228,17 @@ class ClockRepositoryTest : SysuiTestCase() {
             finishDemoMode()
 
             assertThat(currentTime).isEqualTo(initialTime)
+        }
+
+    @Test
+    fun onTimeFormatChange_configurationChanges_emits() =
+        kosmos.runTest {
+            val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
+            val initialCount = onTimeFormatChange.size
+
+            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
+
+            assertThat(onTimeFormatChange.size).isEqualTo(initialCount + 1)
         }
 
     private fun Kosmos.sendDemoCommand(

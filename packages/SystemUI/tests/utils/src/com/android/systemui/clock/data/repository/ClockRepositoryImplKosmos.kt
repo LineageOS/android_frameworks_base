@@ -17,6 +17,7 @@
 package com.android.systemui.clock.data.repository
 
 import com.android.systemui.broadcast.broadcastDispatcher
+import com.android.systemui.common.ui.data.repository.configurationRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
@@ -32,6 +33,7 @@ var Kosmos.clockRepositoryImpl: ClockRepositoryImpl by
             systemClock = fakeSystemClock,
             broadcastDispatcher = broadcastDispatcher,
             nextAlarmController = nextAlarmController,
+            configurationRepository = configurationRepository,
             secureSettingsRepository = secureSettingsRepository,
         )
     }

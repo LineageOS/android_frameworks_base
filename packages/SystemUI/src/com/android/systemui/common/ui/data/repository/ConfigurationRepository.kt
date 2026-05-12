@@ -84,6 +84,10 @@ constructor(
                     sendUpdate("ConfigurationRepository#onThemeChanged")
                 }
 
+                override fun onLocaleListChanged() {
+                    sendUpdate("ConfigurationRepository#onLocaleListChanged")
+                }
+
                 override fun onConfigChanged(newConfig: Configuration) {
                     sendUpdate("ConfigurationRepository#onConfigChanged")
                 }
