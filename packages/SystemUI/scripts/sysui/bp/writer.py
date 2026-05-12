@@ -21,6 +21,14 @@ from .parser import (
     Addition, Primitive, Variable, VariableAppend, Identifier
 )
 
+def write(parser_data):
+    """
+    Serializes parser data back into Android.bp source format.
+    """
+    builder = BpBuilder()
+    builder._write(parser_data)
+    return builder.build()
+
 class IndentedLineBuilder:
     def __init__(self, indent_amount=4):
         self._lines = []
@@ -33,149 +41,152 @@ class IndentedLineBuilder:
             self._current_line.append('\n')
         self._current_line = []
         self._lines.append(self._current_line)
+
         return self
 
     def increaseIndent(self):
         self._indent_level += 1
+
         return self
 
     def decreaseIndent(self):
         self._indent_level = max(self._indent_level - 1, 0)
+
         return self
 
     def append(self, msg):
         if len(self._current_line) == 0:
             self._current_line.append(' ' * self._indent_amount * self._indent_level)
         self._current_line.append(msg)
+
         return self
 
     def padTo(self, amount):
         cur_amount = sum(len(s) for s in self._current_line)
         if amount > cur_amount:
             self._current_line.append(" " * (amount - cur_amount))
+
         return self
 
     def build(self):
         self._current_line.append('\n')
+
         return "".join(("".join(chunks) for chunks in self._lines))
 
-def write(parser_data):
-    """
-    Serializes parser data back into Android.bp source format.
-    """
-    builder = IndentedLineBuilder()
-    _write(parser_data, builder)
-    return builder.build()
+class BpBuilder(IndentedLineBuilder):
+    def _write(self, parser_data):
+        for decl in parser_data:
+            self.newLine()
+            if isinstance(decl, Module):
+                self.append(f"{decl.module_type} {{")
+                self.increaseIndent()
+                for prop in decl:
+                    self.newLine()._writeCollectionItem(prop)
+                self.decreaseIndent().newLine().append("}")
+            elif isinstance(decl, Variable):
+                self.append(decl.name)
+                if decl.value is not None:
+                    self.append(" = ")._writeValue(decl.value)
+            elif isinstance(decl, VariableAppend):
+                self.append(decl.name).append(" += ")._writeValue(decl.value)
+            elif isinstance(decl, Comment):
+                self._writeCommentEmptyLine(decl)
+            elif isinstance(decl, BlankLine):
+                pass
+            else:
+                raise TypeError("Unknown or invalid declaration in parser_data: " + decl)
 
-def _write(parser_data, indentedLineBuilder):
-    for decl in parser_data:
-        indentedLineBuilder.newLine()
-        if isinstance(decl, Module):
-            indentedLineBuilder.append(f"{decl.module_type} {{")
-            indentedLineBuilder.increaseIndent()
-            for prop in decl:
-                indentedLineBuilder.newLine()
-                _writeCollectionItem(prop, indentedLineBuilder)
-            indentedLineBuilder.decreaseIndent().newLine().append("}")
-        elif isinstance(decl, Variable):
-            indentedLineBuilder.append(decl.name)
-            if decl.value is not None:
-                indentedLineBuilder.append(" = ")
-                _writeValue(decl.value, indentedLineBuilder)
-        elif isinstance(decl, VariableAppend):
-            indentedLineBuilder.append(decl.name).append(" += ")
-            _writeValue(decl.value, indentedLineBuilder)
-        elif isinstance(decl, Comment):
-            _writeCommentEmptyLine(decl, indentedLineBuilder)
-        elif isinstance(decl, BlankLine):
+
+        return self
+
+    def _writeCollectionItem(self, item):
+        if isinstance(item, BlankLine):
             pass
+        elif isinstance(item, Comment):
+            self._writeCommentEmptyLine(item)
         else:
-            raise TypeError("Unknown or invalid declaration in parser_data: " + decl)
+            if isinstance(item, Property):
+                self._writeProperty(item)
+            else:
+                self._writeValue(item)
+            self.append(",")  # trailing comma's in bp files are fine.
 
+        # Write comments after the comma
+        for i, c in enumerate(getattr(item, 'post_comma', [])):
+            self.append(" ")
+            if i == 0:
+                self.append(" ")  # First comment gets two spaces.
+            self._writeCommentInLine(c)
 
-def _writeCollectionItem(item, indentedLineBuilder):
-    if isinstance(item, BlankLine):
-        pass
-    elif isinstance(item, Comment):
-        _writeCommentEmptyLine(item, indentedLineBuilder)
-    else:
-        if isinstance(item, Property):
-            _writeProperty(item, indentedLineBuilder)
-        else:
-            _writeValue(item, indentedLineBuilder)
-        indentedLineBuilder.append(",")  # trailing comma's in bp files are fine.
+    def _writeProperty(self, prop):
+        self._writeValue(prop.name).append(": ")._writeValue(prop.value)
 
-    # Write comments after the comma
-    for i, c in enumerate(getattr(item, 'post_comma', [])):
-        indentedLineBuilder.append(" ")
-        if i == 0:
-            indentedLineBuilder.append(" ")  # First comment gets two spaces.
-        _writeCommentInLine(c, indentedLineBuilder)
+        return self
 
-def _writeProperty(prop, indentedLineBuilder):
-    _writeValue(prop.name, indentedLineBuilder)
-    indentedLineBuilder.append(": ")
-    _writeValue(prop.value, indentedLineBuilder)
+    def _writeValue(self, value):
+        #  Write comments before the value
+        if isinstance(value, Primitive):
+            for c in value.pre_comments:
+                self._writeCommentInLine(c).append(" ")
 
-def _writeValue(value, indentedLineBuilder):
-    #  Write comments before the value
-    if isinstance(value, Primitive):
-        for c in value.pre_comments:
-            _writeCommentInLine(c, indentedLineBuilder)
-            indentedLineBuilder.append(" ")
-    val_attr = getattr(value, 'value', None)
+        val_attr = getattr(value, 'value', None)
+        # Write the value
+        if isinstance(val_attr, Addition):
+            self._writeAddition(val_attr)
+        elif isinstance(value, Variable):
+            self.append(value.name)
+        elif isinstance(value, Identifier):
+            self.append(value.value)
+        elif isinstance(value, String):
+            self.append('"').append(value.value).append('"')
+        elif isinstance(value, Integer):
+            self.append(str(value.value))
+        elif isinstance(value, Bool):
+            self.append("true" if value.value else "false")
+        elif isinstance(value, List):
+            self.append("[")
+            self.increaseIndent()
+            for item in value:
+                self.newLine()._writeCollectionItem(item)
+            self.decreaseIndent().newLine().append("]")
+        elif isinstance(value, Map):
+            self.append("{")
+            self.increaseIndent()
+            for item in value:
+                self.newLine()._writeCollectionItem(item)
+            self.decreaseIndent().newLine().append("}")
 
-    # Write the value
-    if isinstance(val_attr, Addition):
-        _writeAddition(val_attr, indentedLineBuilder)
-    elif isinstance(value, Variable):
-        indentedLineBuilder.append(value.name)
-    elif isinstance(value, Identifier):
-        indentedLineBuilder.append(value.value)
-    elif isinstance(value, String):
-        indentedLineBuilder.append('"').append(value.value).append('"')
-    elif isinstance(value, Integer):
-        indentedLineBuilder.append(str(value.value))
-    elif isinstance(value, Bool):
-        indentedLineBuilder.append("true" if value.value else "false")
-    elif isinstance(value, List):
-        indentedLineBuilder.append("[")
-        indentedLineBuilder.increaseIndent()
-        for item in value:
-            indentedLineBuilder.newLine()
-            _writeCollectionItem(item, indentedLineBuilder)
-        indentedLineBuilder.decreaseIndent().newLine().append("]")
-    elif isinstance(value, Map):
-        indentedLineBuilder.append("{")
-        indentedLineBuilder.increaseIndent()
-        for item in value:
-            indentedLineBuilder.newLine()
-            _writeCollectionItem(item, indentedLineBuilder)
-        indentedLineBuilder.decreaseIndent().newLine().append("}")
+        # Write comments after the value
+        if isinstance(value, Primitive):
+            for c in value.post_comments:
+                self.append(" ")
+                if isinstance(c, EndComment):
+                    self.append(" ")
+                self._writeCommentInLine(c)
 
-    # Write comments after the value
-    if isinstance(value, Primitive):
-        for c in value.post_comments:
-            indentedLineBuilder.append(" ")
-            if isinstance(c, EndComment):
-                indentedLineBuilder.append(" ")
-            _writeCommentInLine(c, indentedLineBuilder)
+        return self
 
-def _writeAddition(addition, indentedLineBuilder):
-    first = True
-    for op in addition:
-        if not first:
-            indentedLineBuilder.append(" + ")
-        _writeValue(op, indentedLineBuilder)
-        first = False
+    def _writeAddition(self, addition):
+        first = True
+        for op in addition:
+            if not first:
+                self.append(" + ")
+            self._writeValue(op)
+            first = False
 
-def _writeCommentEmptyLine(comment, builder):
-    if isinstance(comment, EndComment):
-        builder.padTo(comment.col - 1)
-    _writeCommentInLine(comment, builder)
+        return self
 
-def _writeCommentInLine(comment, builder):
-    if isinstance(comment, BlockComment):
-        builder.append("/*").append(comment.text).append("*/")
-    elif isinstance(comment, EndComment):
-        builder.append("// ").append(comment.text)
+    def _writeCommentEmptyLine(self, comment):
+        if isinstance(comment, EndComment):
+            self.padTo(comment.col - 1)
+        self._writeCommentInLine(comment)
+
+        return self
+
+    def _writeCommentInLine(self, comment):
+        if isinstance(comment, BlockComment):
+            self.append("/*").append(comment.text).append("*/")
+        elif isinstance(comment, EndComment):
+            self.append("// ").append(comment.text)
+
+        return self
