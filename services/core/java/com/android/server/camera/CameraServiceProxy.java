@@ -286,7 +286,8 @@ public class CameraServiceProxy extends SystemService
         private int mErrorState;
 
         private long mDurationOrStartTimeMs;  // Either start time, or duration once completed
-        public CameraExtensionSessionStats mExtSessionStats = null;
+        @Nullable
+        public CameraExtensionSessionStats mExtSessionStats;
         private final boolean mSharedMode;
         private final int mInputFormat;
 
@@ -409,10 +410,13 @@ public class CameraServiceProxy extends SystemService
                 String mostRequestedFpsRangeDebug = Flags.analytics24q3()
                         ? ", mostRequestedFpsRange " + mMostRequestedFpsRange
                         : "";
-                String extensionCaptureFormatDebug = Flags.analytics24q3()
-                        ? " extensionCaptureFormat " + mExtSessionStats.captureFormat
-                        : "";
+                String extensionCaptureFormatDebug = "";
+                if (Flags.analytics24q3()) {
+                    extensionCaptureFormatDebug = mExtSessionStats != null
+                            ? ", extensionCaptureFormat " + mExtSessionStats.captureFormat
+                            : ", no mExtSessionStats";
 
+                }
                 Slog.v(TAG, "CAMERA_ACTION_EVENT: action " + mAction
                         + " clientName " + mClientName
                         + ", duration " + getDuration()
