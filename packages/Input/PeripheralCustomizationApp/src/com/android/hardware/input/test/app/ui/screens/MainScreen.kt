@@ -17,8 +17,10 @@
 package com.android.hardware.input.test.app.ui.screens
 
 import android.app.AppOpsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.hardware.input.AppAction
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
@@ -44,6 +46,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import com.android.hardware.input.test.app.CustomizableTriggers
 import com.android.hardware.input.test.app.R
 import com.android.hardware.input.test.app.model.ActionOption
+import com.android.hardware.input.test.app.model.AppActionConfig
 import com.android.hardware.input.test.app.model.InputDeviceInfo
 import com.android.hardware.input.test.app.model.Mapping
 import com.android.hardware.input.test.app.model.TriggerOption
@@ -141,38 +144,63 @@ fun MainScreen() {
             }
         }
 
-    val registerPeripheralCustomization: (ActionOption) -> Unit = { actionOption ->
-        val device = selectedDevice
-        val trigger = selectedTrigger
+    val registerPeripheralCustomization: (ActionOption, AppActionConfig?) -> Unit =
+        { actionOption, config ->
+            val device = selectedDevice
+            val trigger = selectedTrigger
 
-        if (device != null && trigger != null) {
-            try {
-                val inputTrigger = KeyCustomizationTrigger(trigger.keyCode)
-                val inputAction = SystemAction(actionOption.actionType)
-                inputManager.addPeripheralCustomization(
-                    device.vendorId,
-                    device.productId,
-                    inputTrigger,
-                    inputAction,
-                )
-                Toast.makeText(
-                        context,
-                        context.getString(R.string.mapping_saved),
-                        Toast.LENGTH_SHORT,
+            if (device != null && trigger != null) {
+                try {
+                    val inputTrigger = KeyCustomizationTrigger(trigger.keyCode)
+                    val inputAction =
+                        when (actionOption) {
+                            is ActionOption.CustomApp -> {
+                                if (config == null) {
+                                    throw IllegalArgumentException(
+                                        "AppActionConfig is required for CustomApp action"
+                                    )
+                                }
+                                val component =
+                                    ComponentName(config.packageName, config.activityName)
+                                val action =
+                                    if (!config.intentAction.isNullOrEmpty()) {
+                                        config.intentAction
+                                    } else if (!config.intentData.isNullOrEmpty()) {
+                                        android.content.Intent.ACTION_VIEW
+                                    } else {
+                                        android.content.Intent.ACTION_MAIN
+                                    }
+                                AppAction.Builder(component, action)
+                                    .setData(config.intentData?.let { Uri.parse(it) })
+                                    .build()
+                            }
+                            is ActionOption.System -> {
+                                SystemAction(actionOption.actionType)
+                            }
+                        }
+
+                    inputManager.addPeripheralCustomization(
+                        device.vendorId,
+                        device.productId,
+                        inputTrigger,
+                        inputAction,
                     )
-                    .show()
-            } catch (e: Exception) {
-                Toast.makeText(
-                        context,
-                        context.getString(R.string.failed_save_mapping),
-                        Toast.LENGTH_LONG,
-                    )
-                    .show()
+                    Toast.makeText(
+                            context,
+                            context.getString(R.string.mapping_saved),
+                            Toast.LENGTH_SHORT,
+                        )
+                        .show()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                            context,
+                            context.getString(R.string.failed_save_mapping),
+                            Toast.LENGTH_LONG,
+                        )
+                        .show()
+                }
             }
-        } else {
-            Log.w("InputCustomization", "Mapping failed: Device or Trigger is null")
         }
-    }
 
     val removeCustomization: (Mapping) -> Unit = { mapping ->
         val device = selectedDevice
@@ -315,17 +343,31 @@ fun MainScreen() {
             Screen.Action ->
                 ActionScreen(
                     supportedActions = availableActions,
-                    onSave = { action: ActionOption, _ ->
+                    onSave = { action: ActionOption, config: AppActionConfig? ->
                         val currentTriggerLabel =
                             selectedTrigger?.label ?: context.getString(R.string.unknown_trigger)
 
-                        registerPeripheralCustomization(action)
+                        registerPeripheralCustomization(action, config)
+
+                        val actionLabel =
+                            when (action) {
+                                is ActionOption.CustomApp -> {
+                                    if (config != null) {
+                                        "Launch " + config.packageName.substringAfterLast('.')
+                                    } else {
+                                        action.label
+                                    }
+                                }
+                                is ActionOption.System -> {
+                                    action.label
+                                }
+                            }
 
                         val newMapping =
                             Mapping(
                                 device = selectedDevice!!,
                                 triggerLabel = currentTriggerLabel,
-                                actionLabel = action.label,
+                                actionLabel = actionLabel,
                             )
                         mappings =
                             mappings.filterNot {

@@ -31,10 +31,24 @@ data class InputDeviceInfo(
 }
 
 /** Represents a possible action that can be mapped to a hardware trigger. */
-data class ActionOption(val actionType: Int, val label: String)
+sealed class ActionOption {
+    abstract val label: String
+
+    data class System(val actionType: Int, override val label: String) : ActionOption()
+
+    data class CustomApp(override val label: String) : ActionOption()
+}
 
 /** Represents a hardware trigger (button or key). */
 data class TriggerOption(val label: String, val keyCode: Int)
 
 /** Data class representing a saved mapping between a device, a trigger, and an action. */
 data class Mapping(val device: InputDeviceInfo, val triggerLabel: String, val actionLabel: String)
+
+/** Represents the parameters required to configure a custom AppAction. */
+data class AppActionConfig(
+    val packageName: String,
+    val activityName: String,
+    val intentAction: String? = null,
+    val intentData: String? = null,
+)
