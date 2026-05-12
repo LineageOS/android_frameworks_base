@@ -134,6 +134,7 @@ import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.NotificationShadeWindowController;
 import com.android.systemui.statusbar.chips.StatusBarChipsModule;
+import com.android.systemui.statusbar.commandline.CommandRegistryModule;
 import com.android.systemui.statusbar.connectivity.ConnectivityModule;
 import com.android.systemui.statusbar.dagger.StatusBarModule;
 import com.android.systemui.statusbar.domain.interactor.StatusBarRegionSamplingInteractorModule;
@@ -232,6 +233,7 @@ import javax.inject.Named;
         ComposeModule.class,
         ConfigurationModule.class,
         ConfigurationRepositoryModule.class,
+        CommandRegistryModule.class,
         CommonUsageStatsDataLayerModule.class,
         ConfigurationControllerModule.class,
         ConnectivityModule.class,

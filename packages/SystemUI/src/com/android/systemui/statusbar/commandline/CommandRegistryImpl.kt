@@ -17,73 +17,40 @@
 package com.android.systemui.statusbar.commandline
 
 import android.content.Context
-
 import com.android.systemui.Prefs
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
-
 import java.io.PrintWriter
 import java.lang.IllegalStateException
 import java.util.concurrent.Executor
 import java.util.concurrent.FutureTask
-
 import javax.inject.Inject
 
-/**
- * Registry / dispatcher for incoming shell commands. See [StatusBarManagerService] and
- * [StatusBarShellCommand] for how things are set up. Commands come in here by way of the service
- * like so:
- *
- * `adb shell cmd statusbar <command>`
- *
- * Where `cmd statusbar` send the shell command through to StatusBarManagerService, and
- * <command> is either processed in system server, or sent through to IStatusBar (CommandQueue)
- */
+/** Implementation of [CommandRegistry] interface. */
 @SysUISingleton
-class CommandRegistry @Inject constructor(
-    val context: Context,
-    @param:Main val mainExecutor: Executor
-) {
+class CommandRegistryImpl
+@Inject
+constructor(private val context: Context, @param:Main private val mainExecutor: Executor) :
+    CommandRegistry {
     // To keep the command line parser hermetic, create a new one for every shell command
     private val commandMap = mutableMapOf<String, CommandWrapper>()
     private var initialized = false
 
-    /**
-     * Register a [Command] for a given name. The name here is the top-level namespace for
-     * the registered command. A command could look like this for instance:
-     *
-     * `adb shell cmd statusbar notifications list`
-     *
-     * Where `notifications` is the command that signifies which receiver to send the remaining args
-     * to.
-     *
-     * @param command String name of the command to register. Currently does not support aliases
-     * @param receiverFactory Creates an instance of the receiver on every command
-     * @param executor Pass an executor to offload your `receive` to another thread
-     */
     @Synchronized
-    fun registerCommand(
-        name: String,
-        commandFactory: () -> Command,
-        executor: Executor
-    ) {
+    override fun registerCommand(name: String, commandFactory: () -> Command, executor: Executor) {
         if (commandMap[name] != null) {
             throw IllegalStateException("A command is already registered for ($name)")
         }
         commandMap[name] = CommandWrapper(commandFactory, executor)
     }
 
-    /**
-     * Register a [Command] for a given name, to be executed on the main thread.
-     */
     @Synchronized
-    fun registerCommand(name: String, commandFactory: () -> Command) {
+    override fun registerCommand(name: String, commandFactory: () -> Command) {
         registerCommand(name, commandFactory, mainExecutor)
     }
 
-    /** Unregister a receiver */
     @Synchronized
-    fun unregisterCommand(command: String) {
+    override fun unregisterCommand(command: String) {
         commandMap.remove(command)
     }
 
@@ -94,10 +61,7 @@ class CommandRegistry @Inject constructor(
         registerCommand("prefs") { PrefsCommand(context) }
     }
 
-    /**
-     * Receive a shell command and dispatch to the appropriate [Command]. Blocks until finished.
-     */
-    fun onShellCommand(pw: PrintWriter, args: Array<String>) {
+    override fun onShellCommand(pw: PrintWriter, args: Array<String>) {
         if (!initialized) initializeCommands()
 
         if (args.isEmpty()) {
@@ -117,13 +81,9 @@ class CommandRegistry @Inject constructor(
         val command = wrapper.commandFactory()
 
         // Wrap the receive command in a task so that we can wait for its completion
-        val task = FutureTask<Unit> {
-            command.execute(pw, args.drop(1))
-        }
+        val task = FutureTask<Unit> { command.execute(pw, args.drop(1)) }
 
-        wrapper.executor.execute {
-            task.run()
-        }
+        wrapper.executor.execute { task.run() }
 
         // Wait for the future to complete
         task.get()
@@ -136,13 +96,6 @@ class CommandRegistry @Inject constructor(
             pw.println("   $k")
         }
     }
-}
-
-private const val TAG = "CommandRegistry"
-
-interface Command {
-    fun execute(pw: PrintWriter, args: List<String>)
-    fun help(pw: PrintWriter)
 }
 
 // Wrap commands in an executor package
