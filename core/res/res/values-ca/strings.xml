@@ -290,8 +290,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Informe d\'error"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Suggeriments"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Finalitza la sessió"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Surt del mode convidat"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Captura de pantalla"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"En espera"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Informe d\'errors"</string>
@@ -1888,6 +1887,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Atenuació extra"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Audiòfons"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Clic automàtic (temps de permanència)"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Tecles del ratolí"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Desconnectat"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Connectat"</string>

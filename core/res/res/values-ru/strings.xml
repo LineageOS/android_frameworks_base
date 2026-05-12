@@ -291,8 +291,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Отчет об ошибке"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Отзыв"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Закончить сеанс"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Выйти из гостевого режима"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Скриншот"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Режим ожидания"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Отчет об ошибке"</string>
@@ -1889,6 +1888,8 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Дополнительное уменьшение яркости"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Слуховые аппараты"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Автонажатие (обнаружение задержки)"</string>
+    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
+    <skip />
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Управление указателем с клавиатуры"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Отключено"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Подключено"</string>
