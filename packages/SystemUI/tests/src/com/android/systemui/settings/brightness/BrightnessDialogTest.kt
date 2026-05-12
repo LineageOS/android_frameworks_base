@@ -19,6 +19,7 @@ package com.android.systemui.settings.brightness
 import android.content.Intent
 import android.graphics.Rect
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.view.KeyEvent
@@ -69,6 +70,7 @@ import org.mockito.MockitoAnnotations
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
+@DisableFlags(Flags.FLAG_BRIGHTNESS_SYSTEM_UI_DIALOG)
 class BrightnessDialogTest : SysuiTestCase() {
 
     private val viewId = R.id.brightness_dialog_slider
