@@ -37,6 +37,7 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.LogWriter;
@@ -395,6 +396,9 @@ public class BatteryStatsHistory {
         private final boolean mShouldSetProperty =
                 Build.IS_USERDEBUG && (Process.myUid() == Process.SYSTEM_UID);
 
+        private final ArrayMap<String, Integer> mPendingProperties = new ArrayMap<>();
+        private final Runnable mWriteRunnable = this::writePendingProperties;
+
         /**
          * Returns true if trace counters should be recorded.
          */
@@ -408,10 +412,29 @@ public class BatteryStatsHistory {
         public void traceCounter(@NonNull String name, int value) {
             Trace.traceCounter(Trace.TRACE_TAG_POWER, name, value);
             if (mShouldSetProperty) {
+                synchronized (mPendingProperties) {
+                    boolean wasEmpty = mPendingProperties.isEmpty();
+                    mPendingProperties.put(name, value);
+                    if (wasEmpty) {
+                        BackgroundThread.getHandler().post(mWriteRunnable);
+                    }
+                }
+            }
+        }
+
+        private void writePendingProperties() {
+            ArrayMap<String, Integer> propertiesToWrite;
+            synchronized (mPendingProperties) {
+                propertiesToWrite = new ArrayMap<>(mPendingProperties);
+                mPendingProperties.clear();
+            }
+            for (int i = 0; i < propertiesToWrite.size(); i++) {
+                String key = propertiesToWrite.keyAt(i);
+                int val = propertiesToWrite.valueAt(i);
                 try {
-                    SystemProperties.set("debug.tracing." + name, Integer.toString(value));
+                    SystemProperties.set("debug.tracing." + key, Integer.toString(val));
                 } catch (RuntimeException e) {
-                    Slog.e(TAG, "Failed to set debug.tracing." + name, e);
+                    Slog.e(TAG, "Failed to set debug.tracing." + key, e);
                 }
             }
         }
