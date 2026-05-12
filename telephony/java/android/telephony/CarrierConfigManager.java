@@ -11814,8 +11814,8 @@ public class CarrierConfigManager {
      * </p>
      * <p>Type: Integer</p>
      * <p>Valid values: 0–100</p>
-     * <p>Default value: {@link PhoneAccount.LOW_BATTERY_ALERT_DISABLED} (feature disabled)</p>
-     * <p>If the value is set to {@link PhoneAccount.LOW_BATTERY_ALERT_DISABLED},
+     * <p>Default value: {@link PhoneAccount#LOW_BATTERY_ALERT_DISABLED} (feature disabled)</p>
+     * <p>If the value is set to {@link PhoneAccount#LOW_BATTERY_ALERT_DISABLED},
      * the audio alert for low battery is not enabled.</p>
      *
      */
@@ -11832,8 +11832,8 @@ public class CarrierConfigManager {
      * </p>
      * <p>Type: Integer</p>
      * <p>Valid values: 0 or greater</p>
-     * <p>Default value: {@link PhoneAccount.LOW_BATTERY_ALERT_DISABLED} (feature disabled)</p>
-     * <p>If set to {@link PhoneAccount.LOW_BATTERY_ALERT_DISABLED},
+     * <p>Default value: {@link PhoneAccount#LOW_BATTERY_ALERT_DISABLED} (feature disabled)</p>
+     * <p>If set to {@link PhoneAccount#LOW_BATTERY_ALERT_DISABLED},
      * the alert tone is disabled entirely.</p>
      *
      */
