@@ -3258,7 +3258,7 @@ public class AudioDeviceInventory {
         }
         ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
         int[] portGeneration = new int[1];
-        int status = AudioSystem.listAudioPorts(ports, portGeneration);
+        int status = AudioSystem.listAudioPorts(ports, portGeneration, AudioPort.TYPE_DEVICE);
         if (status != AudioManager.SUCCESS) {
             Log.e(TAG, "listAudioPorts error " + status + " in configureHdmiPlugIntent");
             return;
