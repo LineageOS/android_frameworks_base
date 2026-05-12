@@ -19,14 +19,18 @@ package com.android.server.contentsafety;
 import static android.content.Context.BIND_FOREGROUND_SERVICE;
 import static android.content.Context.BIND_INCLUDE_CAPABILITIES;
 
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.provider.Settings;
 import android.service.contentsafety.ContentSafetyService;
 import android.service.contentsafety.IContentSafetyService;
 
 import com.android.internal.infra.ServiceConnector;
+import com.android.server.LocalServices;
 
 import java.util.concurrent.TimeUnit;
 
@@ -38,6 +42,8 @@ public class RemoteContentSafetyService extends ServiceConnector.Impl<IContentSa
     private static final long LONG_TIMEOUT = TimeUnit.HOURS.toMillis(1);
     private static final String TAG = RemoteContentSafetyService.class.getSimpleName();
 
+    private int mCallingUid;
+
     RemoteContentSafetyService(Context context, ComponentName serviceName, int userId) {
         super(
                 context,
@@ -46,8 +52,24 @@ public class RemoteContentSafetyService extends ServiceConnector.Impl<IContentSa
                 userId,
                 IContentSafetyService.Stub::asInterface);
 
+        PackageManagerInternal packageManagerInternal = LocalServices.getService(
+                PackageManagerInternal.class);
+        mCallingUid = packageManagerInternal.getPackageUid(serviceName.getPackageName(),
+                PackageManager.MATCH_ANY_USER, userId);
         // Bind right away
         var unused  = connect();
+    }
+
+    @Override
+    protected boolean bindService(@NonNull android.content.ServiceConnection serviceConnection) {
+        return super.bindService(serviceConnection);
+    }
+
+    /**
+     * Returns the UID of the caller that initiated the service binding.
+     */
+    public int getCallingUid() {
+        return mCallingUid;
     }
 
     @Override

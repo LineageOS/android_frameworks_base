@@ -167,7 +167,7 @@ public class ContentSafetyBundleUtil {
     }
 
     /**
-     * Make sure file descriptors that are included in the bundle are closed propoerly.
+     * Make sure file descriptors that are included in the bundle are closed properly.
      *
      * @param bundle input files to be closed.
      */

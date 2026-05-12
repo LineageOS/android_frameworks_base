@@ -738,53 +738,14 @@ public class ContentSafetyManagerService extends SystemService {
 
     private ICheckContentCallback wrapCheckContentCallback(
             AndroidFuture future, @NonNull ICheckContentCallback callback) {
-        return new ICheckContentCallback.Stub() {
-            @Override
-            @PermissionManuallyEnforced
-            public void onResult(Bundle contentSafetyResult) throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                callback.onResult(contentSafetyResult);
-                future.complete(null);
-            }
-
-            @Override
-            @PermissionManuallyEnforced
-            public void onClassification(List<ContentClassificationResult> result)
-                    throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                callback.onClassification(result);
-            }
-
-            @Override
-            @PermissionManuallyEnforced
-            public void onClassificationComplete() throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                callback.onClassificationComplete();
-                future.complete(null);
-            }
-        };
+        return new WrappedCheckContentCallback(mRemoteSandboxedService.getCallingUid(),
+                future, callback);
     }
 
     private IIsFeatureEnabledCallback wrapIsFeatureEnabledCallback(
             AndroidFuture future, IIsFeatureEnabledCallback callback) {
-        return new IIsFeatureEnabledCallback.Stub() {
-            @Override
-            @PermissionManuallyEnforced
-            public void onSuccess(boolean result) throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                callback.onSuccess(result);
-                future.complete(null);
-            }
-
-            @Override
-            @PermissionManuallyEnforced
-            public void onFailure(int failureStatus)
-                    throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                callback.onFailure(failureStatus);
-                future.completeExceptionally(new TimeoutException());
-            }
-        };
+        return new WrappedIsFeatureEnabledCallback(
+                mRemoteContentSafetySettingsService.getCallingUid(), future, callback);
     }
 
     // Delegate onResult logic to a separate function to ensure the permission check is not
@@ -862,26 +823,9 @@ public class ContentSafetyManagerService extends SystemService {
             AndroidFuture future,
             AndroidFuture cancellationSignalFuture,
             @NonNull ICheckContentCallback checkContentCallback) {
-        return new IGetFeatureCallback.Stub() {
-            @Override
-            @PermissionManuallyEnforced
-            public void onResult(@CheckLoadFeatureParams Bundle result) throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                getFeatureCallbackOnResult(result,
-                        featureType,
-                        input,
-                        future,
-                        cancellationSignalFuture,
-                        checkContentCallback);
-            }
-
-            @Override
-            @PermissionManuallyEnforced
-            public void onError(int errorCode) throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                getFeatureOnError(featureType, checkContentCallback);
-            }
-        };
+        return new WrappedGetFeatureCallback(this,
+                featureType, input, mRemoteContentSafetyService.getCallingUid(), future,
+                cancellationSignalFuture, checkContentCallback);
     }
 
     private void loadFeatureCallbackOnResult(int featureType,
@@ -943,26 +887,9 @@ public class ContentSafetyManagerService extends SystemService {
             AndroidFuture future,
             AndroidFuture cancellationSignalFuture,
             ICheckContentCallback checkContentCallback) {
-        return new ILoadFeatureCallback.Stub() {
-            @Override
-            @PermissionManuallyEnforced
-            public void onResult() throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                loadFeatureCallbackOnResult(
-                        featureType,
-                        input,
-                        future,
-                        cancellationSignalFuture,
-                        checkContentCallback);
-            }
-
-            @Override
-            @PermissionManuallyEnforced
-            public void onError(int errorCode) throws RemoteException {
-                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
-                loadFeatureCallbackOnError(featureType, checkContentCallback);
-            }
-        };
+        return new WrappedLoadFeatureCallback(this,
+                featureType, input, mRemoteSandboxedService.getCallingUid(), future,
+                cancellationSignalFuture, checkContentCallback);
     }
 
     /**
@@ -1410,6 +1337,155 @@ public class ContentSafetyManagerService extends SystemService {
      */
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckLoadFeatureParams {}
+
+    private static void enforceExpectedCaller(int expectedCallingUid) {
+        int callingUid = Binder.getCallingUid();
+        if (callingUid != expectedCallingUid) {
+            throw new SecurityException("Calling uid " + callingUid
+                    + " does not match expected uid " + expectedCallingUid);
+        }
+    }
+    private static class WrappedCheckContentCallback extends ICheckContentCallback.Stub {
+        private final AndroidFuture mFuture;
+        private final ICheckContentCallback mCallback;
+        private final int mExpectedCallingUid;
+
+        WrappedCheckContentCallback(int callingUid, AndroidFuture future,
+                ICheckContentCallback callback) {
+            mExpectedCallingUid = callingUid;
+            mFuture = future;
+            mCallback = callback;
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onResult(Bundle contentSafetyResult) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mCallback.onResult(contentSafetyResult);
+            mFuture.complete(null);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onClassification(List<ContentClassificationResult> result)
+                throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mCallback.onClassification(result);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onClassificationComplete() throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mCallback.onClassificationComplete();
+            mFuture.complete(null);
+        }
+    }
+
+    private static class WrappedIsFeatureEnabledCallback extends IIsFeatureEnabledCallback.Stub {
+        private final AndroidFuture mFuture;
+        private final IIsFeatureEnabledCallback mCallback;
+        private final int mExpectedCallingUid;
+
+        WrappedIsFeatureEnabledCallback(int callingUid, AndroidFuture future,
+                IIsFeatureEnabledCallback callback) {
+            mExpectedCallingUid = callingUid;
+            mFuture = future;
+            mCallback = callback;
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onSuccess(boolean result) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mCallback.onSuccess(result);
+            mFuture.complete(null);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onFailure(int failureStatus) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mCallback.onFailure(failureStatus);
+            mFuture.completeExceptionally(new TimeoutException());
+        }
+    }
+
+    private static class WrappedGetFeatureCallback extends IGetFeatureCallback.Stub {
+        private final ContentSafetyManagerService mService;
+        private final int mFeatureType;
+        private final Bundle mInput;
+        private final AndroidFuture mFuture;
+        private final AndroidFuture mCancellationSignalFuture;
+        private final ICheckContentCallback mCheckContentCallback;
+        private final int mExpectedCallingUid;
+
+        WrappedGetFeatureCallback(ContentSafetyManagerService service, int featureType,
+                Bundle input, int callingUid, AndroidFuture future,
+                AndroidFuture cancellationSignalFuture,
+                ICheckContentCallback checkContentCallback) {
+            mService = service;
+            mFeatureType = featureType;
+            mInput = input;
+            mExpectedCallingUid = callingUid;
+            mFuture = future;
+            mCancellationSignalFuture = cancellationSignalFuture;
+            mCheckContentCallback = checkContentCallback;
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onResult(@CheckLoadFeatureParams Bundle result) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mService.getFeatureCallbackOnResult(result, mFeatureType, mInput, mFuture,
+                    mCancellationSignalFuture, mCheckContentCallback);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onError(int errorCode) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mService.getFeatureOnError(mFeatureType, mCheckContentCallback);
+        }
+    }
+
+    private static class WrappedLoadFeatureCallback extends ILoadFeatureCallback.Stub {
+        private final ContentSafetyManagerService mService;
+        private final int mFeatureType;
+        private final Bundle mInput;
+        private final AndroidFuture mFuture;
+        private final AndroidFuture mCancellationSignalFuture;
+        private final ICheckContentCallback mCheckContentCallback;
+        private final int mExpectedCallingUid;
+
+        WrappedLoadFeatureCallback(ContentSafetyManagerService service, int featureType,
+                Bundle input, int callingUid, AndroidFuture future,
+                AndroidFuture cancellationSignalFuture,
+                ICheckContentCallback checkContentCallback) {
+            mService = service;
+            mFeatureType = featureType;
+            mInput = input;
+            mExpectedCallingUid = callingUid;
+            mFuture = future;
+            mCancellationSignalFuture = cancellationSignalFuture;
+            mCheckContentCallback = checkContentCallback;
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onResult() throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mService.loadFeatureCallbackOnResult(mFeatureType, mInput, mFuture,
+                    mCancellationSignalFuture, mCheckContentCallback);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public void onError(int errorCode) throws RemoteException {
+            enforceExpectedCaller(mExpectedCallingUid);
+            mService.loadFeatureCallbackOnError(mFeatureType, mCheckContentCallback);
+        }
+    }
 
     private class ServiceConnectionFactory {
         private final int mBindingFlags;
