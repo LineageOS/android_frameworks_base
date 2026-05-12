@@ -96,7 +96,6 @@ import android.content.pm.IncrementalStatesInfo;
 import android.content.pm.dex.ArtManagerInternal;
 import android.content.pm.dex.PackageOptimizationInfo;
 import android.metrics.LogMaker;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -212,6 +211,8 @@ class ActivityMetricsLogger {
     private final CrossPackageLaunchTracker mCrossPackageLaunchTracker =
             new CrossPackageLaunchTracker();
 
+    private TaskTrampolineDetector mTaskTrampolineDetector;
+
     /** Used to classify trampoline launches. */
     final TrampolineClassifier mTrampolines = new TrampolineClassifier();
 
@@ -232,9 +233,6 @@ class ActivityMetricsLogger {
         final long mStartRealtimeNs = SystemClock.elapsedRealtimeNanos();
         /** Non-null when a {@link TransitionInfo} is created for this state. */
         private TransitionInfo mAssociatedTransitionInfo;
-        /** Non-null when this state is trampolined from previous {@link TransitionInfo}. This is
-         *  for logging purpose only. DO NOT use it for production logic. */
-        private TransitionInfo mTrampolineTransitionInfo;
         /** Tracking origination for the consecutive launch among trampoline activities. */
         private int mOriginalCallerUid = ActivityStarter.Request.DEFAULT_REAL_CALLING_UID;
         /** The sequence id for trace. It is used to map the traces before resolving intent. */
@@ -320,7 +318,7 @@ class ActivityMetricsLogger {
     }
 
     /** The information created when an activity is confirmed to be launched. */
-    private static final class TransitionInfo {
+    static final class TransitionInfo {
         /**
          * The field to lookup and update an existing transition efficiently between
          * {@link #notifyActivityLaunching} and {@link #notifyActivityLaunched}.
@@ -689,6 +687,7 @@ class ActivityMetricsLogger {
         mLastLogTimeSecs = SystemClock.elapsedRealtime() / 1000;
         mSupervisor = supervisor;
         mLaunchObserver = new LaunchObserverRegistryImpl(looper);
+        mTaskTrampolineDetector = new TaskTrampolineDetector();
     }
 
     private void logWindowState(String state, int durationSecs) {
@@ -792,15 +791,7 @@ class ActivityMetricsLogger {
             final LaunchingState launchingState = new LaunchingState();
             if (com.android.window.flags.Flags.logTaskTrampolines() && caller != null) {
                 final TransitionInfo lastInfo = mLastTransitionInfo.get(caller);
-                if (lastInfo != null) {
-                    long sinceLastLaunchMs = (SystemClock.uptimeNanos()
-                            - lastInfo.mLaunchingState.mStartUptimeNs) / 1000000;
-                    // Assuming it is a trampoline while launching activity right after previous
-                    // activity launch transition completed.
-                    if (sinceLastLaunchMs < 300) {
-                        launchingState.mTrampolineTransitionInfo = lastInfo;
-                    }
-                }
+                mTaskTrampolineDetector.checkAndTrackCandidate(launchingState, lastInfo);
             }
             // Only notify the observer for a new launching event.
             launchObserverNotifyIntentStarted(intent, launchingState.mStartUptimeNs);
@@ -915,7 +906,7 @@ class ActivityMetricsLogger {
         // into the transition info.
         if (info != null && info.canCoalesce(launchedActivity)) {
             if (DEBUG_METRICS) Slog.i(TAG, "notifyActivityLaunched consecutive launch");
-            logTaskTrampoline(info, launchedActivity, true /* canCoalesce */);
+            detectTaskTrampoline(info, launchedActivity, true /* canCoalesce */);
 
             final boolean crossPackage =
                     !info.mLastLaunchedActivity.packageName.equals(launchedActivity.packageName);
@@ -941,10 +932,8 @@ class ActivityMetricsLogger {
             abortIfAlreadyVisible(launchedActivity, launchingState);
             return;
         }
-        if (launchingState.mTrampolineTransitionInfo != null) {
-            logTaskTrampoline(launchingState.mTrampolineTransitionInfo, launchedActivity,
-                    false /* canCoalesce */);
-        }
+        detectTaskTrampoline(mTaskTrampolineDetector.removeTrampolineCandidate(launchingState),
+                launchedActivity, false /* canCoalesce */);
         if (abortIfAlreadyVisible(launchedActivity, launchingState)) {
             return;
         }
@@ -994,35 +983,18 @@ class ActivityMetricsLogger {
     }
 
     /**
-     * Logs when a task trampoline is detected. A task trampoline occurs when an activity launches
+     * Detect task trampoline pattern. A task trampoline occurs when an activity launches
      * another activity in a different task as part of the same launch sequence.
      *
      * @param info the transition info.
      * @param launchedActivity the newly launched activity.
      * @param canCoalesce whether the launchedActivity can coalesce with the transition info.
      */
-    private void logTaskTrampoline(@NonNull TransitionInfo info,
+    private void detectTaskTrampoline(@Nullable TransitionInfo info,
             @NonNull ActivityRecord launchedActivity, boolean canCoalesce) {
-        if (!Build.isDebuggable() || !com.android.window.flags.Flags.logTaskTrampolines()) {
-            return;
-        }
-
-        final Task lastTask = info.mLastLaunchedActivity.getTask();
-        final Task currentTask = launchedActivity.getTask();
-        if (lastTask != null && currentTask != null && lastTask != currentTask) {
-            final ActivityRecord lastActivity = info.mLastLaunchedActivity;
-            final int flags = launchedActivity.intent.getFlags();
-            final String log = "Task Trampoline Detected: from " + lastActivity.shortComponentName
-                    + " (affinity=" + lastActivity.taskAffinity + ", mode="
-                    + lastActivity.launchMode + (lastActivity.isNoDisplay() ? " noDisplay" : "")
-                    + ") to " + launchedActivity.shortComponentName + " (affinity="
-                    + launchedActivity.taskAffinity + ", mode=" + launchedActivity.launchMode + (
-                    launchedActivity.isNoDisplay() ? " noDisplay" : "") + ")"
-                    + ". Task changed from " + lastTask + " to " + currentTask
-                    + ". Intent flags: 0x" + Integer.toHexString(flags)
-                    + ". canCoalesce=" + canCoalesce;
-            Slog.wtf(TAG, log);
-            Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER, "TaskTrampoline", log);
+        if (info != null) {
+            mTaskTrampolineDetector.checkTaskTrampoline(info.mLastLaunchedActivity,
+                    launchedActivity, canCoalesce);
         }
     }
 
@@ -1354,6 +1326,7 @@ class ActivityMetricsLogger {
         if (DEBUG_METRICS) Slog.i(TAG, "abort launch cause=" + cause);
         state.stopTrace(true /* abort */, null /* endInfo */, cause);
         launchObserverNotifyIntentFailed(state.mStartUptimeNs);
+        mTaskTrampolineDetector.removeTrampolineCandidate(state);
     }
 
     /** Aborts tracking of current launch metrics. */
@@ -1370,6 +1343,7 @@ class ActivityMetricsLogger {
         }
         info.mLaunchingState.stopTrace(abort, info, cause);
         stopLaunchTrace(info);
+        mTaskTrampolineDetector.removeTrampolineCandidate(info.mLaunchingState);
         final Boolean isHibernating =
                 mLastHibernationStates.remove(info.mLastLaunchedActivity.packageName);
         if (abort) {
