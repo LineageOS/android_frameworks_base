@@ -27,8 +27,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.DynamicSizeEdgeDetector
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.systemui.Flags.FLAG_BACK_BUTTON_ON_BOUNCER_FIX_2
 import com.android.systemui.Flags.FLAG_BLACK_SCREEN_ON_SCENE_CONTAINER_START_FIX
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_HIDE_NAVIGATION_BARS_ON_LOCKSCREEN_IF_BOUNCER_HAS_BACK_BUTTON
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.classifier.fakeFalsingManager
@@ -596,6 +598,30 @@ class SceneContainerViewModelTest : SysuiTestCase() {
             )
 
             verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))
+        }
+
+    @Test
+    @EnableFlags(
+        FLAG_HIDE_NAVIGATION_BARS_ON_LOCKSCREEN_IF_BOUNCER_HAS_BACK_BUTTON,
+        FLAG_BACK_BUTTON_ON_BOUNCER_FIX_2,
+    )
+    fun lockscreen_navBarsSuppressed_updateNavigationBarVisibility_hide() =
+        kosmos.runTest {
+            mContext
+                .getOrCreateTestableResources()
+                .addOverride(R.bool.config_improveLargeScreenInteractionOnLockscreen, true)
+
+            val windowInsetsController: WindowInsetsController = mock()
+            underTest.updateNavigationBarVisibility(
+                windowInsetsController = windowInsetsController,
+                hasBackAction = false,
+                sceneKey = Scenes.Lockscreen,
+                aodOrDozing = false,
+                hasAnyEnabledBackHandler = false,
+                isGestureNavigation = true,
+            )
+
+            verify(windowInsetsController).hide(eq(WindowInsetsCompat.Type.navigationBars()))
         }
 
     @Test

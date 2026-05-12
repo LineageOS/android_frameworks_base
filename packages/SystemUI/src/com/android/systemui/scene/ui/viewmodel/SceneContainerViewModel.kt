@@ -48,6 +48,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
+import com.android.systemui.scene.domain.interactor.NavigationBarVisibilityInteractor
 import com.android.systemui.scene.domain.interactor.OnBootTransitionInteractor
 import com.android.systemui.scene.shared.logger.SceneLogger
 import com.android.systemui.scene.shared.model.Overlays
@@ -87,6 +88,7 @@ constructor(
     private val shadeModeInteractor: ShadeModeInteractor,
     private val notificationContainerInteractor: NotificationContainerInteractor,
     private val remoteInputInteractor: RemoteInputInteractor,
+    private val navigationBarVisibilityInteractor: NavigationBarVisibilityInteractor,
     private val logger: SceneLogger,
     hapticsViewModelFactory: SceneContainerHapticsViewModel.Factory,
     val lightRevealScrim: LightRevealScrimViewModel,
@@ -480,17 +482,15 @@ constructor(
             // Note: We cannot update windowInsetsController from a background thread because
             // showing and hiding navigation bars must be called from the main thread.
             launch {
-                // Always show gesture nav bar on lockscreen (but not aodOrDozing) to indicate
-                // to the user they can swipe up to the bouncer. We only do this for gesture
-                // navigation and not 3-button navigation.
-                val showGestureNavBarForLockscreen =
-                    isGestureNavigation && sceneKey == Scenes.Lockscreen && !aodOrDozing
                 val isNavigationBarVisible =
-                    hasBackAction ||
-                        hasAnyEnabledBackHandler ||
-                        sceneKey == Scenes.Gone ||
-                        sceneKey == Scenes.Communal ||
-                        showGestureNavBarForLockscreen
+                    navigationBarVisibilityInteractor.shouldBeVisible(
+                        hasBackAction,
+                        sceneKey,
+                        aodOrDozing,
+                        hasAnyEnabledBackHandler,
+                        isGestureNavigation,
+                    )
+
                 if (lastNavigationBarVisibleRequest != isNavigationBarVisible) {
                     lastNavigationBarVisibleRequest = isNavigationBarVisible
                     if (isNavigationBarVisible) {

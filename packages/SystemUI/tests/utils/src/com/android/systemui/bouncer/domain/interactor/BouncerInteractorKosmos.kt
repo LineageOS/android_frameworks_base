@@ -30,6 +30,7 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.sessionTracker
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.domain.interactor.largeScreenSpecificBehaviorInteractor
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
@@ -44,6 +45,7 @@ val Kosmos.bouncerInteractor by Fixture {
         deviceEntryFaceAuthInteractor = deviceEntryFaceAuthInteractor,
         falsingInteractor = falsingInteractor,
         powerInteractor = powerInteractor,
+        largeScreenSpecificBehaviorInteractor = largeScreenSpecificBehaviorInteractor,
         uiEventLogger = uiEventLogger,
         sessionTracker = sessionTracker,
         sceneInteractor = sceneInteractor,
