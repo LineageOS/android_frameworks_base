@@ -18,12 +18,10 @@ package com.android.systemui.media.remedia.domain.interactor
 
 import android.media.session.MediaSession
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.media.flags.Flags
 import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
@@ -126,10 +124,10 @@ class MediaInteractorTest : SysuiTestCase() {
 
             verify(kosmos.mediaOutputDialogManager)
                 .createAndShowWithController(
+                    userHandle = UserHandle.getUserHandleForUid(appUid),
                     packageName = packageName,
                     aboveStatusBar = true,
                     controller = null,
-                    userHandle = UserHandle.getUserHandleForUid(appUid),
                     token = token,
                 )
         }

@@ -540,11 +540,11 @@ constructor(
         token: MediaSession.Token? = null,
     ) {
         mediaOutputDialogManager.createAndShowWithController(
+            userHandle = UserHandle.getUserHandleForUid(appUid),
             packageName,
             aboveStatusBar = true,
             expandable?.dialogController(),
             token = token,
-            userHandle = UserHandle.getUserHandleForUid(appUid),
         )
     }
 

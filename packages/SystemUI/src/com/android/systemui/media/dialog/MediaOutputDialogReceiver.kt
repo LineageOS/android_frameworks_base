@@ -68,10 +68,10 @@ constructor(
                     Log.w(TAG, "userHandle is null, using fallback from userTracker: $it")
                 }
         mediaOutputDialogManager.createAndShow(
+            userHandle = resolvedUserHandle,
             packageName,
             aboveStatusBar = false,
             useSystemColors = true,
-            userHandle = resolvedUserHandle,
             token = mediaSessionToken,
         )
     }
