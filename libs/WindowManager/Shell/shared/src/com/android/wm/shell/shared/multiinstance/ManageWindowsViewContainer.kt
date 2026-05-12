@@ -65,7 +65,7 @@ abstract class ManageWindowsViewContainer(
         snapshotList: List<Pair<Int, TaskSnapshot?>>,
         onIconClickListener: ((Int) -> Unit),
         onOutsideClickListener: (() -> Unit),
-        onCloseClickListener: ((Int) -> Unit)? = null,
+        onCloseInstanceClickListener: ((Int) -> Unit),
     ): ManageWindowsView {
         val bitmapList =
             snapshotList
@@ -81,7 +81,7 @@ abstract class ManageWindowsViewContainer(
             bitmapList,
             onIconClickListener,
             onOutsideClickListener,
-            onCloseClickListener
+            onCloseInstanceClickListener
         )
     }
 
@@ -90,13 +90,13 @@ abstract class ManageWindowsViewContainer(
         snapshotList: List<Pair<Int, Bitmap?>>,
         onIconClickListener: ((Int) -> Unit),
         onOutsideClickListener: (() -> Unit),
-        onCloseClickListener: ((Int) -> Unit)? = null,
+        onCloseInstanceClickListener: ((Int) -> Unit),
     ): ManageWindowsView {
         menuView =
             ManageWindowsView(context, menuBackgroundColor).apply {
                 this.onOutsideClickListener = onOutsideClickListener
                 this.onIconClickListener = onIconClickListener
-                this.onCloseClickListener = onCloseClickListener
+                this.onCloseInstanceClickListener = onCloseInstanceClickListener
                 this.generateIconViews(snapshotList)
             }
         addToContainer(menuView)
@@ -158,7 +158,7 @@ abstract class ManageWindowsViewContainer(
         var menuWidth = 0
         var onIconClickListener: ((Int) -> Unit)? = null
         var onOutsideClickListener: (() -> Unit)? = null
-        var onCloseClickListener: ((Int) -> Unit)? = null
+        var onCloseInstanceClickListener: ((Int) -> Unit)? = null
 
         init {
             val menuLayoutParams = WindowManager.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
@@ -322,7 +322,7 @@ abstract class ManageWindowsViewContainer(
             iconBackgroundColor: Int,
             iconColor: Int,
         ): ImageView? {
-            if (onCloseClickListener == null) {
+            if (onCloseInstanceClickListener == null) {
                 return null
             }
             val closeButton = ImageView(context)
@@ -344,7 +344,7 @@ abstract class ManageWindowsViewContainer(
             lp.gravity = Gravity.TOP or Gravity.END
             lp.setMargins(closeIconMargin, closeIconMargin, closeIconMargin, closeIconMargin)
             closeButton.layoutParams = lp
-            closeButton.setOnClickListener { onCloseClickListener?.invoke(taskId) }
+            closeButton.setOnClickListener { onCloseInstanceClickListener?.invoke(taskId) }
             return closeButton
         }
 
