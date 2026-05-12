@@ -21,6 +21,7 @@ import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
 import com.android.systemui.notifications.content.icon.IconModule;
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
+import com.android.systemui.notifications.stack.emptyshade.ui.dagger.EmptyShadeModule;
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractorModule;
 import com.android.systemui.qs.panels.data.PanelsDataModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
@@ -43,6 +44,7 @@ import dagger.Module;
             AirplaneModeDataLayerModule.class,
             AirplaneModeSharedModule.class,
             BrightnessModule.class,
+            EmptyShadeModule.class,
             HeadlineModule.class,
             IconModule.class,
             ImageLoaderModule.class,

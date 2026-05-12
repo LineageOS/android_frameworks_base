@@ -35,6 +35,7 @@ import com.android.systemui.animation.LaunchableViewDelegate;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.ShowIconInEmptyShade;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
 
 import kotlin.Unit;
@@ -63,6 +64,8 @@ public class EmptyShadeView extends StackScrollerDecorView implements Launchable
 
     public EmptyShadeView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        EmptyShadeInCompose.assertInLegacyMode();
+
         mSize = getResources().getDimensionPixelSize(
                 R.dimen.notifications_unseen_footer_icon_size);
         mTextString = getContext().getString(R.string.empty_shade_text);

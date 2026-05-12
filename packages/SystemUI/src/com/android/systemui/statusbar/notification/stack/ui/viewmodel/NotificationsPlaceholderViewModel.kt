@@ -28,6 +28,8 @@ import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
+import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptyShadeContent
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
@@ -38,7 +40,10 @@ import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
+import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModelImpl
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
@@ -53,7 +58,10 @@ import dagger.assisted.AssistedInject
 import java.util.function.Consumer
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * ViewModel used by the Notification placeholders inside the scene container to update the
@@ -66,6 +74,8 @@ constructor(
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val scrimViewModel: NotificationScrimViewModel,
     private val interactor: NotificationStackAppearanceInteractor,
+    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
+    private val mediaCarouselInteractor: MediaCarouselInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -73,12 +83,30 @@ constructor(
     remoteInputInteractor: RemoteInputInteractor,
     dumpManager: DumpManager,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
+    val emptyShadeComposer: EmptyShadeContent,
+    val emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(
         dumpManager = dumpManager,
         tag = "NotificationsPlaceholderViewModel",
     ) {
+
+    val isEmptyShadeVisible =
+        if (EmptyShadeInCompose.isEnabled) {
+            combine(
+                    activeNotificationsInteractor.areAnyNotificationsPresent,
+                    mediaCarouselInteractor.hasActiveMedia,
+                    shadeModeInteractor.shadeModeFlow,
+                ) { anyNotifs, anyMedia, shadeMode ->
+                    if (shadeMode is ShadeMode.Dual) {
+                        !anyNotifs && !anyMedia
+                    } else {
+                        !anyNotifs
+                    }
+                }
+                .distinctUntilChanged()
+        } else flowOf(false)
 
     fun setStackScrollTop(value: Float) {
         placeholderStateStorage.setStackScrollTop(contentKey, value)

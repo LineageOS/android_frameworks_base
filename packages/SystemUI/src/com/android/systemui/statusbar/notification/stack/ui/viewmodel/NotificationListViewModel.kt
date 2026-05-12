@@ -34,6 +34,7 @@ import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotif
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeFlowViewModel
 import com.android.systemui.statusbar.notification.footer.ui.viewmodel.FooterViewModel
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.NotificationShelfViewModel
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
@@ -120,6 +121,8 @@ constructor(
                 shadeModeInteractor.shadeModeFlow,
                 notificationStackInteractor.isShowingOnLockscreen,
             ) { hasNotifications, hasMedia, qsExpandedEnough, shadeMode, isShowingOnLockscreen ->
+                EmptyShadeInCompose.assertInLegacyMode()
+
                 val dualShade = shadeMode is ShadeMode.Dual
                 val singleShade = shadeMode is ShadeMode.Single
                 when {

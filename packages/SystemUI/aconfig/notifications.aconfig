@@ -62,6 +62,16 @@ flag {
 }
 
 flag {
+    name: "notification_empty_shade_in_compose"
+    namespace: "notifications"
+    description: "Rewrites the EmptyShadeView in Compose, and places it in the Flexiglass shade."
+    bug: "503306206"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_expand_bundle_header_size"
     namespace: "notifications"
     description: "Fixes expansion of notification bundle headers."

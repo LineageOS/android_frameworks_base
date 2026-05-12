@@ -19,6 +19,7 @@ package com.android.systemui.notifications.ui.composable
 
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -108,6 +110,7 @@ import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ui.ShadeColors
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimRounding
@@ -137,6 +140,8 @@ object Notifications {
          * [StackPlaceholderContentPicker].
          */
         val StackPlaceholder = ElementKey("StackPlaceholder")
+        /** The message that appears when there are no notifications in the shade. */
+        val EmptyShadeContent = ElementKey("EmptyShade")
         /**
          * The [ElementKey] identifying the space reserved for the top HUN. This key only links to
          * an empty box sized to the height of Notifications (placeholder), so STL transitions are
@@ -599,6 +604,21 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                     imeTop.floatValue = screenHeight - coordinates.size.height
                                 }
                     )
+                }
+                if (EmptyShadeInCompose.isEnabled) {
+                    val isEmptyShadeVisible by
+                        viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(
+                            initialValue = false
+                        )
+                    AnimatedVisibility(
+                        visible = isEmptyShadeVisible,
+                        modifier = Modifier.height(200.dp).fillMaxWidth().align(Alignment.Center),
+                    ) {
+                        viewModel.emptyShadeComposer.Content(
+                            viewModelFactory = viewModel.emptyShadeViewModelFactory,
+                            modifier = Modifier.element(Notifications.Elements.EmptyShadeContent),
+                        )
+                    }
                 }
                 if (shouldIncludeHeadsUpSpace) {
                     HeadsUpNotificationPlaceholder(

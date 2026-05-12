@@ -45,6 +45,7 @@ fun TransitionBuilder.toSplitShadeTransition(durationScale: Double = 1.0) {
         fade(QuickSettings.Elements.FooterActions)
         fade(Notifications.Elements.NotificationScrim)
         fade(Notifications.Elements.StackPlaceholder)
+        fade(Notifications.Elements.EmptyShadeContent)
     }
 }
 

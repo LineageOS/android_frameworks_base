@@ -49,6 +49,7 @@ import com.android.systemui.statusbar.notification.footer.ui.viewbinder.FooterVi
 import com.android.systemui.statusbar.notification.footer.ui.viewmodel.FooterViewModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerShelfViewBinder
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shelf.ui.viewbinder.NotificationShelfViewBinder
 import com.android.systemui.statusbar.notification.stack.DisplaySwitchNotificationsHiderTracker
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout
@@ -143,7 +144,9 @@ constructor(
                         hasNonClearableSilentNotifications,
                     )
                 }
-                launch { reinflateAndBindEmptyShade(emptyShadeViewModel, view) }
+                if (!EmptyShadeInCompose.isEnabled) {
+                    launch { reinflateAndBindEmptyShade(emptyShadeViewModel, view) }
+                }
                 launch { bindSilentHeaderClickListener(view, hasNonClearableSilentNotifications) }
                 launch {
                     viewModel.isImportantForAccessibility.collect { isImportantForAccessibility ->
@@ -265,6 +268,7 @@ constructor(
         emptyShadeViewModel: EmptyShadeFlowViewModel,
         parentView: NotificationStackScrollLayout,
     ) {
+        EmptyShadeInCompose.assertInLegacyMode()
         // The empty shade needs to be re-inflated every time the theme or the font size
         // changes.
         if (ShowIconInEmptyShade.isEnabled) {
