@@ -20,11 +20,12 @@ import android.app.admin.devicePolicyManager
 import android.content.mockedContext
 import android.os.PowerManager
 import android.os.UserHandle
+import android.platform.test.flag.junit.FlagsParameterization
 import android.provider.Settings
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.widget.lockPatternUtils
+import com.android.systemui.Flags.FLAG_SYNCHRONOUS_CAN_WAKE_DIRECTLY_TO_GONE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
@@ -65,12 +66,28 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @EnableSceneContainer
-class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
+class KeyguardWakeDirectlyToGoneInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                FLAG_SYNCHRONOUS_CAN_WAKE_DIRECTLY_TO_GONE
+            )
+        }
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     private val kosmos =
         testKosmos().apply {
@@ -114,6 +131,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertEquals(listOf(false, true, false), canWake)
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -176,6 +194,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 ),
                 canWake,
             )
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -199,6 +218,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertEquals(listOf(false, true, false), canWake)
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -222,6 +242,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertEquals(listOf(false, true, false), canWake)
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -262,6 +283,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertEquals(listOf(false, true), canWake)
+            assertThat(underTest.canWakeDirectlyToGone()).isTrue()
         }
 
     @Test
@@ -279,6 +301,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 ),
                 canWake,
             )
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
 
             whenever(kosmos.devicePolicyManager.getMaximumTimeToLock(eq(null), anyInt()))
                 .thenReturn(-1)
@@ -315,6 +338,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 ),
                 canWake,
             )
+            assertThat(underTest.canWakeDirectlyToGone()).isTrue()
 
             kosmos.powerInteractor.setAwakeForTest()
             transitionRepository.sendTransitionSteps(
@@ -337,6 +361,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 ),
                 canWake,
             )
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
 
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
@@ -354,6 +379,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 ),
                 canWake,
             )
+            assertThat(underTest.canWakeDirectlyToGone()).isTrue()
 
             // The "lock after screen timeout" timer expires
             repository.lockAfterDelayState.value = LockAfterDelayTimerState.ELAPSED
@@ -361,6 +387,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             // Not possible to go directly back to Gone anymore
             assertEquals(listOf(false, true, false, true, false), canWake)
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -375,6 +402,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             assertThat(isDeviceEntered).isFalse()
             assertThat(canWakeDirectlyToGone).isFalse()
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -390,6 +418,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             assertThat(isDeviceEntered).isTrue()
             assertThat(canWakeDirectlyToGone).isTrue()
+            assertThat(underTest.canWakeDirectlyToGone()).isTrue()
         }
 
     @Test
@@ -400,14 +429,17 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             val canWakeDirectlyToGone by collectLastValue(underTest.canWakeDirectlyToGone)
             assertThat(isDeviceProvisioned).isTrue()
             assertThat(canWakeDirectlyToGone).isFalse()
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
 
             fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
             assertThat(isDeviceProvisioned).isFalse()
             assertThat(canWakeDirectlyToGone).isTrue()
+            assertThat(underTest.canWakeDirectlyToGone()).isTrue()
 
             fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             assertThat(isDeviceProvisioned).isTrue()
             assertThat(canWakeDirectlyToGone).isFalse()
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 
     @Test
@@ -439,5 +471,6 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             // The flag should be cleared because we're waking from Dream.
             assertThat(canWakeDirectlyToGone).isFalse()
+            assertThat(underTest.canWakeDirectlyToGone()).isFalse()
         }
 }
