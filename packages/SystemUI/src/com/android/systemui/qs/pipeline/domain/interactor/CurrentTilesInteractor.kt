@@ -42,17 +42,14 @@ import com.android.systemui.qs.pipeline.data.repository.InstalledTilesComponentR
 import com.android.systemui.qs.pipeline.data.repository.MinimumTilesRepository
 import com.android.systemui.qs.pipeline.data.repository.TileSpecRepository
 import com.android.systemui.qs.pipeline.domain.model.TileModel
-import com.android.systemui.qs.pipeline.shared.QSPipelineFlagsRepository
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.pipeline.shared.logging.QSPipelineLogger
-import com.android.systemui.qs.tiles.base.ui.model.NewQSTileFactory
 import com.android.systemui.qs.toProto
 import com.android.systemui.retail.data.repository.RetailModeRepository
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
 import com.android.systemui.util.kotlin.pairwiseBy
-import dagger.Lazy
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -153,8 +150,7 @@ constructor(
     private val minimumTilesRepository: MinimumTilesRepository,
     private val retailModeRepository: RetailModeRepository,
     private val customTileStatePersister: CustomTileStatePersister,
-    private val newQSTileFactory: Lazy<NewQSTileFactory>,
-    private val tileFactory: QSFactory,
+    private val qsFactory: QSFactory,
     private val customTileAddedRepository: CustomTileAddedRepository,
     private val tileLifecycleManagerFactory: TileLifecycleManager.Factory,
     private val userTracker: UserTracker,
@@ -164,7 +160,6 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Application private val scope: CoroutineScope,
     private val logger: QSPipelineLogger,
-    private val featureFlags: QSPipelineFlagsRepository,
 ) : CurrentTilesInteractor {
 
     private val _currentSpecsAndTiles: MutableStateFlow<List<TileModel>> =
@@ -378,11 +373,7 @@ constructor(
     }
 
     override fun createTileSync(spec: TileSpec): QSTile? {
-        return if (featureFlags.tilesEnabled) {
-            newQSTileFactory.get().createTile(spec.spec)
-        } else {
-            null
-        } ?: tileFactory.createTile(spec.spec)
+        return qsFactory.createTile(spec.spec)
     }
 
     private suspend fun createTile(spec: TileSpec): QSTile? {
