@@ -2184,10 +2184,12 @@ public final class SystemServiceRegistry {
                         @Override
                         public AttentionManager createService(ContextImpl ctx)
                                 throws ServiceNotFoundException {
+                            IBinder binder = ServiceManager.getService(Context.ATTENTION_SERVICE);
+                            if (binder == null) {
+                                return null;
+                            }
                             return new AttentionManager(
-                                    Objects.requireNonNull(IAttentionManager.Stub.asInterface(
-                                            ServiceManager.getService(
-                                                    Context.ATTENTION_SERVICE))));
+                                    IAttentionManager.Stub.asInterface(binder));
                         }
                     });
         }
@@ -2363,6 +2365,12 @@ public final class SystemServiceRegistry {
                     break;
                 case Context.WIFI_AWARE_SERVICE:
                     if (!hasSystemFeatureOpportunistic(ctx, PackageManager.FEATURE_WIFI_AWARE)) {
+                        return null;
+                    }
+                    break;
+                case Context.ATTENTION_SERVICE:
+                    // Avoid WTF on devices that don't support AttentionService (e.g., Wear OS)
+                    if (hasSystemFeatureOpportunistic(ctx, PackageManager.FEATURE_WATCH)) {
                         return null;
                     }
                     break;
