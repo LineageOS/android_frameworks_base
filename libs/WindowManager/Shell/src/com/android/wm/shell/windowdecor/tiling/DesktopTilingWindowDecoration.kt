@@ -870,12 +870,15 @@ class DesktopTilingWindowDecoration(
         newToOldDpiRatio: Double,
     ) {
         updateTiledAppsBounds(oldStableBounds, newToOldDpiRatio)
-        desktopTilingDividerWindowManager?.release()
-        // If there is a new configuration, use it. If not, it's possible no display change -
-        // re-use what we had.
-        val config = newConfig ?: leftTaskResizingHelper?.taskInfo?.configuration
-        if (config != null) {
-            desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, config)
+        if (isTilingManagerInitialised) {
+            desktopTilingDividerWindowManager?.release()
+            // If there is a new configuration, use it. If not, it's possible no display change -
+            // re-use what we had.
+            val config = newConfig ?: leftTaskResizingHelper?.taskInfo?.configuration
+            if (config != null) {
+                desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, config)
+                isTilingManagerInitialised = desktopTilingDividerWindowManager != null
+            }
         }
         notifyScrimController(isVisible = (desktopTilingDividerWindowManager != null))
     }
