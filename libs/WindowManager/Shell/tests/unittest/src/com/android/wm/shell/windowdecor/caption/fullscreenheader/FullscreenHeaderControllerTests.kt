@@ -22,6 +22,7 @@ import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.Looper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -256,6 +257,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_reflectsStatusBarHover() = runTest {
         val taskInfo = createFullscreenTask()
         var statusBarHovered = false
@@ -268,6 +270,61 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             )
 
         assertFalse(controller.shouldShowCaption())
+
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        // Test that caption becomes visible when status bar is hovered
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // Test that caption becomes hidden when status bar is not hovered
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged()
+
+        // Immediately after, caption is still visible
+        assertTrue(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_flagOn_reflectsStatusBarHover() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { statusBarHovered },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Advance past initial visibility delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        onCaptionVisibilityChangedCalled = false
+
+        assertFalse(controller.shouldShowCaption())
+
         assertFalse(onCaptionVisibilityChangedCalled)
 
         // Test that caption becomes visible when status bar is hovered
@@ -348,6 +405,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun instantiation_doesNotTriggerCaptionVisibilityListener() = runTest {
         val taskInfo = createFullscreenTask()
         val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
@@ -361,7 +419,25 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun instantiation_flagOn_doesNotTriggerCaptionVisibilityListenerImmediately() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        createFullscreenHeaderController(
+            taskInfo,
+            onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+        )
+
+        testScheduler.runCurrent()
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_reflectsCaptionHover() = runTest {
         val taskInfo = createFullscreenTask()
         val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
@@ -406,10 +482,64 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     @Test
     @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_flagOn_reflectsCaptionHover() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        val controller =
+            spy(
+                createFullscreenHeaderController(
+                    taskInfo,
+                    onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+                )
+            )
+
+        // Advance past initial visibility delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        clearInvocations(mockOnCaptionVisibilityChangedListener)
+
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        // Test that caption becomes visible when caption is hovered
+        whenever(controller.isHovered()).thenReturn(true)
+        controller.onCaptionHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+
+        clearInvocations(mockOnCaptionVisibilityChangedListener)
+
+        // Test that caption becomes hidden when caption is not hovered
+        whenever(controller.isHovered()).thenReturn(false)
+        controller.onCaptionHoverChanged()
+
+        // Immediately after, caption is still visible
+        assertTrue(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+    }
+
+    @Test
+    @EnableFlags(
         Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
         Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
         Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
     )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_onSwipeDown_returnsTrueWithTimeout() = runTest {
         val taskInfo = createFullscreenTask()
         val controller =
@@ -417,6 +547,43 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // Ensure flow collectors are started before emitting events
         testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse(controller.shouldShowCaption())
+
+        // Swipe from top
+        controller.onSwipeFromTop()
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS - 50)
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(100)
+        testScope.testScheduler.runCurrent()
+        assertFalse(controller.shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_flagOn_onSwipeDown_returnsTrueWithTimeout() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(taskInfo, statusBarHoverResolver = { false })
+
+        // Ensure flow collectors are started before emitting events
+        testScope.testScheduler.runCurrent()
+
+        // Advance past initial visibility delay
+        testScope.testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
 
         // Initially hidden
         assertFalse(controller.shouldShowCaption())
@@ -581,6 +748,63 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // This should not crash (viewHolder should be initialized before coroutine runs)
         controller.relayout(taskInfo)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_initialValue_flagOn_hidesAfterDelay() = runTest {
+        val taskInfo = createFullscreenTask()
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Initially it should be visible because of the persistence timer
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance time just before the delay expires
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS - 100
+        )
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance time to pass the delay
+        testScheduler.advanceTimeBy(150)
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_initialValue_flagOn_hovered_staysTrueAfterDelay() = runTest {
+        val taskInfo = createFullscreenTask()
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { true },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Initially it should be visible
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance time to pass the initial delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        // It should still be visible because it is hovered
+        assertTrue(controller.shouldShowCaption())
+        // Listener should NOT be called because visibility didn't change (stayed true)
+        assertFalse(onCaptionVisibilityChangedCalled)
     }
 
     private fun createFullscreenHeaderController(
