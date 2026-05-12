@@ -3950,6 +3950,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         super.onAppearAnimationSkipped(isAppear);
         if (isAppear && mAnimatedNotificationBackground != null) {
             onAnimatedBackgroundAppearAnimationChange(false);
+            mAnimatedNotificationBackground.onAppearAnimationSkipped();
         }
     }
 
