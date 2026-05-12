@@ -39,5 +39,9 @@ cc_library_shared {
         "libdl",
         "liblog",
         "libnativeloader",
+        "libaconfig_storage_read_api_cc",
+    ],
+    static_libs: [
+        "android.webkit.flags-aconfig-cc",
     ],
 }
