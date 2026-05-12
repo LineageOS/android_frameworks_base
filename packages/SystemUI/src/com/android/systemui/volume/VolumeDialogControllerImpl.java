@@ -572,8 +572,15 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
         return changed;
     }
 
-    private boolean shouldShowUI(int flags) {
+    private boolean shouldShowUI(String source, int flags) {
         int wakefulness = mWakefulnessLifecycle.getWakefulness();
+        mVolumeLogger.shouldShowVolumeDialog(
+                /* source= */ source,
+                /* flags = */ flags,
+                /* wakefulness = */ wakefulness,
+                /* deviceInteractive = */ mDeviceInteractive,
+                /* showVolumeDialog = */ mShowVolumeDialog
+        );
         return wakefulness != WakefulnessLifecycle.WAKEFULNESS_ASLEEP
                 && wakefulness != WakefulnessLifecycle.WAKEFULNESS_GOING_TO_SLEEP
                 && mDeviceInteractive && (flags & AudioManager.FLAG_SHOW_UI) != 0
@@ -581,7 +588,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
     }
 
     boolean onVolumeChangedW(int stream, int flags, boolean sendChanges) {
-        final boolean showUI = shouldShowUI(flags);
+        final boolean showUI = shouldShowUI("volume_change", flags);
         final boolean fromKey = (flags & AudioManager.FLAG_FROM_KEY) != 0;
         final boolean showVibrateHint = (flags & AudioManager.FLAG_SHOW_VIBRATE_HINT) != 0;
         final boolean showSilentHint = (flags & AudioManager.FLAG_SHOW_SILENT_HINT) != 0;
@@ -1459,7 +1466,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
         public void onRemoteVolumeChanged(SessionId sessionId, int flags) {
             final int stream = putStream(sessionId, "onRemoteVolumeChanged");
 
-            final boolean showUI = shouldShowUI(flags);
+            final boolean showUI = shouldShowUI("media_session_change", flags);
             Slog.d(TAG, "onRemoteVolumeChanged: stream: " + stream + " showui? " + showUI);
             boolean changed = updateActiveStreamW(stream);
             if (showUI) {
