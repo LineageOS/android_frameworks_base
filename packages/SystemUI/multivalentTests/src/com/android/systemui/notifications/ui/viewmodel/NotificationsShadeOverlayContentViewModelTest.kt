@@ -38,6 +38,7 @@ import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -61,6 +62,7 @@ import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.mockito.argThat
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
@@ -79,6 +81,7 @@ import org.mockito.Mockito.verify
 class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val fakeUserRepository by lazy { kosmos.fakeUserRepository }
     private val Kosmos.underTest by Fixture { notificationsShadeOverlayContentViewModel }
 
     @Before
@@ -386,6 +389,27 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
             underTest.onShadeOverlayBoundsChanged(bounds)
 
             assertThat(shadeBounds).isEqualTo(expectedShadeBounds)
+        }
+
+    @Test
+    fun addShadow_changesBasedonHsuAndBlur() =
+        kosmos.runTest {
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            runCurrent()
+            assertThat(underTest.addShadow).isTrue()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
         }
 
     @Test

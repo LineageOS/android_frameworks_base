@@ -30,18 +30,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerize
+import com.android.compose.modifiers.thenIf
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -133,6 +136,7 @@ private fun ContentScope.BouncerOverlay(
                     .testTag(Bouncer.Elements.Background.testTag),
                 color = backgroundColor,
                 isContainerized = isContainerized,
+                addShadow = viewModel.addShadow,
             )
 
             // Separate the bouncer content into a reusable composable that doesn't have any
@@ -154,14 +158,18 @@ private fun ContentScope.BouncerOverlay(
 }
 
 @Composable
-private fun Background(modifier: Modifier, color: Color, isContainerized: Boolean) {
+private fun Background(
+    modifier: Modifier,
+    color: Color,
+    isContainerized: Boolean,
+    addShadow: Boolean,
+) {
+    val shape = if (isContainerized) MaterialTheme.shapes.extraLarge else RectangleShape
     Box(
         modifier
             .fillMaxSize()
-            .background(
-                color = color,
-                shape = if (isContainerized) MaterialTheme.shapes.extraLarge else RectangleShape,
-            )
+            .thenIf(addShadow) { Modifier.shadow(elevation = 6.dp, shape = shape) }
+            .background(color = color, shape = shape)
     )
 }
 

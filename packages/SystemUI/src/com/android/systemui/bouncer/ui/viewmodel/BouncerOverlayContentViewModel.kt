@@ -55,7 +55,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInte
 import com.android.systemui.keyguard.domain.interactor.KeyguardMediaKeyInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
 import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
@@ -100,7 +100,7 @@ constructor(
     private val keyguardMediaKeyInteractor: KeyguardMediaKeyInteractor,
     private val bouncerActionButtonInteractor: BouncerActionButtonInteractor,
     private val keyguardDismissActionInteractor: KeyguardDismissActionInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val faceAuthInteractor: DeviceEntryFaceAuthInteractor,
     private val userLockedInteractor: UserLockedInteractor,
@@ -211,6 +211,22 @@ constructor(
                         windowRootViewBlurInteractor.isBlurCurrentlySupported.value
                     )
                 ),
+            )
+
+    /** Whether to add a shadow to the bouncer overlay. */
+    val addShadow by
+        combine(
+                sceneInteractor.currentOverlays,
+                windowRootViewBlurInteractor.isBlurCurrentlySupported,
+            ) { overlays, isBlurSupported ->
+                (Overlays.NotificationsShade in overlays ||
+                    Overlays.QuickSettingsShade in overlays) && !isBlurSupported
+            }
+            .hydratedStateOf(
+                initialValue =
+                    (Overlays.NotificationsShade in sceneInteractor.currentOverlays.value ||
+                        Overlays.QuickSettingsShade in sceneInteractor.currentOverlays.value) &&
+                        !windowRootViewBlurInteractor.isBlurCurrentlySupported.value
             )
 
     private var isInputEnabled: Boolean by

@@ -44,6 +44,7 @@ import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.panel.component.volume.domain.model.SliderType
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
@@ -55,6 +56,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -87,6 +89,7 @@ constructor(
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val qsPanelAppearanceInteractor: QSPanelAppearanceInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -120,6 +123,20 @@ constructor(
                 initialValue =
                     windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
                         windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+            )
+
+    /** Whether to add a shadow to the quick settings shade overlay. */
+    val addShadow by
+        combine(
+                selectedUserInteractor.isCurrentUserHeadlessSystemUser,
+                windowRootViewBlurInteractor.isBlurCurrentlySupported,
+            ) { isHsu, isBlurSupported ->
+                isHsu && !isBlurSupported
+            }
+            .hydratedStateOf(
+                initialValue =
+                    selectedUserInteractor.isCurrentUserHeadlessSystemUser.value &&
+                        !windowRootViewBlurInteractor.isBlurCurrentlySupported.value
             )
 
     val statusBarHeightPx: Int by

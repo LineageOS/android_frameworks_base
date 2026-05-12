@@ -30,6 +30,7 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
 import com.android.systemui.statusbar.ui.systemBarUtilsState
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.volume.dialog.domain.interactor.expandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
@@ -61,6 +62,7 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                     qsPanelAppearanceInteractor = qsPanelAppearanceInteractor,
                     expandedAudioTileDetailsFeatureInteractor =
                         expandedAudioTileDetailsFeatureInteractor,
+                    selectedUserInteractor = selectedUserInteractor,
                 )
             }
         }
