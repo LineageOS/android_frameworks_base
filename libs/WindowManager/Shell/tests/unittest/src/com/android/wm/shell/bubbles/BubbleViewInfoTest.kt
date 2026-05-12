@@ -190,6 +190,7 @@ class BubbleViewInfoTest : ShellTestCase() {
                 bubbleController,
                 mainExecutor,
                 bubbleSessionTracker,
+                bubbleLogger,
             )
         bubbleBarLayerView =
             BubbleBarLayerView(

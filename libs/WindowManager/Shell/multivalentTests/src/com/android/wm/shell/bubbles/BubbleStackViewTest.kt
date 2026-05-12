@@ -48,6 +48,8 @@ import com.android.wm.shell.bubbles.Bubbles.BubbleExpandListener
 import com.android.wm.shell.bubbles.Bubbles.SysuiProxy
 import com.android.wm.shell.bubbles.animation.AnimatableScaleMatrix
 import com.android.wm.shell.bubbles.logging.BubbleLogger
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_TRANSIT_TO_FULLSCREEN_INVALID_ON_PHONE
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_TRANSIT_TO_FULLSCREEN_MENU
 import com.android.wm.shell.bubbles.logging.BubbleSessionTracker
 import com.android.wm.shell.bubbles.logging.BubbleSessionTrackerImpl
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
@@ -156,6 +158,7 @@ class BubbleStackViewTest {
                 { sysuiProxy },
                 shellExecutor,
                 sessionTracker,
+                bubbleLogger,
             )
 
         context
@@ -235,6 +238,11 @@ class BubbleStackViewTest {
         }
 
         verify(bubble.taskView).moveToFullscreen()
+
+        assertThat(uiEventLoggerFake.logs).isNotEmpty()
+        val log = uiEventLoggerFake.logs.first()
+        assertThat(log.packageName).isEqualTo(context.packageName)
+        assertThat(log.eventId).isEqualTo(BUBBLE_TRANSIT_TO_FULLSCREEN_INVALID_ON_PHONE.id)
     }
 
     @Test
@@ -481,6 +489,7 @@ class BubbleStackViewTest {
                 { sysuiProxy },
                 shellExecutor,
                 sessionTracker,
+                bubbleLogger,
             )
 
         assertThat(bubbleData.overflowBubbles).isEmpty()
@@ -509,6 +518,7 @@ class BubbleStackViewTest {
                 { sysuiProxy },
                 shellExecutor,
                 sessionTracker,
+                bubbleLogger,
             )
         val bubbleOverflow = bubbleData.overflow
         assertThat(bubbleStackView.getBubbleIndex(bubbleOverflow)).isGreaterThan(-1)
@@ -529,6 +539,7 @@ class BubbleStackViewTest {
                     { sysuiProxy },
                     shellExecutor,
                     sessionTracker,
+                    bubbleLogger,
                 )
         }
         assertThat(bubbleData.overflowBubbles).isEmpty()
@@ -1607,6 +1618,37 @@ class BubbleStackViewTest {
         assertThat(bubbleData.hasBubbleInStackWithKey("key1")).isFalse()
         assertThat(bubbleData.hasBubbleInStackWithKey("key2")).isTrue()
         assertThat(bubbleData.isExpanded).isTrue()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun moveBubbleToFullscreen_fromMenu_shouldLogEvent() {
+        val bubble = createAndInflateChatBubble("key")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        // wait for the expansion animation to complete
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(
+            AnimatableScaleMatrix.SCALE_X,
+            AnimatableScaleMatrix.SCALE_Y,
+        )
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView
+                .findViewById<View>(R.id.bubble_manage_menu_fullscreen_container)
+                .performClick()
+            shellExecutor.flushAll()
+        }
+
+        assertThat(uiEventLoggerFake.logs).isNotEmpty()
+        val log = uiEventLoggerFake.logs.last()
+        assertThat(log.packageName).isEqualTo(context.packageName)
+        assertThat(log.eventId).isEqualTo(BUBBLE_TRANSIT_TO_FULLSCREEN_MENU.id)
     }
 
     private fun createAndInflateChatBubble(key: String): Bubble {

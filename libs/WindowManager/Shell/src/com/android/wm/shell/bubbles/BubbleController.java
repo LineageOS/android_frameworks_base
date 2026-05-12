@@ -1098,7 +1098,7 @@ public class BubbleController implements ConfigurationChangeListener,
                 mStackView = new BubbleStackView(
                         mContext, bubbleStackViewManager, mBubblePositioner, mBubbleData,
                         mSurfaceSynchronizer, mFloatingContentCoordinator, this, mMainExecutor,
-                        mSessionTracker);
+                        mSessionTracker, mLogger);
                 mStackView.onOrientationChanged();
                 if (mExpandListener != null) {
                     mStackView.setExpandListener(mExpandListener);
