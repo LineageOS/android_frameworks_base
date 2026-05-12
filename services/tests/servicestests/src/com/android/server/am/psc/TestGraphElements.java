@@ -83,6 +83,7 @@ final class TestGraphElements {
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
+        private final long mProviderRetainTimeMs;
         private final ArrayList<TestProcessProviderRecord> mProviders;
         private final ArrayList<GraphEdge> mIncomingEdges = new ArrayList<>();
         private final ArrayList<GraphEdge> mOutgoingEdges = new ArrayList<>();
@@ -119,6 +120,7 @@ final class TestGraphElements {
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
+            mProviderRetainTimeMs = builder.mProviderRetainTimeMs;
             mProviders = builder.mProviders;
             setHasStartedServices(builder.mHasStartedServices);
         }
@@ -297,6 +299,11 @@ final class TestGraphElements {
         }
 
         @Override
+        long getProviderRetainTimeMs(@NonNull GlobalArgs args) {
+            return mProviderRetainTimeMs;
+        }
+
+        @Override
         int getNumberOfProviders() {
             return mProviders.size();
         }
@@ -336,6 +343,7 @@ final class TestGraphElements {
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private boolean mHasStartedServices = false;
             private final ArrayList<TestServiceRecord> mServices = new ArrayList<>();
+            private long mProviderRetainTimeMs = Long.MIN_VALUE;
             private final ArrayList<TestProcessProviderRecord> mProviders = new ArrayList<>();
 
             Builder withProcessRunning(boolean isProcessRunning) {
@@ -484,6 +492,11 @@ final class TestGraphElements {
 
             Builder addProvider(@NonNull TestProcessProviderRecord provider) {
                 mProviders.add(provider);
+                return this;
+            }
+
+            Builder withProviderRetainTimeMs(long providerRetainTimeMs) {
+                mProviderRetainTimeMs = providerRetainTimeMs;
                 return this;
             }
 

@@ -430,13 +430,13 @@ public class ProcStateControllerTest {
 
     @Test
     public void evaluateActivityPolicy_PerceptibleTaskWithinTimeout() {
-        final long now = 1000000;
+        final long nowMs = 1000000;
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActivities(true)
-                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
+                .withPerceptibleTaskStoppedTimeMillis(nowMs - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
-        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
         assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
@@ -445,13 +445,13 @@ public class ProcStateControllerTest {
 
     @Test
     public void evaluateActivityPolicy_PerceptibleTaskAtExactTimeout() {
-        final long now = 1000000;
+        final long nowMs = 1000000;
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActivities(true)
-                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS)
+                .withPerceptibleTaskStoppedTimeMillis(nowMs - PERCEPTIBLE_TASK_TIMEOUT_MILLIS)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
-        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
         assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
@@ -460,13 +460,13 @@ public class ProcStateControllerTest {
 
     @Test
     public void evaluateActivityPolicy_PerceptibleTaskExceedsTimeout() {
-        final long now = 1000000;
+        final long nowMs = 1000000;
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActivities(true)
-                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS - 1)
+                .withPerceptibleTaskStoppedTimeMillis(nowMs - PERCEPTIBLE_TASK_TIMEOUT_MILLIS - 1)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
-        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
         assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
@@ -950,6 +950,51 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateProviderRetainTimePolicy_Retained() {
+        final long nowMs = 1000000;
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
+
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProviderRetainTimeMs(nowMs + 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateProviderRetainTimePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateProviderRetainTimePolicy_BypassByProcessNotRunning() {
+        final long nowMs = 1000000;
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
+
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withProviderRetainTimeMs(nowMs + 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_LAST_ACTIVITY,
+                ProcStateController.evaluateProviderRetainTimePolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateProviderRetainTimePolicy_Expired() {
+        final long nowMs = 1000000;
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), nowMs);
+
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProviderRetainTimeMs(nowMs)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateProviderRetainTimePolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 

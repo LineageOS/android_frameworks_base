@@ -340,6 +340,15 @@ final class ProcessGraph {
             return mProc == args.mOomGlobalState.getPreviousProcess();
         }
 
+        /**
+         * Returns the deadline in milliseconds until which the process should be retained in
+         * the "last activity" state due to having hosted a content provider.
+         */
+        long getProviderRetainTimeMs(@NonNull GlobalArgs args) {
+            return mProc.getProviders().getLastProviderTime()
+                    + args.mOomConstants.mContentProviderRetainTime;
+        }
+
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
         void forEachOutgoingEdge(@NonNull Consumer<GraphEdge> consumer) {

@@ -1880,6 +1880,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         // LINT.ThenChange(
         //     ProcStateController.java:ProcessEdge_evaluateHasExternalProcessHandlePolicy)
 
+        // LINT.IfChange(computeOomAdjLSP_contentProviderRetainTime)
         if ((ppr.getLastProviderTime() + mOomConstants.mContentProviderRetainTime) > now) {
             if (adj > PREVIOUS_APP_ADJ) {
                 adj = PREVIOUS_APP_ADJ;
@@ -1903,6 +1904,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                         ppr.getLastProviderTime() + mOomConstants.mContentProviderRetainTime, now);
             }
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateProviderRetainTimePolicy)
 
         // b/513452568 Inconsistent behavior in ProcStateController:
         // ProcStateController removes the `procState >= PROCESS_STATE_CACHED_EMPTY` condition when
