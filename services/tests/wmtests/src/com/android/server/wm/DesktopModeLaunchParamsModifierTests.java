@@ -985,6 +985,135 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
+            Flags.FLAG_ENABLE_ADJUST_RESTORED_BOUNDS_IN_FALLBACK_DISPLAY})
+    public void testRespectOverrideTaskBoundsIfValidButOffScreen_adjustsToFitDisplay() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
+
+        // Define stable bounds for the display
+        final Rect displayStableBounds = new Rect();
+        display.getStableRect(displayStableBounds);
+
+        // Set task override bounds that have a valid size to fit inside the stable bounds,
+        // but are positioned partially off-screen on the right.
+        final Rect overrideTaskBounds = new Rect(1000, 200, 2000, 600);
+        task.setBounds(overrideTaskBounds);
+
+        // Run calculate with preferred display not found
+        mCurrent.mPreferredDisplayNotFound = true;
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+
+        // The resulting bounds should not be the same as overrideTaskBounds (since they were
+        // off-screen and display was not found).
+        assertNotEquals(overrideTaskBounds, mResult.mBounds);
+
+        // The resulting bounds must be fully contained within the stable bounds
+        assertTrue("Result bounds " + mResult.mBounds + " should fit inside stable bounds "
+                        + displayStableBounds,
+                displayStableBounds.contains(mResult.mBounds));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
+            Flags.FLAG_ENABLE_ADJUST_RESTORED_BOUNDS_IN_FALLBACK_DISPLAY})
+    public void testRespectOverrideTaskBoundsIfTooBig_adjustsToFitDisplay() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
+
+        // Define stable bounds for the display
+        final Rect displayStableBounds = new Rect();
+        display.getStableRect(displayStableBounds);
+
+        // Set task override bounds that are larger than the stable bounds
+        final Rect overrideTaskBounds = new Rect(0, 0,
+                displayStableBounds.width() + 100, displayStableBounds.height() + 100);
+        task.setBounds(overrideTaskBounds);
+
+        // Run calculate with preferred display not found
+        mCurrent.mPreferredDisplayNotFound = true;
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+
+        // The resulting bounds should not be the same as overrideTaskBounds (since they were
+        // too big and display was not found).
+        assertNotEquals(overrideTaskBounds, mResult.mBounds);
+
+        // The resulting bounds must be fully contained within the stable bounds
+        assertTrue("Result bounds " + mResult.mBounds + " should fit inside stable bounds "
+                        + displayStableBounds,
+                displayStableBounds.contains(mResult.mBounds));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testRespectOverrideTaskBoundsIfValidButOffScreen_doesNotAdjustIfDisplayFound() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
+
+        // Define stable bounds for the display
+        final Rect displayStableBounds = new Rect();
+        display.getStableRect(displayStableBounds);
+
+        // Set task override bounds that have a valid size to fit inside the stable bounds,
+        // but are positioned partially off-screen on the right.
+        final Rect overrideTaskBounds = new Rect(1000, 200, 2000, 600);
+        task.setBounds(overrideTaskBounds);
+
+        // Run calculate with preferred display found (default behavior)
+        mCurrent.mPreferredDisplayNotFound = false;
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+
+        // The resulting bounds should be the same as overrideTaskBounds (since display was found,
+        // we don't adjust even if off-screen).
+        assertEquals(overrideTaskBounds, mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    @DisableFlags(Flags.FLAG_ENABLE_ADJUST_RESTORED_BOUNDS_IN_FALLBACK_DISPLAY)
+    public void testRespectOverrideTaskBoundsIfValidButOffScreen_doesNotAdjustIfFlagDisabled() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
+
+        // Define stable bounds for the display
+        final Rect displayStableBounds = new Rect();
+        display.getStableRect(displayStableBounds);
+
+        // Set task override bounds that have a valid size to fit inside the stable bounds,
+        // but are positioned partially off-screen on the right.
+        final Rect overrideTaskBounds = new Rect(1000, 200, 2000, 600);
+        task.setBounds(overrideTaskBounds);
+
+        // Run calculate with preferred display not found
+        mCurrent.mPreferredDisplayNotFound = true;
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+
+        // The resulting bounds should be the same as overrideTaskBounds (since flag is disabled,
+        // we don't adjust even if off-screen and display not found).
+        assertEquals(overrideTaskBounds, mResult.mBounds);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testUsesDesiredBoundsIfEmptyLayoutAndActivityOptionsBounds() {
         setupDesktopModeLaunchParamsModifier();

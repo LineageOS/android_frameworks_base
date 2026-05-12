@@ -291,12 +291,24 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         final Rect validOptionBounds = DesktopModeBoundsCalculator.validateOptionBounds(
                 options, display, task, targetActivity);
         if (validOptionBounds == null && task.hasOverrideBounds()) {
-            final Rect overrideTaskBounds = task.getRequestedOverrideBounds();
+            final Rect requestedOverrideBounds = task.getRequestedOverrideBounds();
+            final Rect overrideTaskBounds = new Rect(requestedOverrideBounds);
+            if (Flags.enableAdjustRestoredBoundsInFallbackDisplay()
+                    && currentParams.mPreferredDisplayNotFound) {
+                final int layoutDirection = mSupervisor.mRootWindowContainer.getConfiguration()
+                        .getLayoutDirection();
+                LaunchParamsUtil.adjustBoundsToFitInDisplayArea(suggestedDisplayArea,
+                        layoutDirection, layout, overrideTaskBounds);
+            }
             if (areTaskBoundsValidForDisplay(overrideTaskBounds, display)) {
                 // We are in desktop, return result done to prevent other modifiers from
                 // modifying exiting task bounds or resolved windowing mode.
                 outParams.mBounds.set(overrideTaskBounds);
-                appendLog("task-has-override-bounds=" + overrideTaskBounds);
+                appendLog("task-has-override-bounds=" + requestedOverrideBounds);
+                if (Flags.enableAdjustRestoredBoundsInFallbackDisplay()
+                        && currentParams.mPreferredDisplayNotFound) {
+                    appendLog("adjusted-bounds-on-suggested-display=" + outParams.mBounds);
+                }
                 return RESULT_DONE;
             }
         }

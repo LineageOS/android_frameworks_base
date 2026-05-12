@@ -248,6 +248,9 @@ class LaunchParamsController {
         @Nullable
         Boolean mNeedsSafeRegionBounds = null;
 
+        /** Whether the preferred display was not found during restoration. */
+        boolean mPreferredDisplayNotFound = false;
+
         /** Sets values back to default. {@link #isEmpty} will return {@code true} once called. */
         void reset() {
             mBounds.setEmpty();
@@ -260,6 +263,7 @@ class LaunchParamsController {
             mIsRelaunchFromHomeToReparent = false;
             mNeedsSafeRegionBounds = null;
             mIsTaskMoveDisallowed = false;
+            mPreferredDisplayNotFound = false;
         }
 
         /** Copies the values set on the passed in {@link LaunchParams}. */
@@ -274,6 +278,7 @@ class LaunchParamsController {
             mIsRelaunchFromHomeToReparent = params.mIsRelaunchFromHomeToReparent;
             mNeedsSafeRegionBounds = params.mNeedsSafeRegionBounds;
             mIsTaskMoveDisallowed = params.mIsTaskMoveDisallowed;
+            mPreferredDisplayNotFound = params.mPreferredDisplayNotFound;
         }
 
         /** Merges the values set on the passed in {@link LaunchParams}. */
@@ -292,6 +297,7 @@ class LaunchParamsController {
                 mNeedsSafeRegionBounds = params.mNeedsSafeRegionBounds;
             }
             mIsTaskMoveDisallowed = params.mIsTaskMoveDisallowed;
+            mPreferredDisplayNotFound |= params.mPreferredDisplayNotFound;
         }
 
         /** Returns {@code true} if no values have been explicitly set. */
@@ -328,6 +334,7 @@ class LaunchParamsController {
             if (mBoundsSetFromOptions != that.mBoundsSetFromOptions) return false;
             if (mBoundsSet != that.mBoundsSet) return false;
             if (mIsTaskMoveDisallowed != that.mIsTaskMoveDisallowed) return false;
+            if (mPreferredDisplayNotFound != that.mPreferredDisplayNotFound) return false;
             return !mBounds.isEmpty() ? mBounds.equals(that.mBounds) : that.mBounds.isEmpty();
         }
 
@@ -346,6 +353,7 @@ class LaunchParamsController {
             result = 31 * result + (mNeedsSafeRegionBounds != null
                     ? Boolean.hashCode(mNeedsSafeRegionBounds) : 0);
             result = 31 * result + Boolean.hashCode(mIsTaskMoveDisallowed);
+            result = 31 * result + Boolean.hashCode(mPreferredDisplayNotFound);
             return result;
         }
     }
