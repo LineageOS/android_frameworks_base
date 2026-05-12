@@ -2082,6 +2082,24 @@ public class DevicePolicyManager {
     public static final int WIFI_SECURITY_ENTERPRISE_192 = 3;
 
     /**
+     * Constant for {@link #getMinimumRequiredWifiSecurityLevel()} and
+     * {@link #setMinimumRequiredWifiSecurityLevel(int)}: personal network without WEP.
+     * This level covers {@link #WIFI_SECURITY_PERSONAL} but not WEP.
+     *
+     * <p> When returned from {@link #getMinimumRequiredWifiSecurityLevel()}, the constant
+     * represents the current minimum security level required.
+     * When passed to {@link #setMinimumRequiredWifiSecurityLevel(int)}, it sets the
+     * minimum security level a Wi-Fi network must meet.
+     *
+     * @see #WIFI_SECURITY_OPEN
+     * @see #WIFI_SECURITY_PERSONAL
+     * @see #WIFI_SECURITY_ENTERPRISE_EAP
+     * @see #WIFI_SECURITY_ENTERPRISE_192
+     */
+    @FlaggedApi(Flags.FLAG_DPM_SECURITY_LEVEL_WPA_ONLY)
+    public static final int WIFI_SECURITY_PERSONAL_WPA = 4;
+
+    /**
      * Possible Wi-Fi minimum security levels
      *
      * @hide */
@@ -2089,6 +2107,7 @@ public class DevicePolicyManager {
     @IntDef(prefix = {"WIFI_SECURITY_"}, value = {
             WIFI_SECURITY_OPEN,
             WIFI_SECURITY_PERSONAL,
+            WIFI_SECURITY_PERSONAL_WPA,
             WIFI_SECURITY_ENTERPRISE_EAP,
             WIFI_SECURITY_ENTERPRISE_192})
     public @interface WifiSecurity {}
@@ -18273,11 +18292,14 @@ public class DevicePolicyManager {
      * The device may not connect to networks that do not meet the minimum security level.
      * If the current network does not meet the minimum security level set, it will be disconnected.
      *
-     * The following shows the Wi-Fi security levels from the lowest to the highest security level:
-     * {@link #WIFI_SECURITY_OPEN}
-     * {@link #WIFI_SECURITY_PERSONAL}
-     * {@link #WIFI_SECURITY_ENTERPRISE_EAP}
-     * {@link #WIFI_SECURITY_ENTERPRISE_192}
+     * <p> The security levels are explicitly ordered from least secure to most secure as follows:
+     * <ol>
+     *   <li>{@link #WIFI_SECURITY_OPEN}</li>
+     *   <li>{@link #WIFI_SECURITY_PERSONAL}</li>
+     *   <li>{@link #WIFI_SECURITY_PERSONAL_WPA}</li>
+     *   <li>{@link #WIFI_SECURITY_ENTERPRISE_EAP}</li>
+     *   <li>{@link #WIFI_SECURITY_ENTERPRISE_192}</li>
+     * </ol>
      *
      * @param level minimum security level
      * @throws SecurityException if the caller is not permitted to set this policy
