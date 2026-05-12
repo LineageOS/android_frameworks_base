@@ -62,4 +62,16 @@ val Context.storageStatsManager get() = getSystemService(StorageStatsManager::cl
 val Context.userManager get() = getSystemService(UserManager::class.java)!!
 
 /** Gets a new [Context] for the given [UserHandle]. */
-fun Context.asUser(userHandle: UserHandle): Context = createContextAsUser(userHandle, 0)
+fun Context.asUser(userHandle: UserHandle): Context =
+    try {
+        createContextAsUser(userHandle, 0)
+    } catch (e: IllegalStateException) {
+        // On HSUM devices, the calling package (e.g. Settings) might not be installed for the
+        // target user (e.g. User 0). Fall back to the "android" package to ensure a valid
+        // context for accessing system services.
+        if (android.multiuser.Flags.hsuAppManagement()) {
+            createPackageContextAsUser("android", 0, userHandle)
+        } else {
+            throw e
+        }
+    }
