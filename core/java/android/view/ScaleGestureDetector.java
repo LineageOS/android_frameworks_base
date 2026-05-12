@@ -283,10 +283,9 @@ public class ScaleGestureDetector {
         // TODO(b/297167643): use MotionEvent#get{X,Y}CursorPosition once they're public.
         var focusX = 0.5f * (event.getX(0) + event.getX(1));
         var focusY = 0.5f * (event.getY(0) + event.getY(1));
-        // UncapturedGestureConverter populates the span value in the X axes.
-        var spanX = event.getX(1) - event.getX(0);
-        var spanY = 0;
-        var span = spanX;
+        var spanX = Math.abs(event.getX(1) - event.getX(0));
+        var spanY = Math.abs(event.getY(1) - event.getY(0));
+        var span = (float) Math.hypot(spanX, spanY);
         mClassifiedPinchScaleFactor = 1.0f;
         for (int i = 0; i < event.getHistorySize(); i++) {
             float historicalScaleFactor = event.getHistoricalAxisValue(
