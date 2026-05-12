@@ -8,6 +8,7 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.view.Display
 import android.view.WindowManager.fixScale
 import com.android.app.animation.Interpolators
@@ -132,18 +133,22 @@ constructor(
         shadeViewController: ShadeViewController,
         lightRevealScrim: LightRevealScrim,
     ) {
-        this.initialized = true
         this.lightRevealScrim = lightRevealScrim
         this.revealEffect = lightRevealScrim.revealEffect
         this.centralSurfaces = centralSurfaces
 
         updateAnimatorDurationScale()
-        globalSettings.registerContentObserverSync(
-            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
-            /* notify for descendants */ false,
-            animatorDurationScaleObserver,
-        )
-        wakefulnessLifecycle.addObserver(this)
+        if (!initialized) {
+            initialized = true
+            globalSettings.registerContentObserverSync(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                /* notify for descendants */ false,
+                animatorDurationScaleObserver,
+            )
+            wakefulnessLifecycle.addObserver(this)
+        } else {
+            Log.e(TAG, "initialized more than once!", Throwable())
+        }
     }
 
     fun updateAnimatorDurationScale() {
@@ -317,5 +322,9 @@ constructor(
      */
     fun isScreenOffLightRevealAnimationPlaying(): Boolean {
         return lightRevealAnimationPlaying
+    }
+
+    companion object {
+        private const val TAG = "UnlockedScreenOffAnimationController"
     }
 }

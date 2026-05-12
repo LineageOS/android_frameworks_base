@@ -56,6 +56,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -241,5 +242,29 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
 
         // Clean up
         DejankUtils.setImmediate(false)
+    }
+
+    @Test
+    fun testInitializeCalledMultipleTimes_onlyRegistersOnce() {
+        // Verify that it was called once in setUp
+        verify(wakefulnessLifecycle).addObserver(controller)
+        verify(globalSettings)
+            .registerContentObserverSync(
+                any<android.net.Uri>(),
+                any<Boolean>(),
+                any<android.database.ContentObserver>(),
+            )
+
+        // Call it again
+        controller.initialize(centralSurfaces, shadeViewController, lightRevealScrim)
+
+        // Verify that registrations still only happened once in total
+        verify(wakefulnessLifecycle).addObserver(controller)
+        verify(globalSettings)
+            .registerContentObserverSync(
+                any<android.net.Uri>(),
+                any<Boolean>(),
+                any<android.database.ContentObserver>(),
+            )
     }
 }
