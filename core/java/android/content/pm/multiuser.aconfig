@@ -389,6 +389,13 @@ flag {
 }
 
 flag {
+    name: "singleton_process_permission_feature"
+    namespace: "multiuser"
+    description: "Gates all changes for the singleton process and permission feature."
+    bug: "503231028"
+}
+
+flag {
     name: "multiuser_compliance_logger_service"
     namespace: "multiuser"
     description: "Adds a new service to log multiuser compliance events."
