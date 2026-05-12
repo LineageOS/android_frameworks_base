@@ -2229,11 +2229,11 @@
     <!-- Message shown during face acquisition when the user is too high relatively to sensor [CHAR LIMIT=50] -->
     <string name="face_acquired_too_high" product="default">Move phone higher</string>
     <!-- Message shown during face acquisition when the user is too high relatively to sensor [CHAR LIMIT=50] -->
-    <string name="face_acquired_too_high" product="desktop">Move device higher</string>
+    <string name="face_acquired_too_high" product="desktop">Move face lower</string>
     <!-- Message shown during face acquisition when the user is too low relatively to sensor [CHAR LIMIT=50] -->
     <string name="face_acquired_too_low" product="default">Move phone lower</string>
     <!-- Message shown during face acquisition when the user is too low relatively to sensor [CHAR LIMIT=50] -->
-    <string name="face_acquired_too_low" product="desktop">Move device lower</string>
+    <string name="face_acquired_too_low" product="desktop">Move face higher</string>
     <!-- Message shown during face acquisition when only the right part of the user's face was detected [CHAR LIMIT=50] -->
     <string name="face_acquired_too_right" product="default">Move phone to your left</string>
     <!-- Message shown during face acquisition when only the right part of the user's face was detected [CHAR LIMIT=50] -->
