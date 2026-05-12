@@ -50,6 +50,7 @@ import static android.os.Process.SYSTEM_UID;
 import static android.os.UserHandle.USER_NULL;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_RESIZE;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
@@ -793,6 +794,18 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     @Nullable
     TaskDisplayArea getDisplayArea() {
         return (TaskDisplayArea) super.getDisplayArea();
+    }
+
+    @Override
+    void onResize() {
+        ProtoLog.v(WM_DEBUG_RESIZE, "onResize to %s on %s", getBounds(), this);
+        super.onResize();
+    }
+
+    @Override
+    void onMovedByResize() {
+        ProtoLog.v(WM_DEBUG_RESIZE, "onMovedByResize to %s on %s", getBounds(), this);
+        super.onMovedByResize();
     }
 
     @Override
