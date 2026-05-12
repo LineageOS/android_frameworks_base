@@ -621,8 +621,8 @@ public class ComputerControlSessionProcessorTest {
                 PARAMS,
                 mComputerControlSessionCallback);
 
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
+                .onSessionCreated(anyInt(), any());
     }
 
     @Test

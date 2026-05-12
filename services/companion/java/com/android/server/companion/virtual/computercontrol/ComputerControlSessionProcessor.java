@@ -684,9 +684,8 @@ public final class ComputerControlSessionProcessor {
         // 3) If deviceID is a VirtualDevice and the above 2 failed,
         //    check service binding from VirtualDevice owner to ownerUid
 
-        if (deviceId != Context.DEVICE_ID_DEFAULT
-                && !mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(ownerUid, deviceId)) {
-            return false;
+        if (deviceId != Context.DEVICE_ID_DEFAULT) {
+            return mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(ownerUid, deviceId);
         }
         return mActivityTaskManagerInternal.isUidForeground(ownerUid);
     }
