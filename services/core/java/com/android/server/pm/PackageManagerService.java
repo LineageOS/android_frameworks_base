@@ -7339,6 +7339,29 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         @Override
+        public String[] setPackagesSuspendedBySystemEntity(
+                @UserIdInt int userId,
+                @NonNull String[] packageNames,
+                boolean suspended,
+                @NonNull String systemEntity,
+                @Nullable SuspendDialogInfo dialogInfo) {
+            final int suspendingUserId =
+                    crossUserSuspensionEnabledRo() ? UserHandle.USER_SYSTEM : userId;
+            final UserPackage suspender = UserPackage.of(suspendingUserId, systemEntity);
+            return mSuspendPackageHelper.setPackagesSuspended(
+                    snapshotComputer(),
+                    packageNames,
+                    suspended,
+                    null /* appExtras */,
+                    null /* launcherExtras */,
+                    dialogInfo,
+                    suspender,
+                    userId,
+                    Process.SYSTEM_UID,
+                    false /* quarantined */);
+        }
+
+        @Override
         public void setDeviceAndProfileOwnerPackages(
                 int deviceOwnerUserId, String deviceOwnerPackage,
                 SparseArray<String> profileOwnerPackages) {

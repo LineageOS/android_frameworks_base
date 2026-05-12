@@ -63,6 +63,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
+import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Bundle;
@@ -608,10 +609,48 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY, packageName, userId, hidden);
     }
 
+    @Nullable
+    private String getApplicationLabel(@UserIdInt int userId, String packageName) {
+        try {
+            return mPackageManager
+                    .getApplicationInfoAsUser(
+                            packageName,
+                            PackageManager.MATCH_UNINSTALLED_PACKAGES,
+                            UserHandle.of(userId))
+                    .loadLabel(mPackageManager)
+                    .toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            Slogf.e(SupervisionLog.TAG, "getApplicationLabel: package not found " + packageName);
+            return null;
+        }
+    }
+
     private void setPackageSuspendedForUser(
             @UserIdInt int userId, String packageName, boolean suspended) {
-        mPackageManagerInternal.setPackagesSuspendedByAdmin(
-                userId, new String[] {packageName}, suspended);
+        SuspendDialogInfo dialogInfo = null;
+        if (suspended) {
+            dialogInfo =
+                    new SuspendDialogInfo.Builder()
+                            .setTitle(
+                                    mInjector.context.getString(
+                                            R.string.supervision_suspended_app_dialog_title))
+                            .setMessage(
+                                    mInjector.context.getString(
+                                            R.string
+                                                    .supervision_suspended_app_time_limits_dialog_message))
+                            .setNeutralButtonAction(SuspendDialogInfo.BUTTON_ACTION_MORE_DETAILS)
+                            .setNeutralButtonText(
+                                    mInjector.context.getString(
+                                            R.string
+                                                    .supervision_suspended_app_time_limits_dialog_button))
+                            .build();
+        }
+        mPackageManagerInternal.setPackagesSuspendedBySystemEntity(
+                userId,
+                new String[] {packageName},
+                suspended,
+                SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                dialogInfo);
     }
 
     private void validatePolicyLocked(@UserIdInt int userId, @NonNull Policy policy) {
@@ -640,19 +679,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
     private void postApplicationHiddenNotification(
             @UserIdInt int userId, String packageName, boolean hidden) {
         String title = mInjector.context.getString(R.string.supervision_blocked_app_title);
-        CharSequence appLabel;
-        try {
-            appLabel =
-                    mPackageManager
-                            .getApplicationInfoAsUser(
-                                    packageName,
-                                    PackageManager.MATCH_UNINSTALLED_PACKAGES,
-                                    UserHandle.of(userId))
-                            .loadLabel(mPackageManager);
-        } catch (PackageManager.NameNotFoundException e) {
-            Slogf.e(
-                    SupervisionLog.TAG,
-                    "postApplicationHiddenNotification: package not found " + packageName);
+        String appLabel = getApplicationLabel(userId, packageName);
+        if (appLabel == null) {
             // Package is uninstalled, just skip the notification.
             return;
         }
