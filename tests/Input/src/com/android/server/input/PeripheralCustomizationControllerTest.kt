@@ -31,7 +31,10 @@ import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -414,5 +417,52 @@ class PeripheralCustomizationControllerTest {
         )
 
         verifyNoMoreInteractions(mInputDeviceRemapper)
+    }
+
+    @Test
+    fun testGetPeripheralCustomization_returnsCorrectAction() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    AidlSystemAction().apply {
+                        actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    }
+            },
+        )
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+            )
+
+        assertNotNull("Customization should not be null after being added", result)
+        assertEquals(trigger.getAidlTrigger(), result?.trigger)
+        assertEquals(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE, result?.systemAction?.actionType)
+    }
+
+    @Test
+    fun testGetPeripheralCustomization_unmappedKey_returnsNull() {
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+            )
+
+        assertNull(result)
     }
 }

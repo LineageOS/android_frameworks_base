@@ -3629,6 +3629,15 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     @Override
+    @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
+            @NonNull AidlCustomizationTrigger trigger) {
+        super.getPeripheralCustomization_enforcePermission();
+        return mPeripheralCustomizationController.getPeripheralCustomization(
+                UserHandle.getCallingUserId(), vendorId, productId, trigger);
+    }
+
+    @Override
     public void resetLockedModifierState() {
         mNative.resetLockedModifierState();
     }
