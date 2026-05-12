@@ -345,6 +345,26 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onCaptureTypeClicked_whenCalledWithSameType_triggersCapture() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+
+            // Selects the same capture type again to trigger capture.
+            viewModel.onCaptureTypeClicked(ScreenCaptureType.SCREENSHOT)
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(1))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
+        }
+
+    @Test
     fun updateCaptureRegion_updatesState() =
         kosmos.runTest {
             setupViewModel()

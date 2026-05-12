@@ -53,7 +53,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createComposeRule()
 
-    @Mock private lateinit var mockOnCaptureTypeSelectedCallback: (ScreenCaptureType) -> Unit
+    @Mock private lateinit var mockOnCaptureTypeClickedCallback: (ScreenCaptureType) -> Unit
     @Mock private lateinit var mockOnCaptureRegionSelectedCallback: (ScreenCaptureRegion) -> Unit
     @Mock private lateinit var mockOnCloseClick: () -> Unit
 
@@ -77,7 +77,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -101,7 +101,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -121,7 +121,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -144,7 +144,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -163,7 +163,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -187,7 +187,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -207,7 +207,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.PARTIAL,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -227,7 +227,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.RECORDING,
                     selectedCaptureRegion = ScreenCaptureRegion.PARTIAL,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -247,7 +247,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.RECORDING,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -269,7 +269,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.RECORDING,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = mockOnCaptureTypeSelectedCallback,
+                    onCaptureTypeClicked = mockOnCaptureTypeClickedCallback,
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -278,7 +278,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
             val buttonText = context.getString(R.string.screen_capture_toolbar_screenshot_button)
             composeTestRule.onNodeWithText(buttonText).performClick()
 
-            verify(mockOnCaptureTypeSelectedCallback).invoke(ScreenCaptureType.SCREENSHOT)
+            verify(mockOnCaptureTypeClickedCallback).invoke(ScreenCaptureType.SCREENSHOT)
         }
 
     @Test
@@ -290,7 +290,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = mockOnCaptureTypeSelectedCallback,
+                    onCaptureTypeClicked = mockOnCaptureTypeClickedCallback,
                     onCaptureRegionSelected = {},
                     onCloseClick = {},
                 )
@@ -299,7 +299,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
             val buttonText = context.getString(R.string.screen_capture_toolbar_record_button)
             composeTestRule.onNodeWithText(buttonText).performClick()
 
-            verify(mockOnCaptureTypeSelectedCallback).invoke(ScreenCaptureType.RECORDING)
+            verify(mockOnCaptureTypeClickedCallback).invoke(ScreenCaptureType.RECORDING)
         }
 
     @Test
@@ -311,7 +311,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = mockOnCaptureRegionSelectedCallback,
                     onCloseClick = {},
                 )
@@ -332,7 +332,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = mockOnCaptureRegionSelectedCallback,
                     onCloseClick = {},
                 )
@@ -353,7 +353,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.PARTIAL,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = mockOnCaptureRegionSelectedCallback,
                     onCloseClick = {},
                 )
@@ -374,7 +374,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                     viewModel = viewModel,
                     selectedCaptureType = ScreenCaptureType.SCREENSHOT,
                     selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeSelected = {},
+                    onCaptureTypeClicked = {},
                     onCaptureRegionSelected = {},
                     onCloseClick = mockOnCloseClick,
                 )
