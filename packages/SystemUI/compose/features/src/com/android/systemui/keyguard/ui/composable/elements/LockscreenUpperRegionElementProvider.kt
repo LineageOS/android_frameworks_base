@@ -398,7 +398,7 @@ constructor(
                 contentAlignment = Alignment.Center,
             ) {
                 LockscreenElement(Region.Clock.Large)
-                AODNotifications(Modifier.align(notifAlignment))
+                Notifications(aodAlignment = notifAlignment)
             }
         }
 
