@@ -56,12 +56,9 @@ std::shared_ptr<minikin::FontFamily> buildFamily(const char* fileName) {
     void* data = mmap(nullptr, st.st_size, PROT_READ, MAP_SHARED, fd, 0);
     sk_sp<SkData> skData =
             SkData::MakeWithProc(data, st.st_size, unmap, reinterpret_cast<void*>(st.st_size));
-    std::unique_ptr<SkStreamAsset> fontData(new SkMemoryStream(skData));
-    sk_sp<SkTypeface> typeface = makeSkTypeface(std::move(fontData), SkFontArguments());
-    LOG_ALWAYS_FATAL_IF(typeface == nullptr, "Failed to make typeface from %s", fileName);
     std::shared_ptr<minikin::MinikinFont> font =
-            std::make_shared<MinikinFontSkia>(std::move(typeface), 0, data, st.st_size, fileName, 0,
-                                              std::vector<minikin::FontVariation>());
+            std::make_shared<MinikinFontSkia>(0, fileName, 0, std::vector<minikin::FontVariation>(),
+                                              [data = std::move(skData)]() { return data; });
     std::vector<std::shared_ptr<minikin::Font>> fonts;
     fonts.push_back(minikin::Font::Builder(font).build());
     return minikin::FontFamily::create(std::move(fonts));
