@@ -129,21 +129,40 @@ public class CsipDeviceManager {
 
     // To collect all set member devices and call #onGroupIdChanged to group device by GroupId
     void updateCsipDevices() {
-        final Set<Integer> newGroupIdSet = new HashSet<Integer>();
+        // First, check if any device in subDevice (ASHA) actually supports CSIP.
+        // If so, it was incorrectly grouped and needs to be "rescued".
+        List<CachedBluetoothDevice> rescuedDevices = new ArrayList<>();
         for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
-            // Do nothing if GroupId has been assigned
-            if (!isValidGroupId(cachedDevice.getGroupId())) {
-                final int newGroupId = getBaseGroupId(cachedDevice.getDevice());
-                log("updateCsipDevices: propose new group id " + newGroupId + " for device "
-                        + cachedDevice.getDevice());
-                // Do nothing if there is no GroupId on Bluetooth device
-                if (isValidGroupId(newGroupId)) {
-                    cachedDevice.setGroupId(newGroupId);
-                    newGroupIdSet.add(newGroupId);
+            CachedBluetoothDevice subDevice = cachedDevice.getSubDevice();
+            if (subDevice != null && subDevice.hasUuid(BluetoothUuid.COORDINATED_SET)) {
+                int groupId = getBaseGroupId(subDevice.getDevice());
+                if (isValidGroupId(groupId)) {
+                    log("rescue subDevice " + subDevice + " from " + cachedDevice
+                            + " with groupId=" + groupId);
+                    cachedDevice.setSubDevice(null);
+                    rescuedDevices.add(subDevice);
                 }
             }
         }
-        for (int groupId : newGroupIdSet) {
+        mCachedDevices.addAll(rescuedDevices);
+
+        final Set<Integer> groupIdSet = new HashSet<Integer>();
+        for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
+            int groupId = cachedDevice.getGroupId();
+            // If GroupId has not been assigned, try to get it from profile
+            if (!isValidGroupId(groupId)) {
+                groupId = getBaseGroupId(cachedDevice.getDevice());
+                if (isValidGroupId(groupId)) {
+                    log("updateCsipDevices: propose new group id " + groupId + " for device "
+                            + cachedDevice.getDevice());
+                    cachedDevice.setGroupId(groupId);
+                }
+            }
+            if (isValidGroupId(groupId)) {
+                groupIdSet.add(groupId);
+            }
+        }
+        for (int groupId : groupIdSet) {
             onGroupIdChanged(groupId);
         }
     }
@@ -183,6 +202,24 @@ public class CsipDeviceManager {
             log("The device is not group.");
             return false;
         }
+
+        // First, check if any device in subDevice (ASHA) actually supports CSIP.
+        // If so, it was incorrectly grouped and needs to be "rescued" before we group via CSIP.
+        List<CachedBluetoothDevice> rescuedDevices = new ArrayList<>();
+        for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
+            CachedBluetoothDevice subDevice = cachedDevice.getSubDevice();
+            if (subDevice != null && subDevice.hasUuid(BluetoothUuid.COORDINATED_SET)) {
+                int id = getBaseGroupId(subDevice.getDevice());
+                if (isValidGroupId(id)) {
+                    log("updateRelationshipOfGroupDevices: rescue subDevice " + subDevice
+                            + " from " + cachedDevice + " with groupId=" + id);
+                    cachedDevice.setSubDevice(null);
+                    rescuedDevices.add(subDevice);
+                }
+            }
+        }
+        mCachedDevices.addAll(rescuedDevices);
+
         log("updateRelationshipOfGroupDevices: mCachedDevices list =" + mCachedDevices.toString());
 
         // Get the preferred main device by getPreferredMainDeviceWithoutConnectionState

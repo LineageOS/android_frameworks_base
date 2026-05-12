@@ -535,6 +535,13 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 p -> (p instanceof HearingAidProfile || p instanceof HapClientProfile));
     }
 
+    /**
+     * @return {@code true} if the device has the specified UUID in its UUID list.
+     */
+    public boolean hasUuid(ParcelUuid uuid) {
+        return ArrayUtils.contains(mDevice.getUuids(), uuid);
+    }
+
     public int getDeviceSide() {
         return mHearingAidInfo != null
                 ? mHearingAidInfo.getSide() : HearingAidInfo.DeviceSide.SIDE_INVALID;
