@@ -18,6 +18,7 @@ package com.android.systemui.securelockdevice.ui.viewmodel
 
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -291,6 +292,27 @@ class SecureLockDeviceBiometricAuthContentViewModelTest : SysuiTestCase() {
 
             // THEN the viewmodel is no longer visible and the interactor is notified
             assertThat(underTest.isVisible).isFalse()
+            assertThat(secureLockDeviceInteractor.isBiometricAuthVisible.value).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE, FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    fun onBiometricLockout_hidesView() =
+        testScope.runTest {
+            val underTest = kosmos.secureLockDeviceBiometricAuthContentViewModel
+            underTest.activateIn(this)
+            runCurrent()
+
+            secureLockDeviceInteractor.onBiometricAuthRequested()
+            underTest.startAppearAnimation()
+            runCurrent()
+
+            assertThat(underTest.isVisible).isTrue()
+            assertThat(secureLockDeviceInteractor.isBiometricAuthVisible.value).isTrue()
+
+            kosmos.fakeSecureLockDeviceRepository.onBiometricLockout()
+            runCurrent()
+
             assertThat(secureLockDeviceInteractor.isBiometricAuthVisible.value).isFalse()
         }
 }

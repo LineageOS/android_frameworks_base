@@ -18,6 +18,7 @@ package com.android.systemui.securelockdevice.ui.viewmodel
 
 import android.hardware.biometrics.BiometricPrompt
 import android.security.Flags.secureLockDevice
+import android.security.Flags.secureLockDeviceFlexiglass
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.VisibleForTesting
@@ -93,6 +94,9 @@ constructor(
     /** @see SecureLockDeviceInteractor.requiresStrongBiometricAuthForSecureLockDevice */
     private val requiresStrongBiometricAuthForSecureLockDevice: StateFlow<Boolean> =
         secureLockDeviceInteractor.requiresStrongBiometricAuthForSecureLockDevice
+
+    private val requiresPrimaryAuthForSecureLockDevice: StateFlow<Boolean> =
+        secureLockDeviceInteractor.requiresPrimaryAuthForSecureLockDevice
 
     private val _isAuthenticating: MutableStateFlow<Boolean> = MutableStateFlow(false)
     /** If the user is currently authenticating (i.e. at least one biometric is scanning). */
@@ -473,6 +477,13 @@ constructor(
                     ->
                     if (!prev && cur) {
                         secureLockDeviceInteractor.onBiometricAuthRequested()
+                    } else if (secureLockDeviceFlexiglass() && prev && !cur) {
+                        if (
+                            secureLockDeviceInteractor.isBiometricAuthVisible.value &&
+                                requiresPrimaryAuthForSecureLockDevice.value
+                        ) {
+                            secureLockDeviceInteractor.onBiometricAuthUiHidden()
+                        }
                     }
                 }
             }

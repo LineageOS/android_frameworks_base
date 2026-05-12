@@ -244,6 +244,16 @@ constructor(
                     fingerprintAllowedOnBouncer,
                     faceAllowedOnBouncer,
                     isSecureLockDeviceEnabled) ->
+                if (
+                    isSecureLockDeviceEnabled &&
+                        secureLockDeviceFlexiglass() &&
+                        faceMessage is FaceFailureMessage &&
+                        (authMethod == AuthenticationMethodModel.Pin ||
+                            authMethod == AuthenticationMethodModel.Pattern ||
+                            authMethod == AuthenticationMethodModel.Password)
+                ) {
+                    return@collectLatest
+                }
                 val isFaceAuthStrong = faceAuthInteractor.isFaceAuthStrong()
                 val defaultMessage =
                     BouncerMessageStrings.defaultMessage(
@@ -332,6 +342,16 @@ constructor(
                     fingerprintAllowedOnBouncer,
                     faceAllowedOnBouncer,
                     isSecureLockDeviceEnabled) ->
+                if (
+                    isSecureLockDeviceEnabled &&
+                        secureLockDeviceFlexiglass() &&
+                        fingerprintMessage is FingerprintFailureMessage &&
+                        (authMethod == AuthenticationMethodModel.Pin ||
+                            authMethod == AuthenticationMethodModel.Pattern ||
+                            authMethod == AuthenticationMethodModel.Password)
+                ) {
+                    return@collectLatest
+                }
                 val defaultMessage =
                     BouncerMessageStrings.defaultMessage(
                         securityMode = authMethod,
