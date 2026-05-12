@@ -50,9 +50,8 @@ sealed interface SubCommand : Describable {
  *
  * At this point in time, I don't recommend nesting subcommands.
  */
-class OptionalSubCommand<T : ParseableCommand>(
-    override val cmd: T,
-) : SubCommand, ReadOnlyProperty<Any?, ParseableCommand?> {
+class OptionalSubCommand<T : ParseableCommand>(override val cmd: T) :
+    SubCommand, ReadOnlyProperty<Any?, ParseableCommand?> {
     override val shortName: String? = null
     override val longName: String = cmd.name
     override val description: String? = cmd.description
@@ -82,9 +81,8 @@ class OptionalSubCommand<T : ParseableCommand>(
  * Non-optional subcommand impl. Top-level parser is expected to throw [ArgParseError] if this token
  * is not present in the incoming command
  */
-class RequiredSubCommand<T : ParseableCommand>(
-    override val cmd: T,
-) : SubCommand, ReadOnlyProperty<Any?, ParseableCommand> {
+class RequiredSubCommand<T : ParseableCommand>(override val cmd: T) :
+    SubCommand, ReadOnlyProperty<Any?, ParseableCommand> {
     override val shortName: String? = null
     override val longName: String = cmd.name
     override val description: String? = cmd.description

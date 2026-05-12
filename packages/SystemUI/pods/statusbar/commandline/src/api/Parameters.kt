@@ -102,16 +102,7 @@ class SingleArgParam<out T : Any>(
     override val shortName: String? = null,
     override val description: String? = null,
     val valueParser: ValueParser<T>,
-) :
-    UnaryParamBase<T, T>(
-        MultipleArgParam(
-            longName,
-            shortName,
-            1,
-            description,
-            valueParser,
-        )
-    ) {
+) : UnaryParamBase<T, T>(MultipleArgParam(longName, shortName, 1, description, valueParser)) {
 
     override fun getValue(thisRef: Any?, property: KProperty<*>): T =
         if (handled) {
@@ -134,16 +125,7 @@ class SingleArgParamOptional<out T : Any>(
     override val shortName: String? = null,
     override val description: String? = null,
     val valueParser: ValueParser<T>,
-) :
-    UnaryParamBase<T?, T>(
-        MultipleArgParam(
-            longName,
-            shortName,
-            1,
-            description,
-            valueParser,
-        )
-    ) {
+) : UnaryParamBase<T?, T>(MultipleArgParam(longName, shortName, 1, description, valueParser)) {
     override fun getValue(thisRef: Any?, property: KProperty<*>): T? =
         wrapped.getValue(thisRef, property).getOrNull(0)
 
