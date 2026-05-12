@@ -70,6 +70,17 @@ public class RavenwoodUtils {
     }
 
     /**
+     * Run a Callable on a Looper and wait for it to complete.
+     *
+     * This method uses an "async" message internally (hence the method name), so this gets
+     * executed even if the message queue has a sync barrier.
+     */
+    @Nullable
+    public static <T> T runOnLooperAsAsyncAndWait(@NonNull Looper l, @NonNull Callable<T> c) {
+        return runOnHandlerAsAsyncAndWait(getHandler(l), c, DEFAULT_TIMEOUT_SECONDS * 1000);
+    }
+
+    /**
      * Run a Callable on Handler and wait for it to complete.
      *
      * This method uses an "async" message internally (hence the method name), so this gets

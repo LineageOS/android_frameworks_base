@@ -34,7 +34,7 @@ public class StaticCapableStubber implements Stubber {
         CALL_REAL_METHOD
     }
 
-    private static class Action {
+    static class Action {
         ActionType mType;
         Object mValue;
         Object[] mNextValues;
@@ -175,12 +175,13 @@ public class StaticCapableStubber implements Stubber {
         for (MockedStatic<?> ms : mocks) {
             OngoingStubbing<T> ongoing = ms.when(method::get);
             applyActions(ongoing);
+            session.addStubbing(new StaticMockitoSession.StaticStubbing(method, this));
             return;
         }
         throw new IllegalArgumentException("No static mock found for this call");
     }
 
-    private <T> void applyActions(OngoingStubbing<T> ongoing) {
+    <T> void applyActions(OngoingStubbing<T> ongoing) {
         for (Action action : mActions) {
             switch (action.mType) {
                 case RETURN:
@@ -213,10 +214,18 @@ public class StaticCapableStubber implements Stubber {
     }
 
     public void when(MockedVoidMethod method) {
-        when((MockedMethod<Void>) () -> {
-            method.run();
-            return null;
-        });
+        StaticMockitoSession session = ExtendedMockito.getSession();
+        if (session == null) {
+            throw new IllegalStateException("No active StaticMockitoSession");
+        }
+        Collection<MockedStatic<?>> mocks = session.getStaticMocks();
+        for (MockedStatic<?> ms : mocks) {
+            OngoingStubbing<Void> ongoing = ms.when(method::run);
+            applyActions(ongoing);
+            session.addStubbing(new StaticMockitoSession.StaticStubbing(method, this));
+            return;
+        }
+        throw new IllegalArgumentException("No static mock found for this call");
     }
 
     @Override
