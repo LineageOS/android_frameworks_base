@@ -16,26 +16,49 @@
 
 package com.android.systemui.statusbar.policy.bluetooth.domain.interactor
 
+import android.bluetooth.BluetoothProfile
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.statusbar.policy.bluetooth.data.repository.BluetoothRepository
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /** Interactor to manage and provide an observable state of Bluetooth connectivity. */
 @SysUISingleton
-class BluetoothConnectionStatusInteractor @Inject constructor(repository: BluetoothRepository) {
+class BluetoothConnectionStatusInteractor
+@Inject
+constructor(
+    repository: BluetoothRepository,
+    @Background bgScope: CoroutineScope,
+    @param:Background private val bgDispatcher: CoroutineDispatcher,
+) {
     private val maxConnectionState =
         repository.connectedDevices.map { devices -> calculateMaxConnectionState(devices) }
 
+    /**
+     * Checking for the bluetooth connection state ends up calling IPC via [maxConnectionState].
+     * Since this information is needed for the home status bar, it's needed ~always.
+     */
     val isBluetoothConnected =
-        maxConnectionState.map { it == android.bluetooth.BluetoothProfile.STATE_CONNECTED }
+        maxConnectionState
+            .map { it == BluetoothProfile.STATE_CONNECTED }
+            .stateIn(bgScope, SharingStarted.WhileSubscribed(), false)
 
-    private fun calculateMaxConnectionState(devices: List<CachedBluetoothDevice>): Int {
-        if (devices.isEmpty()) {
-            return android.bluetooth.BluetoothProfile.STATE_DISCONNECTED
+    /**
+     * [maxConnectionState] calls into the bluetooth service, so we make sure to dispatch it on the
+     * background dispatcher
+     */
+    private suspend fun calculateMaxConnectionState(devices: List<CachedBluetoothDevice>): Int =
+        withContext(bgDispatcher) {
+            if (devices.isEmpty()) {
+                BluetoothProfile.STATE_DISCONNECTED
+            }
+            devices.maxOfOrNull { it.maxConnectionState } ?: BluetoothProfile.STATE_DISCONNECTED
         }
-        return devices.maxOfOrNull { it.maxConnectionState }
-            ?: android.bluetooth.BluetoothProfile.STATE_DISCONNECTED
-    }
 }
