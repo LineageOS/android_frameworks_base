@@ -90,6 +90,7 @@ object KeyguardSettingsViewBinder {
                                         }
                                     } else {
                                         textView.setOnClickListener(null)
+                                        textView.isClickable = false
                                     }
                                     IconViewBinder.bind(
                                         icon = viewModel.icon,
