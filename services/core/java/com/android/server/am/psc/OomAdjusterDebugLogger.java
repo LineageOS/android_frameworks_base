@@ -19,8 +19,6 @@ import android.app.StackTrace;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 
-import com.android.server.am.EventLogTags;
-
 /**
  * Helper for writing debug log about proc/uid state changes.
  */
