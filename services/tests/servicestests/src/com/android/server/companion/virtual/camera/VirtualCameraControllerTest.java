@@ -404,7 +404,6 @@ public class VirtualCameraControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_CAMERA_DIRECT_BLOB_TRANSFER)
     public void registerHeicCamera_succeeds()
             throws Exception {
         mVirtualCameraController.registerCamera(
@@ -426,7 +425,6 @@ public class VirtualCameraControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_CAMERA_DIRECT_BLOB_TRANSFER)
     public void registerJpegCamera_succeeds()
             throws Exception {
         mVirtualCameraController.registerCamera(
