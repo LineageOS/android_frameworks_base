@@ -38,6 +38,7 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.AppInteractionAttribution;
 import android.app.AppOpsManager;
@@ -151,25 +152,10 @@ public class ComputerControlSessionProcessorTest {
                     NOTIFICATION, NOTIFICATION_ID)
                     .setNotificationTag(NOTIFICATION_TAG)
                     .build();
-    private static final ComputerControlSessionParams PARAMS =
-            new ComputerControlSessionParams.Builder()
-                    .setName(ComputerControlSessionImplTest.class.getSimpleName())
-                    .setTargetPackageNames(List.of(TARGET_PACKAGE))
-                    .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
-                    .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                    .setNotificationParams(NOTIFICATION_PARAMS)
-                    .setPreviewIntent(mock(PendingIntent.class))
-                    .build();
+    private static final ComputerControlSessionParams DEFAULT_PARAMS =
+            generateDefaultParamsBuilder().build();
     private static final ComputerControlSessionParams CROSS_DEVICE_PARAMS =
-            new ComputerControlSessionParams.Builder()
-                    .setName(ComputerControlSessionImplTest.class.getSimpleName())
-                    .setTargetPackageNames(List.of(TARGET_PACKAGE))
-                    .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
-                    .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                    .setCompanionDeviceId(COMPANION_DEVICE_ID)
-                    .setNotificationParams(NOTIFICATION_PARAMS)
-                    .setPreviewIntent(mock(PendingIntent.class))
-                    .build();
+            generateDefaultParamsBuilder().setCompanionDeviceId(COMPANION_DEVICE_ID).build();
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -340,62 +326,22 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void isNotificationChannelAssociated_sessionExistsWithChannel_returnsTrue()
             throws Exception {
-        final String channelId = "test_channel";
-        Notification notification = new Notification.Builder(
-                InstrumentationRegistry.getInstrumentation().getTargetContext(), channelId)
-                .setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("Title")
-                .setOngoing(true)
-                .setRequestPromotedOngoing(true)
-                .build();
-        ComputerControlSessionParams.NotificationParams notificationParams =
-                new ComputerControlSessionParams.NotificationParams.Builder(notification, 1)
-                        .setNotificationTag("tag")
-                        .build();
-        ComputerControlSessionParams paramsWithNotification =
-                new ComputerControlSessionParams.Builder()
-                        .setName("test_session")
-                        .setTargetPackageNames(List.of(TARGET_PACKAGE))
-                        .setNotificationParams(notificationParams)
-                        .setPreviewIntent(mock(PendingIntent.class))
-                        .build();
-
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, paramsWithNotification,
-                mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
                 anyInt(), mSessionArgumentCaptor.capture());
 
         assertTrue(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
-                OWNER_PACKAGE_NAME, CALLING_USER_ID, channelId));
+                OWNER_PACKAGE_NAME, CALLING_USER_ID, NOTIFICATION_CHANNEL_ID));
     }
 
     @Test
     public void isNotificationChannelAssociated_sessionExistsWithDifferentChannel_returnsFalse()
             throws Exception {
-        final String channelId = "test_channel";
-        Notification notification = new Notification.Builder(
-                InstrumentationRegistry.getInstrumentation().getTargetContext(), channelId)
-                .setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("Title")
-                .setOngoing(true)
-                .setRequestPromotedOngoing(true)
-                .build();
-        ComputerControlSessionParams.NotificationParams notificationParams =
-                new ComputerControlSessionParams.NotificationParams.Builder(notification, 1)
-                        .setNotificationTag("tag")
-                        .build();
-        ComputerControlSessionParams paramsWithNotification =
-                new ComputerControlSessionParams.Builder()
-                        .setName("test_session")
-                        .setTargetPackageNames(List.of(TARGET_PACKAGE))
-                        .setNotificationParams(notificationParams)
-                        .setPreviewIntent(mock(PendingIntent.class))
-                        .build();
-
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, paramsWithNotification,
-                mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
                 anyInt(), mSessionArgumentCaptor.capture());
 
@@ -422,8 +368,9 @@ public class ComputerControlSessionProcessorTest {
     public void defaultDevice_keyguardLocked_sessionNotCreated() throws Exception {
         when(mKeyguardManager.isDeviceLocked(CALLING_USER_ID, Context.DEVICE_ID_DEFAULT))
                 .thenReturn(true);
+
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_DEVICE_LOCKED);
@@ -436,7 +383,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(true);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_DEVICE_LOCKED);
@@ -451,7 +398,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(false);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), PARAMS,
+                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -460,7 +407,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     @DisableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void nonDefaultDevice_uidNotSeenOnDevice_fallbackToDefaultDevice_flagDisabled() throws Exception {
+    public void nonDefaultDevice_uidNotSeenOnDevice_fallbackToDefaultDevice_flagDisabled()
+            throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
                 .thenReturn(false);
@@ -468,7 +416,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(true);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), PARAMS,
+                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -488,7 +436,7 @@ public class ComputerControlSessionProcessorTest {
                 any(), eq(NON_DEFAULT_DEVICE_ID), eq(COMP_DEVICE_ID))).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), PARAMS,
+                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
@@ -529,7 +477,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread,
                 ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID),
-                PARAMS,
+                DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
@@ -547,7 +495,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(true);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), PARAMS,
+                mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -618,7 +566,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread,
                 ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID),
-                PARAMS,
+                DEFAULT_PARAMS,
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -631,19 +579,19 @@ public class ComputerControlSessionProcessorTest {
         when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
                 .thenReturn(AppOpsManager.MODE_IGNORED);
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback)
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
     }
 
     @Test
-    public void callerWithoutVisibleWindow_sessionNotCreated() throws Exception {
+    public void callerWithoutVisibleWindow_defaultDevice_sessionNotCreated() throws Exception {
         when(mActivityTaskManagerInternal.isUidForeground(ATTRIBUTION_SOURCE.getUid()))
                 .thenReturn(false);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
@@ -655,7 +603,7 @@ public class ComputerControlSessionProcessorTest {
                 anyString(), anyInt(), anyString())).thenReturn(null);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
@@ -668,7 +616,8 @@ public class ComputerControlSessionProcessorTest {
 
         assertThrows(SecurityException.class,
                 () -> mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback));
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
     }
 
     @Test
@@ -676,10 +625,11 @@ public class ComputerControlSessionProcessorTest {
         when(mAllowlistController.isPackageAutomatable(
                 eq(ANOTHER_TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(false);
 
-        ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
-                .setName(ComputerControlSessionImplTest.class.getSimpleName())
-                .setTargetPackageNames(List.of(TARGET_PACKAGE, ANOTHER_TARGET_PACKAGE))
-                .build();
+        ComputerControlSessionParams params =
+                generateDefaultParamsBuilder()
+                        .setTargetPackageNames(List.of(TARGET_PACKAGE, ANOTHER_TARGET_PACKAGE))
+                        .build();
+
         assertThrows(IllegalArgumentException.class, () -> {
             mProcessor.processNewSessionRequest(
                     mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -691,11 +641,10 @@ public class ComputerControlSessionProcessorTest {
         when(mAllowlistController.isPackageAutomatable(
                 eq(ANOTHER_TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
 
-        ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
-                .setName(ComputerControlSessionImplTest.class.getSimpleName())
-                .setTargetPackageNames(List.of(TARGET_PACKAGE, ANOTHER_TARGET_PACKAGE))
-                .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                .build();
+        ComputerControlSessionParams params =
+                generateDefaultParamsBuilder()
+                        .setTargetPackageNames(List.of(TARGET_PACKAGE, ANOTHER_TARGET_PACKAGE))
+                        .build();
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
 
@@ -708,7 +657,7 @@ public class ComputerControlSessionProcessorTest {
         try {
             for (int i = 0; i < MAXIMUM_CONCURRENT_SESSIONS; ++i) {
                 mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, generateUniqueParams(i),
+                        mAppThread, ATTRIBUTION_SOURCE, generateUniqueParamsBuilder(i).build(),
                         mComputerControlSessionCallback);
             }
             verify(mComputerControlSessionCallback,
@@ -716,7 +665,7 @@ public class ComputerControlSessionProcessorTest {
                     .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
 
             mProcessor.processNewSessionRequest(
-                    mAppThread, ATTRIBUTION_SOURCE, generateUniqueParams(-1),
+                    mAppThread, ATTRIBUTION_SOURCE, generateUniqueParamsBuilder(-1).build(),
                     mComputerControlSessionCallback);
             verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                     .onSessionCreationFailed(ComputerControlSession.ERROR_SESSION_LIMIT_REACHED);
@@ -728,7 +677,7 @@ public class ComputerControlSessionProcessorTest {
             verify(mLifecycleCallback, timeout(SESSION_CLOSE_TIMEOUT_MS)).onClosed(anyInt());
 
             mProcessor.processNewSessionRequest(
-                    mAppThread, ATTRIBUTION_SOURCE, generateUniqueParams(-1),
+                    mAppThread, ATTRIBUTION_SOURCE, generateUniqueParamsBuilder(-1).build(),
                     mComputerControlSessionCallback);
             verify(mComputerControlSessionCallback,
                     timeout(CALLBACK_TIMEOUT_MS).times(MAXIMUM_CONCURRENT_SESSIONS + 1))
@@ -748,7 +697,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
         verify(mComputerControlSessionCallback).onSessionPending(any());
 
@@ -767,7 +716,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
         verify(mComputerControlSessionCallback).onSessionPending(any());
 
@@ -781,18 +730,19 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void validateParams_sessionNameMustBeUnique() throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
         assertThrows(IllegalArgumentException.class,
                 () -> mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback));
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
     }
 
     @Test
     public void validateParams_packageNamesAreValid() throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
@@ -807,7 +757,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(DevicePolicyManager.NEARBY_STREAMING_ENABLED);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
@@ -822,7 +772,8 @@ public class ComputerControlSessionProcessorTest {
 
         assertThrows(SecurityException.class, () ->
                 mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback));
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
     }
 
     @Test
@@ -831,7 +782,8 @@ public class ComputerControlSessionProcessorTest {
 
         assertThrows(SecurityException.class, () ->
                 mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback));
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
     }
 
     @Test
@@ -846,7 +798,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(DevicePolicyManager.NEARBY_STREAMING_ENABLED);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
@@ -864,14 +816,15 @@ public class ComputerControlSessionProcessorTest {
 
         assertThrows(SecurityException.class, () ->
                 mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback));
+                        mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
+                        mComputerControlSessionCallback));
     }
 
     @Test
     public void isComputerControlDisplay_returnsTrueForDisplaysWithActiveSession()
             throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
@@ -889,7 +842,7 @@ public class ComputerControlSessionProcessorTest {
         final int notificationId = 5;
         final String notificationTag = "hello";
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
@@ -905,7 +858,7 @@ public class ComputerControlSessionProcessorTest {
     public void isComputerControlNotification_notificationInfoNotAttached_returnsFalse()
             throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
                 .onSessionCreated(anyInt(), any());
 
@@ -919,7 +872,7 @@ public class ComputerControlSessionProcessorTest {
 
         // Create a session.
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
 
@@ -940,7 +893,7 @@ public class ComputerControlSessionProcessorTest {
     public void closeSessionByUserIntent_sessionExists_closesSession() throws Exception {
         // Create a session.
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
 
@@ -959,7 +912,7 @@ public class ComputerControlSessionProcessorTest {
     public void closeSessionByUserIntent_sessionDoesNotExist_doesNothing() throws Exception {
         // Create a session.
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
 
@@ -973,20 +926,6 @@ public class ComputerControlSessionProcessorTest {
         assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
         // And the underlying virtual device was not closed.
         verify(mVirtualDevice, never()).close();
-    }
-
-    @Test
-    public void appInterActionAttribution_notProvided_notEnforced() throws Exception {
-        ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
-                .setName(PARAMS.getName())
-                .setTargetPackageNames(PARAMS.getTargetPackageNames())
-                .build();
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
     }
 
     @Test
@@ -1025,7 +964,7 @@ public class ComputerControlSessionProcessorTest {
     public void onConsentRevoked_closesSession() throws Exception {
         verify(mConsentController).setConsentRevocationListener(mConsentListenerCaptor.capture());
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
 
@@ -1059,7 +998,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
         verify(mComputerControlSessionCallback).onSessionPending(any());
@@ -1075,7 +1014,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
         verify(mComputerControlSessionCallback).onSessionPending(any());
@@ -1089,7 +1028,7 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
 
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
@@ -1098,7 +1037,7 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void isActiveComputerControlDisplay_sessionActive_returnsTrue() throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
 
@@ -1111,7 +1050,7 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void isActiveComputerControlDisplay_sessionBlocked_returnsFalse() throws Exception {
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
 
@@ -1134,13 +1073,9 @@ public class ComputerControlSessionProcessorTest {
         PendingIntent mockPendingIntent = mock(PendingIntent.class);
         when(mockPendingIntent.getIntent()).thenReturn(mockIntent);
 
-        ComputerControlSessionParams params = new ComputerControlSessionParams.Builder()
-                .setName("getPreviewIntent_test")
-                .setTargetPackageNames(PARAMS.getTargetPackageNames())
-                .setAppInteractionAttribution(PARAMS.getAppInteractionAttribution())
+        ComputerControlSessionParams params = generateDefaultParamsBuilder()
                 .setPreviewIntent(mockPendingIntent)
                 .build();
-
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -1162,7 +1097,7 @@ public class ComputerControlSessionProcessorTest {
 
             for (int i = 0; i < MAXIMUM_CONCURRENT_SESSIONS + 1; ++i) {
                 mProcessor.processNewSessionRequest(
-                        mAppThread, ATTRIBUTION_SOURCE, generateUniqueParams(i),
+                        mAppThread, ATTRIBUTION_SOURCE, generateUniqueParamsBuilder(i).build(),
                         mComputerControlSessionCallback);
             }
 
@@ -1176,11 +1111,68 @@ public class ComputerControlSessionProcessorTest {
         }
     }
 
-    private ComputerControlSessionParams generateUniqueParams(int index) {
-        return new ComputerControlSessionParams.Builder()
-                .setName(PARAMS.getName() + index)
-                .setTargetPackageNames(PARAMS.getTargetPackageNames())
-                .setAppInteractionAttribution(PARAMS.getAppInteractionAttribution())
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5)
+    public void targetVersionLessThanMinVersion_supportV5FlagDisabled_sessionCreated()
+            throws Exception {
+        ComputerControlSessionParams params = generateDefaultParamsBuilder()
+                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
                 .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+    }
+
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_REQUIRE_V5)
+    public void targetVersionLessThanMinVersion_requireV5FlagDisabled_sessionCreated()
+            throws Exception {
+        ComputerControlSessionParams params = generateDefaultParamsBuilder()
+                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
+                .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+    }
+
+    @Test
+    @EnableFlags({android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5,
+        android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_REQUIRE_V5})
+    public void targetVersionLessThanMinVersion_sessionCreationFailed()
+            throws Exception {
+        ComputerControlSessionParams params = generateDefaultParamsBuilder()
+                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
+                .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreationFailed(ComputerControlSession.ERROR_UNKNOWN);
+    }
+
+    private static ComputerControlSessionParams.Builder generateUniqueParamsBuilder(int index) {
+        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName() + index);
+    }
+
+    private static ComputerControlSessionParams.Builder generateDefaultParamsBuilder() {
+        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName());
+    }
+
+    private static ComputerControlSessionParams.Builder generateParamsBuilder(
+            @NonNull String name) {
+        return new ComputerControlSessionParams.Builder()
+                .setName(name)
+                .setTargetPackageNames(List.of(TARGET_PACKAGE))
+                .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
+                .setNotificationParams(NOTIFICATION_PARAMS)
+                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
+                .setPreviewIntent(mock(PendingIntent.class));
     }
 }
