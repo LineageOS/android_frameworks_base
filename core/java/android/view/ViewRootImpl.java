@@ -678,6 +678,7 @@ public final class ViewRootImpl implements ViewParent,
 
     private boolean mUseMTRenderer;
     private boolean mPendingDragResizing;
+    private boolean mIsDragResizeCropSet;
     private boolean mDragResizing;
     private boolean mDragResizingCujBegun;
     private boolean mInvalidateRootRequested;
@@ -10484,17 +10485,19 @@ public final class ViewRootImpl implements ViewParent,
                 if (com.android.window.flags.Flags.perfectEdge()) {
                     applyTransactionOnDraw(mTransaction);
                 }
+                mIsDragResizeCropSet = true;
             } else {
                 if (!HardwareRenderer.isDrawingEnabled()) {
                     // When drawing is disabled the window layer won't have a valid buffer.
                     // Set a window crop so input can get delivered to the window.
                     mTransaction.setWindowCrop(mSurfaceControl, mSurfaceSize.x, mSurfaceSize.y)
                             .apply();
-                } else if (!mPendingDragResizing) {
+                } else if (!mPendingDragResizing && mIsDragResizeCropSet) {
                     // During the fluid resizing, the temporary crop bounds set on VRI.
                     // The clean up is necessary here since the crop would break window content
                     // if windowing mode change.
-                    mTransaction.setWindowCrop(mSurfaceControl, null);
+                    mTransaction.setWindowCrop(mSurfaceControl, mSurfaceSize.x, mSurfaceSize.y);
+                    mIsDragResizeCropSet = false;
                 }
             }
         }
