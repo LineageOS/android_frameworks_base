@@ -195,6 +195,21 @@
     <!-- Button label for denying new USB device. [CHAR LIMIT=20] -->
     <string name="usb_authorization_deny">Don\'t allow</string>
 
+    <!-- Title of the dialog asking the user to allow an app to access a HID device [CHAR LIMIT=none] -->
+    <string name="hid_permission_dialog_title">Allow <xliff:g id="app_name" example="Settings">%1$s</xliff:g> to access a human interface device (HID)?</string>
+
+    <!-- Message of the dialog asking the user to allow an app to access a HID device [CHAR LIMIT=none] -->
+    <string name="hid_permission_dialog_message"><xliff:g id="app_name" example="Settings">%1$s</xliff:g> needs direct access to the following HID. Make sure you trust this app. Note that only one app can access your HID at a time.</string>
+
+    <!-- Button label to deny HID permission [CHAR LIMIT=20] -->
+    <string name="hid_permission_dialog_deny">Deny</string>
+
+    <!-- Button label to allow HID permission only this time [CHAR LIMIT=30] -->
+    <string name="hid_permission_dialog_only_this_time">Only this time</string>
+
+    <!-- Button label to always allow HID permission [CHAR LIMIT=30] -->
+    <string name="hid_permission_dialog_always_allow">Always allow</string>
+
     <!-- Title of confirmation dialog for wireless debugging [CHAR LIMIT=80] -->
     <string name="hdmi_cec_set_menu_language_title">Do you want to change the system language to <xliff:g id="language" example="German">%1$s</xliff:g>?</string>
 

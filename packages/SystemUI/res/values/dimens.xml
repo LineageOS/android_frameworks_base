@@ -2302,4 +2302,20 @@
     <dimen name="usb_device_dialog_button_background_radius_full">360dp</dimen>
     <!-- Usb Device Dialog values end -->
 
+    <!-- HID Permission Dialog values -->
+    <dimen name="hid_permission_dialog_padding_vertical">24dp</dimen>
+    <dimen name="hid_permission_dialog_padding_horizontal">24dp</dimen>
+    <dimen name="hid_permission_dialog_margin_bottom">24dp</dimen>
+    <dimen name="hid_permission_dialog_icon_size">32dp</dimen>
+    <dimen name="hid_permission_dialog_icon_margin_bottom">12dp</dimen>
+    <dimen name="hid_permission_dialog_message_margin_top">12dp</dimen>
+    <dimen name="hid_permission_dialog_card_margin_bottom">24dp</dimen>
+    <dimen name="hid_permission_dialog_card_margin_horizontal">24dp</dimen>
+    <dimen name="hid_permission_dialog_card_padding">16dp</dimen>
+    <dimen name="hid_permission_dialog_card_corners_radius">20dp</dimen>
+    <dimen name="hid_permission_dialog_button_padding_horizontal">12dp</dimen>
+    <dimen name="hid_permission_dialog_button_margin_end">8dp</dimen>
+    <dimen name="hid_permission_dialog_button_background_radius_full">360dp</dimen>
+    <!-- HID Permission Dialog values end -->
+
 </resources>
