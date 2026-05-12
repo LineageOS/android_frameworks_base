@@ -117,10 +117,8 @@ public final class VirtualCameraConfig implements Parcelable {
     static {
         SUPPORTED_FORMATS.add(ImageFormat.YUV_420_888);
         SUPPORTED_FORMATS.add(PixelFormat.RGBA_8888);
-        if (Flags.virtualCameraDirectBlobTransfer()) {
-            SUPPORTED_FORMATS.add(ImageFormat.JPEG);
-            SUPPORTED_FORMATS.add(ImageFormat.HEIC);
-        }
+        SUPPORTED_FORMATS.add(ImageFormat.JPEG);
+        SUPPORTED_FORMATS.add(ImageFormat.HEIC);
     }
 
     private final String mName;
