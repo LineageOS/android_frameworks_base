@@ -35,7 +35,6 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
-import static android.app.ActivityManager.procStateToString;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ALLOWLIST;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
@@ -164,8 +163,6 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.server.ServiceThread;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.Flags;
-import com.android.server.am.ProcessList;
-import com.android.server.am.UidRecord;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
@@ -453,14 +450,12 @@ public abstract class OomAdjuster {
          * @param curRawAdj The process's current raw OOM adjustment value after the update.
          * @param now Current uptime.
          * @param nowElapsed Current elapsed time.
-         * @param forceUpdatePssTime Whether to force a PSS update.
          * @param doingAll Whether this is part of a full update.
          * @param reportDebugMsgs Whether to report debug messages.
          */
         void onProcStateUpdated(ProcessRecordInternal app, @ProcessState int oldProcState,
                 @ProcessState int newProcState, @OomAdjust int newOomAdj, @OomAdjust int curRawAdj,
-                long now, long nowElapsed, boolean forceUpdatePssTime, boolean doingAll,
-                boolean reportDebugMsgs);
+                long now, long nowElapsed, boolean doingAll, boolean reportDebugMsgs);
 
         /** Notifies when the process group for an application process has been updated. */
         void onProcessGroupUpdated(ProcessRecordInternal app, int group);
@@ -519,8 +514,8 @@ public abstract class OomAdjuster {
          *
          * @param uidRec The UidRecordInternal that was updated.
          * @param uidChange A bitmask of flags indicating what specific parts of the UID's state
-         *                  have changed, such as {@link UidRecord#CHANGE_PROCSTATE} or
-         *                  {@link UidRecord#CHANGE_CAPABILITY}.
+         *                  have changed, such as {@link UidChangeFlags#CHANGE_PROCSTATE} or
+         *                  {@link UidChangeFlags#CHANGE_CAPABILITY}.
          */
         void onUidUpdated(UidRecordInternal uidRec, int uidChange);
 
@@ -1437,7 +1432,7 @@ public abstract class OomAdjuster {
     protected void updateUidsLSP(ActiveUidsInternal activeUids, final long nowElapsed) {
         // This compares previously set procstate to the current procstate in regards to whether
         // or not the app's network access will be blocked. So, this needs to be called before
-        // we update the UidRecord's procstate by calling {@link UidRecord#setSetProcState}.
+        // we update the UidRecord's procstate by calling UidRecordInternal#setSetProcState.
         mProcessList.incrementProcStateSeqLSP(activeUids);
         mCallback.onProcStateSeqIncremented(activeUids);
 
@@ -1478,7 +1473,7 @@ public abstract class OomAdjuster {
                             mCallback.onUidLastBackgroundTimeUpdated(uidRec, nowElapsed, mLogger);
                         }
                         if (uidRec.isIdle() && !uidRec.isSetIdle()) {
-                            uidChange |= UidRecord.CHANGE_IDLE;
+                            uidChange |= UidChangeFlags.CHANGE_IDLE;
                             if (uidRec.getSetProcState() != PROCESS_STATE_NONEXISTENT) {
                                 // don't stop the bg services if it's just started.
                                 becameIdle.add(uidRec);
@@ -1486,7 +1481,7 @@ public abstract class OomAdjuster {
                         }
                     } else {
                         if (uidRec.isIdle()) {
-                            uidChange |= UidRecord.CHANGE_ACTIVE;
+                            uidChange |= UidChangeFlags.CHANGE_ACTIVE;
                             EventLogTags.writeAmUidActive(uidRec.getUid());
                             uidRec.setIdle(false);
                         }
@@ -1502,17 +1497,17 @@ public abstract class OomAdjuster {
                             > ActivityManager.PROCESS_STATE_RECEIVER;
                     if (wasCached != isCached
                             || uidRec.getSetProcState() == PROCESS_STATE_NONEXISTENT) {
-                        uidChange |= isCached ? UidRecord.CHANGE_CACHED :
-                                UidRecord.CHANGE_UNCACHED;
+                        uidChange |= isCached ? UidChangeFlags.CHANGE_CACHED :
+                                UidChangeFlags.CHANGE_UNCACHED;
                     }
                     if (uidRec.getSetCapability() != uidRec.getCurCapability()) {
-                        uidChange |= UidRecord.CHANGE_CAPABILITY;
+                        uidChange |= UidChangeFlags.CHANGE_CAPABILITY;
                     }
                     if (uidRec.getSetProcState() != uidRec.getCurProcState()) {
-                        uidChange |= UidRecord.CHANGE_PROCSTATE;
+                        uidChange |= UidChangeFlags.CHANGE_PROCSTATE;
                     }
                     if (uidRec.getProcAdjChanged()) {
-                        uidChange |= UidRecord.CHANGE_PROCADJ;
+                        uidChange |= UidChangeFlags.CHANGE_PROCADJ;
                     }
                     int oldProcState = uidRec.getSetProcState();
                     int oldCapability = uidRec.getSetCapability();
@@ -2290,22 +2285,9 @@ public abstract class OomAdjuster {
             state.setReportedProcState(state.getCurProcState());
             state.setProcessStateToThread(state.getReportedProcState());
         }
-        boolean forceUpdatePssTime = false;
-        if (state.getSetProcState() == PROCESS_STATE_NONEXISTENT
-                || ProcessList.procStatesDifferForMem(
-                        state.getCurProcState(), state.getSetProcState())) {
-            state.setLastStateTime(now);
-            forceUpdatePssTime = true;
-            if (DEBUG) {
-                Slog.d(TAG, "Process state change from "
-                        + procStateToString(state.getSetProcState()) + " to "
-                        + procStateToString(state.getCurProcState()) + " next pss in "
-                        + (state.getNextPssTime() - now) + ": " + state);
-            }
-        }
         mCallback.onProcStateUpdated(state, state.getSetProcState(), state.getCurProcState(),
-                state.getCurAdj(), state.getCurRawAdj(), now, nowElapsed, forceUpdatePssTime,
-                doingAll, reportDebugMsgs);
+                state.getCurAdj(), state.getCurRawAdj(), now, nowElapsed, doingAll,
+                reportDebugMsgs);
 
         int oldProcState = state.getSetProcState();
         if (state.getSetProcState() != state.getCurProcState()) {

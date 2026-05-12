@@ -455,6 +455,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     private @OomAdjust int mVerifiedAdj = INVALID_ADJ;
 
+    /**
+     * Last time mSetProcState changed.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mLastStateTime;
+
     void setStartParams(int startUid, HostingRecord hostingRecord, String seInfo,
             long startUptime, long startElapsedTime) {
         this.mStartUid = startUid;
@@ -653,7 +659,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         final long now = SystemClock.uptimeMillis();
         mProfile.init(now);
         mOptRecord.init(now);
-        super.init(mWindowProcessController, mProfile, now);
+        mLastStateTime = now;
+        super.init(mWindowProcessController, mProfile);
         mPkgList.put(_info.packageName, new ProcessStats.ProcessStateHolder(_info.longVersionCode));
         updateProcessRecordNodes(this);
     }
@@ -1410,6 +1417,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         }
     }
 
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    @Override
+    public long getLastStateTime() {
+        return mLastStateTime;
+    }
+
     @GuardedBy("mService")
     void killProcessGroupIfNecessaryLocked(boolean async, String reason) {
         final boolean killProcessGroup;
@@ -1942,5 +1955,10 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @Override
     public void clearHostingComponentType(@HostingComponentType int type) {
         mProfile.clearHostingComponentType(type);
+    }
+
+    @GuardedBy({"mService", "mProcLock"})
+    void setLastStateTime(long lastStateTime) {
+        mLastStateTime = lastStateTime;
     }
 }

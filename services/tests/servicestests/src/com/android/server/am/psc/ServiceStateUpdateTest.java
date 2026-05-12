@@ -489,6 +489,11 @@ public class ServiceStateUpdateTest {
         }
 
         @Override
+        public long getLastStateTime() {
+            return 0;
+        }
+
+        @Override
         public void setProcessStateToThread(int state) {
         }
 
