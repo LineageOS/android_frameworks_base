@@ -16,12 +16,18 @@
 
 package com.android.systemui.bluetooth.qsdialog
 
-import android.view.LayoutInflater
+import android.view.View
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel
 import com.android.systemui.qs.tiles.dialog.rememberAsyncDetailsLookaheadState
@@ -40,37 +46,42 @@ fun BluetoothDetailsContent(
     detailsContentViewModel: BluetoothDetailsContentViewModel,
     onContentReady: () -> Unit,
 ) {
-    val onContentReadyCallback by rememberUpdatedState(onContentReady)
+  val context = LocalContext.current
+  val onContentReadyCallback by rememberUpdatedState(onContentReady)
 
-    val state = rememberAsyncDetailsLookaheadState()
+  val state = rememberAsyncDetailsLookaheadState()
 
+  var inflatedView by remember { mutableStateOf<View?>(null) }
+  LaunchedEffect(context) {
+    AsyncLayoutInflater(context).inflate(R.layout.bluetooth_tile_details, /* parent = */ null) { view, _, _ ->
+      inflatedView = view
+    }
+  }
+
+  if (inflatedView != null) {
     AndroidView(
         modifier = Modifier.fillMaxWidth().then(state.modifier),
         factory = { context ->
-            // Inflate with the existing dialog xml layout.
-            val view =
-                LayoutInflater.from(context)
-                    .inflate(R.layout.bluetooth_tile_details, /* root= */ null)
+          val view = inflatedView!!
+          view.addOnLayoutChangeListener(state.layoutListener)
 
-            view.addOnLayoutChangeListener(state.layoutListener)
-
-            val listener =
-                object : BluetoothDetailsContentManager.Listener {
-                    override fun onContentUpdated() {
-                        // Mark the content as ready upon the first update.
-                        state.isContentReady = true
-                        onContentReadyCallback()
-                        detailsContentViewModel.contentManager.removeListener(this)
-                    }
+          val listener =
+              object : BluetoothDetailsContentManager.Listener {
+                override fun onContentUpdated() {
+                  // Mark the content as ready upon the first update.
+                  state.isContentReady = true
+                  onContentReadyCallback()
+                  detailsContentViewModel.contentManager.removeListener(this)
                 }
+              }
+          detailsContentViewModel.bindDetailsView(view, listener)
 
-            detailsContentViewModel.bindDetailsView(view, listener)
-
-            view
+          view
         },
         onRelease = {
-            it.removeOnLayoutChangeListener(state.layoutListener)
-            detailsContentViewModel.unbindDetailsView()
+          it.removeOnLayoutChangeListener(state.layoutListener)
+          detailsContentViewModel.unbindDetailsView()
         },
     )
+  }
 }
