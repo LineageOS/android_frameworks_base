@@ -1877,7 +1877,7 @@ static jint nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject 
                 env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.displayToken);
         sp<IBinder> displayToken = ibinderForJavaObject(env, displayTokenObj);
         if (displayToken == nullptr) {
-            return static_cast<jint>(gui::ISurfaceComposerDefault::ModeSpecsUpdateResult::failure);
+            return static_cast<jint>(gui::ISurfaceComposer::ModeSpecsUpdateResult::failure);
         }
 
         gui::DisplayModeSpecs specs;
@@ -1900,11 +1900,11 @@ static jint nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject 
         displayModeSpecs.push_back(std::move(specs));
     }
 
-    gui::ISurfaceComposerDefault::ModeSpecsUpdateResult modeUpdateResult;
+    gui::ISurfaceComposer::ModeSpecsUpdateResult modeUpdateResult;
     size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(applyToken, displayModeSpecs,
                                                                       &modeUpdateResult);
     if (result != NO_ERROR) {
-        return static_cast<jint>(gui::ISurfaceComposerDefault::ModeSpecsUpdateResult::failure);
+        return static_cast<jint>(gui::ISurfaceComposer::ModeSpecsUpdateResult::failure);
     }
 
     return static_cast<jint>(modeUpdateResult);
