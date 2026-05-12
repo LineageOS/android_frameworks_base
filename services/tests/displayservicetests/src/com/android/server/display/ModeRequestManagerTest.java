@@ -38,6 +38,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.graphics.surfaceflinger.flags.Flags;
 import com.android.server.display.ModeRequestManager.RequestStatus;
+import com.android.server.display.mode.DisplayModeDirector;
 import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
 
@@ -715,6 +716,25 @@ public class ModeRequestManagerTest {
 
         assertThat(mManager.hasActiveRequests()).isTrue();
         assertThat(mManager.getActiveApplyToken()).isNotNull();
+    }
+
+    @Test
+    public void testSetSpecs_NegativeBaseModeId_Ignored() {
+        int displayId = 1;
+        DisplayDevice device = mock(DisplayDevice.class);
+        DisplayModeDirector.DesiredDisplayModeSpecs specs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs();
+        specs.baseModeId = -1;
+
+        mManager.updateStatus(displayId, RequestStatus.IDLE);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_DEVICE_INFO);
+        mManager.updateStatus(displayId, RequestStatus.DEVICE_INFO_CREATED);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_MODE_SPECS);
+
+        mManager.setSpecs(displayId, device, specs);
+
+        assertThat(mManager.getStatus(displayId)).isEqualTo(RequestStatus.WAITING_FOR_MODE_SPECS);
+        assertThat(mManager.getSpecs()).doesNotContainKey(device);
     }
 
     private LogicalDisplay mockLogicalDisplay(int displayId, int modeId) {

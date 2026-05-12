@@ -7241,7 +7241,7 @@ public final class DisplayManagerService extends SystemService {
                 display.setDesiredDisplayModeSpecsLocked(desiredDisplayModeSpecs);
                 mChanged = true;
             }
-            mModeRequestManager.onSpecsSet(displayId);
+            mModeRequestManager.onSpecsSet(displayId, desiredDisplayModeSpecs);
         };
 
         @GuardedBy("mSyncRoot")
