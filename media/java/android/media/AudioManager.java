@@ -41,9 +41,6 @@ import static android.media.audiopolicy.Flags.FLAG_ENABLE_FADE_MANAGER_CONFIGURA
 import static android.media.audiopolicy.Flags.FLAG_MULTI_ZONE_AUDIO;
 import static android.media.audiopolicy.Flags.multiZoneAudio;
 
-import static java.lang.Math.max;
-import static java.lang.Math.min;
-
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -8247,17 +8244,17 @@ public class AudioManager {
      */
     @UnsupportedAppUsage
     public static int listAudioPorts(ArrayList<AudioPort> ports) {
-        return updateAudioPortCache(ports, null, AudioPort.TYPE_NONE);
+        return updateAudioPortCache(ports, null, null);
     }
 
     /**
      * Returns a list of descriptors for all audio ports managed by the audio framework as
-     * it was before the last update callback.
+     * it was before the last update calback.
      * @param ports An AudioPort ArrayList where the list will be returned.
      * @hide
      */
     public static int listPreviousAudioPorts(ArrayList<AudioPort> ports) {
-        return updateAudioPortCache(null, ports, AudioPort.TYPE_NONE);
+        return updateAudioPortCache(null, null, ports);
     }
 
     /**
@@ -8269,16 +8266,12 @@ public class AudioManager {
         if (devices == null) {
             return ERROR_BAD_VALUE;
         }
-        ArrayList<AudioPort> ports = new ArrayList<>();
-        int status = updateAudioPortCache(ports, null, AudioPort.TYPE_DEVICE);
-        if (status != SUCCESS) {
-            return status;
+        ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
+        int status = updateAudioPortCache(ports, null, null);
+        if (status == SUCCESS) {
+            filterDevicePorts(ports, devices);
         }
-        devices.clear();
-        for (AudioPort port : ports) {
-            devices.add((AudioDevicePort) port);
-        }
-        return SUCCESS;
+        return status;
     }
 
     /**
@@ -8290,16 +8283,22 @@ public class AudioManager {
         if (devices == null) {
             return ERROR_BAD_VALUE;
         }
-        ArrayList<AudioPort> ports = new ArrayList<>();
-        int status = updateAudioPortCache(null, ports, AudioPort.TYPE_DEVICE);
-        if (status != SUCCESS) {
-            return status;
+        ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
+        int status = updateAudioPortCache(null, null, ports);
+        if (status == SUCCESS) {
+            filterDevicePorts(ports, devices);
         }
+        return status;
+    }
+
+    private static void filterDevicePorts(ArrayList<AudioPort> ports,
+                                          ArrayList<AudioDevicePort> devices) {
         devices.clear();
-        for (AudioPort port : ports) {
-            devices.add((AudioDevicePort) port);
+        for (int i = 0; i < ports.size(); i++) {
+            if (ports.get(i) instanceof AudioDevicePort) {
+                devices.add((AudioDevicePort)ports.get(i));
+            }
         }
-        return SUCCESS;
     }
 
     /**
@@ -8348,74 +8347,6 @@ public class AudioManager {
         return AudioSystem.releaseAudioPatch(patch);
     }
 
-    static int updateAudioPatchCache(ArrayList<AudioPatch> patches) {
-        sAudioPortEventHandler.init();
-        synchronized (sAudioPortGenerationLock) {
-            while (sAudioPatchPortGeneration == AUDIOPORT_GENERATION_INIT
-                    || (sAudioPatchPortGeneration
-                        < max(sAudioDevicePortGeneration, sAudioMixPortGeneration))) {
-                ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
-                updateAudioPortCache(ports, null, AudioPort.TYPE_NONE);
-
-                ArrayList<AudioPatch> newPatches = new ArrayList<AudioPatch>();
-                int[] patchGeneration = new int[1];
-                int status = AudioSystem.listAudioPatches(newPatches, patchGeneration);
-                if (status != SUCCESS) {
-                    Log.w(TAG, "updateAudioPatchCache: listAudioPatches failed status: "
-                            + status);
-                    return status;
-                }
-                sAudioPatchPortGeneration = patchGeneration[0];
-                if (sAudioPatchPortGeneration
-                        < max(sAudioDevicePortGeneration, sAudioMixPortGeneration)) {
-                    resetAudioPortGeneration();
-                    continue;
-                }
-
-                for (int i = 0; i < newPatches.size(); i++) {
-                    for (int j = 0; j < newPatches.get(i).sources().length; j++) {
-                        AudioPortConfig portCfg = updatePortConfig(newPatches.get(i).sources()[j],
-                                ports);
-                        newPatches.get(i).sources()[j] = portCfg;
-                    }
-                    for (int j = 0; j < newPatches.get(i).sinks().length; j++) {
-                        AudioPortConfig portCfg = updatePortConfig(newPatches.get(i).sinks()[j],
-                                ports);
-                        newPatches.get(i).sinks()[j] = portCfg;
-                    }
-                }
-                for (Iterator<AudioPatch> i = newPatches.iterator(); i.hasNext(); ) {
-                    AudioPatch newPatch = i.next();
-                    boolean hasInvalidPort = false;
-                    for (AudioPortConfig portCfg : newPatch.sources()) {
-                        if (portCfg == null) {
-                            hasInvalidPort = true;
-                            break;
-                        }
-                    }
-                    for (AudioPortConfig portCfg : newPatch.sinks()) {
-                        if (portCfg == null) {
-                            hasInvalidPort = true;
-                            break;
-                        }
-                    }
-                    if (hasInvalidPort) {
-                        // Temporarily remove patches with invalid ports. One who created the patch
-                        // is responsible for dealing with the port change.
-                        i.remove();
-                    }
-                }
-                sAudioPatchesCached = newPatches;
-            }
-
-            if (patches != null) {
-                patches.clear();
-                patches.addAll(sAudioPatchesCached);
-            }
-        }
-        return SUCCESS;
-    }
-
     /**
      * List all existing connections between audio ports.
      * @param patches An AudioPatch array where the list will be returned.
@@ -8423,7 +8354,7 @@ public class AudioManager {
      */
     @UnsupportedAppUsage
     public static int listAudioPatches(ArrayList<AudioPatch> patches) {
-        return updateAudioPatchCache(patches);
+        return updateAudioPortCache(null, patches, null);
     }
 
     /**
@@ -8491,151 +8422,106 @@ public class AudioManager {
 
     private static final int AUDIOPORT_GENERATION_INIT = 0;
     private static Object sAudioPortGenerationLock = new Object();
-
-    // the audio mix port, audio device port and audio patch generation counts indicate the most
-    // recent modification of the audio mixer list, audio device list and audio patch (connection
-    // between mix and device or between devices). The local cache for the audio patch list is valid
-    // as long as the audio patch generation count is posterior to the audio mix port and audio
-    // device port generation. The audio device and audio mix list cache are valid as long as their
-    // respective generation count is not reset by the onAudioPortListUpdate() callback.
     @GuardedBy("sAudioPortGenerationLock")
-    private static int sAudioDevicePortGeneration = AUDIOPORT_GENERATION_INIT;
-    @GuardedBy("sAudioPortGenerationLock")
-    private static ArrayList<AudioPort> sAudioDevicePortsCached = new ArrayList<AudioPort>();
-    @GuardedBy("sAudioPortGenerationLock")
-    private static ArrayList<AudioPort> sPreviousAudioDevicePortsCached =
-            new ArrayList<AudioPort>();
-
-    @GuardedBy("sAudioPortGenerationLock")
-    private static int sAudioMixPortGeneration = AUDIOPORT_GENERATION_INIT;
-    @GuardedBy("sAudioPortGenerationLock")
-    private static ArrayList<AudioPort> sAudioMixPortsCached = new ArrayList<AudioPort>();
-    @GuardedBy("sAudioPortGenerationLock")
-    private static ArrayList<AudioPort> sPreviousAudioMixPortsCached = new ArrayList<AudioPort>();
-
-    @GuardedBy("sAudioPortGenerationLock")
-    private static int sAudioPatchPortGeneration = AUDIOPORT_GENERATION_INIT;
-    @GuardedBy("sAudioPortGenerationLock")
+    private static int sAudioPortGeneration = AUDIOPORT_GENERATION_INIT;
+    private static ArrayList<AudioPort> sAudioPortsCached = new ArrayList<AudioPort>();
+    private static ArrayList<AudioPort> sPreviousAudioPortsCached = new ArrayList<AudioPort>();
     private static ArrayList<AudioPatch> sAudioPatchesCached = new ArrayList<AudioPatch>();
 
     static int resetAudioPortGeneration() {
-        int mixGeneration;
-        int deviceGeneration;
-        synchronized (sAudioPortGenerationLock) {
-            mixGeneration = resetAudioMixPortGeneration();
-            deviceGeneration = resetAudioDevicePortGeneration();
-        }
-        return min(mixGeneration, deviceGeneration);
-    }
-
-    static int resetAudioMixPortGeneration() {
         int generation;
         synchronized (sAudioPortGenerationLock) {
-            generation = sAudioMixPortGeneration;
-            sAudioMixPortGeneration = AUDIOPORT_GENERATION_INIT;
-            // audio patches depend on audio ports so force resetting patch cache when the port
-            // cache is reset
-            resetAudioPatchPortGeneration();
-        }
-        return generation;
-    }
-    static int resetAudioDevicePortGeneration() {
-        int generation;
-        synchronized (sAudioPortGenerationLock) {
-            generation = sAudioDevicePortGeneration;
-            sAudioDevicePortGeneration = AUDIOPORT_GENERATION_INIT;
-            // audio patches depend on audio ports so force resetting patch cache when the port
-            // cache is reset
-            resetAudioPatchPortGeneration();
+            generation = sAudioPortGeneration;
+            sAudioPortGeneration = AUDIOPORT_GENERATION_INIT;
         }
         return generation;
     }
 
-    static int resetAudioPatchPortGeneration() {
-        int generation;
-        synchronized (sAudioPortGenerationLock) {
-            generation = sAudioPatchPortGeneration;
-            sAudioPatchPortGeneration = AUDIOPORT_GENERATION_INIT;
-        }
-        return generation;
-    }
-
-    static int updateAudioPortCache(ArrayList<AudioPort> ports,
-                                    ArrayList<AudioPort> previousPorts,
-                                    int type) {
-        if (type != AudioPort.TYPE_NONE && type != AudioPort.TYPE_DEVICE
-                && type != AudioPort.TYPE_SUBMIX) {
-            return ERROR_BAD_VALUE;
-        }
-
+    static int updateAudioPortCache(ArrayList<AudioPort> ports, ArrayList<AudioPatch> patches,
+                                    ArrayList<AudioPort> previousPorts) {
         sAudioPortEventHandler.init();
         synchronized (sAudioPortGenerationLock) {
-            if (((type == AudioPort.TYPE_NONE || type == AudioPort.TYPE_DEVICE)
-                        && sAudioDevicePortGeneration == AUDIOPORT_GENERATION_INIT)
-                    || ((type == AudioPort.TYPE_NONE || type == AudioPort.TYPE_SUBMIX)
-                        && sAudioMixPortGeneration == AUDIOPORT_GENERATION_INIT)) {
+
+            if (sAudioPortGeneration == AUDIOPORT_GENERATION_INIT) {
+                int[] patchGeneration = new int[1];
                 int[] portGeneration = new int[1];
                 int status;
                 ArrayList<AudioPort> newPorts = new ArrayList<AudioPort>();
+                ArrayList<AudioPatch> newPatches = new ArrayList<AudioPatch>();
 
-                status = AudioSystem.listAudioPorts(newPorts, portGeneration, type);
-                if (status != SUCCESS) {
-                    Log.w(TAG, "updateAudioPortCache: listAudioPorts failed");
-                    return status;
+                do {
+                    newPorts.clear();
+                    status = AudioSystem.listAudioPorts(newPorts, portGeneration);
+                    if (status != SUCCESS) {
+                        Log.w(TAG, "updateAudioPortCache: listAudioPorts failed");
+                        return status;
+                    }
+                    newPatches.clear();
+                    status = AudioSystem.listAudioPatches(newPatches, patchGeneration);
+                    if (status != SUCCESS) {
+                        Log.w(TAG, "updateAudioPortCache: listAudioPatches failed");
+                        return status;
+                    }
+                    // Loop until patch generation is the same as port generation unless audio ports
+                    // and audio patches are not null.
+                } while (patchGeneration[0] != portGeneration[0]
+                        && (ports == null || patches == null));
+                // If the patch generation doesn't equal port generation, return ERROR here in case
+                // of mismatch between audio ports and audio patches.
+                if (patchGeneration[0] != portGeneration[0]) {
+                    return ERROR;
                 }
-                switch (type) {
-                    case AudioPort.TYPE_DEVICE -> {
-                        sPreviousAudioDevicePortsCached = sAudioDevicePortsCached;
-                        sAudioDevicePortsCached = newPorts;
-                        sAudioDevicePortGeneration = portGeneration[0];
+
+                for (int i = 0; i < newPatches.size(); i++) {
+                    for (int j = 0; j < newPatches.get(i).sources().length; j++) {
+                        AudioPortConfig portCfg = updatePortConfig(newPatches.get(i).sources()[j],
+                                                                   newPorts);
+                        newPatches.get(i).sources()[j] = portCfg;
                     }
-                    case AudioPort.TYPE_SUBMIX -> {
-                        sPreviousAudioMixPortsCached = sAudioMixPortsCached;
-                        sAudioMixPortsCached = newPorts;
-                        sAudioMixPortGeneration = portGeneration[0];
+                    for (int j = 0; j < newPatches.get(i).sinks().length; j++) {
+                        AudioPortConfig portCfg = updatePortConfig(newPatches.get(i).sinks()[j],
+                                                                   newPorts);
+                        newPatches.get(i).sinks()[j] = portCfg;
                     }
-                    case AudioPort.TYPE_NONE -> {
-                        sPreviousAudioDevicePortsCached = sAudioDevicePortsCached;
-                        sAudioDevicePortsCached.clear();
-                        sAudioDevicePortGeneration = portGeneration[0];
-                        sPreviousAudioMixPortsCached = sAudioMixPortsCached;
-                        sAudioMixPortsCached.clear();
-                        sAudioMixPortGeneration = portGeneration[0];
-                        for (AudioPort port : newPorts) {
-                            if (port instanceof AudioDevicePort) {
-                                sAudioDevicePortsCached.add(port);
-                            } else {
-                                sAudioMixPortsCached.add(port);
-                            }
+                }
+                for (Iterator<AudioPatch> i = newPatches.iterator(); i.hasNext(); ) {
+                    AudioPatch newPatch = i.next();
+                    boolean hasInvalidPort = false;
+                    for (AudioPortConfig portCfg : newPatch.sources()) {
+                        if (portCfg == null) {
+                            hasInvalidPort = true;
+                            break;
                         }
                     }
+                    for (AudioPortConfig portCfg : newPatch.sinks()) {
+                        if (portCfg == null) {
+                            hasInvalidPort = true;
+                            break;
+                        }
+                    }
+                    if (hasInvalidPort) {
+                        // Temporarily remove patches with invalid ports. One who created the patch
+                        // is responsible for dealing with the port change.
+                        i.remove();
+                    }
                 }
 
+                sPreviousAudioPortsCached = sAudioPortsCached;
+                sAudioPortsCached = newPorts;
+                sAudioPatchesCached = newPatches;
+                sAudioPortGeneration = portGeneration[0];
             }
             if (ports != null) {
                 ports.clear();
-                switch (type) {
-                    case AudioPort.TYPE_DEVICE -> ports.addAll(sAudioDevicePortsCached);
-                    case AudioPort.TYPE_SUBMIX -> ports.addAll(sAudioMixPortsCached);
-                    case AudioPort.TYPE_NONE -> {
-                        ports.addAll(sAudioDevicePortsCached);
-                        ports.addAll(sAudioMixPortsCached);
-                    }
-                }
+                ports.addAll(sAudioPortsCached);
             }
-
+            if (patches != null) {
+                patches.clear();
+                patches.addAll(sAudioPatchesCached);
+            }
             if (previousPorts != null) {
                 previousPorts.clear();
-                switch (type) {
-                    case AudioPort.TYPE_DEVICE
-                            -> previousPorts.addAll(sPreviousAudioDevicePortsCached);
-                    case AudioPort.TYPE_SUBMIX
-                            -> previousPorts.addAll(sPreviousAudioMixPortsCached);
-                    case AudioPort.TYPE_NONE -> {
-                        previousPorts.addAll(sPreviousAudioDevicePortsCached);
-                        previousPorts.addAll(sPreviousAudioMixPortsCached);
-                    }
-                }
+                previousPorts.addAll(sPreviousAudioPortsCached);
             }
         }
         return SUCCESS;

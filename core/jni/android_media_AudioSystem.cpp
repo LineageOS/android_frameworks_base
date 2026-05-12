@@ -313,12 +313,12 @@ public:
     JNIAudioPortCallback(JNIEnv* env, jobject thiz, jobject weak_thiz);
     ~JNIAudioPortCallback();
 
-    virtual void onAudioPortListUpdate(audio_port_type_t type);
+    virtual void onAudioPortListUpdate();
     virtual void onAudioPatchListUpdate();
     virtual void onServiceDied();
 
 private:
-    void sendEvent(int event, int arg1 = 0);
+    void sendEvent(int event);
 
     jclass      mClass;     // Reference to AudioPortEventHandler class
     jobject     mObject;    // Weak ref to AudioPortEventHandler Java object to call on
@@ -352,23 +352,23 @@ JNIAudioPortCallback::~JNIAudioPortCallback()
     env->DeleteGlobalRef(mClass);
 }
 
-void JNIAudioPortCallback::sendEvent(int event, int arg1)
+void JNIAudioPortCallback::sendEvent(int event)
 {
     JNIEnv *env = AndroidRuntime::getJNIEnv();
     if (env == NULL) {
         return;
     }
     env->CallStaticVoidMethod(mClass, gAudioPortEventHandlerMethods.postEventFromNative, mObject,
-                              event, arg1, 0, NULL);
+                              event, 0, 0, NULL);
     if (env->ExceptionCheck()) {
         ALOGW("An exception occurred while notifying an event.");
         env->ExceptionClear();
     }
 }
 
-void JNIAudioPortCallback::onAudioPortListUpdate(audio_port_type_t type)
+void JNIAudioPortCallback::onAudioPortListUpdate()
 {
-    sendEvent(AUDIOPORT_EVENT_PORT_LIST_UPDATED, static_cast<int> (type));
+    sendEvent(AUDIOPORT_EVENT_PORT_LIST_UPDATED);
 }
 
 void JNIAudioPortCallback::onAudioPatchListUpdate()
@@ -1589,7 +1589,7 @@ static bool setGeneration(JNIEnv *env, jintArray jGeneration, unsigned int gener
 
 static jint
 android_media_AudioSystem_listAudioPorts(JNIEnv *env, jobject clazz,
-                                         jobject jPorts, jintArray jGeneration, jint type)
+                                         jobject jPorts, jintArray jGeneration)
 {
     ALOGV("listAudioPorts");
 
@@ -1608,9 +1608,8 @@ android_media_AudioSystem_listAudioPorts(JNIEnv *env, jobject clazz,
 
     unsigned int generation;
     std::vector<audio_port_v7> nPorts;
-    status_t status = AudioSystem::listAudioPorts(AUDIO_PORT_ROLE_NONE,
-                                                  static_cast<audio_port_type_t>(type),
-                                                  nPorts, &generation);
+    status_t status = AudioSystem::listAudioPorts(AUDIO_PORT_ROLE_NONE, AUDIO_PORT_TYPE_NONE,
+                                         nPorts, &generation);
 
     jint jStatus = nativeToJavaStatus(status);
     if (jStatus == AUDIO_JAVA_SUCCESS) {
@@ -3495,7 +3494,7 @@ static const JNINativeMethod gMethods[] = {
         MAKE_AUDIO_SYSTEM_METHOD(checkAudioFlinger),
         MAKE_JNI_NATIVE_METHOD("setAudioFlingerBinder", "(Landroid/os/IBinder;)V",
                                android_media_AudioSystem_setAudioFlingerBinder),
-        MAKE_JNI_NATIVE_METHOD("listAudioPorts", "(Ljava/util/ArrayList;[II)I",
+        MAKE_JNI_NATIVE_METHOD("listAudioPorts", "(Ljava/util/ArrayList;[I)I",
                                android_media_AudioSystem_listAudioPorts),
         MAKE_JNI_NATIVE_METHOD("getSupportedDeviceTypes", "(ILandroid/util/IntArray;)I",
                                android_media_AudioSystem_getSupportedDeviceTypes),
