@@ -65,14 +65,6 @@ import java.util.Map;
  * of devices allowed to connect to ADB.
  */
 public class AdbService extends IAdbManager.Stub {
-    /** Adb native daemon. */
-    static final String ADBD = "adbd";
-
-    /** Command to start native service. */
-    static final String CTL_START = "ctl.start";
-
-    /** Command to start native service. */
-    static final String CTL_STOP = "ctl.stop";
 
     private final RemoteCallbackList<IAdbCallback> mCallbacks = new RemoteCallbackList<>();
 
@@ -221,6 +213,7 @@ public class AdbService extends IAdbManager.Stub {
 
     private boolean mIsAdbUsbEnabled;
     private boolean mIsAdbWifiEnabled;
+    private final Adbd mAdbd;
     private final AdbDebuggingManager mDebuggingManager;
 
     private ContentObserver mObserver;
@@ -228,6 +221,7 @@ public class AdbService extends IAdbManager.Stub {
     private AdbService(Context context) {
         mContext = context;
         mContentResolver = context.getContentResolver();
+        mAdbd = new Adbd();
         mDebuggingManager = new AdbDebuggingManager(context);
 
         registerContentObservers();
@@ -401,13 +395,14 @@ public class AdbService extends IAdbManager.Stub {
     }
 
     private void startAdbd() {
-        SystemProperties.set(CTL_START, ADBD);
+        mAdbd.start();
     }
 
     private void stopAdbd() {
-        if (!mIsAdbUsbEnabled && !mIsAdbWifiEnabled) {
-            SystemProperties.set(CTL_STOP, ADBD);
+        if (mIsAdbUsbEnabled || mIsAdbWifiEnabled) {
+            return;
         }
+        mAdbd.stop();
     }
 
     private void setAdbEnabled(boolean enable, byte transportType) {
