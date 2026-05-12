@@ -30,8 +30,13 @@ fun TransitionBuilder.fromBouncerTransition(translateUpwards: Boolean = false) {
     spec = tween(durationMillis = 500)
 
     distance = UserActionDistance { fromContent, _, _ ->
-        val fromContentSize = checkNotNull(fromContent.targetSize())
-        fromContentSize.height * TO_BOUNCER_SWIPE_DISTANCE_FRACTION
+        val fromContentSize = fromContent.targetSize()
+        if (fromContentSize == null) {
+            // Bouncer may already be gone - return 0f
+            0f
+        } else {
+            fromContentSize.height * TO_BOUNCER_SWIPE_DISTANCE_FRACTION
+        }
     }
 
     val translateDirection = if (translateUpwards) -1 else 1
