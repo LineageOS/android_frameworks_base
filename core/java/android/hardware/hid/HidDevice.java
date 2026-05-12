@@ -469,6 +469,34 @@ public final class HidDevice implements AutoCloseable {
                 (aidlReport) -> mService.sendFeatureReport(mInfo, aidlReport));
     }
 
+    /**
+     * Send an output report to the HID device.
+     *
+     * <p>The device must be opened first before calling this method.
+     *
+     * <p>On success, {@code callback.onResult} is called with {@code null}.
+     * On failure, {@code callback.onError} is called with one of the following:
+     * <ul>
+     *     <li>{@link IOException}: If the underlying hardware device could not be accessed
+     *         or the system service returned a failure.</li>
+     *     <li>{@link SecurityException}: If the caller lacks the required permission.</li>
+     * </ul>
+     *
+     * @param report the output report to send.
+     * @param executor the executor on which the callback will be invoked.
+     * @param callback the callback object to be used to notify of an error.
+     * @throws IllegalStateException if the device is not open.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void sendOutputReport(@NonNull Report report,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, Exception> callback) {
+        // TODO(b/512971550): Redesign the Binder interface to use the session token or a
+        // dedicated session object for all report operations to ensure proper authorization.
+        sendReportInternal(report, executor, callback, "output",
+                (aidlReport) -> mService.sendOutputReport(mInfo, aidlReport));
+    }
+
     @FunctionalInterface
     private interface BinderCall {
         void run(AidlReport report) throws RemoteException;
