@@ -1407,8 +1407,6 @@ public final class ViewRootImpl implements ViewParent,
     private @ActivityInfo.ColorMode int mCurrentColorMode = ActivityInfo.COLOR_MODE_DEFAULT;
     private long mColorModeLastSetMillis = -1;
 
-    private final boolean mIsSubscribeGranularDisplayEventsEnabled;
-
     // Whether the output of the HardwareRenderer associated with this window should be disabled
     // using the HardwareRenderer#setRendererDrawingEnabled() API.
     private boolean mIsHardwareRendererOutputDisabled = false;
@@ -1497,8 +1495,6 @@ public final class ViewRootImpl implements ViewParent,
         mDisableDrawWakeLock = CompatChanges.isChangeEnabled(DISABLE_DRAW_WAKE_LOCK);
         mEnforceThreadChecksCompat =
                 CompatChanges.isChangeEnabled(ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS);
-        mIsSubscribeGranularDisplayEventsEnabled =
-                com.android.server.display.feature.flags.Flags.subscribeGranularDisplayEvents();
 
         mSendPerfHintOnTouch = adpfViewrootimplActionDownBoost();
 
@@ -2000,15 +1996,9 @@ public final class ViewRootImpl implements ViewParent,
                 mExecutor, mHighContrastTextManager);
 
 
-        long eventsToBeRegistered =
-                (mIsSubscribeGranularDisplayEventsEnabled)
-                ? DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_ADDED
-                        | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_STATE
-                        | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_REMOVED
-                : DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_ADDED
-                        | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_BASIC_CHANGED
-                        | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE
-                        | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_REMOVED;
+        long eventsToBeRegistered = DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_ADDED
+                | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_STATE
+                | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_REMOVED;
         DisplayManagerGlobal
                 .getInstance()
                 .registerDisplayListener(
