@@ -1082,7 +1082,7 @@ class ContextImpl extends Context {
      * @hide
      */
     static File getCodeCacheDirBeforeBind(File dataDir) {
-        return new File(dataDir, "code_cache");
+        return new File(dataDir, CODE_CACHE_DIR);
     }
 
     @Override
