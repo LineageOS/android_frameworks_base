@@ -579,7 +579,8 @@ android_library {
     ],
     enable_ksp: true,
     annotation_processor_flags: [
-        "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
+        // DO NOT re-enable this flag. See go/room-schema-updates
+        // "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
     ],
     lint: {
         baseline_filename: "lint-baseline.xml",
