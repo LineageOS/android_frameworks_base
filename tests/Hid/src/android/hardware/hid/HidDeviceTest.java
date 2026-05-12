@@ -16,6 +16,7 @@
 
 package android.hardware.hid;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -23,6 +24,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,6 +45,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -153,6 +156,178 @@ public class HidDeviceTest {
         // Verify state remains OPENED because the server-side resource was not released.
         assertTrue("Device must stay OPEN if close was unauthorized", mDevice.isOpen());
     }
+
+    @Test
+    public void testGetFeatureReport_Success() throws InterruptedException, RemoteException {
+        // 1. Open the device first.
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        int reportId = 0x03;
+        HidReport mockAidlReport = new HidReport();
+        mockAidlReport.reportId = reportId;
+        mockAidlReport.data = new byte[]{0x0F};
+
+        // Mock the Hidservice returning data.
+        when(mService.getFeatureReport(any(HidDeviceInfo.class), eq(reportId)))
+                .thenReturn(mockAidlReport);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Report> receivedReportRef = new AtomicReference<>();
+        AtomicReference<Exception> unexpectedErrorRef = new AtomicReference<>();
+
+        mDevice.getFeatureReport(
+                reportId, mImmediateExecutor, new OutcomeReceiver<Report, Exception>() {
+                    @Override
+                    public void onResult(Report result) {
+                        receivedReportRef.set(result);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        unexpectedErrorRef.set(error);
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue(
+                "Timeout waiting for getFeatureReport",
+                latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        Exception unexpectedError = unexpectedErrorRef.get();
+        assertNull(
+                "getFeatureReport failed unexpectedly with exception: " + unexpectedError,
+                unexpectedError);
+        Report receivedReport = receivedReportRef.get();
+        assertNotNull("Received report should not be null", receivedReport);
+        assertEquals(reportId, receivedReport.getReportId());
+
+        ByteBuffer buffer = receivedReport.getData();
+        assertEquals(0x0F, buffer.get(0));
+    }
+
+    @Test
+    public void testGetFeatureReport_ServiceSpecificException()
+            throws InterruptedException, RemoteException {
+        // 1. Open the device first.
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        int reportId = 0x03;
+        // Mock the service throwing a ServiceSpecificException
+        when(mService.getFeatureReport(any(HidDeviceInfo.class), eq(reportId)))
+                .thenThrow(new ServiceSpecificException(-1, "Hardware error"));
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Exception> errorRef = new AtomicReference<>();
+        AtomicReference<Boolean> unexpectedSuccessRef = new AtomicReference<>(false);
+
+        mDevice.getFeatureReport(
+                reportId, mImmediateExecutor, new OutcomeReceiver<Report, Exception>() {
+                    @Override
+                    public void onResult(Report result) {
+                        unexpectedSuccessRef.set(true);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        errorRef.set(error);
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue("Timeout waiting for callback", latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertFalse(
+                "getFeatureReport should have failed with ServiceSpecificException, "
+                        + "but it succeeded unexpectedly",
+                unexpectedSuccessRef.get());
+        Exception error = errorRef.get();
+        assertNotNull("Error should not be null", error);
+        assertTrue("Error should be wrapped in IOException", error instanceof IOException);
+        assertTrue("Cause should be ServiceSpecificException",
+                error.getCause() instanceof ServiceSpecificException);
+    }
+
+    @Test
+    public void testGetFeatureReport_FailsWhenClosed() throws InterruptedException {
+        int reportId = 0x03;
+        assertFalse("Device should be CLOSED", mDevice.isOpen());
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Exception> errorRef = new AtomicReference<>();
+        AtomicReference<Boolean> unexpectedSuccessRef = new AtomicReference<>(false);
+
+        mDevice.getFeatureReport(
+                reportId, mImmediateExecutor, new OutcomeReceiver<Report, Exception>() {
+                    @Override
+                    public void onResult(Report result) {
+                        unexpectedSuccessRef.set(true);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        errorRef.set(error);
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue("Timeout waiting for callback", latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertFalse(
+                "getFeatureReport should have failed with IllegalStateException (device closed), "
+                        + "but it succeeded unexpectedly",
+                unexpectedSuccessRef.get());
+        Exception error = errorRef.get();
+        assertNotNull("Error should not be null", error);
+        assertTrue("Error should be IllegalStateException", error instanceof IllegalStateException);
+    }
+
+    @Test
+    public void testGetFeatureReport_SecurityException()
+            throws InterruptedException, RemoteException {
+        // 1. Open the device first.
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        int reportId = 0x03;
+        // Mock the service throwing a SecurityException (e.g., permission denied or revoked)
+        when(mService.getFeatureReport(any(HidDeviceInfo.class), eq(reportId)))
+                .thenThrow(new SecurityException("Permission denied"));
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Exception> errorRef = new AtomicReference<>();
+        AtomicReference<Boolean> unexpectedSuccessRef = new AtomicReference<>(false);
+
+        mDevice.getFeatureReport(
+                reportId, mImmediateExecutor, new OutcomeReceiver<Report, Exception>() {
+                    @Override
+                    public void onResult(Report result) {
+                        unexpectedSuccessRef.set(true);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        errorRef.set(error);
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue("Timeout waiting for callback", latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertFalse(
+                "getFeatureReport should have failed with SecurityException, "
+                        + "but it succeeded unexpectedly",
+                unexpectedSuccessRef.get());
+        Exception error = errorRef.get();
+        assertNotNull("Error should not be null", error);
+        // Verify the SecurityException is propagated as-is via the callback
+        assertTrue("Error should be SecurityException", error instanceof SecurityException);
+    }
+
 
     private HidDeviceInfo createSampleInfo() {
         HidDeviceInfo info = new HidDeviceInfo();
