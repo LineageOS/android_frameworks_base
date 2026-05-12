@@ -173,6 +173,14 @@ public class CompanionAssociationActivity extends FragmentActivity implements
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        boolean forceCancelDialog = getIntent().getBooleanExtra(EXTRA_FORCE_CANCEL_CONFIRMATION,
+                false);
+        if (forceCancelDialog) {
+            Slog.i(TAG, "The confirmation does not exist, skipping the cancel request");
+            finish();
+            return;
+        }
+
         final Intent intent = getIntent();
         mRequest = intent.getParcelableExtra(EXTRA_ASSOCIATION_REQUEST, AssociationRequest.class);
         mAppCallback = IAssociationRequestCallback.Stub.asInterface(
@@ -180,16 +188,10 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
                 ResultReceiver.class);
 
-        requireNonNull(mRequest);
-        requireNonNull(mAppCallback);
-        requireNonNull(mCdmServiceReceiver);
-
-        boolean forceCancelDialog = getIntent().getBooleanExtra(EXTRA_FORCE_CANCEL_CONFIRMATION,
-                false);
-        // Must handle the force cancel request in onNewIntent.
-        if (forceCancelDialog) {
-            Slog.i(TAG, "The confirmation does not exist, skipping the cancel request");
+        if (mRequest == null || mAppCallback == null || mCdmServiceReceiver == null) {
+            Slog.e(TAG, "A required extra is missing, skipping the request.");
             finish();
+            return;
         }
 
         super.onCreate(savedInstanceState);
