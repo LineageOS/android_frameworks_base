@@ -22052,6 +22052,7 @@ package android.hardware.hid {
     method public int getVendorId();
     method public boolean isOpen();
     method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void open(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.hardware.hid.HidDevice, Exception>);
+    method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void sendFeatureReport(@NonNull android.hardware.hid.Report, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, Exception>);
     field public static final int TRANSPORT_BLUETOOTH = 5; // 0x5
     field public static final int TRANSPORT_I2C = 24; // 0x18
     field public static final int TRANSPORT_SPI = 28; // 0x1c

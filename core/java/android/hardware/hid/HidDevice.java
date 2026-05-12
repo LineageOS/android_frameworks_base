@@ -398,7 +398,6 @@ public final class HidDevice implements AutoCloseable {
      * <p>On success, {@code callback.onResult} is called with the retrieved {@link Report}.
      * On failure, {@code callback.onError} is called with one of the following:
      * <ul>
-     *     <li>{@link IllegalStateException}: If the device is not open.</li>
      *     <li>{@link IOException}: If the underlying hardware device could not be accessed
      *         or the system service returned a failure.</li>
      *     <li>{@link SecurityException}: If the caller lacks the required permission.</li>
@@ -407,6 +406,7 @@ public final class HidDevice implements AutoCloseable {
      * @param reportId the feature report to get.
      * @param executor the executor on which the callback will be invoked.
      * @param callback the callback object to be used to notify of the report or an error.
+     * @throws IllegalStateException if the device is not open.
      */
     @RequiresPermission(Manifest.permission.ACCESS_HID)
     public void getFeatureReport(int reportId,
@@ -416,20 +416,90 @@ public final class HidDevice implements AutoCloseable {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         if (!isOpen()) {
-            notifyCallbackOfError(executor, callback,
-                    new IllegalStateException("Device is not open"));
-            return;
+            throw new IllegalStateException("Device is not open");
         }
         BackgroundThread.getExecutor().execute(() -> {
             try {
+                // TODO(b/502947755): Parse the report descriptor to retrieve report sizes and
+                // ensure that feature, output, and input reports are within the valid range,
+                // rather than using a hardcoded static limit.
+                // TODO(b/512971550): Redesign the Binder interface to use the session
+                // token or a dedicated session object for all report operations to
+                // ensure proper authorization.
                 AidlReport report = mService.getFeatureReport(mInfo, reportId);
-                notifyCallbackOfResult(executor, callback, Report.fromAidlReport(report));
+                notifyCallbackOfResult(executor, callback,
+                        new Report(report.reportId, java.nio.ByteBuffer.wrap(report.data)));
             } catch (ServiceSpecificException e) {
                 // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
                 // Currently, all ServiceSpecificExceptions during get feature report are treated
                 // as IOException to reflect a general failure to get feature report.
                 notifyCallbackOfError(executor, callback,
                         new IOException("Failed to get feature report", e));
+            } catch (Exception e) {
+                notifyCallbackOfError(executor, callback, e);
+            }
+        });
+    }
+
+    /**
+     * Send a feature report to the HID device.
+     *
+     * <p>The device must be opened first before calling this method.
+     *
+     * <p>On success, {@code callback.onResult} is called with {@code null}.
+     * On failure, {@code callback.onError} is called with one of the following:
+     * <ul>
+     *     <li>{@link IOException}: If the underlying hardware device could not be accessed
+     *         or the system service returned a failure.</li>
+     *     <li>{@link SecurityException}: If the caller lacks the required permission.</li>
+     * </ul>
+     *
+     * @param report the feature report to send.
+     * @param executor the executor on which the callback will be invoked.
+     * @param callback the callback object to be used to notify of an error.
+     * @throws IllegalStateException if the device is not open.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void sendFeatureReport(@NonNull Report report,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, Exception> callback) {
+        // TODO(b/512971550): Redesign the Binder interface to use the session token or a
+        // dedicated session object for all report operations to ensure proper authorization.
+        sendReportInternal(report, executor, callback, "feature",
+                (aidlReport) -> mService.sendFeatureReport(mInfo, aidlReport));
+    }
+
+    @FunctionalInterface
+    private interface BinderCall {
+        void run(AidlReport report) throws RemoteException;
+    }
+
+    private void sendReportInternal(
+            @NonNull Report report,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, Exception> callback,
+            @NonNull String reportType,
+            @NonNull BinderCall binderCall) {
+        Objects.requireNonNull(report, "report cannot be null");
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+        Objects.requireNonNull(reportType, "reportType cannot be null");
+        Objects.requireNonNull(binderCall, "binderCall cannot be null");
+
+        if (!isOpen()) {
+            throw new IllegalStateException("Device is not open");
+        }
+        // TODO(b/502947755): Parse the report descriptor to retrieve report sizes and ensure that
+        // feature, output, and input reports are within the valid range, rather than using a
+        // hardcoded static limit.
+        final AidlReport aidlReport = report.toAidlReport();
+        BackgroundThread.getExecutor().execute(() -> {
+            try {
+                binderCall.run(aidlReport);
+                notifyCallbackOfResult(executor, callback, null);
+            } catch (ServiceSpecificException e) {
+                notifyCallbackOfError(executor, callback,
+                        toMappedException(e, "Failed to send " + reportType + " report"));
             } catch (Exception e) {
                 notifyCallbackOfError(executor, callback, e);
             }
@@ -491,6 +561,25 @@ public final class HidDevice implements AutoCloseable {
     }
 
 
+
+    private static Exception toMappedException(ServiceSpecificException e, String defaultMessage) {
+        return switch (e.errorCode) {
+            case IHidManager.ERROR_DEVICE_NOT_FOUND ->
+                    new IOException("Device not found: " + e.getMessage(), e);
+            case IHidManager.ERROR_DEVICE_MISMATCH ->
+                    new IllegalArgumentException("Device mismatch: " + e.getMessage(), e);
+            case IHidManager.ERROR_INVALID_ARGUMENT ->
+                    new IllegalArgumentException(e.getMessage(), e);
+            case IHidManager.ERROR_INVALID_STATE ->
+                    new IllegalStateException(e.getMessage(), e);
+            case IHidManager.ERROR_IO_ERROR ->
+                    new IOException(e.getMessage(), e);
+            case IHidManager.ERROR_INTERNAL_ERROR ->
+                    new IOException(defaultMessage + ": Internal error: " + e.getMessage(), e);
+            default ->
+                    new IOException(defaultMessage + ": " + e.getMessage(), e);
+        };
+    }
 
     /**
      * Dispatches the successful open result to a single callback on its executor.
