@@ -19,6 +19,7 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.assist.AssistContent
 import android.graphics.Insets
+import android.graphics.Point
 import android.graphics.Rect
 import android.os.Looper
 import android.platform.test.annotations.EnableFlags
@@ -37,6 +38,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.apptoweb.AppToWebRepositoryImpl
 import com.android.wm.shell.apptoweb.AssistContentRequester
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -69,6 +71,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -107,6 +110,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     private val mockAssistContentRequester = mock<AssistContentRequester>()
     private val mockAssistContent = mock<AssistContent>()
     private val mockInsetsState = mock<InsetsState>()
+    private val mockDisplayLayout = mock<DisplayLayout>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -123,9 +127,28 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     private lateinit var appToWebRepository: AppToWebRepositoryImpl
     private lateinit var fullscreenHeaderController: FullscreenHeaderController
 
+    private val mockViewHolder = mock<FullscreenHeaderViewHolder>()
+    private val mockViewHolderFactory = mock<FullscreenHeaderViewHolder.Factory>()
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        whenever(
+                mockViewHolderFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockViewHolder)
+        whenever(mockViewHolder.rootView).thenReturn(mock())
         userRepositories =
             DesktopUserRepositories(
                 shellInit,
@@ -158,6 +181,9 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             callback.onAssistContentAvailable(mockAssistContent)
         }
         whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
+        whenever(mockDisplayController.getDisplayLayout(anyInt())).thenReturn(mockDisplayLayout)
+        whenever(mockDisplayLayout.width()).thenReturn(1000)
+        whenever(mockDisplayLayout.height()).thenReturn(800)
         whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(mockInsetsState)
         whenever(mockInsetsState.calculateInsets(any<Rect>(), any<Rect>(), anyInt(), anyBoolean()))
             .thenReturn(Insets.NONE)
@@ -299,6 +325,68 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertFalse(controller.shouldShowCaption)
     }
 
+    @Test
+    fun createLayoutMenu_verifyPositionSupplier() = runTest {
+        val taskBounds = Rect(100, 200, 500, 600)
+        val taskInfo =
+            createFullscreenTask().apply {
+                configuration.windowConfiguration.bounds.set(taskBounds)
+                positionInParent.set(
+                    0,
+                    0,
+                ) // Simulate actual split-screen where positionInParent is (0,0)
+            }
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+
+        val mockLayoutMenu = mock<LayoutMenu>()
+        var positionSupplier: ((Int, Int) -> Point)? = null
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    /* positionSupplier = */ any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenAnswer { invocation ->
+                @Suppress("UNCHECKED_CAST")
+                positionSupplier = invocation.getArgument(6)
+                mockLayoutMenu
+            }
+
+        // Mock button position within the caption window
+        val buttonX = 50
+        val buttonY = 10
+        val buttonWidth = 40
+        whenever(mockViewHolder.getExitFullscreenButtonPosition())
+            .thenReturn(intArrayOf(buttonX, buttonY))
+        whenever(mockViewHolder.exitFullscreenButtonWidth).thenReturn(buttonWidth)
+
+        controller.createLayoutMenu()
+
+        val menuWidth = 200
+        val menuHeight = 150
+        val position = positionSupplier!!.invoke(menuWidth, menuHeight)
+
+        // Expected X = taskBounds.left + captionX (0) + buttonX - (menuWidth - buttonWidth) / 2
+        // Expected X = 100 + 0 + 50 - (200 - 40) / 2 = 150 - 80 = 70
+        // Expected Y = taskBounds.top + captionY (0) + captionHeight
+        val expectedX = taskBounds.left + buttonX - (menuWidth - buttonWidth) / 2
+        val expectedY = taskBounds.top + controller.getCaptionHeight()
+
+        // Before the fix, it will be expectedX - 100 and expectedY - 200
+        assertEquals("Menu X", expectedX, position.x)
+        assertEquals("Menu Y", expectedY, position.y)
+    }
+
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },
@@ -328,17 +416,18 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorWindowContext = context,
             gestureInterceptor = mock(),
             appToWebRepository = appToWebRepository,
+            focusTransitionObserver = mock(),
+            statusBarHoverResolver = statusBarHoverResolver,
+            onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
             layoutMenuFactory = mockLayoutMenuFactory,
             handleMenuFactory = mockHandleMenuFactory,
+            decorThemeUtilFactory = DecorThemeUtil.Factory(),
+            fullscreenHeaderViewHolderFactory = mockViewHolderFactory,
             rootTaskDisplayAreaOrganizer = mock(),
             windowDecorCaptionRepository = mock(),
             onLongClickListener = mock(),
             onCaptionGenericMotionListener = mock(),
             syncQueue = mock(),
-            focusTransitionObserver = mock(),
-            statusBarHoverResolver = statusBarHoverResolver,
-            onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
-            decorThemeUtilFactory = DecorThemeUtil.Factory(),
         )
 
     private fun FullscreenHeaderController.relayout(taskInfo: RunningTaskInfo) {
