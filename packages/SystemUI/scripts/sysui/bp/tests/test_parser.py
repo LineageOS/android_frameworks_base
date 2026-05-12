@@ -1,13 +1,10 @@
-import os
-import sys
 import traceback
 import unittest
-from collections import OrderedDict
 
-from . import locate
-from .parser import (
-    parse, parse_multiple, tokenize, find_module_with_name, EndComment, BlockComment, BlankLine,
-    Identifier, Module, Property, String, Bool, Integer, List, Map,
+from .. import locate
+from ..parser import (
+    parse, parse_multiple, find_module_with_name, tokenize, Parser, EndComment, BlockComment,
+    BlankLine, Identifier, Module, Property, String, Bool, Integer, List, Map,
     Addition, TokenKind, Variable, VariableAppend
 )
 
@@ -148,13 +145,16 @@ class TestParseAll(unittest.TestCase):
                                 Bool(False)),
                 BlankLine(),
                 Property(Identifier("l"), List([
-                    String("a", post_comments=[EndComment("Comment inside list", col=13)]),
+                    String("a", post_comma_comments=[EndComment("Comment inside list", col=13)]),
                     EndComment("Second comment inside list", col=13),
-                    String("b", post_comments=[EndComment("Comment at end of list", col=13)]),
+                    String("b", post_comma_comments=[EndComment("Comment at end of list", col=13)]),
                 ])),
                 BlankLine(),
                 Property(Identifier("m"), Map([
-                    Property(Identifier("x"), String("y", pre_comments=[BlockComment(" Comment before value ", col=11)], post_comments=[BlockComment(" Comment after value ", col=42), BlockComment(" Comment after comma ", col=69)])),
+                    Property(Identifier("x"), String("y",
+                        pre_comments=[BlockComment(" Comment before value ", col=11)],
+                        post_comments=[BlockComment(" Comment after value ", col=42)]),
+                        post_comma_comments=[BlockComment(" Comment after comma ", col=69)]),
                     BlockComment(" Comment on its own line ", col=8)
                 ])),
             ]),
@@ -195,6 +195,22 @@ class TestParseAll(unittest.TestCase):
             mod["a"] = String("c")
         with self.assertRaises(TypeError):
             mod.pop("a")
+
+    def test_ParserResultsProperty(self):
+        with open("test_data/Good-Android-bp", 'r') as f:
+            content = f.read()
+        tokens = tokenize(content)
+        parser = Parser(tokens)
+
+        with self.assertRaises(RuntimeError):
+            _ = parser.results
+
+        parse_output = parser.parse()
+        results_output = parser.results
+        self.assertEqual(parse_output, results_output)
+
+        parse_output2 = parser.parse()
+        self.assertEqual(parse_output, parse_output2)
 
     def test_FindModuleWithname(self):
         result = find_module_with_name(["test_data/Good-Android-bp"], "v")

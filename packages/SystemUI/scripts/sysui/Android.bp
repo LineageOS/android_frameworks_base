@@ -28,7 +28,7 @@ python_binary_host {
 }
 
 python_test_host {
-    name: "sysui-bp-parser-test",
+    name: "sysui-bp-test",
     srcs: [
         "**/*.py",
     ],
@@ -36,6 +36,6 @@ python_test_host {
         "test_data/*",
         ":sysui-android-bp-files",
     ],
-    main: "bp/test_parser.py",
-    stem: "sysui-bp-parser-test",
+    main: "bp/tests/test_main.py",
+    stem: "sysui-bp-test",
 }
