@@ -18,6 +18,10 @@ package android.view;
 
 import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -48,5 +52,38 @@ public class Surface_ravenwood {
     static boolean nativeIsValid(long nativeObject) {
         onExperimentalApiCalled(2);
         return nativeObject != 0;
+    }
+
+    static long nativeLockCanvas(long nativeObject, Canvas canvas, Rect dirty) {
+        onExperimentalApiCalled(2);
+        var driver = android.app.RavenwoodAppDriver.getInstance();
+        int w = driver.getDisplayLogicalWidth();
+        int h = driver.getDisplayLogicalHeight();
+        android.graphics.Bitmap bitmap =
+                Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        canvas.setBitmap(bitmap);
+        return nativeObject;
+    }
+
+    static int nativeGetWidth(long nativeObject) {
+        onExperimentalApiCalled(2);
+        return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalWidth();
+    }
+
+    static int nativeGetHeight(long nativeObject) {
+        onExperimentalApiCalled(2);
+        return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalHeight();
+    }
+
+    static void nativeUnlockCanvasAndPost(long nativeObject, Canvas canvas) {
+        onExperimentalApiCalled(2);
+    }
+
+    static void nativeRelease(long nativeObject) {
+        onExperimentalApiCalled(2);
+    }
+
+    static void nativeDestroy(long nativeObject) {
+        onExperimentalApiCalled(2);
     }
 }

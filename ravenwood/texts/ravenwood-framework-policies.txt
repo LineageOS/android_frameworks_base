@@ -105,10 +105,14 @@ class android.app.ContextImpl exp
     method registerReceiverInternal ignore
     method unregisterReceiver ignore
 
+class android.app.appfunctions.AppFunctionManager exp
+    method unregisterAllAppFunctions (Ljava/lang/String;)V ignore
+
 class android.app.ActivityManager
     method getService exp
 
-class android.app.ApplicationPackageManager throw
+class android.app.ApplicationPackageManager exp
+    method checkPermission (Ljava/lang/String;Ljava/lang/String;)I redirect
     method getDefaultActivityIcon exp
 
 class android.content.Context exp
@@ -134,6 +138,9 @@ class android.view.Display exp
 class android.os.UserManager exp
 class android.os.UserManagerCache exp
 class android.os.GraphicsEnvironment exp
+
+class android.os.StrictMode exp
+    method decrementExpectedActivityCount (Ljava/lang/Class;)V ignore
 
 class android.content.UndoManager exp
 class android.content.UndoOwner exp
@@ -305,10 +312,12 @@ class android.view.Surface
     method nativeCreateFromSurfaceControl @android.view.Surface_ravenwood.nativeCreateFromSurfaceControl
     method nativeGetFromBlastBufferQueue @android.view.Surface_ravenwood.nativeGetFromBlastBufferQueue
     method nativeIsValid @android.view.Surface_ravenwood.nativeIsValid
-    method nativeRelease i #experimental -- ignore native methods
-    method nativeDestroy i #experimental -- ignore native methods
-    method nativeGetWidth i #experimental -- ignore native methods
-    method nativeGetHeight i #experimental -- ignore native methods
+    method nativeLockCanvas @android.view.Surface_ravenwood.nativeLockCanvas
+    method nativeUnlockCanvasAndPost @android.view.Surface_ravenwood.nativeUnlockCanvasAndPost
+    method nativeRelease @android.view.Surface_ravenwood.nativeRelease
+    method nativeDestroy @android.view.Surface_ravenwood.nativeDestroy
+    method nativeGetWidth @android.view.Surface_ravenwood.nativeGetWidth
+    method nativeGetHeight @android.view.Surface_ravenwood.nativeGetHeight
     method nativeGetNextFrameNumber i #experimental -- ignore native methods
 
 class android.graphics.BLASTBufferQueue

@@ -15,6 +15,8 @@
  */
 package android.app;
 
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+
 import static com.android.ravenwood.common.RavenwoodInternalUtils.TAG;
 
 import android.util.Log;
@@ -24,5 +26,10 @@ class ApplicationPackageManager_ravenwood {
     static boolean hasSystemFeature(ApplicationPackageManager p, String name, int version) {
         Log.w(TAG, "hasSystemFeature: " + name);
         return true;
+    }
+
+    static int checkPermission(ApplicationPackageManager p, String permName, String pkgName) {
+        onExperimentalApiCalled(2);
+        return android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 }

@@ -31,6 +31,12 @@ import java.util.concurrent.atomic.AtomicLong;
 public class SurfaceControl_ravenwood {
     private static AtomicLong sIdGenerator = RavenwoodInternalUtils.getNextIdGenerator();
 
+    /** Used to modify a package private field from other packages. */
+    public static void setNativeObject(SurfaceControl sc, long v) {
+        onExperimentalApiCalled(2);
+        sc.mNativeObject = v;
+    }
+
     static long nativeCreate(SurfaceSession session, String name,
             int w, int h, int format, int flags, long parentObject, Parcel metadata) {
         onExperimentalApiCalled(2);

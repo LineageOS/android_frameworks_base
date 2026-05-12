@@ -30,6 +30,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.IContentService;
 import android.content.IIntentSender;
+import android.graphics.Rect;
 import android.hardware.display.IDisplayManager;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IInputManager_ravenwood;
@@ -37,7 +38,6 @@ import android.os.IInterface;
 import android.os.IUserManager;
 import android.os.ServiceManager;
 import android.os.SystemClock;
-import android.os.SystemProperties;
 import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
 import android.service.dreams.DreamService;
@@ -45,11 +45,16 @@ import android.service.dreams.IDreamManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.IWindow;
 import android.view.IWindowManager;
 import android.view.IWindowSession;
+import android.view.SurfaceControl;
+import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManagerGlobal;
+import android.view.WindowRelayoutResult;
 import android.view.accessibility.IAccessibilityManager;
 import android.view.autofill.IAutoFillManager;
 
@@ -273,14 +278,11 @@ public class RavenwoodSystemServer {
                             di.logicalDensityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
                             di.physicalXDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
                             di.physicalYDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
-                            di.logicalWidth = SystemProperties.getInt(
-                                    "ro.ravenwood.display.logical_width", 100);
-                            di.logicalHeight = SystemProperties.getInt(
-                                    "ro.ravenwood.display.logical_height", 200);
-                            di.appWidth = SystemProperties.getInt(
-                                    "ro.ravenwood.display.app_width", 100);
-                            di.appHeight = SystemProperties.getInt(
-                                    "ro.ravenwood.display.app_height", 200);
+                            var driver = android.app.RavenwoodAppDriver.getInstance();
+                            di.logicalWidth = driver.getDisplayLogicalWidth();
+                            di.logicalHeight = driver.getDisplayLogicalHeight();
+                            di.appWidth = driver.getDisplayAppWidth();
+                            di.appHeight = driver.getDisplayAppHeight();
                             yield di;
                         }
                         case "getDisplayIds" -> new int[]{Display.DEFAULT_DISPLAY};
@@ -320,14 +322,68 @@ public class RavenwoodSystemServer {
     public static class IWindowSession_ravenwood {
         private static final String TAG = "IWindowSession_ravenwood";
 
+        private static void fillWindowRelayoutResult(WindowRelayoutResult res, int w, int h) {
+            if (res == null) return;
+            var driver = android.app.RavenwoodAppDriver.getInstance();
+            int width = w > 0 ? w : driver.getDisplayLogicalWidth();
+            int height = h > 0 ? h : driver.getDisplayLogicalHeight();
+            Log.i(TAG, "fillWindowRelayoutResult: w=" + w + " h=" + h + " -> "
+                    + width + "x" + height);
+            res.frames.frame.set(0, 0, width, height);
+            res.frames.displayFrame.set(0, 0, width, height);
+            res.frames.parentFrame.set(0, 0, width, height);
+            res.mergedConfiguration.getGlobalConfiguration().windowConfiguration
+                    .setBounds(new Rect(0, 0, width, height));
+            res.mergedConfiguration.getGlobalConfiguration().windowConfiguration
+                    .setAppBounds(new Rect(0, 0, width, height));
+            res.mergedConfiguration.setGlobalConfiguration(
+                    res.mergedConfiguration.getGlobalConfiguration());
+            res.insetsState.setDisplayFrame(new Rect(0, 0, width, height));
+        }
+
         public static final IWindowSession sIBinder =
                 newExperimentalProxy(IWindowSession.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
-                        case "addToDisplayAsUser" -> WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
-                        case "finishDrawing",
+                        case "addToDisplayAsUser" -> {
+                            var driver = android.app.RavenwoodAppDriver.getInstance();
+                            fillWindowRelayoutResult((WindowRelayoutResult) args[7],
+                                    driver.getDisplayLogicalWidth(),
+                                    driver.getDisplayLogicalHeight());
+                            yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+                        }
+                        case "relayout", "relayout2" -> {
+                            boolean isRelayout2 = method.getName().equals("relayout2");
+                            int resIdx = isRelayout2 ? 9 : 8;
+                            fillWindowRelayoutResult((WindowRelayoutResult) args[resIdx],
+                                    (int) args[2], (int) args[3]);
+                            if (isRelayout2) {
+                                SurfaceControl_ravenwood.setNativeObject(
+                                        (SurfaceControl) args[8], 1);
+                            }
+                            yield 0;
+                        }
+                        case "relayoutAsync2" -> {
+                            IWindow window = (IWindow) args[0];
+                            int w = (int) args[2];
+                            int h = (int) args[3];
+                            // Only call resized if the view doesn't have a size yet.
+                            // This avoids an infinite loop of relayout -> resized -> relayout.
+                            if (w <= 0 || h <= 0) {
+                                int lastSyncSeqId = (int) args[7];
+                                WindowRelayoutResult res = new WindowRelayoutResult();
+                                var driver = android.app.RavenwoodAppDriver.getInstance();
+                                fillWindowRelayoutResult(res,
+                                        driver.getDisplayLogicalWidth(),
+                                        driver.getDisplayLogicalHeight());
+                                window.resized(res, false, false,
+                                        Display.DEFAULT_DISPLAY, false, false);
+                            }
+                            yield null;
+                        }
+
+                        case "remove",
+                             "finishDrawing",
                              "onRectangleOnScreenRequested",
-                             "relayout",
-                             "relayoutAsync2",
                              "reportSystemGestureExclusionChanged",
                              "setOnBackInvokedCallbackInfo",
                              "updateRequestedVisibleTypes" ->
@@ -347,7 +403,11 @@ public class RavenwoodSystemServer {
         public static final IActivityClientController sACC =
                 newExperimentalProxy(IActivityClientController.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
-                        case "finishActivity" -> true;
+                        case "finishActivity" -> {
+                            android.os.IBinder token = (android.os.IBinder) args[0];
+                            android.app.RavenwoodActivityDriver.getInstance().finishActivity(token);
+                            yield true;
+                        }
                         case "setTaskDescription",
                              "setTaskDescriptionOneWay" -> null;
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
