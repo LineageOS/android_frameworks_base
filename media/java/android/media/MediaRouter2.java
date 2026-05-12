@@ -1776,13 +1776,6 @@ public final class MediaRouter2 {
             if (!route.hasAnyFeatures(mDiscoveryPreference.getPreferredFeatures())) {
                 continue;
             }
-            if (!mDiscoveryPreference.getAllowedPackages().isEmpty()
-                    && (route.getProviderPackageName() == null
-                            || !mDiscoveryPreference
-                                    .getAllowedPackages()
-                                    .contains(route.getProviderPackageName()))) {
-                continue;
-            }
             if (mDiscoveryPreference.shouldRemoveDuplicates()) {
                 if (!Collections.disjoint(deduplicationIdSet, route.getDeduplicationIds())) {
                     continue;
@@ -4763,13 +4756,6 @@ public final class MediaRouter2 {
             List<MediaRoute2Info> filteredRoutes = new ArrayList<>();
             for (MediaRoute2Info route : routes) {
                 if (!route.hasAnyFeatures(discoveryPreference.getPreferredFeatures())) {
-                    continue;
-                }
-                if (!discoveryPreference.getAllowedPackages().isEmpty()
-                        && (route.getProviderPackageName() == null
-                                || !discoveryPreference
-                                        .getAllowedPackages()
-                                        .contains(route.getProviderPackageName()))) {
                     continue;
                 }
                 filteredRoutes.add(route);
