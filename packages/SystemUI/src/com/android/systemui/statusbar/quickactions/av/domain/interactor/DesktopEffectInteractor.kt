@@ -82,6 +82,38 @@ constructor(
         }
 
     /**
+     * Sets the value of the studio quality mic effect.
+     *
+     * @param newValue The new value of the effect.
+     * @param userId The ID of the user for which to set the effect. If `null`, the effect is set
+     *   for the currently selected user.
+     */
+    suspend fun setStudioQualityMic(newValue: Boolean, userId: Int? = null) =
+        withContext(bgDispatcher) {
+            secureSettingsForUserRepository.setBoolForUser(
+                userId.asValidUserId(),
+                DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+                newValue,
+            )
+        }
+
+    /**
+     * Sets the value of the noise cancellation effect.
+     *
+     * @param newValue The new value of the effect.
+     * @param userId The ID of the user for which to set the effect. If `null`, the effect is set
+     *   for the currently selected user.
+     */
+    suspend fun setNoiseCancellation(newValue: Boolean, userId: Int? = null) =
+        withContext(bgDispatcher) {
+            secureSettingsForUserRepository.setBoolForUser(
+                userId.asValidUserId(),
+                DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+                newValue,
+            )
+        }
+
+    /**
      * Sets the value of the portrait relight effect.
      *
      * @param newValue The new value of the effect.
@@ -167,6 +199,8 @@ constructor(
             portraitRelightFlowForUser(userId),
             faceRetouchFlowForUser(userId),
             studioMicFlowForUser(userId),
+            studioQualityMicFlowForUser(userId),
+            noiseCancellationFlowForUser(userId),
             blurLevelFlowForUser(userId),
             liveCaptionsFlowForUser(userId),
             cameraFramingFlowForUser(userId),
@@ -174,6 +208,8 @@ constructor(
             portraitRelight: Boolean,
             faceRetouch: Boolean,
             studioMic: Boolean,
+            studioQualityMic: Boolean,
+            noiseCancellation: Boolean,
             blurLevel: BlurLevel,
             liveCaptions: Boolean,
             cameraFraming: Boolean ->
@@ -181,6 +217,8 @@ constructor(
                 portraitRelight = portraitRelight,
                 faceRetouch = faceRetouch,
                 studioMic = studioMic,
+                studioQualityMic = studioQualityMic,
+                noiseCancellation = noiseCancellation,
                 blurLevel = blurLevel,
                 liveCaptions = liveCaptions,
                 cameraFraming = cameraFraming,
@@ -212,6 +250,20 @@ constructor(
             false,
         )
 
+    private fun studioQualityMicFlowForUser(userId: Int): Flow<Boolean> =
+        secureSettingsForUserRepository.boolSettingForUser(
+            userId,
+            DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+            false,
+        )
+
+    private fun noiseCancellationFlowForUser(userId: Int): Flow<Boolean> =
+        secureSettingsForUserRepository.boolSettingForUser(
+            userId,
+            DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+            false,
+        )
+
     private fun blurLevelFlowForUser(userId: Int): Flow<BlurLevel> =
         secureSettingsForUserRepository
             .intSettingForUser(userId, DESKTOP_EFFECTS_BLUR_LEVEL_KEY, 0)
@@ -236,6 +288,10 @@ constructor(
         @VisibleForTesting
         const val DESKTOP_EFFECTS_FACE_RETOUCH_KEY = "desktop-effects-face-retouch"
         @VisibleForTesting const val DESKTOP_EFFECTS_STUDIO_MIC_KEY = "desktop-effects-studio-mic"
+        @VisibleForTesting
+        const val DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY = "desktop-effects-studio-quality-mic"
+        @VisibleForTesting
+        const val DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY = "desktop-effects-noise-cancellation"
         @VisibleForTesting const val DESKTOP_EFFECTS_BLUR_LEVEL_KEY = "desktop-effects-blur-level"
         @VisibleForTesting
         const val DESKTOP_EFFECTS_CAMERA_FRAMING_KEY = "desktop-effects-camera-framing"

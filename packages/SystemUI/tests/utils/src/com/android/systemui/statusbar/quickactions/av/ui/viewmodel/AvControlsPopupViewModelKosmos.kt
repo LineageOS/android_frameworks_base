@@ -27,6 +27,7 @@ val Kosmos.avControlsPopupViewModelFactory by
                     sensorActivityViewModelFactory = sensorActivityViewModelFactory,
                     blurDrillInViewModelFactory = blurDrillInViewModelFactory,
                     studioLookDrillInViewModelFactory = studioLookDrillInViewModelFactory,
+                    studioMicDrillInViewModelFactory = studioMicDrillInViewModelFactory,
                 )
             }
         }

@@ -21,5 +21,6 @@ enum class PageType {
     MAIN,
     BLUR,
     STUDIO_LOOK,
+    STUDIO_MIC,
     SENSOR_ACTIVITY,
 }

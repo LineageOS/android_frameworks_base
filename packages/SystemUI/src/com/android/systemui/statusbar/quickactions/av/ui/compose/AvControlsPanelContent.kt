@@ -241,7 +241,9 @@ private fun EffectsControlsGrid(
                             AvButtonType.STUDIO_MIC ->
                                 EffectSectionButton(
                                     buttonViewModelFactory = {
-                                        viewModel.studioMicViewModelFactory.create()
+                                        viewModel.studioMicButtonViewModelFactory.create(
+                                            setCurrentPage = setCurrentPage
+                                        )
                                     },
                                     traceName = "StudioMicButton",
                                     modifier = Modifier.fillMaxSize(),

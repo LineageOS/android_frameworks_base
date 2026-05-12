@@ -31,6 +31,7 @@ constructor(
     val sensorActivityViewModelFactory: SensorActivityViewModel.Factory,
     val blurDrillInViewModelFactory: BlurDrillInViewModel.Factory,
     val studioLookDrillInViewModelFactory: StudioLookDrillInViewModel.Factory,
+    val studioMicDrillInViewModelFactory: StudioMicDrillInViewModel.Factory,
 ) : StatusBarPopupViewModel {
     /** A factory to be used to create view model instances. */
     @AssistedFactory

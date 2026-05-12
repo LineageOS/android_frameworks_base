@@ -39,6 +39,7 @@ constructor(
     val studioLookButtonViewModelFactory: StudioLookButtonViewModel.Factory,
     val blurButtonViewModelFactory: BlurButtonViewModel.Factory,
     val studioMicViewModelFactory: StudioMicViewModel.Factory,
+    val studioMicButtonViewModelFactory: StudioMicButtonViewModel.Factory,
     val liveCaptionsViewModelFactory: LiveCaptionsViewModel.Factory,
     val cameraFramingViewModelFactory: CameraFramingViewModel.Factory,
     val privacyButtonsViewModelFactory: PrivacyButtonsViewModel.Factory,

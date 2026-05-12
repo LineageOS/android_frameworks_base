@@ -90,6 +90,13 @@ fun AvControlsChipPopup(viewModel: AvControlsPopupViewModel, modifier: Modifier 
                         returnToMainPage = returnToMainPage,
                     )
                 }
+
+                PageType.STUDIO_MIC -> {
+                    StudioMicDrillIn(
+                        viewModelFactory = viewModel.studioMicDrillInViewModelFactory,
+                        returnToMainPage = returnToMainPage,
+                    )
+                }
             }
         }
     }
