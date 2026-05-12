@@ -4806,6 +4806,31 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_fullscreenTask_deskInactive_slideIn() {
+        // Setup default display to be desktop-first that doesn't force fullscreen tasks into
+        // desktop mode by policy.
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+
+        val deskId = 0
+        taskRepository.setDeskInactive(deskId)
+        setUpHomeTask().apply { isVisible = true }
+
+        val fullscreenTask = createFullscreenTask()
+        val transition = Binder()
+        val wct = controller.handleRequest(transition, createTransition(fullscreenTask))
+
+        assertThat(wct).isNotNull()
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition
+                }
+            )
+    }
+
+    @Test
     fun handleRequest_fullscreenTask_notInDesk_returnNull() {
         taskRepository.setDeskInactive(deskId = 0)
         val fullscreenTask = createFullscreenTask()
