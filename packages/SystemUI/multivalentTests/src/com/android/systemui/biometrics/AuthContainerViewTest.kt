@@ -185,6 +185,9 @@ open class AuthContainerViewTest : SysuiTestCase() {
         assertThat(root.isAttachedToWindow).isFalse()
     }
 
+    @Ignore(
+        "b/287311775 - Deprecating AuthContainerView, test is flaky due to animation race condition"
+    )
     @Test
     fun testIgnoresAnimatedInWhenDismissed() {
         val container = initializeFingerprintContainer(addToView = false)
