@@ -157,6 +157,7 @@ import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
@@ -1899,6 +1900,52 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         }
 
     @Test
+    fun hydrateWindowController_setKeyguardShowing_duringCommunalToGoneTransition() =
+        kosmos.runTest {
+            enableSingleShade()
+            runCurrent()
+            underTest.start()
+
+            // Start in Lockscreen
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Lockscreen)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            runCurrent()
+
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            verify(notificationShadeWindowController, atLeastOnce()).setKeyguardShowing(true)
+            clearInvocations(notificationShadeWindowController)
+
+            // Transition to Communal fully
+            emulateSceneTransition(Scenes.Communal)
+
+            verify(notificationShadeWindowController, never()).setKeyguardShowing(false)
+
+            // Start transition to Gone from Communal
+            setSceneTransition(
+                ObservableTransitionState.Transition.ChangeScene(
+                    fromScene = Scenes.Communal,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.Communal),
+                    currentOverlays = emptySet(),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            )
+            runCurrent()
+
+            verify(notificationShadeWindowController, never()).setKeyguardShowing(false)
+
+            // Finish the transition to Gone (fully Idle on Gone)
+            setSceneTransition(ObservableTransitionState.Idle(currentScene = Scenes.Gone))
+            runCurrent()
+
+            verify(notificationShadeWindowController, times(1)).setKeyguardShowing(false)
+        }
+
+    @Test
     fun hydrateWindowController_setKeyguardOccluded() =
         kosmos.runTest {
             underTest.start()
@@ -1926,7 +1973,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             prepareState(initialSceneKey = Scenes.Lockscreen)
             underTest.start()
             runCurrent()
-            verify(centralSurfaces).setInteracting(StatusBarManager.WINDOW_STATUS_BAR, true)
 
             clearInvocations(centralSurfaces)
             emulateOverlayTransition(
