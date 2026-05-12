@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.app.ActivityOptions;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
 import android.content.Intent;
@@ -122,6 +123,11 @@ public final class AppLockPackageHelper {
             return false;
         }
 
+        // App Lock is not supported on enterprise devices
+        if (isEnterpriseDevice(userId)) {
+            return false;
+        }
+
         // App Lock is not supported for supervised users.
         if (isSupervisedUser(userId)) {
             return false;
@@ -163,6 +169,12 @@ public final class AppLockPackageHelper {
         }
         UserInfo userInfo = umInternal.getUserInfo(userId);
         return userInfo != null && userInfo.isFull();
+    }
+
+    private static boolean isEnterpriseDevice(int userId) {
+        DevicePolicyManagerInternal dpmi = LocalServices.getService(
+                DevicePolicyManagerInternal.class);
+        return (dpmi != null && dpmi.isUserOrganizationManaged(userId));
     }
 
     private static boolean isSupervisedUser(int userId) {
