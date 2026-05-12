@@ -22,7 +22,6 @@ import android.content.pm.PackageManager
 import android.service.controls.flags.Flags.homePanelDream
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.CoreStartable
-import com.android.systemui.Flags.homeControlsDreamHsum
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.homecontrols.HomeControlsDreamService
 import com.android.systemui.dreams.homecontrols.system.domain.interactor.HomeControlsComponentInteractor
@@ -34,7 +33,6 @@ class HomeControlsDreamStartable
 @Inject
 constructor(
     context: Context,
-    private val systemPackageManager: PackageManager,
     private val userContextProvider: UserContextProvider,
     private val homeControlsComponentInteractor: HomeControlsComponentInteractor,
     @Background private val bgScope: CoroutineScope,
@@ -61,12 +59,7 @@ constructor(
             } else {
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             }
-        val packageManager =
-            if (homeControlsDreamHsum()) {
-                userContextProvider.userContext.packageManager
-            } else {
-                systemPackageManager
-            }
+        val packageManager = userContextProvider.userContext.packageManager
         packageManager.setComponentEnabledSetting(
             componentName,
             packageState,

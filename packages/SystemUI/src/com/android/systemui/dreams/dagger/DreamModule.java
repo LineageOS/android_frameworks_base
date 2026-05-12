@@ -41,8 +41,9 @@ import com.android.systemui.dreams.complication.dagger.DreamComplicationComponen
 import com.android.systemui.dreams.data.repository.DreamRepository;
 import com.android.systemui.dreams.data.repository.DreamRepositoryImpl;
 import com.android.systemui.dreams.homecontrols.HomeControlsDreamService;
-import com.android.systemui.dreams.homecontrols.dagger.HomeControlsDataSourceModule;
 import com.android.systemui.dreams.homecontrols.dagger.HomeControlsRemoteServiceComponent;
+import com.android.systemui.dreams.homecontrols.service.RemoteHomeControlsDataSourceDelegator;
+import com.android.systemui.dreams.homecontrols.shared.model.HomeControlsDataSource;
 import com.android.systemui.dreams.homecontrols.system.HomeControlsRemoteService;
 import com.android.systemui.dreams.suppression.dagger.DreamSuppressionStartableModule;
 import com.android.systemui.lowlightclock.LowLightClockDreamService;
@@ -70,7 +71,6 @@ import javax.inject.Named;
 @Module(includes = {
         RegisteredComplicationsModule.class,
         ScrimModule.class,
-        HomeControlsDataSourceModule.class,
         DreamSettingsRepositoryModule.class,
         DreamSuppressionStartableModule.class,
 },
@@ -133,6 +133,12 @@ public interface DreamModule {
     @ClassKey(HomeControlsRemoteService.class)
     Service bindHomeControlsRemoteService(
             HomeControlsRemoteService service);
+
+    /**
+     * Binds the HomeControlsDataSource.
+     */
+    @Binds
+    HomeControlsDataSource bindHomeControlsDataSource(RemoteHomeControlsDataSourceDelegator impl);
 
     /**
      * Provides a touch inset manager for dreams.
