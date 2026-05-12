@@ -608,7 +608,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
     private List<String> getSystemCapabilities() {
         final List<String> capabilities = new ArrayList<>();
         capabilities.add("start.suspend");
-        if (Flags.enableGarbageCollectCommandInActivityManager()) {
+        if (Flags.enableGcCommandInActivityManager()) {
             capabilities.add("gc");
         }
         return capabilities;
@@ -4911,7 +4911,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
 
     @NeverCompile
     int runGarbageCollect() throws RemoteException {
-        if (!Flags.enableGarbageCollectCommandInActivityManager()) {
+        if (!Flags.enableGcCommandInActivityManager()) {
             getErrPrintWriter().println("Error: Executing garbage collection not supported");
             return -1;
         }
@@ -5410,7 +5410,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
             pw.println("         --protobuf: format output using protobuffer");
             pw.println("  set-app-zygote-preload-timeout <TIMEOUT_IN_MS>");
             pw.println("         Set the timeout for preloading code in the app-zygote");
-            if (Flags.enableGarbageCollectCommandInActivityManager()) {
+            if (Flags.enableGcCommandInActivityManager()) {
                 pw.println("  gc <PROCESS>");
                 pw.println("         Trigger garbage collection for a process.");
             }
