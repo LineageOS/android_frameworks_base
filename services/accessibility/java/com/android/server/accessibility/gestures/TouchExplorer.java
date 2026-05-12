@@ -40,6 +40,8 @@ import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.annotation.NonNull;
 import android.content.Context;
+import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Handler;
 import android.util.DisplayMetrics;
@@ -48,6 +50,9 @@ import android.view.Display;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -1268,13 +1273,30 @@ public class TouchExplorer extends BaseEventStreamTransformation
         return downEvent;
     }
 
+    private Rect getInsetsAdjustedDisplayBounds() {
+        final WindowManager windowManager = mContext.getSystemService(WindowManager.class);
+        final WindowMetrics metrics = windowManager.getCurrentWindowMetrics();
+        final Rect displayBounds = new Rect(metrics.getBounds());
+        final WindowInsets windowInsets = metrics.getWindowInsets();
+        if (windowInsets != null) {
+            final Insets displayInsets = windowInsets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            displayBounds.inset(displayInsets);
+        }
+        return displayBounds;
+    }
+
     private boolean allPointersDownOnBottomEdge(MotionEvent event) {
-        final long screenHeight =
-                mContext.getResources().getDisplayMetrics().heightPixels;
+        final float bottomEdgeBoundary;
+        if (Flags.fixEdgeSwipeTouchExploration()) {
+            bottomEdgeBoundary = getInsetsAdjustedDisplayBounds().bottom;
+        } else {
+            bottomEdgeBoundary = mContext.getResources().getDisplayMetrics().heightPixels;
+        }
         for (int i = 0; i < event.getPointerCount(); ++i) {
             final int pointerId = event.getPointerId(i);
             final float pointerDownY = mReceivedPointerTracker.getReceivedPointerDownY(pointerId);
-            if (pointerDownY < (screenHeight - mEdgeSwipeHeightPixels)) {
+            if (pointerDownY < (bottomEdgeBoundary - mEdgeSwipeHeightPixels)) {
                 if (DEBUG) {
                     Slog.d(LOG_TAG, "The pointer is not on the bottom edge" + pointerDownY);
                 }
