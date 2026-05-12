@@ -29,12 +29,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+
 import com.android.settingslib.R;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-
-import androidx.annotation.NonNull;
 
 /**
  * This class is used to create custom dialog with icon, title, message and custom view that are
@@ -284,6 +284,24 @@ public class CustomDialogHelper {
      */
     public CustomDialogHelper addCustomView(View view) {
         mCustomLayout.addView(view);
+        return this;
+    }
+
+    /**
+     * Sets padding of the custom layout for all sides.
+     */
+    @NonNull
+    public CustomDialogHelper setCustomLayoutPadding(int dp) {
+        mCustomLayout.setPadding(dp, dp, dp, dp);
+        return this;
+    }
+
+    /**
+     * Sets padding of the custom layout for specific sides.
+     */
+    @NonNull
+    public CustomDialogHelper setCustomLayoutPadding(int left, int top, int right, int bottom) {
+        mCustomLayout.setPadding(left, top, right, bottom);
         return this;
     }
 
