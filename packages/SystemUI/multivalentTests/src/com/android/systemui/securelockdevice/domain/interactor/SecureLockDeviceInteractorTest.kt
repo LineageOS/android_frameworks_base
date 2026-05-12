@@ -23,6 +23,9 @@ import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.security.authenticationpolicy.authenticationPolicyManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
+import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
+import com.android.internal.widget.lockPatternUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.fakeFacePropertyRepository
 import com.android.systemui.biometrics.data.repository.fakeFingerprintPropertyRepository
@@ -379,5 +382,24 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(shouldShowBiometricAuth).isFalse()
+        }
+
+    @Test
+    fun onBiometricAuthUiHidden_requiresStrongBiometricAuth() =
+        kosmos.runTest {
+            underTest.onBiometricAuthRequested()
+            runCurrent()
+
+            underTest.onBiometricAuthUiHidden()
+            runCurrent()
+
+            verify(kosmos.lockPatternUtils)
+                .requireStrongAuth(
+                    eq(
+                        PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE or
+                            STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
+                    ),
+                    eq(kosmos.selectedUserInteractor.getSelectedUserId()),
+                )
         }
 }
