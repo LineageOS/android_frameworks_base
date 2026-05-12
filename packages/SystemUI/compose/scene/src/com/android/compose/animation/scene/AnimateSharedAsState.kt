@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastLastOrNull
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.Cache
+import com.android.compose.animation.scene.util.ReferenceCache
 import kotlin.math.roundToInt
 
 /**
@@ -423,6 +426,8 @@ private class AnimatedStateImpl<T, Delta>(
     override val value: T
         get() = value()
 
+    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+
     private fun value(): T {
         val sharedValue =
             sharedValueOrNull<T, Delta>(layoutImpl, key, element) ?: return fallbackValue
@@ -501,17 +506,17 @@ private class AnimatedStateImpl<T, Delta>(
 
     private fun transition(sharedValue: SharedValue<T, Delta>): TransitionState.Transition? {
         val targetValues = sharedValue.targetValues
-        val nestedTransitionStates = getAllNestedTransitionStates(layoutImpl)
         val transition =
             if (element != null) {
                 if (Flags.redesignElementState()) {
                     layoutImpl.elements[element]?.let { element ->
-                        elementState(layoutImpl, element) as? TransitionState.Transition
+                        elementState(layoutImpl, lookupCache.get(element))
+                            as? TransitionState.Transition
                     }
                 } else {
                     layoutImpl.elements[element]?.let { element ->
                         elementState(
-                            nestedTransitionStates,
+                            getAllNestedTransitionStates(layoutImpl),
                             elementKey = element.key,
                             isInContent = { it in element.stateByContent },
                         )
@@ -519,7 +524,9 @@ private class AnimatedStateImpl<T, Delta>(
                     }
                 }
             } else {
-                nestedTransitionStates.fastFirstNotNullOfOrNull { transitionStates ->
+                // TODO(b/507386095): This logic may not be sound for NestedSTLs
+                getAllNestedTransitionStates(layoutImpl).fastFirstNotNullOfOrNull { transitionStates
+                    ->
                     transitionStates
                         .fastLastOrNull { transitionState ->
                             transitionState is TransitionState.Transition &&

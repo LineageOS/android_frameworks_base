@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.IntSize
 import com.android.compose.animation.scene.content.Content
+import com.android.compose.animation.scene.content.element.MovableElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
 
 @Composable
@@ -221,7 +222,13 @@ private fun shouldComposeMovableElement(
     element: MovableElementKey,
     transitionStates: List<List<TransitionState>>,
 ): Boolean {
-    return when (val elementState = movableElementState(element, transitionStates)) {
+    val elementState =
+        if (Flags.redesignElementState()) {
+            elementState(layoutImpl, MovableElementLookup(element))
+        } else {
+            movableElementState(element, transitionStates)
+        }
+    return when (elementState) {
         null ->
             movableElementContentWhenIdle(layoutImpl, element, layoutImpl.state.transitionState) ==
                 content
