@@ -114,9 +114,6 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
     // Map of displayId -> per-display info
     private final SparseArray<PerDisplay> mDisplayDropTargets = new SparseArray<>();
 
-    // The current display if a drag is in progress
-    private int mActiveDragDisplay = -1;
-
     /**
      * Listener called during drag events.
      */
@@ -356,7 +353,6 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
 
         DragSession dragSession = null;
         if (event.getAction() == ACTION_DRAG_STARTED) {
-            mActiveDragDisplay = displayId;
             dragSession = new DragSession(ActivityTaskManager.getInstance(),
                     mDisplayController.getDisplayLayout(displayId), event.getClipData(),
                     event.getDragFlags());
@@ -397,7 +393,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
                     mShellTaskOrganizer.setTaskSurfaceVisibility(
                             pd.dragSession.hideDragSourceTaskId, false /* visible */);
                 }
-                setDropTargetWindowVisibility(pd, View.VISIBLE);
+                pd.setWindowVisibility(View.VISIBLE);
                 notifyListeners(l -> {
                     l.onDragStarted();
                     // Return false to continue dispatch to next listener
@@ -411,6 +407,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
                 pd.dragLayout.update(event);
                 break;
             case ACTION_DROP: {
+                pd.activeDragCount--;
                 pd.dragLayout.update(event);
                 return handleDrop(event, pd);
             }
@@ -438,12 +435,11 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
                         if (pd.activeDragCount == 0) {
                             // Hide the window if another drag hasn't been started while animating
                             // the drag-end
-                            setDropTargetWindowVisibility(pd, View.INVISIBLE);
+                            pd.setWindowVisibility(View.INVISIBLE);
                         }
                     });
                 }
                 mLogger.logEnd();
-                mActiveDragDisplay = -1;
                 notifyListeners(l -> {
                     l.onDragEnded();
                     // Return false to continue dispatch to next listener
@@ -487,7 +483,6 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
      */
     private boolean handleDrop(DragEvent event, PerDisplay pd) {
         final SurfaceControl dragSurface = event.getDragSurface();
-        pd.activeDragCount--;
         // Find the token of the task to hide as a part of entering split
         WindowContainerToken hideTaskToken = null;
         if (pd.dragSession.hideDragSourceTaskId != -1) {
@@ -500,13 +495,9 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
         return pd.dragLayout.drop(event, dragSurface, hideTaskToken, () -> {
             if (pd.activeDragCount == 0) {
                 // Hide the window if another drag hasn't been started while animating the drop
-                setDropTargetWindowVisibility(pd, View.INVISIBLE);
+                pd.setWindowVisibility(View.INVISIBLE);
             }
         });
-    }
-
-    private void setDropTargetWindowVisibility(PerDisplay pd, int visibility) {
-        pd.setWindowVisibility(visibility);
     }
 
     /**
