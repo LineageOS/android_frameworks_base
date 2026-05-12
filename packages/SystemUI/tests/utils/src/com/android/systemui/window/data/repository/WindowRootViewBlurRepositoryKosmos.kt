@@ -31,4 +31,5 @@ class FakeWindowRootViewBlurRepository : WindowRootViewBlurRepository {
     override val isBlurSupported: MutableStateFlow<Boolean> = MutableStateFlow(false)
     override var blurAppliedListener: BlurAppliedListener? = null
     override val trackingShadeMotion: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    override val hasBlursActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
 }

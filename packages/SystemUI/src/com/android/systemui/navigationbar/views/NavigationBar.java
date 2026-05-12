@@ -53,6 +53,7 @@ import static com.android.systemui.shared.system.QuickStepContract.isGesturalMod
 import static com.android.systemui.statusbar.phone.CentralSurfaces.DEBUG_WINDOW_STATE;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.dumpBarTransitions;
 import static com.android.systemui.util.Utils.isGesturalModeOnDefaultDisplay;
+import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import android.annotation.IdRes;
 import android.annotation.NonNull;
@@ -132,6 +133,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.recents.Recents;
 import com.android.systemui.res.R;
 import com.android.systemui.rotation.RotationPolicyWrapper;
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.settings.UserTracker;
@@ -163,6 +165,7 @@ import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.DeviceConfigProxy;
 import com.android.systemui.util.ViewController;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 import com.android.wm.shell.back.BackAnimation;
 import com.android.wm.shell.pip.Pip;
 import com.android.wm.shell.shared.handles.RegionSamplingHelper;
@@ -224,6 +227,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     private final UiEventLogger mUiEventLogger;
     private final NavBarHelper mNavBarHelper;
     private final NotificationShadeDepthController mNotificationShadeDepthController;
+    private final Lazy<WindowRootViewBlurInteractor> mWindowRootViewBlurInteractor;
     private final OnComputeInternalInsetsListener mOnComputeInternalInsetsListener;
     private final UserContextProvider mUserContextProvider;
     private final WakefulnessLifecycle mWakefulnessLifecycle;
@@ -502,6 +506,9 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
 
                 @Override
                 public void onBlurRadiusChanged(int radius) {
+                    if (DepthControllerCleanupFlag.isEnabled()) {
+                        return;
+                    }
                     boolean hasBlurs = radius != 0;
                     if (hasBlurs == mHasBlurs) {
                         return;
@@ -572,6 +579,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
             PanelExpansionInteractor panelExpansionInteractor,
             NotificationRemoteInputManager notificationRemoteInputManager,
             NotificationShadeDepthController notificationShadeDepthController,
+            Lazy<WindowRootViewBlurInteractor> windowRootViewBlurInteractor,
             RotationPolicyWrapper rotationPolicyWrapper,
             @Main Handler mainHandler,
             @Main Executor mainExecutor,
@@ -623,6 +631,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mUiEventLogger = uiEventLogger;
         mNavBarHelper = navBarHelper;
         mNotificationShadeDepthController = notificationShadeDepthController;
+        mWindowRootViewBlurInteractor = windowRootViewBlurInteractor;
         mLightBarControllerStore = lightBarControllerStore;
         mAutoHideControllerStore = autoHideControllerStore;
         mTelecomManagerOptional = telecomManagerOptional;
@@ -865,6 +874,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         AutoHideController autoHideController = mAutoHideControllerStore.forDisplay(mDisplayId);
         setAutoHideController(autoHideController);
         restoreAppearanceAndTransientState();
+
+        if (DepthControllerCleanupFlag.isEnabled()) {
+            collectFlow(mView, mWindowRootViewBlurInteractor.get().getHasBlursActive(),
+                    mRegionSamplingHelper::setWindowHasBlurs);
+        }
     }
 
     @Override

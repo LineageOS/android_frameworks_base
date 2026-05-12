@@ -133,8 +133,11 @@ import com.android.systemui.util.DeviceConfigProxyFake;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.time.FakeSystemClock;
 import com.android.systemui.utils.leaks.LeakCheckedTest;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 import com.android.wm.shell.back.BackAnimation;
 import com.android.wm.shell.pip.Pip;
+
+import kotlinx.coroutines.flow.StateFlowKt;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -199,6 +202,8 @@ public class NavigationBarTest extends SysuiTestCase {
     private Handler mHandler;
     @Mock
     private RotationPolicyWrapper mMockRotationPolicyWrapper;
+    @Mock
+    private WindowRootViewBlurInteractor mMockWindowRootViewBlurInteractor;
 
     @Mock
     private Handler mBgHandler;
@@ -260,6 +265,8 @@ public class NavigationBarTest extends SysuiTestCase {
     @Before
     public void setup() throws Exception {
         MockitoAnnotations.initMocks(this);
+        when(mMockWindowRootViewBlurInteractor.getHasBlursActive())
+                .thenReturn(StateFlowKt.MutableStateFlow(false));
         when(mLightBarControllerStore.forDisplay(anyInt())).thenReturn(mLightBarController);
         when(mNavigationBarView.getHomeButton()).thenReturn(mHomeButton);
         when(mNavigationBarView.getRecentsButton()).thenReturn(mRecentsButton);
@@ -696,6 +703,7 @@ public class NavigationBarTest extends SysuiTestCase {
                 mock(PanelExpansionInteractor.class),
                 mock(NotificationRemoteInputManager.class),
                 mock(NotificationShadeDepthController.class),
+                () -> mMockWindowRootViewBlurInteractor,
                 mMockRotationPolicyWrapper,
                 mHandler,
                 mFakeExecutor,

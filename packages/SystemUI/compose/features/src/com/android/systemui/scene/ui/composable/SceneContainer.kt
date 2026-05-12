@@ -64,6 +64,7 @@ import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
 import com.android.systemui.lifecycle.rememberActivated
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.ribbon.ui.composable.BottomRightCornerRibbon
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
 import com.android.systemui.scene.shared.model.Scenes
@@ -268,12 +269,16 @@ private fun InternalSceneContainer(
         }
     }
 
-    ObserveReads {
-        val transitionState = state.transitionState
-        viewModel.blurViewModel.requestWindowBackgroundBlur(
-            transitionState,
-            (transitionState as? TransitionState.Transition)?.progress ?: 1f,
-        )
+    if (DepthControllerCleanupFlag.isEnabled) {
+        WindowBackgroundBlur(viewModel.blurViewModel, state.transitionState)
+    } else {
+        ObserveReads {
+            val transitionState = state.transitionState
+            viewModel.blurViewModel.requestWindowBackgroundBlur(
+                transitionState,
+                (transitionState as? TransitionState.Transition)?.progress ?: 1f,
+            )
+        }
     }
 
     val shadeAuthRequest by
