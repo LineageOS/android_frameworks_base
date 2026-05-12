@@ -33,7 +33,5 @@ class PipFlags {
                 AppGlobals.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK, 0)
             Flags.enablePip2() && (!isTv || Flags.enablePip2OnTv())
         }
-
-        @JvmStatic val isPipUmoExperienceEnabled: Boolean by lazy { Flags.enablePipUmoExperience() }
     }
 }
