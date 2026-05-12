@@ -144,6 +144,20 @@ public interface ThemeManagerInternal {
     ThemeSettings getThemeSettingsOrDefault(@UserIdInt int userId);
 
     /**
+     * Resets the theme settings for the specified user to the system default.
+     *
+     * @param userId The ID of a Full User to reset theme settings for.
+     */
+    void resetThemeSettings(@UserIdInt int userId);
+
+    /**
+     * Returns the ID of the current foreground user.
+     *
+     * @return The current user ID.
+     */
+    int getCurrentUserId();
+
+    /**
      * Dumps the current state of the ThemeManager service.
      *
      * @param pw The PrintWriter to dump the state to.
