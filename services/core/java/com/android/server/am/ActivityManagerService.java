@@ -1736,7 +1736,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                 + " for thread " + mAppThread.asBinder());
             synchronized (mGlobalLock) {
                 appDiedLocked(mApp, mPid, mAppThread, true, null,
-                        ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.SUBREASON_UNKNOWN);
+                        ApplicationExitInfo.REASON_OTHER,
+                        ApplicationExitInfo.SUBREASON_UNKNOWN);
             }
         }
     }
@@ -4254,9 +4255,10 @@ public class ActivityManagerService extends IActivityManager.Stub
      * @param reason A human-readable string describing the reason for the death.
      */
     @GuardedBy("this")
-    final void appDiedLocked(ProcessRecord app, String reason) {
-        appDiedLocked(app, app.getPid(), app.getThread(), false /* fromBinderDied */, reason,
-                ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.SUBREASON_UNKNOWN);
+    final void appDiedLocked(ProcessRecord app, String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
+        appDiedLocked(app, app.getPid(), app.getThread(), false, reason,
+                exitInfoReason, exitInfoSubReason);
     }
 
     /**
@@ -5219,16 +5221,11 @@ public class ActivityManagerService extends IActivityManager.Stub
                 evenPersistent, uninstalling, packageStateStopped, userId, reasonString, reason);
     }
 
-    /**
-     * This is a variant of {@link #forceStopPackageLocked(String, int, boolean, boolean,
-     * boolean, boolean, boolean, boolean, int, String, int, int)} that always uses {@link
-     * ApplicationExitInfo#SUBREASON_UNKNOWN}.
-     */
     @GuardedBy("this")
     final boolean forceStopPackageLocked(String packageName, int appId,
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
-            @CanBeALL @UserIdInt int userId, String reasonString, int reason) {
+            @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason) {
         return forceStopPackageLocked(packageName, appId, callerWillRestart, purgeCache, doit,
                 evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
                 reason, ApplicationExitInfo.SUBREASON_UNKNOWN);
@@ -5238,7 +5235,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     final boolean forceStopPackageLocked(String packageName, int appId,
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
-            @CanBeALL @UserIdInt int userId, String reasonString, int reason,
+            @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason,
             @SubReason int subReason) {
         return forceStopPackageInternalLocked(packageName, appId, callerWillRestart, purgeCache,
                 doit, evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
@@ -5249,7 +5246,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     private boolean forceStopPackageInternalLocked(String packageName, int appId,
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
-            @CanBeALL @UserIdInt int userId, String reasonString, int reason,
+            @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason,
             @SubReason int subReason, @OomAdjust int minOomAdj) {
         int i;
 
@@ -5935,7 +5932,8 @@ public class ActivityManagerService extends IActivityManager.Stub
 
             if (badApp) {
                 app.killLocked("error during init",
-                        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE, true);
+                        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
+                        ApplicationExitInfo.SUBREASON_UNKNOWN, true);
                 handleAppDiedLocked(app, pid, false, true, false /* fromBinderDied */);
                 return;
             }
@@ -9699,7 +9697,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         final int adj = proc.getSetAdj();
                         if (adj > belowAdj && !proc.isKilledByAm()) {
                             proc.killLocked(reason, ApplicationExitInfo.REASON_PERMISSION_CHANGE,
-                                    true);
+                                    ApplicationExitInfo.SUBREASON_UNKNOWN, true);
                             killed = true;
                         }
                     }

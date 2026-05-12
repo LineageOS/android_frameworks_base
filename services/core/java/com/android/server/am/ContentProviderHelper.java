@@ -994,7 +994,9 @@ public class ContentProviderHelper {
                                 proc.uid);
                 final long token = Binder.clearCallingIdentity();
                 try {
-                    mService.appDiedLocked(proc, "unstable content provider");
+                    mService.appDiedLocked(proc, "unstable content provider",
+                            ApplicationExitInfo.REASON_OTHER,
+                            ApplicationExitInfo.SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH);
                 } finally {
                     Binder.restoreCallingIdentity(token);
                 }
