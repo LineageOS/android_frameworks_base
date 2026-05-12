@@ -27,6 +27,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Map;
+
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
 public class MultiUserResourceCacheTest {
@@ -68,5 +70,29 @@ public class MultiUserResourceCacheTest {
         FakeFeatureController featureController2 = cache.getOrCreateResource(userId2);
         assertThat(featureController1).isNotSameInstanceAs(featureController2);
         assertThat(cache.mCreateFeatureControllerForUserCallCount).isEqualTo(2);
+    }
+
+    @Test
+    public void testGetControllerStates_emptyCache() {
+        FakeMultiUserResourceCache cache = new FakeMultiUserResourceCache();
+        Map<Integer, Boolean> states = cache.getControllerStates();
+        assertThat(states).isEmpty();
+    }
+
+    @Test
+    public void testGetControllerStates_populatesCorrectly() {
+        int userId1 = 1;
+        int userId2 = 2;
+        FakeMultiUserResourceCache cache = new FakeMultiUserResourceCache();
+        FakeFeatureController controller1 = cache.getOrCreateResource(userId1);
+        FakeFeatureController controller2 = cache.getOrCreateResource(userId2);
+
+        controller1.enable();
+
+        Map<Integer, Boolean> states = cache.getControllerStates();
+
+        assertThat(states).hasSize(2);
+        assertThat(states.get(userId1)).isTrue();
+        assertThat(states.get(userId2)).isFalse();
     }
 }

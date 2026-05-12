@@ -16,18 +16,46 @@
 
 package com.android.server.companion.datatransfer.continuity.shell;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ShellCommand;
+
+import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
+
 import java.io.PrintWriter;
+
+import java.util.Map;
+import java.util.Objects;
 
 /** Shell command for Handoff feature. */
 public class HandoffShellCommand extends ShellCommand {
 
-    public HandoffShellCommand() {}
+    public static final String COMMAND_LIST_CONTROLLER_STATES = "list-controller-states";
+
+    private final HandoffControllerCache mHandoffControllerCache;
+
+    public HandoffShellCommand(@NonNull HandoffControllerCache handoffControllerCache) {
+        mHandoffControllerCache = Objects.requireNonNull(handoffControllerCache);
+    }
 
     @Override
     public int onCommand(@Nullable String cmd) {
-        return handleDefaultCommands(cmd);
+        switch (cmd) {
+            case COMMAND_LIST_CONTROLLER_STATES:
+                return runListControllerStates();
+            default:
+                return handleDefaultCommands(cmd);
+        }
+    }
+
+    private int runListControllerStates() {
+        final PrintWriter pw = getOutPrintWriter();
+        Map<Integer, Boolean> states = mHandoffControllerCache.getControllerStates();
+        for (Map.Entry<Integer, Boolean> entry : states.entrySet()) {
+            pw.println(
+                    "User " + entry.getKey() + ": " + (entry.getValue() ? "enabled" : "disabled"));
+        }
+        return 0;
     }
 
     @Override
@@ -36,6 +64,8 @@ public class HandoffShellCommand extends ShellCommand {
         pw.println("Handoff feature commands:");
         pw.println("  help");
         pw.println("      Print this help message.");
+        pw.println("  list-controller-states");
+        pw.println("      List the state of all handoff controllers.");
         pw.println();
     }
 }
