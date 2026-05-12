@@ -293,6 +293,7 @@ import android.util.Slog;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 import android.view.DisplayInfo;
+import android.view.IWindow;
 import android.view.InputApplicationHandle;
 import android.view.RemoteAnimationAdapter;
 import android.view.RemoteAnimationDefinition;
@@ -5274,6 +5275,20 @@ final class ActivityRecord extends WindowToken {
                 mTransitionController.setOverrideAnimation(
                         AnimationOptions.makeSceneTransitionAnimOptions(), this, null, null);
                 return;
+            } else if (mPendingOptions.getSharedSurfaceAnimationInfo() != null) {
+                final ActivityOptions.SharedSurfaceAnimationInfo sharedInfo =
+                        mPendingOptions.getSharedSurfaceAnimationInfo();
+                final IWindow client = sharedInfo.getPivotWindow();
+                if (client != null) {
+                    final IBinder clientToken = client.asBinder();
+                    final WindowState pivotWindow = mWmService.mWindowMap.get(clientToken);
+                    if (pivotWindow != null) {
+                        mTransitionController.setSharedAnimationProvider(
+                                sharedInfo.getISharedAnimationProvider(),
+                                sharedInfo.getSharedAnimationParams(),
+                                pivotWindow, this);
+                    }
+                }
             }
             applyOptionsAnimation(mPendingOptions, intent);
         }

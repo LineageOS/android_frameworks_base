@@ -62,6 +62,8 @@ import android.window.StartingWindowRemovalInfo;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationParams;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -1172,6 +1174,14 @@ class TransitionController {
             @Nullable IRemoteCallback finishCallback) {
         if (mCollectingTransition == null) return;
         mCollectingTransition.setOverrideAnimation(options, r, startCallback, finishCallback);
+    }
+
+    void setSharedAnimationProvider(@NonNull ISharedAnimationProvider provider,
+            @NonNull SharedAnimationParams params,
+            @NonNull WindowState pivotWindow,
+            @NonNull ActivityRecord r) {
+        if (mCollectingTransition == null) return;
+        mCollectingTransition.setSharedAnimationProvider(provider, params, pivotWindow, r);
     }
 
     /** @see Transition#setOverrideBackgroundColor */

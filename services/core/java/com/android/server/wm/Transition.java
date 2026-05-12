@@ -128,6 +128,10 @@ import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationFilter;
+import android.window.sharedsurface.SharedAnimationParams;
+import android.window.sharedsurface.SharedSurfaceProviderInfo;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.ColorUtils;
@@ -312,6 +316,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     /** Custom activity-level animation options and callbacks. */
     private AnimationOptions mOverrideOptions;
+
+    @VisibleForTesting
+    LaunchSharedAnimationProvider mLaunchSharedAnimationProvider;
 
     /**
      * Custom background color
@@ -1229,6 +1236,14 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         sendRemoteCallback(mClientAnimationStartCallback);
         mClientAnimationStartCallback = startCallback;
         mClientAnimationFinishCallback = finishCallback;
+    }
+
+    void setSharedAnimationProvider(ISharedAnimationProvider sharedAnimationProvider,
+            SharedAnimationParams params, @NonNull WindowState pivotWindow,
+            @NonNull ActivityRecord r) {
+        if (!isCollecting()) return;
+        mLaunchSharedAnimationProvider = new LaunchSharedAnimationProvider(r, pivotWindow,
+                sharedAnimationProvider, params);
     }
 
     /**
@@ -2205,6 +2220,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
         }
         overrideAnimationOptionsToInfoIfNecessary(info);
+        overrideSharedAnimationToInfoIfNecessary(info);
 
         // TODO(b/188669821): Move to animation impl in shell.
         for (int i = 0; i < mTargetDisplays.size(); ++i) {
@@ -2383,6 +2399,87 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
         }
         updateActivityTargetForCrossProfileAnimation(info);
+    }
+
+    void overrideSharedAnimationToInfoIfNecessary(@NonNull TransitionInfo info) {
+        if (mLaunchSharedAnimationProvider == null) {
+            return;
+        }
+        final ISharedAnimationProvider provider = mLaunchSharedAnimationProvider.mAnimationProvider;
+        final SharedAnimationParams params = mLaunchSharedAnimationProvider
+                .mAnimationParams;
+        final ActivityRecord target = mLaunchSharedAnimationProvider.mTarget;
+        final WindowState pivotWindow = mLaunchSharedAnimationProvider.mPivotWindow;
+
+        if (target == null || pivotWindow == null) {
+            return;
+        }
+        final Rect targetBounds = target.getBounds();
+        final Rect pivotBounds = pivotWindow.getBounds();
+        final Point offset = new Point(targetBounds.left - pivotBounds.left,
+                targetBounds.top - pivotBounds.top);
+
+        WindowContainerToken pivotToken = null;
+        final List<TransitionInfo.Change> changes = info.getChanges();
+        for (int i = changes.size() - 1; i >= 0; --i) {
+            final WindowContainer<?> container = mTargets.get(i).mContainer;
+            if (container.asTask() != null && pivotWindow.isDescendantOf(container)) {
+                pivotToken = container.getOrCreateRemoteToken().toWindowContainerToken();
+                break;
+            }
+        }
+        if (pivotToken == null) {
+            Slog.e(TAG, "Cannot prepare shared animation provider information, no change "
+                    + "involved!");
+            return;
+        }
+
+        // Find the opening target task (expected due to container promotion) and attach the shared
+        // animation provider info to it.
+        for (int i = changes.size() - 1; i >= 0; --i) {
+            final WindowContainer<?> container = mTargets.get(i).mContainer;
+            if (container.asTask() == null) {
+                continue;
+            }
+            final TransitionInfo.Change change = changes.get(i);
+            if (change.getAnimationOptions() == null
+                    && (change.getMode() == TRANSIT_TO_FRONT || change.getMode() == TRANSIT_OPEN)
+                    && target.isDescendantOf(container)) {
+                final SharedAnimationFilter filter =
+                        new SharedAnimationFilter.Builder()
+                                .setComponent(target.mActivityComponent)
+                                .setLaunchCookie(target.mLaunchCookie)
+                                .setUserId(target.mUserId).build();
+                final TransitionInfo.AnimationOptions animOptions = TransitionInfo.AnimationOptions
+                        .makeCommonAnimOptions(target.packageName);
+                final SharedSurfaceProviderInfo providerInfo = new SharedSurfaceProviderInfo();
+                providerInfo.mISharedAnimationProvider = provider;
+                providerInfo.mSharedAnimationParams = params;
+                providerInfo.mFilter = filter;
+                providerInfo.mPivotToken = pivotToken;
+                providerInfo.mOffsetToTarget = offset;
+                animOptions.setSharedAnimationProvider(providerInfo);
+                change.setAnimationOptions(animOptions);
+                break;
+            }
+        }
+    }
+
+    static class LaunchSharedAnimationProvider {
+        final ActivityRecord mTarget;
+        final WindowState mPivotWindow;
+        final ISharedAnimationProvider mAnimationProvider;
+        final SharedAnimationParams mAnimationParams;
+
+        LaunchSharedAnimationProvider(ActivityRecord target,
+                WindowState pivotWindow,
+                ISharedAnimationProvider animationProvider,
+                SharedAnimationParams animationParams) {
+            mTarget = target;
+            mPivotWindow = pivotWindow;
+            mAnimationProvider = animationProvider;
+            mAnimationParams = animationParams;
+        }
     }
 
     private boolean shouldApplyAnimOptionsToTask(@Nullable Task task) {
@@ -3464,7 +3561,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
         final AnimationOptions animOptionsForActivityTransition =
                 calculateAnimationOptionsForActivityTransition(type, sortedTargets);
-
+        final AnimationOptions animOptionsForTaskTransition =
+                calculateAnimationOptionsForTaskTransition(sortedTargets);
         final ArraySet<WindowContainer> occludedAtEndContainers = new ArraySet<>();
         // Convert all the resolved ChangeInfos into TransactionInfo.Change objects in order.
         final int count = sortedTargets.size();
@@ -3609,6 +3707,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             AnimationOptions animOptions = null;
             if (activityRecord != null && animOptionsForActivityTransition != null) {
                 animOptions = animOptionsForActivityTransition;
+            } else if (task != null && animOptionsForTaskTransition != null
+                    && (change.getMode() == TRANSIT_TO_BACK || change.getMode() == TRANSIT_CLOSE)) {
+                animOptions = animOptionsForTaskTransition;
             } else if (isEmbeddedTaskFragment) {
                 final TaskFragmentAnimationParams params = taskFragment.getAnimationParams();
                 if (params.hasOverrideAnimation()) {
@@ -3688,6 +3789,43 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 animOptions = TransitionInfo.AnimationOptions
                         .makeAnimOptionsFromLayoutParameters(animLp);
                 animOptions.setUserId(animLpActivity.mUserId);
+            }
+        }
+        return animOptions;
+    }
+
+    /**
+     * Calculates {@link AnimationOptions} for shared surface animation.
+     * It returns a valid {@link AnimationOptions} if:
+     * <ul>
+     *   <li>the top animation target is Task</li>
+     *   <li>there's a {@link android.window.sharedsurface.SharedAnimationProvider} was set for the
+     *   close task transition.</li>
+     * </ul>
+     * Otherwise, it returns {@code null}.
+     */
+    @VisibleForTesting
+    @Nullable
+    static AnimationOptions calculateAnimationOptionsForTaskTransition(
+            @NonNull ArrayList<ChangeInfo> sortedTargets) {
+        TransitionInfo.AnimationOptions animOptions = null;
+        // Iterate through sorted targets to find the first task that is closing.
+        for (int i = 0; i < sortedTargets.size(); i++) {
+            final WindowContainer<?> wc = sortedTargets.get(i).mContainer;
+
+            if (wc instanceof Task task && !task.isVisibleRequested()) {
+                final SharedSurfaceProviderInfo provider =
+                        task.mWmService.mSharedSurfaceAnimationManager
+                                .getMatchFilterProviderIfExist(task, sortedTargets);
+                final ActivityRecord topActivity = task.getTopMostActivity();
+                if (provider != null && topActivity != null) {
+                    animOptions = TransitionInfo.AnimationOptions
+                            .makeCommonAnimOptions(topActivity.packageName);
+                    animOptions.setSharedAnimationProvider(provider);
+                    return animOptions;
+                }
+                // Only check the top-most non-wallpaper closing task.
+                break;
             }
         }
         return animOptions;
