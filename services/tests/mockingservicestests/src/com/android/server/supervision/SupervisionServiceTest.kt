@@ -51,6 +51,7 @@ import android.content.pm.PackageManager.PERMISSION_DENIED
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.pm.PackageManagerInternal
 import android.content.pm.ResolveInfo
+import android.content.pm.SuspendDialogInfo
 import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FOR_TESTING
 import android.content.pm.UserInfo.FLAG_FULL
@@ -1260,6 +1261,7 @@ class SupervisionServiceTest {
         Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
     )
     fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
+        mockApplicationInfo(PACKAGE_NAME)
         setAndVerifyPackagePolicy(
             PACKAGE_POLICY_TIME_LIMIT_BUILDER.setTimeLimit(Duration.ofHours(1)).build()
         )
@@ -1492,9 +1494,9 @@ class SupervisionServiceTest {
 
         val expectedSuspended = policy.type == PackageUsagePolicy.TYPE_TIME_LIMIT
         if (Flags.enableSupervisionPackageUsageApis()) {
-            verifyPackageSuspendedByAdmin(expectedSuspended)
+            verifyPackageSuspendedBySystem(expectedSuspended)
         } else {
-            verifyPackageSuspendedByAdminNotCalled()
+            verifyPackageSuspendedBySystemNotCalled()
         }
 
         val expectedHidden = policy.type == PackageUsagePolicy.TYPE_BLOCKED
@@ -1514,13 +1516,29 @@ class SupervisionServiceTest {
         return policy
     }
 
-    private fun verifyPackageSuspendedByAdmin(suspended: Boolean) {
+    private fun verifyPackageSuspendedBySystem(suspended: Boolean) {
+        val captor = argumentCaptor<SuspendDialogInfo>()
         verify(mockPackageManagerInternal)
-            .setPackagesSuspendedByAdmin(eq(USER_ID), eq(arrayOf(PACKAGE_NAME)), eq(suspended))
+            .setPackagesSuspendedBySystemEntity(
+                eq(USER_ID),
+                eq(arrayOf(PACKAGE_NAME)),
+                eq(suspended),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                captor.capture(),
+            )
+
+        if (suspended) {
+            val dialogInfo = captor.firstValue
+            assertThat(dialogInfo).isNotNull()
+            assertThat(dialogInfo.title).isNotNull()
+            assertThat(dialogInfo.dialogMessage).isNotNull()
+            assertThat(dialogInfo.neutralButtonText).isNotNull()
+        }
     }
 
-    private fun verifyPackageSuspendedByAdminNotCalled() {
-        verify(mockPackageManagerInternal, never()).setPackagesSuspendedByAdmin(any(), any(), any())
+    private fun verifyPackageSuspendedBySystemNotCalled() {
+        verify(mockPackageManagerInternal, never())
+            .setPackagesSuspendedBySystemEntity(any(), any(), any(), any(), any())
     }
 
     private fun verifyApplicationHiddenNotification(
@@ -1601,17 +1619,22 @@ class SupervisionServiceTest {
         awaitServiceThreadIdle()
     }
 
-    private fun setApplicationHiddenSetting(packageName: String, hidden: Boolean) {
+    private fun mockApplicationInfo(packageName: String): ApplicationInfo {
         val appInfo = mock<ApplicationInfo>()
         whenever(
                 mockPackageManager.getApplicationInfoAsUser(
-                    packageName,
-                    PackageManager.MATCH_UNINSTALLED_PACKAGES,
-                    UserHandle.of(USER_ID),
+                    eq(packageName),
+                    any<Int>(),
+                    any<UserHandle>(),
                 )
             )
             .thenReturn(appInfo)
-        whenever(appInfo.loadLabel(mockPackageManager)).thenReturn("Test App")
+        whenever(appInfo.loadLabel(any<PackageManager>())).thenReturn("Test App")
+        return appInfo
+    }
+
+    private fun setApplicationHiddenSetting(packageName: String, hidden: Boolean) {
+        mockApplicationInfo(packageName)
         whenever(
                 mockPackageManager.getApplicationHiddenSettingAsUser(
                     packageName,

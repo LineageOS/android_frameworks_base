@@ -306,7 +306,26 @@ public abstract class PackageManagerInternal {
     public abstract String[] setPackagesSuspendedByAdmin(
             @UserIdInt int userId, @NonNull String[] packageNames, boolean suspended);
 
-
+    /**
+     * Suspend or unsuspend packages upon system entity request.
+     *
+     * @param userId the user ID of the target user
+     * @param packageNames the package names for which to set the suspended status
+     * @param suspended whether the packages should be suspended or unsuspended
+     * @param systemEntity the identifier for the system entity that is setting the suspended
+     *     status. A system entity is an authority representing a system-level component or concept,
+     *     ensuring uniqueness when coexisting with other suspend authorities.
+     * @param dialogInfo an optional {@link SuspendDialogInfo} object describing the dialog to be
+     *     shown
+     * @return an array of package names for which the suspended status could not be set as
+     *     requested in this method
+     */
+    public abstract String[] setPackagesSuspendedBySystemEntity(
+            @UserIdInt int userId,
+            @NonNull String[] packageNames,
+            boolean suspended,
+            @NonNull String systemEntity,
+            @Nullable SuspendDialogInfo dialogInfo);
 
     /**
      * Unsuspends all packages that were previously suspended by a specific suspending package.
