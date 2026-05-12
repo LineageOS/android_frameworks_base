@@ -35,7 +35,6 @@ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAw
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.statusbar.CommandQueue
-import com.android.systemui.statusbar.StatusBarAlwaysUseRegionSampling
 import com.android.systemui.statusbar.core.StatusBarInitializer.StatusBarViewLifecycleListener
 import com.android.systemui.statusbar.data.model.StatusBarAppearance
 import com.android.systemui.statusbar.data.model.StatusBarMode
@@ -287,10 +286,7 @@ constructor(
                     null
                 } else {
                     val originalAppearanceRegions =
-                        if (
-                            StatusBarAlwaysUseRegionSampling.isAnyRegionSamplingEnabled &&
-                                sampledAppearanceRegions.isNotEmpty()
-                        ) {
+                        if (sampledAppearanceRegions.isNotEmpty()) {
                             sampledAppearanceRegions
                         } else {
                             originalAttributes.appearanceRegions

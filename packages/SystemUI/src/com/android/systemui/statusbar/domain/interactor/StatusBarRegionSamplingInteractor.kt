@@ -21,7 +21,6 @@ import com.android.internal.view.AppearanceRegion
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.statusbar.StatusBarAlwaysUseRegionSampling
-import com.android.systemui.statusbar.StatusBarRegionSampling
 import com.android.systemui.uimode.data.repository.ForceInvertRepository
 import dagger.Binds
 import dagger.Module
@@ -58,19 +57,14 @@ constructor(
     override val isRegionSamplingEnabled =
         if (StatusBarAlwaysUseRegionSampling.isEnabled) {
             flowOf(true)
-        } else if (StatusBarRegionSampling.isEnabled) {
-            forceInvertRepository.isForceInvertDark
         } else {
-            flowOf(false)
+            forceInvertRepository.isForceInvertDark
         }
 
     override fun setSampledAppearanceRegions(
         displayId: Int,
         appearanceRegions: List<AppearanceRegion?>,
     ) {
-        if (!StatusBarAlwaysUseRegionSampling.isAnyRegionSamplingEnabled) {
-            return
-        }
         val statusBarModePerDisplayRepository =
             displaySubcomponentRepo[displayId]?.statusBarModeRepo
         statusBarModePerDisplayRepository?.setSampledAppearanceRegions(

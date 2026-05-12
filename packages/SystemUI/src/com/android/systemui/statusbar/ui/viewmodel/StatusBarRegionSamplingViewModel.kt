@@ -25,7 +25,6 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.kairos.awaitClose
 import com.android.systemui.lifecycle.HydratedActivatable
-import com.android.systemui.statusbar.StatusBarRegionSampling
 import com.android.systemui.statusbar.domain.interactor.StatusBarRegionSamplingInteractor
 import com.android.systemui.util.boundsOnScreen
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -244,7 +243,6 @@ constructor(
             // Unused, only for identification in testing
             purpose: RegionSamplingHelperFactory.Purpose,
         ): RegionSamplingHelper {
-            StatusBarRegionSampling.expectInNewMode()
             return RegionSamplingHelper(view, callback, mainExecutor, backgroundExecutor)
         }
     }
