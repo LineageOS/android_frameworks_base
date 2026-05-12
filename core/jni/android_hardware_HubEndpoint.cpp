@@ -17,7 +17,6 @@
 #define LOG_TAG "HubEndpointJNI"
 
 #include <android/looper.h>
-#include <android_chre_flags.h>
 #include <nativehelper/JNIHelp.h>
 #include <unistd.h>
 
@@ -48,7 +47,6 @@ using ::aidl::android::hardware::contexthub::DataFlowId;
 using ::aidl::android::hardware::contexthub::DataFlowSinkContext;
 using ::aidl::android::hardware::contexthub::EndpointId;
 using ::aidl::android::hardware::contexthub::SharedDataRegion;
-using android::chre::flags::fmcq_support_variable_sized_data_flow_fix;
 using android::contexthub::data_flow::AllocatorRegion;
 using android::contexthub::data_flow::ConsumerManager;
 using android::contexthub::data_flow::ConsumerPolicyBuilder;
@@ -446,69 +444,49 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
 
     std::optional<std::variant<UntypedProducer, VariableDataProducer>> producer = std::nullopt;
     size_t queueOffset;
-    if (fmcq_support_variable_sized_data_flow_fix()) {
-        bool isFixedSize = elementSize > 0;
-        std::optional<std::pair<size_t, size_t>> fixedSizeConfig = std::nullopt;
-        size_t minBlockCount = 1;
-        size_t maxBlockCount = kBlockCapacityInBytes;
-        if (isFixedSize) {
-            fixedSizeConfig = std::make_pair(static_cast<size_t>(elementSize),
-                                             static_cast<size_t>(alignment));
-            size_t minElementSize = static_cast<size_t>(elementSize) * minElementCount;
-            size_t maxElementSize = static_cast<size_t>(elementSize) * maxElementCount;
-            minBlockCount = 1 + (minElementSize - 1) / kBlockCapacityInBytes;
-            maxBlockCount = 1 + (maxElementSize - 1) / kBlockCapacityInBytes;
-        }
-
-        if (isFixedSize) {
-            pw::Result<UntypedProducer> producerRes =
-                    UntypedProducer::createRemote(alloc.value(),
-                                                  kBlockCapacityInBytes /
-                                                          static_cast<size_t>(elementSize),
-                                                  static_cast<size_t>(elementSize),
-                                                  static_cast<size_t>(alignment), maxBlockCount,
-                                                  minBlockCount, resource->getNotifier(),
-                                                  std::move(args));
-            RETURN_ON_FALSE(producerRes.ok(), nullptr,
-                            (std::string("Failed to create fixed size producer: ") +
-                             producerRes.status().str())
-                                    .c_str());
-            producer = std::move(*producerRes);
-        } else {
-            pw::Result<VariableDataProducer> producerRes =
-                    VariableDataProducer::createRemote(alloc.value(), kBlockCapacityInBytes,
-                                                       maxBlockCount, minBlockCount,
-                                                       resource->getNotifier(), std::move(args));
-            RETURN_ON_FALSE(producerRes.ok(), nullptr,
-                            (std::string("Failed to create variable size producer: ") +
-                             producerRes.status().str())
-                                    .c_str());
-            producer = std::move(*producerRes);
-        }
-
-        if (producer->index() == 0) {
-            queueOffset = std::get<UntypedProducer>(*producer).getQueueOffset();
-        } else {
-            queueOffset = std::get<VariableDataProducer>(*producer).getQueueOffset();
-        }
-    } else {
+    bool isFixedSize = elementSize > 0;
+    std::optional<std::pair<size_t, size_t>> fixedSizeConfig = std::nullopt;
+    size_t minBlockCount = 1;
+    size_t maxBlockCount = kBlockCapacityInBytes;
+    if (isFixedSize) {
+        fixedSizeConfig =
+                std::make_pair(static_cast<size_t>(elementSize), static_cast<size_t>(alignment));
         size_t minElementSize = static_cast<size_t>(elementSize) * minElementCount;
         size_t maxElementSize = static_cast<size_t>(elementSize) * maxElementCount;
-        // The min block count >= 1, and maxBlockCount >= minBlockCount
-        size_t minBlockCount = 1 + (minElementSize - 1) / kBlockCapacityInBytes;
-        size_t maxBlockCount = 1 + (maxElementSize - 1) / kBlockCapacityInBytes;
-        auto producerRes = UntypedProducer::createRemote(alloc.value(),
-                                                         kBlockCapacityInBytes /
-                                                                 static_cast<size_t>(elementSize),
-                                                         static_cast<size_t>(elementSize),
-                                                         static_cast<size_t>(alignment),
-                                                         maxBlockCount, minBlockCount,
-                                                         resource->getNotifier(), std::move(args));
+        minBlockCount = 1 + (minElementSize - 1) / kBlockCapacityInBytes;
+        maxBlockCount = 1 + (maxElementSize - 1) / kBlockCapacityInBytes;
+    }
+
+    if (isFixedSize) {
+        pw::Result<UntypedProducer> producerRes =
+                UntypedProducer::createRemote(alloc.value(),
+                                              kBlockCapacityInBytes /
+                                                      static_cast<size_t>(elementSize),
+                                              static_cast<size_t>(elementSize),
+                                              static_cast<size_t>(alignment), maxBlockCount,
+                                              minBlockCount, resource->getNotifier(),
+                                              std::move(args));
         RETURN_ON_FALSE(producerRes.ok(), nullptr,
-                        (std::string("Failed to create producer: ") + producerRes.status().str())
+                        (std::string("Failed to create fixed size producer: ") +
+                         producerRes.status().str())
                                 .c_str());
-        queueOffset = producerRes->getQueueOffset();
-        producer = std::move(producerRes.value());
+        producer = std::move(*producerRes);
+    } else {
+        pw::Result<VariableDataProducer> producerRes =
+                VariableDataProducer::createRemote(alloc.value(), kBlockCapacityInBytes,
+                                                   maxBlockCount, minBlockCount,
+                                                   resource->getNotifier(), std::move(args));
+        RETURN_ON_FALSE(producerRes.ok(), nullptr,
+                        (std::string("Failed to create variable size producer: ") +
+                         producerRes.status().str())
+                                .c_str());
+        producer = std::move(*producerRes);
+    }
+
+    if (producer->index() == 0) {
+        queueOffset = std::get<UntypedProducer>(*producer).getQueueOffset();
+    } else {
+        queueOffset = std::get<VariableDataProducer>(*producer).getQueueOffset();
     }
 
     auto flow = resource->getNotificationManager()->prepareHostProducerDataFlowInfo();
@@ -623,32 +601,18 @@ static jintArray android_hardware_HubEndpoint_enableHostSink(
 
     std::optional<std::variant<UntypedConsumer, VariableDataConsumer>> consumer = std::nullopt;
     std::vector<jint> out;
-    if (fmcq_support_variable_sized_data_flow_fix()) {
-        pw::Result<std::variant<UntypedConsumer, VariableDataConsumer>> consumerRes =
-                createRemoteConsumer(region, descRegion, queueOffset, metadataOffset,
-                                     std::move(args));
-        RETURN_ON_FALSE(consumerRes.ok(), nullptr,
-                        (std::string("Failed to create sink: ") + consumerRes.status().str())
-                                .c_str());
-        consumer = std::move(consumerRes.value());
+    pw::Result<std::variant<UntypedConsumer, VariableDataConsumer>> consumerRes =
+            createRemoteConsumer(region, descRegion, queueOffset, metadataOffset, std::move(args));
+    RETURN_ON_FALSE(consumerRes.ok(), nullptr,
+                    (std::string("Failed to create sink: ") + consumerRes.status().str()).c_str());
+    consumer = std::move(consumerRes.value());
 
-        if (consumer->index() == 0) {
-            out.push_back(std::get<UntypedConsumer>(*consumer).getElementSize());
-            out.push_back(std::get<UntypedConsumer>(*consumer).getElementAlignment());
-        } else {
-            out.push_back(-1); // element size
-            out.push_back(1);  // element alignment
-        }
+    if (consumer->index() == 0) {
+        out.push_back(std::get<UntypedConsumer>(*consumer).getElementSize());
+        out.push_back(std::get<UntypedConsumer>(*consumer).getElementAlignment());
     } else {
-        auto consumerRes = UntypedConsumer::createRemote(region, descRegion, queueOffset,
-                                                         metadataOffset, std::move(args));
-        RETURN_ON_FALSE(consumerRes.ok(), nullptr,
-                        (std::string("Failed to create sink: ") + consumerRes.status().str())
-                                .c_str());
-
-        out.push_back(consumerRes->getElementSize());
-        out.push_back(consumerRes->getElementAlignment());
-        consumer = std::move(consumerRes.value());
+        out.push_back(-1); // element size
+        out.push_back(1);  // element alignment
     }
 
     jintArray javaArray = env->NewIntArray(out.size());
@@ -688,15 +652,13 @@ static jint android_hardware_HubEndpoint_sourcePush(JNIEnv* env, jobject /*thiz*
                         (std::string("Failed to push data to queue: ") + pushResult.status().str())
                                 .c_str());
         numElementsPushed = pushResult.value();
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
+    } else {
         pw::Status status = std::get<VariableDataProducer>(producer).push(byteSpan);
         env->ReleaseByteArrayElements(data, dataPtr, JNI_ABORT);
         RETURN_ON_FALSE(status.ok(), 0,
                         (std::string("Failed to push variable data to queue: ") + status.str())
                                 .c_str());
         numElementsPushed = 1;
-    } else {
-        return 0;
     }
 
     return static_cast<jint>(numElementsPushed);
@@ -713,10 +675,8 @@ static jboolean android_hardware_HubEndpoint_sourceFull(JNIEnv* env, jobject /*t
     std::variant<UntypedProducer, VariableDataProducer>& producer = sourceWrapper->getProducer();
     if (producer.index() == 0) {
         return static_cast<jboolean>(std::get<UntypedProducer>(producer).full());
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        return static_cast<jboolean>(std::get<VariableDataProducer>(producer).full());
     } else {
-        return JNI_FALSE;
+        return static_cast<jboolean>(std::get<VariableDataProducer>(producer).full());
     }
 }
 
@@ -731,10 +691,8 @@ static jint android_hardware_HubEndpoint_sourceSize(JNIEnv* env, jobject /*thiz*
     std::variant<UntypedProducer, VariableDataProducer>& producer = sourceWrapper->getProducer();
     if (producer.index() == 0) {
         return static_cast<jint>(std::get<UntypedProducer>(producer).size(includeReserved));
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        return static_cast<jint>(std::get<VariableDataProducer>(producer).size(includeReserved));
     } else {
-        return 0;
+        return static_cast<jint>(std::get<VariableDataProducer>(producer).size(includeReserved));
     }
 }
 
@@ -760,7 +718,7 @@ static jbyteArray android_hardware_HubEndpoint_sinkRequestData(JNIEnv* env, jobj
             if (elementCount > static_cast<jint>(sizeResult.value())) {
                 return nullptr;
             }
-        } else if (fmcq_support_variable_sized_data_flow_fix()) {
+        } else {
             pw::Result<size_t> headSizeResult =
                     std::get<VariableDataConsumer>(consumer).getHeadSize();
             RETURN_ON_FALSE(headSizeResult.ok(), nullptr,
@@ -771,28 +729,22 @@ static jbyteArray android_hardware_HubEndpoint_sinkRequestData(JNIEnv* env, jobj
             if (elementCount > static_cast<jint>(headSizeResult.value())) {
                 return nullptr;
             }
-        } else {
-            return nullptr;
         }
     }
 
     std::vector<std::byte> output;
     if (consumer.index() == 0) {
         output.resize(elementCount * std::get<UntypedConsumer>(consumer).getElementSize());
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        output.resize(headSize);
     } else {
-        return nullptr;
+        output.resize(headSize);
     }
 
     pw::ByteSpan outputSpan(output.data(), output.size());
     pw::Status popStatus;
     if (consumer.index() == 0) {
         popStatus = std::get<UntypedConsumer>(consumer).pop(outputSpan);
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        popStatus = std::get<VariableDataConsumer>(consumer).pop(outputSpan);
     } else {
-        return nullptr;
+        popStatus = std::get<VariableDataConsumer>(consumer).pop(outputSpan);
     }
 
     RETURN_ON_FALSE(popStatus.ok(), nullptr,
@@ -820,10 +772,8 @@ static jboolean android_hardware_HubEndpoint_sinkSyncToSource(JNIEnv* env, jobje
     pw::Status syncStatus;
     if (consumer.index() == 0) {
         syncStatus = std::get<UntypedConsumer>(consumer).resync(offset);
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        syncStatus = std::get<VariableDataConsumer>(consumer).resync(offset);
     } else {
-        return JNI_FALSE;
+        syncStatus = std::get<VariableDataConsumer>(consumer).resync(offset);
     }
 
     RETURN_ON_FALSE(syncStatus.ok(), JNI_FALSE,
@@ -842,12 +792,10 @@ static jboolean android_hardware_HubEndpoint_sinkSourceCanOverwriteReadPosition(
 
     std::variant<UntypedConsumer, VariableDataConsumer>& consumer = sinkWrapper->getConsumer();
     pw::Result<bool> overwritableResult;
-    if (consumer.index() == 1) {
+    if (consumer.index() == 0) {
         overwritableResult = std::get<UntypedConsumer>(consumer).isOverwritable();
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        overwritableResult = std::get<VariableDataConsumer>(consumer).isOverwritable();
     } else {
-        return JNI_FALSE;
+        overwritableResult = std::get<VariableDataConsumer>(consumer).isOverwritable();
     }
 
     RETURN_ON_FALSE(overwritableResult.ok(), JNI_FALSE,
@@ -870,10 +818,8 @@ static jint android_hardware_HubEndpoint_sinkSize(JNIEnv* env, jobject /*thiz*/,
     pw::Result<size_t> sizeResult;
     if (consumer.index() == 0) {
         sizeResult = std::get<UntypedConsumer>(consumer).size();
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
-        sizeResult = std::get<VariableDataConsumer>(consumer).size();
     } else {
-        return 0;
+        sizeResult = std::get<VariableDataConsumer>(consumer).size();
     }
 
     RETURN_ON_FALSE(sizeResult.ok(), 0,
@@ -972,12 +918,10 @@ static jint android_hardware_HubEndpoint_mapOffloadSinkRegion(
     if (producer.index() == 0) {
         ConsumerManager consumerManager = std::get<UntypedProducer>(producer).getConsumerManager();
         consDescOffsetRes = consumerManager.addConsumer(sinkId, policy, &result.value());
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
+    } else {
         ConsumerManager consumerManager =
                 std::get<VariableDataProducer>(producer).getConsumerManager();
         consDescOffsetRes = consumerManager.addConsumer(sinkId, policy, &result.value());
-    } else {
-        return 0;
     }
 
     RETURN_ON_FALSE(consDescOffsetRes.ok(), 0,
@@ -1006,12 +950,10 @@ static jint android_hardware_HubEndpoint_addOffloadSinkInPrimaryRegion(
     if (producer.index() == 0) {
         ConsumerManager consumerManager = std::get<UntypedProducer>(producer).getConsumerManager();
         consDescOffsetRes = consumerManager.addConsumer(sinkId, policy);
-    } else if (fmcq_support_variable_sized_data_flow_fix()) {
+    } else {
         ConsumerManager consumerManager =
                 std::get<VariableDataProducer>(producer).getConsumerManager();
         consDescOffsetRes = consumerManager.addConsumer(sinkId, policy);
-    } else {
-        return 0;
     }
 
     RETURN_ON_FALSE(consDescOffsetRes.ok(), 0,
@@ -1042,7 +984,7 @@ static void android_hardware_HubEndpoint_updateSinkPolicy(JNIEnv* env, jobject /
                 ConsumerManager consumerManager =
                         std::get<UntypedProducer>(producer).getConsumerManager();
                 consumerManager.updateConsumerPolicy(sinkId, policy);
-            } else if (fmcq_support_variable_sized_data_flow_fix()) {
+            } else {
                 ConsumerManager consumerManager =
                         std::get<VariableDataProducer>(producer).getConsumerManager();
                 consumerManager.updateConsumerPolicy(sinkId, policy);
