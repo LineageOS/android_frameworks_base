@@ -2669,6 +2669,57 @@ public class DesktopModeLaunchParamsModifierTests extends
         assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_RESPECT_DISPLAY_PHASE_IN_MODIFIERS)
+    public void testCalculate_respectDisplayPhase_returnsDone() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenReturn(true);
+
+        // Create a freeform display and launch root.
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final TaskDisplayArea tda = display.getDefaultTaskDisplayArea();
+
+        final Task freeformRoot = createDesktopRootTask(display);
+        tda.setLaunchRootTask(freeformRoot,
+                new int[]{WINDOWING_MODE_FREEFORM}, new int[]{ACTIVITY_TYPE_STANDARD});
+
+        final Task task = createStandardTask(display);
+
+        // Even with freeform setup, it should return DONE early in PHASE_DISPLAY.
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder()
+                .setTask(task)
+                .setPhase(LaunchParamsController.LaunchParamsModifier.PHASE_DISPLAY)
+                .calculate());
+        assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RESPECT_DISPLAY_PHASE_IN_MODIFIERS)
+    public void testCalculate_displayPhase_returnsDone() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenReturn(true);
+
+        // Create a freeform display to ensure desktop-first policy applies if it continues.
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final TaskDisplayArea tda = display.getDefaultTaskDisplayArea();
+
+        // Create a freeform launch root to make isAnyDeskActive true.
+        final Task freeformRoot = createDesktopRootTask(display);
+        tda.setLaunchRootTask(freeformRoot,
+                new int[]{WINDOWING_MODE_FREEFORM}, new int[]{ACTIVITY_TYPE_STANDARD});
+
+        final Task task = createStandardTask(display);
+
+        // Expect RESULT_DONE because desktop-first policy applies and returns DONE.
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder()
+                .setTask(task)
+                .setPhase(LaunchParamsController.LaunchParamsModifier.PHASE_DISPLAY)
+                .calculate());
+
+        // If it continues, it will set windowing mode to FREEFORM.
+        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
+    }
+
     private Task createTask(DisplayContent display, int windowingMode, int activityType,
             boolean isResizeable, String packageName, int userId, boolean createdByOrganizer,
             boolean createActivity, Task parent) {

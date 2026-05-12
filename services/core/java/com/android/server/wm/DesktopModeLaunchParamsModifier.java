@@ -117,6 +117,10 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
+        if (Flags.respectDisplayPhaseInModifiers() && phase == PHASE_DISPLAY) {
+            return RESULT_DONE;
+        }
+
         boolean hasLaunchWindowingMode = false;
         final boolean inDesktopMode = suggestedDisplayArea.inFreeformWindowingMode()
                 || suggestedDisplayArea.getTopMostVisibleNonAotFreeformActivity() != null;
