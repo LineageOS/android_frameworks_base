@@ -10549,6 +10549,23 @@ package android.app.usage {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.usage.AppUsageDuration> CREATOR;
   }
 
+  @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") public final class AppUsageDurationQuery implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getEndTimeMillis();
+    method public int getIntervalType();
+    method public long getStartTimeMillis();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.usage.AppUsageDurationQuery> CREATOR;
+  }
+
+  @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") public static final class AppUsageDurationQuery.Builder {
+    ctor public AppUsageDurationQuery.Builder(long, long, int);
+    method @NonNull public android.app.usage.AppUsageDurationQuery build();
+    method @NonNull public android.app.usage.AppUsageDurationQuery.Builder setEndTimeMillis(long);
+    method @NonNull public android.app.usage.AppUsageDurationQuery.Builder setIntervalType(int);
+    method @NonNull public android.app.usage.AppUsageDurationQuery.Builder setStartTimeMillis(long);
+  }
+
   public final class ConfigurationStats implements android.os.Parcelable {
     ctor public ConfigurationStats(android.app.usage.ConfigurationStats);
     method public int describeContents();
@@ -10689,6 +10706,7 @@ package android.app.usage {
     method public int getAppStandbyBucket();
     method public boolean isAppInactive(String);
     method @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) public java.util.Map<String, android.app.usage.UsageStats> queryAndAggregateUsageStats(long, long);
+    method @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") @NonNull @RequiresPermission(android.Manifest.permission.QUERY_APP_USAGE) public java.util.List<android.app.usage.AppUsageDuration> queryAppUsageDuration(@NonNull android.app.usage.AppUsageDurationQuery);
     method @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) public java.util.List<android.app.usage.ConfigurationStats> queryConfigurations(int, long, long);
     method @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) public java.util.List<android.app.usage.EventStats> queryEventStats(int, long, long);
     method @Nullable @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) public android.app.usage.UsageEvents queryEvents(@NonNull android.app.usage.UsageEventsQuery);
