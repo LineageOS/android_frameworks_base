@@ -20,6 +20,8 @@ import android.app.ListActivity;
 import android.content.Context;
 import android.content.IntentFilter;
 import android.os.Bundle;
+import android.os.SharedMemory;
+import android.system.ErrnoException;
 import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -46,9 +48,9 @@ public class TestActivity extends ListActivity {
 
     // A list of tests: this app can be run interactively.
     Test[] mTests = new Test[] {
-        new Test("Memory 0") {
+        new Test("MemoryLimiter kill test") {
             void run() {
-                setMemory(0);
+                growMemoryToKill(2);
             }
         },
         new Test("Memory 1024") {
@@ -125,15 +127,54 @@ public class TestActivity extends ListActivity {
     // application.
     final ArrayList<ByteBuffer> mMemory = new ArrayList<>();
 
-    // Change the bloat memory to <n> units. The units are 1M.  The target is absolute, not
+    // A special adjustment routine that grows without bound.  This is an infinite loop that exits
+    // when the process is killed.  This growth method allocates shared memory rather than rather
+    // than direct byte buffers.  The shared memory does not contribute to the JVM heap and can,
+    // therefore, grow past the heap limit.
+    //
+    // This method grows memory in 10MB chunks with a small delay in between.  This causes the
+    // growth to be slow enough that the application is not killed by a system OOM before the
+    // MemoryLimiter can get to it.
+    void adjustMemoryToKill(int delay) {
+        final int scale = 10;
+        final int bytes = scale * MEG;
+        Log.i(TAG, "Adjusting memory to infinite");
+        try {
+            while (true) {
+                SharedMemory mem = SharedMemory.create(null, bytes);
+                ByteBuffer b = mem.mapReadWrite();
+                for (int i = 0; i < bytes; i++) {
+                    b.put(i, (byte) ThreadLocalRandom.current().nextInt(0, 256));
+                }
+                mMemory.add(b);
+                if (delay > 0) {
+                    try {
+                        Thread.sleep(delay * 1000);
+                    } catch (InterruptedException e) {
+                        // Meh.  Ignore and keep going.
+                    }
+                }
+                Log.i(TAG, String.format("memory is now %dMB", scale * mMemory.size()));
+            }
+        } catch (ErrnoException e) {
+            Log.e(TAG, "Growth interrupted: " + e);
+        } finally {
+            // This line of code will never execute unless there is some error.
+            Log.e(TAG, "Infinite memory growth interrupted");
+        }
+    }
+
+    // Change the bloat memory to <size> units. The units are 1M.  The target is absolute, not
     // relative.  The delay has units of seconds and is the time between 1M allocations.
     // Allocation is in native memory to avoid JVM restrictions.  The direct arrays are filled
     // with random numbers to make compaction in zram inefficient.
+    // As a special case, a size of 0 means "grow forever".
     void adjustMemory(int size, int delay) {
-        Log.i(TAG, String.format("Adjusting memory to %dMB, delay=%ds, current=%dMB",
-                        size, delay, mBaseline));
+        Log.i(TAG, String.format("Adjusting memory to %s, delay=%ds, current=%dMB",
+                        (size > 0) ? String.format("%dMB", size) : "infinite",
+                        delay, mBaseline));
 
-        while (mMemory.size() + mBaseline > size) {
+        while (mMemory.size() > 0 && mMemory.size() + mBaseline > size) {
             mMemory.remove(0);
         }
         for (int j = mMemory.size() + mBaseline; j < size; j++) {
@@ -166,5 +207,15 @@ public class TestActivity extends ListActivity {
 
     void setMemory(int size) {
         setMemory(size, 0);
+    }
+
+    void growMemoryToKill(int delay) {
+        // Adjust the memory in a separate thread to avoid an input ANR.
+        Runnable myTask = () -> {
+            adjustMemoryToKill(delay);
+        };
+
+        // Submit the task for execution.  The Future<> is discarded.
+        mMemoryService.submit(myTask);
     }
 }
