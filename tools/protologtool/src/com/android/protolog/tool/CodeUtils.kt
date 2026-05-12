@@ -16,31 +16,18 @@
 
 package com.android.protolog.tool
 
-import com.android.internal.protolog.common.LogLevel
 import com.github.javaparser.ast.CompilationUnit
 import com.github.javaparser.ast.ImportDeclaration
 import com.github.javaparser.ast.expr.BinaryExpr
 import com.github.javaparser.ast.expr.Expression
 import com.github.javaparser.ast.expr.StringLiteralExpr
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr
-import java.util.UUID
 
 object CodeUtils {
+
     /**
      * Returns a stable hash of a string. We reimplement String::hashCode() for readability reasons.
      */
-    fun hash(
-        filePath: String,
-        lineNumber: Int,
-        messageString: String,
-        logLevel: LogLevel,
-        logGroup: LogGroup,
-    ): Long {
-        val fullStringIdentifier =
-            "${filePath}${lineNumber}${messageString}${logLevel.name}${logGroup.name}"
-        return UUID.nameUUIDFromBytes(fullStringIdentifier.toByteArray()).mostSignificantBits
-    }
-
     fun checkWildcardStaticImported(code: CompilationUnit, className: String, fileName: String) {
         code.findAll(ImportDeclaration::class.java).forEach { im ->
             if (im.isStatic && im.isAsterisk && im.name.toString() == className) {
@@ -96,5 +83,15 @@ object CodeUtils {
                     context,
                 )
         }
+    }
+
+    private val SANITIZE_REGEX = Regex("[^a-zA-Z0-9_]")
+
+    fun getSanitizedFileName(filePath: String): String {
+        return java.io.File(filePath).nameWithoutExtension.replace(SANITIZE_REGEX, "_")
+    }
+
+    fun resolveGroupName(groupExpressionString: String): String {
+        return groupExpressionString.substringAfterLast('.').trim()
     }
 }

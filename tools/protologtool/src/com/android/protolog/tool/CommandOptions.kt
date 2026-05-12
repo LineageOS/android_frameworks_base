@@ -111,15 +111,6 @@ class CommandOptions(args: Array<String>) {
             return name
         }
 
-        private fun validateOutputFilePath(name: String): String {
-            if (!name.endsWith(".winscope")) {
-                throw InvalidCommandException(
-                    "Winscope file (ending with .winscope) required, " + "got $name instead"
-                )
-            }
-            return name
-        }
-
         private fun validateConfigFileName(name: String): String {
             if (!name.endsWith(".json") && !name.endsWith(".pb")) {
                 throw InvalidCommandException(
@@ -130,20 +121,9 @@ class CommandOptions(args: Array<String>) {
             return name
         }
 
-        private fun validateConfigType(name: String): String {
-            val validType = listOf("json", "proto")
-            if (!validType.contains(name)) {
-                throw InvalidCommandException(
-                    "Unexpected config file type. " +
-                        "Expected on of [${validType.joinToString()}], but got $name"
-                )
-            }
-            return name
-        }
-
-        private fun validateJavaInputList(list: List<String>): List<String> {
+        private fun validateSourceFileList(list: List<String>): List<String> {
             if (list.isEmpty()) {
-                throw InvalidCommandException("No java source input files")
+                throw InvalidCommandException("No source input files provided.")
             }
             list.forEach { name ->
                 if (!name.endsWith(".java") && !name.endsWith(".kt")) {
@@ -153,15 +133,6 @@ class CommandOptions(args: Array<String>) {
             return list
         }
 
-        private fun validateLogInputList(list: List<String>): String {
-            if (list.isEmpty()) {
-                throw InvalidCommandException("No log input file")
-            }
-            if (list.size > 1) {
-                throw InvalidCommandException("Only one log input file allowed")
-            }
-            return list[0]
-        }
     }
 
     val protoLogClassNameArg: String
@@ -172,7 +143,7 @@ class CommandOptions(args: Array<String>) {
     val logProtofileArg: String
     val viewerConfigFilePathArg: String
     val javacWrapperPathArg: String?
-    val javaSourceArgs: List<String>
+    val sourceArgs: List<String>
     val command: String
 
     init {
@@ -221,7 +192,7 @@ class CommandOptions(args: Array<String>) {
                 viewerConfigFilePathArg =
                     validateViewerConfigFilePath(getParam(VIEWER_CONFIG_FILE_PATH_PARAM, params))
                 javacWrapperPathArg = getOptionalParam(JAVAC_PATH_PARAM, params)
-                javaSourceArgs = validateJavaInputList(inputFiles)
+                sourceArgs = validateSourceFileList(inputFiles)
                 logProtofileArg = ""
             }
             GENERATE_CONFIG_CMD -> {
@@ -235,7 +206,7 @@ class CommandOptions(args: Array<String>) {
                 viewerConfigFilePathArg =
                     validateNotSpecified(VIEWER_CONFIG_FILE_PATH_PARAM, params)
                 javacWrapperPathArg = getOptionalParam(JAVAC_PATH_PARAM, params)
-                javaSourceArgs = validateJavaInputList(inputFiles)
+                sourceArgs = validateSourceFileList(inputFiles)
                 logProtofileArg = ""
             }
             else -> {

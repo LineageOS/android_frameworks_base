@@ -46,11 +46,13 @@ class ViewerConfigProtoBuilderTest {
         val configBuilder = ViewerConfigProtoBuilder()
 
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
+        val groupsMap = GROUPS.associateBy { it.name }
         logCallRegistry.addLogCalls(
             listOf(
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2, PATH, 456),
-            )
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2.name, PATH, 456),
+            ),
+            groupsMap,
         )
 
         val rawProto = configBuilder.build(GROUPS, logCallRegistry.getStatements())
@@ -65,11 +67,13 @@ class ViewerConfigProtoBuilderTest {
         val configBuilder = ViewerConfigProtoBuilder()
 
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
+        val groupsMap = GROUPS.associateBy { it.name }
         logCallRegistry.addLogCalls(
             listOf(
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2, PATH, 456),
-            )
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2.name, PATH, 456),
+            ),
+            groupsMap,
         )
 
         val rawProto = configBuilder.build(GROUPS, logCallRegistry.getStatements())

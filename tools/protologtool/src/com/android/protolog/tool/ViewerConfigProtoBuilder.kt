@@ -33,6 +33,7 @@ class ViewerConfigProtoBuilder : ProtoLogTool.ProtologViewerConfigBuilder {
         statements: Map<ProtoLogTool.LogCall, Long>,
     ): ByteArray {
         val configBuilder = ProtoLogViewerConfig.newBuilder()
+        val groupsMap = groups.associateBy { it.name }
 
         // TODO(b/373754057): We are passing all the groups now, because some groups might only be
         //  used by Kotlin code that is not processed, but for group that get enabled to log to
@@ -55,7 +56,10 @@ class ViewerConfigProtoBuilder : ProtoLogTool.ProtologViewerConfigBuilder {
                     .setMessageId(key)
                     .setMessage(log.messageString)
                     .setLevel(ProtoLogLevel.forNumber(log.logLevel.protoMessageId))
-                    .setGroupId(log.logGroup.id)
+                    .setGroupId(
+                        groupsMap[log.groupName]?.id
+                            ?: throw IllegalStateException("Unknown group ${log.groupName}")
+                    )
                     .setLocation("${log.filePath}:${log.lineNumber}")
             )
         }

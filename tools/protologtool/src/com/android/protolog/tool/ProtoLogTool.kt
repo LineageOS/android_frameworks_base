@@ -16,11 +16,11 @@
 
 package com.android.protolog.tool
 
-import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.common.IProtoLog
 import com.android.internal.protolog.common.LogLevel
 import com.android.internal.protolog.common.ProtoLogToolInjected
 import com.android.protolog.tool.CommandOptions.Companion.USAGE
+import com.android.tools.lint.UastEnvironment
 import com.github.javaparser.JavaParser
 import com.github.javaparser.JavaParserAdapter
 import com.github.javaparser.ParseProblemException
@@ -47,17 +47,23 @@ import com.github.javaparser.ast.expr.VariableDeclarationExpr
 import com.github.javaparser.ast.stmt.BlockStmt
 import com.github.javaparser.ast.stmt.ReturnStmt
 import com.github.javaparser.ast.type.ClassOrInterfaceType
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
+import com.intellij.psi.PsiJavaFile
+import com.intellij.psi.PsiRecursiveElementVisitor
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.OutputStream
 import java.time.LocalDateTime
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.jar.JarOutputStream
 import java.util.zip.ZipEntry
 import kotlin.math.absoluteValue
 import kotlin.system.exitProcess
+import org.jetbrains.kotlin.psi.KtFile
 
 object ProtoLogTool {
     // ANSI color codes are used here to improve the readability of the log output.
@@ -79,10 +85,17 @@ object ProtoLogTool {
     data class LogCall(
         val messageString: String,
         val logLevel: LogLevel,
-        val logGroup: LogGroup,
+        val groupName: String,
         val filePath: String,
         val lineNumber: Int,
-    )
+    ) {
+        val hash: Long by lazy {
+            val fullStringIdentifier =
+                "$filePath$lineNumber$messageString${logLevel.name}$groupName"
+            UUID.nameUUIDFromBytes(fullStringIdentifier.toByteArray(Charsets.UTF_8))
+                .mostSignificantBits
+        }
+    }
 
     private fun showHelpAndExit() {
         println(USAGE)
@@ -92,6 +105,22 @@ object ProtoLogTool {
     private fun containsProtoLogText(source: String, protoLogClassName: String): Boolean {
         val protoLogSimpleClassName = protoLogClassName.substringAfterLast('.')
         return source.contains(protoLogSimpleClassName)
+    }
+
+    // Constructs a package-relative path (e.g., org/example/Example.java).
+    // This is required because Java/Kotlin compilers expect the directory structure
+    // inside a .srcjar to match the package declarations.
+    // Note: While Java and Kotlin technically allow default packages (no package declaration),
+    // ProtoLog requires a package to avoid collisions in the generated srcjar and to maintain
+    // a clean structure.
+    private fun getPackagePath(packageName: String, file: File): String {
+        if (packageName.isEmpty()) {
+            throw CodeProcessingException(
+                "Package name is empty for file ${file.name}. ProtoLog requires all processed files to belong to a package to avoid collisions in the generated srcjar.",
+                ParsingContext(file.path, 0),
+            )
+        }
+        return packageName.replace('.', '/') + '/' + file.name
     }
 
     private fun zipEntry(path: String): ZipEntry {
@@ -105,7 +134,7 @@ object ProtoLogTool {
         // A deterministic hash based on the group jar path and the source files we are processing.
         // The hash is required to make sure different ProtoLogImpls don't conflict.
         val generationHash =
-            (command.javaSourceArgs.toTypedArray() + command.protoLogGroupsJarArg)
+            (command.sourceArgs.toTypedArray() + command.protoLogGroupsJarArg)
                 .contentHashCode()
                 .absoluteValue
 
@@ -128,6 +157,8 @@ object ProtoLogTool {
         val protologImplPath =
             "gen/${generatedProtoLogImplClass.split(".")
                 .joinToString("/")}.java"
+
+        val seenPaths = mutableSetOf(protologImplPath)
         outJar.putNextEntry(zipEntry(protologImplPath))
 
         outJar.write(
@@ -140,50 +171,107 @@ object ProtoLogTool {
                 .toByteArray()
         )
 
-        val executor = newThreadPool()
-
+        val uastEnv =
+            PsiEnvironmentUtils.createEnvironment(command.sourceArgs.map { File(it) }, emptyList())
         try {
-            command.javaSourceArgs
-                .map { path ->
-                    executor.submitCallable {
-                        val transformer = SourceTransformer(generatedProtoLogImplClass, processor)
-                        val file = File(path)
-                        val text = injector.readText(file)
-                        val outSrc =
-                            try {
-                                val code = tryParse(text, path)
-                                if (containsProtoLogText(text, PROTOLOG_CLASS_NAME)) {
-                                    val (processedText, errors) =
-                                        transformer.processClass(
-                                            text,
-                                            path,
-                                            packagePath(file, code),
-                                            code,
-                                        )
-                                    errors.forEach { injector.reportProcessingError(it) }
-                                    processedText
-                                } else {
-                                    text
-                                }
-                            } catch (ex: ParsingException) {
-                                reportParsingException(text, ex, command.javacWrapperPathArg)
-                                text
-                            }
-                        path to outSrc
-                    }
+            val transformer = SourceTransformer(generatedProtoLogImplClass, injector)
+            command.sourceArgs
+                .asSequence()
+                .map { path -> readSource(File(path)) }
+                .map { raw -> parseSource(raw, uastEnv) }
+                .map { parsed ->
+                    processAndTransformSource(
+                        parsed,
+                        transformer,
+                        groups,
+                        command.protoLogClassNameArg,
+                    )
                 }
-                .map { future ->
-                    val (path, outSrc) = future.get()
-                    outJar.putNextEntry(zipEntry(path))
-                    outJar.write(outSrc.toByteArray())
-                    outJar.closeEntry()
-                }
+                .forEach { record -> writeRecordToJar(record, outJar, seenPaths) }
         } finally {
-            executor.shutdown()
+            uastEnv.dispose()
         }
 
         outJar.close()
         out.close()
+    }
+
+    private fun processAndTransformSource(
+        parsed: ParsedSource,
+        transformer: SourceTransformer,
+        groups: Map<String, LogGroup>,
+        protoLogClassName: String,
+    ): ParsedSource {
+        val hasProtoLog = containsProtoLogText(parsed.text, protoLogClassName)
+        val hasErrors = hasPsiErrorElements(parsed.psiFile)
+
+        val finalText =
+            if (hasProtoLog && !hasErrors) {
+                val (processedText, logCalls) =
+                    transformer.processFile(parsed.psiFile, parsed.text, parsed.packagePath)
+                logCalls.forEach { call ->
+                    if (!groups.containsKey(call.groupName)) {
+                        injector.reportProcessingError(
+                            InvalidProtoLogCallException(
+                                "Unknown group ${call.groupName}",
+                                ParsingContext(call.filePath, call.lineNumber),
+                            )
+                        )
+                    }
+                }
+                processedText
+            } else {
+                if (hasProtoLog && hasErrors) {
+                    val warnMsg =
+                        "Failed to parse ${parsed.file.path}.\n" +
+                            "This is likely a syntax error that will be reported by the compiler.\n" +
+                            "Skipping file..."
+                    injector.reportWarning(
+                        ParsingException(warnMsg, ParsingContext(parsed.file.path, 0))
+                    )
+                }
+                parsed.text
+            }
+        return parsed.copy(text = finalText)
+    }
+
+    private fun writeRecordToJar(
+        record: ParsedSource,
+        outJar: JarOutputStream,
+        seenPaths: MutableSet<String>,
+    ) {
+        if (!seenPaths.add(record.packagePath)) {
+            throw CodeProcessingException(
+                "Duplicate file path in generated srcjar: ${record.packagePath}. " +
+                    "This usually means multiple source files with the same name exist in the same package.",
+                ParsingContext(record.file.path, 0),
+            )
+        }
+        outJar.putNextEntry(zipEntry(record.packagePath))
+        outJar.write(record.text.toByteArray())
+        outJar.closeEntry()
+    }
+
+    private fun checkParseErrors(parsed: ParsedSource): Pair<ParsedSource, Boolean> {
+        val hasErrors = hasPsiErrorElements(parsed.psiFile)
+        if (hasErrors) {
+            val warnMsg =
+                "Failed to parse ${parsed.file.path}.\n" +
+                    "This is likely a syntax error that will be reported by the compiler.\n" +
+                    "Skipping file..."
+            injector.reportWarning(ParsingException(warnMsg, ParsingContext(parsed.file.path, 0)))
+        }
+        return Pair(parsed, hasErrors)
+    }
+
+    private fun registerLogCalls(
+        parsed: ParsedSource,
+        transformer: SourceTransformer,
+        logCallRegistry: LogCallRegistry,
+        groups: Map<String, LogGroup>,
+    ) {
+        val (_, logCalls) = transformer.processFile(parsed.psiFile, parsed.text, parsed.packagePath)
+        logCallRegistry.addLogCalls(logCalls, groups)
     }
 
     private fun generateProtoLogImpl(
@@ -200,7 +288,8 @@ object ProtoLogTool {
             } catch (e: FileNotFoundException) {
                 throw RuntimeException(
                     "Expected to find '$PROTOLOG_IMPL_SRC_PATH' but file was not " +
-                        "included in source for the ProtoLog Tool to process."
+                        "included in source for the ProtoLog Tool to process.",
+                    e,
                 )
             }
 
@@ -388,19 +477,20 @@ object ProtoLogTool {
     class LogCallRegistry {
         private val statements = mutableMapOf<LogCall, Long>()
 
-        fun addLogCalls(calls: List<LogCall>) {
+        fun addLogCalls(calls: List<LogCall>, groups: Map<String, LogGroup>) {
             calls.forEach { logCall ->
-                if (logCall.logGroup.enabled) {
-                    statements.putIfAbsent(
-                        logCall,
-                        CodeUtils.hash(
-                            logCall.filePath,
-                            logCall.lineNumber,
-                            logCall.messageString,
-                            logCall.logLevel,
-                            logCall.logGroup,
-                        ),
+                val group = groups[logCall.groupName]
+                if (group == null) {
+                    injector.reportProcessingError(
+                        InvalidProtoLogCallException(
+                            "Unknown group ${logCall.groupName}",
+                            ParsingContext(logCall.filePath, logCall.lineNumber),
+                        )
                     )
+                    return@forEach
+                }
+                if (group.enabled) {
+                    statements.putIfAbsent(logCall, logCall.hash)
                 }
             }
         }
@@ -414,7 +504,7 @@ object ProtoLogTool {
         fun build(groups: Collection<LogGroup>, statements: Map<LogCall, Long>): ByteArray
     }
 
-    private fun viewerConf(command: CommandOptions) {
+    private fun generateViewerConfig(command: CommandOptions) {
         val groups =
             injector.readLogGroups(command.protoLogGroupsJarArg, command.protoLogGroupsClassNameArg)
         val processor =
@@ -426,32 +516,23 @@ object ProtoLogTool {
 
         val configBuilder: ProtologViewerConfigBuilder = ViewerConfigProtoBuilder()
 
-        val executor = newThreadPool()
-
+        val uastEnv =
+            PsiEnvironmentUtils.createEnvironment(command.sourceArgs.map { File(it) }, emptyList())
         val logCallRegistry = LogCallRegistry()
-
         try {
-            command.javaSourceArgs
-                .map { path ->
-                    executor.submitCallable {
-                        val file = File(path)
-                        val text = injector.readText(file)
-                        if (containsProtoLogText(text, command.protoLogClassNameArg)) {
-                            try {
-                                val code = tryParse(text, path)
-                                findLogCalls(code, path, packagePath(file, code), processor)
-                            } catch (ex: ParsingException) {
-                                reportParsingException(text, ex, command.javacWrapperPathArg)
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
+            val transformer = SourceTransformer(command.protoLogClassNameArg, injector)
+
+            command.sourceArgs
+                .map { path -> readSource(File(path)) }
+                .filter { raw -> containsProtoLogText(raw.text, command.protoLogClassNameArg) }
+                .map { raw -> parseSource(raw, uastEnv) }
+                .map { parsed -> checkParseErrors(parsed) }
+                .filter { (_, hasErrors) -> !hasErrors }
+                .forEach { (parsed, _) ->
+                    registerLogCalls(parsed, transformer, logCallRegistry, groups)
                 }
-                .forEach { future -> logCallRegistry.addLogCalls(future.get() ?: return@forEach) }
         } finally {
-            executor.shutdown()
+            uastEnv.dispose()
         }
 
         val outFile = injector.fileOutputStream(command.viewerConfigFileNameArg)
@@ -459,96 +540,58 @@ object ProtoLogTool {
         outFile.close()
     }
 
-    private fun findLogCalls(
-        unit: CompilationUnit,
-        path: String,
-        packagePath: String,
-        processor: ProtoLogCallProcessorImpl,
-    ): List<LogCall> {
-        val calls = mutableListOf<LogCall>()
-        val logCallVisitor =
-            object : ProtoLogCallVisitor {
-                override fun processCall(
-                    call: MethodCallExpr,
-                    messageString: String,
-                    level: LogLevel,
-                    group: LogGroup,
-                    lineNumber: Int,
-                ) {
-                    val logCall = LogCall(messageString, level, group, packagePath, lineNumber)
-                    calls.add(logCall)
+    private data class RawSource(val file: File, val text: String)
+
+    private data class ParsedSource(
+        val file: File,
+        val text: String,
+        val packagePath: String,
+        val psiFile: PsiElement,
+    )
+
+    private fun readSource(file: File): RawSource = RawSource(file, injector.readText(file))
+
+    private fun parseSource(raw: RawSource, uastEnv: UastEnvironment): ParsedSource {
+        val psiFile =
+            PsiEnvironmentUtils.getPsiFile(uastEnv, raw.file, raw.text)
+                ?: throw ParsingException(
+                    "Failed to parse file with PSI: ${raw.file.path}",
+                    ParsingContext(raw.file.path, 0),
+                )
+
+        val pack =
+            (psiFile as? PsiJavaFile)?.packageName
+                ?: (psiFile as? KtFile)?.packageFqName?.asString()
+                ?: ""
+        val packagePath = getPackagePath(pack, raw.file)
+
+        return ParsedSource(raw.file, raw.text, packagePath, psiFile)
+    }
+
+    private fun reportParsingException(code: String, ex: ParsingException) {
+        val errorMsg =
+            "Failed to parse ${ex.context.filePath}:${ex.context.lineNumber}.\n" +
+                "Please file a bug against the Winscope team."
+        injector.reportProcessingError(ParsingException(errorMsg, ex.context, ex))
+    }
+
+    private fun hasPsiErrorElements(psiElement: PsiElement): Boolean {
+        var hasErrors = false
+        psiElement.accept(
+            object : PsiRecursiveElementVisitor() {
+                override fun visitElement(element: PsiElement) {
+                    if (hasErrors) {
+                        return
+                    }
+                    if (element is PsiErrorElement) {
+                        hasErrors = true
+                        return
+                    }
+                    super.visitElement(element)
                 }
             }
-        processor.process(unit, logCallVisitor, path)
-
-        return calls
-    }
-
-    private fun packagePath(file: File, code: CompilationUnit): String {
-        val pack =
-            if (code.packageDeclaration.isPresent) code.packageDeclaration.get().nameAsString
-            else ""
-        val packagePath = pack.replace('.', '/') + '/' + file.name
-        return packagePath
-    }
-
-    @VisibleForTesting
-    fun hasJavaSyntaxErrors(code: String, javacWrapperPath: String?): Boolean {
-        val tempFile = File.createTempFile("temp", ".java")
-        try {
-            tempFile.writeText(code)
-
-            val cmd = mutableListOf<String>()
-            if (javacWrapperPath != null) {
-                // The command wrapper is required because in the soong environment we can only use
-                // commands that have been provided through the tools build rule parameter.
-                cmd.add(javacWrapperPath)
-            }
-            cmd.addAll(
-                listOf(
-                    "javac",
-                    "-nowarn",
-                    "-Xlint:none",
-                    "-d",
-                    "/dev/null",
-                    "-sourcepath",
-                    "",
-                    "-classpath",
-                    "",
-                    "-XDshould-stop.at=PARSE",
-                    tempFile.absolutePath,
-                )
-            )
-
-            val process = ProcessBuilder(cmd).start()
-            val exitCode = process.waitFor()
-            return exitCode != 0
-        } finally {
-            tempFile.delete()
-        }
-    }
-
-    private fun reportParsingException(
-        code: String,
-        ex: ParsingException,
-        javacWrapperPathArg: String?,
-    ) {
-        if (injector.hasJavaSyntaxErrors(code, javacWrapperPathArg)) {
-            // It's a real syntax error, let javac handle it.
-            val warnMsg =
-                "Failed to parse ${ex.context.filePath}:${ex.context.lineNumber}.\n" +
-                    "This is likely a syntax error that will be reported by javac.\n" +
-                    "Skipping file..."
-            injector.reportWarning(ParsingException(warnMsg, ex.context, ex))
-        } else {
-            // javaparser failed, but javac thinks it's ok. This is a protologtool issue.
-            val errorMsg =
-                "Failed to parse ${ex.context.filePath}:${ex.context.lineNumber}.\n" +
-                    "The file appears to be valid Java, but the ProtoLogTool parser failed.\n" +
-                    "This might be due to new Java features not yet supported by the tool.\n" +
-                    "Please file a bug against the Winscope team."
-            injector.reportProcessingError(ParsingException(errorMsg, ex.context, ex))
-        }
+        )
+        return hasErrors
     }
 
     @JvmStatic
@@ -588,7 +631,7 @@ object ProtoLogTool {
     fun invoke(command: CommandOptions) {
         when (command.command) {
             CommandOptions.TRANSFORM_CALLS_CMD -> processClasses(command)
-            CommandOptions.GENERATE_CONFIG_CMD -> viewerConf(command)
+            CommandOptions.GENERATE_CONFIG_CMD -> generateViewerConfig(command)
         }
     }
 
@@ -611,9 +654,6 @@ object ProtoLogTool {
             override fun reportProcessingError(ex: CodeProcessingException) {
                 processingErrors.add(ex)
             }
-
-            override fun hasJavaSyntaxErrors(code: String, javacWrapperPath: String?) =
-                this@ProtoLogTool.hasJavaSyntaxErrors(code, javacWrapperPath)
         }
 
     interface Injector {
@@ -629,8 +669,6 @@ object ProtoLogTool {
         fun reportWarning(ex: CodeProcessingException)
 
         fun reportProcessingError(ex: CodeProcessingException)
-
-        fun hasJavaSyntaxErrors(code: String, javacWrapperPath: String?): Boolean
     }
 }
 
