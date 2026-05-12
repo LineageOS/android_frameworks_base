@@ -112,11 +112,6 @@ public final class SystemClock {
     private static volatile IAlarmManager sIAlarmManager;
 
     /**
-     * Since {@code nanoTime()} is arbitrary, anchor our Ravenwood clocks against it.
-     */
-    private static final long sAnchorNanoTime$ravenwood = System.nanoTime();
-
-    /**
      * This class is uninstantiable.
      */
     @UnsupportedAppUsage
@@ -215,7 +210,7 @@ public final class SystemClock {
 
     /** @hide */
     public static long uptimeNanos$ravenwood() {
-        return System.nanoTime() - sAnchorNanoTime$ravenwood;
+        return System.nanoTime();
     }
 
     /**
@@ -273,7 +268,8 @@ public final class SystemClock {
 
     /** @hide */
     public static long elapsedRealtimeNanos$ravenwood() {
-        // Elapsed realtime is uptime plus an hour that we've been "asleep"
+        // Make sure the elapse time is more advanced than the uptime (by one hour).
+        // This is to catch accidental mix-up of uptime and elapse time.
         return uptimeNanos() + (DateUtils.HOUR_IN_MILLIS * 1_000_000);
     }
 

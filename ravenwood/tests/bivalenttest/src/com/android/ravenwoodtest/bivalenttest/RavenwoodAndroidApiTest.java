@@ -16,8 +16,11 @@
 package com.android.ravenwoodtest.bivalenttest;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 
+import android.os.SystemClock;
 import android.util.ArrayMap;
+import android.util.Log;
 import android.util.Size;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -26,10 +29,16 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
-// Tests for calling simple Android APIs.
+/**
+ * Test for simple Android APIs.
+ */
 @RunWith(AndroidJUnit4.class)
 public class RavenwoodAndroidApiTest {
+    private static final String TAG = "RavenwoodAndroidApiTest";
+
+    /** Ensure a real API is callable*/
     @Test
     public void testArrayMapSimple() {
         final Map<String, String> map = new ArrayMap<>();
@@ -38,10 +47,30 @@ public class RavenwoodAndroidApiTest {
         assertEquals("value1", map.get("key1"));
     }
 
+    /** Ensure a real API is callable*/
     @Test
     public void testSizeSimple() {
         final var size = new Size(1, 2);
 
         assertEquals(2, size.getHeight());
+    }
+
+    @Test
+    public void testUptime() {
+        final long time = System.nanoTime();
+        final long uptime = SystemClock.uptimeNanos();
+        final long elapsed = SystemClock.elapsedRealtimeNanos();
+
+        var msg = String.format("nanoTime=%d, uptimeMillis=%d, elapsedRealtime=%d",
+                time, uptime, elapsed);
+        Log.i(TAG, msg);
+
+        // time and uptime should be about the same.
+        final long delta = TimeUnit.NANOSECONDS.toMinutes(Math.abs(uptime - time));
+        if (delta > 10) {
+            // The delta should be less than 10 minutes (arbitrary, loose threshold).
+            // We use a large threshold so it'd pass even when the device is _really_ slow.
+            fail("System.nanoTime() and SystemClock.uptimeNanos() should match, but was: " + msg);
+        }
     }
 }
