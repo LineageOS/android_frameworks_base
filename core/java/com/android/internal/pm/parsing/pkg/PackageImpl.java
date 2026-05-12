@@ -31,6 +31,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
@@ -402,6 +403,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Nullable
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForBoolean.class)
     private Boolean requestRawExternalStorageAccess;
+    @NonNull
+    private final List<MemoryBudget> memoryBudgets = new ArrayList<>();
     @NonNull
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForInternedStringSet.class)
     private Set<String> mimeGroups = emptySet();
@@ -2702,6 +2705,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         appInfo.logo = logo;
         appInfo.manageSpaceActivityName = manageSpaceActivityName;
         appInfo.maxAspectRatio = maxAspectRatio;
+        appInfo.memoryBudgets.clear();
+        appInfo.memoryBudgets.addAll(memoryBudgets);
         appInfo.metaData = metaData;
         appInfo.minAspectRatio = minAspectRatio;
         appInfo.minSdkVersion = minSdkVersion;
@@ -3361,6 +3366,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         dest.writeInt(this.mPageSizeAppCompatFlags);
         dest.writeTypedObject(
                 (ParsedAllowComponentAccessPolicyImpl) mParsedAllowComponentAccessPolicy, flags);
+        dest.writeTypedList(this.memoryBudgets);
     }
 
     private void writeUsesPermissionMapping(@NonNull Parcel dest) {
@@ -3566,6 +3572,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         this.mPageSizeAppCompatFlags = in.readInt();
         this.mParsedAllowComponentAccessPolicy = in.readTypedObject(
                 ParsedAllowComponentAccessPolicyImpl.CREATOR);
+        in.readTypedList(this.memoryBudgets, MemoryBudget.CREATOR);
         assignDerivedFields();
         assignDerivedFields2();
 
@@ -3830,6 +3837,19 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public int getIntentMatchingFlags() {
         return mIntentMatchingFlags;
     }
+
+    @Override
+    public PackageImpl addMemoryBudget(MemoryBudget memoryBudget) {
+        this.memoryBudgets.add(memoryBudget);
+        return this;
+    }
+
+    @NonNull
+    @Override
+    public List<MemoryBudget> getMemoryBudgets() {
+        return Collections.unmodifiableList(memoryBudgets);
+    }
+
 
     // The following methods are explicitly not inside any interface. These are hidden under
     // PackageImpl which is only accessible to the system server. This is to prevent/discourage

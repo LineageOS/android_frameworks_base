@@ -288,3 +288,51 @@ android_test_helper_app {
     },
     manifest: "AndroidManifestBackupAgentProcessNotSpecified.xml",
 }
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudget",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudget.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetNoState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetNoState.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidMaxMb",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidMaxMb.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidAdditionalBytes.xml",
+}

@@ -33,6 +33,7 @@ import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.InstrumentationInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionInfo;
@@ -110,6 +111,14 @@ public interface AndroidPackage {
      */
     @Nullable
     String getBackupAgentName();
+
+    /**
+     * The memory budgets specified for this application.
+     * @hide
+     */
+    @Immutable.Ignore
+    @NonNull
+    List<MemoryBudget> getMemoryBudgets();
 
     /**
      * @see ApplicationInfo#banner

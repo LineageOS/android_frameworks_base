@@ -6657,6 +6657,10 @@
   <!-- Whether to allow extended shutdown timeout -->
   <java-symbol type="bool" name="config_allowExtendedShutdownBroadcastTimeout" />
 
+  <!-- Memory budget attributes -->
+  <java-symbol type="attr" name="maxMb" />
+  <java-symbol type="attr" name="state" />
+  <java-symbol type="attr" name="additionalBytesPerDisplayPixel" />
 
   <java-symbol type="bool" name="config_supportsExtendedModesBehaviors" />
 
@@ -6669,4 +6673,5 @@
 
   <!-- Allow Theme_Dialog_Confirmation to use Material3 -->
   <java-symbol type="style" name="Theme.Dialog.Confirmation" />
+
 </resources>
