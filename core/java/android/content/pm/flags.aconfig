@@ -372,16 +372,6 @@ flag {
 }
 
 flag {
-    name: "wrap_installer_apis"
-    namespace: "modularization"
-    description: "Take hold of installer lock before calling installer APIs"
-    bug: "477070845"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "preferred_activity_xml_scheme"
     namespace: "documentsui"
     description: "When reading preferred-activity/*.xml, follow ResolverActivity logic and don't include scheme in intent filters when scheme is file/content or data type is specified."

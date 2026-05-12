@@ -7879,9 +7879,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public boolean snapshotAppData(
                 String packageName, int userId, int rollbackId, int storageFlags)
                 throws InstallerException {
-            if (!Flags.wrapInstallerApis()) {
-                throw new UnsupportedOperationException();
-            }
             try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                 return mInstaller.snapshotAppData(packageName, userId, rollbackId, storageFlags);
             }
@@ -7896,9 +7893,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 long ceDataInode,
                 long pccCeDataInode)
                 throws InstallerException {
-            if (!Flags.wrapInstallerApis()) {
-                throw new UnsupportedOperationException();
-            }
             try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                 mInstaller.clearAppData(
                         volumeUuid, packageName, userId, flags, ceDataInode, pccCeDataInode);
@@ -7915,9 +7909,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 int rollbackId,
                 int storageFlags)
                 throws InstallerException {
-            if (!Flags.wrapInstallerApis()) {
-                throw new UnsupportedOperationException();
-            }
             try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                 return mInstaller.restoreAppDataSnapshot(
                         packageName, appId, pccId, seInfo, userId, rollbackId, storageFlags);
@@ -7928,9 +7919,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public void destroyAppDataSnapshot(
                 String packageName, int userId, int rollbackId, int storageFlags)
                 throws InstallerException {
-            if (!Flags.wrapInstallerApis()) {
-                throw new UnsupportedOperationException();
-            }
             try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                 mInstaller.destroyAppDataSnapshot(packageName, userId, rollbackId, storageFlags);
             }
