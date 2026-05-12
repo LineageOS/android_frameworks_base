@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -143,7 +144,12 @@ fun DesktopStatusBar(
     ) {
         StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
 
-        Spacer(modifier = Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked))
+        Spacer(
+            modifier =
+                Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked).semantics {
+                    hideFromAccessibility()
+                }
+        )
 
         EndSide(
             viewModel = viewModel,
