@@ -389,3 +389,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_drag_out_of_bubble"
+    namespace: "multitasking"
+    description: "Allow content to be dragged out of a bubble to a window below it."
+    bug: "333770139"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
