@@ -246,6 +246,12 @@ public class SecureLockDeviceSettingsManagerImpl implements SecureLockDeviceSett
 
     @Override
     public void restoreOriginalSettings(int userId) {
+        try {
+            mVoiceInteractionManagerService.setDisabled(false);
+        } catch (Exception e) {
+            Slog.e(TAG, "Error enabling assistant access", e);
+        }
+
         synchronized (mManagedSettingsLock) {
             mManagedSettings.forEach((settingKey, setting) -> {
                 setting.restoreFromOriginalValue(userId);
