@@ -26,7 +26,6 @@ import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -71,26 +70,24 @@ class EditModeButtonViewModelTest : SysuiTestCase() {
     fun falsingFalseTap_editModeDoesntStart() =
         kosmos.runTest {
             val underTest = createEditModeButtonViewModel()
-            val isEditing by collectLastValue(editModeViewModel.isEditing)
 
             fakeFalsingManager.setFalseTap(true)
 
             underTest.onButtonClick()
 
-            assertThat(isEditing).isFalse()
+            assertThat(editModeViewModel.isEditing).isFalse()
         }
 
     @Test
     fun falsingNotFalseTap_editModeStarted() =
         kosmos.runTest {
             val underTest = createEditModeButtonViewModel()
-            val isEditing by collectLastValue(editModeViewModel.isEditing)
 
             fakeFalsingManager.setFalseTap(false)
 
             underTest.onButtonClick()
 
-            assertThat(isEditing).isTrue()
+            assertThat(editModeViewModel.isEditing).isTrue()
         }
 
     @Test
