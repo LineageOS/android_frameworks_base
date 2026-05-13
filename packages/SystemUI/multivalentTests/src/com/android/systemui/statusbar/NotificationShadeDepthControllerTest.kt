@@ -29,6 +29,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.desktop.DesktopModeRepository
 import com.android.systemui.desktop.desktopModeRepository
+import com.android.systemui.desktop.fakeDesktopModeRepository
 import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
@@ -49,9 +50,7 @@ import com.android.systemui.util.mockito.eq
 import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
-import com.android.wm.shell.desktopmode.api.DesktopMode
 import com.google.common.truth.Truth.assertThat
-import java.util.Optional
 import java.util.concurrent.Executor
 import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
@@ -107,7 +106,6 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     @Mock private lateinit var brightnessSpring: NotificationShadeDepthController.DepthAnimation
     @Mock private lateinit var listener: NotificationShadeDepthController.DepthListener
     @Mock private lateinit var dozeParameters: DozeParameters
-    @Mock private lateinit var desktopMode: DesktopMode
     @Captor private lateinit var scrimVisibilityCaptor: ArgumentCaptor<Consumer<Int>>
     @JvmField @Rule val mockitoRule = MockitoJUnit.rule()
 
@@ -124,8 +122,6 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
         // Constructs kosmos.windowRootViewBlurInteractor after test starts to avoid the error that
         // the locked flag is read outside of the test code.
         windowRootViewBlurInteractor = Mockito.spy(kosmos.windowRootViewBlurInteractor)
-        kosmos.desktopModeRepository =
-            DesktopModeRepository(backgroundExecutor, backgroundScope, Optional.of(desktopMode))
         desktopModeRepository = kosmos.desktopModeRepository
 
         `when`(root.viewRootImpl).thenReturn(viewRootImpl)
@@ -147,7 +143,8 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
         `when`(windowRootViewBlurInteractor.isBlurCurrentlySupported)
             .thenReturn(MutableStateFlow(true))
         `when`(keyguardInteractor.isDreaming).thenReturn(dreamingFlow)
-        `when`(desktopMode.isDisplayInDesktopMode(anyInt())).thenReturn(false)
+        kosmos.fakeDesktopModeRepository.setDesktopMode(0, false)
+        kosmos.fakeDesktopModeRepository.setDesktopMode(1, false)
 
         notificationShadeDepthController =
             NotificationShadeDepthController(
@@ -359,7 +356,7 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK)
     fun expandPanel_inDesktopMode_setsZoomToZero() {
         `when`(brightnessSpring.ratio).thenReturn(0.5f)
-        `when`(desktopMode.isDisplayInDesktopMode(anyInt())).thenReturn(true)
+        kosmos.fakeDesktopModeRepository.setDesktopMode(1, true)
         shadeDisplayRepository.setDisplayId(1) // Force flow to update
 
         notificationShadeDepthController.onPanelExpansionChanged(

@@ -25,74 +25,81 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository.DeskChangeListene
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
+interface DesktopModeRepository {
+    /**
+     * Tries to fetch the desktop mode state for the given display id.
+     *
+     * @param displayId The id to use for the check
+     * @return True or false if the mode can be determined or null if unable to determine the state.
+     */
+    fun isDisplayInDesktopMode(displayId: Int): Boolean?
+}
+
 @SysUISingleton
-class DesktopModeRepository
+class DesktopModeRepositoryImpl
 @Inject
 constructor(
     @UiBackground uiBackgroundExecutor: Executor,
     @Background backgroundScope: CoroutineScope,
     private val desktopMode: Optional<DesktopMode>,
-) {
+) : DesktopModeRepository {
     private val displayDesktopState = ConcurrentHashMap<Int, Boolean>()
     private val desktopModeFlow: StateFlow<ConcurrentHashMap<Int, Boolean>> =
         desktopMode
             .map { dm ->
                 callbackFlow {
-                    val deskChangeListener =
-                        object : DeskChangeListener {
-                            override fun onDeskAdded(displayId: Int, deskId: Int) {
-                                if (maybeUpdateDisplayState(displayId)) {
-                                    trySend(displayDesktopState)
+                        val deskChangeListener =
+                            object : DeskChangeListener {
+                                override fun onDeskAdded(displayId: Int, deskId: Int) {
+                                    if (maybeUpdateDisplayState(displayId)) {
+                                        trySend(displayDesktopState)
+                                    }
                                 }
-                            }
 
-                            override fun onDeskRemoved(displayId: Int, deskId: Int) {
-                                if (maybeUpdateDisplayState(displayId)) {
-                                    trySend(displayDesktopState)
+                                override fun onDeskRemoved(displayId: Int, deskId: Int) {
+                                    if (maybeUpdateDisplayState(displayId)) {
+                                        trySend(displayDesktopState)
+                                    }
                                 }
-                            }
 
-                            override fun onActiveDeskChanged(
-                                displayId: Int,
-                                newActiveDeskId: Int,
-                                oldActiveDeskId: Int,
-                            ) {
-                                if (maybeUpdateDisplayState(displayId)) {
-                                    trySend(displayDesktopState)
+                                override fun onActiveDeskChanged(
+                                    displayId: Int,
+                                    newActiveDeskId: Int,
+                                    oldActiveDeskId: Int,
+                                ) {
+                                    if (maybeUpdateDisplayState(displayId)) {
+                                        trySend(displayDesktopState)
+                                    }
                                 }
-                            }
 
-                            override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {}
-                            override fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int) {}
-                        }
-                    dm.addDeskChangeListener(deskChangeListener, uiBackgroundExecutor)
-                    awaitClose { dm.removeDeskChangeListener(deskChangeListener) }
-                }.stateIn(
-                scope = backgroundScope,
-                started = SharingStarted.Eagerly,
-                initialValue = displayDesktopState,
-            )
+                                override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {}
+
+                                override fun onTaskAppearingInDesk(
+                                    taskId: Int,
+                                    displayId: Int,
+                                    deskId: Int,
+                                ) {}
+                            }
+                        dm.addDeskChangeListener(deskChangeListener, uiBackgroundExecutor)
+                        awaitClose { dm.removeDeskChangeListener(deskChangeListener) }
+                    }
+                    .stateIn(
+                        scope = backgroundScope,
+                        started = SharingStarted.Eagerly,
+                        initialValue = displayDesktopState,
+                    )
             }
             .orElse(MutableStateFlow(ConcurrentHashMap<Int, Boolean>()))
 
-    /**
-        Tries to fetch the desktop mode state for the given display id.
-
-        @param displayId The id to use for the check
-        @return True or false is the mode can be determined or null if unable to determine the state.
-     */
-    fun isDisplayInDesktopMode(displayId: Int): Boolean? =
+    override fun isDisplayInDesktopMode(displayId: Int): Boolean? =
         desktopModeFlow.value.getOrElse(displayId) {
             desktopMode
                 .map {

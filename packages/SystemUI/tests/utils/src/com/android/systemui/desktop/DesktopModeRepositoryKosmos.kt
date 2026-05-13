@@ -16,16 +16,11 @@
 
 package com.android.systemui.desktop
 
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.backgroundScope
-import java.util.Optional
+import com.android.systemui.kosmos.Kosmos.Fixture
 
-var Kosmos.desktopModeRepository: DesktopModeRepository by
-    Kosmos.Fixture {
-        DesktopModeRepository(
-            uiBackgroundExecutor = fakeExecutor,
-            backgroundScope = backgroundScope,
-            desktopMode = Optional.empty(),
-        )
-    }
+var Kosmos.desktopModeRepository: DesktopModeRepository by Fixture { fakeDesktopModeRepository }
+
+val Kosmos.fakeDesktopModeRepository: FakeDesktopModeRepository by Fixture {
+    FakeDesktopModeRepository()
+}
