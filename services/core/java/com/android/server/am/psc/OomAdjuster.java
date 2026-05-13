@@ -1594,15 +1594,30 @@ public abstract class OomAdjuster {
                     schedGroup, processCurTop, reportDebugMsgs);
 
             final int flags = mApp.getActivityStateFlags();
+            // LINT.IfChange(computeOomAdjFromActivitiesIfNecessary_VisibleActivity)
             if ((flags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0) {
                 onVisibleActivity(flags);
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_VisibleActivity)
+
+                // LINT.IfChange(computeOomAdjFromActivitiesIfNecessary_PausedActivity)
             } else if ((flags & ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED) != 0) {
                 onPausedActivity();
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_PausedActivity)
+
+                // LINT.IfChange(computeOomAdjFromActivitiesIfNecessary_StoppingActivity)
             } else if ((flags & ACTIVITY_STATE_FLAG_IS_STOPPING) != 0) {
                 onStoppingActivity((flags & ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING) != 0);
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_StoppingActivity)
+
+                // LINT.IfChange(computeOomAdjFromActivitiesIfNecessary_OtherActivity)
             } else {
                 final long ts = mApp.getPerceptibleTaskStoppedTimeMillis();
                 onOtherActivity(ts);
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_OtherActivity)
             }
 
             if (Flags.oomadjusterVisLaddering() && Flags.removeLruSpamPrevention()) {
@@ -1654,8 +1669,13 @@ public abstract class OomAdjuster {
                     reportOomAdjMessageLocked(TAG, "Raise adj to vis-activity: " + mApp);
                 }
             }
+
+            // LINT.IfChange(onVisibleActivity_ProcState)
             if (mProcState > mProcessStateCurTop) {
                 mProcState = mProcessStateCurTop;
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_VisibleActivity)
+
                 mAdjType = "vis-activity";
                 if (mReportDebugMsgs) {
                     reportOomAdjMessageLocked(TAG,
@@ -1694,8 +1714,13 @@ public abstract class OomAdjuster {
                     reportOomAdjMessageLocked(TAG, "Raise adj to pause-activity: "  + mApp);
                 }
             }
+
+            // LINT.IfChange(onPausedActivity_ProcState)
             if (mProcState > mProcessStateCurTop) {
                 mProcState = mProcessStateCurTop;
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_PausedActivity)
+
                 mAdjType = "pause-activity";
                 if (mReportDebugMsgs) {
                     reportOomAdjMessageLocked(TAG,
@@ -1725,6 +1750,7 @@ public abstract class OomAdjuster {
             // memory trimming (determining current memory level, trim command to send to process)
             // since there can be an arbitrary number of stopping processes and they should soon all
             // go into the cached state.
+            // LINT.IfChange(onStoppingActivity_ProcState)
             if (!finishing) {
                 if (mProcState > PROCESS_STATE_LAST_ACTIVITY) {
                     mProcState = PROCESS_STATE_LAST_ACTIVITY;
@@ -1735,6 +1761,8 @@ public abstract class OomAdjuster {
                     }
                 }
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_StoppingActivity)
             mForegroundActivities = true;
             mHasVisibleActivities = false;
         }
@@ -1744,6 +1772,10 @@ public abstract class OomAdjuster {
          * or stopping. This handles cases like cached activities and perceptible tasks.
          */
         @VisibleForTesting
+        // b/475983091 Inconsistent behavior between ProcStateController:
+        // ProcStateController removes the `mAdj > PERCEPTIBLE_MEDIUM_APP_ADJ` condition when
+        // promoting the ProcState to {@link ActivityManager#PROCESS_STATE_IMPORTANT_BACKGROUND}.
+        // LINT.IfChange(onOtherActivity)
         public void onOtherActivity(long perceptibleTaskStoppedTimeMillis) {
             if (mProcState > PROCESS_STATE_CACHED_ACTIVITY) {
                 mProcState = PROCESS_STATE_CACHED_ACTIVITY;
@@ -1777,6 +1809,8 @@ public abstract class OomAdjuster {
             }
             mHasVisibleActivities = false;
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_OtherActivity)
     }
 
     protected boolean isDeviceFullyAwake() {

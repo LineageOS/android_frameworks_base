@@ -18,22 +18,32 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 
+import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
+import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_VISIBLE;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
 
 import android.annotation.NonNull;
+import android.app.ActivityManager.ProcessState;
 import android.platform.test.annotations.Presubmit;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
@@ -70,7 +80,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testFullUpdate_DijkstraTraversal() {
+    public void fullUpdate_DijkstraTraversal() {
         //        ------- [ System Node ]----------
         //       /         |           \           \
         //   (5)/      (10)|        (15)\            \ (7)
@@ -104,7 +114,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testPartialUpdate_UpgradePriority() {
+    public void partialUpdate_UpgradePriority() {
         //        -- [ System Node ]---
         //       /          |           \
         //   (5)/       (20)|        (18)\
@@ -140,7 +150,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testPartialUpdate_DegradePriority() {
+    public void partialUpdate_DegradePriority() {
         //        -- [ System Node ]---
         //       /          |           \
         //   (5)/       (20)|        (18)\
@@ -175,7 +185,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testPartialUpdate_AddEdge() {
+    public void partialUpdate_AddEdge() {
         //        -- [ System Node ]---
         //       /          |           \
         //   (5)/       (20)|        (18)\
@@ -235,7 +245,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateProcState_ProcessEdge_ProcessNotRunning() {
+    public void evaluateProcState_ProcessEdge_ProcessNotRunning() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withProcessRunning(false)
                 .build();
@@ -246,7 +256,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateTopPolicy_TopApp() {
+    public void evaluateTopPolicy_TopApp() {
         final TestProcessNode node = new TestProcessNode.Builder().build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -266,7 +276,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateTopPolicy_NotTopApp() {
+    public void evaluateTopPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, node, 0);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_TOP,
+                ProcStateController.evaluateTopPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateTopPolicy_NotTopApp() {
         final TestProcessNode node = new TestProcessNode.Builder().build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -276,7 +298,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateRunningRemoteAnimationPolicy_Running() {
+    public void evaluateRunningRemoteAnimationPolicy_Running() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withRunningRemoteAnimation(true)
                 .build();
@@ -290,7 +312,20 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateRunningRemoteAnimationPolicy_NotRunning() {
+    public void evaluateRunningRemoteAnimationPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withRunningRemoteAnimation(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_TOP,
+                ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateRunningRemoteAnimationPolicy_NotRunning() {
         final TestProcessNode node = new TestProcessNode.Builder().build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -300,7 +335,158 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateActiveInstrumentationPolicy_Active() {
+    public void evaluateActivityPolicy_NoActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_TopApp() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, node, 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_Visible() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_TOP,
+                ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateActivityPolicy_Paused() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_StoppingNotFinishing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_STOPPING)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_StoppingFinishing() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_STOPPING
+                        | ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_PerceptibleTaskWithinTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_BACKGROUND);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_PerceptibleTaskAtExactTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_PerceptibleTaskExceedsTimeout() {
+        final long now = 1000000;
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(now - PERCEPTIBLE_TASK_TIMEOUT_MILLIS - 1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), now);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateActivityPolicy_NoPerceptibleTaskStoppedTime() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(-1)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateActiveInstrumentationPolicy_Active() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActiveInstrumentation(true)
                 .build();
@@ -314,7 +500,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateActiveInstrumentationPolicy_Inactive() {
+    public void evaluateActiveInstrumentationPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasActiveInstrumentation(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_FOREGROUND_SERVICE,
+                ProcStateController.evaluateActiveInstrumentationPolicy(edge));
+    }
+
+    @Test
+    public void evaluateActiveInstrumentationPolicy_Inactive() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActiveInstrumentation(false)
                 .build();
@@ -325,7 +523,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForegroundServicePolicy_NonShort() {
+    public void evaluateForegroundServicePolicy_NonShort() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
                 .withHasNonShortForegroundServices(true)
@@ -340,7 +538,20 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForegroundServicePolicy_ShortNotTimedOut() {
+    public void evaluateForegroundServicePolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_FOREGROUND_SERVICE,
+                ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateForegroundServicePolicy_ShortNotTimedOut() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
                 .withHasNonShortForegroundServices(false)
@@ -356,7 +567,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForegroundServicePolicy_ShortTimedOut() {
+    public void evaluateForegroundServicePolicy_ShortTimedOut() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
                 .withHasNonShortForegroundServices(false)
@@ -370,7 +581,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForegroundServicePolicy_NoFgs() {
+    public void evaluateForegroundServicePolicy_NoFgs() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(false)
                 .build();
@@ -382,7 +593,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasExternalProcessHandlePolicy_HasExternalHandle() {
+    public void evaluateHasExternalProcessHandlePolicy_HasExternalHandle() {
         final TestProcessProviderRecord provider = new TestProcessProviderRecord(true);
         final TestProcessNode node = new TestProcessNode.Builder()
                 .addProvider(provider)
@@ -396,7 +607,20 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasExternalProcessHandlePolicy_NoExternalHandle() {
+    public void evaluateHasExternalProcessHandlePolicy_BypassByProcessNotRunning() {
+        final TestProcessProviderRecord provider = new TestProcessProviderRecord(true);
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .addProvider(provider)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_IMPORTANT_FOREGROUND,
+                ProcStateController.evaluateHasExternalProcessHandlePolicy(edge));
+    }
+
+    @Test
+    public void evaluateHasExternalProcessHandlePolicy_NoExternalHandle() {
         final TestProcessProviderRecord provider = new TestProcessProviderRecord(false);
         final TestProcessNode node = new TestProcessNode.Builder()
                 .addProvider(provider)
@@ -408,7 +632,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasExternalProcessHandlePolicy_NoProviders() {
+    public void evaluateHasExternalProcessHandlePolicy_NoProviders() {
         final TestProcessNode node = new TestProcessNode.Builder().build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -417,7 +641,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasOverlayUiPolicy_HasOverlayUi() {
+    public void evaluateHasOverlayUiPolicy_HasOverlayUi() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasOverlayUi(true)
                 .build();
@@ -430,7 +654,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasOverlayUiPolicy_NoOverlayUi() {
+    public void evaluateHasOverlayUiPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasOverlayUi(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_IMPORTANT_FOREGROUND,
+                ProcStateController.evaluateHasOverlayUiPolicy(edge));
+    }
+
+    @Test
+    public void evaluateHasOverlayUiPolicy_NoOverlayUi() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasOverlayUi(false)
                 .build();
@@ -441,7 +677,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForceToImportantPolicy_Forcing() {
+    public void evaluateForceToImportantPolicy_Forcing() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withForcedToImportant(true)
                 .build();
@@ -454,7 +690,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateForceToImportantPolicy_NotForcing() {
+    public void evaluateForceToImportantPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withForcedToImportant(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_TRANSIENT_BACKGROUND,
+                ProcStateController.evaluateForceToImportantPolicy(edge));
+    }
+
+    @Test
+    public void evaluateForceToImportantPolicy_NotForcing() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withForcedToImportant(false)
                 .build();
@@ -465,7 +713,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateToastPolicy_Active() {
+    public void evaluateToastPolicy_Active() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withToastActive(true)
                 .build();
@@ -478,7 +726,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateToastPolicy_Inactive() {
+    public void evaluateToastPolicy_Inactive() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withToastActive(false)
                 .build();
@@ -488,7 +736,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateBackupProcessPolicy_IsBackup() {
+    public void evaluateBackupProcessPolicy_IsBackup() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsBackupProcess(true)
                 .build();
@@ -501,7 +749,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateBackupProcessPolicy_IsNotBackup() {
+    public void evaluateBackupProcessPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsBackupProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_BACKUP,
+                ProcStateController.evaluateBackupProcessPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateBackupProcessPolicy_IsNotBackup() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsBackupProcess(false)
                 .build();
@@ -512,7 +772,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateStartRequestedServicePolicy_StartRequested() {
+    public void evaluateStartRequestedServicePolicy_StartRequested() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasStartedServices(true)
                 .build();
@@ -525,7 +785,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateStartRequestedServicePolicy_StartNotRequested() {
+    public void evaluateStartRequestedServicePolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasStartedServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_SERVICE,
+                ProcStateController.evaluateStartRequestedServicePolicy(edge));
+    }
+
+    @Test
+    public void evaluateStartRequestedServicePolicy_StartNotRequested() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasStartedServices(false)
                 .build();
@@ -536,7 +808,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasExecutingServicesPolicy_HasExecutingServices() {
+    public void evaluateHasExecutingServicesPolicy_HasExecutingServices() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasExecutingServices(true)
                 .build();
@@ -549,7 +821,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHasExecutingServicesPolicy_NoExecutingServices() {
+    public void evaluateHasExecutingServicesPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasExecutingServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_SERVICE,
+                ProcStateController.evaluateHasExecutingServicesPolicy(edge));
+    }
+
+    @Test
+    public void evaluateHasExecutingServicesPolicy_NoExecutingServices() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasExecutingServices(false)
                 .build();
@@ -560,7 +844,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateReceivingBroadcastPolicy_Receiving() {
+    public void evaluateReceivingBroadcastPolicy_Receiving() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withReceivingBroadcast(true)
                 .build();
@@ -573,7 +857,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateReceivingBroadcastPolicy_NotReceiving() {
+    public void evaluateReceivingBroadcastPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withReceivingBroadcast(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_RECEIVER,
+                ProcStateController.evaluateReceivingBroadcastPolicy(edge));
+    }
+
+    @Test
+    public void evaluateReceivingBroadcastPolicy_NotReceiving() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withReceivingBroadcast(false)
                 .build();
@@ -584,7 +880,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHeavyWeightProcessPolicy_IsHeavyWeight() {
+    public void evaluateHeavyWeightProcessPolicy_IsHeavyWeight() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsHeavyWeightProcess(true)
                 .build();
@@ -597,7 +893,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHeavyWeightProcessPolicy_IsNotHeavyWeight() {
+    public void evaluateHeavyWeightProcessPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsHeavyWeightProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_HEAVY_WEIGHT,
+                ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateHeavyWeightProcessPolicy_IsNotHeavyWeight() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsHeavyWeightProcess(false)
                 .build();
@@ -608,7 +916,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHomeProcessPolicy_IsHome() {
+    public void evaluateHomeProcessPolicy_IsHome() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsHomeProcess(true)
                 .build();
@@ -621,7 +929,19 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void testEvaluateHomeProcessPolicy_IsNotHome() {
+    public void evaluateHomeProcessPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsHomeProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_HOME,
+                ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateHomeProcessPolicy_IsNotHome() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsHomeProcess(false)
                 .build();
@@ -629,5 +949,22 @@ public class ProcStateControllerTest {
 
         assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    /**
+     * Asserts that while the individual policy evaluates to an expected high-priority state,
+     * the overall process state evaluation (evaluateProcState) correctly bypasses these policies
+     * and returns {@link android.app.ActivityManager#PROCESS_STATE_CACHED_EMPTY} when the process
+     * is not running.
+     *
+     * @param edge The process edge being evaluated.
+     * @param expectedPolicyState The state expected to be returned by the individual policy method.
+     * @param actualPolicyState The actual state returned by the individual policy method.
+     */
+    private void assertBypassByProcessNotRunning(@NonNull ProcessEdge edge,
+            @ProcessState int expectedPolicyState, @ProcessState int actualPolicyState) {
+        assertThat(actualPolicyState).isEqualTo(expectedPolicyState);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
     }
 }
