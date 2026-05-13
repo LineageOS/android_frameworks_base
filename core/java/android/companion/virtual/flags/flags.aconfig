@@ -312,6 +312,16 @@ flag {
 }
 
 flag {
+    name: "normalize_computer_control"
+    namespace: "virtual_devices"
+    description: "Normalize ComputerControl usages"
+    bug: "512828997"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "virtual_device_owner_self_permissions"
     namespace: "virtual_devices"
     description: "Pre-grant camera and audio permissions to virtual device owner"
