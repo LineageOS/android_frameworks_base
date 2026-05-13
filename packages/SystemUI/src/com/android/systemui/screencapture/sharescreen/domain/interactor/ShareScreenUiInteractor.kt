@@ -167,7 +167,7 @@ constructor(
             authorizedDisplayId = initialDisplayId
 
             mediaProjectionHelper.setReviewedConsentIfNeeded(
-                ReviewGrantedConsentResult.RECORD_CONTENT_TASK,
+                ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT,
                 reviewGrantedConsentRequired,
                 projectionToken,
             )

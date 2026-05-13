@@ -733,7 +733,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             with(kosmos.fakeMediaProjectionServiceHelperWrapper) {
                 assertThat(setReviewedConsentIfNeededCallCount).isEqualTo(1)
                 assertThat(lastSetReviewedConsentResult)
-                    .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_TASK)
+                    .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT)
             }
             assertThat(kosmos.uiEventLoggerFake.eventId(0)).isEqualTo(expectedEvent.id)
         }
