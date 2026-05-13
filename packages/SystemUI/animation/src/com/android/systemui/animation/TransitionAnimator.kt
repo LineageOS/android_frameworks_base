@@ -254,16 +254,31 @@ class TransitionAnimator(
         fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {}
     }
 
-    /** The state of an expandable view during a [TransitionAnimator] animation. */
+    /**
+     * The state of an expandable view during a [TransitionAnimator] animation.
+     *
+     * This class forces valid (i.e. non-negative) corner radii, but does not ensure that the rest
+     * of the values are valid (e.g. that top <= bottom, left <= right, etc.).
+     */
     open class State(
         /** The position of the view in screen space coordinates. */
         var top: Int = 0,
         var bottom: Int = 0,
         var left: Int = 0,
         var right: Int = 0,
-        var topCornerRadius: Float = 0f,
-        var bottomCornerRadius: Float = 0f,
+        topCornerRadius: Float = 0f,
+        bottomCornerRadius: Float = 0f,
     ) {
+        var topCornerRadius = topCornerRadius.coerceAtLeast(0f)
+            set(value) {
+                field = value.coerceAtLeast(0f)
+            }
+
+        var bottomCornerRadius = bottomCornerRadius.coerceAtLeast(0f)
+            set(value) {
+                field = value.coerceAtLeast(0f)
+            }
+
         private val startTop = top
 
         val width: Int
