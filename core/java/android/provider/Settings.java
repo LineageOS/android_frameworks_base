@@ -1348,6 +1348,19 @@ public final class Settings {
     public static final String ACTION_LOCKSCREEN_SETTINGS = "android.settings.LOCK_SCREEN_SETTINGS";
 
     /**
+     * Activity Action: Show App Lock settings.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you safeguard against this.
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(android.security.Flags.FLAG_APP_LOCK_APIS)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_APP_LOCK_SETTINGS = "android.settings.APP_LOCK_SETTINGS";
+
+    /**
      * Activity Action: Show settings of notifications on lockscreen.
      * <p>
      * In some cases, a matching Activity may not exist, so ensure you
