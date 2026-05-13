@@ -201,7 +201,7 @@ public class ViewRootRectTracker {
                 }
             }
 
-            if (mRects.equals(localRects)) return UNCHANGED;
+            if (mRects.equals(newRects)) return UNCHANGED;
             mRects = newRects;
             return CHANGED;
         }
