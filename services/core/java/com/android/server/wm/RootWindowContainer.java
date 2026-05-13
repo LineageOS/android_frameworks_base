@@ -3357,11 +3357,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // TYPE_NOTIFICATION_SHADE). Usually, it should always be there, but if for some reason
         // it isn't, we should better be on the safe side and return false for this.
         return forAllWindows(w -> {
-            if (w.mOwnerUid == uid && w.isVisible()) {
+            if (w.getUid() == uid && w.isVisible()) {
                 visibleWindowFound[0] = true;
             }
             if (w.mAttrs.type == TYPE_NOTIFICATION_SHADE) {
-                return visibleWindowFound[0] && w.mOwnerUid != uid;
+                return visibleWindowFound[0] && w.getUid() != uid;
             }
             return false;
         }, true /* traverseTopToBottom */);

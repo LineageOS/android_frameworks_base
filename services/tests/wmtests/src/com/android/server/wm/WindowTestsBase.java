@@ -90,7 +90,6 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
-import android.tools.function.Supplier;
 import android.util.DisplayMetrics;
 import android.util.MergedConfiguration;
 import android.util.SparseArray;
@@ -145,6 +144,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.BiFunction;
 
 /** Common base class for window manager unit test classes. */
 public class WindowTestsBase extends SystemServiceTestsBase {
@@ -494,7 +494,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
     @NonNull
     private WindowToken createWindowToken(@NonNull DisplayContent dc, int windowingMode,
-            int activityType, @WindowManager.LayoutParams.WindowType int type) {
+            int activityType, @WindowManager.LayoutParams.WindowType int type, int uid) {
         if (type == TYPE_WALLPAPER) {
             return createWallpaperToken(dc);
         }
@@ -505,7 +505,14 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             return createTestWindowToken(type, dc);
         }
 
-        return createActivityRecord(dc, windowingMode, activityType);
+        final Task task = createTask(dc, windowingMode, activityType);
+        final ActivityRecord activity = new ActivityBuilder(dc.mWmService.mAtmService)
+                .setTask(task)
+                .setUid(uid)
+                .setOnTop(true)
+                .build();
+        postCreateActivitySetup(activity, dc);
+        return activity;
     }
 
     @NonNull
@@ -563,10 +570,14 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         return mTestSession;
     }
 
-    private Session getTestSession(WindowToken token) {
+    private Session getTestSession(WindowToken token, Integer uid) {
         final ActivityRecord r = token.asActivityRecord();
         if (r == null || r.app == null) {
-            return getTestSession();
+            if (uid == null || uid.equals(WindowManagerService.MY_UID)) {
+                return getTestSession();
+            } else {
+                return createTestSession(mAtm, WindowManagerService.MY_PID, uid);
+            }
         }
         // If the activity has a process, let the window session belonging to activity use the
         // process of the activity.
@@ -611,7 +622,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
     WindowState createDreamWindow(String name, int type) {
         final WindowToken token = createWindowToken(
-                mDisplayContent, WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_DREAM, type);
+                mDisplayContent, WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_DREAM, type, SYSTEM_UID);
         return newWindowBuilder(name, type).setWindowToken(token).build();
     }
 
@@ -1868,13 +1879,13 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         private final int mType;
         private final WindowManagerService mWm;
         private final DisplayContent mDefaultTargetDisplay;
-        private final Supplier<WindowToken, Session> mSessionSupplier;
+        private final BiFunction<WindowToken, Integer, Session> mSessionSupplier;
         private final WindowTokenCreator mWindowTokenCreator;
 
         private int mActivityType = ACTIVITY_TYPE_STANDARD;
         private IWindow mClientWindow;
         private boolean mOwnerCanAddInternalSystemWindow = false;
-        private int mOwnerId = 0;
+        private int mOwnerId = WindowManagerService.MY_UID;
         private WindowState mParent;
         private DisplayContent mTargetDisplay;
         private int mWindowingMode = WINDOWING_MODE_FULLSCREEN;
@@ -1882,7 +1893,8 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         private String mOwningPackage = "test";
 
         WindowStateBuilder(String name, int type, WindowManagerService windowManagerService,
-                DisplayContent dc, IWindow iWindow, Supplier<WindowToken, Session> sessionSupplier,
+                DisplayContent dc, IWindow iWindow,
+                BiFunction<WindowToken, Integer, Session> sessionSupplier,
                 WindowTokenCreator windowTokenCreator) {
             mName = name;
             mType = type;
@@ -1954,19 +1966,19 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             if (mWindowToken == null) {
                 if (mTargetDisplay != null) {
                     mWindowToken = mWindowTokenCreator.createWindowToken(mTargetDisplay,
-                            mWindowingMode, mActivityType, mType);
+                            mWindowingMode, mActivityType, mType, mOwnerId);
                 } else if (mParent != null) {
                     mWindowToken = mParent.mToken;
                 } else {
                     // Use default mDisplayContent as window token.
                     mWindowToken = mWindowTokenCreator.createWindowToken(mDefaultTargetDisplay,
-                            mWindowingMode, mActivityType, mType);
+                            mWindowingMode, mActivityType, mType, mOwnerId);
                 }
             }
-
-            final WindowState w = new WindowState(mWm, mSessionSupplier.get(mWindowToken),
-                    mClientWindow, mWindowToken, mParent, OP_NONE, attrs, VISIBLE, mOwnerId,
-                    UserHandle.getUserId(mOwnerId), mOwnerCanAddInternalSystemWindow);
+            final Session session = mSessionSupplier.apply(mWindowToken, mOwnerId);
+            final WindowState w = new WindowState(mWm, session,
+                    mClientWindow, mWindowToken, mParent, OP_NONE, attrs, VISIBLE,
+                    UserHandle.getUserId(session.mUid), mOwnerCanAddInternalSystemWindow);
             // TODO: Probably better to make this call in the WindowState ctor to avoid errors with
             // adding it to the token...
             mWindowToken.addWindow(w);
@@ -1975,7 +1987,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
         interface WindowTokenCreator {
             WindowToken createWindowToken(DisplayContent dc, int windowingMode, int activityType,
-                    int type);
+                    int type, int uid);
         }
     }
 
@@ -2003,7 +2015,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 // WindowToken is already passed, windowTokenCreator is not needed here.
                 final WindowState window = new WindowTestsBase.WindowStateBuilder("Starting window",
                         TYPE_APPLICATION_STARTING, mWMService, mDisplayContent, iWindow,
-                        (unused) -> createTestSession(mAtm),
+                        (unusedToken, unusedUid) -> createTestSession(mAtm),
                         null /* windowTokenCreator */).setWindowToken(activity).build();
                 activity.mStartingWindow = window;
                 mAppWindowMap.put(info.appToken, window);
@@ -2267,7 +2279,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
         TestWindowState(WindowManagerService service, Session session, IWindow window,
                 WindowManager.LayoutParams attrs, WindowToken token) {
-            super(service, session, window, token, null, OP_NONE, attrs, 0, 0, 0,
+            super(service, session, window, token, null, OP_NONE, attrs, 0, 0,
                     false /* ownerCanAddInternalSystemWindow */);
         }
 
