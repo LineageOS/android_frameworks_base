@@ -56,6 +56,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.SuppressLint;
+import android.companion.ActionResult;
 import android.companion.AssociatedDevice;
 import android.companion.AssociationInfo;
 import android.companion.AssociationRequest;
@@ -97,6 +98,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.internal.util.CollectionUtils;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+
 
 /**
  *  A CompanionDevice activity response for showing the available
@@ -106,6 +110,16 @@ import java.util.List;
 public class CompanionAssociationActivity extends FragmentActivity implements
         CompanionVendorHelperDialogFragment.CompanionVendorHelperDialogListener {
     private static final String TAG = "CDM_CompanionDeviceActivity";
+
+    private static final Map<Integer, String> RESULT_CODE_TO_STRING = buildResultCodeToStringMap();
+
+    private static Map<Integer, String> buildResultCodeToStringMap() {
+        Map<Integer, String> result = new HashMap<>();
+        result.put(ActionResult.RESULT_ACTIVATED, "RESULT_ACTIVATED");
+        result.put(ActionResult.RESULT_DEACTIVATED, "RESULT_DEACTIVATED");
+        result.put(ActionResult.RESULT_FAILED_TO_ACTIVATE, "RESULT_FAILED_TO_ACTIVATE");
+        return result;
+    }
 
     private AssociationRequest mRequest;
     private IAssociationRequestCallback mAppCallback;
@@ -449,7 +463,7 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     private void setResultAndFinish(@Nullable AssociationInfo association, int resultCode) {
         Slog.i(TAG, "setResultAndFinish(), association="
                 + (association == null ? "null" : association)
-                + "resultCode=" + resultCode);
+                + ", resultCode=" + resultCodeToString(resultCode));
 
         final Intent data = new Intent();
         if (association != null) {
@@ -461,6 +475,14 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         setResult(resultCode, data);
 
         finish();
+    }
+
+    private static String resultCodeToString(int resultCode) {
+        String result = RESULT_CODE_TO_STRING.get(resultCode);
+        if (result != null) {
+            return result;
+        }
+        return "UNKNOWN(" + resultCode + ")";
     }
 
     private void initUiForSelfManagedAssociation() {
