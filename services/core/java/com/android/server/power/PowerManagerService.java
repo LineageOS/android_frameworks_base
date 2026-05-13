@@ -753,10 +753,29 @@ public final class PowerManagerService extends SystemService
 
     private final class DreamManagerStateListener implements
             DreamManagerInternal.DreamManagerStateListener {
+
+        @Override
+        public void onDreamingStarted() {
+            handleDreamStateChanged();
+        }
+
+        @Override
+        public void onDreamingStopped() {
+            handleDreamStateChanged();
+        }
+
         @Override
         public void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
             synchronized (mLock) {
                 mKeepDreamingWhenUnplugging = keepDreaming;
+            }
+        }
+
+        private void handleDreamStateChanged() {
+            if (com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+                synchronized (mLock) {
+                    scheduleSandmanLocked();
+                }
             }
         }
     }
@@ -1605,10 +1624,12 @@ public final class PowerManagerService extends SystemService
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         mContext.registerReceiver(new BatteryReceiver(), filter, null, mHandler);
 
-        filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_DREAMING_STARTED);
-        filter.addAction(Intent.ACTION_DREAMING_STOPPED);
-        mContext.registerReceiver(new DreamReceiver(), filter, null, mHandler);
+        if (!com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_DREAMING_STARTED);
+            filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+            mContext.registerReceiver(new DreamReceiver(), filter, null, mHandler);
+        }
 
         filter = new IntentFilter();
         filter.addAction(Intent.ACTION_USER_SWITCHED);
@@ -5816,6 +5837,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
+    // TODO(b/458631623): remove this once flag dream_manager_state_listener_enabled is removed.
     private final class DreamReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {

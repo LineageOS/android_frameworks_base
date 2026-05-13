@@ -129,3 +129,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "dream_manager_state_listener_enabled"
+    namespace: "power"
+    description: "Enable DreamManagerStateListener to handle all dream events"
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
