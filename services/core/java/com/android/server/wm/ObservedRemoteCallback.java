@@ -15,10 +15,13 @@
  */
 package com.android.server.wm;
 
+import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.IRemoteCallback;
 import android.os.RemoteException;
 import android.util.Slog;
+
+import java.util.function.Consumer;
 
 /**
  * {@link IRemoteCallback} decorator to observe whether base callback was called.
@@ -28,9 +31,16 @@ final class ObservedRemoteCallback extends IRemoteCallback.Stub {
 
     private boolean mAnyResultSent = false;
     private final IRemoteCallback mCallback;
+    @Nullable
+    private final Consumer<Bundle> mListener;
 
     ObservedRemoteCallback(IRemoteCallback callback) {
+        this(callback, null);
+    }
+
+    ObservedRemoteCallback(IRemoteCallback callback, @Nullable Consumer<Bundle> listener) {
         mCallback = callback;
+        mListener = listener;
     }
 
     /**
@@ -58,7 +68,10 @@ final class ObservedRemoteCallback extends IRemoteCallback.Stub {
                 return;
             }
             mAnyResultSent = true;
-            mCallback.sendResult(data);
         }
+        if (mListener != null) {
+            mListener.accept(data);
+        }
+        mCallback.sendResult(data);
     }
 }

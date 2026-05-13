@@ -781,6 +781,16 @@ flag {
 }
 
 flag {
+    name: "enable_pinned_window_trusted_overlay"
+    namespace: "lse_desktop_experience"
+    description: "Enables setting pinned window as trusted overlay."
+    bug: "508127825"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_pinning_app_with_context_menu"
     namespace: "lse_desktop_experience"
     description: "Add options to pin/unpin to taskbar to app context menus."

@@ -67,11 +67,14 @@ import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Slog;
+import android.view.SurfaceControl;
 import android.window.TransitionRequestInfo.WindowingLayerChange;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.window.flags.Flags;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * An implementation of IAppTask, that allows an app to manage its own tasks via
@@ -442,7 +445,7 @@ class AppTaskImpl extends IAppTask.Stub {
     public void requestWindowingLayer(@WindowingLayer int layer, IRemoteCallback callback) {
         checkCallerOrSystemOrRoot();
         Objects.requireNonNull(callback, "The callback provided is null.");
-        if (!com.android.window.flags.Flags.enableInteractivePictureInPicture()) {
+        if (!Flags.enableInteractivePictureInPicture()) {
             Slog.d(TAG, "Requesting windowing layer not enabled.");
             sendWindowingLayerResult(TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE,
                     callback);
@@ -498,24 +501,30 @@ class AppTaskImpl extends IAppTask.Stub {
                             }
 
                             final int cookieTraceId = transition.getSyncId();
-                            // Normal layer is always approved, no room for rejecting by Shell.
                             final ObservedRemoteCallback observedCallback =
-                                    layer == WINDOWING_LAYER_NORMAL_APP
-                                    ? null
-                                    : new ObservedRemoteCallback(callback);
+                                    new ObservedRemoteCallback(
+                                            callback,
+                                            new UpdateTrustedOverlayOnLayerResult(task, layer)
+                                    );
                             transition.addTransitionEndedListener(() -> {
-                                if (observedCallback != null) {
+                                if (layer != WINDOWING_LAYER_NORMAL_APP) {
                                     rejectRequestIfNotHandledAfterTimeout(observedCallback);
                                 } else {
+                                    // Normal layer is always approved (in Core only)
                                     sendWindowingLayerResult(
                                             TaskWindowingLayerRequestHandler.RESULT_APPROVED,
-                                            callback);
+                                            observedCallback);
                                 }
                                 Trace.endAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
                             });
                             Trace.beginAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
+                            // No room for rejecting normal layer request by Shell.
+                            final ObservedRemoteCallback propagatedCallback =
+                                    layer == WINDOWING_LAYER_NORMAL_APP
+                                            ? null
+                                            : observedCallback;
                             controller.requestStartWindowingLayerTransition(transition, task,
-                                    new WindowingLayerChange(layer, observedCallback));
+                                    new WindowingLayerChange(layer, propagatedCallback));
                             transition.setReady(task, true);
                         });
             }
@@ -563,5 +572,45 @@ class AppTaskImpl extends IAppTask.Stub {
                 // Client thrown an exception back to the server, ignoring it.
             }
         }, WINDOWING_LAYER_CALLBACK_INVOKE_TIMEOUT_MS);
+    }
+
+    /**
+     * Consumes the asynchronous result of a windowing layer request to update the trusted overlay
+     * state of the target task's surface. Only pinned layer allows the trusted overlay. If pinned
+     * windowing layer request is rejected or any other layer is approved the trusted overlay is
+     * unset.
+     */
+    private final class UpdateTrustedOverlayOnLayerResult implements Consumer<Bundle> {
+
+        private final Task mTask;
+        @WindowingLayer
+        private final int mWindowingLayerRequested;
+
+        private UpdateTrustedOverlayOnLayerResult(Task task, int windowingLayerRequested) {
+            this.mTask = task;
+            this.mWindowingLayerRequested = windowingLayerRequested;
+        }
+
+        @Override
+        public void accept(Bundle result) {
+            if (!Flags.enablePinnedWindowTrustedOverlay()) {
+                return;
+            }
+
+            final boolean isApproved = result != null
+                    && result.getInt(TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY)
+                    == TaskWindowingLayerRequestHandler.RESULT_APPROVED;
+            final boolean shouldHaveTrustedOverlayIfApproved =
+                    mWindowingLayerRequested == WINDOWING_LAYER_PINNED;
+            final boolean isTrustedOverlay = isApproved && shouldHaveTrustedOverlayIfApproved;
+            synchronized (mService.mGlobalLock) {
+                final SurfaceControl sc = mTask.getSurfaceControl();
+                if (sc != null && sc.isValid()) {
+                    mService.mWindowManager.mTransactionFactory.get()
+                            .setTrustedOverlay(sc, isTrustedOverlay)
+                            .apply();
+                }
+            }
+        }
     }
 }

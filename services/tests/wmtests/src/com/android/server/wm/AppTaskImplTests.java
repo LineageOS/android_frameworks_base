@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.Manifest.permission.REPOSITION_SELF_WINDOWS;
+import static android.app.ActivityManager.AppTask.WINDOWING_LAYER_NORMAL_APP;
 import static android.app.ActivityManager.AppTask.WINDOWING_LAYER_PINNED;
 import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.MODE_ERRORED;
@@ -40,10 +41,12 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spy;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.wm.AppTaskImpl.WINDOWING_LAYER_CALLBACK_INVOKE_TIMEOUT_MS;
-import static com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE;
 import static com.android.server.wm.BackgroundActivityStartController.BalVerdict;
+import static com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE;
+import static com.android.window.flags.Flags.FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY;
 import static com.android.window.flags.Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_API;
 
 import static org.junit.Assert.assertEquals;
@@ -67,6 +70,7 @@ import android.os.IRemoteCallback;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.view.SurfaceControl;
 import android.window.TransitionRequestInfo.WindowingLayerChange;
 
 import androidx.test.filters.SmallTest;
@@ -80,6 +84,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
+
+import java.util.function.Supplier;
 
 /**
  * Tests for the {@link AppTaskImpl} class.
@@ -375,6 +381,211 @@ public class AppTaskImplTests extends WindowTestsBase {
         verifyCallbackReceivedWindowingLayerErrorCode(mMockCallback,
                 TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE);
         verify(mTransitionController, never()).startCollectOrQueue(any(), any());
+    }
+
+    @EnableFlags({
+            FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE,
+            FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY
+    })
+    @Test
+    public void testRequestWindowingLayer_revokesTrustedOverlay_whenFlagEnabled()
+            throws Exception {
+        final Task task = getSampleTaskBuilder().setOnTop(true).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        // Mock SurfaceControl
+        SurfaceControl sc = mock(SurfaceControl.class);
+        spyOn(task);
+        doReturn(sc).when(task).getSurfaceControl();
+        doReturn(true).when(sc).isValid();
+
+        // Mock Transaction
+        SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        doReturn(transaction).when(transaction).setTrustedOverlay(any(), anyBoolean());
+        doNothing().when(transaction).apply();
+
+        // Mock TransactionFactory
+        Supplier<SurfaceControl.Transaction> originalFactory = mWm.mTransactionFactory;
+        mWm.mTransactionFactory = () -> transaction;
+
+        try {
+            appTask.requestWindowingLayer(WINDOWING_LAYER_NORMAL_APP, mMockCallback);
+
+            completeRequestedTransition();
+            waitUntilHandlersIdle();
+
+            verify(transaction).setTrustedOverlay(eq(sc), eq(false));
+        } finally {
+            mWm.mTransactionFactory = originalFactory;
+        }
+    }
+
+    @EnableFlags(FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @DisableFlags(FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY)
+    @Test
+    public void testRequestWindowingLayer_doesNotRevokeTrustedOverlay_whenFlagDisabled()
+            throws Exception {
+        final Task task = getSampleTaskBuilder().setOnTop(true).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        // Mock SurfaceControl
+        SurfaceControl sc = mock(SurfaceControl.class);
+        spyOn(task);
+        doReturn(sc).when(task).getSurfaceControl();
+        doReturn(true).when(sc).isValid();
+
+        // Mock Transaction
+        SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        doReturn(transaction).when(transaction).setTrustedOverlay(any(), anyBoolean());
+        doNothing().when(transaction).apply();
+
+        // Mock TransactionFactory
+        Supplier<SurfaceControl.Transaction> originalFactory = mWm.mTransactionFactory;
+        mWm.mTransactionFactory = () -> transaction;
+
+        try {
+            appTask.requestWindowingLayer(WINDOWING_LAYER_NORMAL_APP, mMockCallback);
+
+            completeRequestedTransition();
+            waitUntilHandlersIdle();
+
+            verify(transaction, never()).setTrustedOverlay(any(), anyBoolean());
+        } finally {
+            mWm.mTransactionFactory = originalFactory;
+        }
+    }
+
+    @EnableFlags({
+            FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE,
+            FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY
+    })
+    @Test
+    public void testRequestWindowingLayer_pinned_setsTrustedOverlayOnApproval()
+            throws Exception {
+        final Task task = getSampleTaskBuilder().setOnTop(true).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        // Mock SurfaceControl
+        SurfaceControl sc = mock(SurfaceControl.class);
+        spyOn(task);
+        doReturn(sc).when(task).getSurfaceControl();
+        doReturn(true).when(sc).isValid();
+
+        // Mock Transaction
+        SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        doReturn(transaction).when(transaction).setTrustedOverlay(any(), anyBoolean());
+        doNothing().when(transaction).apply();
+
+        // Mock TransactionFactory
+        Supplier<SurfaceControl.Transaction> originalFactory = mWm.mTransactionFactory;
+        mWm.mTransactionFactory = () -> transaction;
+
+        try {
+            appTask.requestWindowingLayer(WINDOWING_LAYER_PINNED, mMockCallback);
+
+            final WindowingLayerChange change =
+                    mTestTransitionPlayer.mLastRequest.getWindowingLayerChange();
+            assertNotNull(change);
+
+            Bundle resultBundle = new Bundle();
+            resultBundle.putInt(TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY,
+                    TaskWindowingLayerRequestHandler.RESULT_APPROVED);
+
+            change.getRemoteCallback().sendResult(resultBundle);
+            waitUntilHandlersIdle();
+
+            verify(transaction).setTrustedOverlay(eq(sc), eq(true));
+        } finally {
+            mWm.mTransactionFactory = originalFactory;
+        }
+    }
+
+    @EnableFlags({
+            FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE,
+            FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY
+    })
+    @Test
+    public void testRequestWindowingLayer_pinned_doesNotSetTrustedOverlayOnRejection()
+            throws Exception {
+        final Task task = getSampleTaskBuilder().setOnTop(true).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        // Mock SurfaceControl
+        SurfaceControl sc = mock(SurfaceControl.class);
+        spyOn(task);
+        doReturn(sc).when(task).getSurfaceControl();
+        doReturn(true).when(sc).isValid();
+
+        // Mock Transaction
+        SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        doReturn(transaction).when(transaction).setTrustedOverlay(any(), anyBoolean());
+        doNothing().when(transaction).apply();
+
+        // Mock TransactionFactory
+        Supplier<SurfaceControl.Transaction> originalFactory = mWm.mTransactionFactory;
+        mWm.mTransactionFactory = () -> transaction;
+
+        try {
+            appTask.requestWindowingLayer(WINDOWING_LAYER_PINNED, mMockCallback);
+
+            final WindowingLayerChange change =
+                    mTestTransitionPlayer.mLastRequest.getWindowingLayerChange();
+            assertNotNull(change);
+
+            Bundle resultBundle = new Bundle();
+            resultBundle.putInt(TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY,
+                    TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE);
+
+            change.getRemoteCallback().sendResult(resultBundle);
+            waitUntilHandlersIdle();
+
+            verify(transaction).setTrustedOverlay(eq(sc), eq(false));
+        } finally {
+            mWm.mTransactionFactory = originalFactory;
+        }
+    }
+
+    @EnableFlags(FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @DisableFlags(FLAG_ENABLE_PINNED_WINDOW_TRUSTED_OVERLAY)
+    @Test
+    public void testRequestWindowingLayer_pinned_doesNotSetTrustedOverlayWhenFlagDisabled()
+            throws Exception {
+        final Task task = getSampleTaskBuilder().setOnTop(true).build();
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        // Mock SurfaceControl
+        SurfaceControl sc = mock(SurfaceControl.class);
+        spyOn(task);
+        doReturn(sc).when(task).getSurfaceControl();
+        doReturn(true).when(sc).isValid();
+
+        // Mock Transaction
+        SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        doReturn(transaction).when(transaction).setTrustedOverlay(any(), anyBoolean());
+        doNothing().when(transaction).apply();
+
+        // Mock TransactionFactory
+        Supplier<SurfaceControl.Transaction> originalFactory = mWm.mTransactionFactory;
+        mWm.mTransactionFactory = () -> transaction;
+
+        try {
+            appTask.requestWindowingLayer(WINDOWING_LAYER_PINNED, mMockCallback);
+
+            final WindowingLayerChange change =
+                    mTestTransitionPlayer.mLastRequest.getWindowingLayerChange();
+            assertNotNull(change);
+
+            Bundle resultBundle = new Bundle();
+            resultBundle.putInt(TaskWindowingLayerRequestHandler.REMOTE_CALLBACK_RESULT_KEY,
+                    TaskWindowingLayerRequestHandler.RESULT_APPROVED);
+
+            change.getRemoteCallback().sendResult(resultBundle);
+            waitUntilHandlersIdle();
+
+            verify(transaction, never()).setTrustedOverlay(any(), anyBoolean());
+        } finally {
+            mWm.mTransactionFactory = originalFactory;
+        }
     }
 
     @EnableFlags(FLAG_ENABLE_WINDOW_REPOSITIONING_API)
