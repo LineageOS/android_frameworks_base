@@ -3548,7 +3548,7 @@ public class AudioService extends IAudioService.Stub
         if (ringerMode != ringerModeFromSettings) {
             mSettings.putGlobalInt(cr, Settings.Global.MODE_RINGER, ringerMode);
         }
-        if (mUseFixedVolume || mIsSingleVolume) {
+        if (mUseFixedVolume || (mIsSingleVolume && !mShowNotificationSoundPreference)) {
             ringerMode = AudioManager.RINGER_MODE_NORMAL;
         }
         synchronized(mSettingsLock) {
@@ -12248,7 +12248,7 @@ public class AudioService extends IAudioService.Stub
                 updateMasterMono(mContentResolver);
                 updateMasterBalance(mContentResolver);
                 if (mShowNotificationSoundPreference) {
-                    boolean enabled = Settings.System.getIntForUser(mContentResolver,
+                    boolean enabled = mSettings.getSystemIntForUser(mContentResolver,
                             Settings.System.NOTIFICATION_SOUND_ENABLED,
                             0, UserHandle.USER_CURRENT) != 0;
                     setRingerModeInternal(enabled ? AudioManager.RINGER_MODE_NORMAL

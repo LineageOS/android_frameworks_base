@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -39,6 +40,8 @@ import static org.mockito.Mockito.when;
 
 import android.app.AppOpsManager;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioSystem;
 import android.os.IpcDataCache;
@@ -475,5 +478,47 @@ public class AudioServiceTest {
         Assert.assertFalse("STREAM_NOTIFICATION should not be muted",
                 mAudioService.isStreamMute(STREAM_NOTIFICATION));
         Assert.assertTrue("STREAM_MUSIC should be muted", mAudioService.isStreamMute(STREAM_MUSIC));
+    }
+
+    @Test
+    public void testNotificationSoundPreference_updatesAffectedStreams() throws Exception {
+        mSetFlagsRule.enableFlags(
+                com.android.systemui.shared.Flags.FLAG_NOTIFICATION_SOUND_ENABLED_PREFERENCE);
+        Resources mockResources = spy(mContext.getResources());
+        doReturn(true).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_showNotificationSoundPreference));
+        doReturn(true).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_single_volume));
+        Context customContext = new ContextWrapper(mContext) {
+            @Override
+            public Resources getResources() {
+                return mockResources;
+            }
+        };
+
+        ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(PLATFORM_PC);
+        TestLooper testLooper = new TestLooper();
+        AudioService audioService = new AudioService(customContext, mSpyAudioSystem,
+                mSpySystemServer, mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+        testLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_NOTIFICATION should be affected by ringer mode on single "
+                + "volume device with preference enabled",
+                audioService.isStreamAffectedByRingerMode(STREAM_NOTIFICATION));
+
+        // Verify it returns false when preference is disabled
+        doReturn(false).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_showNotificationSoundPreference));
+        AudioService audioServiceDisabled = new AudioService(customContext, mSpyAudioSystem,
+                mSpySystemServer, mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+        testLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_NOTIFICATION should not be affected by ringer mode when "
+                + "preference is disabled",
+                audioServiceDisabled.isStreamAffectedByRingerMode(STREAM_NOTIFICATION));
     }
 }
