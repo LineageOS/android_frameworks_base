@@ -362,4 +362,9 @@ public class NotificationEntryBuilder {
         mRankingBuilder.setShortcutInfo(shortcutInfo);
         return this;
     }
+
+    public NotificationEntryBuilder setHighestPriorityMatchingRule(int ruleId) {
+        mRankingBuilder.setHighestPriorityMatchingRule(ruleId);
+        return this;
+    }
 }

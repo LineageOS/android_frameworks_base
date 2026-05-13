@@ -274,6 +274,11 @@ class BundleEntryAdapter(
     override fun getBundleType(): Int {
         return entry.bundleRepository.bundleType
     }
+
+    override fun hasMatchingRule(): Boolean {
+        // bundled *notifications* match a rule, but not the bundle entry itself
+        return false
+    }
 }
 
 private const val TAG = "BundleEntryAdapter"

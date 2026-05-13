@@ -21,15 +21,19 @@ import android.app.INotificationManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.NotificationRule
+import android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutManager
+import android.content.pm.UserInfo
 import android.graphics.Color
 import android.os.Binder
 import android.os.PowerManager
 import android.os.UserManager
 import android.os.fakeExecutorHandler
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.provider.Settings
 import android.testing.TestableLooper.RunWithLooper
@@ -52,6 +56,7 @@ import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.icon.appIconProvider
 import com.android.systemui.notifications.content.icon.notificationIconStyleProvider
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.people.widget.PeopleSpaceWidgetManager
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin
@@ -632,6 +637,68 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 eq(row.entryAdapter),
                 any<NotificationInfo.OnSettingsClickListener>(),
                 any<NotificationInfo.OnAppSettingsClickListener>(),
+                any<NotificationInfo.OnFeedbackClickListener>(),
+                any<UiEventLogger>(),
+                /* isDeviceProvisioned = */ eq(false),
+                /* isNonblockable = */ eq(false),
+                /* isDismissable = */ eq(false),
+                /* wasShownHighPriority = */ eq(false),
+                eq(metricsLogger),
+                any<View.OnClickListener>(),
+            )
+    }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun testInitializeNotifMatchingSystemRuleInfo_getsCorrectRuleOwner() {
+        val notificationInfoView = mock<NotifMatchingSystemRuleInfo>()
+        val row = createTestNotificationRow {
+            setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        }
+
+        val sbn = row.entryAdapter.sbn!!
+        val ranking = row.entryAdapter.ranking!!
+
+        val expectedRule =
+            NotificationRule.Builder(
+                    NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS,
+                    NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT),
+                )
+                .setEditIntentAction("action")
+                .build()
+        val expectedUserId = sbn.normalizedUserId + 1
+
+        // set up sbn's userid as a profile of a different userid, and NotificationRule for that
+        // user
+        whenever(userManager.getProfileParent(sbn.normalizedUserId))
+            .thenReturn(UserInfo(expectedUserId, "user", 0))
+        whenever(
+                iNotificationManager.getNotificationRule(
+                    expectedUserId,
+                    NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS,
+                )
+            )
+            .thenReturn(expectedRule)
+
+        gutsManager.initializeNotifMatchingSystemRuleInfo(row, sbn, ranking, notificationInfoView)
+
+        // Verify that we bind both rule info and other notification info
+        verify(notificationInfoView).bindRuleInfo(eq(expectedRule), eq(expectedUserId))
+        verify(notificationInfoView)
+            .bindNotification(
+                any<PackageManager>(),
+                any<INotificationManager>(),
+                any<AppIconProvider>(),
+                any<NotificationIconStyleProvider>(),
+                eq(onUserInteractionCallback),
+                eq(channelEditorDialogController),
+                any<PackageDemotionInteractor>(),
+                eq(sbn?.packageName),
+                eq(ranking),
+                eq(sbn),
+                eq(row.entryAdapter),
+                any<NotificationInfo.OnSettingsClickListener>(),
+                eq(null),
                 any<NotificationInfo.OnFeedbackClickListener>(),
                 any<UiEventLogger>(),
                 /* isDeviceProvisioned = */ eq(false),

@@ -2818,6 +2818,9 @@
     <!-- Default title for a bundle that will group multiple notifications together. -->
     <string name="notification_rules_default_bundle_title" translatable="false">Notification Organizer</string>
 
+    <!-- Description for a switch configuring whether the system highlight notification rule applies to a single app. -->
+    <string name="notification_system_highlight_rule_app_summary">Highlight time-sensitive notifications from <xliff:g id="app_name" example="YouTube">%1$s</xliff:g></string>
+
     <!-- Summary of battery saver not available [CHAR LIMIT=NONE] -->
 
     <!-- Title of switch for battery saver [CHAR LIMIT=NONE] -->

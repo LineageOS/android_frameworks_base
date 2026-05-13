@@ -118,10 +118,10 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
     @Nullable
     private Integer mChosenImportance;
     private boolean mIsSingleDefaultChannel;
-    private boolean mIsNonblockable;
+    protected boolean mIsNonblockable;
     protected boolean mIsDismissable;
     protected StatusBarNotification mSbn;
-    private NotificationListenerService.Ranking mRanking;
+    protected NotificationListenerService.Ranking mRanking;
     protected EntryAdapter mEntryAdapter;
     private boolean mIsDeviceProvisioned;
     private boolean mIsSystemRegisteredCall;

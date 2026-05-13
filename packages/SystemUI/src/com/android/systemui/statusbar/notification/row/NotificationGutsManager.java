@@ -18,14 +18,17 @@ package com.android.systemui.statusbar.notification.row;
 import static android.app.AppOpsManager.OP_CAMERA;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO;
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
+import static android.app.Flags.nmContextualDisplayLaunch;
 
 import android.app.INotificationManager;
 import android.app.NotificationChannel;
+import android.app.NotificationRule;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutManager;
+import android.content.pm.UserInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -333,6 +336,10 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 initializeDemoteView(sbn, ppgc);
             } else if (gutsContent instanceof BundledNotificationInfo bni) {
                 initializeBundledNotificationInfo(row, sbn, ranking, bni);
+            } else if (nmContextualDisplayLaunch()
+                    && gutsContent instanceof NotifMatchingSystemRuleInfo nmsri) {
+                // TODO: b/491797576 - handle bundles as a system rule as well
+                initializeNotifMatchingSystemRuleInfo(row, sbn, ranking, nmsri);
             } else if (gutsContent instanceof NotificationInfo ni) {
                 // Note: Keep this as the last check here, since some guts types like
                 // BundledNotificationInfo inherit from NotificationInfo.
@@ -444,6 +451,83 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             ExpandableNotificationRow row) {
         final Intent intent = new Intent(Settings.ACTION_NOTIFICATION_BUNDLES);
         mNotificationActivityStarter.startNotificationGutsIntent(intent, appUid, row);
+    }
+
+    /**
+     * Sets up the {@link NotifMatchingSystemRuleInfo} inside the notification row's guts.
+     * @param row view to set up the guts for
+     * @param notificationInfoView view to set up/bind within {@code row}
+     */
+    void initializeNotifMatchingSystemRuleInfo(
+            final ExpandableNotificationRow row,
+            final StatusBarNotification sbn,
+            final NotificationListenerService.Ranking ranking,
+            NotifMatchingSystemRuleInfo notificationInfoView) throws Exception {
+        NotificationGuts guts = row.getGuts();
+        String packageName = sbn.getPackageName();
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
+
+        // Get the NotificationRule for this notification. This requires getting the parent ID of
+        // the notification's user, as rules are associated with profile parents.
+        int ruleOwner = sbn.getNormalizedUserId();
+        UserInfo maybeParent = mUserManager.getProfileParent(sbn.getNormalizedUserId());
+        if (maybeParent != null) {
+            ruleOwner = maybeParent.id;
+        }
+        // Note that system rules cannot be deleted, so the rule is expected to exist (be non-null).
+        NotificationRule rule = mNotificationManager.getNotificationRule(ruleOwner,
+                ranking.getHighestPriorityMatchingRule());
+
+        NotificationInfo.OnSettingsClickListener onSettingsClick = null;
+        if (rule.getEditIntentAction() != null) {
+            final Intent intent = new Intent(rule.getEditIntentAction());
+            onSettingsClick =
+                    (View v, NotificationChannel channel, int appUid) -> {
+                        mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_NOTE_INFO);
+                        guts.resetFalsingCheck();
+                        mOnSettingsClickListener.onSettingsClick(sbn.getKey());
+                        mNotificationActivityStarter.startNotificationGutsIntent(intent, appUid,
+                                row);
+                    };
+        }
+
+        NotificationInfo.OnFeedbackClickListener onNasFeedbackClick = (View v, Intent intent) -> {
+            guts.resetFalsingCheck();
+            maybeLogFeedbackClickForRule(rule.getId(), sbn);
+            mNotificationActivityStarter.startNotificationGutsIntent(intent, sbn.getUid(), row);
+        };
+
+        notificationInfoView.bindRuleInfo(rule, ruleOwner);
+        notificationInfoView.bindNotification(
+                pmUser,
+                mNotificationManager,
+                mAppIconProvider,
+                mIconStyleProvider,
+                mOnUserInteractionCallback,
+                mChannelEditorDialogController,
+                mPackageDemotionInteractor,
+                packageName,
+                ranking,
+                sbn,
+                row.getEntryAdapter(),
+                onSettingsClick,
+                null,
+                onNasFeedbackClick,
+                mUiEventLogger,
+                mDeviceProvisionedController.isDeviceProvisioned(),
+                !row.getEntryAdapter().isBlockable(),
+                row.canViewBeDismissed(),
+                row.getEntryAdapter().isHighPriority(),
+                mMetricsLogger,
+                row.getDismissButtonOnClickListener());
+    }
+
+    private void maybeLogFeedbackClickForRule(int ruleId, StatusBarNotification sbn) {
+        if (ruleId == NotificationRule.RESERVED_ID_STATIC_BUNDLES) {
+            mUiEventLogger.log(NotificationFeedbackEvent.NOTIFICATION_FEEDBACK_BUNDLE,
+                    sbn.getInstanceId());
+        }
+        // TODO: b/495721368 - log system highlight feedback if desired
     }
 
     /**
