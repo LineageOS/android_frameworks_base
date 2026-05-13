@@ -24,6 +24,7 @@
 #include <android-base/stringprintf.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <com_android_graphics_libgui_flags.h>
+#include <com_android_input_flags.h>
 #include <ftl/enum.h>
 #include <gui/TraceUtils.h>
 #include <input/BlockingQueue.h>
@@ -853,9 +854,9 @@ private:
                                                    uint32_t seq) override;
 };
 
-class InputEventReceiverWrapper {
+class InputEventReceiverWrapper : public RefBase {
 public:
-    InputEventReceiverWrapper(bool useLegacy, JNIEnv* env, jobject receiverWeak,
+    InputEventReceiverWrapper(JNIEnv* env, jobject receiverWeak,
                               std::unique_ptr<InputChannel> inputChannel,
                               const sp<MessageQueue>& messageQueue);
     void dispose();
@@ -1066,10 +1067,10 @@ void InputFrameMetricsObserver2::notify(const uirenderer::FrameInfoBuffer& buffe
                                metrics->presentTime);
 }
 
-InputEventReceiverWrapper::InputEventReceiverWrapper(bool useLegacy, JNIEnv* env,
-                                                     jobject receiverWeak,
+InputEventReceiverWrapper::InputEventReceiverWrapper(JNIEnv* env, jobject receiverWeak,
                                                      std::unique_ptr<InputChannel> inputChannel,
                                                      const sp<MessageQueue>& messageQueue) {
+    const bool useLegacy = !com::android::input::flags::migrate_to_new_input_consumer();
     if (useLegacy) {
         mReceiver = sp<NativeInputEventReceiver>(
                 new NativeInputEventReceiver(env, receiverWeak, std::move(inputChannel),
@@ -1178,65 +1179,56 @@ static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak, jobject
         return 0;
     }
 
-    sp<NativeInputEventReceiver> receiver =
-            sp<NativeInputEventReceiver>::make(env, receiverWeak, std::move(inputChannel),
-                                               messageQueue);
+    sp<InputEventReceiverWrapper> receiver =
+            sp<InputEventReceiverWrapper>::make(env, receiverWeak, std::move(inputChannel),
+                                                messageQueue);
 
     receiver->incStrong(gInputEventReceiverClassInfo.clazz); // retain a reference for the object
     return reinterpret_cast<jlong>(receiver.get());
 }
 
 static void nativeDispose(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     receiver->dispose();
     receiver->decStrong(gInputEventReceiverClassInfo.clazz); // drop reference held by the object
 }
 
 static void nativeFinishInputEvent(JNIEnv* env, jclass clazz, jlong receiverPtr, jint seq,
                                    jboolean handled) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
-    status_t status = receiver->finishInputEvent(seq, handled);
-    if (status == OK || status == WOULD_BLOCK) {
-        return; // normal operation
-    }
-    if (status != DEAD_OBJECT) {
-        std::string message =
-                android::base::StringPrintf("Failed to finish input event.  status=%s(%d)",
-                                            statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-    }
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
+    receiver->finishInputEvent(seq, handled);
 }
 
 static bool nativeProbablyHasInput(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return receiver->probablyHasInput();
 }
 
 static jboolean nativeConsumeBatchedInputEvents(JNIEnv* env, jclass clazz, jlong receiverPtr,
                                                 jlong frameTimeNanos) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return receiver->consumeBatchedInputEvents(frameTimeNanos);
 }
 
 static jobject nativeGetToken(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return javaObjectForIBinder(env, receiver->getInputChannelToken());
 }
 
 static jlong nativeGetFrameMetricsObserver(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return reinterpret_cast<jlong>(receiver->getFrameMetricsObserver());
 }
 
 static jstring nativeDump(JNIEnv* env, jclass clazz, jlong receiverPtr, jstring prefix) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     ScopedUtfChars prefixChars(env, prefix);
     return env->NewStringUTF(receiver->dump(prefixChars.c_str()).c_str());
 }
