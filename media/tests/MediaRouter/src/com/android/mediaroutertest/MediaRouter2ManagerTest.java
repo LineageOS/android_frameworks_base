@@ -328,42 +328,6 @@ public class MediaRouter2ManagerTest {
         assertThat(routes.get(ROUTE_ID_SPECIAL_FEATURE)).isNotNull();
     }
 
-    @Test
-    public void testNoAllowedPackages_returnsZeroRoutes() throws Exception {
-        RouteDiscoveryPreference preference =
-                new RouteDiscoveryPreference.Builder(FEATURES_ALL, true)
-                        .setAllowedPackages(List.of("random package name"))
-                        .build();
-        Map<String, MediaRoute2Info> routes = waitAndGetRoutesWithManager(preference);
-
-        int remoteRouteCount = 0;
-        for (MediaRoute2Info route : routes.values()) {
-            if (!route.isSystemRoute()) {
-                remoteRouteCount++;
-            }
-        }
-
-        assertThat(remoteRouteCount).isEqualTo(0);
-    }
-
-    @Test
-    public void testAllowedPackages() throws Exception {
-        RouteDiscoveryPreference preference =
-                new RouteDiscoveryPreference.Builder(FEATURES_ALL, true)
-                        .setAllowedPackages(List.of("com.android.mediaroutertest"))
-                        .build();
-        Map<String, MediaRoute2Info> routes = waitAndGetRoutesWithManager(preference);
-
-        int remoteRouteCount = 0;
-        for (MediaRoute2Info route : routes.values()) {
-            if (!route.isSystemRoute()) {
-                remoteRouteCount++;
-            }
-        }
-
-        assertThat(remoteRouteCount).isGreaterThan(0);
-    }
-
     /**
      * Tests if MR2.SessionCallback.onSessionCreated is called
      * when a route is selected from MR2Manager.

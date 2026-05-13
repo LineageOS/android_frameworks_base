@@ -342,13 +342,6 @@ public final class MediaRouter2Manager {
             if (!route.hasAnyFeatures(discoveryPreference.getPreferredFeatures())) {
                 continue;
             }
-            if (!discoveryPreference.getAllowedPackages().isEmpty()
-                    && (route.getProviderPackageName() == null
-                            || !discoveryPreference
-                                    .getAllowedPackages()
-                                    .contains(route.getProviderPackageName()))) {
-                continue;
-            }
             if (additionalFilter != null && !additionalFilter.test(route)) {
                 continue;
             }
