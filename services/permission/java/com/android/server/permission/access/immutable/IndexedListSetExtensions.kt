@@ -16,6 +16,10 @@
 
 package com.android.server.permission.access.immutable
 
+@Suppress("NOTHING_TO_INLINE")
+inline fun <T> indexedListSetOf(vararg elements: T): IndexedListSet<T> =
+    mutableIndexedListSetOf(*elements)
+
 inline fun <T> IndexedListSet<T>.allIndexed(predicate: (Int, T) -> Boolean): Boolean {
     forEachIndexed { index, element ->
         if (!predicate(index, element)) {
@@ -88,6 +92,9 @@ inline fun <T> IndexedListSet<T>.reduceIndexed(
     forEachIndexed { index, element -> value = accumulator(value, index, element) }
     return value
 }
+
+fun <T> mutableIndexedListSetOf(vararg elements: T): MutableIndexedListSet<T> =
+    MutableIndexedListSet(ArrayList(elements.asList()))
 
 @Suppress("NOTHING_TO_INLINE")
 inline operator fun <T> MutableIndexedListSet<T>.minusAssign(element: T) {

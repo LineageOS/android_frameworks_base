@@ -600,7 +600,12 @@ class PermissionService(private val service: AccessCheckingService) :
         val appId = UserHandle.getAppId(appUid)
         val packageState =
             if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
-                val packageNames = service.getState { state.externalState.appIdPackageNames[appId] }
+                val packageNames =
+                    if (Process.isSdkSandboxUid(uid)) {
+                        indexedListSetOf(context.packageManager.sdkSandboxPackageName)
+                    } else {
+                        service.getState { state.externalState.appIdPackageNames[appId] }
+                    }
                 val callingUid = Binder.getCallingUid()
                 packageManagerLocal.withFilteredSnapshot(callingUid, userId).use { snapshot ->
                     packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
