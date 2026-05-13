@@ -1702,6 +1702,10 @@
     <string name="accessibility_action_label_remove_widget">remove widget</string>
     <!-- Label for accessibility action to place a widget in edit mode after selecting move widget. [CHAR LIMIT=NONE] -->
     <string name="accessibility_action_label_place_widget">place selected widget</string>
+    <!-- Accessibility content description for the button in the communal floating menu that moves the widget to the previous position. [CHAR LIMIT=NONE] -->
+    <string name="communal_floating_edit_menu_move_previous">Move widget to previous position</string>
+    <!-- Accessibility content description for the button in the communal floating menu that moves the widget to the next position. [CHAR LIMIT=NONE] -->
+    <string name="communal_floating_edit_menu_move_next">Move widget to next position</string>
     <!-- Title in the communal widget picker. [CHAR LIMIT=50] -->
     <string name="communal_widget_picker_title">Lock screen widgets</string>
     <!-- Text displayed below the title in the communal widget picker providing additional details about the communal surface. [CHAR LIMIT=80] -->
