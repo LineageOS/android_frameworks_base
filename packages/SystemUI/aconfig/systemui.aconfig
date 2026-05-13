@@ -1981,6 +1981,13 @@ flag {
 }
 
 flag {
+    name: "use_on_device_entered_flow"
+    namespace: "systemui"
+    description: "Use the event-based onDeviceEntered flow to e.g. play the unlock sound"
+    bug: "511087496"
+}
+
+flag {
    name: "volume_dialog_horizontal_no_buttons"
    namespace: "systemui"
    description: "Correct sizing and padding when the volume dialog has no buttons"

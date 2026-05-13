@@ -23,6 +23,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.policy.IKeyguardDismissCallback
 import com.android.keyguard.logging.DeviceEntryLogger
+import com.android.systemui.Flags.useOnDeviceEnteredFlow
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
@@ -57,10 +58,12 @@ import com.android.systemui.scene.shared.model.isKeyguardScene
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.SysuiStatusBarStateController
+import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.utils.coroutines.flow.mapLatestConflated
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -154,7 +157,10 @@ constructor(
             .stateIn(
                 scope = applicationScope,
                 started = SharingStarted.Eagerly,
-                initialValue = false,
+                initialValue =
+                    if (useOnDeviceEnteredFlow())
+                        !keyguardEnabledInteractor.get().isKeyguardEnabled.value
+                    else false,
             )
     }
 
@@ -212,6 +218,14 @@ constructor(
                 started = SharingStarted.Eagerly,
                 initialValue = false,
             )
+    }
+
+    /**
+     * Emits when the device becomes entered (isDeviceEntered switches from false to true). Doesn't
+     * emit if the device is already entered on startup.
+     */
+    val onDeviceEntered: Flow<Unit> by lazy {
+        isDeviceEntered.pairwise().filter { (prev, current) -> !prev && current }.map { Unit }
     }
 
     /**

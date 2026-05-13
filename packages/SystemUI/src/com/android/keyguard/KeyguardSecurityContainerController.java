@@ -38,6 +38,7 @@ import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SecureLock
 import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SimPin;
 import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SimPuk;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
+import static com.android.systemui.Flags.useOnDeviceEnteredFlow;
 import static com.android.systemui.flags.Flags.LOCKSCREEN_ENABLE_LANDSCAPE;
 
 import android.app.ActivityManager;
@@ -594,19 +595,36 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         if (SceneContainerFlag.isEnabled()) {
             // When the scene framework says that the lockscreen has been dismissed, dismiss the
             // keyguard here, revealing the underlying app or launcher:
-            mSceneTransitionCollectionJob = mJavaAdapter.get().alwaysCollectFlow(
-                    mDeviceEntryInteractor.get().isDeviceEntered(),
-                    isDeviceEntered -> {
-                    if (isDeviceEntered) {
+            Runnable onEnteredAction =
+                    () -> {
                         final int selectedUserId = mSelectedUserInteractor.getSelectedUserId();
                         showNextSecurityScreenOrFinish(
-                            /* authenticated= */ true,
-                            selectedUserId,
-                            /* bypassSecondaryLockScreen= */ true,
-                            mSecurityModel.getSecurityMode(selectedUserId));
-                    }
-                }
-            );
+                                /* authenticated= */ true,
+                                selectedUserId,
+                                /* bypassSecondaryLockScreen= */ true,
+                                mSecurityModel.getSecurityMode(selectedUserId));
+                    };
+            if (useOnDeviceEnteredFlow()) {
+                mSceneTransitionCollectionJob =
+                        mJavaAdapter
+                                .get()
+                                .alwaysCollectFlow(
+                                        mDeviceEntryInteractor.get().getOnDeviceEntered(),
+                                        trigger -> {
+                                            onEnteredAction.run();
+                                        });
+            } else {
+                mSceneTransitionCollectionJob =
+                        mJavaAdapter
+                                .get()
+                                .alwaysCollectFlow(
+                                        mDeviceEntryInteractor.get().isDeviceEntered(),
+                                        isDeviceEntered -> {
+                                            if (isDeviceEntered) {
+                                                onEnteredAction.run();
+                                            }
+                                        });
+            }
         }
 
         if (Flags.bouncerUiRevamp()) {

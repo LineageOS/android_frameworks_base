@@ -18,6 +18,7 @@ package com.android.keyguard
 import android.app.admin.DevicePolicyManager
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.telephony.TelephonyManager
@@ -42,6 +43,7 @@ import com.android.keyguard.KeyguardSecurityContainer.UserSwitcherViewMode.UserS
 import com.android.keyguard.KeyguardSecurityModel.SecurityMode
 import com.android.keyguard.domain.interactor.KeyguardKeyboardInteractor
 import com.android.systemui.Flags as AConfigFlags
+import com.android.systemui.Flags.FLAG_USE_ON_DEVICE_ENTERED_FLOW
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
@@ -1153,6 +1155,78 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
             fakeSceneDataSource.unpause(expectedScene = Scenes.Gone)
             sceneTransitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
             runCurrent()
+            verify(primaryBouncerInteractor).notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_USE_ON_DEVICE_ENTERED_FLOW)
+    fun doesNotDismissKeyguard_whenStartAndStayOnGone_eventFlagEnabled() =
+        kosmos.testScope.runTest {
+            // Upon init, we have never dismisses the keyguard.
+            underTest.onInit()
+            kosmos.unlockDevice()
+            sceneInteractor.changeScene(Scenes.Gone, "reason")
+            runCurrent()
+
+            verify(primaryBouncerInteractor, never())
+                .notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+
+            underTest.onViewAttached()
+
+            runCurrent()
+
+            verify(primaryBouncerInteractor, never())
+                .notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_USE_ON_DEVICE_ENTERED_FLOW)
+    fun dismissesKeyguard_whenSwitchingToGone_eventFlagEnabled() =
+        kosmos.testScope.runTest {
+            // Upon init, we have never dismisses the keyguard.
+            underTest.onInit()
+            runCurrent()
+            kosmos.lockDevice()
+            verify(primaryBouncerInteractor, never())
+                .notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+
+            sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
+            underTest.onViewAttached()
+
+            runCurrent()
+
+            verify(primaryBouncerInteractor, never())
+                .notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+
+            kosmos.unlockDevice()
+            sceneInteractor.changeScene(Scenes.Gone, "reason")
+            runCurrent()
+
+            verify(primaryBouncerInteractor).notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+        }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(FLAG_USE_ON_DEVICE_ENTERED_FLOW)
+    fun dismissesKeyguard_whenStartAndStayOnGone_eventFlagDisabled() =
+        kosmos.testScope.runTest {
+            // Upon init, we have never dismisses the keyguard.
+            underTest.onInit()
+            kosmos.unlockDevice()
+            sceneInteractor.changeScene(Scenes.Gone, "reason")
+            runCurrent()
+
+            verify(primaryBouncerInteractor, never())
+                .notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
+
+            // Once the view is attached, we start listening but simply going to the bouncer scene
+            // is not enough to trigger a dismissal of the keyguard.
+            underTest.onViewAttached()
+
+            runCurrent()
+
             verify(primaryBouncerInteractor).notifyKeyguardAuthenticatedPrimaryAuth(anyInt())
         }
 

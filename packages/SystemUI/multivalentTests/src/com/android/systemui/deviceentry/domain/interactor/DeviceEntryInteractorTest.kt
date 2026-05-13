@@ -191,6 +191,44 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
         }
 
     @Test
+    fun onDeviceEntered_emitsOnlyWhenDeviceEntered() =
+        kosmos.runTest {
+            val onDeviceEntered by collectValues(underTest.onDeviceEntered)
+            setupSwipeDeviceEntryMethod()
+
+            // Initially should not emit
+            assertThat(onDeviceEntered).isEmpty()
+
+            // WHEN switching TO lockscreen
+            switchToScene(Scenes.Lockscreen)
+            runCurrent()
+
+            // THEN the flow does not emit
+            assertThat(onDeviceEntered).isEmpty()
+
+            // WHEN entering / switching to Gone
+            switchToScene(Scenes.Gone)
+            runCurrent()
+
+            // THEN the flow emits
+            assertThat(onDeviceEntered).hasSize(1)
+
+            // WHEN the device is locked again
+            underTest.lockNow("test")
+            runCurrent()
+
+            // THEN the flow has not emited on lock
+            assertThat(onDeviceEntered).hasSize(1)
+
+            // WHEN the device is entered again
+            switchToScene(Scenes.Gone)
+            runCurrent()
+
+            // THEN the flow has emited again
+            assertThat(onDeviceEntered).hasSize(2)
+        }
+
+    @Test
     fun isDeviceEntered_onShadeAfterDismissingLockscreenWithSwipe_isTrue() =
         kosmos.runTest {
             enableSingleShade()
