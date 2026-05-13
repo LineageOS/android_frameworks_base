@@ -34,11 +34,11 @@ android.view.cts.Touch* never
 ################################################################################
 
 # Class-level stats:
-# Total=112 Ran=79 Passed=37 CannotInit=0 Skipped=33
-# Pass rate: 33.04%
+# Total=112 Ran=79 Passed=40 CannotInit=0 Skipped=33
+# Pass rate: 35.71%
 # Method-level stats:
-# Total=1034 Passed=730 Failed=285 Skipped=19
-# Pass rate: 71.92%
+# Total=1035 Passed=738 Failed=278 Skipped=19
+# Pass rate: 72.64%
 
 android.view.cts.AbsSavedStateTest#testConstructor disable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcel enable
@@ -66,7 +66,7 @@ android.view.cts.ContextThemeWrapperTest#testConstructor enable
 android.view.cts.ContextThemeWrapperTest#testGetSystemService enable
 android.view.cts.ContextThemeWrapperTest#testSetTheme enable
 android.view.cts.DisplayRefreshRateTest#testRefreshRate disable
-android.view.cts.FocusFinderTest#testBasicFocusOrder disable
+android.view.cts.FocusFinderTest#testBasicFocusOrder enable
 android.view.cts.FocusFinderTest#testChainVisibility enable
 android.view.cts.FocusFinderTest#testDuplicateId enable
 android.view.cts.FocusFinderTest#testFindNearestTouchable enable
@@ -328,6 +328,7 @@ android.view.cts.PixelCopyTest#testWindowProducerCropBottomHalf disable
 android.view.cts.PixelCopyTest#testWindowProducerCropCenter disable
 android.view.cts.PixelCopyTest#testWindowProducerCropTopLeft disable
 android.view.cts.PixelCopyTest#testWindowProducerScaling disable
+android.view.cts.ScaleGestureDetectorTest#classifiedPinch_calculatesSpanFromBothXAndY disable
 android.view.cts.ScaleGestureDetectorTest#classifiedPinch_cancel_endsStream disable
 android.view.cts.ScaleGestureDetectorTest#classifiedPinch_down_pointerDown_startsStream disable
 android.view.cts.ScaleGestureDetectorTest#classifiedPinch_interruptedByNonPinchEvent_endsStream disable
@@ -419,11 +420,11 @@ android.view.cts.TooltipTest#testLongKeyPressTooltipHidesAfterUp disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClick disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClickElsewhere disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnKey disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView disable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipOnContextClickableView disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnLongClickableView disable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnLongClickableView disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipOnNonClickableView disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipStaysOnMouseMove disable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipStaysOnMouseMove disable
 android.view.cts.TooltipTest#testLongKeyPressWithoutFocusDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testMouseClickDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testMouseHoverDoesNotShowTooltipImmediately enable
@@ -627,8 +628,8 @@ android.view.cts.ViewGroupTest#testSetClipChildren enable
 android.view.cts.ViewGroupTest#testSetClipToPadding enable
 android.view.cts.ViewGroupTest#testSetDescendantFocusability enable
 android.view.cts.ViewGroupTest#testSetOnHierarchyChangeListener enable
-android.view.cts.ViewGroupTest#testSetPadding disable
-android.view.cts.ViewGroupTest#testSetPaddingRelative disable
+android.view.cts.ViewGroupTest#testSetPadding enable
+android.view.cts.ViewGroupTest#testSetPaddingRelative enable
 android.view.cts.ViewGroupTest#testSetPersistentDrawingCache enable
 android.view.cts.ViewGroupTest#testShowContextMenuForChild enable
 android.view.cts.ViewGroupTest#testShowContextMenuForChild_WithXYCoords enable
@@ -644,10 +645,10 @@ android.view.cts.ViewGroup_LayoutParamsTest#testConstructor enable
 android.view.cts.ViewGroup_LayoutParamsTest#testSetBaseAttributes enable
 android.view.cts.ViewGroup_MarginLayoutParamsTest#testConstructor enable
 android.view.cts.ViewGroup_MarginLayoutParamsTest#testResolveMarginsExplicit enable
-android.view.cts.ViewGroup_MarginLayoutParamsTest#testResolveMarginsRelative disable
+android.view.cts.ViewGroup_MarginLayoutParamsTest#testResolveMarginsRelative enable
 android.view.cts.ViewGroup_MarginLayoutParamsTest#testSetMargins enable
 android.view.cts.ViewGroup_MarginLayoutParamsTest#testSetMarginsRelative enable
-android.view.cts.ViewGroup_MarginLayoutParamsTest#testVerticalHorizontalMargins disable
+android.view.cts.ViewGroup_MarginLayoutParamsTest#testVerticalHorizontalMargins enable
 android.view.cts.ViewGroup_ScrollCaptureTest#testDispatchScrollCaptureSearch enable
 android.view.cts.ViewGroup_ScrollCaptureTest#testDispatchScrollCaptureSearch_toChildren enable
 android.view.cts.ViewGroup_ScrollCaptureTest#testDispatchScrollCaptureSearch_withCallback enable
@@ -668,7 +669,7 @@ android.view.cts.ViewOverlayTest#testOverlayWithOneDrawable enable
 android.view.cts.ViewOverlayTest#testOverlayWithOverlappingDrawables enable
 android.view.cts.ViewOverlayTest#testRemoveNullDrawable enable
 android.view.cts.ViewOverlayTest#testRemoveTheSameDrawableTwice enable
-android.view.cts.ViewPaddingTest#testPadding disable
+android.view.cts.ViewPaddingTest#testPadding enable
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_noOnReceiveContentListener enable
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentListener enable
 android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentListener_noneOfTheContentAccepted enable
@@ -954,8 +955,8 @@ android.view.cts.ViewTest#testUpdateDragShadow_noActiveDrag enable
 android.view.cts.ViewTest#testVelocityAPIsFlagEnabled disable :large
 android.view.cts.ViewTest#testVerifyDrawable enable
 android.view.cts.ViewTest#testVisibilityAggregated enable
-android.view.cts.ViewTest#testWindowFocusChanged disable :large
-android.view.cts.ViewTest#testWindowVisibilityChanged disable
+android.view.cts.ViewTest#testWindowFocusChanged enable
+android.view.cts.ViewTest#testWindowVisibilityChanged enable
 android.view.cts.ViewTest#testXYZ enable
 android.view.cts.ViewTreeObserverTest#testAccessOnScrollChangedListener enable :large
 android.view.cts.ViewTreeObserverTest#testAddOnDrawListener enable

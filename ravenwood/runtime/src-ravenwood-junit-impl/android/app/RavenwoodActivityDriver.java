@@ -95,6 +95,8 @@ public class RavenwoodActivityDriver {
     /** Activity -> Activity ID. */
     private final WeakHashMap<Activity, Long> mLiveActivities = new WeakHashMap<>();
 
+    private Activity mFocusedActivity;
+
     /**
      * Instantiate an activity and driver it to the "RESUMED" state.
      */
@@ -185,12 +187,23 @@ public class RavenwoodActivityDriver {
         activity.getWindow().getAttributes().inputFeatures
                 |= LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL;
         activity.mDecor = activity.getWindow().getDecorView();
+        activity.mVisibleFromServer = true;
         activity.makeVisible();
 
         activity.performTopResumedActivityChanged(
                 true, // isTop
                 "Called by Ravenwood");
 
+        if (mFocusedActivity != null) {
+            final var oldActivity = mFocusedActivity;
+            RavenwoodUtils.getMainHandler().post(() -> {
+                var decor = oldActivity.getWindow().peekDecorView();
+                if (decor != null && decor.getViewRootImpl() != null) {
+                    decor.getViewRootImpl().windowFocusChanged(false);
+                }
+            });
+        }
+        mFocusedActivity = activity;
         RavenwoodUtils.getMainHandler().post(() ->
                 activity.getWindow().getDecorView().getViewRootImpl().windowFocusChanged(true));
 
@@ -216,6 +229,9 @@ public class RavenwoodActivityDriver {
             }
             ActivityThread.ActivityClientRecord r = at.getActivityClient(token);
             if (r != null) {
+                if (mFocusedActivity == r.activity) {
+                    mFocusedActivity = null;
+                }
                 Log.i(TAG, "finishActivity: destroying " + r.activity);
                 at.handleDestroyActivity(r, true, false, "Ravenwood:finishActivity");
             } else {
