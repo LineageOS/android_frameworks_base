@@ -467,10 +467,11 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     }
 
     /**
-     * Get application label from MediaDevice.
+     * Get device type from MediaDevice.
      *
-     * @return application label.
+     * @return device type of MediaDevice.
      */
+    @MediaDeviceType
     public int getDeviceType() {
         return mType;
     }

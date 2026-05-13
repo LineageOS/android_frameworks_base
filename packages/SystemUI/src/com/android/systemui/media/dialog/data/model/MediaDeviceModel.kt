@@ -27,13 +27,8 @@ data class MediaDeviceModel(
     val name: String,
     val icon: Drawable?,
 
-    /**
-     * The raw device type from MediaDevice.
-     *
-     * TODO(b/499017444): Update getDeviceType() in MediaDevice.java to return @MediaDeviceType int
-     *   and add annotation here.
-     */
-    val deviceType: Int = MediaDevice.MediaDeviceType.TYPE_UNKNOWN,
+    /** The raw device type from MediaDevice. */
+    @MediaDevice.MediaDeviceType val deviceType: Int = MediaDevice.MediaDeviceType.TYPE_UNKNOWN,
     /** Whether this is an input device. */
     val isInputDevice: Boolean = false,
     /** Whether the system is currently muting audio while waiting for this device to connect. */
