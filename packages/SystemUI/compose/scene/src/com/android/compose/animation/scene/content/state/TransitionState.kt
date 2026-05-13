@@ -35,7 +35,10 @@ import com.android.compose.animation.scene.TransformationSpec
 import com.android.compose.animation.scene.TransformationSpecImpl
 import com.android.compose.animation.scene.TransitionKey
 import com.android.compose.animation.scene.TransitionSpecImpl
-import com.android.compose.animation.scene.util.toArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.toImmutableArraySet
 import com.android.internal.jank.Cuj.CujType
 import com.android.mechanics.GestureContext
 import kotlinx.coroutines.CoroutineScope
@@ -64,8 +67,7 @@ sealed interface TransitionState {
      * @see MutableSceneTransitionLayoutState.hideOverlay
      * @see MutableSceneTransitionLayoutState.replaceOverlay
      */
-    // TODO(b/507386095): Make this an ImmutableArraySet
-    val currentOverlays: ArraySet<OverlayKey>
+    val currentOverlays: ImmutableArraySet<OverlayKey>
 
     /**
      * Whether we are idle. If [content] isn't `null`, return `true` if idle and current content
@@ -89,13 +91,13 @@ sealed interface TransitionState {
     /** The scene [currentScene] is idle. */
     data class Idle(
         override val currentScene: SceneKey,
-        override val currentOverlays: ArraySet<OverlayKey> = ArraySet(),
+        override val currentOverlays: ImmutableArraySet<OverlayKey> = emptyImmutableArraySet(),
     ) : TransitionState {
 
         constructor(
             currentScene: SceneKey,
             currentOverlays: Set<OverlayKey>,
-        ) : this(currentScene, currentOverlays.toArraySet())
+        ) : this(currentScene, immutableArraySetOf(currentOverlays))
 
         override fun isIdle(content: ContentKey?): Boolean {
             return content == null || content == currentScene || currentOverlays.contains(content)
@@ -124,7 +126,7 @@ sealed interface TransitionState {
             /** The transition that `this` transition is replacing, if any. */
             replacedTransition: Transition? = null,
         ) : Transition(fromScene, toScene, replacedTransition) {
-            final override val currentOverlays: ArraySet<OverlayKey>
+            final override val currentOverlays: ImmutableArraySet<OverlayKey>
                 get() {
                     // The set of overlays does not change in a [ChangeCurrentScene] transition.
                     return currentOverlaysWhenTransitionStarted
@@ -153,11 +155,11 @@ sealed interface TransitionState {
             // Note: We use deriveStateOf() so that the computed set is cached and reused when the
             // inputs of the computations don't change, to avoid recomputing and allocating a new
             // set every time currentOverlays is called (which is every frame and for each element).
-            final override val currentOverlays: ArraySet<OverlayKey> by derivedStateOf {
+            final override val currentOverlays: ImmutableArraySet<OverlayKey> by derivedStateOf {
                 computeCurrentOverlays()
             }
 
-            protected abstract fun computeCurrentOverlays(): ArraySet<OverlayKey>
+            protected abstract fun computeCurrentOverlays(): ImmutableArraySet<OverlayKey>
         }
 
         /** The [overlay] is either showing from [fromOrToScene] or hiding into [fromOrToScene]. */
@@ -190,15 +192,17 @@ sealed interface TransitionState {
                 }
             }
 
-            final override fun computeCurrentOverlays(): ArraySet<OverlayKey> {
-                val set = ArraySet<OverlayKey>()
-                set.addAll(currentOverlaysWhenTransitionStarted)
-                if (isEffectivelyShown) {
-                    set.add(overlay)
-                } else {
-                    set.remove(overlay)
-                }
-                return set
+            final override fun computeCurrentOverlays(): ImmutableArraySet<OverlayKey> {
+                return ArraySet<OverlayKey>()
+                    .apply {
+                        addAll(currentOverlaysWhenTransitionStarted)
+                        if (isEffectivelyShown) {
+                            add(overlay)
+                        } else {
+                            remove(overlay)
+                        }
+                    }
+                    .toImmutableArraySet()
             }
 
             override fun toString(): String {
@@ -233,7 +237,7 @@ sealed interface TransitionState {
                 }
             }
 
-            final override fun computeCurrentOverlays(): ArraySet<OverlayKey> {
+            final override fun computeCurrentOverlays(): ImmutableArraySet<OverlayKey> {
                 return when (effectivelyShownOverlay) {
                     fromOverlay ->
                         computeCurrentOverlays(include = fromOverlay, exclude = toOverlay)
@@ -249,12 +253,14 @@ sealed interface TransitionState {
             private fun computeCurrentOverlays(
                 include: OverlayKey,
                 exclude: OverlayKey,
-            ): ArraySet<OverlayKey> {
-                val set = ArraySet<OverlayKey>()
-                set.addAll(currentOverlaysWhenTransitionStarted)
-                set.remove(exclude)
-                set.add(include)
-                return set
+            ): ImmutableArraySet<OverlayKey> {
+                return ArraySet<OverlayKey>()
+                    .apply {
+                        addAll(currentOverlaysWhenTransitionStarted)
+                        remove(exclude)
+                        add(include)
+                    }
+                    .toImmutableArraySet()
             }
 
             override fun toString(): String {
@@ -269,7 +275,7 @@ sealed interface TransitionState {
          * [com.android.compose.animation.scene.MutableSceneTransitionLayoutStateImpl.startTransition].
          */
         internal lateinit var currentSceneWhenTransitionStarted: SceneKey
-        internal lateinit var currentOverlaysWhenTransitionStarted: ArraySet<OverlayKey>
+        internal lateinit var currentOverlaysWhenTransitionStarted: ImmutableArraySet<OverlayKey>
 
         /**
          * The key of this transition. This should usually be null, but it can be specified to use a

@@ -17,7 +17,6 @@
 package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
-import androidx.collection.ArraySet
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
@@ -782,7 +781,7 @@ internal class SceneTransitionLayoutImpl(
 
         when (hide) {
             HideCurrentOverlays.None -> {}
-            HideCurrentOverlays.All -> ArraySet(state.currentOverlays).fastForEach { maybeHide(it) }
+            HideCurrentOverlays.All -> state.currentOverlays.fastForEach { maybeHide(it) }
             is HideCurrentOverlays.Some -> hide.overlays.forEach { maybeHide(it) }
         }
     }

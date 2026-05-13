@@ -21,7 +21,6 @@ package com.android.compose.animation.scene
 import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
-import androidx.collection.ArraySet
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -42,6 +41,8 @@ import androidx.compose.ui.util.fastForEach
 import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.ImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -68,7 +69,7 @@ sealed interface SceneTransitionLayoutState {
      * @see MutableSceneTransitionLayoutState.hideOverlay
      * @see MutableSceneTransitionLayoutState.replaceOverlay
      */
-    val currentOverlays: Set<OverlayKey>
+    val currentOverlays: ImmutableArraySet<OverlayKey>
 
     /**
      * The current [TransitionState]. All values read here are backed by the Snapshot system.
@@ -404,7 +405,7 @@ fun MutableSceneTransitionLayoutState(
     initialScene: SceneKey,
     motionScheme: MotionScheme,
     transitions: SceneTransitions = SceneTransitions.Empty,
-    initialOverlays: Set<OverlayKey> = ArraySet(),
+    initialOverlays: Set<OverlayKey> = emptyImmutableArraySet(),
     canChangeScene: (SceneKey) -> Boolean = { true },
     canShowOverlay: (OverlayKey) -> Boolean = { true },
     canHideOverlay: (OverlayKey) -> Boolean = { true },
@@ -512,7 +513,7 @@ fun rememberMutableSceneTransitionLayoutState(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class MutableSceneTransitionLayoutStateImpl(
     initialScene: SceneKey,
-    initialOverlays: Set<OverlayKey> = ArraySet(),
+    initialOverlays: Set<OverlayKey> = emptyImmutableArraySet(),
     internal var canChangeScene: (SceneKey) -> Boolean,
     internal var canShowOverlay: (OverlayKey) -> Boolean,
     internal var canHideOverlay: (OverlayKey) -> Boolean,
@@ -555,7 +556,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
     override val currentScene: SceneKey
         get() = transitionState.currentScene
 
-    override val currentOverlays: Set<OverlayKey>
+    override val currentOverlays: ImmutableArraySet<OverlayKey>
         get() = transitionState.currentOverlays
 
     override val transitionState: TransitionState
@@ -1104,7 +1105,7 @@ internal class HoistedSceneTransitionLayoutStateImpl(
     override val currentScene: SceneKey
         get() = mutableDelegate.currentScene
 
-    override val currentOverlays: Set<OverlayKey>
+    override val currentOverlays: ImmutableArraySet<OverlayKey>
         get() = mutableDelegate.currentOverlays
 
     override val transitionState: TransitionState

@@ -77,5 +77,15 @@ class ImmutableArraySet<E> private constructor(private val delegate: ArraySet<E>
             val set = ArraySet<E>(collection.size).apply { addAll(collection) }
             return ImmutableArraySet(set)
         }
+
+        /**
+         * This factory reuses the underlying [ArraySet] as a delegate to avoid reallocating and
+         * copying the set for performance reasons.
+         *
+         * CAUTION! This means that mutating the [this] will also mutate [ImmutableArraySet].
+         */
+        internal fun <E> ArraySet<E>.toImmutableArraySet(): ImmutableArraySet<E> {
+            return ImmutableArraySet(this)
+        }
     }
 }
