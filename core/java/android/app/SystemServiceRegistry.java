@@ -45,8 +45,6 @@ import android.app.appfunctions.AppFunctionManagerConfiguration;
 import android.app.appfunctions.IAppFunctionManager;
 import android.app.appsearch.AppSearchManagerFrameworkInitializer;
 import android.app.blob.BlobStoreManagerFrameworkInitializer;
-import android.app.contentrestriction.ContentRestrictionManager;
-import android.app.contentrestriction.IContentRestrictionManager;
 import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.IContentRestrictionService;
 import android.app.contentsafety.IContentSafetyManager;
@@ -1997,23 +1995,6 @@ public final class SystemServiceRegistry {
                         }
                         return new E2eeContactKeysManager(ctx);
                     }});
-
-      registerService(Context.CONTENT_RESTRICTION_SERVICE, ContentRestrictionManager.class,
-                new CachedServiceFetcher<>() {
-                    @Override
-                    public ContentRestrictionManager createService(ContextImpl ctx)
-                            throws ServiceNotFoundException {
-                        if (!android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
-                            throw new ServiceNotFoundException(
-                                    "ContentRestrictionManager is not supported");
-                        }
-                        IBinder iBinder = ServiceManager.getServiceOrThrow(
-                                Context.CONTENT_RESTRICTION_SERVICE);
-                        IContentRestrictionManager service =
-                                IContentRestrictionManager.Stub.asInterface(iBinder);
-                        return new ContentRestrictionManager(ctx, service);
-                    }
-                });
 
         registerService(Context.SUPERVISION_SERVICE, SupervisionManager.class,
                 new CachedServiceFetcher<>() {

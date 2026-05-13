@@ -9823,58 +9823,6 @@ package android.app.blob {
 
 }
 
-package android.app.contentrestriction {
-
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public final class ClassifiableContent implements android.os.Parcelable {
-    method public int describeContents();
-    method @Nullable public android.os.ParcelFileDescriptor getData();
-    method @NonNull public android.content.LocusId getId();
-    method @NonNull public String getMimeType();
-    method @Nullable public String getOriginatingPackageName();
-    method @Nullable public android.net.Uri getUri();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.app.contentrestriction.ClassifiableContent> CREATOR;
-  }
-
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public static final class ClassifiableContent.Builder {
-    ctor public ClassifiableContent.Builder(@NonNull android.content.LocusId, @NonNull String);
-    method @NonNull public android.app.contentrestriction.ClassifiableContent build();
-    method @NonNull public android.app.contentrestriction.ClassifiableContent.Builder setData(@NonNull android.os.ParcelFileDescriptor);
-    method @NonNull public android.app.contentrestriction.ClassifiableContent.Builder setUri(@NonNull android.net.Uri);
-  }
-
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public final class ContentClassificationResult implements android.os.Parcelable {
-    ctor public ContentClassificationResult(@NonNull android.content.LocusId, int);
-    method public int describeContents();
-    method @NonNull public android.content.LocusId getLocusId();
-    method public int getType();
-    method public boolean isAllowed();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.app.contentrestriction.ContentClassificationResult> CREATOR;
-    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public static final int TYPE_ALLOWED = 0; // 0x0
-    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public static final int TYPE_BLOCKED = 1; // 0x1
-    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public static final int TYPE_UNCLASSIFIED = 2; // 0x2
-  }
-
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public class ContentRestrictionAppService extends android.app.Service {
-    ctor public ContentRestrictionAppService();
-    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") @Nullable public android.app.contentrestriction.ContentClassificationResult onClassifyContent(@NonNull android.app.contentrestriction.ClassifiableContent);
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void onContentRestrictionDisabled();
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void onContentRestrictionEnabled();
-    field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
-  }
-
-  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public class ContentRestrictionManager {
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") @NonNull public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public boolean isContentRestrictionEnabled();
-    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void requestClassification(@NonNull android.app.contentrestriction.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
-    field public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS = "android.app.contentrestriction.action.SHOW_RESTRICTED_CONTENT_DETAILS";
-    field public static final String EXTRA_CONTENT_LOCUS_ID = "android.app.contentrestriction.extra.CONTENT_LOCUS_ID";
-  }
-
-}
-
 package android.app.contentsafety {
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ClassifiableContent implements android.os.Parcelable {
