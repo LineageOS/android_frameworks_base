@@ -873,6 +873,24 @@ class AppHeaderViewHolder(
             }
             Header.Type.CUSTOM ->
                 when {
+                    header.isCoveredByTransparentActivity && header.isFocused -> {
+                        HeaderStyle.Foreground(
+                            color = lightColors.secondaryFixed.toArgb(),
+                            opacity = OPACITY_100,
+                        )
+                    }
+                    header.isCoveredByTransparentActivity && header.isAppearanceCaptionLight -> {
+                        HeaderStyle.Foreground(
+                            color = lightColors.secondaryFixed.toArgb(),
+                            opacity = OPACITY_65,
+                        )
+                    }
+                    header.isCoveredByTransparentActivity && !header.isAppearanceCaptionLight -> {
+                        HeaderStyle.Foreground(
+                            color = lightColors.secondaryFixed.toArgb(),
+                            opacity = OPACITY_55,
+                        )
+                    }
                     header.isAppearanceCaptionLight && header.isFocused -> {
                         HeaderStyle.Foreground(
                             color = lightColors.onSecondaryContainer.toArgb(),
@@ -913,6 +931,7 @@ class AppHeaderViewHolder(
             appTheme = decorThemeUtil.getAppTheme(taskInfo),
             isFocused = hasGlobalFocus,
             isAppearanceCaptionLight = taskInfo.isLightCaptionBarAppearance,
+            isCoveredByTransparentActivity = taskInfo.isTopActivityTransparent,
         )
     }
 
@@ -926,6 +945,7 @@ class AppHeaderViewHolder(
         val appTheme: Theme,
         val isFocused: Boolean,
         val isAppearanceCaptionLight: Boolean,
+        val isCoveredByTransparentActivity: Boolean,
     ) {
         enum class Type {
             DEFAULT,
