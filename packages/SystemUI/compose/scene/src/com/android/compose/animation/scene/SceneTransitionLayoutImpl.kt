@@ -22,7 +22,6 @@ import androidx.collection.MutableScatterMap
 import androidx.collection.ScatterMap
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.OverscrollFactory
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -52,8 +51,7 @@ import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -77,6 +75,7 @@ import com.android.compose.animation.scene.debug.logElementsOnTransitionChange
 import com.android.compose.animation.scene.debug.withoutReadObservation
 import com.android.compose.animation.scene.mechanics.UserActionGestureScope
 import com.android.compose.animation.scene.util.fastForEach
+import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
@@ -770,14 +769,6 @@ internal class SceneTransitionLayoutImpl(
             return
         }
 
-        val hasModalOverlay = overlaysOrderedByZIndex.fastAny { it.overlay.isModal }
-        val closeOverlayActionLabel =
-            if (hasModalOverlay) stringResource(R.string.accessibility_close_overlay_action) else ""
-        val closeOverlayBoundingBoxDescription =
-            if (hasModalOverlay)
-                stringResource(R.string.accessibility_close_overlay_box_description)
-            else ""
-
         overlaysOrderedByZIndex.fastForEach { (overlay, isInvisible) ->
             val key = overlay.key
             key(key) {
@@ -795,18 +786,15 @@ internal class SceneTransitionLayoutImpl(
                         // prevent TalkBack from announcing elements from behind the overlay then.
                         Box(
                             Modifier.fillMaxSize()
-                                .clickable(
+                                .clickableWithoutFocus(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                    onClickLabel = closeOverlayActionLabel,
                                 ) {
                                     if (state.canHideOverlay(key)) {
                                         state.hideOverlay(key, animationScope = animationScope)
                                     }
                                 }
-                                .semantics {
-                                    contentDescription = closeOverlayBoundingBoxDescription
-                                }
+                                .semantics { hideFromAccessibility() }
                         )
                     }
 
