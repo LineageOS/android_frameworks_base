@@ -1428,6 +1428,22 @@ public class UsbManager {
     @RequiresFeature(PackageManager.FEATURE_USB_ACCESSORY)
     public @NonNull InputStream openAccessoryInputStream(@NonNull UsbAccessory accessory) {
         try {
+            if (Flags.enableAoaConnectionEncapsulation()) {
+                AoaConnectionInputHandle connection =
+                        mService.openAccessoryForInputStreamEncapsulated(
+                                accessory, mContext.getPackageName());
+                if (connection != null) {
+                    if (connection.fd == null) {
+                        throw new IllegalStateException("File descriptor is null.");
+                    }
+                    return new AccessoryAutoCloseInputStream(
+                            accessory,
+                            connection.fd,
+                            connection.isAccessoryFfsEnabled);
+                }
+            }
+
+            // Fallback logic when enableAoaConnectionEncapsulation flag is turned off
             boolean isAccessoryFfsEnabled = mService.isAccessoryFfsEnabled();
             if (isAccessoryFfsEnabled) {
                 ParcelFileDescriptor fd = mService.openAccessoryForInputStream(

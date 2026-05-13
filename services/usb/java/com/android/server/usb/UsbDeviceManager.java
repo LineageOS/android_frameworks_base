@@ -56,6 +56,7 @@ import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
 import android.hardware.usb.AoaConnectionOutputHandle;
+import android.hardware.usb.AoaConnectionInputHandle;
 import android.hardware.usb.aoa.AccessoryHandshakeState;
 import android.hardware.usb.aoa.AccessoryMetadata;
 import android.hardware.usb.aoa.AoaInitializationStatus;
@@ -2953,6 +2954,39 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             } catch (RemoteException e) {
                 Slog.e(TAG, "RemoteException calling openAccessoryForOutputStreamEncapsulated",
                         e);
+            }
+        }
+        return null;
+    }
+
+    public AoaConnectionInputHandle openAccessoryForInputStreamEncapsulated(
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+        if (currentAccessory == null) {
+            throw new IllegalArgumentException("no accessory attached");
+        }
+        if (!currentAccessory.equals(accessory)) {
+            String error =
+                    accessory.toString() + " does not match current accessory " + currentAccessory;
+            throw new IllegalArgumentException(error);
+        }
+        permissions.checkPermission(accessory, packageName, pid, uid);
+
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    ParcelFileDescriptor fd = service.openAccessoryForInputStream();
+                    if (fd != null) {
+                        AoaConnectionInputHandle connection = new AoaConnectionInputHandle();
+                        connection.fd = fd;
+                        connection.isAccessoryFfsEnabled = mEnableAoaUserspaceImplementation;
+                        return connection;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
             }
         }
         return null;
