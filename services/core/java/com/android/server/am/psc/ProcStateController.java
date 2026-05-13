@@ -18,24 +18,15 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
-import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
-import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
-import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
-
-import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
-import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
-import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING;
-import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
-import static com.android.server.wm.WindowProcessController.ACTIVITY_STATE_FLAG_IS_VISIBLE;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -227,7 +218,6 @@ final class ProcStateController {
         // TODO: b/479360024 - Implement other policies.
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
-        result = Math.min(result, evaluateActivityPolicy(edge, globalArgs));
         result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
         result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
@@ -284,79 +274,6 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
-
-    /**
-     * Evaluates the {@link ProcessState} for a process that has activities.
-     *
-     * <p>The process state is determined based on the visibility and status of its activities.
-     *
-     * @param edge The process edge being evaluated.
-     * @param globalArgs The global arguments containing current time and top process state.
-     * @return The evaluated {@link ProcessState}.
-     */
-    @VisibleForTesting
-    static @ProcessState int evaluateActivityPolicy(@NonNull ProcessEdge edge,
-            @NonNull GlobalArgs globalArgs) {
-        final ProcessNode node = edge.getTarget();
-        final @ProcessState int processStateCurTop = globalArgs.getProcessStateCurTop();
-        final long nowMs = globalArgs.getNowMs();
-
-        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_HasActivities)
-        if (!node.getHasActivities() || node == globalArgs.getTopAppNode()) {
-            return MAX_PROCESS_STATE;
-        }
-        // LINT.ThenChange(
-        //     OomAdjusterImpl.java:computeOomAdjLSP_getHasActivities)
-
-        final int flags = node.getActivityStateFlags();
-
-        // Visible activity.
-        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_VisibleActivity)
-        if ((flags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0) {
-            return processStateCurTop;
-        }
-        // LINT.ThenChange(
-        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_VisibleActivity|
-        //     OomAdjuster.java:onVisibleActivity_ProcState)
-
-        // Paused activity.
-        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_PausedActivity)
-        if ((flags & ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED) != 0) {
-            return processStateCurTop;
-        }
-        // LINT.ThenChange(
-        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_PausedActivity|
-        //     OomAdjuster.java:onPausedActivity_ProcState)
-
-        // Stopping activity.
-        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_StoppingActivity)
-        if ((flags & ACTIVITY_STATE_FLAG_IS_STOPPING) != 0) {
-            if ((flags & ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING) == 0) {
-                return PROCESS_STATE_LAST_ACTIVITY;
-            }
-            return MAX_PROCESS_STATE;
-        }
-        // LINT.ThenChange(
-        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_StoppingActivity|
-        //     OomAdjuster.java:onStoppingActivity_ProcState)
-
-        // The process with activities that are not visible, paused, or stopping.
-        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_OtherActivity)
-        final long perceptibleTaskStoppedTimeMillis = node.getPerceptibleTaskStoppedTimeMillis();
-        if (perceptibleTaskStoppedTimeMillis >= 0) {
-            if (nowMs - perceptibleTaskStoppedTimeMillis < PERCEPTIBLE_TASK_TIMEOUT_MILLIS) {
-                // TODO: b/485393520 - Schedule a follow-up update to downgrade to
-                //                     PROCESS_STATE_LAST_ACTIVITY after
-                //                     PERCEPTIBLE_TASK_TIMEOUT_MILLIS.
-                return PROCESS_STATE_IMPORTANT_BACKGROUND;
-            }
-            return PROCESS_STATE_LAST_ACTIVITY;
-        }
-        return PROCESS_STATE_CACHED_ACTIVITY;
-        // LINT.ThenChange(
-        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_OtherActivity|
-        //     OomAdjuster.java:onOtherActivity)
-    }
 
     /**
      * Evaluates the {@link ProcessState} based on whether the target process has active
