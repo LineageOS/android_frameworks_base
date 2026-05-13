@@ -2156,9 +2156,28 @@ class UserController implements Handler.Callback {
                 Slogf.w(TAG, "No user info for user #" + userId);
                 return false;
             }
+
             if (foreground && userInfo.isProfile()) {
                 Slogf.w(TAG, "Cannot switch to User #" + userId + ": not a full user");
                 return false;
+            }
+
+            if (android.multiuser.Flags.preventExplicitBackgroundStartOfDisallowedUsers()) {
+                if (hasUserRestriction(UserManager.DISALLOW_RUN_IN_BACKGROUND, userId)) {
+                    if (userInfo.isProfile()) {
+                        final UserInfo parent =
+                                mInjector.getUserManager().getProfileParent(userId);
+                        if (parent != null && parent.id != getCurrentUserId()) {
+                            Slogf.w(TAG, "Cannot start DISALLOW_RUN_IN_BACKGROUND profile #%d in "
+                                    + "background since its parent is not in foreground", userId);
+                            return false;
+                        }
+                    } else if (!foreground) {
+                        Slogf.w(TAG, "Cannot start DISALLOW_RUN_IN_BACKGROUND user #%d in "
+                                + "background", userId);
+                        return false;
+                    }
+                }
             }
 
             if ((foreground || onSecondaryDisplay) && userInfo.preCreated) {
