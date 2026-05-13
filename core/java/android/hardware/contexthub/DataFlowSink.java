@@ -30,9 +30,8 @@ import android.os.OutcomeReceiver;
 import android.os.SystemClock;
 import android.system.SystemCleaner;
 import android.util.CloseGuard;
-
 import android.util.Log;
-import java.nio.ByteBuffer;
+
 import java.time.Duration;
 import java.util.ConcurrentModificationException;
 import java.util.Objects;
@@ -160,6 +159,7 @@ public final class DataFlowSink implements AutoCloseable {
      *     was available to be read or if {@code allOrNothing} is {@code true} and there are fewer
      *     than {@code count} elements to read
      * @throws IllegalStateException if this sink has been stopped
+     * @throws IllegalArgumentException if the element count is less than 1
      * @throws ConcurrentModificationException if another API is being called concurrently or an
      *     async operation is in progress
      */
@@ -185,6 +185,7 @@ public final class DataFlowSink implements AutoCloseable {
      * @return A {@link DataFlowData} containing {@code elementCount} elements
      * @throws TimeoutException if the operation times out
      * @throws IllegalStateException if this sink has been stopped
+     * @throws IllegalArgumentException if the element count is less than 1
      * @throws ConcurrentModificationException if another API is being called concurrently or an
      *     async operation is in progress
      */
@@ -264,6 +265,7 @@ public final class DataFlowSink implements AutoCloseable {
      * @param receiver The {@link OutcomeReceiver} to dispatch when a dispatched pop operation
      *     either succeeds or fails
      * @throws IllegalStateException if this sink has been stopped
+     * @throws IllegalArgumentException if the element count is less than 1
      * @throws ConcurrentModificationException if another API is being called concurrently or an
      *     async operation is in progress
      */
@@ -385,7 +387,8 @@ public final class DataFlowSink implements AutoCloseable {
     }
 
     /**
-     * Returns the size of the data flow in bytes with respect to this sink's read position.
+     * Returns the size of the data flow with respect to this sink's read position, in elements for
+     * flows of fixed-size elements and in bytes for flows of variable-size elements.
      *
      * @throws IllegalStateException if this sink has been stopped
      * @throws ConcurrentModificationException if another API is being called concurrently or an
@@ -533,8 +536,7 @@ public final class DataFlowSink implements AutoCloseable {
     }
 
     private DataFlowData requestDataInternal(int elementCount, boolean allOrNothing) {
-        byte[] buffer = mEndpoint.sinkRequestData(mContext, elementCount, allOrNothing);
-        return buffer == null ? null : new DataFlowData(ByteBuffer.wrap(buffer), mConfig);
+        return mEndpoint.sinkRequestData(mContext, mConfig, elementCount, allOrNothing);
     }
 
     private ApiGuard acquireApiGuard() {

@@ -698,8 +698,7 @@ static jint android_hardware_HubEndpoint_sourceSize(JNIEnv* env, jobject /*thiz*
 
 static jbyteArray android_hardware_HubEndpoint_sinkRequestData(JNIEnv* env, jobject /*thiz*/,
                                                                jlong handle, jlong dataFlowHubId,
-                                                               jint dataFlowId, jint elementCount,
-                                                               jboolean allOrNothing) {
+                                                               jint dataFlowId, jint elementCount) {
     HubEndpointResource* resource = reinterpret_cast<HubEndpointResource*>(handle);
     RETURN_ON_FALSE(resource != nullptr, nullptr, "Invalid handle");
 
@@ -708,38 +707,25 @@ static jbyteArray android_hardware_HubEndpoint_sinkRequestData(JNIEnv* env, jobj
     RETURN_ON_FALSE(sinkWrapper != nullptr, nullptr, "Sink not found for dataFlowId");
 
     std::variant<UntypedConsumer, VariableDataConsumer>& consumer = sinkWrapper->getConsumer();
-    size_t headSize = 0;
-    if (allOrNothing) {
-        if (consumer.index() == 0) {
-            pw::Result<size_t> sizeResult = std::get<UntypedConsumer>(consumer).size();
-            RETURN_ON_FALSE(sizeResult.ok(), nullptr,
-                            (std::string("Failed to get sink size: ") + sizeResult.status().str())
-                                    .c_str());
-            if (elementCount > static_cast<jint>(sizeResult.value())) {
-                return nullptr;
-            }
-        } else {
-            pw::Result<size_t> headSizeResult =
-                    std::get<VariableDataConsumer>(consumer).getHeadSize();
-            RETURN_ON_FALSE(headSizeResult.ok(), nullptr,
-                            (std::string("Failed to get sink head element size: ") +
-                             headSizeResult.status().str())
-                                    .c_str());
-            headSize = headSizeResult.value();
-            if (elementCount > static_cast<jint>(headSizeResult.value())) {
-                return nullptr;
-            }
-        }
-    }
-
-    std::vector<std::byte> output;
+    size_t popSizeBytes = 0;
     if (consumer.index() == 0) {
-        output.resize(elementCount * std::get<UntypedConsumer>(consumer).getElementSize());
+        popSizeBytes = elementCount * std::get<UntypedConsumer>(consumer).getElementSize();
     } else {
-        output.resize(headSize);
+        pw::Result<size_t> headSizeResult = std::get<VariableDataConsumer>(consumer).getHeadSize();
+        RETURN_ON_FALSE(headSizeResult.ok(), nullptr,
+                        (std::string("Failed to get sink head element size: ") +
+                         headSizeResult.status().str())
+                                .c_str());
+        popSizeBytes = headSizeResult.value();
     }
 
-    pw::ByteSpan outputSpan(output.data(), output.size());
+    jbyteArray javaArray = env->NewByteArray(popSizeBytes);
+    RETURN_ON_FALSE(javaArray != nullptr, nullptr, "Failed to create byte array");
+
+    jbyte* bufferPtr = env->GetByteArrayElements(javaArray, nullptr);
+    RETURN_ON_FALSE(bufferPtr != nullptr, nullptr, "Failed to get byte array elements");
+
+    pw::ByteSpan outputSpan(reinterpret_cast<std::byte*>(bufferPtr), popSizeBytes);
     pw::Status popStatus;
     if (consumer.index() == 0) {
         popStatus = std::get<UntypedConsumer>(consumer).pop(outputSpan);
@@ -747,15 +733,36 @@ static jbyteArray android_hardware_HubEndpoint_sinkRequestData(JNIEnv* env, jobj
         popStatus = std::get<VariableDataConsumer>(consumer).pop(outputSpan);
     }
 
+    env->ReleaseByteArrayElements(javaArray, bufferPtr, popStatus.ok() ? 0 : JNI_ABORT);
+
     RETURN_ON_FALSE(popStatus.ok(), nullptr,
                     (std::string("Failed to pop data from queue: ") + popStatus.str()).c_str());
 
-    jbyteArray javaArray = env->NewByteArray(outputSpan.size());
-    RETURN_ON_FALSE(javaArray != nullptr, nullptr, "Failed to create byte array");
-
-    env->SetByteArrayRegion(javaArray, 0, outputSpan.size(),
-                            reinterpret_cast<const jbyte*>(outputSpan.data()));
     return javaArray;
+}
+
+static jint android_hardware_HubEndpoint_variableDataSinkGetCount(JNIEnv* env, jobject /*thiz*/,
+                                                                  jlong handle, jlong dataFlowHubId,
+                                                                  jint dataFlowId, jint ceiling) {
+    HubEndpointResource* resource = reinterpret_cast<HubEndpointResource*>(handle);
+    RETURN_ON_FALSE(resource != nullptr, 0, "Invalid handle");
+
+    SinkWrapper* sinkWrapper =
+            resource->getSinkWrapperFromDataFlowId({.hubId = dataFlowHubId, .id = dataFlowId});
+    RETURN_ON_FALSE(sinkWrapper != nullptr, 0, "Sink not found for dataFlowId");
+
+    std::variant<UntypedConsumer, VariableDataConsumer>& consumer = sinkWrapper->getConsumer();
+    if (consumer.index() != 1) {
+        ALOGE("variableDataSinkGetCount called on non-variable data consumer");
+        return 0;
+    }
+
+    pw::Result<size_t> countResult =
+            std::get<VariableDataConsumer>(consumer).getReadableCount(ceiling);
+    RETURN_ON_FALSE(countResult.ok(), 0,
+                    (std::string("Failed to get readable count: ") + countResult.status().str())
+                            .c_str());
+    return static_cast<jint>(countResult.value());
 }
 
 static jboolean android_hardware_HubEndpoint_sinkSyncToSource(JNIEnv* env, jobject /*thiz*/,
@@ -1062,8 +1069,9 @@ static const JNINativeMethod method_table[] = {
         {"native_sourcePush", "(JI[BZ)I", (void*)android_hardware_HubEndpoint_sourcePush},
         {"native_sourceFull", "(JI)Z", (void*)android_hardware_HubEndpoint_sourceFull},
         {"native_sourceSize", "(JIZ)I", (void*)android_hardware_HubEndpoint_sourceSize},
-        {"native_sinkRequestData", "(JJIIZ)[B",
-         (void*)android_hardware_HubEndpoint_sinkRequestData},
+        {"native_sinkRequestData", "(JJII)[B", (void*)android_hardware_HubEndpoint_sinkRequestData},
+        {"native_variableDataSinkGetCount", "(JJII)I",
+         (void*)android_hardware_HubEndpoint_variableDataSinkGetCount},
         {"native_sinkSyncToSource", "(JJII)Z",
          (void*)android_hardware_HubEndpoint_sinkSyncToSource},
         {"native_sinkSourceCanOverwriteReadPosition", "(JJI)Z",
