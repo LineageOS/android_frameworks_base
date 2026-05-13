@@ -4832,6 +4832,9 @@
          picture-in-picture. -->
     <integer name="config_pictureInPictureMaxSubtitleLength">1024</integer>
 
+    <!-- The maximum number of overlay actions that is supported for picture-in-picture. -->
+    <integer name="config_pictureInPictureMaxNumberOfOverlayActions">2</integer>
+
     <!-- The behavior when an activity has not specified a preference to dock big overlays or not.
          Docking puts the activity side-by-side next to the big overlay windows. -->
     <bool name="config_dockBigOverlayWindows">false</bool>

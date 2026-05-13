@@ -4672,6 +4672,7 @@ package android.app {
     method @Deprecated public android.app.LoaderManager getLoaderManager();
     method @NonNull public String getLocalClassName();
     method public int getMaxNumPictureInPictureActions();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") public final int getMaxNumPictureInPictureOverlayActions();
     method public final android.media.session.MediaController getMediaController();
     method @NonNull public android.view.MenuInflater getMenuInflater();
     method @NonNull public android.window.OnBackInvokedDispatcher getOnBackInvokedDispatcher();
@@ -7820,7 +7821,9 @@ package android.app {
     method @Nullable public android.util.Rational getAspectRatio();
     method @Nullable public android.app.RemoteAction getCloseAction();
     method @Nullable public android.util.Rational getExpandedAspectRatio();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @NonNull public java.util.List<android.app.RemoteAction> getOverlayActions();
     method @FlaggedApi("android.app.enable_pip_umo_experience") @Nullable public android.app.RemoteAction getPrimaryAction();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @Nullable public android.app.RemoteAction getPrimaryOverlayAction();
     method @Nullable public android.graphics.Rect getSourceRectHint();
     method @Nullable public CharSequence getSubtitle();
     method @Nullable public CharSequence getTitle();
@@ -7840,6 +7843,7 @@ package android.app {
     method @NonNull public android.app.PictureInPictureParams.Builder setAutoEnterEnabled(boolean);
     method @NonNull public android.app.PictureInPictureParams.Builder setCloseAction(@Nullable android.app.RemoteAction);
     method @NonNull public android.app.PictureInPictureParams.Builder setExpandedAspectRatio(@Nullable android.util.Rational);
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @NonNull public android.app.PictureInPictureParams.Builder setOverlayActions(@Nullable java.util.List<android.app.RemoteAction>, @Nullable android.app.RemoteAction);
     method @NonNull public android.app.PictureInPictureParams.Builder setSeamlessResizeEnabled(boolean);
     method public android.app.PictureInPictureParams.Builder setSourceRectHint(android.graphics.Rect);
     method @NonNull public android.app.PictureInPictureParams.Builder setSubtitle(@Nullable CharSequence);

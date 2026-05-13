@@ -18,6 +18,7 @@ package android.app;
 
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -363,6 +364,13 @@ public class ActivityTaskManager {
     public static int getMaxNumPictureInPictureActions(@NonNull Context context) {
         return context.getResources().getInteger(
                 com.android.internal.R.integer.config_pictureInPictureMaxNumberOfActions);
+    }
+
+    /** @return max allowed number of overlay actions in picture-in-picture mode. */
+    @FlaggedApi(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    public static int getMaxNumPictureInPictureOverlayActions(@NonNull Context context) {
+        return context.getResources().getInteger(
+                com.android.internal.R.integer.config_pictureInPictureMaxNumberOfOverlayActions);
     }
 
     /**
