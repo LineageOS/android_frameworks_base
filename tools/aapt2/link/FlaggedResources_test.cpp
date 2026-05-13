@@ -328,4 +328,46 @@ TEST_F(FlaggedResourcesTest, RODisabledManifestElementRemoved) {
   ASSERT_FALSE(output.contains("CAMERA"));
 }
 
+TEST_F(FlaggedResourcesTest, ReadWriteFlagPreservedThroughStaticLib) {
+  using namespace android;
+  StdErrDiagnostics diag;
+
+  // 1. Compile a resource with a read/write flag into a static library
+  const std::string static_lib_compiled_files_dir = GetTestPath("static-lib-compiled");
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/strings.xml"),
+                          R"(<resources xmlns:android="http://schemas.android.com/apk/res/android">
+<string name="text1" android:featureFlag="test.package.rwFlag">default_val</string>
+</resources>)",
+                          static_lib_compiled_files_dir, &diag,
+                          {"--feature-flags", "test.package.rwFlag"}));
+
+  const std::string static_lib_apk = GetTestPath("static_lib.apk");
+  std::vector<std::string> link_args = {
+      "--manifest", GetDefaultManifest("com.android.lib"), "--static-lib", "-o", static_lib_apk,
+  };
+  ASSERT_TRUE(Link(link_args, static_lib_compiled_files_dir, &diag));
+
+  // 2. Link the static library into the main application package
+  const std::string app_compiled_files_dir = GetTestPath("app-compiled");
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"),
+                          R"(<?xml version="1.0" encoding="utf-8"?>
+                             <resources>
+                                 <item type="id" name="bar"/>
+                            </resources>)",
+                          app_compiled_files_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  link_args = {"--manifest", GetDefaultManifest("com.android.app"), "-o", out_apk, static_lib_apk};
+  ASSERT_TRUE(Link(link_args, app_compiled_files_dir, &diag));
+
+  // 3. Load the generated APK and verify that the flag is preserved
+  auto loaded_apk = LoadedApk::LoadApkFromPath(out_apk, &noop_diag);
+  std::string output;
+  DumpChunksToString(loaded_apk.get(), &output);
+
+  // Verify that the flag list and the flagged chunk are present in the final APK
+  ASSERT_TRUE(output.contains("test.package.rwFlag"));
+  ASSERT_TRUE(output.contains("[RES_TABLE_FLAGGED]"));
+}
+
 }  // namespace aapt
