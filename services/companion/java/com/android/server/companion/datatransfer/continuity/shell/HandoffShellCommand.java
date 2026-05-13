@@ -31,6 +31,7 @@ import java.util.Objects;
 public class HandoffShellCommand extends ShellCommand {
 
     public static final String COMMAND_LIST_CONTROLLER_STATES = "list-controller-states";
+    public static final String COMMAND_PUSH_TASK = "push-task";
 
     private final HandoffControllerCache mHandoffControllerCache;
 
@@ -43,9 +44,22 @@ public class HandoffShellCommand extends ShellCommand {
         switch (cmd) {
             case COMMAND_LIST_CONTROLLER_STATES:
                 return runListControllerStates();
+            case COMMAND_PUSH_TASK:
+                return runPushTask();
             default:
                 return handleDefaultCommands(cmd);
         }
+    }
+
+    private int runPushTask() {
+        int userId = Integer.parseInt(getNextArgRequired());
+        int associationId = Integer.parseInt(getNextArgRequired());
+        int taskId = Integer.parseInt(getNextArgRequired());
+
+        mHandoffControllerCache
+                .getOrCreateResource(userId)
+                .pushTaskToAssociation(associationId, taskId);
+        return 0;
     }
 
     private int runListControllerStates() {
@@ -66,6 +80,8 @@ public class HandoffShellCommand extends ShellCommand {
         pw.println("      Print this help message.");
         pw.println("  list-controller-states");
         pw.println("      List the state of all handoff controllers.");
+        pw.println("  push-task <USER_ID> <ASSOCIATION_ID> <TASK_ID>");
+        pw.println("      Push a task to an association.");
         pw.println();
     }
 }

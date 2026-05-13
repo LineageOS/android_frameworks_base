@@ -1,0 +1,94 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.companion.datatransfer.continuity.shell;
+
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.platform.test.annotations.Presubmit;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
+import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.io.PrintWriter;
+import java.util.HashMap;
+import java.util.Map;
+
+@Presubmit
+@RunWith(AndroidJUnit4.class)
+public class HandoffShellCommandTest {
+
+    @Mock private HandoffControllerCache mMockHandoffControllerCache;
+    @Mock private HandoffController mMockHandoffController;
+
+    private HandoffShellCommand mHandoffShellCommand;
+
+    @Before
+    public void setUp() {
+        MockitoAnnotations.initMocks(this);
+        mHandoffShellCommand = spy(new HandoffShellCommand(mMockHandoffControllerCache));
+        when(mMockHandoffControllerCache.getOrCreateResource(anyInt()))
+                .thenReturn(mMockHandoffController);
+    }
+
+    @Test
+    public void testPushTaskCommand() {
+        doReturn("1").doReturn("2").doReturn("3").when(mHandoffShellCommand).getNextArgRequired();
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_PUSH_TASK);
+
+        verify(mMockHandoffControllerCache).getOrCreateResource(1);
+        verify(mMockHandoffController).pushTaskToAssociation(2, 3);
+    }
+
+    @Test
+    public void testListControllerStatesCommand() {
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+        Map<Integer, Boolean> states = new HashMap<>();
+        states.put(1, true);
+        states.put(2, false);
+        when(mMockHandoffControllerCache.getControllerStates()).thenReturn(states);
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_LIST_CONTROLLER_STATES);
+
+        verify(pw).println("User 1: enabled");
+        verify(pw).println("User 2: disabled");
+    }
+
+    @Test
+    public void testHelp() {
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+
+        mHandoffShellCommand.onCommand("help");
+
+        verify(pw).println("Handoff feature commands:");
+    }
+}
