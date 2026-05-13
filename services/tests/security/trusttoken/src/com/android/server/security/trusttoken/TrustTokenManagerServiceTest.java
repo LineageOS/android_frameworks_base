@@ -30,7 +30,9 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
@@ -144,6 +146,8 @@ public final class TrustTokenManagerServiceTest {
     ArgumentCaptor<OutcomeReceiver<Pair<TrustConfiguration, List<byte[]>>, Throwable>>
             mProviderOutcomeCaptor;
 
+    @Captor ArgumentCaptor<Integer> mGeneratePerTokenKeysNumCaptor;
+
     ExtensionRegistryLite mLogRegistry = ExtensionRegistryLite.newInstance();
 
     TrustTokenManager mManager;
@@ -179,8 +183,21 @@ public final class TrustTokenManagerServiceTest {
         doReturn(CHALLENGE_RESPONSE)
                 .when(mMasterKey)
                 .sign(any(TrustTokenKey.class), aryEq(CHALLENGE));
-        doReturn(FAKE_ATTESTATION).when(mMasterKey).attest(any(), any());
-        doReturn(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_2).when(mMasterKey).generatePerTokenKey();
+        var generatePerTokenKeysAnswer =
+                new Answer<Pair<List<TrustTokenKey>, TrustTokenBatchAttestation>>() {
+                    public Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> answer(
+                            InvocationOnMock invocation) {
+                        int num = mGeneratePerTokenKeysNumCaptor.getValue();
+                        var keys = new ArrayList<TrustTokenKey>(num);
+                        for (int i = 0; i < num; i += 1) {
+                            keys.add(i % 2 == 0 ? TRUST_TOKEN_KEY_1 : TRUST_TOKEN_KEY_2);
+                        }
+                        return new Pair(keys, FAKE_ATTESTATION);
+                    }
+                };
+        doAnswer(generatePerTokenKeysAnswer)
+                .when(mMasterKey)
+                .generatePerTokenKeys(mGeneratePerTokenKeysNumCaptor.capture(), any());
         mContext.getOrCreateTestableResources()
                 .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
         mContext.addMockSystemService(PermissionEnforcer.class, new PermissionEnforcer(mContext));
@@ -488,7 +505,9 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     public void refillTokens_duplicateKey() {
-        doReturn(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_1).when(mMasterKey).generatePerTokenKey();
+        doReturn(new Pair(List.of(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_1), FAKE_ATTESTATION))
+                .when(mMasterKey)
+                .generatePerTokenKeys(eq(2), any());
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(IllegalArgumentException.class));
@@ -509,7 +528,7 @@ public final class TrustTokenManagerServiceTest {
     @Test
     public void refillTokens_keystoreError() {
         // This may happen when RPK is not available yet.
-        doThrow(new ProviderException()).when(mMasterKey).attest(any(), any());
+        doThrow(new ProviderException()).when(mMasterKey).generatePerTokenKeys(anyInt(), any());
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(ProviderException.class));
     }

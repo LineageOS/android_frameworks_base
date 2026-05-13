@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
+import android.util.Pair;
 import android.util.Slog;
 
 import java.io.ByteArrayOutputStream;
@@ -45,6 +46,7 @@ import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.InvalidParameterSpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -103,16 +105,6 @@ final class TrustTokenMasterKey {
     }
 
     @NonNull
-    TrustTokenKey generatePerTokenKey() {
-        KeyPair key = mHelper.generateKeyPair();
-        byte[] publicKey = mHelper.encodePublic(key.getPublic());
-        // Use the public key as the AAD so that we can easily verify that the public key and the
-        // private key are a pair.
-        byte[] privateKey = mHelper.wrap(mEncryptionKey, key.getPrivate(), publicKey);
-        return new TrustTokenKey(publicKey, privateKey);
-    }
-
-    @NonNull
     byte[] sign(@NonNull TrustTokenKey key, @NonNull byte[] message) {
         PrivateKey privateKey =
                 mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
@@ -120,19 +112,23 @@ final class TrustTokenMasterKey {
     }
 
     @NonNull
-    TrustTokenBatchAttestation attest(
-            @NonNull List<TrustTokenKey> keys, CancellationSignal cancellation) {
+    Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> generatePerTokenKeys(
+            int num, CancellationSignal cancellation) {
+        var keys = new ArrayList<TrustTokenKey>(num);
         MessageDigest digest = mHelper.sha256Digest();
-        for (int i = 0; i < keys.size(); i += 1) {
-            // It takes ~10ms to unwrap one key. Check for cancellation every 50 keys
+        for (int i = 0; i < num; i += 1) {
+            // It takes ~10ms to generate one key. Check for cancellation every 50 keys
             // to balance between the cancellation latency and the performance.
             if (i % 50 == 0) {
                 cancellation.throwIfCanceled();
             }
-            var key = keys.get(i);
-            // Verify the keys are valid and owned by this master key.
-            mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
-            digest.update(key.getPublicKey());
+            KeyPair key = mHelper.generateKeyPair();
+            byte[] publicKey = mHelper.encodePublic(key.getPublic());
+            // Use the public key as the AAD so that we can easily verify that the public key and
+            // the private key are a pair.
+            byte[] privateKey = mHelper.wrap(mEncryptionKey, key.getPrivate(), publicKey);
+            digest.update(publicKey);
+            keys.add(new TrustTokenKey(publicKey, privateKey));
         }
         // The attestation certificate chain contains short-lived certificates. Since we have little
         // insights into their lifecycles, we generate a new attestation key each time.
@@ -149,7 +145,7 @@ final class TrustTokenMasterKey {
         } catch (IllegalStateException e) {
             Slog.w(TAG, "Failed to delete attestation key after use: " + e.toString());
         }
-        return attestation;
+        return new Pair(keys, attestation);
     }
 
     private TrustTokenMasterKey(

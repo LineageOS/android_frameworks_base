@@ -32,7 +32,6 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.Arrays;
 import java.util.List;
 
 import co.nstant.in.cbor.CborDecoder;
@@ -61,7 +60,8 @@ public final class TrustTokenMasterKeyTest {
     @Test
     public void generatePerTokenKey_keyShouldBeEncrypted() throws Exception {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
-        TrustTokenKey tokenKey = masterKey.generatePerTokenKey();
+        TrustTokenKey tokenKey =
+                masterKey.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         // One should not be able to use the private key directly.
         var keyFactory = KeyFactory.getInstance("Ed25519");
         assertThrows(
@@ -74,7 +74,8 @@ public final class TrustTokenMasterKeyTest {
     @Test
     public void sign_success() throws Exception {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
-        TrustTokenKey tokenKey = masterKey.generatePerTokenKey();
+        TrustTokenKey tokenKey =
+                masterKey.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         PublicKey key = decodeCoseKey(tokenKey.getPublicKey());
         byte[] message = "trust_token".getBytes();
         byte[] signature = masterKey.sign(tokenKey, message);
@@ -89,8 +90,16 @@ public final class TrustTokenMasterKeyTest {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
         var tokenKey =
                 new TrustTokenKey(
-                        masterKey.generatePerTokenKey().getPublicKey(),
-                        masterKey.generatePerTokenKey().getPrivateKey());
+                        masterKey
+                                .generatePerTokenKeys(1, new CancellationSignal())
+                                .first
+                                .get(0)
+                                .getPublicKey(),
+                        masterKey
+                                .generatePerTokenKeys(1, new CancellationSignal())
+                                .first
+                                .get(0)
+                                .getPrivateKey());
         byte[] message = "trust_token".getBytes();
         assertThrows(IllegalArgumentException.class, () -> masterKey.sign(tokenKey, message));
     }
@@ -99,7 +108,8 @@ public final class TrustTokenMasterKeyTest {
     public void sign_different_master_key() throws Exception {
         var masterKey1 = TrustTokenMasterKey.generateMasterKey("trust_token1-");
         var masterKey2 = TrustTokenMasterKey.generateMasterKey("trust_token2-");
-        TrustTokenKey tokenKey = masterKey1.generatePerTokenKey();
+        TrustTokenKey tokenKey =
+                masterKey1.generatePerTokenKeys(1, new CancellationSignal()).first.get(0);
         byte[] message = "trust_token".getBytes();
         assertThrows(IllegalArgumentException.class, () -> masterKey2.sign(tokenKey, message));
     }
@@ -107,9 +117,8 @@ public final class TrustTokenMasterKeyTest {
     @Test
     public void attest_success() throws Exception {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
-        TrustTokenKey tokenKey = masterKey.generatePerTokenKey();
         TrustTokenBatchAttestation attestation =
-                masterKey.attest(Arrays.asList(tokenKey), new CancellationSignal());
+                masterKey.generatePerTokenKeys(1, new CancellationSignal()).second;
         assertThat(attestation.getBatchHash().length).isGreaterThan(0);
         assertThat(attestation.getSignature().length).isGreaterThan(0);
         assertThat(attestation.getCertificates().size()).isAtLeast(2);
@@ -119,16 +128,6 @@ public final class TrustTokenMasterKeyTest {
         verifier.initVerify(attestation.getCertificates().get(0));
         verifier.update(attestation.getBatchHash());
         assertThat(verifier.verify(attestation.getSignature())).isTrue();
-    }
-
-    @Test
-    public void attest_key_not_owned() throws Exception {
-        var masterKey1 = TrustTokenMasterKey.generateMasterKey("trust_token1-");
-        var masterKey2 = TrustTokenMasterKey.generateMasterKey("trust_token2-");
-        TrustTokenKey tokenKey = masterKey1.generatePerTokenKey();
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> masterKey2.attest(Arrays.asList(tokenKey), new CancellationSignal()));
     }
 
     private PublicKey decodeCoseKey(byte[] encoded) throws Exception {

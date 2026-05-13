@@ -426,7 +426,10 @@ public class TrustTokenManagerService extends SystemService {
                     TrustTokenBatchAttestation attestation;
                     try {
                         long startMs = mClock.elapsedRealtime();
-                        keys = generateKeys(num, cancellation);
+                        Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> keysAndAttestation =
+                                getOrInitMasterKey().generatePerTokenKeys(num, cancellation);
+                        keys = keysAndAttestation.first;
+                        attestation = keysAndAttestation.second;
                         Slog.i(
                                 TAG,
                                 "Generated "
@@ -435,15 +438,6 @@ public class TrustTokenManagerService extends SystemService {
                                         + (mClock.elapsedRealtime() - startMs)
                                         + "ms");
                         cancellation.throwIfCanceled();
-                        startMs = mClock.elapsedRealtime();
-                        attestation = attestKeys(keys, cancellation);
-                        Slog.i(
-                                TAG,
-                                "Attested "
-                                        + num
-                                        + " keys in "
-                                        + (mClock.elapsedRealtime() - startMs)
-                                        + "ms");
                     } catch (OperationCanceledException e) {
                         Slog.i(TAG, "Refill cancelled");
                         callback.onError(e);
@@ -495,24 +489,6 @@ public class TrustTokenManagerService extends SystemService {
                                     return false;
                                 }
                             });
-                }
-
-                private List<TrustTokenKey> generateKeys(int num, CancellationSignal cancellation) {
-                    var keys = new ArrayList<TrustTokenKey>(num);
-                    for (int i = 0; i < num; ++i) {
-                        // It takes ~10ms to generate one key. Check for cancellation every 50 keys
-                        // to balance between the cancellation latency and the performance.
-                        if (i % 50 == 0) {
-                            cancellation.throwIfCanceled();
-                        }
-                        keys.add(getOrInitMasterKey().generatePerTokenKey());
-                    }
-                    return keys;
-                }
-
-                private TrustTokenBatchAttestation attestKeys(
-                        List<TrustTokenKey> keys, CancellationSignal cancellation) {
-                    return getOrInitMasterKey().attest(keys, cancellation);
                 }
 
                 private void addTrustTokens(
