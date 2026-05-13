@@ -46,13 +46,13 @@ public final class MemoryUsageStats {
     long totalMemtrackGl;
     long cachedPss;
     long cachedSwapPss;
-    private long mDmabufMapped;
+    private long mDmabufMapped = -1;
 
     long totalMappedBitmapCount;
     long totalMappedBitmapSize;
 
     public long getDmabufMappedSizeKb() {
-        if (mDmabufMapped == 0) {
+        if (mDmabufMapped == -1) {
             // Cache this value since it's expensive to calculate.
             mDmabufMapped = Debug.getDmabufMappedSizeKb();
         }
