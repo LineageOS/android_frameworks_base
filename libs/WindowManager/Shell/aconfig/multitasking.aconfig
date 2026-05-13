@@ -390,3 +390,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "set_max_height_for_bubbles_on_large_screens"
+    namespace: "multitasking"
+    description: "Set max height of bubbles on large screen devices"
+    bug: "478800300"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
