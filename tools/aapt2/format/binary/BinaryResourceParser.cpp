@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 
 #include "ResourceTable.h"
@@ -83,6 +84,25 @@ class ReferenceIdToNameVisitor : public DescendingValueVisitor {
 
   const std::map<ResourceId, ResourceName>* mapping_;
 };
+
+template <typename T, typename F>
+bool IterateUnaligned(const ResTable_map_entry* map, F&& callback) {
+  const uint8_t* start = (const uint8_t*)map + android::util::DeviceToHost16(map->size);
+  const size_t count = android::util::DeviceToHost32(map->count);
+  for (size_t i = 0; i < count; ++i) {
+    T aligned_entry;
+    std::memcpy(&aligned_entry, start + i * sizeof(T), sizeof(T));
+    if (!callback(aligned_entry)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::span<const ResTable_map> GetSpan(const ResTable_map_entry* map) {
+  return {(const ResTable_map*)((const uint8_t*)map + android::util::DeviceToHost16(map->size)),
+          android::util::DeviceToHost32(map->count)};
+}
 
 }  // namespace
 
@@ -436,8 +456,49 @@ bool BinaryResourceParser::ParseType(const ResourceTablePackage* package,
 
     std::unique_ptr<Value> resource_value;
     if (auto mapEntry = entry->map_entry()) {
-      // TODO(adamlesinski): Check that the entry count is valid.
-      resource_value = ParseMapEntry(name, config, mapEntry);
+      // Validate that the map entry is completely within the type chunk to
+      // prevent out-of-bounds read.
+      const uintptr_t map_start = reinterpret_cast<uintptr_t>(mapEntry);
+      const uintptr_t chunk_end = reinterpret_cast<uintptr_t>(type) + dtohl(type->header.size);
+      if (chunk_end < map_start) {
+        diag_->Error(android::DiagMessage(source_) << "map entry is past chunk end");
+        return false;
+      }
+
+      const size_t remaining_size = chunk_end - map_start;
+      const size_t header_size = dtohs(mapEntry->size);
+      const size_t entry_count = dtohl(mapEntry->count);
+
+      if (header_size < sizeof(ResTable_map_entry)) {
+        diag_->Error(android::DiagMessage(source_)
+                     << "invalid map entry header size: " << header_size);
+        return false;
+      }
+
+      const size_t map_entry_size =
+          entry->children_use_feature_flags() ? sizeof(ResTable_flagged_map) : sizeof(ResTable_map);
+
+      size_t map_entries_size = 0;
+      if (__builtin_mul_overflow(entry_count, map_entry_size, &map_entries_size)) {
+        diag_->Error(android::DiagMessage(source_)
+                     << "overflow in map entries size: count=" << entry_count);
+        return false;
+      }
+
+      size_t total_size = 0;
+      if (__builtin_add_overflow(header_size, map_entries_size, &total_size)) {
+        diag_->Error(android::DiagMessage(source_) << "overflow in total map entry size");
+        return false;
+      }
+
+      if (total_size > remaining_size) {
+        diag_->Error(android::DiagMessage(source_)
+                     << "map entry size " << total_size << " is greater than remaining size "
+                     << remaining_size);
+        return false;
+      }
+
+      resource_value = ParseMapEntry(name, config, mapEntry, entry);
     } else {
       resource_value = ParseValue(name, config, entry->value());
     }
@@ -644,18 +705,19 @@ std::unique_ptr<Item> BinaryResourceParser::ParseValue(const ResourceNameRef& na
 
 std::unique_ptr<Value> BinaryResourceParser::ParseMapEntry(const ResourceNameRef& name,
                                                            const ConfigDescription& config,
-                                                           const ResTable_map_entry* map) {
+                                                           const ResTable_map_entry* map,
+                                                           const ResTable_entry* entry) {
   switch (name.type.type) {
     case ResourceType::kStyle:
       // fallthrough
     case ResourceType::kConfigVarying:  // legacy thing used in tests
-      return ParseStyle(name, config, map);
+      return ParseStyle(name, config, map, entry);
     case ResourceType::kAttrPrivate:
       // fallthrough
     case ResourceType::kAttr:
       return ParseAttr(name, config, map);
     case ResourceType::kArray:
-      return ParseArray(name, config, map);
+      return ParseArray(name, config, map, entry);
     case ResourceType::kPlurals:
       return ParsePlural(name, config, map);
     case ResourceType::kId:
@@ -673,25 +735,52 @@ std::unique_ptr<Value> BinaryResourceParser::ParseMapEntry(const ResourceNameRef
 
 std::unique_ptr<Style> BinaryResourceParser::ParseStyle(const ResourceNameRef& name,
                                                         const ConfigDescription& config,
-                                                        const ResTable_map_entry* map) {
+                                                        const ResTable_map_entry* map,
+                                                        const ResTable_entry* entry) {
   std::unique_ptr<Style> style = util::make_unique<Style>();
   if (android::util::DeviceToHost32(map->parent.ident) != 0) {
     // The parent is a regular reference to a resource.
     style->parent = Reference(android::util::DeviceToHost32(map->parent.ident));
   }
+  if (entry->children_use_feature_flags()) {
+    auto callback = [&](const ResTable_flagged_map& map_entry) -> bool {
+      if (Res_INTERNALID(android::util::DeviceToHost32(map_entry.map.name.ident))) {
+        return true;  // Continue
+      }
 
-  for (const ResTable_map& map_entry : map) {
-    if (Res_INTERNALID(android::util::DeviceToHost32(map_entry.name.ident))) {
-      continue;
-    }
+      Style::Entry style_entry;
+      style_entry.key = Reference(android::util::DeviceToHost32(map_entry.map.name.ident));
+      style_entry.value = ParseValue(name, config, map_entry.map.value);
+      if (!style_entry.value) {
+        return false;  // Abort
+      }
+      if (map_entry.has_flag()) {
+        style_entry.value->SetFlagStatus(FlagStatus::RWFlag);
+        std::string flag_name = android::util::GetString(value_pool_, map_entry.flag_name_index());
+        style_entry.value->SetFlag(
+            FeatureFlagAttribute{std::move(flag_name), map_entry.flag_negated()});
+      }
+      style->entries.push_back(std::move(style_entry));
+      return true;  // Continue
+    };
 
-    Style::Entry style_entry;
-    style_entry.key = Reference(android::util::DeviceToHost32(map_entry.name.ident));
-    style_entry.value = ParseValue(name, config, map_entry.value);
-    if (!style_entry.value) {
+    if (!IterateUnaligned<ResTable_flagged_map>(map, callback)) {
       return {};
     }
-    style->entries.push_back(std::move(style_entry));
+  } else {
+    for (const ResTable_map& map_entry : GetSpan(map)) {
+      if (Res_INTERNALID(android::util::DeviceToHost32(map_entry.name.ident))) {
+        continue;
+      }
+
+      Style::Entry style_entry;
+      style_entry.key = Reference(android::util::DeviceToHost32(map_entry.name.ident));
+      style_entry.value = ParseValue(name, config, map_entry.value);
+      if (!style_entry.value) {
+        return {};
+      }
+      style->entries.push_back(std::move(style_entry));
+    }
   }
   return style;
 }
@@ -739,10 +828,31 @@ std::unique_ptr<Attribute> BinaryResourceParser::ParseAttr(const ResourceNameRef
 
 std::unique_ptr<Array> BinaryResourceParser::ParseArray(const ResourceNameRef& name,
                                                         const ConfigDescription& config,
-                                                        const ResTable_map_entry* map) {
+                                                        const ResTable_map_entry* map,
+                                                        const ResTable_entry* entry) {
   std::unique_ptr<Array> array = util::make_unique<Array>();
-  for (const ResTable_map& map_entry : map) {
-    array->elements.push_back(ParseValue(name, config, map_entry.value));
+  if (entry->children_use_feature_flags()) {
+    auto callback = [&](const ResTable_flagged_map& map_entry) -> bool {
+      std::unique_ptr<Item> item = ParseValue(name, config, map_entry.map.value);
+      if (!item) {
+        return false;  // Abort
+      }
+      if (map_entry.has_flag()) {
+        item->SetFlagStatus(FlagStatus::RWFlag);
+        std::string flag_name = android::util::GetString(value_pool_, map_entry.flag_name_index());
+        item->SetFlag(FeatureFlagAttribute{std::move(flag_name), map_entry.flag_negated()});
+      }
+      array->elements.push_back(std::move(item));
+      return true;  // Continue
+    };
+
+    if (!IterateUnaligned<ResTable_flagged_map>(map, callback)) {
+      return {};
+    }
+  } else {
+    for (const ResTable_map& map_entry : GetSpan(map)) {
+      array->elements.push_back(ParseValue(name, config, map_entry.value));
+    }
   }
   return array;
 }

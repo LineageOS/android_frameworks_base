@@ -140,12 +140,23 @@ bool CommandTestFixture::Link(const std::vector<std::string>& args, android::Str
   return LinkCommand(diag).Execute(link_args, &std::cerr) == 0;
 }
 
-std::string CommandTestFixture::GetDefaultManifest(const char* package_name) {
+std::string CommandTestFixture::GetDefaultManifest(const char* package_name,
+                                                   const uint16_t minSdk) {
   const std::string manifest_file = GetTestPath("AndroidManifest.xml");
-  WriteFile(manifest_file, android::base::StringPrintf(R"(
+  if (minSdk > 0) {
+    WriteFile(manifest_file, android::base::StringPrintf(R"(
       <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="%s">
-      </manifest>)", package_name));
+        <uses-sdk android:minSdkVersion="%d"/>
+      </manifest>)",
+                                                         package_name, minSdk));
+  } else {
+    WriteFile(manifest_file, android::base::StringPrintf(R"(
+      <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="%s">
+      </manifest>)",
+                                                         package_name));
+  }
   return manifest_file;
 }
 

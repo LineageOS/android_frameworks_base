@@ -66,6 +66,8 @@ enum : ApiVersion {
   SDK_CUR_DEVELOPMENT = 10000,
 };
 
+inline constexpr ApiVersion MIN_FLAGGED_BAG_ELEMENTS_SDK = SDK_CUR_DEVELOPMENT;
+
 ApiVersion FindAttributeSdkLevel(const ResourceId& id);
 std::optional<ApiVersion> GetDevelopmentSdkCodeNameVersion(android::StringPiece code_name);
 

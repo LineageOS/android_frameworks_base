@@ -69,11 +69,13 @@ class BinaryResourceParser {
 
   std::unique_ptr<Value> ParseMapEntry(const ResourceNameRef& name,
                                        const android::ConfigDescription& config,
-                                       const android::ResTable_map_entry* map);
+                                       const android::ResTable_map_entry* map,
+                                       const android::ResTable_entry* entry);
 
   std::unique_ptr<Style> ParseStyle(const ResourceNameRef& name,
                                     const android::ConfigDescription& config,
-                                    const android::ResTable_map_entry* map);
+                                    const android::ResTable_map_entry* map,
+                                    const android::ResTable_entry* entry);
 
   std::unique_ptr<Attribute> ParseAttr(const ResourceNameRef& name,
                                        const android::ConfigDescription& config,
@@ -81,7 +83,8 @@ class BinaryResourceParser {
 
   std::unique_ptr<Array> ParseArray(const ResourceNameRef& name,
                                     const android::ConfigDescription& config,
-                                    const android::ResTable_map_entry* map);
+                                    const android::ResTable_map_entry* map,
+                                    const android::ResTable_entry* entry);
 
   std::unique_ptr<Plural> ParsePlural(const ResourceNameRef& name,
                                       const android::ConfigDescription& config,
