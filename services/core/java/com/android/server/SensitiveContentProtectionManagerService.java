@@ -17,7 +17,6 @@
 package com.android.server;
 
 import static android.permission.flags.Flags.sensitiveContentImprovements;
-import static android.permission.flags.Flags.sensitiveContentMetricsBugfix;
 import static android.permission.flags.Flags.sensitiveNotificationAppProtection;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
@@ -343,10 +342,8 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
 
             mProjectionActive = true;
 
-            if (sensitiveContentMetricsBugfix()) {
-                mWindowManager.setBlockScreenCaptureForAppsSessionId(
-                        mMediaProjectionSession.mSessionId);
-            }
+            mWindowManager.setBlockScreenCaptureForAppsSessionId(
+                    mMediaProjectionSession.mSessionId);
 
             if (sensitiveNotificationAppProtection()) {
                 updateAppsThatShouldBlockScreenCapture();

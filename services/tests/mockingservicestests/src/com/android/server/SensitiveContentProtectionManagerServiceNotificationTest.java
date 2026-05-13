@@ -16,7 +16,6 @@
 
 package com.android.server;
 
-import static android.permission.flags.Flags.FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX;
 import static android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -343,17 +342,6 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX)
-    public void mediaProjectionOnStart_flagDisabled_neverSetBlockScreenCaptureForAppsSessionId() {
-        setupSensitiveNotification();
-
-        mMediaProjectionCallbackCaptor.getValue().onStart(createMediaProjectionInfo());
-
-        verify(mWindowManager, never()).setBlockScreenCaptureForAppsSessionId(anyLong());
-    }
-
-    @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX)
     public void mediaProjectionOnStart_setBlockScreenCaptureForAppsSessionId() {
         setupSensitiveNotification();
 
