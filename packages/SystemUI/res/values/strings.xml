@@ -289,15 +289,15 @@
     <!-- Label for UI element which allows copying the screenshot to clipboard [CHAR LIMIT=NONE] -->
     <string name="screenshot_copy_label">Copy</string>
     <!-- Content description indicating that tapping the element will allow copying the screenshot to clipboard [CHAR LIMIT=NONE] -->
-    <string name="screenshot_copy_description">Copy screenshot to clipboard button</string>
+    <string name="screenshot_copy_description">Copy screenshot to clipboard</string>
     <!-- Label for UI element which allows editing the screenshot [CHAR LIMIT=30] -->
     <string name="screenshot_edit_label">Edit</string>
     <!-- Content description indicating that tapping the element will allow editing the screenshot [CHAR LIMIT=NONE] -->
-    <string name="screenshot_edit_description">Edit screenshot button</string>
+    <string name="screenshot_edit_description">Edit screenshot</string>
     <!-- Label for UI element which allows sharing the screenshot [CHAR LIMIT=30] -->
     <string name="screenshot_share_label">Share</string>
     <!-- Content description indicating that tapping the element will allow sharing the screenshot [CHAR LIMIT=NONE] -->
-    <string name="screenshot_share_description">Share screenshot button</string>
+    <string name="screenshot_share_description">Share screenshot</string>
     <!-- Label for UI element which allows the user to capture additional off-screen content in a screenshot. [CHAR LIMIT=30] -->
     <string name="screenshot_scroll_label">Capture more</string>
     <!-- Content description indicating that tapping a button will dismiss the screenshots UI [CHAR LIMIT=NONE] -->
@@ -307,7 +307,7 @@
     <!-- Label for UI element which allows opening the screenshot in the Files app [CHAR LIMIT=30] -->
     <string name="screenshot_open_in_folder_label">View</string>
     <!-- Content description indicating that tapping the element will allow opening the screenshot in the Files app [CHAR LIMIT=NONE] -->
-    <string name="screenshot_open_in_folder_description">View screenshot in Files button</string>
+    <string name="screenshot_open_in_folder_description">View screenshot in Files</string>
     <!-- Content description indicating that the view is a preview of the screenshot that was just taken [CHAR LIMIT=NONE] -->
     <string name="screenshot_preview_description">Screenshot preview</string>
     <!-- Content description for the top boundary of the screenshot being cropped, with the current position as a percentage. [CHAR LIMIT=NONE] -->
