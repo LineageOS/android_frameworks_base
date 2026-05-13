@@ -463,6 +463,33 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Requests a snapshot of the current UI structure of the screen asynchronously.
+     *
+     * @param executor The executor on which the callback will be invoked.
+     * @param receiver The outcome receiver callback to be invoked when the snapshot is available
+     *                 or encounters any issues.
+     * @param cancellationSignal Optional cancellation signal to cancel the request.
+     */
+    @SuppressLint("SamShouldBeLast")
+    public void requestUiSnapshot(@NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<ComputerControlUiSnapshot, ScreenshotException> receiver,
+            @Nullable CancellationSignal cancellationSignal) {
+        mSession.requestUiSnapshot(executor, new OutcomeReceiver<>() {
+            @Override
+            public void onResult(android.companion.virtual.computercontrol
+                    .ComputerControlUiSnapshot result) {
+                receiver.onResult(new ComputerControlUiSnapshot(result));
+            }
+
+            @Override
+            public void onError(@NonNull android.companion.virtual.computercontrol
+                    .ComputerControlSession.ScreenshotException error) {
+                receiver.onError(new ScreenshotException(error.getErrorCode()));
+            }
+        }, cancellationSignal);
+    }
+
+    /**
      * Exception used to indicate how an interaction request failed.
      */
     public static class InteractionException extends Exception {
