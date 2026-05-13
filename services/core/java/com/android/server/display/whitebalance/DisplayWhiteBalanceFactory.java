@@ -29,7 +29,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
 import com.android.server.display.utils.AmbientFilterFactory;
 import com.android.server.display.utils.SensorUtils;
@@ -155,19 +154,11 @@ public class DisplayWhiteBalanceFactory {
     public static AmbientSensor.AmbientBrightnessSensor createBrightnessSensor(Handler handler,
             SensorManager sensorManager, Resources resources,
             DisplayDeviceConfig displayDeviceConfig) {
-        Sensor sensor;
-        if (Flags.whiteBalanceControllerDdcConfig()) {
-            SensorData sensorData = displayDeviceConfig.getAmbientLightSensor();
-            sensor = SensorUtils.findSensor(sensorManager, sensorData, Sensor.TYPE_LIGHT);
-            if (sensor == null) {
-                throw new IllegalStateException("cannot find light sensor: "
-                        + " sensorData" + sensorData + "\"");
-            }
-        } else {
-            sensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-            if (sensor == null) {
-                throw new IllegalStateException("cannot find light sensor");
-            }
+        SensorData sensorData = displayDeviceConfig.getAmbientLightSensor();
+        Sensor sensor = SensorUtils.findSensor(sensorManager, sensorData, Sensor.TYPE_LIGHT);
+        if (sensor == null) {
+            throw new IllegalStateException("cannot find light sensor: "
+                    + " sensorData" + sensorData + "\"");
         }
         int rate = resources.getInteger(
                 com.android.internal.R.integer.config_displayWhiteBalanceBrightnessSensorRate);
@@ -181,28 +172,12 @@ public class DisplayWhiteBalanceFactory {
     public static AmbientSensor.AmbientColorTemperatureSensor createColorTemperatureSensor(
             Handler handler, SensorManager sensorManager, Resources resources,
             DisplayDeviceConfig displayDeviceConfig) {
-        Sensor sensor = null;
-        if (Flags.whiteBalanceControllerDdcConfig()) {
-            // with flag cleanup, move this logic to AmbientSensor
-            SensorData sensorData = displayDeviceConfig.getColorSensor();
-            sensor = SensorUtils.findSensor(sensorManager, sensorData, NO_FALLBACK);
-            if (sensor == null) {
-                throw new IllegalStateException("cannot find color temperature sensor: "
-                        + " sensorData" + sensorData + "\"");
-            }
-        } else {
-            String name = resources.getString(
-                    com.android.internal.R.string
-                            .config_displayWhiteBalanceColorTemperatureSensorName);
-            for (Sensor s : sensorManager.getSensorList(Sensor.TYPE_ALL)) {
-                if (s.getStringType().equals(name)) {
-                    sensor = s;
-                    break;
-                }
-            }
-            if (sensor == null) {
-                throw new IllegalStateException("cannot find sensor " + name);
-            }
+        // with flag cleanup, move this logic to AmbientSensor
+        SensorData sensorData = displayDeviceConfig.getColorSensor();
+        Sensor sensor = SensorUtils.findSensor(sensorManager, sensorData, NO_FALLBACK);
+        if (sensor == null) {
+            throw new IllegalStateException("cannot find color temperature sensor: "
+                    + " sensorData" + sensorData + "\"");
         }
         int rate = resources.getInteger(
                 com.android.internal.R.integer

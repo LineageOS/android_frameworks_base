@@ -17,15 +17,12 @@
 package com.android.server.display.whitebalance
 
 import android.hardware.Sensor
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.util.test.LocalServiceKeeperRule
 import com.android.server.display.DisplayDeviceConfig
 import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal
 import com.android.server.display.config.createSensorData
-import com.android.server.display.feature.flags.Flags
 import com.android.server.display.utils.AmbientFilter
 import com.android.server.display.utils.SensorUtils
 import com.android.server.testutils.TestHandler
@@ -48,8 +45,6 @@ class DisplayWhiteBalanceControllerTest {
     @get:Rule
     val localServiceKeeperRule = LocalServiceKeeperRule()
 
-    @get:Rule
-    val setFlagRule = SetFlagsRule()
     private val mockBrightnessSensor = mock<AmbientSensor.AmbientBrightnessSensor>()
     private val mockBrightnessFilter = mock<AmbientFilter>()
     private val mockColorTemperatureSensor = mock<AmbientSensor.AmbientColorTemperatureSensor>()
@@ -144,7 +139,6 @@ class DisplayWhiteBalanceControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     fun setsNewSensorDataOnDisplayChange() {
         val controller = createDisplayWhiteBalanceController()
         val colorSensor = createSensorData()
