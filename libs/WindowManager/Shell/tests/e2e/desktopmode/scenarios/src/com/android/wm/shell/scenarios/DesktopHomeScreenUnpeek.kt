@@ -23,7 +23,9 @@ import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.wm.shell.shared.desktopmode.DesktopState
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -41,6 +43,7 @@ abstract class DesktopHomeScreenUnpeek : DesktopHomeScreenPeekBase() {
 
     @Before
     fun setup() {
+        assumeTrue(DesktopState.fromContext(instrumentation.context).canEnterDesktopMode)
         testApp.enterDesktopMode(wmHelper, device)
         testApp.openTasks(wmHelper, numTasks = 3)
         peekHomeScreen(wmHelper, device, instrumentation, mailApp, testApp)
