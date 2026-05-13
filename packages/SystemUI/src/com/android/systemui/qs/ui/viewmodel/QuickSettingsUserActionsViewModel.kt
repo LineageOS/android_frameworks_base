@@ -54,7 +54,7 @@ constructor(
             .map { it ?: Scenes.Shade }
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
-        combine(editModeViewModel.isEditing, backScene) { isCustomizing, backScene ->
+        combine(editModeViewModel.isEditingFlow, backScene) { isCustomizing, backScene ->
                 buildMap {
                     // Disable "back" and "swipe up to dismiss" gestures while customizing.
                     if (!isCustomizing) {

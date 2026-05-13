@@ -43,12 +43,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -152,7 +150,7 @@ constructor(
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
 
-    override val alwaysCompose: Boolean = false
+    override val alwaysCompose: Boolean = true
 
     override suspend fun activate(): Nothing {
         actionsViewModel.activate()
@@ -199,7 +197,7 @@ constructor(
             }
         }
 
-        DisposableEffect(contentViewModel.isDualShade) {
+        DisposableEffectWithLifecycle(contentViewModel.isDualShade) {
             // If Dual Shade got disabled while this overlay was shown, the overlay should be
             // replaced. This can happen when the device is folded.
             contentViewModel.replaceOverlayIfStale()
@@ -281,10 +279,13 @@ private fun ContentScope.QuickSettingsContainer(
     containerViewModel: QuickSettingsContainerViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val isEditing by containerViewModel.editModeViewModel.isEditing.collectAsStateWithLifecycle()
+    val isEditing = containerViewModel.editModeViewModel.isEditing
     val tileDetails =
-        if (QsDetailedView.isEnabled) containerViewModel.detailsViewModel.activeTileDetails
-        else null
+        if (QsDetailedView.isEnabled) {
+            containerViewModel.detailsViewModel.activeTileDetails
+        } else {
+            null
+        }
 
     val accessibilityTitle =
         when {
@@ -295,7 +296,7 @@ private fun ContentScope.QuickSettingsContainer(
 
     val focusRequester = remember { FocusRequester() }
 
-    var currentHeight by remember { mutableStateOf(0) }
+    var currentHeight by remember { mutableIntStateOf(0) }
 
     val currentTargetState =
         when {
@@ -310,6 +311,8 @@ private fun ContentScope.QuickSettingsContainer(
         // has to tab through unrelated views of the higher view hierarchy level.
         focusRequester.requestFocus()
     }
+
+    LaunchedEffectWithLifecycle(Unit) { contentViewModel.detectIsShadeTouchable() }
 
     AnimatedContent(
         modifier =
@@ -575,15 +578,19 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
     val elements = ordering.elements
 
     // We limit the tiles grid height if it's not the last element to avoid pushing the following
-    // components out of view
+    // components out of view.
     val limitTilesGridHeight = elements.last() != QsShadeComponent.TILES_GRID
 
-    // Make the column scrollable if the tiles grid's height is unlimited
+    val scrollState = rememberScrollState()
+
+    LaunchedEffectWithLifecycle(Unit) { scrollState.scrollTo(0) }
+
+    // Make the column scrollable if the tiles grid's height is unlimited.
     val scrollModifier =
         if (limitTilesGridHeight) {
             modifier
         } else {
-            modifier.verticalScroll(rememberScrollState())
+            modifier.verticalScroll(scrollState)
         }
 
     val footerBarContent: @Composable ColumnScope.() -> Unit = {
@@ -603,8 +610,6 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
         sliders = sliders,
         tiles = {
             if (limitTilesGridHeight) {
-                val scrollState = rememberScrollState()
-
                 FadingHorizontalDivider(visible = scrollState.canScrollBackward)
 
                 // Important: Only one vertical scroll should be applied at once.
@@ -632,7 +637,11 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffectWithLifecycle(Unit) { scrollState.scrollTo(0) }
+
+    Column(modifier = modifier.fillMaxWidth().verticalScroll(scrollState)) {
         media()
 
         if (showMedia) {
