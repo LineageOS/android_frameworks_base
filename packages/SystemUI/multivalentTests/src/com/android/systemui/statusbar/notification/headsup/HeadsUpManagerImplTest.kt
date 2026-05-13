@@ -613,7 +613,8 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry)).isTrue()
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry.key))
+            .isTrue()
     }
 
     class TestAnimationStateHandler : AnimationStateHandler {
@@ -627,7 +628,8 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry)).isTrue()
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry.key))
+            .isTrue()
 
         underTest.setAnimationStateHandler(TestAnimationStateHandler())
         underTest.mOnReorderingAllowedListener.onReorderingAllowed()
@@ -1067,13 +1069,13 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         val headsUpEntry = underTest.createHeadsUpEntry(entry)
 
         // GIVEN the entry is in the sets
-        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry)
+        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry.key)
 
         // WHEN the avalanche cleanup is triggered with a generic reason
         avalancheController.onCleanup.accept(headsUpEntry, "genericReason")
 
         // THEN it is removed from the sets
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entry)
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entry.key)
     }
 
     @Test
@@ -1083,7 +1085,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         val headsUpEntry = underTest.createHeadsUpEntry(entry)
 
         // GIVEN the entry is in the reordering set
-        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry)
+        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry.key)
 
         // WHEN cleanup is triggered with the specific reordering reason
         avalancheController.onCleanup.accept(
@@ -1092,7 +1094,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // THEN it is NOT removed (to prevent ArrayIndexOutOfBoundsException during iteration)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entry)
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entry.key)
     }
 
     @Test
@@ -1100,13 +1102,13 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         // GIVEN entry is in the list to remove after expand
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.HeadsUpEntry(entry)
-        underTest.mEntriesToRemoveAfterExpand.add(entry)
+        underTest.mEntriesToRemoveAfterExpand.add(entry.key)
 
         // WHEN the entry is removed with the specific reason used during iteration
         underTest.onEntryRemoved(headsUpEntry, HeadsUpManagerImpl.REASON_ON_EXPANDING_FINISHED)
 
         // THEN it is NOT removed from the list
-        assertThat(underTest.mEntriesToRemoveAfterExpand).contains(entry)
+        assertThat(underTest.mEntriesToRemoveAfterExpand).contains(entry.key)
     }
 
     @Test
@@ -1114,13 +1116,13 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         // GIVEN entry is in the list
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.HeadsUpEntry(entry)
-        underTest.mEntriesToRemoveAfterExpand.add(entry)
+        underTest.mEntriesToRemoveAfterExpand.add(entry.key)
 
         // WHEN the entry is removed with a different reason
         underTest.onEntryRemoved(headsUpEntry, "user_dismiss")
 
         // THEN it IS removed from the list
-        assertThat(underTest.mEntriesToRemoveAfterExpand).doesNotContain(entry)
+        assertThat(underTest.mEntriesToRemoveAfterExpand).doesNotContain(entry.key)
     }
 
     @Test
@@ -1136,7 +1138,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         underTest.showNotification(entryC) // Waiting in Avalanche queue
 
         // AND they are tracked in the reordering set
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entryC)
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entryC.key)
 
         // WHEN the showing one is removed, triggering the next batch (B) and dropping the rest (C)
         underTest.removeNotification(
@@ -1146,7 +1148,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // THEN the dropped entry (C) is automatically cleared
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entryC)
+        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entryC.key)
     }
 
     @Test
