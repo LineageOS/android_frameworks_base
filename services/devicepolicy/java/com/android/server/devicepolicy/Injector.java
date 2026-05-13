@@ -405,6 +405,12 @@ class Injector {
         return getRoleManager().getRoleHoldersAsUser(role, userHandle);
     }
 
+    void roleManagerAddRoleHolderAsUser(String role, String packageName, int flags,
+            UserHandle user, java.util.concurrent.Executor executor,
+            java.util.function.Consumer<Boolean> callback) {
+        getRoleManager().addRoleHolderAsUser(role, packageName, flags, user, executor, callback);
+    }
+
     @SuppressWarnings("AndroidFrameworkPendingIntentMutability")
     PendingIntent pendingIntentGetActivityAsUser(
             Context context,

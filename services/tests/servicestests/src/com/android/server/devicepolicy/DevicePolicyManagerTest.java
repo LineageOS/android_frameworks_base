@@ -84,6 +84,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.nullable;
 import static org.mockito.Mockito.reset;
@@ -112,6 +113,8 @@ import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.FactoryResetProtectionPolicy;
+import android.app.admin.IDeviceProvisioningCallback;
+import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemUpdatePolicy;
@@ -124,6 +127,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -204,7 +208,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * Tests for DevicePolicyManager( and DevicePolicyManagerService).
@@ -9710,5 +9717,83 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Set the permitted accessibility services using the DPM API.
         dpm.setPermittedAccessibilityServices(adminComponent, services);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testProvisionMultiuserManagedDevice_packageNotInstalled() throws Exception {
+        String adminPackage = "com.admin.pkg";
+        MultiuserManagedDeviceProvisioningParamsTransport params =
+                new MultiuserManagedDeviceProvisioningParamsTransport();
+        params.deviceControllerPackageName = adminPackage;
+        when(getServices()
+                        .ipackageManager
+                        .getApplicationInfo(eq(adminPackage), anyLong(), anyInt()))
+                .thenReturn(null);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        dpms.provisionMultiuserManagedDevice(
+                                params, "caller.pkg", mock(IDeviceProvisioningCallback.class)));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testProvisionMultiuserManagedDevice_packageInstalled() throws Exception {
+        mContext.callerPermissions.add(
+                android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        when(getServices().userManagerForMock.isHeadlessSystemUserMode()).thenReturn(true);
+        doReturn(true).when(mContext.resources).getBoolean(
+                eq(com.android.internal.R.bool.config_enableMultiuserManagement));
+        String callerPackage = "caller.pkg";
+        getServices().addTestPackageUid(callerPackage, DpmMockContext.CALLER_UID);
+        String adminPackage = "com.admin.pkg";
+        ComponentName adminComponent = new ComponentName(adminPackage, "com.admin.pkg.Receiver");
+        int adminUid = UserHandle.getUid(UserHandle.USER_SYSTEM, 12345);
+        setUpPackageManagerForFakeAdmin(adminComponent, adminUid, admin1);
+        MultiuserManagedDeviceProvisioningParamsTransport params =
+                new MultiuserManagedDeviceProvisioningParamsTransport();
+        params.deviceControllerPackageName = adminPackage;
+        final AtomicBoolean callbackCalled = new AtomicBoolean(false);
+        doAnswer(invocation -> {
+            Consumer<Boolean> callback = invocation.getArgument(5);
+            callback.accept(true);
+            callbackCalled.set(true);
+            return null;
+        }).when(getServices().roleManagerForMock).addRoleHolderAsUser(
+                eq(RoleManager.ROLE_DEVICE_CONTROLLER),
+                eq(adminPackage),
+                anyInt(),
+                any(UserHandle.class),
+                any(Executor.class),
+                any(Consumer.class));
+        PackageInfo pi = new PackageInfo();
+        pi.packageName = adminPackage;
+        pi.applicationInfo = new ApplicationInfo();
+        pi.applicationInfo.uid = adminUid;
+        pi.applicationInfo.packageName = adminPackage;
+        pi.receivers = new ActivityInfo[1];
+        pi.receivers[0] = new ActivityInfo();
+        pi.receivers[0].packageName = adminComponent.getPackageName();
+        pi.receivers[0].name = adminComponent.getClassName();
+        pi.receivers[0].applicationInfo = pi.applicationInfo;
+        when(getServices().ipackageManager.getPackageInfo(
+                eq(adminPackage),
+                anyLong(),
+                eq(UserHandle.USER_SYSTEM)))
+                .thenReturn(pi);
+        when(getServices()
+                        .ipackageManager
+                        .getApplicationInfo(eq(adminPackage), anyLong(), anyInt()))
+                .thenReturn(pi.applicationInfo);
+
+        dpms.provisionMultiuserManagedDevice(
+                params, callerPackage, mock(IDeviceProvisioningCallback.class));
+
+        // Verify that we reached later part of the method.
+        assertThat(callbackCalled.get()).isTrue();
     }
 }

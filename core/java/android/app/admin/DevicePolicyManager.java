@@ -17955,6 +17955,8 @@ public class DevicePolicyManager {
      * @param provisioningParams Params required to provision a multiuser device, see
      * {@link MultiuserManagedDeviceProvisioningParams}.
      *
+     * @throws IllegalArgumentException when package with name returned by {@link
+     *     MultiuserManagedDeviceProvisioningParams#getDeviceControllerPackageName()} is not found.
      * @throws ProvisioningException if an error occurred during provisioning.
      */
     @SystemApi
