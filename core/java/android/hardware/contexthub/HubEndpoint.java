@@ -1047,12 +1047,7 @@ public class HubEndpoint {
         Objects.requireNonNull(dataConfig);
         boolean isFixedSize = dataConfig.getFormat() == DataFlowDataConfig.FORMAT_FIXED_SIZE;
 
-        int elementSize;
-        if (Flags.fmcqSupportVariableSizedDataFlowFix()) {
-            elementSize = isFixedSize ? dataConfig.getElementSize() : NATIVE_ELEMENT_SIZE_VARIABLE;
-        } else {
-            elementSize = dataConfig.getElementSize();
-        }
+        int elementSize = isFixedSize ? dataConfig.getElementSize() : NATIVE_ELEMENT_SIZE_VARIABLE;
 
         int elementAlignment = dataConfig.getElementAlignment();
         if (minCapacity > maxCapacity) {
@@ -1086,7 +1081,7 @@ public class HubEndpoint {
             info.debugName = mPendingHubEndpointInfo.getName();
             int minElementCount = minCapacity / elementSize;
             int maxElementCount = maxCapacity / elementSize;
-            if (Flags.fmcqSupportVariableSizedDataFlowFix() && !isFixedSize) {
+            if (!isFixedSize) {
                 elementSize = -1;
             }
 
@@ -1727,13 +1722,9 @@ public class HubEndpoint {
 
         int elementSize = hostSinkValues[0];
         int elementAlignment = hostSinkValues[1];
-        if (Flags.fmcqSupportVariableSizedDataFlowFix()) {
-            return elementSize <= 0
-                    ? DataFlowDataConfig.createVariableSizeAligned(elementAlignment)
-                    : DataFlowDataConfig.createFixedSize(elementSize, elementAlignment);
-        } else {
-            return DataFlowDataConfig.createFixedSize(elementSize, elementAlignment);
-        }
+        return elementSize <= 0
+                ? DataFlowDataConfig.createVariableSizeAligned(elementAlignment)
+                : DataFlowDataConfig.createFixedSize(elementSize, elementAlignment);
     }
 
     private DataFlowSink createDataFlowSink(
