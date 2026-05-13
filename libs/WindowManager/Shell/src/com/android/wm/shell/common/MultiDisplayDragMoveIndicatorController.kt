@@ -198,6 +198,14 @@ class MultiDisplayDragMoveIndicatorController(
                 isPinned,
             )
         } else {
+            if (Flags.enableAttachDragIndicatorToDesk()) {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: (taskId=%d) Task is not in active desk",
+                    TAG,
+                    taskInfo.taskId,
+                )
+            }
             newIndicator.show(
                 transaction,
                 taskInfo,
