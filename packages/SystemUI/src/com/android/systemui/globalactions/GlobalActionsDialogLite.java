@@ -889,10 +889,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         return mHasTelephonyCalling;
     }
 
-    @VisibleForTesting
-    boolean isUserBugreportEligible(UserInfo user) {
-        return user.isAdmin() && mSecureSettings.getIntForUser(
-            Settings.Secure.BUGREPORT_IN_POWER_MENU, 0, mUserTracker.getUserId()) != 0;
+    private boolean isUserBugreportEligible(UserInfo user) {
+        // TODO(b/461493223): Add and use an API to check if user can take a bugreport.
+        boolean isAdmin = user.isAdmin();
+        boolean isSystemUserWithFlag = android.multiuser.Flags.showBugreportOnSystemUser()
+                && user.id == UserHandle.USER_SYSTEM;
+        boolean isSettingEnabled = mSecureSettings.getIntForUser(
+                Settings.Secure.BUGREPORT_IN_POWER_MENU, 0, mUserTracker.getUserId()) != 0;
+        return (isAdmin || isSystemUserWithFlag) && isSettingEnabled;
     }
 
     private boolean shouldDisplayBugReport(@Nullable UserInfo user) {
