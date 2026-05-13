@@ -55,7 +55,6 @@ import static android.os.Process.myPid;
 import static android.os.Process.myUid;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.permission.flags.Flags.sensitiveContentImprovements;
-import static android.permission.flags.Flags.sensitiveContentMetricsBugfix;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_NON_RESIZABLE_MULTI_WINDOW;
 import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
@@ -9587,8 +9586,7 @@ public class WindowManagerService extends IWindowManager.Stub
         @Override
         public void setBlockScreenCaptureForAppsSessionId(long sessionId) {
             synchronized (mGlobalLock) {
-                if (sensitiveContentMetricsBugfix()
-                        && mSensitiveContentProtectionSessionId != sessionId) {
+                if (mSensitiveContentProtectionSessionId != sessionId) {
                     mSensitiveContentProtectionSessionId = sessionId;
                 }
             }
@@ -11658,8 +11656,7 @@ public class WindowManagerService extends IWindowManager.Stub
                         .show();
             });
             // If blocked due to notification protection (null window token) log protection applied
-            if (sensitiveContentMetricsBugfix()
-                    && mSensitiveContentPackages
+            if (mSensitiveContentPackages
                     .shouldBlockScreenCaptureForApp(w.getOwningPackage(), uid, null)) {
                 FrameworkStatsLog.write(
                         SENSITIVE_NOTIFICATION_APP_PROTECTION_APPLIED,
