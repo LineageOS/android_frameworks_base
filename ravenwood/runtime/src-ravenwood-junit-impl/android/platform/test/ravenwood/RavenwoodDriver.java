@@ -139,9 +139,18 @@ public class RavenwoodDriver {
                 try {
                     globalInitInner();
                 } catch (Throwable th) {
-                    Log.e(TAG, "globalInit() failed", th);
+                    var msg = "globalInit() failed";
+                    Log.e(TAG, msg, th);
 
                     sExceptionFromGlobalInit = th;
+
+                    // Take a bugreport, but do not kill-self.
+                    // Killing the self process would be reported as "infra error" on ATH
+                    // and that'd be misleading since it's actually a test issue.
+                    // We need to throw and make the first test fail, and rethrow the same
+                    // exception from all the subsequent tests.
+                    RavenwoodBugreportManager.doBugreport(msg, Thread.currentThread(), th, false);
+
                     SneakyThrow.sneakyThrow(th);
                 }
                 final long end = System.currentTimeMillis();
