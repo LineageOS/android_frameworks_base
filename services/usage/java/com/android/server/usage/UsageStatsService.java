@@ -53,6 +53,8 @@ import android.app.admin.DevicePolicyManagerInternal;
 import android.app.supervision.SupervisionManagerInternal;
 import android.app.usage.AppLaunchEstimateInfo;
 import android.app.usage.AppStandbyInfo;
+import android.app.usage.AppUsageDuration;
+import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.BroadcastResponseStatsList;
 import android.app.usage.ConfigurationStats;
 import android.app.usage.EventStats;
@@ -3373,6 +3375,23 @@ public class UsageStatsService extends SystemService implements
                 @NonNull String[] args) {
             return new UsageStatsShellCommand(UsageStatsService.this).exec(this,
                     in.getFileDescriptor(), out.getFileDescriptor(), err.getFileDescriptor(), args);
+        }
+
+        @Override
+        public ParceledListSlice<AppUsageDuration> queryAppUsageDuration(
+                AppUsageDurationQuery query, int userId) {
+            if (!android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+                return ParceledListSlice.emptyList();
+            }
+
+            if (!hasPermissions(android.Manifest.permission.QUERY_APP_USAGE)) {
+                throw new SecurityException(
+                        "Caller doesn't have QUERY_APP_USAGE permission");
+            }
+
+            // TODO: b/487304918 - Validate call via `handleIncomingUser`.
+            // TODO: b/487304918 - Implement this.
+            return ParceledListSlice.emptyList();
         }
     }
 

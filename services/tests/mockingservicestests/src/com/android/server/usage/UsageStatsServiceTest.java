@@ -26,6 +26,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -46,6 +47,8 @@ import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.IActivityManager;
 import android.app.usage.AppStandbyInfo;
+import android.app.usage.AppUsageDuration;
+import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageEventsQuery;
 import android.app.usage.UsageStatsManager;
@@ -99,6 +102,8 @@ public class UsageStatsServiceTest {
     private static final String IS_APP_INACTIVE = "isAppInactive";
     private static final String QUERY_EVENTS_FOR_PACKAGE = "queryEventsForPackage";
     private static final String GET_APP_STANDBY_BUCKETS = "getAppStandbyBuckets";
+    private static final String QUERY_APP_USAGE_DURATION = "queryAppUsageDuration";
+
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -694,6 +699,80 @@ public class UsageStatsServiceTest {
                 "reportUsageStart");
         mService.new BinderService().reportUsageStart(
                 mock(IBinder.class), "token", OTHER_PKG);
+    }
+
+    @Test
+    @DisableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void queryAppUsageDuration_flagDisabled_returnsEmptyList() throws Exception {
+        setupCallingState(
+                /* callingUid= */ TEST_UID,
+                TEST_USER_ID,
+                TEST_PID,
+                TEST_PKG,
+                /* packageAppId= */ TEST_UID,
+                QUERY_APP_USAGE_DURATION);
+
+        ParceledListSlice<AppUsageDuration> result =
+                mService.new BinderService()
+                        .queryAppUsageDuration(
+                                new AppUsageDurationQuery.Builder(
+                                                0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
+                                        .build(),
+                                TEST_USER_ID);
+
+        assertNotNull(result);
+        assertTrue(result.getList().isEmpty());
+    }
+
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void queryAppUsageDuration_noQueryAppUsageDurationPermission_throws() throws Exception {
+        setupCallingState(
+                /* callingUid= */ TEST_UID,
+                TEST_USER_ID,
+                TEST_PID,
+                TEST_PKG,
+                /* packageAppId= */ TEST_UID,
+                QUERY_APP_USAGE_DURATION);
+
+        when(mContext.checkCallingPermission(Manifest.permission.QUERY_APP_USAGE))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.new BinderService()
+                                .queryAppUsageDuration(
+                                        new AppUsageDurationQuery.Builder(
+                                                        0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
+                                                .build(),
+                                        TEST_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void queryAppUsageDuration_success_returnsEmptyList() throws Exception {
+        setupCallingState(
+                /* callingUid= */ TEST_UID,
+                TEST_USER_ID,
+                TEST_PID,
+                TEST_PKG,
+                /* packageAppId= */ TEST_UID,
+                QUERY_APP_USAGE_DURATION);
+
+        when(mContext.checkCallingPermission(Manifest.permission.QUERY_APP_USAGE))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        ParceledListSlice<AppUsageDuration> result =
+                mService.new BinderService()
+                        .queryAppUsageDuration(
+                                new AppUsageDurationQuery.Builder(
+                                                0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
+                                        .build(),
+                                TEST_USER_ID);
+
+        assertNotNull(result);
+        assertTrue(result.getList().isEmpty());
     }
 
     private static class TestUsageEventListener implements

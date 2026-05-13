@@ -1629,4 +1629,47 @@ public final class UsageStatsManager {
             throw re.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Gets application usage stats for the given time range, aggregated by the specified interval.
+     *
+     * <p>The usage statistics are pre-aggregated internally into calendar-aligned boundaries (e.g.,
+     * for {@link #INTERVAL_DAILY}, a day is defined as midnight to midnight local time). The
+     * returned list will only contain apps that have been used in this time range.
+     *
+     * <p>The returned list will contain the app usage stats summed for the period of time between
+     * {@link AppUsageDurationQuery#getStartTimeMillis()} and {@link
+     * AppUsageDurationQuery#getEndTimeMillis()}, which may include the expanded interval periods as
+     * described above.
+     *
+     * @param query the {@link AppUsageDurationQuery} used to specify the query parameters
+     * @return a list of {@link AppUsageDuration} for each app used for the given time interval
+     * @throws SecurityException if the caller doesn't hold the {@link
+     *     android.Manifest.permission#QUERY_APP_USAGE} permission
+     * @see #INTERVAL_DAILY
+     * @see #INTERVAL_WEEKLY
+     * @see #INTERVAL_MONTHLY
+     * @see #INTERVAL_YEARLY
+     */
+    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    @RequiresPermission(android.Manifest.permission.QUERY_APP_USAGE)
+    @NonNull
+    public List<AppUsageDuration> queryAppUsageDuration(@NonNull AppUsageDurationQuery query) {
+        if (!android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+            return Collections.emptyList();
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            ParceledListSlice<AppUsageDuration> slicedResult =
+                    mService.queryAppUsageDuration(query, mContext.getUserId());
+            if (slicedResult != null) {
+                return slicedResult.getList();
+            }
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+
+        return Collections.emptyList();
+    }
 }
