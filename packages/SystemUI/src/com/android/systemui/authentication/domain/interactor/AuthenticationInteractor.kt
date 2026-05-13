@@ -285,9 +285,8 @@ constructor(
                     }
                 }
             credential.zeroize()
-
+            latencyTracker.onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
             if (authenticationResult.isSuccessful) {
-                latencyTracker.onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
                 repository.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
                 latencyTracker.onActionStart(LatencyTracker.ACTION_LOCKSCREEN_UNLOCK)
                 if (!successEmitted) {

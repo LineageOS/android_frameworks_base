@@ -729,7 +729,7 @@ class AuthenticationInteractorTest : SysuiTestCase() {
                 verify(this).onActionStart(LatencyTracker.ACTION_CHECK_CREDENTIAL)
                 verify(this).onActionStart(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
                 verify(this, never()).onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL)
-                verify(this, never()).onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
+                verify(this).onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
                 verify(this, never()).onActionStart(LatencyTracker.ACTION_LOCKSCREEN_UNLOCK)
             }
         }
