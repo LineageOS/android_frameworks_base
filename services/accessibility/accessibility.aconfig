@@ -72,6 +72,16 @@ flag {
 }
 
 flag {
+    name: "enable_magnification_skip_triple_tap_on_ime_and_panel"
+    namespace: "accessibility"
+    description: "Whether to disable the triple-tap magnification shortcut when touches occur over the software keyboard or the magnification settings panel to reduce mistriggers."
+    bug: "481546809"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_mouse_key_enhancement"
     namespace: "accessibility"
     description: "Whether user can change mouse key acceleration, speed and use numeric keypad."
