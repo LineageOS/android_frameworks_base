@@ -23,7 +23,4 @@ run m ravenwood-runtime
 
 run ls -l $RUNTIME
 
-# Following files should exist. (Otherwise, fail for "set -e")
-run test -f $RUNTIME/framework-minus-apex.ravenwood.jar
-run test -f $RUNTIME/ravenwood-data/ravenwood-classpath.txt
-
+ensure_runtime_files

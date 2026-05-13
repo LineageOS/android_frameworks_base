@@ -18,12 +18,14 @@
 test_start "m ravenwood should populate the runtime directory."
 
 do_clean_testcases
+run rm -f $ANDROID_BUILD_TOP/out/host/linux-x86/bin/ravenizer
 
 run m ravenwood
 
 run ls -l $RUNTIME
 
-# Following files should exist. (Otherwise, fail for "set -e")
-run test -f $RUNTIME/framework-minus-apex.ravenwood.jar
-run test -f $RUNTIME/ravenwood-data/ravenwood-classpath.txt
+ensure_runtime_files
 
+# Ravenizer should exist too
+# (Update the path if soong ever changes the directory.)
+run test -x $ANDROID_BUILD_TOP/out/host/linux-x86/bin/ravenizer

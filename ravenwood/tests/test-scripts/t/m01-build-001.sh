@@ -15,6 +15,4 @@
 
 . "$(dirname "$0")/../common.sh"
 
-skip "This scenario is known to be broken on make builds"
-
 run_same_test_with_make
