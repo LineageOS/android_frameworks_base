@@ -849,6 +849,9 @@ public final class DisplayInfo implements Parcelable {
     }
 
     public boolean isHdr() {
+        if (isForceSdr) {
+            return false;
+        }
         int[] types = hdrCapabilities != null ? hdrCapabilities.getSupportedHdrTypes() : null;
         return types != null && types.length > 0;
     }

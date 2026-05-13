@@ -377,6 +377,26 @@ public class DisplayInfoTest {
                         | DisplayInfo.DisplayInfoGroup.STATE.getMask());
     }
 
+    @Test
+    public void testIsHdr_withForceSdrTrue_returnsFalse() {
+        DisplayInfo displayInfo = new DisplayInfo();
+        displayInfo.hdrCapabilities = new Display.HdrCapabilities(
+                new int[]{Display.HdrCapabilities.HDR_TYPE_HDR10}, 1000f, 1000f, 0.1f);
+        displayInfo.isForceSdr = true;
+
+        assertFalse(displayInfo.isHdr());
+    }
+
+    @Test
+    public void testIsHdr_withForceSdrFalse_returnsTrueIfHdrSupported() {
+        DisplayInfo displayInfo = new DisplayInfo();
+        displayInfo.hdrCapabilities = new Display.HdrCapabilities(
+                new int[]{Display.HdrCapabilities.HDR_TYPE_HDR10}, 1000f, 1000f, 0.1f);
+        displayInfo.isForceSdr = false;
+
+        assertTrue(displayInfo.isHdr());
+    }
+
     private void setSupportedModes(DisplayInfo info, Display.Mode[] modes, int modeId) {
         info.supportedModes = modes;
         info.modeId = modeId;

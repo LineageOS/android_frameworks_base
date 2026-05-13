@@ -868,4 +868,40 @@ public class LogicalDisplayTest {
         assertWithMessage("physicalYDpi is not matching")
                 .that(mLogicalDisplay.getDisplayInfoLocked().physicalYDpi).isEqualTo(100);
     }
+
+    @Test
+    public void testSetIsForceSdr_updatesDisplayInfo() {
+        mDisplayDeviceInfo.type = Display.TYPE_INTERNAL;
+        mLogicalDisplay = new LogicalDisplay(DISPLAY_ID, LAYER_STACK, mDisplayDevice,
+                mDisplayInfoCacheMocked);
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        assertFalse(mLogicalDisplay.getDisplayInfoLocked().isForceSdr);
+
+        assertTrue(mLogicalDisplay.setIsForceSdr(true));
+        assertTrue(mLogicalDisplay.getDisplayInfoLocked().isForceSdr);
+    }
+
+    @Test
+    public void testUpdateLocked_preservesIsForceSdr() {
+        mDisplayDeviceInfo.type = Display.TYPE_INTERNAL;
+        mLogicalDisplay = new LogicalDisplay(DISPLAY_ID, LAYER_STACK, mDisplayDevice,
+                mDisplayInfoCacheMocked);
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        mLogicalDisplay.setIsForceSdr(true);
+        assertTrue(mLogicalDisplay.getDisplayInfoLocked().isForceSdr);
+
+        // Hardware update occurs. isForceSdr in DisplayDeviceInfo is always false by default.
+        DisplayDeviceInfo newInfo = new DisplayDeviceInfo();
+        newInfo.copyFrom(mDisplayDeviceInfo);
+        newInfo.width = 999;
+        when(mDisplayDevice.getDisplayDeviceInfoLocked()).thenReturn(newInfo);
+
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        // Ensure the software intent was preserved
+        assertTrue(mLogicalDisplay.getDisplayInfoLocked().isForceSdr);
+        assertEquals(999, mLogicalDisplay.getDisplayInfoLocked().logicalWidth);
+    }
 }

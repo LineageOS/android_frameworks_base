@@ -134,6 +134,8 @@ final class LogicalDisplay {
 
     private int[] mUserDisabledHdrTypes = {};
 
+    private boolean mIsForceSdr;
+
     private DisplayModeDirector.DesiredDisplayModeSpecs mDesiredDisplayModeSpecs =
             new DisplayModeDirector.DesiredDisplayModeSpecs();
 
@@ -578,7 +580,7 @@ final class LogicalDisplay {
                     deviceInfo.supportedColorModes,
                     deviceInfo.supportedColorModes.length);
             mBaseDisplayInfo.hdrCapabilities = deviceInfo.hdrCapabilities;
-            mBaseDisplayInfo.isForceSdr = deviceInfo.isForceSdr;
+            mBaseDisplayInfo.isForceSdr = mIsForceSdr;
             mBaseDisplayInfo.userDisabledHdrTypes = mUserDisabledHdrTypes;
             mBaseDisplayInfo.minimalPostProcessingSupported =
                     deviceInfo.allmSupported || deviceInfo.gameContentTypeSupported;
@@ -1011,6 +1013,7 @@ final class LogicalDisplay {
 
         boolean handleLogicalDisplayChangedLocked = false;
         if (isTargetDisplayType && mBaseDisplayInfo.isForceSdr != isForceSdr) {
+            mIsForceSdr = isForceSdr;
             mBaseDisplayInfo.isForceSdr = isForceSdr;
             mInfo.set(DisplayInfo.DisplayInfoGroup.COLOR_AND_BRIGHTNESS.getMask(),
                     DisplayInfo.DisplayInfoChangeSource.OTHER);
