@@ -23,10 +23,7 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
-        "com.android.systemui.common.shared.model_api",
-        "com.android.systemui.common.ui.compose.windowinsets_api",
-        "com.android.systemui.statusbar.chips.ui_api",
-        "com.android.systemui.util.time_api",
+        // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
         "androidx.compose.animation_animation-core",
         "androidx.compose.ui_ui",
@@ -34,7 +31,13 @@ java_library {
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.common.ui.compose.windowinsets_api",
+        "com.android.systemui.statusbar.chips.ui_api",
+        "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 
@@ -42,13 +45,8 @@ java_library {
     name: "com.android.systemui.headline.ui_main",
     defaults: ["sysui_main"],
     static_libs: [
-        "com.android.systemui.common.shared.model_api",
-        "com.android.systemui.common.ui.compose_api",
-        "com.android.systemui.common.ui.compose.windowinsets_api",
-        "com.android.systemui.headline.ui_api",
-        "com.android.systemui.lifecycle_api",
-        "com.android.systemui.statusbar.chips.ui_api",
-        "com.android.systemui.util.time_api",
+        // go/keep-sorted start
+        "PlatformAnimationLib",
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
         "androidx.compose.animation_animation-core",
@@ -62,7 +60,15 @@ java_library {
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
         "androidx.compose.ui_ui-util",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.common.ui.compose.windowinsets_api",
+        "com.android.systemui.common.ui.compose_api",
+        "com.android.systemui.headline.ui_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.statusbar.chips.ui_api",
+        "com.android.systemui.util.time_api",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 

@@ -18,13 +18,20 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
+
+var Kosmos.headlineItemsAdapter: HeadlineItemsAdapter by Kosmos.Fixture { headlineItemsAdapterImpl }
 
 val Kosmos.fakeHeadlineItemsAdapter: FakeHeadlineItemsAdapter by
     Kosmos.Fixture { FakeHeadlineItemsAdapter() }
 
-var Kosmos.headlineItemsAdapter: HeadlineItemsAdapter by
+val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by
     Kosmos.Fixture {
-        HeadlineItemsAdapterImpl(homeStatusBarVisibilityInteractor, ongoingActivityChipsViewModel)
+        HeadlineItemsAdapterImpl(
+            homeStatusBarVisibilityInteractor,
+            ongoingActivityChipsViewModel,
+            mediaInteractor,
+        )
     }

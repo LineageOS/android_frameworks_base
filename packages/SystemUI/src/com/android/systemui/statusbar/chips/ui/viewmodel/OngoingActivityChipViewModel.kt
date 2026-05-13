@@ -59,12 +59,12 @@ interface OngoingActivityChipViewModel {
             uiEventLogger: StatusBarChipsUiEventLogger,
             @StatusBarChipsLog logger: LogBuffer,
             tag: String,
-        ): (Expandable) -> Unit {
+        ): (Expandable?) -> Unit {
             return { expandable ->
                 logger.log(tag, LogLevel.INFO, {}, { "Chip clicked" })
                 uiEventLogger.logChipTapToShow(key, instanceId)
 
-                val controller = expandable.dialogTransitionController(cuj)
+                val controller = expandable?.dialogTransitionController(cuj)
                 val viewContext = controller?.viewRoot?.view?.context
                 if (viewContext != null) {
                     val dialog = dialogDelegateCreator(viewContext).createDialog()

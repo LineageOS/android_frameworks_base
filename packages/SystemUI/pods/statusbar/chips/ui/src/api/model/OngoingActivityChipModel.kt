@@ -235,7 +235,7 @@ sealed class OngoingActivityChipModel {
         }
 
         /** The chip expands into a dialog or activity on click. */
-        data class ExpandAction(val onClick: (Expandable) -> Unit) : ClickBehavior {
+        data class ExpandAction(val onClick: (Expandable?) -> Unit) : ClickBehavior {
             override val customOnClickLabel = null
         }
 
