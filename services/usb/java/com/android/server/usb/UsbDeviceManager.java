@@ -449,7 +449,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
         Slog.i(TAG, "Initial userspace AOA enablement: " + mEnableAoaUserspaceImplementation);
 
-        int openControlResult = UsbStatsEnums.UNSPECIFIED;
+        int openControlResult = UsbStatsEnums.NOT_CALLED;
         boolean disabledByUser = false;
         if (mEnableAoaUserspaceImplementation) {
             try {
@@ -524,7 +524,8 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 featureEnabledUserspaceAoa,
                 checkAccessoryFfsDirectories,
                 openControlResult,
-                deviceEnabledUserspaceAoa
+                deviceEnabledUserspaceAoa,
+                disabledByUser
         );
 
         if (mUsbGadgetHal == null) {
