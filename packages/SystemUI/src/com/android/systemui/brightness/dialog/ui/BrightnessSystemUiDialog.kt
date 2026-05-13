@@ -48,6 +48,8 @@ import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
+import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -182,6 +184,8 @@ constructor(
         Box(
             modifier =
                 Modifier.padding(horizontal = horizontalPadding)
+                    .sysUiResTagContainer()
+                    .sysuiResTag(RES_ID_BRIGHTNESS_DIALOG_SLIDER)
                     .onPreviewKeyEvent { keyEvent ->
                         val isArrowKey =
                             keyEvent.key == Key.DirectionLeft || keyEvent.key == Key.DirectionRight
@@ -252,6 +256,7 @@ constructor(
     }
 
     companion object {
+        private const val RES_ID_BRIGHTNESS_DIALOG_SLIDER = "brightness_dialog_slider"
         private const val TRIGGERED_BY_BRIGHTNESS_KEY = "triggeredByBrightnessKey"
         private const val IS_EXPANDED_AUDIO_TILE_DETAILS_ENABLED =
             "isExpandedAudioTileDetailsEnabled"
