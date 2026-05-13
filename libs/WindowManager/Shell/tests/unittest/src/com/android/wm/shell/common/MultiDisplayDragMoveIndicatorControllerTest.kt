@@ -31,7 +31,10 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.multidesks.DesksController
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
+import dagger.Lazy
+import java.util.Optional
 import java.util.function.Supplier
 import org.junit.Before
 import org.junit.Test
@@ -56,6 +59,8 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
     private val indicatorSurfaceFactory = mock<MultiDisplayDragMoveIndicatorSurface.Factory>()
     private val shellDesktopState = FakeShellDesktopState(FakeDesktopState())
     private val desksController = mock<DesksController>()
+    private val pinnedLayerController = mock<PinnedLayerController>()
+    private val lazyPinnedLayerController = mock<Lazy<Optional<PinnedLayerController>>>()
     private val indicatorSurface0 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val indicatorSurface1 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val indicatorSurface2 = mock<MultiDisplayDragMoveIndicatorSurface>()
@@ -82,6 +87,10 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         resourceConfiguration.uiMode = 0
         resources.overrideConfiguration(resourceConfiguration)
 
+        whenever(lazyPinnedLayerController.get()).thenReturn(Optional.of(pinnedLayerController))
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(true)
+        whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+
         controller =
             MultiDisplayDragMoveIndicatorController(
                 displayController,
@@ -89,6 +98,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 indicatorSurfaceFactory,
                 shellDesktopState,
                 desksController,
+                lazyPinnedLayerController,
             )
 
         TestDisplay.DISPLAY_0.getSpyDisplayLayout(resources.resources)
@@ -153,6 +163,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 eq(1.0f),
                 eq(desksController),
                 eq(100),
+                eq(false),
             )
     }
 
@@ -185,6 +196,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 eq(1.0f),
                 eq(desksController),
                 eq(200),
+                eq(false),
             )
     }
 
@@ -232,6 +244,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 eq(1f),
                 eq(desksController),
                 eq(100),
+                eq(false),
             )
         verify(indicatorSurface1)
             .show(
@@ -244,6 +257,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
                 eq(TestDisplay.DISPLAY_1.dpi.toFloat() / TestDisplay.DISPLAY_0.dpi.toFloat()),
                 eq(desksController),
                 eq(100),
+                eq(false),
             )
 
         controller.onDragMove(
@@ -336,6 +350,67 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         verify(indicatorSurface0).dispose(transaction)
         verify(indicatorSurface1).dispose(transaction)
         verify(indicatorSurface2).dispose(transaction)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_taskNotInActiveDesk_noDeskIdToIndicator() {
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(false)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(null), // No desksController provided
+                eq(null), // No deskId provided
+                eq(false),
+            )
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_taskPinned_passIsPinnedToIndicator() {
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(false)
+        whenever(pinnedLayerController.isPinned(any())).thenReturn(true)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(null),
+                eq(null),
+                eq(true), // Passed isPinned = true
+            )
     }
 
     companion object {

@@ -376,6 +376,34 @@ class DesksControllerTest : ShellTestCase() {
             assertThat(repository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(currentDeskCount + 1)
         }
 
+    @Test
+    fun testIsTaskInActiveDesk_noActiveDesk_returnsFalse() {
+        assertThat(controller.isTaskInActiveDesk(taskId = 10, displayId = DEFAULT_DISPLAY))
+            .isFalse()
+    }
+
+    @Test
+    fun testIsTaskInActiveDesk_taskInActiveDesk_returnsTrue() {
+        val deskId = 1
+        val taskId = 10
+        repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        repository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        whenever(mockDesksOrganizer.isTaskInDesk(taskId, deskId)).thenReturn(true)
+
+        assertThat(controller.isTaskInActiveDesk(taskId, DEFAULT_DISPLAY)).isTrue()
+    }
+
+    @Test
+    fun testIsTaskInActiveDesk_taskNotInActiveDesk_returnsFalse() {
+        val deskId = 1
+        val taskId = 10
+        repository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        repository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        whenever(mockDesksOrganizer.isTaskInDesk(taskId, deskId)).thenReturn(false)
+
+        assertThat(controller.isTaskInActiveDesk(taskId, DEFAULT_DISPLAY)).isFalse()
+    }
+
     private companion object {
         private const val USER_ID_1 = 6
         private const val DESK_LIMIT_NO_LIMIT = 0
