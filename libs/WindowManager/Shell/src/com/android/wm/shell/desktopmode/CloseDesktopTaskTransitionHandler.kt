@@ -171,7 +171,7 @@ constructor(
         private val fullOpacityBoundsAnimDef =
             WindowAnimator.BoundsAnimationParams(
                 // TODO: b/487283132 - Migrate to ConfigProvider
-                durationMs = 50,
+                durationMs = 100,
                 targetScale = 0.9f,
                 interpolator = Interpolators.EMPHASIZED_ACCELERATE,
                 windowPositionTiming = AnimationTiming.START,
