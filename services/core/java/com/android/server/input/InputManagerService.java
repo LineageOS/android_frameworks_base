@@ -146,6 +146,7 @@ import android.view.VerifiedInputEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowManagerPolicyConstants;
+import android.view.WindowManagerPolicyConstants.PolicyFlag;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodSubtype;
 
@@ -2786,7 +2787,7 @@ public class InputManagerService extends IInputManager.Stub
 
     // Native callback.
     @SuppressWarnings("unused")
-    final boolean filterInputEvent(InputEvent event, int policyFlags) {
+    final boolean filterInputEvent(InputEvent event, @PolicyFlag int policyFlags) {
         synchronized (mInputFilterLock) {
             if (mInputFilter != null) {
                 try {
@@ -2883,7 +2884,7 @@ public class InputManagerService extends IInputManager.Stub
     // Native callback.
     @SuppressWarnings("unused")
     @VisibleForTesting
-    public int interceptKeyBeforeQueueing(KeyEvent event, int policyFlags) {
+    public int interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
         notifyKeyActivityListeners(event);
         synchronized (mFocusEventDebugViewLock) {
             if (mFocusEventDebugView != null) {
@@ -2903,20 +2904,21 @@ public class InputManagerService extends IInputManager.Stub
     // Native callback.
     @SuppressWarnings("unused")
     private int interceptMotionBeforeQueueingNonInteractive(int displayId,
-            int source, int action, long whenNanos, int policyFlags) {
+            int source, int action, long whenNanos, @PolicyFlag int policyFlags) {
         return mWindowManagerCallbacks.interceptMotionBeforeQueueingNonInteractive(
                 displayId, source, action, whenNanos, policyFlags);
     }
 
     // Native callback.
     @SuppressWarnings("unused")
-    long interceptKeyBeforeDispatching(IBinder focus, KeyEvent event, int policyFlags) {
+    long interceptKeyBeforeDispatching(IBinder focus, KeyEvent event, @PolicyFlag int policyFlags) {
         return mKeyGestureController.interceptKeyBeforeDispatching(focus, event, policyFlags);
     }
 
     // Native callback.
     @SuppressWarnings("unused")
-    private KeyEvent dispatchUnhandledKey(IBinder focus, KeyEvent event, int policyFlags) {
+    private KeyEvent dispatchUnhandledKey(IBinder focus, KeyEvent event,
+            @PolicyFlag int policyFlags) {
         if (interceptUnhandledKey(event, focus)) {
             return null;
         }
@@ -2965,7 +2967,7 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     private boolean interceptFallback(IBinder focusedToken, KeyEvent fallbackEvent,
-            int policyFlags) {
+            @PolicyFlag int policyFlags) {
         int actions = interceptKeyBeforeQueueing(fallbackEvent, policyFlags);
         if ((actions & ACTION_PASS_TO_USER) == 0) {
             return false;
@@ -3826,7 +3828,7 @@ public class InputManagerService extends IInputManager.Stub
          * @return the flags that tell InputDispatcher how to handle the event (for example, whether
          * to pass it to the user)
          */
-        int interceptKeyBeforeQueueing(KeyEvent event, int policyFlags);
+        int interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags);
 
         /**
          * Provides an opportunity for the window manager policy to intercept early motion event
@@ -3834,7 +3836,7 @@ public class InputManagerService extends IInputManager.Stub
          * dropped.
          */
         int interceptMotionBeforeQueueingNonInteractive(int displayId, int source, int action,
-                long whenNanos, int policyFlags);
+                long whenNanos, @PolicyFlag int policyFlags);
 
         /**
          * This callback is invoked just before the key is about to be sent to an application.
@@ -3968,7 +3970,7 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         @Override
-        public void sendInputEvent(@NonNull InputEvent event, int policyFlags)
+        public void sendInputEvent(@NonNull InputEvent event, @PolicyFlag int policyFlags)
                 throws RemoteException {
             if (!checkCallingPermission(android.Manifest.permission.INJECT_EVENTS,
                     "sendInputEvent()")) {

@@ -31,6 +31,7 @@ import android.view.InputChannel;
 import android.view.InputEvent;
 import android.view.PointerIcon;
 import android.view.VerifiedInputEvent;
+import android.view.WindowManagerPolicyConstants.PolicyFlag;
 
 import com.android.server.attention.AttentionManagerService;
 import com.android.server.attention.InteractionProviderInternal;
@@ -105,7 +106,7 @@ interface NativeInputManagerService {
      * @return {@link android.os.InputEventInjectionResult}
      */
     int injectInputEvent(InputEvent event, boolean injectIntoUid, int uid, int syncMode,
-            int timeoutMillis, int policyFlags);
+            int timeoutMillis, @PolicyFlag int policyFlags);
 
     VerifiedInputEvent verifyInputEvent(InputEvent event);
 
@@ -454,7 +455,7 @@ interface NativeInputManagerService {
 
         @Override
         public native int injectInputEvent(InputEvent event, boolean injectIntoUid, int uid,
-                int syncMode, int timeoutMillis, int policyFlags);
+                int syncMode, int timeoutMillis, @PolicyFlag int policyFlags);
 
         @Override
         public native VerifiedInputEvent verifyInputEvent(InputEvent event);

@@ -85,6 +85,7 @@ import android.view.KeyboardShortcutGroup;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowManagerPolicyConstants;
+import android.view.WindowManagerPolicyConstants.PolicyFlag;
 
 import com.android.internal.policy.IKeyguardDismissCallback;
 import com.android.internal.policy.IShortcutService;
@@ -693,7 +694,7 @@ public interface WindowManagerPolicy extends WindowManagerPolicyConstants {
      *
      * @return Actions flags: may be {@link #ACTION_PASS_TO_USER}.
      */
-    public int interceptKeyBeforeQueueing(KeyEvent event, int policyFlags);
+    int interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags);
 
     /**
      * Return the set of applicaition launch keyboard shortcuts the system supports.
@@ -720,7 +721,7 @@ public interface WindowManagerPolicy extends WindowManagerPolicyConstants {
      * @return Actions flags: may be {@link #ACTION_PASS_TO_USER}.
      */
     int interceptMotionBeforeQueueingNonInteractive(int displayId, int source, int action,
-            long whenNanos, int policyFlags);
+            long whenNanos, @PolicyFlag int policyFlags);
 
     /**
      * Called from the input dispatcher thread before a key is dispatched to a window.

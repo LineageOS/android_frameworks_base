@@ -81,6 +81,7 @@ import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.WindowManagerPolicyConstants.PolicyFlag;
 import android.widget.Toast;
 
 import com.android.internal.R;
@@ -539,7 +540,7 @@ final class KeyGestureController {
                 new LocalKeyGestureEventHandler());
     }
 
-    public boolean interceptKeyBeforeQueueing(KeyEvent event, int policyFlags) {
+    public boolean interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
         if (mVisibleBackgroundUsersEnabled && shouldIgnoreKeyEventForVisibleBackgroundUser(event)) {
             return false;
         }
@@ -591,7 +592,8 @@ final class KeyGestureController {
     //     - App launch bookmarks
     //     - Custom shortcuts added by the user
     //     - All non-Meta system shortcuts like Ctrl+Space, etc.
-    public long interceptKeyBeforeDispatching(IBinder focus, KeyEvent event, int policyFlags) {
+    public long interceptKeyBeforeDispatching(IBinder focus, KeyEvent event,
+            @PolicyFlag int policyFlags) {
         final int keyCode = event.getKeyCode();
 
         // Cancel any pending meta actions if we see any other keys being pressed between the
