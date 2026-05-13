@@ -194,6 +194,7 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_topRowKeyType_onLoginScreen_emitsQuickAccessRequest() =
         kosmos.runTest {
             fakeHeadlessSystemUserMode.setIsHeadlessSystemUser(true)

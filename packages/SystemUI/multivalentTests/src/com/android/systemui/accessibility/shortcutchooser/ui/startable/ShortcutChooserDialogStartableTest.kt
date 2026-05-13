@@ -331,6 +331,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
+    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun createDialog_topRowKey_noSelectedTargets_setupIncomplete_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(false)
@@ -357,6 +358,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
+    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun createDialog_topRowKey_twoSelectedTargets_setupIncomplete_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(false)
@@ -398,6 +400,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun createDialog_topRowKey_noSelectedTargets_onLoginScreen_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(true)
@@ -411,6 +414,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun createDialog_topRowKey_twoSelectedTargets_onLoginScreen_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(true)
