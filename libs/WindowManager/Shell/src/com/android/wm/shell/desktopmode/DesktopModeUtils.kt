@@ -287,26 +287,27 @@ fun calculateAspectRatio(taskInfo: TaskInfo): Float {
 }
 
 /** Returns whether the task is maximized. */
-fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean =
-    isTaskMaximized(
-        taskInfo.configuration.windowConfiguration.bounds,
-        taskInfo.isResizeable,
-        displayLayout,
-    )
-
-/** Returns whether the task is maximized. */
-fun isTaskMaximized(
-    taskBounds: Rect,
-    isResizeable: Boolean,
-    displayLayout: DisplayLayout,
-): Boolean {
+fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean {
     val stableBounds = Rect()
     displayLayout.getStableBounds(stableBounds)
-    return if (isResizeable) {
-        isTaskBoundsEqual(taskBounds, stableBounds)
+    return if (taskInfo.isResizeable) {
+        isTaskBoundsEqual(taskInfo.configuration.windowConfiguration.bounds, stableBounds)
     } else {
-        isTaskWidthOrHeightEqual(taskBounds, stableBounds)
+        isTaskWidthOrHeightEqual(taskInfo.configuration.windowConfiguration.bounds, stableBounds)
     }
+}
+
+/**
+ * Returns whether the task bounds are stable bounds. It is different from [isTaskMaximized] that
+ * maximized non-resizeable tasks don't necessarily take the vast majority of display space.
+ */
+fun areTaskBoundsStableBounds(taskBounds: Rect, displayLayout: DisplayLayout?): Boolean {
+    if (displayLayout == null) {
+        return false
+    }
+    val stableBounds = Rect()
+    displayLayout.getStableBounds(stableBounds)
+    return isTaskBoundsEqual(taskBounds, stableBounds)
 }
 
 /** Returns whether the task is snapped. */
