@@ -160,7 +160,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -186,7 +186,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
 
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -211,7 +211,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -233,7 +233,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -252,7 +252,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -342,7 +342,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val controller = createController()
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -362,7 +362,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.callback = null
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -384,7 +384,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -419,7 +419,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionStartAnimationDoesNotAnimate_ifTokenIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -449,7 +449,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionStartAnimationDoesNotAnimate_ifTransitionInfoIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -482,7 +482,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionStartAnimationDoesNotAnimate_ifStartTransactionIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -516,7 +516,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -552,7 +552,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -592,7 +592,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -633,7 +633,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionTakeOverAnimationDoesNotAnimate_ifTokenIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -662,7 +662,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionTakeOverAnimationDoesNotAnimate_ifTransitionInfoIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -691,7 +691,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     fun originTransitionTakeOverAnimationDoesNotAnimate_ifStartTransactionIsNull() {
         kosmos.runTest {
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -722,7 +722,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -763,7 +763,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -809,7 +809,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -853,7 +853,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -887,7 +887,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -920,7 +920,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
         kosmos.runTest {
             val cookie = ActivityTransitionAnimator.TransitionCookie("testCookie")
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(createController()) {
+                object : DelegateActivityTransitionController(createController()) {
                     override val transitionCookie = cookie
                 }
             val token = mock<IBinder>()
@@ -1050,7 +1050,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
             assertThat(testShellTransitions.remotesForTakeover).isEmpty()
 
             val controllerWithCookie =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val transitionCookie
                         get() = ActivityTransitionAnimator.TransitionCookie("testCookie")
                 }
@@ -1322,7 +1322,7 @@ class ActivityTransitionAnimatorTest : SysuiTestCase() {
     ): ActivityTransitionAnimator.ControllerFactory {
         return object : ActivityTransitionAnimator.ControllerFactory(cookie, component) {
             override suspend fun createController(forLaunch: Boolean) =
-                object : DelegateTransitionAnimatorController(controller) {
+                object : DelegateActivityTransitionController(controller) {
                     override val isLaunching: Boolean
                         get() = forLaunch
                 }

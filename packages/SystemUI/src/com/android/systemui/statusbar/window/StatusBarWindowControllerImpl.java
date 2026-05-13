@@ -52,7 +52,7 @@ import androidx.annotation.NonNull;
 
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.animation.ActivityTransitionAnimator;
-import com.android.systemui.animation.DelegateTransitionAnimatorController;
+import com.android.systemui.animation.DelegateActivityTransitionController;
 import com.android.systemui.log.LogBuffer;
 import com.android.systemui.log.MultiDisplayStatusBarLogger;
 import com.android.systemui.log.core.LogLevel;
@@ -245,7 +245,7 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
         animationController.setTransitionContainer(mLaunchAnimationContainer);
         return Optional.of(
-                new DelegateTransitionAnimatorController(animationController) {
+                new DelegateActivityTransitionController(animationController) {
                     @Override
                     public void onTransitionAnimationStart(boolean isExpandingFullyAbove) {
                         getDelegate().onTransitionAnimationStart(isExpandingFullyAbove);

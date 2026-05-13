@@ -24,7 +24,7 @@ import android.view.RemoteAnimationAdapter
 import android.window.RemoteTransition
 import android.window.SplashScreen
 import com.android.systemui.animation.ActivityTransitionAnimator
-import com.android.systemui.animation.DelegateTransitionAnimatorController
+import com.android.systemui.animation.DelegateActivityTransitionController
 import com.android.systemui.animation.RemoteAnimationRunnerCompat
 
 /**
@@ -194,7 +194,7 @@ fun addCookieIfNeeded(
     return if (controller?.transitionCookie != null) {
         controller
     } else if (controller != null) {
-        object : DelegateTransitionAnimatorController(controller) {
+        object : DelegateActivityTransitionController(controller) {
             override val transitionCookie =
                 if (identity != null) {
                     ActivityTransitionAnimator.TransitionCookie("$identity")
