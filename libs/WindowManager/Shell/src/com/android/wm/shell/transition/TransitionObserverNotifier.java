@@ -24,6 +24,8 @@ import android.os.Trace;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 
+import com.android.wm.shell.shared.annotations.ShellMainThread;
+
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,7 @@ import java.util.List;
 /**
  * Manages notifying {@link Transitions.TransitionObserver} instances of transition events.
  */
+@ShellMainThread
 public class TransitionObserverNotifier {
     private final List<Transitions.TransitionObserver> mObservers = new ArrayList<>();
 

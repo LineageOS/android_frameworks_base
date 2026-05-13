@@ -192,7 +192,6 @@ public class TransitionMixpatcher {
     private final ArrayList<Runnable> mRunWhenIdleQueue = new ArrayList<>();
 
     /** Notifier for {@link Transitions.TransitionObserver} on transition lifecycle events. */
-    @ShellMainThread
     private final TransitionObserverNotifier mObserverNotifier = new TransitionObserverNotifier();
 
     private float mAnimScaleSetting = 1.0f;
@@ -483,14 +482,7 @@ public class TransitionMixpatcher {
             }
         }
 
-        // Only notify the start of the first transition, otherwise treat it like a merge to be
-        // consistent with Shell
-        if (mReadyOrder.size() > 1) {
-            mObserverNotifier.onTransitionMerged(state.mTransition, mReadyOrder.get(0).mTransition);
-        } else {
-            mObserverNotifier.onTransitionStarting(state.mTransition);
-        }
-
+        mObserverNotifier.onTransitionStarting(state.mTransition);
         if (plan.hasPendingTransfer()) {
             startTransfer(state);
         } else {
@@ -676,6 +668,7 @@ public class TransitionMixpatcher {
         // transitions merged into it).
         for (int i = 0; i < mReadyOrder.size(); ++i) {
             final TransitionState state = mReadyOrder.get(i);
+            mObserverNotifier.onTransitionFinished(state.mTransition, false);
             if (state.mStartT != null) {
                 // Clear (just in case) to remove any references.
                 state.mStartT.clear();
@@ -692,7 +685,6 @@ public class TransitionMixpatcher {
                     state.mTransition);
             mOrganizer.finishTransition(state.mTransition, null /* wct */);
         }
-        mObserverNotifier.onTransitionFinished(mReadyOrder.get(0).mTransition, false);
         mReadyOrder.clear();
         mFinished.clear();
         executeIdle();
