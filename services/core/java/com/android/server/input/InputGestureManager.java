@@ -30,6 +30,7 @@ import static com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
+import static com.android.window.flags.Flags.enableKeyboardShortcutMoveFocusedWindowToDesk;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -323,6 +324,22 @@ final class InputGestureManager {
                         KeyGestureEvent.KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK,
                         /* allowCaptureByFocusedWindow = */false
                 ));
+        if (enableKeyboardShortcutMoveFocusedWindowToDesk()) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_LEFT_BRACKET,
+                            KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
+                            /* allowCaptureByFocusedWindow = */false
+                    ));
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_RIGHT_BRACKET,
+                            KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
+                            /* allowCaptureByFocusedWindow = */false
+                    ));
+        }
         if (enableCloseWindowMetaWBugfix()) {
             systemShortcuts.add(
                     createKeyGesture(

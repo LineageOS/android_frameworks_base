@@ -84,6 +84,8 @@ class DesktopModeKeyGestureHandler(
                     KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,
+                    KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
+                    KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
                 )
             inputManager.registerKeyGestureEventHandler(supportedGestures, this)
         }
@@ -137,6 +139,45 @@ class DesktopModeKeyGestureHandler(
                             userId = desktopUserRepositories.current.userId,
                             enterReason = EnterReason.KEYBOARD_SHORTCUT_ENTER,
                         )
+                }
+            }
+            KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK -> {
+                logV("Key gesture MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK is handled")
+                mainExecutor.execute {
+                    getGloballyFocusedDesktopTask()?.let { taskInfo ->
+                        val repository = desktopUserRepositories.current
+                        val activeDeskId =
+                            repository.getActiveDeskId(taskInfo.displayId) ?: return@execute
+                        val prevDeskId =
+                            repository.getPreviousDeskId(activeDeskId) ?: return@execute
+                        desktopTasksController
+                            .get()
+                            .moveTaskToDesk(
+                                taskId = taskInfo.taskId,
+                                deskId = prevDeskId,
+                                userId = repository.userId,
+                                transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+                            )
+                    }
+                }
+            }
+            KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK -> {
+                logV("Key gesture MOVE_FOCUSED_TASK_TO_NEXT_DESK is handled")
+                mainExecutor.execute {
+                    getGloballyFocusedDesktopTask()?.let { taskInfo ->
+                        val repository = desktopUserRepositories.current
+                        val activeDeskId =
+                            repository.getActiveDeskId(taskInfo.displayId) ?: return@execute
+                        val nextDeskId = repository.getNextDeskId(activeDeskId) ?: return@execute
+                        desktopTasksController
+                            .get()
+                            .moveTaskToDesk(
+                                taskId = taskInfo.taskId,
+                                deskId = nextDeskId,
+                                userId = repository.userId,
+                                transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+                            )
+                    }
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_LEFT_FREEFORM_WINDOW -> {

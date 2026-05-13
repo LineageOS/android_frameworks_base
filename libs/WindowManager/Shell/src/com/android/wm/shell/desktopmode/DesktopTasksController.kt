@@ -2001,20 +2001,40 @@ class DesktopTasksController(
         val runOnTransitStart =
             addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
 
-        val transition: IBinder
-        if (targetTransition != null) {
-            transition = targetTransition
-            invokeCallbackToOverview(transition, callback)
-        } else if (remoteTransition != null) {
-            val transitionType = getToFrontTransitionTypeOrNone(remoteTransition)
-            val remoteTransitionHandler =
-                OneShotRemoteHandler(mainExecutor, transitions.leashManager, remoteTransition)
-            transition = transitions.startTransition(transitionType, wct, remoteTransitionHandler)
-            remoteTransitionHandler.setTransition(transition)
-        } else {
-            transition = enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource)
-            invokeCallbackToOverview(transition, callback)
-        }
+        val currentDesk = repository.getDeskIdForTask(task.taskId)
+        val transition: IBinder =
+            when {
+                targetTransition != null -> {
+                    invokeCallbackToOverview(targetTransition, callback)
+                    targetTransition
+                }
+                remoteTransition != null -> {
+                    val transitionType = getToFrontTransitionTypeOrNone(remoteTransition)
+                    val remoteTransitionHandler =
+                        OneShotRemoteHandler(
+                            mainExecutor,
+                            transitions.leashManager,
+                            remoteTransition,
+                        )
+                    transitions.startTransition(transitionType, wct, remoteTransitionHandler).also {
+                        remoteTransitionHandler.setTransition(it)
+                    }
+                }
+                currentDesk != null && currentDesk != deskId -> {
+                    deskSwitchTransitionHandler.startTransition(
+                        wct,
+                        userId,
+                        displayId,
+                        currentDesk,
+                        deskId,
+                    )
+                }
+                else -> {
+                    enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource).also {
+                        invokeCallbackToOverview(it, callback)
+                    }
+                }
+            }
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(

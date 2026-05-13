@@ -73,6 +73,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -591,6 +592,75 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         testExecutor.flushAll()
 
         verify(desktopHomeScreenPeekController).peek()
+    }
+
+    @Test
+    fun keyGestureMoveToPreviousDesk_shouldMoveTaskToPreviousDesk() {
+        val displayId = DEFAULT_DISPLAY
+        // The initial active desk of DEFAULT_DISPLAY is 10
+        repository.addDesk(displayId = displayId, deskId = 9)
+        repository.setActiveDesk(displayId = displayId, deskId = 9)
+
+        val task = setUpDesktopTask(displayId = displayId)
+        task.isFocused = true
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(
+                    KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK
+                )
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_LEFT_BRACKET))
+                .setModifierState(KeyEvent.META_META_ON or KeyEvent.META_SHIFT_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController)
+            .moveTaskToDesk(
+                taskId = eq(task.taskId),
+                deskId = eq(10),
+                userId = eq(repository.userId),
+                wct = any(),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+                remoteTransition = anyOrNull(),
+                callback = anyOrNull(),
+                targetTransition = anyOrNull(),
+            )
+    }
+
+    @Test
+    fun keyGestureMoveToNextDesk_shouldMoveTaskToNextDesk() {
+        val displayId = DEFAULT_DISPLAY
+        // The initial active desk of DEFAULT_DISPLAY is 10
+        repository.addDesk(displayId = displayId, deskId = 11)
+
+        val task = setUpDesktopTask(displayId = displayId)
+        task.isFocused = true
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_RIGHT_BRACKET))
+                .setModifierState(KeyEvent.META_META_ON or KeyEvent.META_SHIFT_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController)
+            .moveTaskToDesk(
+                taskId = eq(task.taskId),
+                deskId = eq(11),
+                userId = eq(repository.userId),
+                wct = any(),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+                remoteTransition = anyOrNull(),
+                callback = anyOrNull(),
+                targetTransition = anyOrNull(),
+            )
     }
 
     private fun setUpDesktopTask(
