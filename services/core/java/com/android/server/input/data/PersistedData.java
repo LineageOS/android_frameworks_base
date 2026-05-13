@@ -16,6 +16,7 @@
 
 package com.android.server.input.data;
 
+import android.annotation.NonNull;
 import android.util.Xml;
 
 import com.android.modules.utils.TypedXmlPullParser;
@@ -72,7 +73,8 @@ abstract class PersistedData<T> {
      * @param dataList    The list of data objects to write.
      * @throws IOException If there is an issue writing to the stream.
      */
-    void writeData(OutputStream stream, boolean utf8Encoded, List<T> dataList) throws IOException {
+    void writeData(OutputStream stream, boolean utf8Encoded, @NonNull List<T> dataList)
+            throws IOException {
         final TypedXmlSerializer serializer;
         if (utf8Encoded) {
             serializer = Xml.newFastSerializer();
@@ -83,9 +85,10 @@ abstract class PersistedData<T> {
         writeListToXml(serializer, dataList);
     }
 
-    protected abstract List<T> readListFromXml(TypedXmlPullParser parser)
+    @NonNull
+    protected abstract List<T> readListFromXml(@NonNull TypedXmlPullParser parser)
             throws XmlPullParserException, IOException;
 
-    protected abstract void writeListToXml(TypedXmlSerializer serializer, List<T> dataList)
-            throws IOException;
+    protected abstract void writeListToXml(
+            @NonNull TypedXmlSerializer serializer, @NonNull List<T> dataList) throws IOException;
 }

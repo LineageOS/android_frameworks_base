@@ -16,6 +16,7 @@
 
 package com.android.server.input.data;
 
+import android.annotation.NonNull;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.InputGestureData;
 import android.util.Slog;
@@ -67,7 +68,8 @@ final class InputGesturePersistedData extends PersistedData<InputGestureData> {
      * @throws IOException            If there is an issue reading from the stream.
      */
     @Override
-    public List<InputGestureData> readListFromXml(TypedXmlPullParser parser)
+    @NonNull
+    public List<InputGestureData> readListFromXml(@NonNull TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         List<InputGestureData> inputGestureDataList = new ArrayList<>();
         int type;
@@ -95,8 +97,8 @@ final class InputGesturePersistedData extends PersistedData<InputGestureData> {
      * @param inputGestureDataList the list of {@link InputGestureData} objects to serialize.
      */
     @Override
-    public void writeListToXml(TypedXmlSerializer serializer,
-            List<InputGestureData> inputGestureDataList) throws IOException {
+    public void writeListToXml(@NonNull TypedXmlSerializer serializer,
+            @NonNull List<InputGestureData> inputGestureDataList) throws IOException {
         serializer.startDocument(null, true);
         serializer.startTag(null, TAG_ROOT);
         writeInputGestureListToXml(serializer, inputGestureDataList);

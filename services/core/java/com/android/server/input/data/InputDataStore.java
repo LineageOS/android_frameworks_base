@@ -16,6 +16,7 @@
 
 package com.android.server.input.data;
 
+import android.annotation.NonNull;
 import android.hardware.input.InputGestureData;
 import android.os.Environment;
 import android.util.AtomicFile;
@@ -105,7 +106,7 @@ public final class InputDataStore {
      * @param userId    The user id to store the data list under.
      * @param dataList  The list of {@link PersistedData} for the given {@code userId}.
      */
-    public <T> void saveData(int userId, List<T> dataList, Class<T> dataType) {
+    public <T> void saveData(int userId, @NonNull List<T> dataList, Class<T> dataType) {
         PersistedData<T> persistedData = getPersistedDataForType(dataType);
         if (persistedData == null) {
             return;
@@ -151,7 +152,7 @@ public final class InputDataStore {
      * @param dataList      the list of {@link PersistedData} objects to serialize.
      * @throws IOException  if there is an issue reading from the stream.
      */
-    public <T> void writeData(OutputStream stream, boolean utf8Encoded, List<T> dataList,
+    public <T> void writeData(OutputStream stream, boolean utf8Encoded, @NonNull List<T> dataList,
             Class<T> dataType) throws IOException {
         PersistedData<T> persistedData = getPersistedDataForType(dataType);
         if (persistedData == null) {
