@@ -29,6 +29,7 @@ import com.android.server.permission.access.immutable.* // ktlint-disable no-wil
 import com.android.server.permission.access.permission.AppIdPermissionPolicy
 import com.android.server.permission.access.permission.Permission
 import com.android.server.permission.access.permission.PermissionFlags
+import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 import com.android.server.testutils.mock
 import com.google.common.truth.Truth.assertThat
@@ -823,5 +824,93 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         }
 
         assertThat(actualFlags).isEqualTo(flags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_bluetoothPermissionNoLongerImplicit_retainedIfBgLocationGranted() {
+        testEvaluatePermissionStateForNearbyDevices(
+            android.Manifest.permission.BLUETOOTH_SCAN,
+            isAccessBackgroundLocationGranted = true
+        )
+
+        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.BLUETOOTH_SCAN)
+
+        assertWithMessage("BLUETOOTH_SCAN should be retained as RUNTIME_GRANTED when background location is granted")
+            .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isTrue()
+        assertWithMessage("BLUETOOTH_SCAN should no longer be IMPLICIT")
+            .that(actualFlags.hasBits(PermissionFlags.IMPLICIT)).isFalse()
+    }
+
+    @Test
+    fun testEvaluatePermissionState_nearbyWifiPermissionNoLongerImplicit_notRetained() {
+        testEvaluatePermissionStateForNearbyDevices(
+            android.Manifest.permission.NEARBY_WIFI_DEVICES,
+            isAccessBackgroundLocationGranted = true
+        )
+
+        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.NEARBY_WIFI_DEVICES)
+
+        assertWithMessage("NEARBY_WIFI_DEVICES should NOT be retained as RUNTIME_GRANTED even if background location is granted")
+            .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isFalse()
+        assertWithMessage("NEARBY_WIFI_DEVICES should no longer be IMPLICIT")
+            .that(actualFlags.hasBits(PermissionFlags.IMPLICIT)).isFalse()
+    }
+
+    private fun testEvaluatePermissionStateForNearbyDevices(
+        nearbyDevicesPermissionName: String,
+        isAccessBackgroundLocationGranted: Boolean
+    ) {
+        val nearbyDevicePermission = mockParsedPermission(
+            nearbyDevicesPermissionName,
+            PLATFORM_PACKAGE_NAME,
+            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
+        )
+        val accessBackgroundLocationPermission = mockParsedPermission(
+            android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            PLATFORM_PACKAGE_NAME,
+            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
+        )
+        val platformPackage = mockPackageState(
+            PLATFORM_APP_ID,
+            mockAndroidPackage(
+                PLATFORM_PACKAGE_NAME,
+                permissions = listOf(
+                    nearbyDevicePermission,
+                    accessBackgroundLocationPermission
+                )
+            )
+        )
+        val appPackage = mockPackageState(
+            APP_ID_0,
+            mockAndroidPackage(
+                PACKAGE_NAME_0,
+                requestedPermissions = setOf(
+                    nearbyDevicesPermissionName,
+                    android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                ),
+                targetSdkVersion = Build.VERSION_CODES.S
+            )
+        )
+
+        addPackageState(platformPackage)
+        addPackageState(appPackage)
+        addPermission(nearbyDevicePermission)
+        addPermission(accessBackgroundLocationPermission)
+
+        setPermissionFlags(
+            APP_ID_0, USER_ID_0, nearbyDevicesPermissionName,
+            PermissionFlags.IMPLICIT or PermissionFlags.IMPLICIT_GRANTED
+        )
+
+        setPermissionFlags(
+            APP_ID_0, USER_ID_0, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            if (isAccessBackgroundLocationGranted) PermissionFlags.RUNTIME_GRANTED else 0
+        )
+
+        mutateState {
+            with(appIdPermissionPolicy) {
+                onPackageAdded(appPackage)
+            }
+        }
     }
 }
