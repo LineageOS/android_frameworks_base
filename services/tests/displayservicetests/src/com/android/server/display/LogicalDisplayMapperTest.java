@@ -801,6 +801,50 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    public void testVirtualDisplay_ExtendedMode_InDefaultGroup() {
+        setDisplayGroupAllocator(true);
+        initLogicalDisplayMapper();
+        DisplayDevice device = createDisplayDevice(TYPE_VIRTUAL, 600, 800, 0);
+
+        doReturn(DisplayGroupAllocator.REASON_EXTENDED)
+                .when(mDisplayGroupAllocatorSpy)
+                .getContentModeForDisplayLocked(any(), eq(TYPE_VIRTUAL));
+
+        LogicalDisplay display = add(device);
+
+        int groupId = mLogicalDisplayMapper.getDisplayGroupIdFromDisplayIdLocked(
+                display.getDisplayIdLocked());
+
+        assertEquals(Display.DEFAULT_DISPLAY_GROUP, groupId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    public void testVirtualDisplay_ProjectedMode_AdjacentFlag() {
+        setDisplayGroupAllocator(true);
+        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
+        initLogicalDisplayMapper();
+        DisplayDevice device = createDisplayDevice(TYPE_VIRTUAL, 600, 800, 0);
+
+        doReturn(DisplayGroupAllocator.REASON_PROJECTED)
+                .when(mDisplayGroupAllocatorSpy)
+                .getContentModeForDisplayLocked(any(), eq(TYPE_VIRTUAL));
+
+        LogicalDisplay display = add(device);
+
+        int groupId = mLogicalDisplayMapper.getDisplayGroupIdFromDisplayIdLocked(
+                display.getDisplayIdLocked());
+        DisplayGroup group = mLogicalDisplayMapper.getDisplayGroupLocked(groupId);
+
+        assertNotNull(group);
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, groupId);
+        assertTrue(
+                (group.getFlags() & DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT)
+                        == DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+    }
+
+    @Test
     public void testExtendedModeSameDisplayGroups() {
         reset(mDisplayGroupAllocatorSpy);
         setDisplayGroupAllocator(true);

@@ -37,7 +37,6 @@ import static com.android.server.display.DisplayGroupAllocator.calculateGroupId;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_ADDED;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
-import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASE;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
@@ -58,7 +57,6 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
-import android.hardware.display.DisplayManagerInternal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -1297,12 +1295,18 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     display, displayDeviceInfo.type);
 
             // We set the flag only if the group being created is a non-default group, is internal
-            // or external(We don't want to set FLAG_DEFAULT_GROUP_ADJACENT for virtual displays)
-            // and is in projected,extended or non desktop mode
-            if (groupId != Display.DEFAULT_DISPLAY_GROUP
-                    && (displayDeviceInfo.type == Display.TYPE_INTERNAL
-                            || displayDeviceInfo.type == Display.TYPE_EXTERNAL)
-                    && (reason == REASON_PROJECTED || reason == REASON_EXTENDED)) {
+            // or external or virtual, and is explicitly being used for a desktop style content
+            // mode.
+            boolean shouldBeAdjacent = false;
+            if (displayDeviceInfo.type == Display.TYPE_INTERNAL
+                    || displayDeviceInfo.type == Display.TYPE_EXTERNAL) {
+                shouldBeAdjacent = (reason == REASON_PROJECTED || reason == REASON_EXTENDED);
+            } else if (Flags.virtualDisplaysSupportDesktopMode()
+                    && displayDeviceInfo.type == Display.TYPE_VIRTUAL) {
+                shouldBeAdjacent = (reason == REASON_EXTENDED || reason == REASON_PROJECTED);
+            }
+
+            if (groupId != Display.DEFAULT_DISPLAY_GROUP && shouldBeAdjacent) {
                 newGroup.setFlags(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
             }
         }
