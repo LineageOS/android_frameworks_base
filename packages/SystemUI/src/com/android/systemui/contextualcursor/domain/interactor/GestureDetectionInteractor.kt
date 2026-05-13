@@ -71,11 +71,6 @@ constructor(
 
     private fun startDetection() {
         if (DEBUG) Log.d(TAG, "Starting detection")
-        if (DEBUG) Log.d(TAG, "Window size: $WINDOW_SIZE_MS")
-        if (DEBUG) Log.d(TAG, "Num reverses: $MIN_SHARP_TURN_COUNT")
-        if (DEBUG) Log.d(TAG, "Turn angle cos: $MAX_TURN_ANGLE_COS")
-        if (DEBUG) Log.d(TAG, "Path length: $MIN_PATH_LENGTH_DP")
-        if (DEBUG) Log.d(TAG, "Speed: $MIN_AVERAGE_SPEED_PXMS")
 
         if (!enableContextualCursorDesktopEntrypoints()) {
             return
@@ -143,7 +138,7 @@ constructor(
                                     recentPositions = newRecentPositions,
                                 )
                             }
-                        Log.d(TAG, "Latency: window construction time: $duration")
+                        if (DEBUG) Log.d(TAG, "Latency: window construction time: $duration")
                         newState
                     }
                     // Detect whether a shaking event occurred in the window.
@@ -153,7 +148,7 @@ constructor(
                                 val positions = state.recentPositions
                                 if (isCursorShaking(positions)) positions.last().pos else null
                             }
-                        Log.d(TAG, "Latency: detection time: $duration")
+                        if (DEBUG) Log.d(TAG, "Latency: detection time: $duration")
                         lastPosition
                     }
                     // De-duplicate states.
@@ -197,9 +192,13 @@ constructor(
             return TimedPosition(newCursorPos, newTimestamp)
         }
 
+        // Use the pixels to DIP conversion ratio for the current display.
+        val ratioPxToDp = getPxDipRatioForDisplay(newCursorPos.displayId)
+        if (DEBUG) Log.d(TAG, "px_to_dip_ratio $ratioPxToDp")
+
         // Compute distances for this segment (p_{i-1} to p_i).
-        val dx = newCursorPos.x - lastTimedPos.pos.x
-        val dy = newCursorPos.y - lastTimedPos.pos.y
+        val dx = (newCursorPos.x - lastTimedPos.pos.x) / ratioPxToDp
+        val dy = (newCursorPos.y - lastTimedPos.pos.y) / ratioPxToDp
         val dt = newTimestamp - lastTimedPos.timestamp
         val segmentLength = hypot(dx, dy)
 
@@ -234,7 +233,7 @@ constructor(
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_PXMS
+                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_DIP_MS
                 isSharpTurn = conditionAngle && conditionTurnSpeed
 
                 if (DEBUG) {
@@ -260,6 +259,18 @@ constructor(
         )
     }
 
+    fun getPxDipRatioForDisplay(displayId: Int): Float {
+        // We use the current window density to translate thresholds from DIP to PX. If the cursor
+        // movement spans multiple densities then we use the last value.
+        return displayWindowPropertiesInteractor
+            .getForBaseApplication(displayId)
+            ?.context
+            ?.resources
+            ?.displayMetrics
+            ?.density
+            ?.let { d -> 1 / d } ?: 1f
+    }
+
     // TODO b/484184229 - Improve trigger detection.
     // Given a window of cursor positions with timestamps, determine whether a
     // shake-to-trigger event occurred within the window.
@@ -271,30 +282,20 @@ constructor(
         // isCursorShaking requires there to be at least 2 samples in the window.
         // Additionally, we may choose to require a higher sample count as an optimization.
         if (positions.size < max(2, MIN_SAMPLE_COUNT_IN_WINDOW)) return false
-        val lastPos = positions.last()
-
-        // Find the current window density. If the cursor spans multiple densities then it is the
-        // value when this window trigger check is invoked, i.e. the last position.
-        val windowProperties =
-            displayWindowPropertiesInteractor.getForBaseApplication(lastPos.pos.displayId)
-                ?: return false
-        val windowDensity = windowProperties.windowManager.currentWindowMetrics.density
 
         // Sum up the total path length using the pre-computed segment lengths.
         // Skip the first element because we only want segments formed by window members.
         val totalPathLength = positions.drop(1).sumOf { it.dMag.toDouble() }.toFloat()
-        val minPathLengthPx = MIN_PATH_LENGTH_DP * windowDensity
-        val conditionPath = totalPathLength >= minPathLengthPx
+        val conditionPath = totalPathLength >= MIN_PATH_LENGTH_DIP
 
         if (DEBUG) Log.d(TAG, "Path length: $totalPathLength, condition: $conditionPath")
         if (!conditionPath) return false
 
-        // Compute the average speed using the total path length and timestamps of the window.
-        val totalTime = positions.last().timestamp - positions.first().timestamp
-        val averageSpeed = totalPathLength / totalTime
-        val conditionSpeed = averageSpeed >= MIN_AVERAGE_SPEED_PXMS
+        // Find the peak instantaneous speed.
+        val peakSpeed = positions.maxOf { it.vMag }
+        val conditionSpeed = peakSpeed >= MIN_PEAK_SPEED_DIP_MS
 
-        if (DEBUG) Log.d(TAG, "Average speed: $averageSpeed, condition: $conditionSpeed")
+        if (DEBUG) Log.d(TAG, "Peak speed: $peakSpeed, condition: $conditionSpeed")
         if (!conditionSpeed) return false
 
         // Count sharp turns that occurred entirely in the window, i.e. both ends of the turn must
@@ -314,10 +315,12 @@ constructor(
 
     data class TimedPosition(
         // Cursor position with timestamp for when we queried the position from the repository.
+        // The cursor positions are in raw pixels.
         val pos: CursorPosition,
         val timestamp: Long,
 
         // Cached intermediate kinematics relative to the previous cursor position in the list.
+        // The kinematics are in device-independent pixels.
         val dx: Float = 0.0f, // Distance from previous point, x-component.
         val dy: Float = 0.0f, // Distance from previous point, y-component.
         val dt: Long = 0L, // Timelapse from previous point.
@@ -347,18 +350,18 @@ constructor(
         // Size of the window in ms.
         private const val WINDOW_SIZE_MS = 600L
 
-        // Average speed over the window.
-        private const val MIN_AVERAGE_SPEED_PXMS = 0.1f
+        // Minium value for the peak speed over the window, in density independent units / ms.
+        private const val MIN_PEAK_SPEED_DIP_MS = 0.2f
 
         // Total cursor path length traversed over the time window, in density independent units.
-        private const val MIN_PATH_LENGTH_DP = 40
+        private const val MIN_PATH_LENGTH_DIP = 40
 
         // Min angle to be considered a sharp turn.
         // 1: same direction, 0: right angle, -1: opposite direction
         private const val MAX_TURN_ANGLE_COS = -0.1
 
         // Minimum speed when turning to be considered a sharp turn.
-        private const val MIN_TURN_SPEED_PXMS = MIN_AVERAGE_SPEED_PXMS
+        private const val MIN_TURN_SPEED_DIP_MS = MIN_PEAK_SPEED_DIP_MS
 
         // Number of sufficiently sharp turns.
         private const val MIN_SHARP_TURN_COUNT = 3
