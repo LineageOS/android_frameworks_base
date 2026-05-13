@@ -254,15 +254,6 @@ flag {
     bug: "297595990"
 }
 
-flag {
-    name: "prevent_a11y_event_null_record"
-    namespace: "accessibility"
-    description: "Prevent apps adding null record via accessibilityEvent#appendRecord"
-    bug: "454269244"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     name: "prevent_leaking_viewrootimpl"
