@@ -41,9 +41,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.anyLong;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
@@ -60,12 +60,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.IPackageManager;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
@@ -123,6 +125,8 @@ public final class JobConcurrencyManagerTest {
     @Mock
     private IPackageManager mIPackageManager;
 
+    @Mock private PackageManager mPackageManager;
+
     private static class InjectorForTest extends JobConcurrencyManager.Injector {
         public final ArrayMap<JobServiceContext, JobStatus> contexts = new ArrayMap<>();
 
@@ -159,17 +163,20 @@ public final class JobConcurrencyManagerTest {
 
     @Before
     public void setUp() {
-        mMockingSession = mockitoSession()
-                .initMocks(this)
-                .mockStatic(AppGlobals.class)
-                .spyStatic(DeviceConfig.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mMockingSession =
+                mockitoSession()
+                        .initMocks(this)
+                        .mockStatic(AppGlobals.class)
+                        .spyStatic(DeviceConfig.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         final JobSchedulerService jobSchedulerService = mock(JobSchedulerService.class);
         mContext = mock(Context.class);
+        doReturn(mPackageManager).when(mContext).getPackageManager();
         mResources = mock(Resources.class);
-        doReturn(true).when(mResources).getBoolean(
-                R.bool.config_jobSchedulerRestrictBackgroundUser);
+        doReturn(true)
+                .when(mResources)
+                .getBoolean(R.bool.config_jobSchedulerRestrictBackgroundUser);
         when(mContext.getResources()).thenReturn(mResources);
         doReturn(mContext).when(jobSchedulerService).getTestableContext();
         doReturn(jobSchedulerService).when(jobSchedulerService).getLock();
@@ -613,6 +620,56 @@ public final class JobConcurrencyManagerTest {
             }
             assertEquals(numEj + numUi, numAssignedJobs);
         }
+    }
+
+    private void mockTvFeature(boolean isTv) {
+        doReturn(isTv).when(mPackageManager).hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+    }
+
+    @Test
+    @EnableFlags(com.android.server.job.Flags.FLAG_ALLOW_CONCURRENCY_LIMIT_TO_ONE_ON_TV)
+    public void testUpdateConfig_minConcurrencyLimit_Tv() throws Exception {
+        mockTvFeature(true);
+        mConfigBuilder.setInt(JobConcurrencyManager.KEY_CONCURRENCY_LIMIT, 0);
+
+        updateDeviceConfig();
+        assertEquals(1, mJobConcurrencyManager.mSteadyStateConcurrencyLimit);
+    }
+
+    @Test
+    @DisableFlags(com.android.server.job.Flags.FLAG_ALLOW_CONCURRENCY_LIMIT_TO_ONE_ON_TV)
+    public void testUpdateConfig_minConcurrencyLimit_Tv_flagDisabled() throws Exception {
+        mockTvFeature(true);
+        mConfigBuilder.setInt(JobConcurrencyManager.KEY_CONCURRENCY_LIMIT, 0);
+
+        updateDeviceConfig();
+        assertEquals(
+                JobConcurrencyManager.MIN_CONCURRENCY_LIMIT,
+                mJobConcurrencyManager.mSteadyStateConcurrencyLimit);
+    }
+
+    @Test
+    @EnableFlags(com.android.server.job.Flags.FLAG_ALLOW_CONCURRENCY_LIMIT_TO_ONE_ON_TV)
+    public void testUpdateConfig_minConcurrencyLimit_notTv() throws Exception {
+        mockTvFeature(false);
+        mConfigBuilder.setInt(JobConcurrencyManager.KEY_CONCURRENCY_LIMIT, 0);
+
+        updateDeviceConfig();
+        assertEquals(
+                JobConcurrencyManager.MIN_CONCURRENCY_LIMIT,
+                mJobConcurrencyManager.mSteadyStateConcurrencyLimit);
+    }
+
+    @Test
+    @DisableFlags(com.android.server.job.Flags.FLAG_ALLOW_CONCURRENCY_LIMIT_TO_ONE_ON_TV)
+    public void testUpdateConfig_minConcurrencyLimit_notTv_flagDisabled() throws Exception {
+        mockTvFeature(false);
+        mConfigBuilder.setInt(JobConcurrencyManager.KEY_CONCURRENCY_LIMIT, 0);
+
+        updateDeviceConfig();
+        assertEquals(
+                JobConcurrencyManager.MIN_CONCURRENCY_LIMIT,
+                mJobConcurrencyManager.mSteadyStateConcurrencyLimit);
     }
 
     @Test
