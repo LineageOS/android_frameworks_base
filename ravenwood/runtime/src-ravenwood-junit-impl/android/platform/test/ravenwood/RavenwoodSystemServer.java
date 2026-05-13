@@ -26,9 +26,7 @@ import android.app.IActivityClientController;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
 import android.content.ClipboardManager;
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.IContentService;
 import android.content.IIntentSender;
 import android.graphics.Rect;
 import android.hardware.display.IDisplayManager;
@@ -40,8 +38,6 @@ import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
-import android.service.dreams.DreamService;
-import android.service.dreams.IDreamManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
@@ -210,11 +206,8 @@ public class RavenwoodSystemServer {
         ServiceManager.addService(Context.ACTIVITY_SERVICE,
                 IActivityManager_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(ContentResolver.CONTENT_SERVICE_NAME,
-                IContentService_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(DreamService.DREAM_SERVICE,
-                IDreamManager_ravenwood.sIBinder.asBinder());
+        ServiceManager.addService(Context.WINDOW_SERVICE,
+                IWindowManager_ravenwood.sIBinder.asBinder());
 
         WindowManagerGlobal.setWindowManagerServiceForSystemProcess(
                 IWindowManager_ravenwood.sIBinder);
@@ -460,8 +453,8 @@ public class RavenwoodSystemServer {
         public static final IAccessibilityManager sIBinder =
                 newExperimentalProxy(IAccessibilityManager.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
-                        case "addClient" -> 0L;
-                        case "getRecommendedTimeoutMillis" -> 0L;
+                        case "addClient",
+                             "getRecommendedTimeoutMillis" -> 0L;
                         case "getFocusStrokeWidth",
                              "getFocusColor" -> 0;
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
@@ -500,32 +493,5 @@ public class RavenwoodSystemServer {
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });
-    }
-
-    /**
-     * Minimal implementation of {@link IContentService} to allow experimental APIs to work.
-     */
-    public static class IContentService_ravenwood {
-        private static final String TAG = "IContentService_ravenwood";
-
-        public static final IContentService sIBinder =
-                newExperimentalProxy(IContentService.class, (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "registerContentObserver",
-                             "unregisterContentObserver" ->
-                                sDefaultHandler.invoke(proxy, method, args);
-                        default -> sNotImplementedHandler.invoke(proxy, method, args);
-                    };
-                });
-    }
-
-    /**
-     * Minimal implementation of {@link IDreamManager} to allow experimental APIs to work.
-     */
-    public static class IDreamManager_ravenwood {
-        private static final String TAG = "IDreamManager_ravenwood";
-
-        public static final IDreamManager sIBinder =
-                newExperimentalProxy(IDreamManager.class, sNotImplementedHandler);
     }
 }

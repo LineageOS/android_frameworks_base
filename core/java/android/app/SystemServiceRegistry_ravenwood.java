@@ -15,6 +15,8 @@
  */
 package android.app;
 
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.isExperimentalApiEnabled;
+
 import android.annotation.NonNull;
 import android.app.SystemServiceRegistry.CachedServiceFetcher;
 import android.app.SystemServiceRegistry.ServiceFetcher;
@@ -108,7 +110,6 @@ public class SystemServiceRegistry_ravenwood {
                 });
 
         registerExperimentalServices();
-        registerNullServices();
         registerRavenwoodSpecificServices();
     }
 
@@ -187,7 +188,12 @@ public class SystemServiceRegistry_ravenwood {
      * Register "experimental" system services, which are _not_ supported. They're used only for
      * Ravenwood internal development.
      */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     private static void registerExperimentalServices() {
+        if (!isExperimentalApiEnabled()) {
+            return;
+        }
+
         registerService(InputManager.class,
                 new CachedServiceFetcher<>() {
                     @Override
@@ -249,16 +255,8 @@ public class SystemServiceRegistry_ravenwood {
                         return new DisplayManager(ctx.getOuterContext());
                     }
                 });
-    }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void registerNullServices() {
-        var nullFetcher = new StaticServiceFetcher() {
-            @Override
-            public Object createService() {
-                return null;
-            }
-        };
+        final ServiceFetcher nullFetcher = ctx -> null;
         registerService(ContentCaptureManager.class, nullFetcher);
         registerService(EuiccManager.class, nullFetcher);
         registerService(UiModeManager.class, nullFetcher);

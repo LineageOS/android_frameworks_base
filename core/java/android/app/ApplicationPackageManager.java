@@ -1438,11 +1438,13 @@ public class ApplicationPackageManager extends PackageManager {
     }
 
     @Override
+    @RavenwoodKeep
     public boolean isInstantApp() {
         return isInstantApp(mContext.getPackageName());
     }
 
     @Override
+    @RavenwoodIgnore(reason = "Ravenwood does not support instant apps")
     public boolean isInstantApp(String packageName) {
         try {
             return mPM.isInstantApp(packageName, getUserId());

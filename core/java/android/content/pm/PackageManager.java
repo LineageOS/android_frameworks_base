@@ -7487,6 +7487,7 @@ public abstract class PackageManager {
      * @see #getInstantAppCookie()
      * @see #getInstantAppCookieMaxBytes()
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationPackageManager")
     public abstract boolean isInstantApp();
 
     /**
@@ -7501,6 +7502,7 @@ public abstract class PackageManager {
      * @see #getInstantAppCookieMaxBytes()
      * @see #clearInstantAppCookie()
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationPackageManager")
     public abstract boolean isInstantApp(@NonNull String packageName);
 
     /**

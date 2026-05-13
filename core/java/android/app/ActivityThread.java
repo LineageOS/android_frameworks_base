@@ -3201,6 +3201,7 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public static IPackageManager getPackageManager() {
         if (sPackageManager != null) {
             return sPackageManager;
