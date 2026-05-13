@@ -30,6 +30,7 @@ import com.android.compose.animation.scene.content.state.TransitionState.Transit
 import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.Transformation
 import com.android.compose.animation.scene.transformation.TransformationMatcher
+import com.android.compose.animation.scene.util.ImmutableArraySet
 import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
@@ -862,8 +863,8 @@ class ElementStateTest {
         val movableKey =
             MovableElementKey(
                 "MovableA",
-                contents = setOf(NestedSceneA),
-                nestedInContents = setOf(SceneB),
+                contents = immutableArraySetOf(NestedSceneA),
+                nestedInContents = immutableArraySetOf(SceneB),
             )
         val lookup = MovableElementLookup(movableKey)
         val result = fakeSceneTransitionLayoutState(backgroundScope, SceneA) {}
@@ -877,8 +878,8 @@ class ElementStateTest {
         val movableKey =
             MovableElementKey(
                 "MovableA",
-                contents = setOf(NestedSceneA),
-                nestedInContents = setOf(SceneB),
+                contents = immutableArraySetOf(NestedSceneA),
+                nestedInContents = immutableArraySetOf(SceneB),
             )
         val lookup = MovableElementLookup(movableKey)
         val result =
@@ -1109,13 +1110,13 @@ class ElementStateTest {
 
     private fun MovableElementKey(
         debugName: String,
-        contents: Set<ContentKey>,
-        nestedInContents: Set<ContentKey>,
+        contents: ImmutableArraySet<ContentKey>,
+        nestedInContents: ImmutableArraySet<ContentKey>,
     ): MovableElementKey {
         val picker =
             object : StaticElementContentPicker {
                 override val contents = contents
-                override val nestedInContents = immutableArraySetOf(nestedInContents)
+                override val nestedInContents = nestedInContents
 
                 override fun contentDuringTransition(
                     element: ElementKey,

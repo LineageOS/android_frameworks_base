@@ -19,7 +19,7 @@ package com.android.compose.animation.scene.util
 import androidx.collection.ArraySet
 
 /** Immutable version of a [androidx.collection.ArraySet]. */
-class ImmutableArraySet<E> private constructor(private val delegate: ArraySet<E>) :
+class ImmutableArraySet<out E> private constructor(private val delegate: ArraySet<E>) :
     Set<E> by delegate {
     fun indexOf(key: Any?): Int = delegate.indexOf(key)
 

@@ -18,6 +18,7 @@ package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Stable
+import com.android.compose.animation.scene.util.ImmutableArraySet
 
 /**
  * A base class to create unique keys, associated to an [identity] that is used to check the
@@ -90,10 +91,9 @@ open class ElementKey(
      */
     val placeAllCopies: Boolean = false,
 ) : Key(debugName, identity), ElementMatcher {
-    @VisibleForTesting
     // TODO(b/240432457): Make internal once PlatformComposeSceneTransitionLayoutTestsUtils can
     // access internal members.
-    val testTag: String = "element:$debugName"
+    @VisibleForTesting val testTag: String = "element:$debugName"
 
     override fun matches(key: ElementKey, content: ContentKey): Boolean {
         return key == this
@@ -133,7 +133,7 @@ class MovableElementKey(
         debugName: String,
 
         /** The exhaustive list of contents (scenes or overlays) that can contain this element. */
-        contents: Set<ContentKey>,
+        contents: ImmutableArraySet<ContentKey>,
         identity: Any = Object(),
     ) : this(debugName, MovableElementContentPicker(contents), identity)
 
