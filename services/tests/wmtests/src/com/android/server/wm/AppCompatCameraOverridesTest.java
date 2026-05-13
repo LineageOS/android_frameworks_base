@@ -229,7 +229,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
         runTestScenario((robot) -> {
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
         });
     }
 
@@ -241,7 +241,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.prop().disable(PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
         });
     }
 
@@ -254,7 +254,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().enable(PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION);
             });
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(true);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(true);
         });
     }
 
@@ -268,7 +268,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().enable(PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION);
             });
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
         });
     }
 
@@ -282,7 +282,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.prop().enable(PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
         });
     }
 
@@ -298,7 +298,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().disable(PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION);
             });
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
         });
     }
 
@@ -310,7 +310,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
         });
     }
 
@@ -322,7 +322,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(false);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
         });
     }
 
@@ -335,7 +335,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
         });
     }
 
@@ -350,7 +350,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().disable(PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT);
             });
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
         });
     }
 
@@ -362,7 +362,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(false);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
         });
     }
 
@@ -374,7 +374,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplyLandscapeTreatmentForCameraCompat(true);
+            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(true);
         });
     }
 
@@ -390,7 +390,7 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().enable(PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION);
             });
 
-            robot.checkShouldApplyFreeformTreatmentForCameraCompat(true);
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(true);
         });
     }
 
@@ -527,14 +527,14 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                     .shouldForceRotateForCameraCompat(), expected);
         }
 
-        void checkShouldApplyFreeformTreatmentForCameraCompat(boolean expected) {
+        void checkShouldApplySimReqOrientationOptOutForCameraCompat(boolean expected) {
             Assert.assertEquals(getAppCompatCameraOverrides()
-                    .shouldApplyCameraCompatSimReqOrientationTreatment(), expected);
+                    .shouldApplyCameraCompatSimReqOrientationOptOut(), expected);
         }
 
-        void checkShouldApplyLandscapeTreatmentForCameraCompat(boolean expected) {
+        void checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(boolean expected) {
             Assert.assertEquals(getAppCompatCameraOverrides()
-                    .shouldApplyCameraCompatSimReqOrientationTreatmentForLandscapeCamera(),
+                    .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut(),
                     expected);
         }
 

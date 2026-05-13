@@ -611,9 +611,9 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     private boolean isTreatmentAllowedViaConfig(@NonNull ActivityRecord activity) {
         return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
                 ? activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationTreatment()
+                        .shouldApplyCameraCompatSimReqOrientationOptOut()
                 : activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationTreatmentForLandscapeCamera();
+                        .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut();
     }
 
     private boolean isOrientationEligibleForTreatmentUsingHeuristics(

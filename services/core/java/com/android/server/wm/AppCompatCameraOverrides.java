@@ -223,8 +223,9 @@ class AppCompatCameraOverrides {
      * <li>The treatment is force-enabled for all apps for testing.
      * </ul>
      */
-    boolean shouldApplyCameraCompatSimReqOrientationTreatment() {
-        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()) {
+    boolean shouldApplyCameraCompatSimReqOrientationOptOut() {
+        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()
+            || !mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled()) {
             return false;
         }
         if (!mCameraCompatAllowOrientationTreatmentOptProp
@@ -246,12 +247,12 @@ class AppCompatCameraOverrides {
                         OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
     }
 
-    boolean shouldApplyCameraCompatSimReqOrientationTreatmentForLandscapeCamera() {
+    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut() {
         if (!Flags.cameraCompatLandscapeCameraSupport()) {
             return false;
         }
 
-        return shouldApplyCameraCompatSimReqOrientationTreatment()
+        return shouldApplyCameraCompatSimReqOrientationOptOut()
                 && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
                 .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
                         CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
@@ -308,7 +309,7 @@ class AppCompatCameraOverrides {
         proto.write(SHOULD_REFRESH_ACTIVITY_VIA_PAUSE_FOR_CAMERA_COMPAT,
                 shouldRefreshActivityViaPauseForCameraCompat());
         proto.write(SHOULD_ALLOW_SIMULATE_REQUESTED_ORIENTATION_FOR_CAMERA_COMPAT,
-                shouldApplyCameraCompatSimReqOrientationTreatment());
+                shouldApplyCameraCompatSimReqOrientationOptOut());
     }
 
     static class AppCompatCameraOverridesState {
