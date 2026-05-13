@@ -34,11 +34,11 @@ import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.BrokenWithSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.StatusBarState
@@ -82,7 +82,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val testScope = kosmos.testScope
 
     private val groupManager = mock<GroupMembershipManager>()
     private val bgHandler = mock<Handler>()
@@ -1154,6 +1153,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun getNewPinnedStatus_briefsEnabled_qsFullscreen_returnsRequested() =
         kosmos.runTest {
             // GIVEN
+            kosmos.enableSingleShade()
             kosmos.shadeTestUtil.setQsFullscreen(true)
             val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
             entry.row = kosmos.createRow()
