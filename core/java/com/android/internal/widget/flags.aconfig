@@ -17,3 +17,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "explore_by_touch_stop_overwriting_client_parent"
+    namespace: "accessibility"
+    description: "Avoid overwriting a node parent set in onPopulateNodeForVirtualView()"
+    bug: "481585359"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
