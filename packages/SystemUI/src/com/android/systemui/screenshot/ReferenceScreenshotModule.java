@@ -16,6 +16,8 @@
 
 package com.android.systemui.screenshot;
 
+import com.android.systemui.screencapture.common.DrawableLoaderModule;
+
 import dagger.Binds;
 import dagger.Module;
 import dagger.Provides;
@@ -23,7 +25,7 @@ import dagger.Provides;
 /**
  *
  */
-@Module
+@Module(includes = {DrawableLoaderModule.class})
 public interface ReferenceScreenshotModule {
     /** */
     @Provides

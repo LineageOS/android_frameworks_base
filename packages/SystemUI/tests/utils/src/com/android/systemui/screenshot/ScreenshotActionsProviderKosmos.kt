@@ -22,6 +22,8 @@ import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
+import com.android.systemui.screencapture.record.smallscreen.ui.postRecordSnackbarDialogs
+import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import java.util.UUID
 
 val Kosmos.screenshotActionsProviderFactory by
@@ -39,6 +41,8 @@ val Kosmos.screenshotActionsProviderFactory by
                     actionIntentCreator = actionIntentCreator,
                     applicationScope = applicationCoroutineScope,
                     screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
+                    dialogFactory = systemUIDialogFactory,
+                    postRecordSnackbarDialogs = postRecordSnackbarDialogs,
                     requestId = requestId,
                     request = request,
                     actionExecutor = actionExecutor,

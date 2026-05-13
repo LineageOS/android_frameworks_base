@@ -447,8 +447,6 @@
     <string name="screen_record_take_another">New</string>
     <!-- Button to edit a screen recording [CHAR LIMIT=20] -->
     <string name="screen_record_edit">Edit</string>
-    <!-- Button to delete a screen recording [CHAR LIMIT=20] -->
-    <string name="screen_record_delete">Delete</string>
     <!-- Recording deletion confirmation dialog title [CHAR LIMIT=50] -->
     <string name="screen_record_delete_dialog_title">Delete this recording?</string>
     <!-- Recording deletion confirmation dialog content [CHAR LIMIT=50] -->
@@ -555,6 +553,15 @@
     <string name="screen_capture_post_recording_shelf_delete_button_a11y">Delete screen recording</string>
     <!-- Content description for the thumbnail in the post recording shelf. [CHAR LIMIT=NONE] -->
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y">Open screen recording in viewing app</string>
+
+    <!-- Content description indicating that tapping the element will allow deleting the screenshot [CHAR LIMIT=NONE] -->
+    <string name="screenshot_delete_description">Delete screenshot</string>
+    <!-- Screenshot deletion confirmation dialog title [CHAR LIMIT=50] -->
+    <string name="screenshot_delete_dialog_title">Delete this screenshot?</string>
+    <!-- Screenshot deletion confirmation dialog content [CHAR LIMIT=100] -->
+    <string name="screenshot_delete_dialog_content">Deleting this screenshot will permanently delete the image file from your device.</string>
+    <!-- Snackbar shows after the screenshot is deleted [CHAR LIMIT=20] -->
+    <string name="screenshot_deleted">Screenshot deleted</string>
 
     <!-- Screen capture setting to show clicks and keys when recording [CHAR LIMIT=35] -->
     <string name="screen_capture_show_clicks_and_keys">Show clicks and keys</string>
@@ -689,6 +696,8 @@
     <string name="accessibility_send_smart_reply">Send</string>
     <!-- Button name for "Cancel". [CHAR LIMIT=NONE] -->
     <string name="cancel">Cancel</string>
+    <!-- Button name for "Delete". [CHAR LIMIT=NONE] -->
+    <string name="delete">Delete</string>
 
     <!-- Content description for the app logo icon on biometric prompt. [CHAR LIMIT=NONE] -->
     <string name="biometric_dialog_logo">App logo</string>

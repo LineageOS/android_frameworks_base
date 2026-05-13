@@ -228,7 +228,7 @@ constructor(
                         enabled = recording is ScreenRecording.Saved,
                         drawableLoaderViewModel = actionsViewModel,
                         iconRes = R.drawable.ic_screenshot_delete,
-                        labelRes = R.string.screen_record_delete,
+                        labelRes = R.string.delete,
                         modifier = rowModifier,
                     )
                     if (shouldUseFlatBottomBar) {

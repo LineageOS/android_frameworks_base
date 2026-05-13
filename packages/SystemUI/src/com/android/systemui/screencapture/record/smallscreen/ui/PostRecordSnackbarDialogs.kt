@@ -117,6 +117,22 @@ constructor(
         )
     }
 
+    fun showScreenshotDeleted(uri: Uri, display: Display? = null) {
+        showSnackbar(
+            display = display,
+            visuals =
+                SnackbarVisualsWithIcon(
+                    iconRes = R.drawable.ic_screenshot_delete,
+                    message = context.getString(R.string.screenshot_deleted),
+                    actionLabel = context.getString(R.string.screen_record_undo),
+                ),
+            onActionPerformed = {
+                // Do nothing, ActionHandler will prevent onDismissed from being called.
+            },
+            onDismissed = { context.contentResolver.delete(uri, null) },
+        )
+    }
+
     private fun showSnackbar(
         visuals: SnackbarVisualsWithIcon,
         onActionPerformed: (() -> Unit)? = null,
