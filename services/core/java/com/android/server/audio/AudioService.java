@@ -9684,6 +9684,7 @@ public class AudioService extends IAudioService.Stub
             BluetoothProfile.A2DP_SINK,
             BluetoothProfile.LE_AUDIO,
             BluetoothProfile.LE_AUDIO_BROADCAST,
+            BluetoothProfile.LE_AUDIO_BROADCAST_SINK,
             BluetoothProfile.LE_AUDIO_PERIPHERAL,
             BluetoothProfile.HAP_CLIENT,
     })
@@ -9708,7 +9709,8 @@ public class AudioService extends IAudioService.Stub
                 && profile != BluetoothProfile.LE_AUDIO_BROADCAST
                 && profile != BluetoothProfile.HEARING_AID
                 && !(mDeviceBroker.isScoManagedByAudio() && profile == BluetoothProfile.HEADSET)
-                && !(blePeripheralDevices() && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL)) {
+                && !(blePeripheralDevices() && (profile == BluetoothProfile.LE_AUDIO_PERIPHERAL
+                        || profile == BluetoothProfile.LE_AUDIO_BROADCAST_SINK))) {
             throw new IllegalArgumentException("Illegal BluetoothProfile profile for device "
                     + previousDevice + " -> " + newDevice + ". Got: " + profile);
         }

@@ -1441,6 +1441,10 @@ public class AudioSystem
     public static final Set<Integer> DEVICE_IN_ALL_BLE_CENTRAL_UNICAST_SET =
             Set.of(DEVICE_IN_BLE_CENTRAL);
 
+    /** @hide */
+    public static final Set<Integer> DEVICE_IN_ALL_BLE_CENTRAL_BROADCAST_SET =
+            Set.of(DEVICE_IN_BLE_CENTRAL_BROADCAST);
+
     static {
         DEVICE_IN_ALL_SET = new HashSet<>();
         DEVICE_IN_ALL_SET.add(DEVICE_IN_COMMUNICATION);
@@ -1582,6 +1586,12 @@ public class AudioSystem
     public static boolean isBluetoothLeCentralDevice(int deviceType) {
         return isBluetoothLeOutCentralDevice(deviceType)
                 || isBluetoothLeInCentralDevice(deviceType);
+    }
+
+    /** @hide */
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeCentralBroadcastDevice(int deviceType) {
+        return DEVICE_IN_ALL_BLE_CENTRAL_BROADCAST_SET.contains(deviceType);
     }
 
     /** @hide */
