@@ -37,8 +37,6 @@ import java.util.Objects;
 /**
  * Representation of a single People Inference result item, e.g. a ranked contact, shortcut, phone
  * number, etc.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -129,8 +127,6 @@ public final class Entity implements Parcelable {
 
     /**
      * Builder for {@link Entity}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -160,7 +156,6 @@ public final class Entity implements Parcelable {
          *
          * @param score The score of this entity.
          * @return The {@link Builder} for chaining.
-         * @hide
          */
         @TestApi
         @NonNull
@@ -175,7 +170,6 @@ public final class Entity implements Parcelable {
          *
          * @param labels The labels on this entity.
          * @return The {@link Builder} for chaining.
-         * @hide
          */
         @TestApi
         @NonNull

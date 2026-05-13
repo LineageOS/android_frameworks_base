@@ -45,8 +45,6 @@ import java.util.Objects;
  * </ul>
  *
  * The expression will be evaluated as ReLU(|x1 - x2|^x3 / x4 + x5 + x6).
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -127,8 +125,6 @@ public final class Expression implements Parcelable {
 
     /**
      * Builder for {@link Expression}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

@@ -26,8 +26,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Constants for {@link PeopleInferenceConfig}. For example, base features and common math constants
  * for composing a {@link RankingSpec}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)

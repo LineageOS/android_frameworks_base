@@ -427,8 +427,6 @@ public final class Operator implements Parcelable {
 
     /**
      * Builder for {@link Operator}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
