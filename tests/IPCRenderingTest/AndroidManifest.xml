@@ -18,22 +18,13 @@
 
     <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
     <application>
-        <activity android:name="IPCRenderingTest"
-             android:label="IPCRenderingTest"
+        <activity android:name=".IPCVriActivity"
+             android:label="IPCVri"
              android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".IPCVriTest"
-             android:label="IPCVriTest"
-             android:exported="true">
-        </activity>
     </application>
-
-    <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
-        android:targetPackage="com.android.test.ipcrendering"
-        android:label="Tests for IPCRenderingTest" />
-
 </manifest>
