@@ -17,14 +17,24 @@
 package android.os;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.os.vibrator.Flags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class VibrationAttributesTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Test
     public void testSimple() {
         final VibrationAttributes attr = new VibrationAttributes.Builder()
@@ -32,5 +42,17 @@ public class VibrationAttributesTest {
                 .build();
 
         assertEquals(VibrationAttributes.USAGE_ALARM, attr.getUsage());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testSetFlags_noFallback() {
+        VibrationAttributes attr = new VibrationAttributes.Builder()
+                .setFlags(VibrationAttributes.FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION)
+                .build();
+
+        assertTrue(attr.isFlagSet(VibrationAttributes.FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION));
+        assertEquals(VibrationAttributes.FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION,
+                attr.getFlags() & VibrationAttributes.FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION);
     }
 }
