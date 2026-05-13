@@ -3775,8 +3775,12 @@ class DesktopTasksController(
         displayId: Int,
         userId: Int,
     ) {
-        logV("addLaunchHomePendingIntent displayId=%d userId=%d", displayId, userId)
-        homeIntentProvider.addLaunchHomePendingIntent(wct, displayId, userId)
+        // In some cases the userId of the task might be the profile(e.g. work profile). When
+        // launching home we should be launching it as the user that the profile belongs to.
+        val realUserId = userRepositories.getUserIdForProfile(userId)
+        logV("addLaunchHomePendingIntent displayId=%d userId=%d", displayId, realUserId)
+
+        homeIntentProvider.addLaunchHomePendingIntent(wct, displayId, realUserId)
     }
 
     private fun addWallpaperActivity(displayId: Int, wct: WindowContainerTransaction) {
