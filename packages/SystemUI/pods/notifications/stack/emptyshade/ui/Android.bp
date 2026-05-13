@@ -24,8 +24,12 @@ android_library {
     package_name: "com.android.systemui.notifications.stack.emptyshade.ui",
     static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
+        // go/keep-sorted start
+        "PlatformAnimationLib",
+        "PlatformComposeCore",
         "androidx.compose.ui_ui",
         "com.android.systemui.common.shared.model_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -34,6 +38,8 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         // go/keep-sorted start
+        "PlatformAnimationLib",
+        "PlatformComposeCore",
         "SystemUISharedLib",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
@@ -67,6 +73,8 @@ android_library {
     defaults: ["sysui_preview"],
     static_libs: [
         // go/keep-sorted start
+        "PlatformAnimationLib",
+        "PlatformComposeCore",
         "SystemUI-res",
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
