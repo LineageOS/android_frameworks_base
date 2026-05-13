@@ -1079,39 +1079,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
-    fun testOnAvalancheCleanup_withReorderReason_doesNotClearTrackedEntries() {
-        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.createHeadsUpEntry(entry)
-
-        // GIVEN the entry is in the reordering set
-        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry.key)
-
-        // WHEN cleanup is triggered with the specific reordering reason
-        avalancheController.onCleanup.accept(
-            headsUpEntry,
-            HeadsUpManagerImpl.REASON_REORDER_ALLOWED,
-        )
-
-        // THEN it is NOT removed (to prevent ArrayIndexOutOfBoundsException during iteration)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entry.key)
-    }
-
-    @Test
-    fun testOnEntryRemoved_reasonOnExpandingFinished_doesNotRemoveFromList() {
-        // GIVEN entry is in the list to remove after expand
-        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.HeadsUpEntry(entry)
-        underTest.mEntriesToRemoveAfterExpand.add(entry.key)
-
-        // WHEN the entry is removed with the specific reason used during iteration
-        underTest.onEntryRemoved(headsUpEntry, HeadsUpManagerImpl.REASON_ON_EXPANDING_FINISHED)
-
-        // THEN it is NOT removed from the list
-        assertThat(underTest.mEntriesToRemoveAfterExpand).contains(entry.key)
-    }
-
-    @Test
     fun testOnEntryRemoved_otherReason_removesFromList() {
         // GIVEN entry is in the list
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
