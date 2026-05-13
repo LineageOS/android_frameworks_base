@@ -281,6 +281,10 @@ class AppCompatActivityRobot {
         doReturn(inScm).when(mActivityStack.top()).inSizeCompatMode();
     }
 
+    void setTopActivityCompatScale(float scale) {
+        doReturn(scale).when(mActivityStack.top()).getCompatScale();
+    }
+
     void setShouldApplyUserFullscreenOverride(boolean enabled) {
         doReturn(enabled).when(mActivityStack.top().mAppCompatController
                 .getAspectRatioOverrides()).shouldApplyUserFullscreenOverride();
@@ -580,6 +584,11 @@ class AppCompatActivityRobot {
         final ActivityRecord topActivity = mActivityStack.top();
         Assert.assertEquals(inScm, topActivity.inSizeCompatMode());
         Assert.assertNotEquals(1f, topActivity.getCompatScale(), COMPAT_SCALE_TOLERANCE);
+    }
+
+    void checkTopActivityCompatScale(float expectedScale) {
+        Assert.assertEquals(expectedScale, mActivityStack.top().getCompatScale(),
+                COMPAT_SCALE_TOLERANCE);
     }
 
     void launchActivity(float minAspectRatio, float maxAspectRatio,
