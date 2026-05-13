@@ -45,15 +45,7 @@ public class NetworkStatsUtils {
             entries.add(fromBucket(bucket));
         }
         android.net.NetworkStats stats = new android.net.NetworkStats(0L, 1);
-        // The new API is only supported on devices running the mainline version of `NetworkStats`.
-        // It should always be used when available for memory efficiency.
-        if (isAddEntriesSupported()) {
-            stats = stats.addEntries(entries);
-        } else {
-            for (android.net.NetworkStats.Entry entry : entries) {
-                stats = stats.addEntry(entry);
-            }
-        }
+        stats = stats.addEntries(entries);
         return stats;
     }
 
@@ -117,10 +109,6 @@ public class NetworkStatsUtils {
                 return android.net.NetworkStats.DEFAULT_NETWORK_YES;
         }
         return 0;
-    }
-
-    public static boolean isAddEntriesSupported() {
-        return Flags.netstatsUseAddEntries();
     }
 
     public static boolean isTransportTypeSupported() {

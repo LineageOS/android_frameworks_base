@@ -81,7 +81,6 @@ import static com.android.server.stats.Flags.addKeystorePerUidPuller;
 import static com.android.server.stats.Flags.addMobileBytesTransferByProcStatePuller;
 import static com.android.server.stats.Flags.addWebviewPinQuotaPuller;
 import static com.android.server.stats.pull.netstats.NetworkStatsUtils.fromPublicNetworkStats;
-import static com.android.server.stats.pull.netstats.NetworkStatsUtils.isAddEntriesSupported;
 import static com.android.server.stats.pull.netstats.NetworkStatsUtils.isTransportTypeSupported;
 
 import static libcore.io.IoUtils.closeQuietly;
@@ -1523,15 +1522,7 @@ public class StatsPullAtomService extends SystemService {
                 entries.add(e);
             }
         }
-        if (isAddEntriesSupported()) {
-            return new NetworkStats(0, entries.size()).addEntries(entries);
-        } else {
-            NetworkStats outputStats = new NetworkStats(0L, 1);
-            for (NetworkStats.Entry e : entries) {
-                outputStats = outputStats.addEntry(e);
-            }
-            return outputStats;
-        }
+        return new NetworkStats(0, entries.size()).addEntries(entries);
     }
 
     // absurdly long lines don't fit in addNetworkStats.
@@ -1912,15 +1903,7 @@ public class StatsPullAtomService extends SystemService {
         for (NetworkStats.Entry e : stats) {
             entries.add(slicer.apply(e));
         }
-        if (isAddEntriesSupported()) {
-            return new NetworkStats(0, entries.size()).addEntries(entries);
-        } else {
-            NetworkStats outputStats = new NetworkStats(0L, 1);
-            for (NetworkStats.Entry e : entries) {
-                outputStats = outputStats.addEntry(e);
-            }
-            return outputStats;
-        }
+        return new NetworkStats(0, entries.size()).addEntries(entries);
     }
 
     private void registerWifiBytesTransferBackground() {
