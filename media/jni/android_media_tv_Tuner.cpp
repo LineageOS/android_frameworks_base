@@ -659,6 +659,9 @@ void FilterClientCallbackImpl::getMediaEvent(const jobjectArray& arr, const int 
                     presentationsJObj.get());
             break;
         }
+        case DemuxFilterMediaEventExtraMetaData::Tag::noinit: {
+            break;
+        }
         default: {
             ALOGE("FilterClientCallbackImpl::getMediaEvent: unknown extraMetaData");
             break;
