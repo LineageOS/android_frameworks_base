@@ -284,6 +284,7 @@ public class BaseServiceClientComponentTest {
 
 
     @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
     public void startAgainAfterExceptionInOnServiceConnected() throws RemoteException {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
@@ -353,6 +354,7 @@ public class BaseServiceClientComponentTest {
     }
 
     @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
     @Test
     public void testPendingCallbacksClearedOnBindFailure() {
         final ServiceInfo serviceInfo = new ServiceInfo();
@@ -382,6 +384,56 @@ public class BaseServiceClientComponentTest {
 
         // Connection fails.
         connection.onBindingDied(mock(ComponentName.class));
+        mFakeExecutor.runAll();
+
+        // Connect again, succeeds this time.
+        clearInvocations(mContext);
+        ServiceConnection connection2 = connectToService(component);
+        connection2.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // Original call was cleared when the connection failed, only the callback from the second
+        // connection is run.
+        assertThat(receivedCallbacks).hasSize(1);
+    }
+
+    @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    @Test
+    public void testPendingCallbacksClearedOnBindFailureAfterDebounce() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        ServiceConnection connection = connectToService(component);
+
+        // Connection fails.
+        connection.onBindingDied(mock(ComponentName.class));
+
+        mFakeExecutor.runAll();
+
+        // Forward through debounce to unbind.
+        mTestLooper.moveTimeForward(BaseServiceClientComponent.UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
         mFakeExecutor.runAll();
 
         // Connect again, succeeds this time.
