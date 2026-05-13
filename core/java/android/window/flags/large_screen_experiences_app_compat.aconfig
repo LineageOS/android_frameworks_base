@@ -176,3 +176,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "camera_compat_enable_simulate_requested_orientation_override"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Guard the camera compatibility target override OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION."
+  bug: "387235770"
+}

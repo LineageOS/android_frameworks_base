@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_REFRESH;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION;
+import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_REFRESH_VIA_PAUSE;
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_ONLY_FOR_CAMERA;
 import static android.content.pm.ActivityInfo.OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA;
@@ -32,6 +33,7 @@ import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES;
+import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.pm.PackageManager;
@@ -492,6 +494,58 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
         });
     }
 
+    @Test
+    @EnableFlags(FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE)
+    @EnableCompatChanges({OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION})
+    public void testShouldApplyCameraCompatSimReqOrientationTreatment_enableOverride_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatSimReqOrientationHeuristic(false);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplySimReqOrientationOptInForCameraCompat(true);
+        });
+    }
+
+    @Test
+    @EnableFlags(FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE)
+    @EnableCompatChanges({OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION})
+    public void testShouldApplyCameraCompatSimReq_enableOverride_propertyOptOut_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatSimReqOrientationHeuristic(false);
+            robot.prop().disable(PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplySimReqOrientationOptInForCameraCompat(false);
+        });
+    }
+
+    @Test
+    @DisableFlags(FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE)
+    @EnableCompatChanges({OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION})
+    public void testShouldApplyCameraCompatSimReq_flagDisabled_optedIn_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatSimReqOrientationHeuristic(false);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplySimReqOrientationOptInForCameraCompat(false);
+        });
+    }
+
+    @Test
+    public void testShouldApplyCameraCompatSimReq_heuristicDisabled_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatSimReqOrientationHeuristic(false);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplySimReqOrientationOptOutForCameraCompat(false);
+        });
+    }
+
+
     /**
      * Runs a test scenario providing a Robot.
      */
@@ -530,6 +584,11 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
         void checkShouldApplySimReqOrientationOptOutForCameraCompat(boolean expected) {
             Assert.assertEquals(getAppCompatCameraOverrides()
                     .shouldApplyCameraCompatSimReqOrientationOptOut(), expected);
+        }
+
+        void checkShouldApplySimReqOrientationOptInForCameraCompat(boolean expected) {
+            Assert.assertEquals(getAppCompatCameraOverrides()
+                    .shouldApplyCameraCompatSimReqOrientationOptIn(), expected);
         }
 
         void checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(boolean expected) {

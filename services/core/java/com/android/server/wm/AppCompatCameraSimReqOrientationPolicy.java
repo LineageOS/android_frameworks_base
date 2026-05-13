@@ -497,21 +497,39 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     }
 
     boolean isActivityEligibleForOrientationOverride(@NonNull ActivityRecord activity) {
-        return isCameraRunningAndWindowingModeEligible(activity);
-    }
-
-    boolean isCameraRunningAndWindowingModeEligible(@NonNull ActivityRecord activity) {
-        return isCameraRunningAndWindowingModeEligible(activity, activity.getWindowingMode());
+        return isCameraRunningAndWindowingModeEligible(activity, /*checkOrientation*/ false);
     }
 
     boolean isCameraRunningAndWindowingModeEligible(@NonNull ActivityRecord activity,
-            @WindowConfiguration.WindowingMode int windowingMode) {
+            boolean checkOrientation) {
+        return isCameraRunningAndWindowingModeEligible(activity, activity.getWindowingMode(),
+                checkOrientation);
+    }
+
+    boolean isCameraRunningAndWindowingModeEligible(@NonNull ActivityRecord activity,
+            @WindowConfiguration.WindowingMode int windowingMode, boolean checkOrientation) {
         return mCameraStateMonitor.isCameraRunningForActivity(activity)
                 && isWindowingModeEligible(windowingMode)
-                && isTreatmentAllowedViaConfig(activity)
+                && isTreatmentAllowedViaConfig(activity, checkOrientation)
                 // Do not apply camera compat treatment when an app is running on a candybar
                 // display.
                 && activity.getDisplayContent().getIgnoreOrientationRequest();
+    }
+
+    /**
+     * Checks whether camera compat SRO treatment is allowed for activity.
+     *
+     * <p>If caller cares about activity being fixed-orientation and if applying treatment via
+     * fixed-orientation-heuristic is allowed, eligibility via orientation will be checked.
+     */
+    boolean isTreatmentAllowedViaConfig(@NonNull ActivityRecord activity,
+            boolean checkOrientation) {
+        final boolean isAllowedWithHeuristic =
+                isTreatmentAllowedViaHeuristicsAndOptOutConfig(activity)
+                        && (!checkOrientation || isOrientationEligibleForTreatmentUsingHeuristics(
+                                activity, checkOrientation));
+        final boolean isAllowedWithOptIn = isTreatmentAllowedViaOptInConfig(activity);
+        return isAllowedWithHeuristic || isAllowedWithOptIn;
     }
 
     private static boolean isWindowingModeEligible(@WindowConfiguration.WindowingMode int
@@ -590,10 +608,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     @VisibleForTesting
     private boolean isCompatibilityTreatmentEnabledForActivity(@NonNull ActivityRecord activity,
                 boolean checkOrientation, @WindowConfiguration.WindowingMode int windowingMode) {
-        return isCameraRunningAndWindowingModeEligible(activity, windowingMode)
-                // TODO(b/387235770): allow opt-in for the treatment for apps not targeted by
-                //  heuristic.
-                && isOrientationEligibleForTreatmentUsingHeuristics(activity, checkOrientation)
+        return isCameraRunningAndWindowingModeEligible(activity, windowingMode, true)
                 // TODO(b/332665280): investigate whether we can support activity embedding.
                 && !activity.isEmbedded();
     }
@@ -608,12 +623,25 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
         }
     }
 
-    private boolean isTreatmentAllowedViaConfig(@NonNull ActivityRecord activity) {
+    private boolean isTreatmentAllowedViaHeuristicsAndOptOutConfig(
+            @NonNull ActivityRecord activity) {
+        if (!activity.mWmService.mAppCompatConfiguration
+                .isCameraCompatSimReqOrientationHeuristicEnabled()) {
+            return false;
+        }
         return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
                 ? activity.mAppCompatController.getCameraOverrides()
                         .shouldApplyCameraCompatSimReqOrientationOptOut()
                 : activity.mAppCompatController.getCameraOverrides()
                         .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut();
+    }
+
+    private boolean isTreatmentAllowedViaOptInConfig(@NonNull ActivityRecord activity) {
+        return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
+                ? activity.mAppCompatController.getCameraOverrides()
+                        .shouldApplyCameraCompatSimReqOrientationOptIn()
+                : activity.mAppCompatController.getCameraOverrides()
+                        .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptIn();
     }
 
     private boolean isOrientationEligibleForTreatmentUsingHeuristics(
@@ -642,7 +670,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
             @NonNull ActivityRecord activity) {
         return mCameraStateMonitor.isCameraRunningForActivity(activity)
                 && isOnExternalDisplayWithDifferentOrientation(activity)
-                && isTreatmentAllowedViaConfig(activity);
+                && isTreatmentAllowedViaHeuristicsAndOptOutConfig(activity);
     }
 
     private boolean isOnExternalDisplayWithDifferentOrientation(@NonNull ActivityRecord activity) {

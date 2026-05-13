@@ -302,7 +302,8 @@ class AppCompatCameraPolicy {
                                 /* mustBeFullscreen */ true))
                 || (cameraPolicy.mSimReqOrientationPolicy != null
                         && cameraPolicy.mSimReqOrientationPolicy
-                                .isCameraRunningAndWindowingModeEligible(activity));
+                                .isCameraRunningAndWindowingModeEligible(activity,
+                                        /* checkOrientation */ false));
     }
 
     static void dump(@NonNull ActivityRecord activity, @NonNull PrintWriter pw,
