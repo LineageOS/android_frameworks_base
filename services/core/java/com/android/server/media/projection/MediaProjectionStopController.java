@@ -36,9 +36,13 @@ import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.util.Slog;
 import android.view.Display;
+import android.view.InputDevice;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
+import com.android.server.input.InputManagerInternal;
+import com.android.server.input.InputManagerService;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -70,10 +74,17 @@ public class MediaProjectionStopController {
     private final RoleHolderProvider mRoleHolderProvider;
     private final ContentResolver mContentResolver;
     private final DisplayManager mDisplayManager;
+    private final InputManagerInternal mInputManagerInternal;
 
     private int mCurrentRecordedDisplay = Display.INVALID_DISPLAY;
     private boolean mIsInCall;
     private long mLastCallStartTimeMillis;
+    public enum LidState {
+        OPEN,
+        CLOSED,
+        UNSPECIFIED
+    }
+
     private final KeyguardManager.KeyguardLockedStateListener mOnKeyguardLockedStateChanged =
             this::onKeyguardLockedStateChanged;
 
@@ -100,6 +111,7 @@ public class MediaProjectionStopController {
         mPackageManager = context.getPackageManager();
         mContentResolver = context.getContentResolver();
         mRoleHolderProvider = roleHolderProvider;
+        mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
     }
 
     /**
@@ -218,6 +230,23 @@ public class MediaProjectionStopController {
     void onKeyguardLockedStateChanged(boolean isKeyguardLocked) {
         if (!isKeyguardLocked) return;
         mStopReasonConsumer.accept(STOP_REASON_KEYGUARD);
+    }
+
+    /**
+     * Returns the current state of the lid.
+     */
+    public LidState getLidState() {
+        // TODO(b/510587550): get lid state directly from InputManager.
+        int sw = mInputManagerInternal.getSwitchState(-1, InputDevice.SOURCE_ANY,
+                InputManagerService.SW_LID);
+        switch (sw) {
+            case InputManagerService.KEY_STATE_DOWN:
+                return LidState.CLOSED;
+            case InputManagerService.KEY_STATE_UP:
+                return LidState.OPEN;
+            default:
+                return LidState.UNSPECIFIED;
+        }
     }
 
     @VisibleForTesting

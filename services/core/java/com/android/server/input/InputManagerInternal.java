@@ -152,6 +152,16 @@ public abstract class InputManagerInternal {
     public abstract void unregisterLidSwitchCallback(@NonNull LidSwitchCallback callbacks);
 
     /**
+     * Gets the current state of a switch.
+     *
+     * @param deviceId The device ID, or -1 for any device.
+     * @param sourceMask The source mask.
+     * @param switchCode The switch code.
+     * @return The switch state.
+     */
+    public abstract int getSwitchState(int deviceId, int sourceMask, int switchCode);
+
+    /**
      * Notify the input manager that an IME connection is becoming active or is no longer active.
      */
     public abstract void notifyInputMethodConnectionActive(boolean connectionIsActive);

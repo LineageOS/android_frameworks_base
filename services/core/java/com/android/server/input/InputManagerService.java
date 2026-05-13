@@ -4304,6 +4304,11 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         @Override
+        public int getSwitchState(int deviceId, int sourceMask, int switchCode) {
+            return InputManagerService.this.getSwitchState(deviceId, sourceMask, switchCode);
+        }
+
+        @Override
         public void notifyInputMethodConnectionActive(boolean connectionIsActive) {
             mNative.setInputMethodConnectionIsActive(connectionIsActive);
         }

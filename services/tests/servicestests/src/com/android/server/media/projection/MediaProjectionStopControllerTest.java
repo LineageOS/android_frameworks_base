@@ -47,15 +47,15 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ApplicationInfoFlags;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.media.projection.MediaProjectionManager;
-import android.os.UserHandle;
 import android.os.Process;
-import android.platform.test.annotations.EnableFlags;
+import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.testing.TestableContext;
 import android.util.ArraySet;
+import android.view.InputDevice;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -63,6 +63,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
+import com.android.server.input.InputManagerInternal;
+import com.android.server.input.InputManagerService;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -119,6 +121,8 @@ public class MediaProjectionStopControllerTest {
     private TelecomManager mTelecomManager;
     @Mock
     private MediaProjectionStopController.RoleHolderProvider mRoleManager;
+    @Mock
+    private InputManagerInternal mInputManagerInternal;
 
     private AppOpsManager mAppOpsManager;
     @Mock
@@ -134,6 +138,8 @@ public class MediaProjectionStopControllerTest {
 
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         LocalServices.addService(ActivityManagerInternal.class, mAmInternal);
+        LocalServices.removeServiceForTest(InputManagerInternal.class);
+        LocalServices.addService(InputManagerInternal.class, mInputManagerInternal);
 
         mAppOpsManager = mockAppOpsManager();
         mContext.addMockSystemService(AppOpsManager.class, mAppOpsManager);
@@ -168,6 +174,7 @@ public class MediaProjectionStopControllerTest {
     public void tearDown() {
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.removeServiceForTest(InputManagerInternal.class);
     }
 
     @Test
@@ -415,5 +422,29 @@ public class MediaProjectionStopControllerTest {
                 any(ApplicationInfoFlags.class), any(UserHandle.class));
         return mService.createProjectionInternal(UID, packageName,
                 MediaProjectionManager.TYPE_SCREEN_CAPTURE, false, INVALID_DISPLAY);
+    }
+
+    @Test
+    public void testGetLidState() {
+        // Default should be UNSPECIFIED if getSwitchState returns < 0
+        when(mInputManagerInternal.getSwitchState(eq(-1), eq(InputDevice.SOURCE_ANY),
+                eq(InputManagerService.SW_LID)))
+                .thenReturn(-1);
+        assertThat(mStopController.getLidState())
+                .isEqualTo(MediaProjectionStopController.LidState.UNSPECIFIED);
+
+        // CLOSED if getSwitchState returns > 0
+        when(mInputManagerInternal.getSwitchState(eq(-1), eq(InputDevice.SOURCE_ANY),
+                eq(InputManagerService.SW_LID)))
+                .thenReturn(1);
+        assertThat(mStopController.getLidState())
+                .isEqualTo(MediaProjectionStopController.LidState.CLOSED);
+
+        // OPEN if getSwitchState returns 0
+        when(mInputManagerInternal.getSwitchState(eq(-1), eq(InputDevice.SOURCE_ANY),
+                eq(InputManagerService.SW_LID)))
+                .thenReturn(0);
+        assertThat(mStopController.getLidState())
+                .isEqualTo(MediaProjectionStopController.LidState.OPEN);
     }
 }

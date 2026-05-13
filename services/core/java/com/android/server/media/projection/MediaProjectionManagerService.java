@@ -183,8 +183,20 @@ public final class MediaProjectionManagerService extends SystemService
 
     private void maybeStopMediaProjection(int reason) {
         synchronized (mLock) {
+            if (mProjectionGrant == null) {
+                Slog.d(TAG, "No MediaProjection to stop");
+                return;
+            }
+
             if (reason == STOP_REASON_DISPLAY_REMOVED) {
                 mProjectionGrant.stop(StopReason.STOP_TARGET_REMOVED);
+                return;
+            }
+            if (reason == MediaProjectionStopController.STOP_REASON_KEYGUARD
+                    && mMediaProjectionStopController.getLidState()
+                            == MediaProjectionStopController.LidState.CLOSED) {
+                Slog.d(TAG, "Stopping MediaProjection due to lid being closed on keyguard");
+                mProjectionGrant.stop(StopReason.STOP_DEVICE_LOCKED);
                 return;
             }
             if (mMediaProjectionStopController.isExemptFromStopping(mProjectionGrant, reason)) {
