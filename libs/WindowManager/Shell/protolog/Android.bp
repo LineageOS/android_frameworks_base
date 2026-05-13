@@ -38,13 +38,11 @@ java_genrule {
     ],
     tools: [
         "protologtool",
-        "soong_javac_wrapper",
     ],
     cmd: "$(location protologtool) generate-viewer-config " +
         "--protolog-class com.android.internal.protolog.ProtoLog " +
         "--loggroups-class com.android.wm.shell.protolog.ShellProtoLogGroup " +
         "--loggroups-jar $(location :wm_shell_protolog-groups) " +
-        "--javac-wrapper-path $(location soong_javac_wrapper) " +
         "--viewer-config $(out) " +
         "$(locations :wm_shell-sources) " +
         "$(locations :wm_shell-pip-sources)",
