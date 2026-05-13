@@ -36,6 +36,8 @@ import java.util.Arrays;
 public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
     private static final String TAG = "CpuCyclePerUidCollector";
     public static final int RAPL_POLL_INTERVAL_MS = 1000; // Poll every 1 second
+    static final int RETRY_FAST_LIMIT = 5;
+    static final int RETRY_MAX_LIMIT = 10;
 
     // The efficiency of the voltage regulator that provides power to the SoC.
     // RAPL measures energy at the SoC, so we must account for the
@@ -138,6 +140,10 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
         if (!enabled) {
             mKernelCpuCycleReader.stopTracking();
             mBpfProgramStarted = false;
+            if (mPollingTask != null) {
+                getHandler().removeCallbacks(mPollingTask);
+                mPollingTask = null;
+            }
         }
     }
 
@@ -289,6 +295,11 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
 
     private Runnable mPollingTask;
 
+    @com.android.internal.annotations.VisibleForTesting
+    public Runnable getPollingTask() {
+        return mPollingTask;
+    }
+
     @Override
     public boolean schedule() {
         if (isEnabled()) {
@@ -316,16 +327,31 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
                 } else {
                     // RAPL devices are created slightly after the boot. The system_server may try
                     // to read it too early so add the retry logic here.
+                    // We use a 2-phase retry strategy: fast polling every 1s for the first
+                    // 5 attempts, followed by exponential backoff (2s, 4s, 8s, 16s, 32s) spanning
+                    // ~67 seconds total to minimize wakeups while awaiting driver initialization
+                    // (which is typically only needed during the first boot after a USB flash).
                     mConsecutiveFailures++;
-                    if (mConsecutiveFailures <= 5) {
+                    if (mConsecutiveFailures <= RETRY_FAST_LIMIT) {
                         Slog.w(TAG, "Failed to collect CPU energy stats (failure "
-                                + mConsecutiveFailures + "). Retrying...");
+                                + mConsecutiveFailures + "). Retrying in "
+                                + RAPL_POLL_INTERVAL_MS + "ms...");
                         getHandler().postDelayed(this, RAPL_POLL_INTERVAL_MS);
+                    } else if (mConsecutiveFailures <= RETRY_MAX_LIMIT) {
+                        int backoffExponent = mConsecutiveFailures - RETRY_FAST_LIMIT;
+                        long backoffMultiplier = 1L << backoffExponent; // 2^backoffExponent
+                        long delayMs = RAPL_POLL_INTERVAL_MS * backoffMultiplier;
+                        Slog.w(TAG, "Failed to collect CPU energy stats (failure "
+                                + mConsecutiveFailures + "). Retrying in " + delayMs + "ms...");
+                        getHandler().postDelayed(this, delayMs);
                     } else {
                         Slog.e(TAG, "Failed to collect CPU energy stats after multiple retries."
                                 + " Disabling polling.");
+                        mPollingTask = null;
                     }
                 }
+            } else {
+                mPollingTask = null;
             }
         }
     }
