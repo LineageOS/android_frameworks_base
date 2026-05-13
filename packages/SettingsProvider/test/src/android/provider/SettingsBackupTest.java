@@ -635,6 +635,7 @@ public class SettingsBackupTest {
                     Settings.Global.Wearable.CONNECTIVITY_KEEP_DATA_ON,
                     Settings.Global.Wearable.PHONE_SWITCHING_REQUEST_SOURCE,
                     Settings.Global.Wearable.WEAR_SYSTEM_STATUS_TRAY_CONFIGURATION,
+                    Settings.Global.Wearable.RAISE_TO_TALK_GEMINI_ENABLED,
                     Settings.Global.Wearable.RAISE_TO_TALK_MEDIATED_ENABLED
                 );
 
