@@ -2980,6 +2980,35 @@
         <attr name="versionMajor" format="integer" />
     </declare-styleable>
 
+    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application.
+         <p>This appears as a child tag of the
+         {@link #AndroidManifestApplication application} tag. -->
+    <!-- Value of the max memory budget in Megabytes. -->
+    <attr name="maxMb" format="integer" />
+
+    <!-- Value of the memory budget state. Must be one of "foreground",
+         "perceptible", "background". -->
+    <attr name="state">
+        <enum name="foreground" value="1" />
+        <enum name="perceptible" value="2" />
+        <enum name="background" value="3" />
+    </attr>
+
+    <!-- Value of the additional bytes per display pixel. Must be a non-negative integer. If
+         this is non-zero then the budget is tweaked by multiplying this value by the number of
+         display pixels on the device. -->
+    <attr name="additionalBytesPerDisplayPixel" format="integer" />
+
+    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application.
+         <p>This appears as a child tag of the
+         {@link #AndroidManifestApplication application} tag. -->
+    <declare-styleable name="AndroidManifestMemoryBudget" parent="AndroidManifestApplication">
+        <attr name="maxMb" />
+        <attr name="state" />
+        <attr name="additionalBytesPerDisplayPixel" />
+    </declare-styleable>
+
+
     <!-- The <code>uses-libraries</code> specifies a shared library that this
          package requires to be linked against.  Specifying this flag tells the
          system to include this library's code in your class loader.

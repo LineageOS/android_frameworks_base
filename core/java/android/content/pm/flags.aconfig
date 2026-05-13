@@ -380,3 +380,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+     name: "memory_budget_manifest"
+     namespace: "system_performance"
+     description: "Allow memory budget specifications in the Android manifest."
+     bug: "511272004"
+}

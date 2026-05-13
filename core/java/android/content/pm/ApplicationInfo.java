@@ -106,6 +106,15 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     public String className;
 
     /**
+     * The memory budgets specified for this application.  The application lists zero or more
+     * budgets in its manifest. This list is a faithful copy of the manifest data (so it is empty if
+     * no budgets were declared in the manifest).  The MemoryLimiter consumes this list and resolves
+     * overlapping budgets.
+     * @hide
+     */
+    public final @NonNull List<MemoryBudget> memoryBudgets = new ArrayList<>();
+
+    /**
      * A style resource identifier (in the package's resources) of the
      * description of an application.  From the "description" attribute
      * or, if not set, 0.
@@ -2135,6 +2144,12 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         mKnownActivityEmbeddingCerts = orig.mKnownActivityEmbeddingCerts;
         processName = orig.processName;
         className = orig.className;
+        this.memoryBudgets.clear();
+        if (orig.memoryBudgets != null) {
+            for (MemoryBudget budget : orig.memoryBudgets) {
+                this.memoryBudgets.add(new MemoryBudget(budget));
+            }
+        }
         theme = orig.theme;
         flags = orig.flags;
         privateFlags = orig.privateFlags;
@@ -2325,6 +2340,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         dest.writeTypedArray(unalignedNativeLibraries, parcelableFlags);
 
         sForStringSet.parcel(mKnownActivityEmbeddingCerts, dest, flags);
+        dest.writeTypedList(memoryBudgets);
 
         final int elmSize = dest.dataSize() - preWriteSize;
         // The warning threshold is consistent with BaseParceledListSlice implementation
@@ -2453,6 +2469,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         if (mKnownActivityEmbeddingCerts.isEmpty()) {
             mKnownActivityEmbeddingCerts = null;
         }
+        source.readTypedList(this.memoryBudgets, MemoryBudget.CREATOR);
     }
 
     /**

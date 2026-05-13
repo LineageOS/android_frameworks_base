@@ -58,6 +58,7 @@ import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.Flags;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.Property;
 import android.content.pm.PackageParser;
@@ -190,6 +191,14 @@ public class PackageParserTest {
             "PackageParserTestBackupAgentProcessMain.apk";
     private static final String TEST_APP_BACKUP_AGENT_PROCESS_NOT_SPECIFIED_APK =
             "PackageParserTestBackupAgentProcessNotSpecified.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_APK =
+            "PackageParserTestAppMemoryBudget.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_NO_STATE_APK =
+            "PackageParserTestAppMemoryBudgetNoState.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_INVALID_MAX_MB_APK =
+            "PackageParserTestAppMemoryBudgetInvalidMaxMb.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK =
+            "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes.apk";
     private static final String PACKAGE_NAME = "com.android.servicestests.apps.packageparserapp";
 
     private static final String DUMMY_CERT_PRIMARY =
@@ -305,6 +314,27 @@ public class PackageParserTest {
         p.setDataPosition(0);
         ParsedPackage deserialized = new PackageImpl(p);
         assertAllFieldsExist(deserialized);
+        assertEquals(1, deserialized.getMemoryBudgets().size());
+        MemoryBudget b = deserialized.getMemoryBudgets().get(0);
+        assertEquals(100, b.mMaxMb);
+        assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState);
+        assertEquals(10, b.additionalBytesPerDisplayPixel);
+    }
+
+    @Test
+    public void test_toApplicationInfo_copiesMaxMb() throws Exception {
+        ParsingPackage pkg = PackageImpl.forTesting("foo");
+        pkg.addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10));
+        assertEquals(1, pkg.getMemoryBudgets().size());
+        AndroidPackage androidPackage = pkg.hideAsParsed().hideAsFinal();
+        ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(androidPackage, 0,
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(androidPackage));
+        assertNotNull(aInfo);
+        assertEquals(1, aInfo.memoryBudgets.size());
+        MemoryBudget b = aInfo.memoryBudgets.get(0);
+        assertEquals(100, b.mMaxMb);
+        assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState);
+        assertEquals(10, b.additionalBytesPerDisplayPixel);
     }
 
     @Test
@@ -785,6 +815,85 @@ public class PackageParserTest {
                 assertEquals("30", systemService.getMinSdkVersion());
                 assertEquals("31", systemService.getMaxSdkVersion());
             }
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudget() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertEquals(2, pkg.getMemoryBudgets().size());
+
+            MemoryBudget b1 = pkg.getMemoryBudgets().get(0);
+            assertEquals(100, b1.mMaxMb);
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.mState);
+            assertEquals(10, b1.additionalBytesPerDisplayPixel);
+
+            MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
+            assertEquals(200, b2.mMaxMb);
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b2.mState);
+            assertEquals(20, b2.additionalBytesPerDisplayPixel);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetNoState() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_NO_STATE_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertEquals(1, pkg.getMemoryBudgets().size());
+            MemoryBudget b = pkg.getMemoryBudgets().get(0);
+            assertEquals(100, b.mMaxMb);
+            assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState); // Default
+            assertEquals(0, b.additionalBytesPerDisplayPixel); // Default
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetInvalidMaxMb() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_MAX_MB_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for non-positive maxMb");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("maxMb must be a positive integer, got: 0");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetInvalidAdditionalBytes() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for negative additionalBytesPerDisplayPixel");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("additionalBytesPerDisplayPixel must be a "
+                    + "non-negative integer, got: -5");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudget_flagDisabled() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertTrue(pkg.getMemoryBudgets().isEmpty());
         } finally {
             testFile.delete();
         }
@@ -1799,6 +1908,7 @@ public class PackageParserTest {
                 .setOverlayTargetOverlayableName("foo26")
                 .setVisibleToInstantApps(true)
                 .setSplitHasCode(0, true)
+                .addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10))
                 .hideAsParsed())
                 .setBaseApkPath("foo5")
                 .setPath("foo4")

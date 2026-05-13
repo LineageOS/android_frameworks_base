@@ -27,6 +27,7 @@ android_test {
         "androidx.test.ext.truth",
         "androidx.test.rules",
         "androidx.test.runner",
+        "android.content.pm.flags-aconfig-java",
         "com.android.window.flags.window-aconfig-java",
         "coretests-aidl",
         "cts-wm-util",
@@ -119,6 +120,10 @@ android_test {
         ":PackageParserTestBackupAgentProcessPccNoPccComponents",
         ":PackageParserTestBackupAgentProcessMain",
         ":PackageParserTestBackupAgentProcessNotSpecified",
+        ":PackageParserTestAppMemoryBudget",
+        ":PackageParserTestAppMemoryBudgetNoState",
+        ":PackageParserTestAppMemoryBudgetInvalidMaxMb",
+        ":PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",
     ],
     resource_zips: [":PackageManagerServiceServerTests_apks_as_resources"],
 
