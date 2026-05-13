@@ -38,6 +38,13 @@ import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
+import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.Flags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import android.platform.test.flag.junit.FlagsParameterization
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay
 import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayViewModel
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel
@@ -82,9 +89,13 @@ import org.mockito.kotlin.eq
 private const val REQUEST_ID = 2L
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @RunWithLooper(setAsMainLooper = true)
-class UdfpsControllerOverlayTest : SysuiTestCase() {
+class UdfpsControllerOverlayTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val kosmos = testKosmos()
 
     @JvmField @Rule var rule = MockitoJUnit.rule()
@@ -127,7 +138,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
         keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
         keyguardTransitionInteractor = kosmos.keyguardTransitionInteractor
         sceneInteractor = kosmos.sceneInteractor
-        udfpsUiHandler = kosmos.udfpsUiHandler
+        udfpsUiHandler = kosmos.fakeExecutorHandler
         mainHandler = kosmos.fakeExecutorHandler
         whenever(inflater.inflate(R.layout.udfps_touch_overlay, null, false))
             .thenReturn(mock(UdfpsTouchOverlay::class.java))
@@ -239,6 +250,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
 
                 // WHEN a request comes to show the view
                 controllerOverlay.show(overlayParams)
+                kosmos.fakeExecutor.runAllReady()
                 runCurrent()
 
                 // THEN the view gets added immediately
@@ -282,6 +294,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                     testScope = this,
                 )
                 runCurrent()
+                kosmos.fakeExecutor.runAllReady()
 
                 // THEN the view gets added
                 try {
@@ -323,6 +336,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                     testScope = this,
                 )
                 runCurrent()
+                kosmos.fakeExecutor.runAllReady()
 
                 // THEN the view gets added
                 try {
@@ -481,6 +495,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                 runCurrent()
 
                 controllerOverlay.show(params)
+                kosmos.fakeExecutor.runAllReady()
                 runCurrent()
 
                 val captor = argumentCaptor<WindowManager.LayoutParams>()
@@ -519,6 +534,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                 runCurrent()
 
                 controllerOverlay.show(params)
+                kosmos.fakeExecutor.runAllReady()
                 runCurrent()
 
                 val captor = argumentCaptor<WindowManager.LayoutParams>()
@@ -533,4 +549,12 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                 controllerOverlay.hide()
             }
         }
+
+    private companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(Flags.FLAG_UDFPS_DEDICATED_WINDOW_THREAD)
+        }
+    }
 }
