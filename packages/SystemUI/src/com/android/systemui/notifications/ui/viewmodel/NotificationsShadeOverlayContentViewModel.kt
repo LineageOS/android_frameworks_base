@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Rect
-import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.clock.domain.interactor.ClockInteractor
 import com.android.systemui.dagger.qualifiers.Main
@@ -53,7 +52,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -184,21 +183,25 @@ constructor(
 
     fun onMediaSwipeToDismiss() = mediaCarouselInteractor.onSwipeToDismiss()
 
-    override suspend fun onActivated() {
-        coroutineScope {
-            launch {
-                shadeInteractor.isShadeTouchable
-                    .distinctUntilChanged()
-                    .filter { !it }
-                    .collect {
-                        withContext(mainDispatcher) {
-                            shadeInteractor.collapseNotificationsShade(
-                                loggingReason = "device became non-interactive"
-                            )
-                        }
-                    }
+    /**
+     * Monitors changes to the shade touchable state that would make this overlay stale, and
+     * collapses it as necessary.
+     *
+     * Since this should only run while the overlay is shown, it shouldn't be part of
+     * [onActivated()] while this overlay uses `alwaysCompose`.
+     */
+    suspend fun detectIsShadeTouchable() {
+        shadeInteractor.isShadeTouchable
+            .distinctUntilChanged()
+            .filter { !it }
+            .collect {
+                withContext(mainDispatcher) {
+                    shadeInteractor.collapseNotificationsShade(
+                        loggingReason = "device became non-interactive"
+                    )
+                }
             }
-        }
+        awaitCancellation()
     }
 
     /**

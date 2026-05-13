@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -91,7 +90,7 @@ constructor(
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
 
-    override val alwaysCompose: Boolean = false
+    override val alwaysCompose: Boolean = true
 
     override suspend fun activate(): Nothing {
         actionsViewModel.activate()
@@ -121,7 +120,7 @@ constructor(
                 null
             }
 
-        DisposableEffect(viewModel.isDualShade) {
+        DisposableEffectWithLifecycle(viewModel.isDualShade) {
             // If Dual Shade got disabled while this overlay was shown, the overlay should be
             // replaced. This can happen when the device is folded.
             viewModel.replaceOverlayIfStale()
@@ -132,6 +131,8 @@ constructor(
         DisposableEffectWithLifecycle(Unit) {
             onDispose { viewModel.onShadeOverlayBoundsChanged(null) }
         }
+
+        LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
 
         val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
 
