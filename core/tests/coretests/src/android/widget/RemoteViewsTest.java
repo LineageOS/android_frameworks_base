@@ -1575,6 +1575,31 @@ public class RemoteViewsTest {
         };
     }
 
+    @Test
+    public void reduceImageSizes_nullIcon_doesNotCrash() {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, null);
+
+        // This should not crash
+        views.reduceImageSizes(100, 100);
+    }
+
+    @Test
+    public void writePreviewToProto_nullIconInCache_doesNotCrash() throws Exception {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, null);
+
+        ProtoOutputStream out = new ProtoOutputStream();
+        // This should not crash
+        views.writePreviewToProto(mContext, out);
+
+        ProtoInputStream in = new ProtoInputStream(out.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+        View inflated = restored.apply(mContext, mContainer);
+        ImageView imageView = inflated.findViewById(R.id.image);
+        assertNull(imageView.getDrawable());
+    }
+
     public static class ViewsFactory extends IRemoteViewsFactory.Stub {
 
         @Override
