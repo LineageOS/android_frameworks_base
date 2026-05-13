@@ -149,6 +149,7 @@ public final class KeyGestureEvent {
     public static final int KEY_GESTURE_TYPE_PASTE = 92;
     public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK = 93;
     public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK = 94;
+    public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS = 95;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -256,7 +257,8 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_TOGGLE_PEEK,
             KEY_GESTURE_TYPE_PASTE,
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
-            KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK
+            KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface KeyGestureType {
@@ -887,6 +889,8 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK";
             case KEY_GESTURE_TYPE_PASTE:
                 return "KEY_GESTURE_TYPE_PASTE";
+            case KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS:
+                return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS";
             default:
                 return Integer.toHexString(value);
         }

@@ -1290,6 +1290,8 @@ public class WindowManagerService extends IWindowManager.Stub
     @Nullable
     final AppLockController mAppLockController;
 
+    private FocusCycler mFocusCycler = null;
+
     private final ScreenRecordingCallbackController mScreenRecordingCallbackController;
 
     private volatile boolean mDisableSecureWindows = false;
@@ -1556,6 +1558,9 @@ public class WindowManagerService extends IWindowManager.Stub
         mInternal = new LocalService();
         LocalServices.addService(WindowManagerInternal.class, mInternal);
         mEmbeddedWindowController = new EmbeddedWindowController(mAtmService, inputManager);
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            mFocusCycler = new FocusCycler(mContext, this);
+        }
 
         mDisplayAreaPolicyProvider = DisplayAreaPolicy.Provider.fromResources(
                 mContext.getResources());
@@ -6142,6 +6147,9 @@ public class WindowManagerService extends IWindowManager.Stub
         mRoot.forAllDisplayPolicies(DisplayPolicy::systemReady);
         mSnapshotController.systemReady();
         mAppCompatCameraPolicy.start();
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            mFocusCycler.systemReady();
+        }
         UiThread.getHandler().post(mSettingsObserver::loadSettings);
         IVrManager vrManager = IVrManager.Stub.asInterface(
                 ServiceManager.getService(Context.VR_SERVICE));
