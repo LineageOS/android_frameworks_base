@@ -18,6 +18,8 @@ package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.view.ContextThemeWrapper
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -271,13 +273,16 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
         val contentDescription =
             LocalContext.current.getString(R.string.accessibility_notification_bell)
 
+        val interactionSource = remember { MutableInteractionSource() }
+
         ShadeHighlightChip(
             modifier =
                 modifier
                     .height(DesktopStatusBar.Dimensions.chipHeight())
                     .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
                     .semantics { this.contentDescription = contentDescription }
-                    .sysuiResTag("notificationIcons"),
+                    .sysuiResTag("notificationIcons")
+                    .focusable(interactionSource = interactionSource),
             onClick = viewModel::onNotificationIconChipClicked,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
@@ -286,6 +291,8 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                         // divided among the corresponding touch targets.
                         end = DesktopStatusBar.Dimensions.ElementSpacing / 2
                     ),
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
             backgroundColor = chipHighlightModel.backgroundColor,
             hoverBackgroundColor = hoverColor,
             rippleColor = rippleColor,
@@ -361,12 +368,16 @@ private fun QuickSettingsChip(
             }
 
         val contentDescription = stringResource(R.string.accessibility_desc_quick_settings)
+        val interactionSource = remember { MutableInteractionSource() }
+
         ShadeHighlightChip(
             modifier =
                 modifier
                     .height(DesktopStatusBar.Dimensions.chipHeight())
                     .padding(horizontal = 6.dp),
             onClick = viewModel::onQuickSettingsChipClicked,
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
                     .padding(
@@ -379,7 +390,8 @@ private fun QuickSettingsChip(
                     .sysuiResTag("system_icons")
                     .semantics(mergeDescendants = true) {
                         this.contentDescription = contentDescription
-                    },
+                    }
+                    .focusable(interactionSource = interactionSource),
             backgroundColor = chipHighlightModel.backgroundColor,
             hoverBackgroundColor = hoverColor,
             rippleColor = rippleColor,
