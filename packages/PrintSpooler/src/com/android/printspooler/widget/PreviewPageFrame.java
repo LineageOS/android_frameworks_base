@@ -39,6 +39,14 @@ public final class PreviewPageFrame extends LinearLayout {
     }
 
     @Override
+    public void setSelected(boolean selected) {
+        super.setSelected(selected);
+        setStateDescription(getContext().getString(selected
+                ? com.android.internal.R.string.checked
+                : com.android.internal.R.string.not_checked));
+    }
+
+    @Override
     public boolean performClick() {
         final boolean result = super.performClick();
         // This widget is incorrectly using the notion of "selection"
