@@ -288,7 +288,7 @@ internal class DraggableHandler(
             }
 
             return lastDelegate
-                ?.takeIf { it.node.node.isAttached }
+                ?.takeIf { it.isAttached }
                 ?.applyToScroll(delta, source, performScroll) ?: performScroll(delta)
         }
 
@@ -325,7 +325,7 @@ internal class DraggableHandler(
             allDelegates.add(swipeAnimation.toContent.overscrollDelegate)
 
             // For the 'pre-fling', only he lastDelegate can consume some velocity.
-            val currentDelegate = lastDelegate?.takeIf { it.node.node.isAttached }
+            val currentDelegate = lastDelegate?.takeIf { it.isAttached }
             lastDelegate = null
 
             // holds the result of [performFling], once it computed. This acts as a latch to defer
@@ -360,7 +360,11 @@ internal class DraggableHandler(
             val consumedVelocity = performFlingResult.await()
 
             // ... after which the swipeAnimation.currentContent was updated with the target content
-            val targetDelegate = swipeAnimation.currentContent.overscrollDelegate
+            // The target content's OverscrollEffect must be attached in order to dispatch the
+            // remaining velocity; otherwise the transition end would be delayed by the invisible
+            // animation.
+            val targetDelegate =
+                swipeAnimation.currentContent.overscrollDelegate.takeIf { it.isAttached }
 
             // Allow all applyToFlingByDelegates, except for the targetDelegate, to finish.
             // By completing the performFlingConsumedVelocity with null, all velocity will be marked
@@ -376,7 +380,7 @@ internal class DraggableHandler(
                 targetDelegateJob.performFlingConsumedVelocity.complete(consumedVelocity)
                 // ... and wait for it to complete the animation.
                 targetDelegateJob.job.join()
-            } else {
+            } else if (targetDelegate != null) {
                 // The `fromContent/toContent` `overscrollDelegate` have changed during the  time
                 // `performFlingResult` was awaited.  While the `currentContent` is guaranteed to
                 // still be either `fromContent` or `toContent` (even in case of an interruption),
@@ -391,6 +395,9 @@ internal class DraggableHandler(
 
         private val ContentKey.overscrollDelegate
             get() = gestureEffectProvider(this).delegate
+
+        val OverscrollEffect.isAttached: Boolean
+            get() = node.node.isAttached
     }
 
     private data class DelegateApplyToFling(

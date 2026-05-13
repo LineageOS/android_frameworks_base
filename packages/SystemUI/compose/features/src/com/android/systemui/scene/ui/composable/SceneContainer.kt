@@ -374,8 +374,7 @@ private fun InternalSceneContainer(
                 scene(
                     key = sceneKey,
                     userActions = userActionsByContentKey.getOrDefault(sceneKey, emptyMap()),
-                    effectFactory =
-                        if (sceneKey == Scenes.Gone) null else offsetOverscrollEffectFactory,
+                    effectFactory = offsetOverscrollEffectFactory,
                     alwaysCompose = scene.alwaysCompose,
                 ) {
                     // Activate the scene.

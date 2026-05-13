@@ -85,6 +85,7 @@ import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.TestScenes.SceneD
+import com.android.compose.animation.scene.content.state.TransitionState.Transition.ChangeScene
 import com.android.compose.animation.scene.inContent as inSemanticContent
 import com.android.compose.animation.scene.subjects.assertThat
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
@@ -97,6 +98,7 @@ import com.google.common.truth.Truth.assertAbout
 import com.google.common.truth.Truth.assertThat
 import com.google.errorprone.annotations.CheckReturnValue
 import kotlinx.coroutines.CoroutineScope
+import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -1571,6 +1573,45 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
                 .hasSinglePerformFlingInvocationThat()
                 .consumedAllAvailableVelocity()
         }
+
+    @Test
+    fun fling_noOverscrollEffect_flingEndsImmediately() = runSwipeTest {
+        assumeFalse(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        mainClock.autoAdvance = false
+        endOngoingGestureWithVerticalSwipe(
+            flingDistance = with(rule.density) { LayoutHeight.toPx() } / 2,
+            flingFrames = 4,
+        )
+
+        // Animate to the end of the transition
+        while (layoutState.transitionState is ChangeScene) {
+            // When the transition reached 1, it's expected to be Idle instead. A ChangeScene with
+            // progress of 1 indicates that an overscroll effect is running, which must not happen.
+            assertThat((layoutState.transitionState as ChangeScene).progress).isLessThan(1f)
+            mainClock.advanceTimeByFrame()
+        }
+
+        assertThat(layoutState.transitionState).isIdle().also {
+            assertThat(it).hasCurrentScene(SceneC)
+        }
+    }
 
     /** Utility to end an ongoing gesture and return the vertical end velocity of it */
     private fun ComposeContentTestRule.endOngoingGestureWithVerticalSwipe(
