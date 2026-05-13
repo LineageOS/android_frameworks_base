@@ -31,6 +31,8 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 
 /** Providers for various application-wide coroutines-related constructs. */
 @Module
@@ -96,4 +98,10 @@ class GlobalCoroutinesModule {
     fun mainImmediateContext(): CoroutineContext = Dispatchers.Main.immediate
 
     @Provides @Singleton @Main fun mainSnapshotFlowBuilder() = SnapshotFlowBuilder.Main
+
+    /**
+     * This [Job] is going to be used as the root of the coroutine [Job] tree for any/all Composable
+     * hierarchies that are initialized by `ComposeInitializer`.
+     */
+    @Provides @Singleton @ComposeRoot fun provideComposeRootJob(): Job = SupervisorJob()
 }

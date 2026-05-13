@@ -22,10 +22,14 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import dagger.Lazy
+import kotlinx.coroutines.Job
+
+val Kosmos.composeRootJob by Fixture { Job() }
 
 val Kosmos.coroutineDumper by Fixture {
     CoroutineDumper(
         applicationScope = testScope.backgroundScope,
+        composeRootJob = composeRootJob,
         sceneInteractor = Lazy { sceneInteractor },
         dumpManager = dumpManager,
     )
