@@ -1319,18 +1319,6 @@
             android:visibleToInstantApps="true"
             />
 
-        <service android:name="com.android.systemui.personalcontext.SysuiVisualizerService"
-            android:enabled="false"
-            android:exported="true"
-            android:singleUser="true"
-            android:permission="android.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE">
-            <intent-filter>
-                <action
-                    android:name="android.service.personalcontext.embedded.InsightSurfaceVisualizerService"
-                    />
-            </intent-filter>
-        </service>
-
         <service
             android:name="com.android.systemui.personalcontext.AutofillRendererService"
             android:singleUser="true"
