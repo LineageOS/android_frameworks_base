@@ -18,8 +18,11 @@ package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -33,8 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +79,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
         LazyColumn(
             modifier = Modifier.testTag("ShareContentList").selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
+            contentPadding = PaddingValues(4.dp),
         ) {
             targets?.let { targets ->
                 items(items = targets, key = { it.traceTag }) { target ->
@@ -119,17 +125,25 @@ private fun SelectorItem(
     val label = targetViewModel.label?.getOrNull()?.toString() ?: "item"
 
     val actionLabel = stringResource(R.string.screen_capture_a11y_toolbar_radio_button_action)
+    val interactionSource = remember { MutableInteractionSource() }
+    val itemShape = if (isSelected) RoundedCornerShape(20.dp) else RoundedCornerShape(4.dp)
 
     Surface(
-        shape = if (isSelected) RoundedCornerShape(20.dp) else RoundedCornerShape(4.dp),
+        shape = itemShape,
         color =
             if (isSelected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.surfaceContainer,
         modifier =
             modifier
                 .heightIn(min = 48.dp)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(focusRingShape = itemShape, enableFocusIndication = true),
+                )
                 .selectable(
                     selected = isSelected,
+                    interactionSource = interactionSource,
+                    indication = null,
                     onClick = onItemSelected,
                     role = Role.RadioButton,
                 )
