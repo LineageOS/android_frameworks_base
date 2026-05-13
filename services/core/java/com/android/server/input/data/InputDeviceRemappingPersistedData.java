@@ -16,6 +16,7 @@
 
 package com.android.server.input.data;
 
+import android.annotation.NonNull;
 import android.hardware.input.InputDeviceIdentifier;
 import android.util.ArrayMap;
 import android.util.Slog;
@@ -58,7 +59,8 @@ final class InputDeviceRemappingPersistedData extends PersistedData<InputDeviceR
     }
 
     @Override
-    public List<InputDeviceRemappingData> readListFromXml(TypedXmlPullParser parser)
+    @NonNull
+    public List<InputDeviceRemappingData> readListFromXml(@NonNull TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         List<InputDeviceRemappingData> remappingDataList = new ArrayList<>();
         int type;
@@ -74,8 +76,8 @@ final class InputDeviceRemappingPersistedData extends PersistedData<InputDeviceR
     }
 
     @Override
-    public void writeListToXml(TypedXmlSerializer serializer,
-            List<InputDeviceRemappingData> remappingDataList) throws IOException {
+    public void writeListToXml(@NonNull TypedXmlSerializer serializer,
+            @NonNull List<InputDeviceRemappingData> remappingDataList) throws IOException {
         serializer.startDocument(null, true);
         serializer.startTag(null, TAG_ROOT);
         for (InputDeviceRemappingData data : remappingDataList) {
