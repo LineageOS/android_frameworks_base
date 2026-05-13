@@ -4245,7 +4245,7 @@ public class AudioTrack extends PlayerBase
      * Sends device list change notification to all listeners.
      */
     private void broadcastRoutingChange() {
-        AudioManager.resetAudioDevicePortGeneration();
+        AudioManager.resetAudioPortGeneration();
         baseUpdateDeviceIds(getRoutedDevicesInternal());
         synchronized (mRoutingChangeListeners) {
             for (NativeRoutingEventHandlerDelegate delegate : mRoutingChangeListeners.values()) {

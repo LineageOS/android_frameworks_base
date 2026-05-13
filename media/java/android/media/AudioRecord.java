@@ -2149,7 +2149,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
      * Sends device list change notification to all listeners.
      */
     private void broadcastRoutingChange() {
-        AudioManager.resetAudioDevicePortGeneration();
+        AudioManager.resetAudioPortGeneration();
         synchronized (mRoutingChangeListeners) {
             for (NativeRoutingEventHandlerDelegate delegate : mRoutingChangeListeners.values()) {
                 delegate.notifyClient();
