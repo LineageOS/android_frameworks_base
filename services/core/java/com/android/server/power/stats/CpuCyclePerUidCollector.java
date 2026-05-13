@@ -55,7 +55,11 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
     private final KernelCpuCycleReader mKernelCpuCycleReader;
     private boolean mBpfProgramStarted;
     private boolean mFirstCollection = true;
+    // Used to measure elapsed real time for the collection window.
     private long mLastCollectionRealtimeMs;
+    // Used to measure elapsed uptime for the collection window to ignore time spent in suspend.
+    private long mLastCollectionUptimeMs;
+    // Used for auto-polling rate limiting.
     private long mLastAutoPollRealtimeMs;
     private ConsumedEnergyRetriever mConsumedEnergyRetriever;
     private int mLastVoltageMv;
@@ -169,18 +173,23 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
 
         if (mFirstCollection) {
             // Establish the initial baseline without reporting data.
-            return resetBaseline(elapsedRealtimeMs);
+            return resetBaseline(elapsedRealtimeMs, uptimeMillis);
         }
 
-        final long durationMs = elapsedRealtimeMs - mLastCollectionRealtimeMs;
+        final long uptimeDurationMs = uptimeMillis - mLastCollectionUptimeMs;
+        final long realtimeDurationMs = elapsedRealtimeMs - mLastCollectionRealtimeMs;
 
         // Discard data if the collection interval is unusually long (e.g. after resume from
         // suspend) to avoid reporting misleading power spikes. A new baseline will be established
         // by the resetBaseline call below.
-        if (durationMs > RAPL_POLL_INTERVAL_MS * DURATION_TOLERANCE_UPPER_BOUND) {
+        //
+        // Note: Using uptime above only matters for short sleeps (e.g. closing and opening the
+        // lid instantly) that are too short to exceed this threshold but would still cause
+        // over-attribution if realtime were used.
+        if (realtimeDurationMs > RAPL_POLL_INTERVAL_MS * DURATION_TOLERANCE_UPPER_BOUND) {
             Slog.i(TAG, "Discarding data due to unusually long collection interval: "
-                    + durationMs + "ms");
-            return resetBaseline(elapsedRealtimeMs);
+                    + realtimeDurationMs + "ms");
+            return resetBaseline(elapsedRealtimeMs, uptimeMillis);
         }
 
         final long[] attributedPower = mKernelCpuCycleReader.readUidPowerDelta();
@@ -192,6 +201,7 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
         }
 
         mLastCollectionRealtimeMs = elapsedRealtimeMs;
+        mLastCollectionUptimeMs = uptimeMillis;
 
         int voltageMv = mConsumedEnergyRetriever.getVoltageMv();
         if (voltageMv <= 0) {
@@ -203,7 +213,7 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
         int averageVoltage = mLastVoltageMv != 0 ? (mLastVoltageMv + voltageMv) / 2 : voltageMv;
         mLastVoltageMv = voltageMv;
 
-        mPowerStats.durationMs = durationMs;
+        mPowerStats.durationMs = realtimeDurationMs;
         mPowerStats.uidStats.clear();
         long totalPowerUc = 0;
         for (int i = 0; i < attributedPower.length; i += 2) {
@@ -224,15 +234,19 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
             }
         }
         mLayout.setDeviceCpuEnergy(mPowerStats.stats, totalPowerUc);
+        mLayout.setUsageDuration(mPowerStats.stats, uptimeDurationMs);
         return mPowerStats;
     }
 
-    private PowerStats resetBaseline(long elapsedRealtimeMs) {
+    private PowerStats resetBaseline(long elapsedRealtimeMs, long uptimeMillis) {
         mKernelCpuCycleReader.readUidPowerDelta();
         mFirstCollection = false;
         mLastCollectionRealtimeMs = elapsedRealtimeMs;
+        mLastCollectionUptimeMs = uptimeMillis;
         mPowerStats.uidStats.clear();
         mLayout.setDeviceCpuEnergy(mPowerStats.stats, 0);
+        mPowerStats.durationMs = 0;
+        mLayout.setUsageDuration(mPowerStats.stats, 0);
         return mPowerStats;
     }
 

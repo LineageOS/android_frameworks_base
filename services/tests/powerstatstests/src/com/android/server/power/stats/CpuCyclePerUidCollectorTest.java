@@ -117,6 +117,7 @@ public class CpuCyclePerUidCollectorTest {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 1500, UID_2, 2500});
         mMockClock.realtime = 2000;
+        mMockClock.uptime = 2000;
         collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
 
@@ -124,6 +125,8 @@ public class CpuCyclePerUidCollectorTest {
         assertThat(mCollectedStats.uidStats.size()).isEqualTo(2);
         CpuCyclePowerStatsLayout layout =
                 new CpuCyclePowerStatsLayout(collector.getPowerStatsDescriptor());
+        // Expected duration is the time between collection points (2000 - 1000 = 1000ms)
+        assertThat(layout.getUsageDuration(mCollectedStats.stats)).isEqualTo(1000);
         // Mock voltage is 10 Volt.
         // Energy values are scaled by 1/VOLTAGE_REGULATOR_EFFICIENCY efficiency factor:
         assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_1)))
@@ -145,6 +148,7 @@ public class CpuCyclePerUidCollectorTest {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 1500, UID_2, 2500});
         mMockClock.realtime = 1100;
+        mMockClock.uptime = 1100;
         collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
 
@@ -158,6 +162,7 @@ public class CpuCyclePerUidCollectorTest {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 2000, UID_2, 3000});
         mMockClock.realtime = 3000;
+        mMockClock.uptime = 3000;
         collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
 
@@ -191,6 +196,7 @@ public class CpuCyclePerUidCollectorTest {
         // Second collection returns null
         when(mMockKernelCpuCycleReader.readUidPowerDelta()).thenReturn(null);
         mMockClock.realtime = 2000;
+        mMockClock.uptime = 2000;
         boolean success = collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
 
@@ -208,6 +214,7 @@ public class CpuCyclePerUidCollectorTest {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 1500, UID_2});
         mMockClock.realtime = 2000;
+        mMockClock.uptime = 2000;
         boolean success = collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
 
@@ -218,6 +225,7 @@ public class CpuCyclePerUidCollectorTest {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 1000, UID_2, 2000});
         mMockClock.realtime = 1000;
+        mMockClock.uptime = 1000;
         collector.updateStats(mMockClock.realtime, mMockClock.uptime);
         waitForIdle();
     }
