@@ -5021,6 +5021,9 @@
     -->
     <string name="dual_shade_educational_tooltip_qs">Swipe from the top right to open Quick Settings</string>
 
+    <!-- Fallback text on bouncer when username is missing [CHAR_LIMIT=NONE] -->
+    <string name="bouncer_username_fallback">(user name)</string>
+
     <!-- Content of button shown on the bouncer screen to navigate back to keyguard. [CHAR LIMIT=NONE] -->
     <string name="back_button_on_bouncer">Back</string>
 

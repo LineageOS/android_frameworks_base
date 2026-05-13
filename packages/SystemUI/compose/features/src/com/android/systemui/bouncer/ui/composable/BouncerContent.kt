@@ -959,22 +959,21 @@ private fun UserSwitcher(viewModel: BouncerOverlayContentViewModel, modifier: Mo
 private fun UserNamePill(viewModel: BouncerOverlayContentViewModel, maxWidth: Dp) {
     val selectedUserName by viewModel.selectedUserName.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    selectedUserName.loadText(context)?.let { userName ->
-        Text(
-            text = userName,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.widthIn(max = maxWidth)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(percent = 50),
-                    )
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-        )
-    }
+    val userName = getUsernameWithFallback(selectedUserName?.loadText(context))
+    Text(
+        text = userName,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier.widthIn(max = maxWidth)
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(percent = 50),
+                )
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+    )
 }
 
 /**
@@ -1006,8 +1005,9 @@ private fun UserSwitcherDropdown(viewModel: BouncerOverlayContentViewModel, widt
                 },
             ) {
                 val context = LocalContext.current
+                val userName = getUsernameWithFallback(firstDropdownItem.text.loadText(context))
                 Text(
-                    text = checkNotNull(firstDropdownItem.text.loadText(context)),
+                    text = userName,
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1066,8 +1066,10 @@ private fun UserSwitcherDropdownMenu(
                     )
                 },
                 text = {
+                    val userName =
+                        getUsernameWithFallback(userSwitcherDropdownItem.text.loadText(context))
                     Text(
-                        text = checkNotNull(userSwitcherDropdownItem.text.loadText(context)),
+                        text = userName,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -1168,6 +1170,12 @@ private fun filledButtonColors(): ButtonColors {
         containerColor = colors.primary,
         contentColor = colors.onPrimary,
     )
+}
+
+@Composable
+private fun getUsernameWithFallback(userName: String?): String {
+    return if (userName.isNullOrEmpty()) stringResource(id = R.string.bouncer_username_fallback)
+    else userName
 }
 
 /**
