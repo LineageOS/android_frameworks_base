@@ -330,6 +330,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
     fun createDialog_topRowKey_noSelectedTargets_setupIncomplete_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(false)
@@ -342,6 +343,20 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
+    fun createDialog_topRowKey_noSelectedTargets_setupIncomplete_withSuwFlagEnabled_showsNoDialog() =
+        runTestAndDismiss {
+            setOobeCompleted(false)
+
+            underTest.start()
+
+            sendIntentInMainThreadWaitForIdle()
+
+            assertCurrentDialog(DialogType.NONE)
+        }
+
+    @Test
+    @DisableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
     fun createDialog_topRowKey_twoSelectedTargets_setupIncomplete_showsQuickAccessDialog() =
         runTestAndDismiss {
             setOobeCompleted(false)
@@ -352,6 +367,20 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
             sendIntentInMainThreadWaitForIdle()
 
             assertCurrentDialog(DialogType.QUICK_ACCESS)
+        }
+
+    @Test
+    @EnableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
+    fun createDialog_topRowKey_twoSelectedTargets_setupIncomplete_withSuwFlagEnabled_showsNoDialog() =
+        runTestAndDismiss {
+            setOobeCompleted(false)
+            setTalkbackAndMagnificationSelected()
+
+            underTest.start()
+
+            sendIntentInMainThreadWaitForIdle()
+
+            assertCurrentDialog(DialogType.NONE)
         }
 
     @Test
