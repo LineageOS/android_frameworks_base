@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Remove
@@ -94,7 +94,6 @@ import com.android.systemui.qs.panels.ui.compose.selection.TileState.None
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Placeable
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Removable
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Selected
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -318,19 +317,12 @@ private fun MinimumInteractiveSizeComponent(
                 .thenIf(excludeSystemGesture) {
                     Modifier.systemGestureExclusion { Rect(Offset.Zero, it.size.toSize()) }
                 }
-                .borderOnFocus(
-                    color = MaterialTheme.colorScheme.secondary,
-                    cornerSize = CornerSize(50),
-                    // Negative padding is needed on the focus ring to offset the touch target
-                    paddingHorizontal = if (QsEditModeFocusFixes.isEnabled) (-8).dp else 2.dp,
-                    paddingVertical = if (QsEditModeFocusFixes.isEnabled) (-8).dp else 2.dp,
-                )
                 .thenIf(QsEditModeHoverFixes.isEnabled) {
                     Modifier.clickable(
                         enabled = isClickable,
                         onClick = onClick,
                         interactionSource = interactionSource,
-                        indication = ripple(radius = rippleRadius),
+                        indication = ripple(radius = rippleRadius, focusRingShape = CircleShape),
                     )
                 },
         content = content,
