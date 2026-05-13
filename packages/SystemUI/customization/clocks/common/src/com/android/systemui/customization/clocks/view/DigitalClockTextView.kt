@@ -405,10 +405,6 @@ abstract class DigitalClockTextView(private val clockCtx: ClockContext) :
                 animate = isAnimated,
                 duration = aodStyle.transitionDuration,
                 interpolator = aodDozingInterpolator,
-                onAnimationEnd = {
-                    requestLayout()
-                    (parent as? IDigitalClockViewGroup)?.requestLayout()
-                },
             ),
         )
 
