@@ -2454,6 +2454,8 @@ public abstract class Context {
      * @see #startActivity(Intent, Bundle)
      * @see PackageManager#resolveActivity
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl",
+            conditional = true, comment = "Exposed as experimental, not usable normally.")
     public abstract void startActivity(@RequiresPermission Intent intent);
 
     /**
@@ -2496,6 +2498,8 @@ public abstract class Context {
      * @see #startActivity(Intent)
      * @see PackageManager#resolveActivity
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl",
+            conditional = true, comment = "Exposed as experimental, not usable normally.")
     public abstract void startActivity(@RequiresPermission Intent intent,
             @Nullable Bundle options);
 

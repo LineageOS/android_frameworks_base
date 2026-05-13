@@ -1258,6 +1258,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodRedirect
     public void startActivity(Intent intent) {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             warnIfCallingFromSystemProcess();
@@ -1272,6 +1273,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodRedirect
     public void startActivity(Intent intent, Bundle options) {
         warnIfCallingFromSystemProcess();
 

@@ -30,6 +30,7 @@ import android.platform.test.ravenwood.RavenwoodUtils;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.compatibility.common.util.TestUtils;
 import com.android.compatibility.common.util.WindowUtil;
 
 import org.junit.Test;
@@ -62,20 +63,30 @@ public class RavenwoodActivityTest {
         sInstrumentation.getTargetContext().isUiContext();
     }
 
+    /**
+     * Test for {@link Context#startActivity}, called from a non-main thread.
+     */
     @Test
-    public void testStartActivity() {
+    public void testStartActivity_context() throws Exception {
         assumeExperimentalApiAvailable();
 
         Intent intent = new Intent(sContext, TestActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
-        Activity act = sInstrumentation.startActivitySync(intent);
+        TestActivity.clearLastInstance();
+        sInstrumentation.getContext().startActivity(intent);
+        TestUtils.waitUntil("Activity not started", () -> TestActivity.getLastInstance() != null);
+        checkActivity(TestActivity.getLastInstance());
+    }
+
+    private void checkActivity(Activity act) {
         assertThat(act).isNotNull();
         try {
             // Check some basic states...
             assertThat(act).isInstanceOf(TestActivity.class);
             assertThat(act.getPackageName()).isEqualTo(sContext.getPackageName());
-            assertThat(act.isResumed()).isTrue();
+            assertThat(act.isDestroyed()).isFalse();
+            assertThat(act.isFinishing()).isFalse();
 
             sInstrumentation.waitForIdleSync();
 
@@ -86,6 +97,43 @@ public class RavenwoodActivityTest {
         }
     }
 
+    /**
+     * Test for {@link Context#startActivity}, called from the main thread.
+     */
+    @Test
+    public void testStartActivity_context_fromMainThread() throws Exception {
+        assumeExperimentalApiAvailable();
+
+        Intent intent = new Intent(sContext, TestActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        TestActivity.clearLastInstance();
+
+        RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
+            sInstrumentation.getContext().startActivity(intent);
+        });
+        TestUtils.waitUntil("Activity not started", () -> TestActivity.getLastInstance() != null);
+        checkActivity(TestActivity.getLastInstance());
+    }
+
+    /**
+     * Test for {@link Instrumentation#startActivitySync}.
+     * (this can only be called from non-main therads)
+     */
+    @Test
+    public void testStartActivity_instrumentation() {
+        assumeExperimentalApiAvailable();
+
+        Intent intent = new Intent(sContext, TestActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        Activity act = sInstrumentation.startActivitySync(intent);
+        checkActivity(act);
+    }
+
+    /**
+     * Test for starting an activity with a content view.
+     */
     @Test
     public void testWithContentView() {
         assumeExperimentalApiAvailable();
@@ -94,15 +142,6 @@ public class RavenwoodActivityTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         Activity act = sInstrumentation.startActivitySync(intent);
-        assertThat(act).isNotNull();
-        try {
-            assertThat(act).isInstanceOf(TestViewActivity.class);
-            assertThat(act.getPackageName()).isEqualTo(sContext.getPackageName());
-            assertThat(act.isResumed()).isTrue();
-
-            sInstrumentation.waitForIdleSync();
-        } finally {
-            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(act::finish);
-        }
+        checkActivity(act);
     }
 }

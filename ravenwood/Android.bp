@@ -163,6 +163,7 @@ java_library {
         "runtime/src-ravenwood-junit-impl/**/*.java",
         "runtime/src-ravenwood-junit-common/**/*.java",
     ],
+    java_resource_dirs: ["runtime/javares"],
     static_libs: [
         "ravenwood-deps",
         "ravenwood-common-utils",
