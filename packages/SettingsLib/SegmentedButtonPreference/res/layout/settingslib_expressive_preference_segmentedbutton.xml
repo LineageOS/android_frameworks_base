@@ -26,7 +26,7 @@
     android:importantForAccessibility="no">
 
     <com.google.android.material.button.MaterialButtonToggleGroup
-        android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+        android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
         android:id="@+id/button_group"
         style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
         android:layout_width="match_parent"
