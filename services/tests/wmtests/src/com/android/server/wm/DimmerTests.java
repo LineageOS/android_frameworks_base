@@ -76,7 +76,7 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = task.mDimmer;
 
         dimmer.adjustAppearance(win, 1 /* alpha */, 1 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
         verifySurfaceCrop(dimmer.getDimLayer(), task.getBounds(), 0 /* x */, 0 /* y */);
     }
@@ -90,7 +90,7 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = task.mDimmer;
 
         dimmer.adjustAppearance(win, 1 /* alpha */, 1 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
         final Rect tfBounds = taskFragment.getBounds();
         final int expectedRelativeX = tfBounds.left - task.getBounds().left;
@@ -134,7 +134,7 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = task.mDimmer;
         // First call with some generic bounds
         dimmer.adjustAppearance(mAppWindow, 0.5f /* alpha */, 1 /* blurRadius */);
-        dimmer.adjustPosition(mAppWindow, mAppWindow);
+        dimmer.adjustParent(mAppWindow, mAppWindow);
         dimmer.updateDims(mTransaction);
         verifySurfaceCrop(dimmer.getDimLayer(), task.getBounds(), 0 /* x */, 0 /* y */);
 
@@ -145,7 +145,7 @@ public class DimmerTests extends WindowTestsBase {
         task.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
         task.setBounds(newBounds);
         dimmer.adjustAppearance(mAppWindow, 1 /* alpha */, 1 /* blurRadius */);
-        dimmer.adjustPosition(mAppWindow, mAppWindow);
+        dimmer.adjustParent(mAppWindow, mAppWindow);
         clearInvocations(mTransaction);
         dimmer.updateDims(mTransaction);
         verifySurfaceCrop(dimmer.getDimLayer(), newBounds, 0 /* x */, 0 /* y */);
@@ -164,7 +164,7 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win = createSystemWindow("win");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win, alpha, blur);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
 
         assertNotNull("Dimmer should have created a surface", dimLayer);
@@ -184,12 +184,12 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = mDisplayContent.mDimmer;
         // Dim once
         dimmer.adjustAppearance(win, alpha, blur);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         updateDimsToRequestedState(dimmer);
         // Reset, and don't dim
         dimmer.resetDimStates();
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         updateDimsToRequestedState(dimmer);
         verify(mTransaction).show(dimLayer);
         verify(mTransaction).remove(dimLayer);
@@ -203,13 +203,13 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = mDisplayContent.mDimmer;
         // Dim once
         dimmer.adjustAppearance(win, alpha, blur);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         dimmer.updateDims(mTransaction);
         // Reset and dim again
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, alpha, blur);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
         verify(mTransaction).show(dimLayer);
         verify(mTransaction, never()).remove(dimLayer);
@@ -220,7 +220,7 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win = createSystemWindow("win");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win, 1 /* alpha */, 2 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         dimmer.updateDims(mTransaction);
         verify(mTransaction, times(1)).show(dimLayer);
@@ -242,18 +242,18 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win = createSystemWindow("win");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win, 0.1f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         updateDimsToRequestedState(dimmer);
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, 0.2f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, 0.3f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
 
         verify(mTransaction).setAlpha(dimLayer, 0.2f);
@@ -270,18 +270,18 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, 0.2f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         dimmer.updateDims(mTransaction);
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, 0.1f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win, 0f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         dimmer.updateDims(mTransaction);
 
         dimmer.resetDimStates();
@@ -298,14 +298,14 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win2 = createSystemWindow("win2");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win1, 0.5f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win1, win1);
+        dimmer.adjustParent(win1, win1);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         dimmer.updateDims(mTransaction);
         invokeAnimationEndCallback();
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win2, 0.9f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win1, win2);
+        dimmer.adjustParent(win1, win2);
         dimmer.updateDims(mTransaction);
         invokeAnimationEndCallback();
 
@@ -323,11 +323,11 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win2 = createSystemWindow("win2");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win1, 0.5f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win1, win1);
+        dimmer.adjustParent(win1, win1);
         final SurfaceControl dimLayer = dimmer.getDimLayer();
         final SurfaceControl.Transaction t = dimmer.mDimState.mHostContainer.getSyncTransaction();
         dimmer.adjustAppearance(win2, 0.9f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win1, win2);
+        dimmer.adjustParent(win1, win2);
         updateDimsToRequestedState(dimmer);
 
         verify(t, never()).setAlpha(dimLayer, 0.5f);
@@ -344,13 +344,13 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win = createSystemWindow("win");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win, 0.0f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         assertNull(dimmer.getDimLayer());
         dimmer.updateDims(mTransaction);
         assertNull(dimmer.getDimLayer());
 
         dimmer.adjustAppearance(win, 0.9f /* alpha */, 0 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         assertNotNull(dimmer.getDimLayer());
     }
 
@@ -362,7 +362,7 @@ public class DimmerTests extends WindowTestsBase {
         final WindowState win = createSystemWindow("win");
         final Dimmer dimmer = mDisplayContent.mDimmer;
         dimmer.adjustAppearance(win, 0.0f /* alpha */, 10 /* blurRadius */);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         assertNotNull(dimmer.getDimLayer());
     }
 
@@ -376,7 +376,7 @@ public class DimmerTests extends WindowTestsBase {
         float[] expectedColor = new float[] {0f, 1f, 0f};
 
         dimmer.adjustAppearance(win, 0.7f , 20 , customColor);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
 
         updateDimsToRequestedState(dimmer);
 
@@ -392,7 +392,7 @@ public class DimmerTests extends WindowTestsBase {
         float[] expectedBlack = new float[] {0f, 0f, 0f};
 
         dimmer.adjustAppearance(win, 0.5f, 10);
-        dimmer.adjustPosition(win, win);
+        dimmer.adjustParent(win, win);
         updateDimsToRequestedState(dimmer);
 
         verify(mTransaction).setColor(dimmer.getDimLayer(), expectedBlack);
@@ -412,7 +412,7 @@ public class DimmerTests extends WindowTestsBase {
 
         dimmer.adjustAppearance(bottomWin, 0.5f, 10, bottomColor);
         dimmer.adjustAppearance(topWin, 0.5f, 10, topColor);
-        dimmer.adjustPosition(topWin, topWin);
+        dimmer.adjustParent(topWin, topWin);
 
         updateDimsToRequestedState(dimmer);
 
@@ -428,12 +428,12 @@ public class DimmerTests extends WindowTestsBase {
         final Dimmer dimmer = mDisplayContent.mDimmer;
 
         dimmer.adjustAppearance(win1, 1.0f, 0, Color.pack(Color.RED));
-        dimmer.adjustPosition(win1, win1);
+        dimmer.adjustParent(win1, win1);
         updateDimsToRequestedState(dimmer);
 
         dimmer.resetDimStates();
         dimmer.adjustAppearance(win2, 1.0f, 0, Color.pack(Color.BLUE));
-        dimmer.adjustPosition(win1, win2);
+        dimmer.adjustParent(win1, win2);
 
         updateDimsToRequestedState(dimmer);
 

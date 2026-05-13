@@ -227,7 +227,7 @@ class Dimmer {
     }
 
     /**
-     * Position the dim relatively to the dimming container.
+     * Requests to reparent the dim layer and set its relative Z-order on the next update.
      * Normally called together with #setAppearance, it can be called alone to keep the dim parented
      * to a visible container until the next dimming container is ready.
      * If multiple containers call this method, only the changes relative to the topmost will be
@@ -241,7 +241,7 @@ class Dimmer {
      * @param dimmingContainer      The container that is dimming. The dim layer will be rel-z
      *                              parented below it
      */
-    public void adjustPosition(@Nullable WindowContainer<?> geometryParent,
+    public void adjustParent(@Nullable WindowContainer<?> geometryParent,
             @NonNull WindowState dimmingContainer) {
         if (mDimState != null) {
             mDimState.prepareReparent(geometryParent, dimmingContainer);
