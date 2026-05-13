@@ -22225,6 +22225,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Objects.requireNonNull(
                 provisioningParams.deviceControllerPackageName,
                 "deviceControllerPackageName is null.");
+        ApplicationInfo ai =
+                Binder.withCleanCallingIdentity(
+                        () ->
+                                mInjector
+                                        .getIPackageManager()
+                                        .getApplicationInfo(
+                                                provisioningParams.deviceControllerPackageName,
+                                                0,
+                                                UserHandle.USER_SYSTEM));
+        Preconditions.checkArgument(
+                ai != null,
+                "Provided device controller package %s is not installed",
+                provisioningParams.deviceControllerPackageName);
 
         // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
         ComponentName deviceAdmin =
@@ -22245,7 +22258,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 Slogf.d(LOG_TAG, "provisionMultiuserManagedDevice("
                         + provisioningParams.deviceControllerPackageName
                         + ") pre-conditions failed: "
-                        + computeProvisioningErrorString(result, caller.getUserId()));
+                        + computeProvisioningErrorString(result, UserHandle.USER_SYSTEM));
                 try {
                     deviceProvisioningCallback.onFailure(
                             ProvisioningException.ERROR_PRE_CONDITION_FAILED);
@@ -22294,7 +22307,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                             }
                         }
                     };
-            mRoleManager.addRoleHolderAsUser(
+            mInjector.roleManagerAddRoleHolderAsUser(
                     RoleManager.ROLE_DEVICE_CONTROLLER,
                     provisioningParams.deviceControllerPackageName,
                     /* grantFlags= */ 0,

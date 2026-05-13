@@ -527,6 +527,9 @@ public class MockSystemServices {
         public List<String> getRoleHoldersAsUser(String role, UserHandle userHandle) {
             return new ArrayList<>();
         }
+        public void addRoleHolderAsUser(String role, String packageName, int flags,
+                UserHandle user, Executor executor, java.util.function.Consumer<Boolean> callback) {
+        }
     }
 
     public static class SettingsForMock {

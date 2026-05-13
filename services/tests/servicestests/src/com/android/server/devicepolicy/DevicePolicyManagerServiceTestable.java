@@ -344,6 +344,14 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         }
 
         @Override
+        void roleManagerAddRoleHolderAsUser(String role, String packageName, int flags,
+                UserHandle user, java.util.concurrent.Executor executor,
+                java.util.function.Consumer<Boolean> callback) {
+            services.roleManagerForMock.addRoleHolderAsUser(
+                    role, packageName, flags, user, executor, callback);
+        }
+
+        @Override
         PendingIntent pendingIntentGetActivityAsUser(Context context, int requestCode,
                 Intent intent, int flags, Bundle options, UserHandle user) {
             return null;
