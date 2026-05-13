@@ -93,7 +93,14 @@ internal fun MovableElement(
         val boxScope = this
         val elementScope =
             remember(layoutImpl, key, sceneOrOverlay, contentScope, boxScope) {
-                MovableElementScopeImpl(layoutImpl, key, sceneOrOverlay, contentScope, boxScope)
+                MovableElementScopeImpl(
+                    layoutImpl,
+                    key,
+                    sceneOrOverlay,
+                    contentScope,
+                    boxScope,
+                    currentTransitionStates,
+                )
             }
 
         content(elementScope)
@@ -146,6 +153,7 @@ private class MovableElementScopeImpl(
     private val content: Content,
     private val baseContentScope: BaseContentScope,
     private val boxScope: BoxScope,
+    private val currentTransitionStates: () -> List<List<TransitionState>>,
 ) : BaseElementScope<MovableElementContentScope>(layoutImpl, element, content) {
     private val contentScope =
         object :
@@ -162,9 +170,17 @@ private class MovableElementScopeImpl(
         // TODO(b/317026105): Use derivedStateOf only if the scene picker reads the progress in its
         // logic.
         val contentKey = this@MovableElementScopeImpl.content.key
+
         val shouldComposeMovableElement by
             remember(layoutImpl, contentKey, element) {
-                derivedStateOf { shouldComposeMovableElement(layoutImpl, contentKey, element) }
+                derivedStateOf {
+                    shouldComposeMovableElement(
+                        layoutImpl,
+                        contentKey,
+                        element,
+                        currentTransitionStates(),
+                    )
+                }
             }
 
         if (shouldComposeMovableElement) {
@@ -183,11 +199,6 @@ private class MovableElementScopeImpl(
             // size* as its movable content, i.e. the same *size when idle*. During transitions,
             // this size will be used to interpolate the transition size, during the intermediate
             // layout pass.
-            //
-            // Important: Like in Modifier.element(), we read the transition states during
-            // composition then pass them to Layout to make sure that composition sees new states
-            // before layout and drawing.
-            val transitionStates = getAllNestedTransitionStates(layoutImpl)
             Layout { _, _ ->
                 // No need to measure or place anything.
                 val size =
@@ -196,7 +207,7 @@ private class MovableElementScopeImpl(
                         content = contentKey,
                         element = layoutImpl.elements.getValue(element),
                         elementKey = element,
-                        transitionStates = transitionStates,
+                        transitionStates = currentTransitionStates(),
                     )
                 layout(size.width, size.height) {}
             }
@@ -208,10 +219,9 @@ private fun shouldComposeMovableElement(
     layoutImpl: SceneTransitionLayoutImpl,
     content: ContentKey,
     element: MovableElementKey,
+    transitionStates: List<List<TransitionState>>,
 ): Boolean {
-    return when (
-        val elementState = movableElementState(element, getAllNestedTransitionStates(layoutImpl))
-    ) {
+    return when (val elementState = movableElementState(element, transitionStates)) {
         null ->
             movableElementContentWhenIdle(layoutImpl, element, layoutImpl.state.transitionState) ==
                 content
