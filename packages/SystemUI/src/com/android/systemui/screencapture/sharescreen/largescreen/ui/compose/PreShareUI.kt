@@ -22,7 +22,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -35,26 +38,33 @@ import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCapture
 /** Main component for the screen share UI. */
 @Composable
 fun PreShareUI(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
-    Box(
-        contentAlignment = Alignment.TopCenter,
-        modifier =
-            Modifier.fillMaxSize().padding(top = 16.dp).semantics { testTagsAsResourceId = true },
+    // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.wrapContentWidth().semantics { isTraversalGroup = true },
+        Box(
+            contentAlignment = Alignment.TopCenter,
+            modifier =
+                Modifier.fillMaxSize().padding(top = 16.dp).semantics {
+                    testTagsAsResourceId = true
+                },
         ) {
-            val targetsViewModel = shareScreenViewModel.currentTargetsModel
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.wrapContentWidth().semantics { isTraversalGroup = true },
+            ) {
+                val targetsViewModel = shareScreenViewModel.currentTargetsModel
 
-            PreShareToolbar(
-                shareScreenViewModel = shareScreenViewModel,
-                expanded = true,
-                onCloseClick = { shareScreenViewModel.onCloseClicked() },
-                shareButtonEnabled = targetsViewModel.selectedTarget.value != null,
-                modifier = Modifier.semantics { traversalIndex = -1f },
-            )
-            ShareContentSelector(shareScreenViewModel)
+                PreShareToolbar(
+                    shareScreenViewModel = shareScreenViewModel,
+                    expanded = true,
+                    onCloseClick = { shareScreenViewModel.onCloseClicked() },
+                    shareButtonEnabled = targetsViewModel.selectedTarget.value != null,
+                    modifier = Modifier.semantics { traversalIndex = -1f },
+                )
+                ShareContentSelector(shareScreenViewModel)
+            }
         }
     }
 }
