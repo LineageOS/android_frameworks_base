@@ -612,7 +612,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         )
                     AnimatedVisibility(
                         visible = isEmptyShadeVisible,
-                        modifier = Modifier.height(200.dp).fillMaxWidth().align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center),
                     ) {
                         viewModel.emptyShadeComposer.Content(
                             viewModelFactory = viewModel.emptyShadeViewModelFactory,
