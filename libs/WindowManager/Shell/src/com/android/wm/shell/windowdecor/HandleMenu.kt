@@ -189,7 +189,7 @@ private constructor(
         ssg.addTransaction(t)
         ssg.markSyncReady()
 
-        handleMenuView?.animateOpenMenu()
+        handleMenuView?.animateOpenMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption)
     }
 
     private fun createHandleMenu(
@@ -553,7 +553,7 @@ private constructor(
 
     fun close() {
         loadAppInfoJob?.cancel()
-        handleMenuView?.animateCloseMenu {
+        handleMenuView?.animateCloseMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption) {
             handleMenuViewContainer?.releaseView()
             handleMenuViewContainer = null
         }
@@ -772,24 +772,24 @@ private constructor(
         }
 
         /** Animates the menu opening. */
-        fun animateOpenMenu() {
-            if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
+        fun animateOpenMenu(shouldOpenBelowCaption: Boolean) {
+            if (Flags.enableHandleMenuBelowHeader() && shouldOpenBelowCaption) {
+                animator.animateOpenMenuBelowCaption()
+            } else if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
                 animator.animateCaptionHandleExpandToOpen(captionView)
-            } else if (!Flags.enableHandleMenuBelowHeader()) {
+            } else {
                 animator.animateCaptionHeaderExpandToOpen(captionView)
             }
-            // TODO: b/479397730 - Add open animation for handle menu below app header
         }
 
         /** Animates the menu closing. */
-        fun animateCloseMenu(onAnimFinish: () -> Unit) {
-            if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
+        fun animateCloseMenu(shouldOpenBelowCaption: Boolean, onAnimFinish: () -> Unit) {
+            if (Flags.enableHandleMenuBelowHeader() && shouldOpenBelowCaption) {
+                animator.animateCloseMenuBelowHeader(onAnimFinish)
+            } else if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
                 animator.animateCollapseIntoHandleClose(captionView, onAnimFinish)
-            } else if (!Flags.enableHandleMenuBelowHeader()) {
-                animator.animateCollapseIntoHeaderClose(captionView, onAnimFinish)
             } else {
-                // TODO: b/479397730 - Add close animation for handle menu below app header
-                onAnimFinish.invoke()
+                animator.animateCollapseIntoHeaderClose(captionView, onAnimFinish)
             }
         }
 

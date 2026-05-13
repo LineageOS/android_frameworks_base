@@ -45,11 +45,11 @@ import kotlin.math.max
 
 /** Animates the Handle Menu opening. */
 class HandleMenuAnimator(
-    private val context: Context,
+    context: Context,
     private val handleMenu: View,
     private val menuWidth: Int,
     private val captionHeight: Float,
-) {
+) : WindowDecorationMenuAnimator() {
     companion object {
         // Open animation constants
         private const val MENU_Y_TRANSLATION_OPEN_DURATION: Long = 150
@@ -123,6 +123,12 @@ class HandleMenuAnimator(
         context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_icon_radius)
     private val headerAppIconHeight: Int =
         context.resources.getDimensionPixelSize(R.dimen.desktop_mode_caption_icon_size)
+    override val animatingContainers =
+        mutableListOf<View>(appInfoPill, windowingPill, moreActionsPill, openInAppOrBrowserPill)
+    override val animatingControls =
+        mutableListOf<View>().apply {
+            animatingContainers.forEach { view -> this.addAll((view as ViewGroup).children) }
+        }
 
     /**
      * Animates the App Header from resting state to the menu, giving an illusion they are the same
@@ -158,6 +164,16 @@ class HandleMenuAnimator(
         } else {
             runAnimations(animationCallback)
         }
+    }
+
+    /** Animates the header menu to open below the caption. */
+    fun animateOpenMenuBelowCaption() {
+        animateOpenMenu()
+    }
+
+    /** Animates the header menu to close below the caption. */
+    fun animateCloseMenuBelowHeader(onEnd: () -> Unit) {
+        animateCloseMenu(onEnd)
     }
 
     /**
