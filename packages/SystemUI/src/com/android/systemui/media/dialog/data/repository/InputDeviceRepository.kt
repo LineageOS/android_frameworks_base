@@ -21,15 +21,21 @@ import android.media.AudioManager
 import androidx.annotation.VisibleForTesting
 import com.android.settingslib.media.InfoMediaManager
 import com.android.settingslib.media.InputRouteManager
+import com.android.settingslib.media.MediaDevice
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
+import com.android.systemui.media.dialog.data.model.toModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
 /** Repository for [InputRouteManager] interaction logic. */
 class InputDeviceRepository
@@ -37,6 +43,7 @@ class InputDeviceRepository
 constructor(
     private val inputRouteManager: InputRouteManager,
     private val backgroundDispatcher: CoroutineDispatcher,
+    private val scope: CoroutineScope,
 ) {
 
     @Inject
@@ -45,26 +52,23 @@ constructor(
         audioManager: AudioManager,
         infoMediaManager: InfoMediaManager,
         @Background backgroundDispatcher: CoroutineDispatcher,
-    ) : this(InputRouteManager(context, audioManager, infoMediaManager), backgroundDispatcher)
+        @Application scope: CoroutineScope,
+    ) : this(
+        InputRouteManager(context, audioManager, infoMediaManager),
+        backgroundDispatcher,
+        scope,
+    )
 
     /**
-     * A [Flow] of currently available input devices.
+     * A [StateFlow] of currently available input devices.
      *
      * Emits a list of [MediaDeviceModel] whenever the underlying [InputRouteManager] updates.
      */
-    fun getInputDevices(): Flow<List<MediaDeviceModel>> =
+    val inputDevices: StateFlow<List<MediaDeviceModel>> =
         callbackFlow {
                 val callback =
                     InputRouteManager.InputDeviceCallback { devices ->
-                        val models =
-                            devices.map { device ->
-                                MediaDeviceModel(
-                                    id = device.id,
-                                    name = device.name,
-                                    icon = device.icon,
-                                    isSelected = device.isSelected,
-                                )
-                            }
+                        val models = devices.map { it.toModel() }
                         trySend(models)
                     }
 
@@ -78,13 +82,10 @@ constructor(
             }
             .distinctUntilChanged()
             .flowOn(backgroundDispatcher)
+            .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
 
-    /**
-     * Selects a device for input routing.
-     *
-     * @param deviceId The unique ID of the device to select.
-     */
-    fun selectDevice(deviceId: String) {
-        inputRouteManager.selectDeviceById(deviceId)
+    /** Selects a device for input routing. */
+    fun selectDevice(device: MediaDevice) {
+        inputRouteManager.selectDevice(device)
     }
 }
