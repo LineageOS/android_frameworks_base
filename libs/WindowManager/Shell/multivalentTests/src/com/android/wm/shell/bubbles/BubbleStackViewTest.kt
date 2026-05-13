@@ -1559,6 +1559,28 @@ class BubbleStackViewTest {
         assertThat(bubbleData.isExpanded).isFalse()
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun performAccessibilityAction_moveToFullscreen() {
+        val bubble = createAndInflateBubble()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.snapToExpanded()
+            bubbleStackView.updateBubblesAccessibilityStates()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        val taskView = checkNotNull(bubble.expandedView?.taskView)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.performAccessibilityActionInternal(R.id.action_move_to_fullscreen, null)
+        }
+
+        verify(taskView).moveToFullscreen()
+    }
+
     @Test
     fun performAccessibilityAction_expandBubble_onUnselectedBubble_selectsBubble() {
         val bubble1 = createAndInflateChatBubble("key1")

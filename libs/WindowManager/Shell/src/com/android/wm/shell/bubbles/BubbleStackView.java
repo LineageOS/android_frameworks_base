@@ -2134,6 +2134,10 @@ public class BubbleStackView extends FrameLayout
         info.addAction(AccessibilityAction.ACTION_DISMISS);
         if (mIsExpanded) {
             info.addAction(AccessibilityAction.ACTION_COLLAPSE);
+            if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+                info.addAction(new AccessibilityAction(R.id.action_move_to_fullscreen,
+                        res.getString(R.string.bubble_fullscreen_text)));
+            }
         } else {
             info.addAction(AccessibilityAction.ACTION_EXPAND);
         }
@@ -2167,6 +2171,12 @@ public class BubbleStackView extends FrameLayout
             return true;
         } else if (action == R.id.action_move_bottom_right) {
             moveStackToPosition(stackBounds.right, stackBounds.bottom);
+            return true;
+        } else if (action == R.id.action_move_to_fullscreen) {
+            BubbleExpandedView expandedView = getExpandedView();
+            if (expandedView != null && expandedView.getTaskView() != null) {
+                expandedView.getTaskView().moveToFullscreen();
+            }
             return true;
         }
         return false;

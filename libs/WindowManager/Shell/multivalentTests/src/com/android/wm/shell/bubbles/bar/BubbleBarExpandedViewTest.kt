@@ -26,6 +26,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -611,6 +612,17 @@ class BubbleBarExpandedViewTest {
         // WHEN setObscured is called
         // THEN it does not crash, because it should handle the null task view gracefully
         overflowExpandedView.setObscured(true, ObscuredFlag.USER_EDUCATION_VISIBLE)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun accessibilityAction_moveToFullscreen() {
+        val info = AccessibilityNodeInfo()
+        getInstrumentation().runOnMainSync {
+            bubbleExpandedView.handleView.onInitializeAccessibilityNodeInfo(info)
+        }
+        val actionIds = info.actionList.map { it.id }
+        assertThat(actionIds).contains(R.id.action_move_to_fullscreen)
     }
 
     private fun createOverflowViewWithMockContent():
