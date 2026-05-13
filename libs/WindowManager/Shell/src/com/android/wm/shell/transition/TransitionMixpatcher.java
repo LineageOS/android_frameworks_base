@@ -40,6 +40,7 @@ import android.window.WindowContainerTransaction;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionPlanner;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
@@ -151,7 +152,8 @@ public class TransitionMixpatcher {
      * they have specific interactions with the transition dispatch process.
      */
     private final ITransitionPlanner mInvisiblesPlanner = new InvisiblesPlanner();
-    private ITransitionPlanner mKeyguardPlanner;
+    private final KeyguardTransitionPlanner mKeyguardPlanner;
+    private ITransitionPlanner mExplicitRemotePrePlanner;
     private ITransitionPlanner mHierarchyObserverPlanner;
     private ITransitionPlanner mSleepPlanner = new SleepPlanner();
 
@@ -215,7 +217,11 @@ public class TransitionMixpatcher {
             @NonNull ShellExecutor mainExecutor) {
         mOrganizer = organizer;
         mMainExecutor = mainExecutor;
-        mKeyguardPlanner = new KeyguardTransitionPlanner(mMainExecutor);
+        mKeyguardPlanner = new KeyguardTransitionPlanner(mainExecutor);
+    }
+
+    void setKeyguardTransitionHandler(KeyguardTransitionHandler handler) {
+        mKeyguardPlanner.setHandler(handler);
     }
 
     /**
@@ -227,7 +233,7 @@ public class TransitionMixpatcher {
      */
     @Deprecated
     void overridePrePlanner(@NonNull ITransitionPlanner prePlanner) {
-        mKeyguardPlanner = prePlanner;
+        mExplicitRemotePrePlanner = prePlanner;
         // No-op sleep so there's only one pre-planner
         mSleepPlanner = new ITransitionPlanner() {
             @Override
@@ -428,6 +434,10 @@ public class TransitionMixpatcher {
                     state.mStartT);
         }
         addToPlan(plan, state.mBaseInfo, mKeyguardPlanner, state.mTransition, state.mStartT);
+        if (mExplicitRemotePrePlanner != null) {
+            addToPlan(plan, state.mBaseInfo, mExplicitRemotePrePlanner, state.mTransition,
+                    state.mStartT);
+        }
         final boolean isSleep = addToPlan(plan, state.mBaseInfo, mSleepPlanner,
                 state.mTransition, state.mStartT);
         addToPlan(plan, state.mBaseInfo, mInvisiblesPlanner, state.mTransition, state.mStartT);

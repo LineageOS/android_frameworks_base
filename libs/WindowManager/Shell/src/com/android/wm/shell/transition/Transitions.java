@@ -105,7 +105,6 @@ import com.android.wm.shell.shared.IOverviewOverlayLeashInvalidationCallback;
 import com.android.wm.shell.shared.IShellTransitions;
 import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.shared.TransactionPool;
-import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.sysui.ShellCommandHandler;
@@ -346,8 +345,8 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final MixpatchLegacyPlanner mMixpatchLegacyPlanner = new MixpatchLegacyPlanner(null);
     final MixpatchLegacyPrePlanner mMixpatchLegacyPrePlanner = new MixpatchLegacyPrePlanner();
     private final ArrayList<MixpatchAnimationWrapper> mMixpatchAnimations = new ArrayList<>();
-    private final WindowContainerToken mSleepOrKeyguardProxy =
-            WindowContainerToken.createProxy("LegacySleepOrKG");
+    private final WindowContainerToken mSleepOrRemoteProxy =
+            WindowContainerToken.createProxy("mSleepOrRemoteProxy");
 
     public Transitions(@NonNull Context context,
             @NonNull ShellInit shellInit,
@@ -539,6 +538,19 @@ public class Transitions implements RemoteCallable<Transitions>,
 
     public ShellExecutor getAnimExecutor() {
         return mAnimExecutor;
+    }
+
+    /** Sets the Keyguard handler in Mixpatcher */
+    public void setKeyguardTransitionHandler(KeyguardTransitionHandler handler) {
+        /*
+         * Skip this handler if we have Mixpatcher enabled so it's not handled twice and get all
+         * the changes.
+         */
+        if (mMixpatcher != null) {
+            mMixpatcher.setKeyguardTransitionHandler(handler);
+        } else {
+            this.addHandler(handler);
+        }
     }
 
     public TransitionLeashManager getLeashManager() {
@@ -1726,22 +1738,20 @@ public class Transitions implements RemoteCallable<Transitions>,
                 }
             }
 
-            final boolean isSleepOrKeyguard =
+            final boolean isSleep =
                     (info.getType() == TRANSIT_SLEEP
-                            || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0)
-                            || KeyguardTransitionHandler.handles(info);
-            final boolean isDream = TransitionUtil.isDreamTransition(info);
-            if (!isRemote && !isSleepOrKeyguard && !isDream) {
+                            || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0);
+            if (!isRemote && !isSleep) {
                 return;
             }
             // Synthesize a change for sleep/keyguard (in order to ensure at-least one
             // animation record so that control returns).
             final MixpatchAnimationWrapper next = new MixpatchAnimationWrapper(transition);
 
-            if (isSleepOrKeyguard || isDream) {
+            if (isSleep) {
                 final TransitionInfo.Change sleepKgChg = new TransitionInfo.Change(
-                        mSleepOrKeyguardProxy,
-                        new SurfaceControl.Builder().setName("SleepKeyguardProxy").build());
+                        mSleepOrRemoteProxy,
+                        new SurfaceControl.Builder().setName("SleepRemoteProxy").build());
                 info.addChange(sleepKgChg);
                 plan.setAnimation(sleepKgChg.getContainer(), next);
                 ProtoLog.v(WM_SHELL_TRANSITIONS,
@@ -1821,7 +1831,7 @@ public class Transitions implements RemoteCallable<Transitions>,
                 }
             }
             // Remove the proxy (for compatibility)
-            info.getChanges().removeIf(change -> change.getContainer() == mSleepOrKeyguardProxy);
+            info.getChanges().removeIf(change -> change.getContainer() == mSleepOrRemoteProxy);
             onTransitionReadyInner(mTransition, info, mStartT, mFinishT);
         }
 
