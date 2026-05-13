@@ -9032,6 +9032,12 @@
         android:protectionLevel="signature|role|recents"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
+    <!-- @SystemApi Allows to access basic shortcut information without sensitive information.
+         @FlaggedApi(android.content.pm.Flags.FLAG_SHORTCUT_PREFIX_MATCHING) -->
+    <permission android:name="android.permission.ACCESS_BASIC_SHORTCUT_INFO"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.content.pm.shortcut_prefix_matching" />
+
     <!-- @SystemApi Allows unlimited calls to shortcut mutation APIs.
          @hide -->
     <permission android:name="android.permission.UNLIMITED_SHORTCUTS_API_CALLS"
