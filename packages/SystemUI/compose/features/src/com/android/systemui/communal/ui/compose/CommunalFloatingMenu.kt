@@ -169,7 +169,7 @@ fun CommunalFloatingMenu(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Move to previous Position",
+                    contentDescription = stringResource(R.string.communal_floating_edit_menu_move_previous),
                     tint = iconAndTextColor,
                 )
             }
@@ -217,7 +217,7 @@ fun CommunalFloatingMenu(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Move to next position",
+                    contentDescription = stringResource(R.string.communal_floating_edit_menu_move_next),
                     tint = iconAndTextColor,
                 )
             }
