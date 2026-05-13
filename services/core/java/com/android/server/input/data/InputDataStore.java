@@ -74,10 +74,8 @@ public final class InputDataStore {
         }
         final String fileName = persistedData.getFileName();
         List<T> dataList;
-        try {
-            final InputStream inputStream = mFileInjector.openRead(userId, fileName);
+        try (final InputStream inputStream = mFileInjector.openRead(userId, fileName)) {
             dataList = persistedData.readData(inputStream, false);
-            inputStream.close();
         } catch (FileNotFoundException exception) {
             // There are valid reasons for the file to be missing, such as shortcuts having not
             // been registered by the user.
