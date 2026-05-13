@@ -275,6 +275,7 @@ int32_t WriteMapToBuffer(const FlatEntry* map_entry, BigBuffer* buffer,
   MapFlattenVisitor visitor(out_entry, buffer, flag_name_references);
   map_entry->value->Accept(&visitor);
   visitor.Finish();
+  buffer->Align4();
   return offset;
 }
 

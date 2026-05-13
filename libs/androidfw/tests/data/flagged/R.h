@@ -25,7 +25,12 @@ namespace flagged {
 struct R {
   struct xml {
     enum : uint32_t {
-      flagged = 0x7f010000,
+      flagged = 0x80020000,
+    };
+  };
+  struct style {
+    enum : uint32_t {
+      flagged_style = 0x80010000,
     };
   };
 };

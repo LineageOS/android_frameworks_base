@@ -222,6 +222,7 @@ cc_test_host {
         "libgmock",
     ],
     defaults: ["aapt2_defaults"],
+    test_suites: ["general-tests"],
     data: [
         "integration-tests/CompileTest/**/*",
         "integration-tests/CommandTests/**/*",

@@ -14,5 +14,5 @@
      limitations under the License.
 -->
 <first  xmlns:android="http://schemas.android.com/apk/res/android">
-    <second android:featureFlag="android.content.res.always_false"/>
+    <second android:featureFlag="android.content.res.test_flag_1"/>
 </first>

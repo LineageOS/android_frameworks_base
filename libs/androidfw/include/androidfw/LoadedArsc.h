@@ -380,6 +380,10 @@ class LoadedArsc {
     return packages_;
   }
 
+  inline const FlagMap& GetFlagMap() const {
+    return flag_map_;
+  }
+
  private:
   DISALLOW_COPY_AND_ASSIGN(LoadedArsc);
 

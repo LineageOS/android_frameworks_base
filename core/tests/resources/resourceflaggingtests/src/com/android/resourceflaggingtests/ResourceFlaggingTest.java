@@ -36,6 +36,7 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
 import com.android.intenal.flaggedresources.R;
+import com.android.internal.pm.pkg.component.AconfigFlags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -44,6 +45,8 @@ import org.junit.runners.JUnit4;
 
 import java.io.File;
 import java.io.InputStream;
+import java.util.Map;
+
 
 @RunWith(JUnit4.class)
 @SmallTest
@@ -132,6 +135,28 @@ public class ResourceFlaggingTest {
         assertThat((View) ll.findViewById(R.id.text1)).isNotNull();
         assertThat((View) ll.findViewById(R.id.disabled_text)).isNull();
         assertThat((View) ll.findViewById(R.id.text2)).isNotNull();
+    }
+
+    @Test
+    public void testLayoutFlagChangingViaAconfig() {
+        LinearLayout ll = (LinearLayout) getLayoutInflater().inflate(R.layout.layout1, null);
+        assertThat(ll).isNotNull();
+        assertThat((View) ll.findViewById(R.id.text1)).isNull();
+        assertThat((View) ll.findViewById(R.id.disabled_text)).isNull();
+        assertThat((View) ll.findViewById(R.id.text2)).isNotNull();
+
+        AconfigFlags.getInstance().addFlagValuesForTesting(
+                Map.of("test.package.readWriteFlag", true));
+        try {
+            LinearLayout ll2 = (LinearLayout) getLayoutInflater().inflate(R.layout.layout1, null);
+            assertThat(ll2).isNotNull();
+            assertThat((View) ll2.findViewById(R.id.text1)).isNotNull();
+            assertThat((View) ll2.findViewById(R.id.disabled_text)).isNull();
+            assertThat((View) ll2.findViewById(R.id.text2)).isNotNull();
+        } finally {
+            AconfigFlags.getInstance().addFlagValuesForTesting(
+                    Map.of("test.package.readWriteFlag", false));
+        }
     }
 
     @Test

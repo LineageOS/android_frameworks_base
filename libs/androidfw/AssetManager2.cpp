@@ -18,8 +18,11 @@
 
 #include "androidfw/AssetManager2.h"
 
+#include <android_content_res.h>
+
 #include <algorithm>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <set>
 #include <span>
@@ -1265,63 +1268,56 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
   }
 
   auto map = *entry_map;
-  auto map_entry = map.offset(dtohs(map->size)).convert<ResTable_map>();
-  const auto map_entry_end = map_entry + dtohl(map->count);
 
   // Keep track of ids that have already been seen to prevent infinite loops caused by circular
   // dependencies between bags.
   child_resids.push_back(resid);
 
   uint32_t parent_resid = dtohl(map->parent.ident);
+
+  auto enabled_child_entries = GetEnabledBagEntries(*entry, map);
+  if (UNLIKELY(!enabled_child_entries.has_value())) {
+    return base::unexpected(enabled_child_entries.error());
+  }
+  const size_t child_count = enabled_child_entries->size();
+
+  std::vector<ResolvedBag::Entry> resolved_child_entries;
+  resolved_child_entries.reserve(child_count);
+  for (size_t i = 0; i < child_count; ++i) {
+    const auto& child_map = (*enabled_child_entries)[i].map;
+    auto dest_entry = ResolveBagEntry(*entry, resid, &child_map);
+    if (UNLIKELY(!dest_entry.has_value())) {
+      return base::unexpected(dest_entry.error());
+    }
+    resolved_child_entries.push_back(*dest_entry);
+  }
+
   if (parent_resid == 0U ||
       std::find(child_resids.begin(), child_resids.end(), parent_resid) != child_resids.end()) {
-    // There is no parent or a circular parental dependency exist, meaning there is nothing to
-    // inherit and we can do a simple copy of the entries in the map.
-    const size_t entry_count = map_entry_end - map_entry;
+    // There is no parent or a circular parental dependency exists.
+    if (UNLIKELY(child_count >
+                 (std::numeric_limits<size_t>::max() - sizeof(ResolvedBag)) /
+                     sizeof(ResolvedBag::Entry))) {
+      LOG(ERROR) << "Size overflow in ResolvedBag allocation for style: " << resid;
+      return base::unexpected(std::nullopt);
+    }
     util::unique_cptr<ResolvedBag> new_bag{reinterpret_cast<ResolvedBag*>(
-        malloc(sizeof(ResolvedBag) + (entry_count * sizeof(ResolvedBag::Entry))))};
+        malloc(sizeof(ResolvedBag) + (child_count * sizeof(ResolvedBag::Entry))))};
 
     bool sort_entries = false;
-    for (auto new_entry = new_bag->entries; map_entry != map_entry_end; ++map_entry) {
-      if (UNLIKELY(!map_entry)) {
-        return base::unexpected(IOError::PAGES_MISSING);
-      }
-
-      uint32_t new_key = dtohl(map_entry->name.ident);
-      if (!is_internal_resid(new_key)) {
-        // Attributes, arrays, etc don't have a resource id as the name. They specify
-        // other data, which would be wrong to change via a lookup.
-        if (UNLIKELY(entry->dynamic_ref_table->lookupResourceId(&new_key) != NO_ERROR)) {
-          LOG(ERROR) << base::StringPrintf("Failed to resolve key 0x%08x in bag 0x%08x.", new_key,
-                                           resid);
-          return base::unexpected(std::nullopt);
-        }
-      }
-
-      new_entry->cookie = entry->cookie;
-      new_entry->key = new_key;
-      new_entry->style = resid;
-      new_entry->value.copyFrom_dtoh(map_entry->value);
-      status_t err = entry->dynamic_ref_table->lookupResourceValue(&new_entry->value);
-      if (UNLIKELY(err != NO_ERROR)) {
-        LOG(ERROR) << base::StringPrintf(
-            "Failed to resolve value t=0x%02x d=0x%08x for key 0x%08x.", new_entry->value.dataType,
-            new_entry->value.data, new_key);
-        return base::unexpected(std::nullopt);
-      }
-
+    for (size_t i = 0; i < child_count; ++i) {
+      new_bag->entries[i] = resolved_child_entries[i];
       sort_entries = sort_entries ||
-          (new_entry != new_bag->entries && (new_entry->key < (new_entry - 1U)->key));
-      ++new_entry;
+                     (i > 0 && (new_bag->entries[i].key < new_bag->entries[i - 1].key));
     }
 
     if (sort_entries) {
-      std::sort(new_bag->entries, new_bag->entries + entry_count,
+      std::sort(new_bag->entries, new_bag->entries + child_count,
                 [](auto&& lhs, auto&& rhs) { return lhs.key < rhs.key; });
     }
 
     new_bag->type_spec_flags = entry->type_flags;
-    new_bag->entry_count = static_cast<uint32_t>(entry_count);
+    new_bag->entry_count = static_cast<uint32_t>(child_count);
     ResolvedBag* result = new_bag.get();
     cached_bags_[resid] = std::move(new_bag);
     return result;
@@ -1333,107 +1329,35 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
   // Get the parent and do a merge of the keys.
   const auto parent_bag = GetBag(parent_resid, child_resids);
   if (UNLIKELY(!parent_bag.has_value())) {
-    // Failed to get the parent that should exist.
     LOG(ERROR) << base::StringPrintf("Failed to find parent 0x%08x of bag 0x%08x.", parent_resid,
                                      resid);
     return base::unexpected(parent_bag.error());
   }
 
-  // Create the max possible entries we can make. Once we construct the bag,
-  // we will realloc to fit to size.
-  const size_t max_count = (*parent_bag)->entry_count + dtohl(map->count);
+  const size_t parent_count = (*parent_bag)->entry_count;
+  if (UNLIKELY(parent_count > std::numeric_limits<size_t>::max() - child_count)) {
+    LOG(ERROR) << "Max entry count addition overflow for style: " << resid;
+    return base::unexpected(std::nullopt);
+  }
+  const size_t max_count = parent_count + child_count;
+  if (UNLIKELY(max_count >
+               (std::numeric_limits<size_t>::max() - sizeof(ResolvedBag)) /
+                   sizeof(ResolvedBag::Entry))) {
+    LOG(ERROR) << "Size overflow in ResolvedBag allocation for style: " << resid;
+    return base::unexpected(std::nullopt);
+  }
   util::unique_cptr<ResolvedBag> new_bag{reinterpret_cast<ResolvedBag*>(
       malloc(sizeof(ResolvedBag) + (max_count * sizeof(ResolvedBag::Entry))))};
   ResolvedBag::Entry* new_entry = new_bag->entries;
 
   const ResolvedBag::Entry* parent_entry = (*parent_bag)->entries;
-  const ResolvedBag::Entry* const parent_entry_end = parent_entry + (*parent_bag)->entry_count;
 
-  // The keys are expected to be in sorted order. Merge the two bags.
-  bool sort_entries = false;
-  while (map_entry != map_entry_end && parent_entry != parent_entry_end) {
-    if (UNLIKELY(!map_entry)) {
-      return base::unexpected(IOError::PAGES_MISSING);
-    }
+  bool sort_entries = util::MergeSortedBags<ResolvedBag::Entry>(
+      child_count, parent_count,
+      [&](size_t idx) -> const ResolvedBag::Entry& { return resolved_child_entries[idx]; },
+      [&](size_t idx) -> const ResolvedBag::Entry& { return parent_entry[idx]; },
+      [&](const ResolvedBag::Entry& entry) { *new_entry++ = entry; });
 
-    uint32_t child_key = dtohl(map_entry->name.ident);
-    if (!is_internal_resid(child_key)) {
-      if (UNLIKELY(entry->dynamic_ref_table->lookupResourceId(&child_key) != NO_ERROR)) {
-        LOG(ERROR) << base::StringPrintf("Failed to resolve key 0x%08x in bag 0x%08x.", child_key,
-                                         resid);
-        return base::unexpected(std::nullopt);
-      }
-    }
-
-    if (child_key <= parent_entry->key) {
-      // Use the child key if it comes before the parent
-      // or is equal to the parent (overrides).
-      new_entry->cookie = entry->cookie;
-      new_entry->key = child_key;
-      new_entry->value.copyFrom_dtoh(map_entry->value);
-      new_entry->style = resid;
-      status_t err = entry->dynamic_ref_table->lookupResourceValue(&new_entry->value);
-      if (UNLIKELY(err != NO_ERROR)) {
-        LOG(ERROR) << base::StringPrintf(
-            "Failed to resolve value t=0x%02x d=0x%08x for key 0x%08x.", new_entry->value.dataType,
-            new_entry->value.data, child_key);
-        return base::unexpected(std::nullopt);
-      }
-      ++map_entry;
-    } else {
-      // Take the parent entry as-is.
-      memcpy(new_entry, parent_entry, sizeof(*new_entry));
-    }
-
-    sort_entries = sort_entries ||
-        (new_entry != new_bag->entries && (new_entry->key < (new_entry - 1U)->key));
-    if (child_key >= parent_entry->key) {
-      // Move to the next parent entry if we used it or it was overridden.
-      ++parent_entry;
-    }
-    // Increment to the next entry to fill.
-    ++new_entry;
-  }
-
-  // Finish the child entries if they exist.
-  while (map_entry != map_entry_end) {
-    if (UNLIKELY(!map_entry)) {
-      return base::unexpected(IOError::PAGES_MISSING);
-    }
-
-    uint32_t new_key = dtohl(map_entry->name.ident);
-    if (!is_internal_resid(new_key)) {
-      if (UNLIKELY(entry->dynamic_ref_table->lookupResourceId(&new_key) != NO_ERROR)) {
-        LOG(ERROR) << base::StringPrintf("Failed to resolve key 0x%08x in bag 0x%08x.", new_key,
-                                         resid);
-        return base::unexpected(std::nullopt);
-      }
-    }
-    new_entry->cookie = entry->cookie;
-    new_entry->key = new_key;
-    new_entry->value.copyFrom_dtoh(map_entry->value);
-    new_entry->style = resid;
-    status_t err = entry->dynamic_ref_table->lookupResourceValue(&new_entry->value);
-    if (UNLIKELY(err != NO_ERROR)) {
-      LOG(ERROR) << base::StringPrintf("Failed to resolve value t=0x%02x d=0x%08x for key 0x%08x.",
-                                       new_entry->value.dataType, new_entry->value.data, new_key);
-      return base::unexpected(std::nullopt);
-    }
-    sort_entries = sort_entries ||
-        (new_entry != new_bag->entries && (new_entry->key < (new_entry - 1U)->key));
-    ++map_entry;
-    ++new_entry;
-  }
-
-  // Finish the parent entries if they exist.
-  if (parent_entry != parent_entry_end) {
-    // Take the rest of the parent entries as-is.
-    const size_t num_entries_to_copy = parent_entry_end - parent_entry;
-    memcpy(new_entry, parent_entry, num_entries_to_copy * sizeof(*new_entry));
-    new_entry += num_entries_to_copy;
-  }
-
-  // Resize the resulting array to fit.
   const size_t actual_count = new_entry - new_bag->entries;
   if (actual_count != max_count) {
     new_bag.reset(reinterpret_cast<ResolvedBag*>(realloc(
@@ -1445,12 +1369,120 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
               [](auto&& lhs, auto&& rhs) { return lhs.key < rhs.key; });
   }
 
-  // Combine flags from the parent and our own bag.
   new_bag->type_spec_flags = entry->type_flags | (*parent_bag)->type_spec_flags;
   new_bag->entry_count = static_cast<uint32_t>(actual_count);
   ResolvedBag* result = new_bag.get();
   cached_bags_[resid] = std::move(new_bag);
   return result;
+}
+
+base::expected<std::vector<AssetManager2::EnabledBagEntry>, NullOrIOError>
+AssetManager2::GetEnabledBagEntries(const FindEntryResult& entry,
+                                    incfs::verified_map_ptr<ResTable_map_entry> map) const {
+  auto start_ptr = map.offset(dtohs(map->size)).convert<uint8_t>();
+  const size_t raw_count = dtohl(map->count);
+  const bool children_use_flags = map->children_use_feature_flags();
+  const size_t entry_size = children_use_flags ? sizeof(ResTable_flagged_map)
+                                               : sizeof(ResTable_map);
+
+  if (UNLIKELY(raw_count > std::numeric_limits<size_t>::max() / entry_size)) {
+    LOG(ERROR) << "Too many bag entries: " << raw_count;
+    return base::unexpected(std::nullopt);
+  }
+  const size_t total_size = raw_count * entry_size;
+  if (UNLIKELY(!start_ptr.convert<uint8_t>().verify(total_size))) {
+    LOG(ERROR) << "Bag entries exceed resource chunk boundary.";
+    return base::unexpected(std::nullopt);
+  }
+
+  std::vector<EnabledBagEntry> enabled_child_entries;
+  enabled_child_entries.reserve(raw_count);
+
+  for (size_t i = 0; i < raw_count; ++i) {
+    ResTable_flagged_map flagged_entry;
+    if (children_use_flags) {
+      auto entry_ptr = (start_ptr + i * entry_size).convert<ResTable_flagged_map>();
+      if (UNLIKELY(!entry_ptr)) {
+        return base::unexpected(IOError::PAGES_MISSING);
+      }
+      std::memcpy(&flagged_entry, entry_ptr.unsafe_ptr(), sizeof(ResTable_flagged_map));
+    } else {
+      auto entry_ptr = (start_ptr + i * entry_size).convert<ResTable_map>();
+      if (UNLIKELY(!entry_ptr)) {
+        return base::unexpected(IOError::PAGES_MISSING);
+      }
+      std::memcpy(&flagged_entry.map, entry_ptr.unsafe_ptr(), sizeof(ResTable_map));
+      flagged_entry.flag_info = 0xffffu;
+    }
+
+    if (IsEnabled(flagged_entry, entry.cookie)) {
+      uint32_t key = dtohl(flagged_entry.map.name.ident);
+      bool has_flag = flagged_entry.has_flag();
+      if (!children_use_flags) {
+        enabled_child_entries.push_back(EnabledBagEntry{flagged_entry.map, has_flag});
+      } else {
+        auto it =
+            std::find_if(enabled_child_entries.begin(), enabled_child_entries.end(),
+                         [key](const auto& entry) { return dtohl(entry.map.name.ident) == key; });
+        if (it == enabled_child_entries.end()) {
+          enabled_child_entries.push_back(EnabledBagEntry{flagged_entry.map, has_flag});
+        } else {
+          if (has_flag || !it->has_flag) {
+            it->map = flagged_entry.map;
+            it->has_flag = has_flag;
+          }
+        }
+      }
+    }
+  }
+  return enabled_child_entries;
+}
+
+bool AssetManager2::IsEnabled(const ResTable_flagged_map& flagged_entry,
+                              ApkAssetsCookie cookie) const {
+  if (!flagged_entry.has_flag()) {
+    return true;
+  }
+  if (!android_content_res_bag_readwrite_flags()) {
+    return false;
+  }
+  const uint32_t flag_idx = flagged_entry.flag_name_index();
+  if (flag_idx == ResTable_flagged_map::NO_FLAG) {
+    return false;
+  }
+  if (const auto& apk_assets = GetApkAssets(cookie); apk_assets != nullptr) {
+    if (const auto* loaded_arsc = apk_assets->GetLoadedArsc(); loaded_arsc != nullptr) {
+      const auto& flag_map = loaded_arsc->GetFlagMap();
+      if (const auto it = flag_map.find(flag_idx); it != flag_map.end()) {
+        return ShouldIncludeFlaggedResource(it->second.status, flagged_entry.flag_negated());
+      }
+    }
+  }
+  return false;
+}
+
+base::expected<ResolvedBag::Entry, NullOrIOError> AssetManager2::ResolveBagEntry(
+    const FindEntryResult& entry, uint32_t resid, const ResTable_map* child_map) const {
+  uint32_t key = dtohl(child_map->name.ident);
+  if (!is_internal_resid(key)) {
+    if (UNLIKELY(entry.dynamic_ref_table->lookupResourceId(&key) != NO_ERROR)) {
+      LOG(ERROR) << base::StringPrintf("Failed to resolve key 0x%08x in bag 0x%08x.", key, resid);
+      return base::unexpected(std::nullopt);
+    }
+  }
+  ResolvedBag::Entry dest_entry;
+  dest_entry.cookie = entry.cookie;
+  dest_entry.key = key;
+  dest_entry.style = resid;
+  dest_entry.value.copyFrom_dtoh(child_map->value);
+  status_t err = entry.dynamic_ref_table->lookupResourceValue(&dest_entry.value);
+  if (UNLIKELY(err != NO_ERROR)) {
+    LOG(ERROR) << base::StringPrintf(
+        "Failed to resolve value t=0x%02x d=0x%08x for key 0x%08x.", dest_entry.value.dataType,
+        dest_entry.value.data, key);
+    return base::unexpected(std::nullopt);
+  }
+  return dest_entry;
 }
 
 static bool Utf8ToUtf16(StringPiece str, std::u16string* out) {
