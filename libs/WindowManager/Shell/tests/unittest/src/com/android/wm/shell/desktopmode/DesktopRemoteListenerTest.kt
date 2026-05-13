@@ -105,6 +105,14 @@ class DesktopRemoteListenerTest : ShellTestCase() {
     }
 
     @Test
+    fun deskChangeListener_onDefaultDeskChanged_notifiesRemote() {
+        listener.register(remoteListener)
+        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        deskChangeListenerCaptor.firstValue.onDefaultDeskChanged(1, 2, 3)
+        verify(desktopTaskListener).onDefaultDeskChanged(1, 2, 3)
+    }
+
+    @Test
     fun deskChangeListener_onCanCreateDesksChanged_notifiesRemote() {
         listener.register(remoteListener)
         verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())

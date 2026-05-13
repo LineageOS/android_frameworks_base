@@ -19,11 +19,13 @@ package com.android.wm.shell.desktopmode;
 /**
  * Defines the state of desks on a display whose ID is `displayId`, which is:
  * - `activeDeskId`: the currently active desk Id, or `-1` if none is active.
- * - `deskId`: the list of desk Ids of the available desks on this display.
+ * - `deskIds`: the list of desk Ids of the available desks on this display.
+ * - `defaultDeskId`: the default desk Id, or `-1` if none is the default.
  */
 parcelable DisplayDeskState {
     int displayId;
     int activeDeskId;
     int[] deskIds;
+    int defaultDeskId;
 }
 

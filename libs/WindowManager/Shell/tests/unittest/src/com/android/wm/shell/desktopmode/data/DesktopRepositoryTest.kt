@@ -2628,6 +2628,22 @@ class DesktopRepositoryTest : ShellTestCase() {
         // No crash is the verification.
     }
 
+    @Test
+    fun defaultDeskChanged_notifiesListener() {
+        val listener = TestDeskChangeListener()
+        val executor = TestShellExecutor()
+        repo.addDeskChangeListener(listener, executor)
+
+        // The default desk changes to the active desk.
+        repo.addDesk(displayId = 0, deskId = 1)
+        repo.setActiveDesk(displayId = 0, deskId = 1)
+        executor.flushAll()
+
+        val lastDefault = assertNotNull(listener.lastDefaultChange)
+        assertThat(lastDefault.displayId).isEqualTo(0)
+        assertThat(lastDefault.newDefault).isEqualTo(1)
+    }
+
     private class TestDeskChangeListener : DesktopRepository.DeskChangeListener {
         var lastAddition: LastAddition? = null
             private set
@@ -2638,6 +2654,10 @@ class DesktopRepositoryTest : ShellTestCase() {
         val activationChanges = mutableListOf<ActivationChange>()
         val lastActivationChange: ActivationChange?
             get() = activationChanges.lastOrNull()
+
+        val defaultChanges = mutableListOf<DefaultChange>()
+        val lastDefaultChange: DefaultChange?
+            get() = defaultChanges.lastOrNull()
 
         var lastCanCreateDesks: Boolean? = null
             private set
@@ -2666,6 +2686,19 @@ class DesktopRepositoryTest : ShellTestCase() {
                 )
         }
 
+        override fun onDefaultDeskChanged(
+            displayId: Int,
+            newDefaultDeskId: Int,
+            oldDefaultDeskId: Int,
+        ) {
+            defaultChanges +=
+                DefaultChange(
+                    displayId = displayId,
+                    oldDefault = oldDefaultDeskId,
+                    newDefault = newDefaultDeskId,
+                )
+        }
+
         override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {
             lastCanCreateDesks = canCreateDesks
         }
@@ -2679,6 +2712,8 @@ class DesktopRepositoryTest : ShellTestCase() {
         data class LastRemoval(val displayId: Int, val deskId: Int)
 
         data class ActivationChange(val displayId: Int, val oldActive: Int, val newActive: Int)
+
+        data class DefaultChange(val displayId: Int, val oldDefault: Int, val newDefault: Int)
 
         data class LastTaskAppearingInDesk(val taskId: Int, val displayId: Int, val deskId: Int)
     }
