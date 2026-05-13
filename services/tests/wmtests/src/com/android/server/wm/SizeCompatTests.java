@@ -2192,6 +2192,7 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_SCREEN_ASPECT_RATIO_DIVIDER)
     public void testSplitAspectRatioForUnresizablePortraitApps() {
         // Set up a display in landscape and ignoring orientation request.
         int screenWidth = 1600;
@@ -2727,6 +2728,7 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_SCREEN_ASPECT_RATIO_DIVIDER)
     public void testSplitAspectRatioForUnresizableLandscapeApps() {
         // Set up a display in portrait and ignoring orientation request.
         setUpLargeScreenDisplayWithApp(1400, 2400);
