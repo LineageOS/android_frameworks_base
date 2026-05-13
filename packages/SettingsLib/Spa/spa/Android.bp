@@ -38,6 +38,9 @@ android_library {
         "com.google.android.material_material",
         "lottie_compose",
     ],
+    libs: [
+        "aconfig_settingslib_flags_java_lib",
+    ],
     kotlincflags: [
         "-Xjvm-default=all",
     ],
