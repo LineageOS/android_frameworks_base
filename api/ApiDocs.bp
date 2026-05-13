@@ -169,7 +169,7 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    api_surface: "system-server-complete",
+    api_surface: "system-server",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
