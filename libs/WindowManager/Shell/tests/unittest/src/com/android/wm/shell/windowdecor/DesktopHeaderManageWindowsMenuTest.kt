@@ -176,7 +176,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
                 surfaceControlTransactionSupplier = { SurfaceControl.Transaction() },
                 snapshotList = snapshotList,
                 onIconClickListener = {},
-                onOutsideClickListener = {},
+                onCloseContainerRequested = {},
                 onCloseInstanceListener = {},
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
             )
