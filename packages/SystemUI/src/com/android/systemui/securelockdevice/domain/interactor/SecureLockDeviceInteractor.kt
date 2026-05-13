@@ -21,6 +21,7 @@ import android.security.authenticationpolicy.AuthenticationPolicyManager
 import android.security.authenticationpolicy.DisableSecureLockDeviceParams
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
+import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
 import com.android.systemui.CoreStartable
 import com.android.systemui.biometrics.domain.interactor.FacePropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
@@ -387,10 +388,11 @@ constructor(
                 TAG,
                 LogLevel.DEBUG,
                 "User exited secure lock device biometric auth screen without " +
-                    "authenticating, set secure lock device strong auth flag.",
+                    "authenticating, set secure lock device strong auth flags.",
             )
             lockPatternUtils.requireStrongAuth(
-                PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE,
+                PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE or
+                    STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE,
                 selectedUserInteractor.getSelectedUserId(),
             )
             resetBiometricAuthState(isBiometricAuthRequested = false)
