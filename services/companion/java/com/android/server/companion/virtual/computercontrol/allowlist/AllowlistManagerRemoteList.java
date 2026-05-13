@@ -16,6 +16,8 @@
 
 package com.android.server.companion.virtual.computercontrol.allowlist;
 
+import static com.android.server.companion.virtual.computercontrol.allowlist.SignedPackages.INCLUDE_EVERYTHING_WILDCARD;
+
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.pm.SigningDetails;
@@ -30,6 +32,7 @@ import android.util.Slog;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -49,19 +52,22 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
     private final Executor mExecutor;
     private final AllowlistRequest mRequest;
     private final boolean mSkipCertificateChecks;
+    private final boolean mSupportWildcards;
 
     AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
             @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor) {
-        this(allowlistManager, allowlistId, executor, false /* skipCertificateChecks */);
+        this(allowlistManager, allowlistId, executor, false /* skipCertificateChecks */,
+                false /* supportWildcards */);
     }
 
     AllowlistManagerRemoteList(@NonNull AllowlistManager allowlistManager,
             @AllowlistManager.AllowlistId int allowlistId, @NonNull Executor executor,
-            boolean skipCertificateChecks) {
+            boolean skipCertificateChecks, boolean supportWildcards) {
         mAllowlistManager = allowlistManager;
         mAllowlistId = allowlistId;
         mExecutor = executor;
         mSkipCertificateChecks = skipCertificateChecks;
+        mSupportWildcards = supportWildcards;
 
         final Bundle requestData = new Bundle();
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
@@ -132,8 +138,16 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
 
             if (allowedPackages != null) {
                 for (android.content.pm.SignedPackage pkg : allowedPackages) {
-                    internalSignedPackages.add(
-                            toInternalSignedPackage(pkg, mSkipCertificateChecks));
+                    SignedPackage internalSignedPackage = toInternalSignedPackage(pkg,
+                            mSkipCertificateChecks);
+                    if (mSupportWildcards && Objects.equals(INCLUDE_EVERYTHING_WILDCARD,
+                            internalSignedPackage.getPackageName())) {
+                        setSignedPackages(new SignedPackages(true /* includeEverything */));
+                        Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
+                                + " wildcard");
+                        return;
+                    }
+                    internalSignedPackages.add(internalSignedPackage);
                 }
             }
 
@@ -141,10 +155,17 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
                 for (List<android.content.pm.SignedPackage> pkgList :
                         allowedPackageMultiMap.getMap().values()) {
                     for (android.content.pm.SignedPackage pkg : pkgList) {
-                        final SignedPackage internalPkg =
+                        final SignedPackage internalSignedPackage =
                                 toInternalSignedPackage(pkg, mSkipCertificateChecks);
-                        if (!internalSignedPackages.contains(internalPkg)) {
-                            internalSignedPackages.add(internalPkg);
+                        if (mSupportWildcards && Objects.equals(INCLUDE_EVERYTHING_WILDCARD,
+                                internalSignedPackage.getPackageName())) {
+                            setSignedPackages(new SignedPackages(true /* includeEverything */));
+                            Slog.v(TAG, "Allowlist " + mAllowlistId + " was updated with "
+                                    + " wildcard");
+                            return;
+                        }
+                        if (!internalSignedPackages.contains(internalSignedPackage)) {
+                            internalSignedPackages.add(internalSignedPackage);
                         }
                     }
                 }
