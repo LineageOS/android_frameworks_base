@@ -362,7 +362,7 @@ public final class UiAutomation {
         if (DEBUG) {
             Log.d(LOG_TAG, "connectWithTimeout: user=" + Process.myUserHandle().getIdentifier()
                     + ", flags=" + DebugUtils.flagsToString(UiAutomation.class, "FLAG_", flags)
-                    + ", timeout=" + timeoutMillis + "ms");
+                    + ", timeout=" + timeoutMillis + "ms, displayId=" + mDisplayId);
         }
         synchronized (mLock) {
             throwIfConnectedLocked();

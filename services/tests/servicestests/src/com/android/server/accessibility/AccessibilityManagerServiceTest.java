@@ -137,6 +137,7 @@ import android.view.DisplayAdjustments;
 import android.view.DisplayInfo;
 import android.view.KeyEvent;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityWindowAttributes;
 import android.view.accessibility.IAccessibilityManager;
@@ -236,6 +237,7 @@ public class AccessibilityManagerServiceTest {
     private static final int TEST_DISPLAY = Display.DEFAULT_DISPLAY + 1;
     private static final int TEST_USER_ID_1 = 100;
     private static final int TEST_USER_ID_2 = 101;
+    private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TARGET_MAGNIFICATION = MAGNIFICATION_CONTROLLER_NAME;
     private static final ComponentName TARGET_ALWAYS_ON_A11Y_SERVICE =
             new ComponentName("FakePackage", "AlwaysOnA11yService");
@@ -405,6 +407,9 @@ public class AccessibilityManagerServiceTest {
         mA11yManagerServiceOnDevice = (IAccessibilityManager) new FieldReader(am,
                 AccessibilityManager.class.getDeclaredField("mService")).read();
         FieldSetter.setField(am, AccessibilityManager.class.getDeclaredField("mService"), mA11yms);
+        FieldSetter.setField(mMockA11yWindowManager,
+                AccessibilityWindowManager.class.getDeclaredField("mHostEmbeddedMap"),
+                new ArrayMap<>());
         Mockito.clearInvocations(mMockMagnificationConnectionManager);
     }
 
@@ -4377,6 +4382,80 @@ public class AccessibilityManagerServiceTest {
         // Assert
         assertThat(assignedUserId).isEqualTo(initialUserId);
         verify(mMockUserManagerInternal, never()).getUserAssignedToDisplay(testDisplayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void
+            testSendAccessibilityEvent_concurrentUiAutomation_backgroundUserWithUiAutomation()
+            throws Exception {
+        AccessibilityUserState userState2 = new AccessibilityUserState(TEST_USER_ID_2,
+                mTestableContext, mA11yms, mA11yms.getLock());
+        UiAutomationManager uiAutomationManager2 = userState2.getUiAutomationManager();
+
+        synchronized (mA11yms.getLock()) {
+            mA11yms.mUserStates.put(TEST_USER_ID_2, userState2);
+        }
+
+        IAccessibilityServiceClient mockClient = mock(IAccessibilityServiceClient.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockClient.asBinder()).thenReturn(mockBinder);
+
+        IBinder mockOwner = new Binder();
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+        info.eventTypes = AccessibilityEvent.TYPES_ALL_MASK;
+
+        uiAutomationManager2.registerUiTestAutomationServiceLocked(
+                mockOwner, mockClient, mTestableContext, info, 1,
+                new Handler(Looper.getMainLooper()),
+                mMockSecurityPolicy, mMockSystemSupport, mA11yms.getTraceManager(),
+                mMockWindowManagerService, mMockSystemActionPerformer, mMockA11yWindowManager, 0);
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+        when(mMockSecurityPolicy.resolveValidReportedPackageLocked(any(), anyInt(),
+                eq(TEST_USER_ID_2), anyInt())).thenReturn(TEST_PACKAGE_NAME);
+        when(mMockSecurityPolicy.canDispatchAccessibilityEventLocked(eq(TEST_USER_ID_2), any()))
+                .thenReturn(true);
+        when(mMockSecurityPolicy.checkAccessibilityAccess(any())).thenReturn(true);
+
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        event.setPackageName(TEST_PACKAGE_NAME);
+
+        mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        verify(mMockA11yWindowManager).updateActiveAndAccessibilityFocusedWindowLocked(
+                eq(TEST_USER_ID_2), anyInt(), anyLong(), eq(AccessibilityEvent.TYPE_VIEW_CLICKED),
+                anyInt());
+        verify(mockClient).onAccessibilityEvent(any(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void
+            testSendAccessibilityEvent_concurrentUiAutomation_backgroundUserWithoutUiAutomation()
+            throws Exception {
+        AccessibilityUserState userState2 = new AccessibilityUserState(TEST_USER_ID_2,
+                mTestableContext, mA11yms, mA11yms.getLock());
+
+        synchronized (mA11yms.getLock()) {
+            mA11yms.mUserStates.put(TEST_USER_ID_2, userState2);
+        }
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+        when(mMockSecurityPolicy.resolveValidReportedPackageLocked(any(), anyInt(),
+                eq(TEST_USER_ID_2), anyInt())).thenReturn(TEST_PACKAGE_NAME);
+
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        event.setPackageName(TEST_PACKAGE_NAME);
+
+        mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockA11yWindowManager, never()).updateActiveAndAccessibilityFocusedWindowLocked(
+                anyInt(), anyInt(), anyLong(), anyInt(), anyInt());
     }
 
     private void flushBackgroundThread() {

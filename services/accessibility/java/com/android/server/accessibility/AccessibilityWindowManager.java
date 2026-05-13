@@ -498,9 +498,9 @@ public class AccessibilityWindowManager {
                 @NonNull IBinder topFocusedWindowToken, @NonNull Point screenSize,
                 @NonNull List<AccessibilityWindow> accessibilityWindows) {
             synchronized (mLock) {
-                // TODO(b/435231844): Query getUserAssignedToDisplayLocked(mDisplayId) when the
-                // concurrent UI automation flag is enabled.
-                final int userId = mAccessibilityUserManager.getCurrentUserIdLocked();
+                final int userId = enableConcurrentUiAutomation()
+                        ? getUserAssignedToDisplayLocked(mDisplayId)
+                        : mAccessibilityUserManager.getCurrentUserIdLocked();
                 final List<WindowInfo> windows =
                         createWindowInfoListLocked(userId, screenSize, accessibilityWindows);
 
@@ -968,7 +968,7 @@ public class AccessibilityWindowManager {
             }
 
             if (shouldClearAccessibilityFocus) {
-                clearAccessibilityFocusLocked(a11yFocusedWindowId);
+                clearAccessibilityFocusLocked(userId, a11yFocusedWindowId);
             }
         }
 
@@ -1823,12 +1823,12 @@ public class AccessibilityWindowManager {
                 synchronized (mLock) {
                     // If window id belongs to a proxy display, then find the display, update the
                     // observer focus and send WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED events.
-                    if (mHasProxy && setProxyFocusLocked(windowId)) {
+                    if (mHasProxy && setProxyFocusLocked(userId, windowId)) {
                         return;
                     }
                     final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
                     if (userWindowsState.mAccessibilityFocusedWindowId != windowId) {
-                        clearAccessibilityFocusLocked(
+                        clearAccessibilityFocusLocked(userId,
                                 userWindowsState.mAccessibilityFocusedWindowId);
                         setAccessibilityFocusedWindowLocked(userId, windowId);
                     }
@@ -1895,7 +1895,7 @@ public class AccessibilityWindowManager {
             if (oldActiveWindow != userWindowsState.mActiveWindowId
                     && userWindowsState.mAccessibilityFocusedWindowId == oldActiveWindow
                     && accessibilityFocusOnlyInActiveWindowLocked()) {
-                clearAccessibilityFocusLocked(oldActiveWindow);
+                clearAccessibilityFocusLocked(userId, oldActiveWindow);
             }
         }
     }
@@ -1997,7 +1997,8 @@ public class AccessibilityWindowManager {
         final int parentWindowId = resolveParentWindowIdLocked(windowId);
         final DisplayWindowsObserver observer = getDisplayWindowObserverByWindowIdLocked(
                 parentWindowId);
-        if (observer != null) {
+        if (observer != null && (!enableConcurrentUiAutomation()
+                || getUserAssignedToDisplayLocked(observer.mDisplayId) == userId)) {
             return observer.findA11yWindowInfoByIdLocked(parentWindowId);
         }
         return null;
@@ -2120,7 +2121,7 @@ public class AccessibilityWindowManager {
             if (connection != null) {
                 RemoteAccessibilityConnection wrapper = new RemoteAccessibilityConnection(
                         AccessibilityWindowInfo.PICTURE_IN_PICTURE_ACTION_REPLACER_WINDOW_ID,
-                        connection, "foo.bar.baz", Process.SYSTEM_UID, UserHandle.USER_ALL);
+                        connection, "foo.bar.baz", Process.SYSTEM_UID, userId);
                 userWindowsState.mPictureInPictureActionReplacingConnection = wrapper;
                 wrapper.linkToDeath();
             }
@@ -2274,11 +2275,11 @@ public class AccessibilityWindowManager {
         return windowTokens;
     }
 
-    private void clearAccessibilityFocusLocked(int windowId) {
+    private void clearAccessibilityFocusLocked(@UserIdInt int userId, int windowId) {
         mHandler.sendMessage(obtainMessage(
                 AccessibilityWindowManager::clearAccessibilityFocusMainThread,
                 AccessibilityWindowManager.this,
-                mAccessibilityUserManager.getCurrentUserIdLocked(), windowId));
+                userId, windowId));
     }
 
     private void clearAccessibilityFocusMainThread(int userId, int windowId) {
@@ -2465,10 +2466,12 @@ public class AccessibilityWindowManager {
     /**
      * Checks if the window belongs to a proxy display and if so sends
      * WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED for that window and the previously focused window.
+     *
+     * @param userId the user id.
      * @param focusedWindowId the focused window id.
      * @return true if an observer is proxy-ed and contains the focused window.
      */
-    private boolean setProxyFocusLocked(int focusedWindowId) {
+    private boolean setProxyFocusLocked(@UserIdInt int userId, int focusedWindowId) {
         for (int i = 0; i < mDisplayWindowsObservers.size(); i++) {
             final DisplayWindowsObserver observer = mDisplayWindowsObservers.valueAt(i);
             if (observer != null && observer.mIsProxy
@@ -2484,7 +2487,7 @@ public class AccessibilityWindowManager {
                 // Previously focused window -> Clear focus on UI thread and send a focused event
                 // for losing focus
                 if (previouslyFocusedWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
-                    clearAccessibilityFocusLocked(previouslyFocusedWindowId);
+                    clearAccessibilityFocusLocked(userId, previouslyFocusedWindowId);
                     mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(
                             AccessibilityEvent.obtainWindowsChangedEvent(
                                     observer.mDisplayId, previouslyFocusedWindowId,
