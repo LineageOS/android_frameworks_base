@@ -478,7 +478,8 @@ constructor(
         if (DesktopExperienceFlags.ENABLE_FULLSCREEN_WINDOW_CONTROLS.isTrue()) {
             val isFullscreenOrInSplitScreen =
                 targetTaskInfo.isFullscreen ||
-                    splitScreenController.isTaskInSplitScreen(targetTaskInfo.taskId)
+                    (Flags.enableSplitscreenFullscreenHeader() &&
+                        splitScreenController.isTaskInSplitScreen(targetTaskInfo.taskId))
             isFullscreenOrInSplitScreen &&
                 rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetTaskInfo.displayId)
         } else {

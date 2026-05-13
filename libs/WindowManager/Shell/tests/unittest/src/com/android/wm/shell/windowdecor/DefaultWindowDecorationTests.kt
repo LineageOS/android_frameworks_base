@@ -272,7 +272,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SPLITSCREEN_FULLSCREEN_HEADER,
+    )
     fun getRelayoutParams_splitScreen_returnsFullscreenHeader_onDesktopFirstDisplay() {
         val task = createSplitScreenTask()
         whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
@@ -289,6 +292,27 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams = decoration.getRelayoutParams(task)
 
         assertTrue(relayoutParams.captionType == CaptionController.CaptionType.FULLSCREEN_HEADER)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_SPLITSCREEN_FULLSCREEN_HEADER)
+    fun getRelayoutParams_splitScreen_returnsAppHandle_onDesktopFirstDisplay_flagDisabled() {
+        val task = createSplitScreenTask()
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.captionType == CaptionController.CaptionType.APP_HANDLE)
     }
 
     @Test

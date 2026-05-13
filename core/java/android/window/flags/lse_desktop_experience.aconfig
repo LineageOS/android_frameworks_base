@@ -962,6 +962,16 @@ flag {
 }
 
 flag {
+    name: "enable_splitscreen_fullscreen_header"
+    namespace: "lse_desktop_experience"
+    description: "Enables fullscreen header for splitscreen apps"
+    bug: "512301042"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_stepped_cascading"
     namespace: "lse_desktop_experience"
     description: "Enable traditional stepped cascading for desktop windowing."
