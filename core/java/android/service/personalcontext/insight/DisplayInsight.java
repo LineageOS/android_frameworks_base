@@ -21,7 +21,6 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -29,19 +28,27 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.Objects;
 
 /**
  * An insight that contains information for display purposes with no particular action associated.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ *     context service and the role that insights play in it.
  */
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class DisplayInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";
 
     private final InsightDisplayDetails mDisplayDetails;
+
+    /** Creates an instance of {@link DisplayInsight} from the given display details. */
+    public DisplayInsight(@NonNull InsightDisplayDetails displayDetails) {
+        super(new ContextInsight.ConstructorParams.Builder().build());
+        mDisplayDetails = requireNonNull(displayDetails);
+    }
 
     /** Private constructor used by {@link Builder}. */
     private DisplayInsight(
@@ -62,12 +69,8 @@ public final class DisplayInsight extends ContextInsight {
     }
 
     /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
-    DisplayInsight(
-            @NonNull ContextInsight.ConstructorParams baseParams,
-            @NonNull Parcel src) {
-        this(
-                baseParams,
-                requireNonNull(src.readParcelable(null, InsightDisplayDetails.class)));
+    DisplayInsight(@NonNull ContextInsight.ConstructorParams baseParams, @NonNull Parcel src) {
+        this(baseParams, requireNonNull(src.readParcelable(null, InsightDisplayDetails.class)));
     }
 
     @Override
@@ -125,8 +128,10 @@ public final class DisplayInsight extends ContextInsight {
 
     /**
      * Builder for {@link DisplayInsight}.
+     *
+     * @deprecated use the {@link DisplayInsight} constructor instead.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @Deprecated
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final InsightDisplayDetails mDisplayDetails;
@@ -137,18 +142,18 @@ public final class DisplayInsight extends ContextInsight {
          *
          * @param displayDetails the display details of the insight.
          */
-        public Builder(
-                @NonNull InsightDisplayDetails displayDetails) {
+        public Builder(@NonNull InsightDisplayDetails displayDetails) {
             mDisplayDetails = requireNonNull(displayDetails);
         }
 
         /**
          * Adds an origin {@link ContextHint} to the resulting {@link DisplayInsight}. This hint
-         * will be used in determining how the insight should be delivered based on present
-         * {@link android.service.personalcontext.RenderToken}. It can also be potentially used
-         * to determine how the insight was formulated (attribution).
+         * will be used in determining how the insight should be delivered based on present {@link
+         * android.service.personalcontext.RenderToken}. It can also be potentially used to
+         * determine how the insight was formulated (attribution).
          *
          * @param hint the origin {@link ContextHint} to add
+         * @deprecated origin hints will be removed in a future version.
          */
         @NonNull
         public Builder addOriginHint(@NonNull PublishedContextHint hint) {
@@ -160,22 +165,11 @@ public final class DisplayInsight extends ContextInsight {
          * Adds a token to the resulting {@link ContextInsight}.
          *
          * @param token the token to add
+         * @deprecated tokens are no longer used.
          */
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(requireNonNull(token));
-            return this;
-        }
-
-        /**
-         * Sets the attribution details that can be shown to the user.
-         *
-         * @param attributionDetails Details to show user when they ask for how this insight was
-         *                           generated.
-         */
-        @NonNull
-        Builder setAttributionDetails(@Nullable AttributionDetails attributionDetails) {
-            mBaseBuilder.setAttributionDetails(attributionDetails);
             return this;
         }
 
