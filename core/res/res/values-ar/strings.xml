@@ -793,9 +793,11 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"يُرجى تقريب الهاتف منك"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"يجب تقريب الجهاز من وجهك"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"يُرجى رفع الهاتف للأعلى"</string>
-    <string name="face_acquired_too_high" product="desktop" msgid="717393614154504299">"يجب رفع الجهاز للأعلى"</string>
+    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
+    <skip />
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"يُرجى خفض الهاتف للأسفل"</string>
-    <string name="face_acquired_too_low" product="desktop" msgid="7695733281069538045">"يجب خفض الجهاز للأسفل"</string>
+    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
+    <skip />
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"يُرجى تحريك الهاتف لجهة اليسار"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"يجب تحريك الجهاز إلى اليسار"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"يُرجى تحريك الهاتف لجهة اليمين"</string>
@@ -1890,9 +1892,12 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"زيادة تعتيم الشاشة"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"سماعات الأذن الطبية"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"النقر التلقائي (فترة الثبات)"</string>
-    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
-    <skip />
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"تجاهُل النقرات المتكرّرة"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"مفاتيح الماوس"</string>
+    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
+    <skip />
+    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
+    <skip />
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"غير متّصلة"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"متّصلة"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"متّصلة حاليًا"</string>
@@ -2719,6 +2724,12 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"تحديث من أحد الوالدين"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"تمت إزالة \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" الآن"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"أصبح \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" متاحًا الآن"</string>
+    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"بثّ المحتوى للأجهزة الأخرى"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"الفاصل القابل للسحب"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"لا يمكن ضبط مستوى السطوع لأنّ التطبيق العلوي يتحكّم فيه"</string>
