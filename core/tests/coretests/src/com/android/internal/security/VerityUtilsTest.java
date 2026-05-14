@@ -244,6 +244,38 @@ public class VerityUtilsTest {
         assertTrue(verifySignature(sig, digest, cert));
     }
 
+    @Test
+    public void testGetFsverityDigestFromFsvMeta() throws Exception {
+        java.io.File tempFile = java.io.File.createTempFile("mock_fsv", ".fsv_meta");
+        try {
+            // 4-byte format version header + 256-byte fsverity_descriptor
+            byte[] mockFsvMeta = new byte[260];
+            mockFsvMeta[0] = 1; // version 1
+
+            // Fill a distinct pattern inside the 256-byte descriptor (offset 4 to 260)
+            byte[] expectedDescriptor = new byte[256];
+            for (int i = 0; i < 256; i++) {
+                expectedDescriptor[i] = (byte) (i % 255);
+                mockFsvMeta[4 + i] = (byte) (i % 255);
+            }
+
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(tempFile)) {
+                fos.write(mockFsvMeta);
+            }
+
+            byte[] expectedDigest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(expectedDescriptor);
+
+            byte[] parsedDigest =
+                    VerityUtils.getFsverityDigestFromFsvMeta(tempFile.getAbsolutePath());
+
+            assertTrue("Parsed digest must perfectly match the SHA-256 hash of the descriptor",
+                    Arrays.equals(expectedDigest, parsedDigest));
+        } finally {
+            tempFile.delete();
+        }
+    }
+
     private static boolean verifySignature(
             byte[] pkcs7Signature, byte[] fsverityDigest, byte[] certificateDerEncoded) {
         return VerityUtils.verifyPkcs7DetachedSignature(

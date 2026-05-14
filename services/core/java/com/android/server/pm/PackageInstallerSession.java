@@ -5522,6 +5522,21 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             if (!tmpFile.renameTo(toFile)) {
                 throw new IOException("Failed to rename " + tmpFile + " to " + toFile);
             }
+            // .fsv_meta files are generated during the build process and exist solely on the
+            // system partition. If we are inheriting a base APK from the system partition, we
+            // must enable fs-verity on the copied file so it retains its verification status.
+            if (new File(fromFile.getAbsolutePath() + ".fsv_meta").exists()) {
+                try {
+                    com.android.internal.security.VerityUtils.setUpFsverity(
+                            toFile.getAbsolutePath());
+                    if (LOGD) {
+                        Slog.d(TAG, "Successfully enabled fs-verity for base APK: "
+                                + toFile.getAbsolutePath());
+                    }
+                } catch (IOException e) {
+                    Slog.w(TAG, "Failed to set up fs-verity for " + toFile.getAbsolutePath(), e);
+                }
+            }
         }
         Slog.d(TAG, "Copied " + fromFiles.size() + " files into " + toDir);
     }
