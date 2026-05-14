@@ -41,6 +41,7 @@
 #include <cinttypes>
 #include <expected>
 #include <format>
+#include <optional>
 #include <sstream>
 #include <variant>
 #include <vector>
@@ -588,7 +589,7 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         if (result.has_value()) {
             status = OK;
         } else {
-            status = result.error().code();
+            status = result.error();
         }
 
         for (const InputMessage& msg : unfinishedInputMessages) {
