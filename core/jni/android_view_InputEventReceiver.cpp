@@ -1187,7 +1187,9 @@ static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak, jobject
     return reinterpret_cast<jlong>(receiver.get());
 }
 
-static void nativeDispose(JNIEnv* env, jclass clazz, jlong receiverPtr) {
+static void nativeDispose(JNIEnv* env, jclass clazz, jlong receiverPtr, jboolean finalized) {
+    LOG_ALWAYS_FATAL_IF(finalized && com::android::input::flags::migrate_to_new_input_consumer(),
+                        "InputEventReceiver was finalized without being disposed");
     sp<InputEventReceiverWrapper> receiver =
             reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     receiver->dispose();
@@ -1238,7 +1240,7 @@ static const JNINativeMethod gMethods[] = {
         {"nativeInit",
          "(Ljava/lang/ref/WeakReference;Landroid/view/InputChannel;Landroid/os/MessageQueue;)J",
          (void*)nativeInit},
-        {"nativeDispose", "(J)V", (void*)nativeDispose},
+        {"nativeDispose", "(JZ)V", (void*)nativeDispose},
         {"nativeFinishInputEvent", "(JIZ)V", (void*)nativeFinishInputEvent},
         {"nativeProbablyHasInput", "(J)Z", (void*)nativeProbablyHasInput},
         {"nativeConsumeBatchedInputEvents", "(JJ)Z", (void*)nativeConsumeBatchedInputEvents},

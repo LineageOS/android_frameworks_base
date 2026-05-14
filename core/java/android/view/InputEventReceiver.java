@@ -52,7 +52,7 @@ public abstract class InputEventReceiver {
 
     private static native long nativeInit(WeakReference<InputEventReceiver> receiver,
             InputChannel inputChannel, MessageQueue messageQueue);
-    private static native void nativeDispose(long receiverPtr);
+    private static native void nativeDispose(long receiverPtr, boolean finalized);
     private static native void nativeFinishInputEvent(long receiverPtr, int seq, boolean handled);
     private static native boolean nativeProbablyHasInput(long receiverPtr);
     private static native boolean nativeConsumeBatchedInputEvents(long receiverPtr,
@@ -131,7 +131,7 @@ public abstract class InputEventReceiver {
         }
 
         if (mReceiverPtr != 0) {
-            nativeDispose(mReceiverPtr);
+            nativeDispose(mReceiverPtr, finalized);
             mReceiverPtr = 0;
         }
 
