@@ -40,7 +40,6 @@ android_test {
         "junit-params",
         "mockito-target-minus-junit4",
         "platform-compat-test-rules",
-        "platform-compat-test-rules",
         "platform-test-annotations",
         "platformprotosnano",
         "service-permission.impl",
@@ -59,7 +58,6 @@ android_test {
         "servicestests-utils",
         "testables",
         "testng",
-        "truth",
         "truth",
     ],
 

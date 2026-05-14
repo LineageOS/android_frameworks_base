@@ -214,7 +214,6 @@ cc_test {
                 "libprotobuf-cpp-lite",
                 "libutils",
                 "libz",
-                "libz",
                 "libziparchive",
                 "server_configurable_flags",
             ],
