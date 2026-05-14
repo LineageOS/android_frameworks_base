@@ -33,10 +33,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A read-only snapshot of the UI structure of the screen.
+ * A read-only snapshot of the visible UI structure of the screen.
  *
- * <p>This structure provides a hierarchical and categorical representation of the current UI state,
- * containing the windows and their respective UI hierarchies.</p>
+ * <p>This structure provides a hierarchical and categorical representation of the current visible
+ * UI state, containing the visible windows and their respective visible UI hierarchies.</p>
  *
  * @hide
  */
@@ -45,10 +45,10 @@ public final class ComputerControlUiSnapshot {
     private final List<WindowNode> mWindows;
 
     /**
-     * Creates a snapshot of the UI structure from the given accessibility windows.
+     * Creates a snapshot of the visible UI structure from the given accessibility windows.
      *
      * @param windows The list of accessibility windows to capture.
-     * @return A read-only snapshot of the UI structure.
+     * @return A read-only snapshot of the visible UI structure.
      */
     @VisibleForTesting
     @NonNull
@@ -58,7 +58,10 @@ public final class ComputerControlUiSnapshot {
         List<WindowNode> windowNodes = new ArrayList<>(windows.size());
         for (AccessibilityWindowInfo window : windows) {
             if (window != null) {
-                windowNodes.add(new WindowNode(window));
+                AccessibilityNodeInfo rootNode = window.getRoot();
+                if (rootNode != null && rootNode.isVisibleToUser()) {
+                    windowNodes.add(new WindowNode(window, rootNode));
+                }
             }
         }
         return new ComputerControlUiSnapshot(windowNodes);
@@ -69,7 +72,7 @@ public final class ComputerControlUiSnapshot {
     }
 
     /**
-     * Returns the list of window nodes present on the screen.
+     * Returns the list of visible window nodes present on the screen.
      */
     @NonNull
     public List<WindowNode> getWindows() {
@@ -77,26 +80,22 @@ public final class ComputerControlUiSnapshot {
     }
 
     /**
-     * Represents a window in the UI structure snapshot.
+     * Represents a visible window in the UI structure snapshot.
      */
     public static final class WindowNode {
         private final Rect mBounds;
         @Nullable private final String mTitle;
-        @Nullable private final UiNode mRoot;
+        @NonNull private final UiNode mRoot;
 
-        private WindowNode(@NonNull AccessibilityWindowInfo window) {
+        private WindowNode(@NonNull AccessibilityWindowInfo window,
+                @NonNull AccessibilityNodeInfo rootNode) {
             mBounds = new Rect();
             window.getBoundsInScreen(mBounds);
 
             CharSequence title = window.getTitle();
             mTitle = title != null ? title.toString() : null;
 
-            AccessibilityNodeInfo rootNode = window.getRoot();
-            if (rootNode != null) {
-                mRoot = new UiNode(rootNode);
-            } else {
-                mRoot = null;
-            }
+            mRoot = new UiNode(rootNode);
         }
 
         /**
@@ -116,16 +115,16 @@ public final class ComputerControlUiSnapshot {
         }
 
         /**
-         * Returns the root UI node of the window's UI hierarchy, if available.
+         * Returns the root UI node of the window's visible UI hierarchy.
          */
-        @Nullable
+        @NonNull
         public UiNode getRoot() {
             return mRoot;
         }
     }
 
     /**
-     * Represents a UI element (node) within a window in the UI structure snapshot.
+     * Represents a visible UI element (node) within a window in the UI structure snapshot.
      */
     public static final class UiNode {
         private static final int FLAG_CLICKABLE = 1 << 0;
@@ -208,7 +207,7 @@ public final class ComputerControlUiSnapshot {
                 List<UiNode> children = new ArrayList<>(childCount);
                 for (int i = 0; i < childCount; i++) {
                     AccessibilityNodeInfo childNode = node.getChild(i);
-                    if (childNode != null) {
+                    if (childNode != null && childNode.isVisibleToUser()) {
                         children.add(new UiNode(childNode));
                     }
                 }
@@ -225,7 +224,7 @@ public final class ComputerControlUiSnapshot {
         }
 
         /**
-         * Returns child UI nodes of this element in the UI hierarchy.
+         * Returns visible child UI nodes of this element in the UI hierarchy.
          */
         @NonNull
         public List<UiNode> getChildren() {

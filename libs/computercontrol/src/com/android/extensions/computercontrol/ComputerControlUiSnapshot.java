@@ -29,10 +29,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A read-only snapshot of the UI structure of the screen.
+ * A read-only snapshot of the visible UI structure of the screen.
  *
- * <p>This structure provides a hierarchical and categorical representation of the current UI state,
- * containing the windows and their respective UI hierarchies.</p>
+ * <p>This structure provides a hierarchical and categorical representation of the current visible
+ * UI state, containing the visible windows and their respective visible UI hierarchies.</p>
  */
 public final class ComputerControlUiSnapshot {
 
@@ -51,7 +51,7 @@ public final class ComputerControlUiSnapshot {
     }
 
     /**
-     * Returns the list of window nodes present on the screen.
+     * Returns the list of visible window nodes present on the screen.
      */
     @NonNull
     public List<WindowNode> getWindows() {
@@ -59,19 +59,18 @@ public final class ComputerControlUiSnapshot {
     }
 
     /**
-     * Represents a window in the UI structure snapshot.
+     * Represents a visible window in the UI structure snapshot.
      */
     public static final class WindowNode {
         private final android.companion.virtual.computercontrol.ComputerControlUiSnapshot
                 .WindowNode mCoreWindowNode;
-        @Nullable
+        @NonNull
         private final UiNode mRoot;
 
         WindowNode(@NonNull android.companion.virtual.computercontrol.ComputerControlUiSnapshot
                 .WindowNode coreWindowNode) {
             mCoreWindowNode = Objects.requireNonNull(coreWindowNode);
-            var coreRoot = coreWindowNode.getRoot();
-            mRoot = coreRoot != null ? new UiNode(coreRoot) : null;
+            mRoot = new UiNode(coreWindowNode.getRoot());
         }
 
         /**
@@ -91,16 +90,16 @@ public final class ComputerControlUiSnapshot {
         }
 
         /**
-         * Returns the root UI node of the window's UI hierarchy, if available.
+         * Returns the root UI node of the window's visible UI hierarchy.
          */
-        @Nullable
+        @NonNull
         public UiNode getRoot() {
             return mRoot;
         }
     }
 
     /**
-     * Represents a UI element (node) within a window in the UI structure snapshot.
+     * Represents a visible UI element (node) within a window in the UI structure snapshot.
      */
     public static final class UiNode {
         private final android.companion.virtual.computercontrol.ComputerControlUiSnapshot
@@ -122,7 +121,7 @@ public final class ComputerControlUiSnapshot {
         }
 
         /**
-         * Returns child UI nodes of this element in the UI hierarchy.
+         * Returns visible child UI nodes of this element in the UI hierarchy.
          */
         @NonNull
         public List<UiNode> getChildren() {

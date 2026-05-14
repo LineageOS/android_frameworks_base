@@ -109,6 +109,7 @@ public class ComputerControlUiSnapshotTest {
         // Mock child node
         AccessibilityNodeInfo child = mock(AccessibilityNodeInfo.class);
         when(child.getText()).thenReturn("Child Text");
+        when(child.isVisibleToUser()).thenReturn(true);
         doAnswer(inv -> {
             Rect r = inv.getArgument(0);
             r.set(30, 40, 100, 100);
@@ -120,6 +121,7 @@ public class ComputerControlUiSnapshotTest {
         // Mock root node
         AccessibilityNodeInfo root = mock(AccessibilityNodeInfo.class);
         when(root.getText()).thenReturn("Root Text");
+        when(root.isVisibleToUser()).thenReturn(true);
         when(root.getContentDescription()).thenReturn("Root Desc");
         when(root.getHintText()).thenReturn("Root Hint");
         when(root.getClassName()).thenReturn("android.widget.FrameLayout");
@@ -183,5 +185,66 @@ public class ComputerControlUiSnapshotTest {
         assertThat(childNode.getText()).isEqualTo("Child Text");
         assertThat(childNode.isClickable()).isFalse();
         assertThat(childNode.getChildren()).isEmpty();
+    }
+
+    @Test
+    public void snapshot_filtersOutNonVisibleWindows() {
+        AccessibilityNodeInfo rootVisible = mock(AccessibilityNodeInfo.class);
+        when(rootVisible.getText()).thenReturn("Visible Root");
+        when(rootVisible.isVisibleToUser()).thenReturn(true);
+
+        AccessibilityWindowInfo windowVisible =
+                createWindow("Visible Window", null, rootVisible);
+
+        AccessibilityNodeInfo rootInvisible = mock(AccessibilityNodeInfo.class);
+        when(rootInvisible.getText()).thenReturn("Invisible Root");
+        when(rootInvisible.isVisibleToUser()).thenReturn(false);
+
+        AccessibilityWindowInfo windowInvisible =
+                createWindow("Invisible Window", null, rootInvisible);
+
+        AccessibilityWindowInfo windowNoRoot = createWindow("No Root Window", null, null);
+
+        ComputerControlUiSnapshot snapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(
+                        List.of(windowVisible, windowInvisible, windowNoRoot));
+
+        assertThat(snapshot.getWindows()).hasSize(1);
+        assertThat(snapshot.getWindows().get(0).getTitle()).isEqualTo("Visible Window");
+    }
+
+    @Test
+    public void snapshot_filtersOutNonVisibleSubtree() {
+        AccessibilityNodeInfo invisibleChildsChild = mock(AccessibilityNodeInfo.class);
+        when(invisibleChildsChild.getText()).thenReturn("Invisible Child's Child");
+        when(invisibleChildsChild.isVisibleToUser()).thenReturn(true);
+
+        AccessibilityNodeInfo invisibleChild = mock(AccessibilityNodeInfo.class);
+        when(invisibleChild.getText()).thenReturn("Invisible Child");
+        when(invisibleChild.isVisibleToUser()).thenReturn(false);
+        when(invisibleChild.getChildCount()).thenReturn(1);
+        when(invisibleChild.getChild(0)).thenReturn(invisibleChildsChild);
+
+        AccessibilityNodeInfo visibleChild = mock(AccessibilityNodeInfo.class);
+        when(visibleChild.getText()).thenReturn("Visible Child");
+        when(visibleChild.isVisibleToUser()).thenReturn(true);
+
+        AccessibilityNodeInfo hierarchyRoot = mock(AccessibilityNodeInfo.class);
+        when(hierarchyRoot.getText()).thenReturn("Hierarchy Root");
+        when(hierarchyRoot.isVisibleToUser()).thenReturn(true);
+        when(hierarchyRoot.getChildCount()).thenReturn(2);
+        when(hierarchyRoot.getChild(0)).thenReturn(visibleChild);
+        when(hierarchyRoot.getChild(1)).thenReturn(invisibleChild);
+
+        AccessibilityWindowInfo window = createWindow("Test Window", null, hierarchyRoot);
+
+        ComputerControlUiSnapshot snapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(List.of(window));
+
+        assertThat(snapshot.getWindows()).hasSize(1);
+        ComputerControlUiSnapshot.UiNode rootNode = snapshot.getWindows().get(0).getRoot();
+        assertThat(rootNode).isNotNull();
+        assertThat(rootNode.getChildren()).hasSize(1);
+        assertThat(rootNode.getChildren().get(0).getText()).isEqualTo("Visible Child");
     }
 }

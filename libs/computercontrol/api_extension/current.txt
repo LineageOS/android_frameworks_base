@@ -170,7 +170,7 @@ package com.android.extensions.computercontrol {
 
   public static final class ComputerControlUiSnapshot.WindowNode {
     method @NonNull public android.graphics.Rect getBounds();
-    method @Nullable public com.android.extensions.computercontrol.ComputerControlUiSnapshot.UiNode getRoot();
+    method @NonNull public com.android.extensions.computercontrol.ComputerControlUiSnapshot.UiNode getRoot();
     method @Nullable public String getTitle();
   }
 
