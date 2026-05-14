@@ -785,3 +785,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "dpm_security_level_wpa_only"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Support a new security level variant for WEP which will be excluded from security level personal in DPM."
+  bug: "507069678"
+}

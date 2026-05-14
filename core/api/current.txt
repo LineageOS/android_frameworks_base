@@ -8996,6 +8996,7 @@ package android.app.admin {
     field public static final int WIFI_SECURITY_ENTERPRISE_EAP = 2; // 0x2
     field public static final int WIFI_SECURITY_OPEN = 0; // 0x0
     field public static final int WIFI_SECURITY_PERSONAL = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.dpm_security_level_wpa_only") public static final int WIFI_SECURITY_PERSONAL_WPA = 4; // 0x4
     field public static final int WIPE_EUICC = 4; // 0x4
     field public static final int WIPE_EXTERNAL_STORAGE = 1; // 0x1
     field public static final int WIPE_RESET_PROTECTION_DATA = 2; // 0x2
