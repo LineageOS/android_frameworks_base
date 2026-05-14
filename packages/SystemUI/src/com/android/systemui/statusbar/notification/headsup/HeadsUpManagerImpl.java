@@ -138,9 +138,9 @@ public class HeadsUpManagerImpl
             StateFlowKt.MutableStateFlow(false);
     private final HashSet<String> mSwipedOutKeys = new HashSet<>();
     @VisibleForTesting
-    final HashSet<NotificationEntry> mEntriesToRemoveAfterExpand = new HashSet<>();
+    final HashSet<String> mEntriesToRemoveAfterExpand = new HashSet<>();
     @VisibleForTesting
-    final ArraySet<NotificationEntry> mEntriesToRemoveWhenReorderingAllowed
+    final ArraySet<String> mEntriesToRemoveWhenReorderingAllowed
             = new ArraySet<>();
 
     private boolean mReleaseOnExpandFinish;
@@ -444,10 +444,11 @@ public class HeadsUpManagerImpl
             for (NotificationEntry entry : getAllEntries().toList()) {
                 entry.setSeenInShade(true);
             }
-            for (NotificationEntry entry : mEntriesToRemoveAfterExpand) {
-                if (isHeadsUpEntry(entry.getKey())) {
+            List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveAfterExpand);
+            for (String key : entriesToRemove) {
+                if (isHeadsUpEntry(key)) {
                     // Maybe the heads-up was removed already
-                    removeEntry(entry.getKey(), REASON_ON_EXPANDING_FINISHED);
+                    removeEntry(key, REASON_ON_EXPANDING_FINISHED);
                 }
             }
         }
@@ -709,17 +710,9 @@ public class HeadsUpManagerImpl
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
         if (NotificationThrottleHun.isEnabled()) {
-            // If reorder was just allowed and we called onEntryRemoved while iterating over
-            // mEntriesToRemoveWhenReorderingAllowed, we should not remove from this list (and cause
-            // ArrayIndexOutOfBoundsException). We don't need to in this case anyway, because we
-            // clear mEntriesToRemoveWhenReorderingAllowed after removing these entries.
-            if (!reason.equals(REASON_REORDER_ALLOWED)) {
-                mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry);
-            }
+            mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
         }
-        if (!reason.equals(REASON_ON_EXPANDING_FINISHED)) {
-            mEntriesToRemoveAfterExpand.remove(entry);
-        }
+        mEntriesToRemoveAfterExpand.remove(entry.getKey());
     }
 
     private void updateTopHeadsUpFlow() {
@@ -880,7 +873,8 @@ public class HeadsUpManagerImpl
         if (mHeadsUpEntryMap.isEmpty()) {
             sb.append("(empty)");
         } else {
-            for (HeadsUpEntry entry : mHeadsUpEntryMap.values()) {
+            List<HeadsUpEntry> entries = new ArrayList<>(mHeadsUpEntryMap.values());
+            for (HeadsUpEntry entry : entries) {
                 sb.append("\n  ").append(entry.mEntry.getKey());
             }
         }
@@ -889,8 +883,9 @@ public class HeadsUpManagerImpl
         if (mEntriesToRemoveWhenReorderingAllowed.isEmpty()) {
             sb.append("(empty)");
         } else {
-            for (NotificationEntry entry : mEntriesToRemoveWhenReorderingAllowed) {
-                sb.append("\n  ").append(entry.getKey());
+            List<String> keys = new ArrayList<>(mEntriesToRemoveWhenReorderingAllowed);
+            for (String key : keys) {
+                sb.append("\n  ").append(key);
             }
         }
         return sb.toString();
@@ -957,10 +952,7 @@ public class HeadsUpManagerImpl
     }
 
     private void onAvalancheCleanup(HeadsUpEntry headsUpEntry, String reason) {
-        // Skip removal if we are currently iterating in these listeners
-        if (!reason.contains(REASON_REORDER_ALLOWED)) {
-            mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry);
-        }
+        mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
     }
 
     @Override
@@ -974,7 +966,8 @@ public class HeadsUpManagerImpl
         pw.print("  mSnoozeLengthMs="); pw.println(mSnoozeLengthMs);
         pw.print("  now="); pw.println(mSystemClock.elapsedRealtime());
         pw.print("  mUser="); pw.println(mUser);
-        for (HeadsUpEntry entry: mHeadsUpEntryMap.values()) {
+        List<HeadsUpEntry> entries = new ArrayList<>(mHeadsUpEntryMap.values());
+        for (HeadsUpEntry entry : entries) {
             pw.println(entry.mEntry);
         }
         int n = mSnoozedPackages.size();
@@ -1230,10 +1223,11 @@ public class HeadsUpManagerImpl
             }
         }
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(false);
-        for (NotificationEntry entry : mEntriesToRemoveWhenReorderingAllowed) {
-            if (entry != null && isHeadsUpEntry(entry.getKey())) {
+        List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveWhenReorderingAllowed);
+        for (String key : entriesToRemove) {
+            if (key != null && isHeadsUpEntry(key)) {
                 // Maybe the heads-up was removed already
-                removeEntry(entry.getKey(), REASON_REORDER_ALLOWED);
+                removeEntry(key, REASON_REORDER_ALLOWED);
             }
         }
         mEntriesToRemoveWhenReorderingAllowed.clear();
@@ -1347,7 +1341,7 @@ public class HeadsUpManagerImpl
             updateEntry(true /* updatePostTime */, "init");
 
             if (NotificationThrottleHun.isEnabled()) {
-                mEntriesToRemoveWhenReorderingAllowed.add(entry);
+                mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
                 if (!mVisualStabilityProvider.isReorderingAllowed()) {
                     entry.setSeenInShade(true);
                 }
@@ -1478,9 +1472,9 @@ public class HeadsUpManagerImpl
             // Notify the manager, that the posted time has changed.
             updateTopHeadsUpFlow();
 
-            mEntriesToRemoveAfterExpand.remove(mEntry);
+            mEntriesToRemoveAfterExpand.remove(mEntry.getKey());
             if (!NotificationThrottleHun.isEnabled()) {
-                mEntriesToRemoveWhenReorderingAllowed.remove(mEntry);
+                mEntriesToRemoveWhenReorderingAllowed.remove(mEntry.getKey());
             }
         }
 
@@ -1737,12 +1731,12 @@ public class HeadsUpManagerImpl
                         // We don't want to allow reordering while pulsing, but headsup need to
                         // time out anyway
                         && !entry.showingPulsing()) {
-                    mEntriesToRemoveWhenReorderingAllowed.add(entry);
+                    mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
                     mVisualStabilityProvider.addTemporaryReorderingAllowedListener(
                             mOnReorderingAllowedListener);
                     mLogger.logRemoveEntryWhenReorderingAllowed(entry);
                 } else if (mTrackingHeadsUp.getValue()) {
-                    mEntriesToRemoveAfterExpand.add(entry);
+                    mEntriesToRemoveAfterExpand.add(entry.getKey());
                     mLogger.logRemoveEntryAfterExpand(entry);
                 } else if (mVisualStabilityProvider.isReorderingAllowed()
                         || entry.showingPulsing()) {
