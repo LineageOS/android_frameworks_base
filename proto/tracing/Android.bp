@@ -28,9 +28,71 @@ package {
 // reference to this filegroup from system/core/tracing/Android.bp's
 // descriptor genrule. See rfcs/0017-out-of-tree-protos.md.
 filegroup {
-    name: "frameworks_base_tracing_protos",
+    name: "frameworks-base-tracing-protos",
     srcs: [
         "frameworks_base_tracing_protos.json",
         "frameworks_base_track_event.proto",
     ],
+}
+
+// Java codegen of the fw/base TrackEvent extensions.
+// Generates flat stream constants natively in com.android.internal.
+genrule {
+    name: "frameworks-base-tracing-javastream-protos-gen",
+    srcs: [
+        "frameworks_base_track_event.proto",
+        ":perfetto_javastream_filegroup_proto",
+    ],
+    tools: [
+        "aprotoc",
+        "protoc-gen-javastream",
+        "soong_zip",
+    ],
+    out: ["framework_javastream_protos_base.srcjar"],
+    cmd: "mkdir -p $(genDir)/out " +
+        "&& $(location aprotoc) " +
+        "--plugin=$(location protoc-gen-javastream) " +
+        "--javastream_out=$(genDir)/out " +
+        "-Iexternal/protobuf/src " +
+        "-Iexternal/perfetto " +
+        "-I . " +
+        "$(location frameworks_base_track_event.proto) " +
+        "&& $(location soong_zip) -jar -o $(out) -C $(genDir)/out -D $(genDir)/out",
+}
+
+java_library_static {
+    name: "frameworks-base-tracing-javastream-protos",
+    srcs: [":frameworks-base-tracing-javastream-protos-gen"],
+    sdk_version: "core_platform",
+    installable: false,
+}
+
+// Native Lite compilation for framework unit tests. Applies a custom jarjar
+// rule to rename the class structure to FrameworksBaseTrackEventLite to prevent
+// classpath shadowing against the Stream version packaged into framework.jar.
+java_library_static {
+    name: "frameworks-base-tracing-test-protos",
+    proto: {
+        type: "lite",
+        include_dirs: ["external/perfetto"],
+    },
+    srcs: ["frameworks_base_track_event.proto"],
+    libs: ["perfetto_trace_java_protos"],
+    jarjar_rules: "lite_for_tests_jarjar_rules.txt",
+    sdk_version: "current",
+}
+
+// The legacy AndroidTrackEvent Java API surface for framework consumers that
+// haven't yet migrated to com.android.internal.FrameworksBaseTrackEvent.*.
+// Soong target name preserved (was an auto-gen lib pre-OOT) so consumers'
+// static_libs deps keep resolving. Retired once all consumers have migrated.
+java_library_static {
+    name: "perfetto_trace_android_track_event_extension_java_protos",
+    srcs: ["AndroidTrackEventOuterClass.java"],
+    static_libs: [
+        "frameworks-base-tracing-javastream-protos",
+    ],
+    jarjar_rules: ":framework-jarjar-rules",
+    sdk_version: "core_platform",
+    installable: false,
 }
