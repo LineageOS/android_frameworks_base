@@ -70,8 +70,8 @@ class DisplayAddressTest {
     @Test
     fun testMatchDisplays_typeMismatch() {
         val physicalDisplayId1 = 123L
-        // Creates Physical
-        val address1 = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId1)
+        // Creates Network address for type mismatch test
+        val address1 = DisplayAddress.fromMacAddress("00:11:22:33:44:55")
 
         val physicalDisplayId2 = 123L
         val port2 = 2

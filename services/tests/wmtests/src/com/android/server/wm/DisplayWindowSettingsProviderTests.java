@@ -152,7 +152,8 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
     @Test
     public void testReadingDisplaySettingsFromStorage_UsePortAsId() {
-        mPrimaryDisplayInfo.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(
+            DISPLAY_MODEL, DISPLAY_PORT);
 
         final String displayIdentifier = "port:" + DISPLAY_PORT;
         prepareOverrideDisplaySettings(displayIdentifier, true /* usePortAsId */);
@@ -166,7 +167,7 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
     public void testReadingDisplaySettingsFromStorage_UsePortAsId_IncorrectAddress() {
         prepareOverrideDisplaySettings(mPrimaryDisplayIdentifier, true /* usePortAsId */);
 
-        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(123456);
+        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(123456, 0);
 
         // Verify that the entry is not matched and default settings are returned instead.
         final SettingsEntry expectedSettings = new SettingsEntry();
@@ -304,7 +305,8 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
         // Store config to use port as identifier.
         final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
-        secondaryDisplayInfo.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        secondaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(
+            DISPLAY_MODEL, DISPLAY_PORT);
 
         // Write some settings to storage.
         final DisplayWindowSettingsProvider provider = readDisplayWindowSettingsFromStorage();

@@ -181,7 +181,8 @@ public class NotifierTest {
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         LocalServices.addService(ActivityManagerInternal.class, mActivityManagerInternal);
 
-        mDefaultDisplayInfo.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        mDefaultDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(
+                DISPLAY_MODEL, DISPLAY_PORT);
         LocalServices.removeServiceForTest(DisplayManagerInternal.class);
         LocalServices.addService(DisplayManagerInternal.class, mDisplayManagerInternal);
 

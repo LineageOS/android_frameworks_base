@@ -35,8 +35,8 @@ private const val PHYSICAL_DISPLAY_ID_2 = 2L
 private const val MODE_ID_1 = 3
 private const val MODE_ID_2 = 4
 private const val LOGICAL_DISPLAY_ID = 5
-private val physicalAddress1 = DisplayAddress.fromPhysicalDisplayId(PHYSICAL_DISPLAY_ID_1)
-private val physicalAddress2 = DisplayAddress.fromPhysicalDisplayId(PHYSICAL_DISPLAY_ID_2)
+private val physicalAddress1 = DisplayAddress.fromPhysicalDisplayId(PHYSICAL_DISPLAY_ID_1, 0)
+private val physicalAddress2 = DisplayAddress.fromPhysicalDisplayId(PHYSICAL_DISPLAY_ID_2, 0)
 
 /**
  * Tests for ModeChangeObserver, comply with changes in b/31925610
