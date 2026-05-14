@@ -24,6 +24,7 @@ import com.android.systemui.volume.domain.interactor.AudioOutputInteractor
 import com.android.systemui.volume.domain.interactor.AudioSharingInteractor
 import com.android.systemui.volume.domain.model.AudioOutputDevice
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.MediaOutputComponentModel
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.SessionWithPlaybackState
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
 import com.android.systemui.volume.panel.shared.model.Result
@@ -57,8 +58,8 @@ constructor(
 ) {
 
     private val sessionWithPlaybackState: StateFlow<Result<SessionWithPlaybackState?>> =
-        mediaOutputInteractor.defaultActiveMediaSession
-            .filterData()
+        mediaOutputInteractor.activeMediaDeviceSessions
+            .defaultSession()
             .flatMapLatest { session ->
                 if (session == null) {
                     flowOf(null)
