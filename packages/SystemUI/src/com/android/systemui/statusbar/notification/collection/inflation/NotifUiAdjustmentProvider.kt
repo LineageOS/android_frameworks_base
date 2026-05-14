@@ -23,7 +23,7 @@ import android.os.Handler
 import android.os.HandlerExecutor
 import android.os.UserHandle
 import android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE
-import com.android.server.notification.Flags.screenshareNotificationHiding
+
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.settings.UserTracker
@@ -74,11 +74,9 @@ constructor(
     fun addDirtyListener(listener: Runnable) {
         if (dirtyListeners.isEmpty()) {
             lockscreenUserManager.addNotificationStateChangedListener(notifStateChangedListener)
-            if (screenshareNotificationHiding()) {
-                sensitiveNotifProtectionController.registerSensitiveStateListener(
-                    onSensitiveStateChangedListener
-                )
-            }
+            sensitiveNotifProtectionController.registerSensitiveStateListener(
+                onSensitiveStateChangedListener
+            )
             updateSnoozeEnabled()
             secureSettings.registerContentObserverForUserSync(
                 SHOW_NOTIFICATION_SNOOZE,
@@ -93,11 +91,9 @@ constructor(
         dirtyListeners.remove(listener)
         if (dirtyListeners.isEmpty()) {
             lockscreenUserManager.removeNotificationStateChangedListener(notifStateChangedListener)
-            if (screenshareNotificationHiding()) {
-                sensitiveNotifProtectionController.unregisterSensitiveStateListener(
-                    onSensitiveStateChangedListener
-                )
-            }
+            sensitiveNotifProtectionController.unregisterSensitiveStateListener(
+                onSensitiveStateChangedListener
+            )
             secureSettings.unregisterContentObserverSync(settingsObserver)
         }
     }
@@ -152,10 +148,7 @@ constructor(
             isSnoozeEnabled = isSnoozeSettingsEnabled && !entry.isCanceled,
             isMinimized = isEntryMinimized(entry),
             redactionType =
-                if (
-                    screenshareNotificationHiding() &&
-                        sensitiveNotifProtectionController.shouldProtectNotification(entry)
-                ) {
+                if (sensitiveNotifProtectionController.shouldProtectNotification(entry)) {
                     REDACTION_TYPE_PUBLIC
                 } else {
                     lockscreenUserManager.getRedactionType(entry)

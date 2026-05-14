@@ -27,7 +27,7 @@ import android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
+
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
@@ -123,7 +123,6 @@ class NotifUiAdjustmentProviderTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun sensitiveNotifProtectionStateChangeWillNotifDirty() {
         val dirtyListener = mock<Runnable>()
         adjustmentProvider.addDirtyListener(dirtyListener)
@@ -199,7 +198,6 @@ class NotifUiAdjustmentProviderTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun changeSensitiveNotifProtection_screenshareNotificationHidingEnabled_needReinflate() {
         whenever(sensitiveNotifProtectionController.shouldProtectNotification(entry))
             .thenReturn(false)
@@ -213,23 +211,6 @@ class NotifUiAdjustmentProviderTest : SysuiTestCase() {
 
         // Then: need re-inflation
         assertTrue(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment))
-    }
-
-    @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
-    fun changeSensitiveNotifProtection_screenshareNotificationHidingDisabled_noNeedReinflate() {
-        whenever(sensitiveNotifProtectionController.shouldProtectNotification(entry))
-            .thenReturn(false)
-        val oldAdjustment = adjustmentProvider.calculateAdjustment(entry)
-        assertEquals(REDACTION_TYPE_NONE, oldAdjustment.redactionType)
-
-        whenever(sensitiveNotifProtectionController.shouldProtectNotification(entry))
-            .thenReturn(true)
-        val newAdjustment = adjustmentProvider.calculateAdjustment(entry)
-        assertEquals(REDACTION_TYPE_NONE, newAdjustment.redactionType)
-
-        // Then: need no re-inflation
-        assertFalse(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment))
     }
 
     @Test

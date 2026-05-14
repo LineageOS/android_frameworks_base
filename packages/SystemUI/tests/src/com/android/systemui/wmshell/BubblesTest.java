@@ -28,7 +28,7 @@ import static android.service.notification.NotificationListenerService.REASON_PA
 import static android.service.notification.NotificationListenerService.REASON_PACKAGE_CHANGED;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
-import static com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING;
+
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -2512,19 +2512,11 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getLayerView().isExpanded()).isTrue();
     }
 
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
-    @Test
-    public void doesNotRegisterSensitiveStateListener() {
-        verifyNoMoreInteractions(mSensitiveNotificationProtectionController);
-    }
-
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Test
     public void registerSensitiveStateListener() {
         verify(mSensitiveNotificationProtectionController).registerSensitiveStateListener(any());
     }
 
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Test
     public void onSensitiveNotificationProtectionStateChanged() {
         verify(mSensitiveNotificationProtectionController, atLeastOnce())
