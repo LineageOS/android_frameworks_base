@@ -71,6 +71,7 @@ import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -93,6 +94,7 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.util.SparseIntArray;
 import android.view.KeyEvent;
 
@@ -109,6 +111,7 @@ import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -886,5 +889,79 @@ public class VolumeHelperTest {
             return streamMinVolume;
         }
         return streamVolume + 1;
+    }
+
+    @Test
+    public void testNotificationSoundPreference_observerDynamicallyUpdatesRingerMode()
+            throws Exception {
+        mSetFlagsRule.enableFlags(
+                com.android.systemui.shared.Flags.FLAG_NOTIFICATION_SOUND_ENABLED_PREFERENCE);
+        ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(AudioSystem.PLATFORM_PC);
+
+        Field singleVolumeField = AudioService.class.getDeclaredField("mIsSingleVolume");
+        singleVolumeField.setAccessible(true);
+        singleVolumeField.setBoolean(mAudioService, true);
+
+        Field showPrefField = AudioService.class.getDeclaredField(
+                "mShowNotificationSoundPreference");
+        showPrefField.setAccessible(true);
+        showPrefField.setBoolean(mAudioService, true);
+
+        Field observerField = AudioService.class.getDeclaredField("mSettingsObserver");
+        observerField.setAccessible(true);
+        ContentObserver observer = (ContentObserver) observerField.get(mAudioService);
+        assumeNotNull(observer);
+
+        mSettingsAdapter.putSystemIntForUser(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_ENABLED, 0, UserHandle.USER_CURRENT);
+        observer.onChange(false);
+        mTestLooper.dispatchAll();
+
+        assertEquals(
+                "Ringer mode should dynamically switch to silent when setting disabled",
+                AudioManager.RINGER_MODE_SILENT, mAudioService.getRingerModeInternal());
+
+        mSettingsAdapter.putSystemIntForUser(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_ENABLED, 1, UserHandle.USER_CURRENT);
+        observer.onChange(false);
+        mTestLooper.dispatchAll();
+
+        assertEquals(
+                "Ringer mode should dynamically switch to normal when setting enabled",
+                AudioManager.RINGER_MODE_NORMAL, mAudioService.getRingerModeInternal());
+    }
+
+    @Test
+    public void testNotificationSoundPreference_ignoredOnRegularDevice() throws Exception {
+        mSetFlagsRule.enableFlags(
+                com.android.systemui.shared.Flags.FLAG_NOTIFICATION_SOUND_ENABLED_PREFERENCE);
+        ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(
+                AudioSystem.PLATFORM_VOICE);
+
+        Field singleVolumeField = AudioService.class.getDeclaredField("mIsSingleVolume");
+        singleVolumeField.setAccessible(true);
+        singleVolumeField.setBoolean(mAudioService, false);
+
+        // Employs MyAudioService.setRingerModeAffectedStreams to populate base
+        // mapping bitmasks cleanly
+        ((MyAudioService) mAudioService).setRingerModeAffectedStreams(1 << AudioSystem.STREAM_RING);
+
+        assertTrue("STREAM_RING should remain affected by ringer mode on regular device",
+                mAudioService.isStreamAffectedByRingerMode(AudioSystem.STREAM_RING));
+
+        Field observerField = AudioService.class.getDeclaredField("mSettingsObserver");
+        observerField.setAccessible(true);
+        ContentObserver observer = (ContentObserver) observerField.get(mAudioService);
+        assumeNotNull(observer);
+
+        mAudioService.setRingerModeInternal(AudioManager.RINGER_MODE_NORMAL, "test");
+
+        mSettingsAdapter.putSystemIntForUser(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_ENABLED, 0, UserHandle.USER_CURRENT);
+        observer.onChange(false);
+        mTestLooper.dispatchAll();
+
+        assertEquals("Ringer mode should remain unchanged on regular multi-volume device",
+                AudioManager.RINGER_MODE_NORMAL, mAudioService.getRingerModeInternal());
     }
 }
