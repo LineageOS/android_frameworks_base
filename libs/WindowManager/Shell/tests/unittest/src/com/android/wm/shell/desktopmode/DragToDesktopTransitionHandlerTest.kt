@@ -13,11 +13,13 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
 import android.os.SystemProperties
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import android.view.SurfaceControl
+import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
 import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_IS_WALLPAPER
@@ -1043,6 +1045,80 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         mergeInterruptingTransition(mergeTarget = startTransition)
 
         verify(startDragFinishCallback, never()).onTransitionFinished(anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
+    fun mergeAnimation_toBackTransition_flagEnabled_handled() {
+        val startDragFinishCallback = mock<Transitions.TransitionFinishCallback>()
+        val task = createTask()
+        val startTransition =
+            startDrag(springHandler, task, finishCallback = startDragFinishCallback)
+
+        val toBackTransition = mock<IBinder>()
+        val toBackInfo =
+            TransitionInfo(WindowManager.TRANSIT_TO_BACK, 0).apply {
+                val otherTask = createTask().apply { taskId = task.taskId + 1 }
+                addChange(
+                    TransitionInfo.Change(mock(), mock()).apply {
+                        mode = WindowManager.TRANSIT_TO_BACK
+                        taskInfo = otherTask
+                    }
+                )
+                addRootLeash(Display.DEFAULT_DISPLAY, mock(), 0, 0)
+            }
+
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+
+        val startT = mock<SurfaceControl.Transaction>()
+        whenever(startT.show(any())).thenReturn(startT)
+        springHandler.mergeAnimation(
+            transition = toBackTransition,
+            info = toBackInfo,
+            startT = startT,
+            finishT = mock(),
+            mergeTarget = startTransition,
+            finishCallback = finishCallback,
+        )
+
+        verify(dragCancelCallback, never()).run()
+        assertThat(springHandler.inProgress).isTrue()
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
+    fun mergeAnimation_toBackTransition_flagDisabled_interrupts() {
+        val startDragFinishCallback = mock<Transitions.TransitionFinishCallback>()
+        val task = createTask()
+        val startTransition =
+            startDrag(springHandler, task, finishCallback = startDragFinishCallback)
+
+        val toBackTransition = mock<IBinder>()
+        val toBackInfo =
+            TransitionInfo(WindowManager.TRANSIT_TO_BACK, 0).apply {
+                val otherTask = createTask().apply { taskId = task.taskId + 1 }
+                addChange(
+                    TransitionInfo.Change(mock(), mock()).apply {
+                        mode = WindowManager.TRANSIT_TO_BACK
+                        taskInfo = otherTask
+                    }
+                )
+                addRootLeash(Display.DEFAULT_DISPLAY, mock(), 0, 0)
+            }
+
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+
+        springHandler.mergeAnimation(
+            transition = toBackTransition,
+            info = toBackInfo,
+            startT = mock(),
+            finishT = mock(),
+            mergeTarget = startTransition,
+            finishCallback = finishCallback,
+        )
+
+        verify(dragAnimator).cancelAnimator()
+        verify(dragCancelCallback).run()
     }
 
     @Test

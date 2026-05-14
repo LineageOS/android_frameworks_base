@@ -29,6 +29,7 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
@@ -42,6 +43,7 @@ import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.animation.FloatProperties
 import com.android.wm.shell.bubbles.BubbleController
@@ -809,6 +811,11 @@ sealed class DragToDesktopTransitionHandler(
             clearState()
             return
         }
+
+        if (mergeTransitToBackAnimation(info, startT, finishCallback, state)) {
+            return
+        }
+
         logW("unhandled merge transition: transitionInfo=%s", info)
         // Handle unknown incoming transitions by finishing the start transition. For now, only do
         // this if we've already requested a cancel- or end transition. If we've already merged the
@@ -818,6 +825,46 @@ sealed class DragToDesktopTransitionHandler(
         if (mergeTarget == state.startTransitionToken && !state.mergedEndTransition) {
             interruptStartTransition(state)
         }
+    }
+
+    /** Returns true if [TRANSIT_TO_BACK] animation has been merged. */
+    private fun mergeTransitToBackAnimation(
+        info: TransitionInfo,
+        startT: Transaction,
+        finishCallback: Transitions.TransitionFinishCallback,
+        state: TransitionState,
+    ): Boolean {
+        if (Flags.enableDragToDesktopToBackMerge() && info.type == TRANSIT_TO_BACK) {
+            val taskToBackChange =
+                info.changes.find { change ->
+                    change.mode == TRANSIT_TO_BACK && change.taskInfo?.taskId != state.draggedTaskId
+                }
+            if (taskToBackChange != null) {
+                logV("mergeAnimation: handling TO_BACK transition")
+                val leash = taskToBackChange.leash
+                // Ensure the leash stays visible for our animation by adding show to startT
+                startT.show(leash).apply()
+                val tx = transactionSupplier.get()
+                ValueAnimator.ofFloat(1f, 0f).apply {
+                    duration = 300
+                    addUpdateListener { animation ->
+                        val alpha = animation.animatedValue as Float
+                        tx.setAlpha(leash, alpha).apply()
+                    }
+                    addListener(
+                        object : AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: Animator) {
+                                tx.hide(leash).apply()
+                            }
+                        }
+                    )
+                    finishCallback.onTransitionFinished(/* wct= */ null)
+                    start()
+                }
+                return true
+            }
+        }
+        return false
     }
 
     private fun isCancelOrEndTransitionRequested(state: TransitionState): Boolean =
