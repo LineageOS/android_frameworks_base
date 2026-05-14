@@ -74,10 +74,9 @@ public final class DisplayInsight extends ContextInsight {
         return mDisplayDetails;
     }
 
-    @Hide
     @Override
     @InsightType
-    public int getInsightType() {
+    int getInsightType() {
         return INSIGHT_TYPE_DISPLAY;
     }
 

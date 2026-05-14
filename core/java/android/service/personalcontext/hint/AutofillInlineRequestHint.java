@@ -131,10 +131,9 @@ public class AutofillInlineRequestHint extends ContextHint {
         mFillEventHistory = bundle.getParcelable(KEY_FILL_EVENT_HISTORY, FillEventHistory.class);
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_AUTOFILL_INLINE_REQUEST;
     }
 

@@ -72,10 +72,9 @@ public final class UserInputHint extends ContextHint {
                 "Bundle must contain source app activity component name");
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_USER_INPUT;
     }
 

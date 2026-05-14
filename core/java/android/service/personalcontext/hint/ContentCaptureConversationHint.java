@@ -65,10 +65,9 @@ public final class ContentCaptureConversationHint extends ContextHint {
                         "Bundle must contain conversation event"));
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_CONVERSATION;
     }
 

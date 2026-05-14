@@ -44662,6 +44662,48 @@ package android.service.persistentdata {
 
 }
 
+package android.service.personalcontext.hint {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class BundleHint extends android.service.personalcontext.hint.ContextHint {
+    method @NonNull public android.os.Bundle getDataBundle();
+    method @NonNull public String getHintTypeName();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleHint.Builder {
+    ctor public BundleHint.Builder();
+    method @NonNull public android.service.personalcontext.hint.BundleHint build();
+    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setDataBundle(@NonNull android.os.Bundle);
+    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setHintTypeName(@Nullable String);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
+    method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getAttributionHints();
+    method @NonNull public final java.time.Instant getCreationTime();
+    method @Nullable public java.time.Instant getPublishedTime();
+    method @Nullable public String getPublishingPackage();
+  }
+
+}
+
+package android.service.personalcontext.insight {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class BundleInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.os.Bundle getDataBundle();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleInsight.Builder {
+    ctor public BundleInsight.Builder();
+    method @NonNull public android.service.personalcontext.insight.BundleInsight build();
+    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setDataBundle(@NonNull android.os.Bundle);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public final java.util.UUID getInsightId();
+    method public boolean hasAttribution();
+  }
+
+}
+
 package android.service.quickaccesswallet {
 
   public interface GetWalletCardsCallback {

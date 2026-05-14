@@ -3637,7 +3637,7 @@ package android.service.personalcontext.hint {
     ctor public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.autofill.AutofillValue, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.service.personalcontext.hint.autofill.AugmentedAutofillProxy);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class ContextHint {
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
     method @NonNull public static android.service.personalcontext.hint.ContextHint createHintFromBundle(@Nullable android.os.Bundle);
     method @NonNull public android.os.Bundle toBundle();
   }
@@ -3684,7 +3684,7 @@ package android.service.personalcontext.hint.autofill {
 
 package android.service.personalcontext.insight {
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class ContextInsight {
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
     method @NonNull public static android.service.personalcontext.insight.ContextInsight createInsightFromBundle(@Nullable android.os.Bundle);
     method @NonNull public android.os.Bundle toBundle();
   }

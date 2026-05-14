@@ -167,8 +167,6 @@ public class InsightSurfaceClientInfoTest {
 
         final ContextInsight receivedInsight = insightArgumentCaptor.getValue().getContextInsight();
 
-        assertThat(receivedInsight.getInsightType()).isEqualTo(ContextInsight.INSIGHT_TYPE_BUNDLE);
-
         final BundleInsight asBundleInsight = (BundleInsight) receivedInsight;
         assertThat(asBundleInsight.getDataBundle().getString(key)).isEqualTo(value);
 

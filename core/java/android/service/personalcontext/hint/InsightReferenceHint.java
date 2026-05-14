@@ -69,10 +69,9 @@ public final class InsightReferenceHint extends ContextHint {
         return mInsightId;
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_INSIGHT_REFERENCE;
     }
 

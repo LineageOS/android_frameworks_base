@@ -77,10 +77,9 @@ public final class HintInvalidationHint extends ContextHint {
                 UUID.fromString(bundle.getString(KEY_HINT_ID)));
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_HINT_INVALIDATION;
     }
 
