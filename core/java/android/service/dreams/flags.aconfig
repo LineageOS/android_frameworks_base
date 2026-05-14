@@ -70,6 +70,16 @@ flag {
     bug: "487613819"
 }
 
+flag {
+    name: "dreams_switcher_right_click_enabled"
+    namespace: "systemui"
+    description: "Whether the mouse right-click to open the dream switcher is enabled."
+    bug: "488405401"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 
 flag {
     name: "nap_when_dream_enabled"
