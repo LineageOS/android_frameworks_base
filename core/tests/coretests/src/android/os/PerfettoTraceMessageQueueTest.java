@@ -25,6 +25,9 @@ import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
 
+import com.android.internal.FrameworksBaseTrackEventLite;
+import com.android.internal.FrameworksBaseTrackEventLite.AndroidMessageQueue;
+import com.android.internal.FrameworksBaseTrackEventLite.FrameworksBaseTrackEvent;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 
 import com.google.protobuf.ExtensionRegistryLite;
@@ -35,9 +38,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import perfetto.protos.AndroidTrackEventOuterClass;
-import perfetto.protos.AndroidTrackEventOuterClass.AndroidMessageQueue;
-import perfetto.protos.AndroidTrackEventOuterClass.AndroidTrackEvent;
 import perfetto.protos.DataSourceConfigOuterClass;
 import perfetto.protos.InternedDataOuterClass;
 import perfetto.protos.TraceConfigOuterClass;
@@ -154,7 +154,7 @@ public class PerfettoTraceMessageQueueTest {
         assertThat(latch.await(100, TimeUnit.MILLISECONDS)).isTrue();
 
         ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
-        AndroidTrackEventOuterClass.registerAllExtensions(registry);
+        FrameworksBaseTrackEventLite.registerAllExtensions(registry);
 
         byte[] traceData;
         if (mPerfettoV3FlagWhenRunning) {
@@ -185,9 +185,9 @@ public class PerfettoTraceMessageQueueTest {
             } else if (packet.hasTrackEvent()) {
                 TrackEventOuterClass.TrackEvent event = packet.getTrackEvent();
                 if (event.getType() == TrackEventOuterClass.TrackEvent.Type.TYPE_INSTANT) {
-                    if (event.hasExtension(AndroidTrackEvent.messageQueue)) {
+                    if (event.hasExtension(FrameworksBaseTrackEvent.messageQueue)) {
                         AndroidMessageQueue mqEvent =
-                                event.getExtension(AndroidTrackEvent.messageQueue);
+                                event.getExtension(FrameworksBaseTrackEvent.messageQueue);
                         if (!mqEvent.getReceivingThreadName().equals(mqReceiverThreadName)) {
                             // Ignore messages not posted by this test.
                             continue;
@@ -198,9 +198,9 @@ public class PerfettoTraceMessageQueueTest {
                     }
                 } else if (event.getType()
                         == TrackEventOuterClass.TrackEvent.Type.TYPE_SLICE_BEGIN) {
-                    if (event.hasExtension(AndroidTrackEvent.messageQueue)) {
+                    if (event.hasExtension(FrameworksBaseTrackEvent.messageQueue)) {
                         AndroidMessageQueue mqEvent =
-                                event.getExtension(AndroidTrackEvent.messageQueue);
+                                event.getExtension(FrameworksBaseTrackEvent.messageQueue);
                         if (!mqEvent.getReceivingThreadName().equals(mqReceiverThreadName)) {
                             // Ignore messages not posted by this test.
                             continue;
