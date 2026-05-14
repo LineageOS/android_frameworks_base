@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -42,6 +43,7 @@ import android.Manifest;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Context;
+import android.media.IMediaRouter2Manager;
 import android.media.IMediaRouterService;
 import android.media.MediaRoute2Info;
 import android.media.MediaRouter2;
@@ -94,6 +96,7 @@ public class MediaRouter2Test {
     private Context mContext;
     private MediaRouter2 mLocalMediaRouter2;
     private MediaRouter2 mProxyMediaRouter2;
+    private IMediaRouter2Manager mProxyRouterClient;
     private IMediaRouterService.Stub mMockService;
     private UiAutomation mUiAutomation;
     private final Map<ScanToken, MediaRouter2> mScanTokens = new HashMap<>();
@@ -128,7 +131,12 @@ public class MediaRouter2Test {
         when(mMockService.getRemoteSessions(any())).thenReturn(List.of());
         MediaRouter2.instrument(mMockService);
         mLocalMediaRouter2 = MediaRouter2.getInstance(mContext);
+        ArgumentCaptor<IMediaRouter2Manager> clientCaptor =
+                ArgumentCaptor.forClass(IMediaRouter2Manager.class);
         mProxyMediaRouter2 = MediaRouter2.getInstance(mContext, mContext.getPackageName());
+        verify(mMockService)
+                .registerProxyRouter(clientCaptor.capture(), anyString(), anyString(), any());
+        mProxyRouterClient = clientCaptor.getValue();
         clearInvocations(mMockService);
     }
 
@@ -675,6 +683,7 @@ public class MediaRouter2Test {
 
     @Test
     @EnableFlags(Flags.FLAG_CONVERGE_MR2_REQUEST_SCAN_AND_START_SCAN)
+    @DisableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
     public void startScan_proxyRouter_callsUpdateScanningState() throws Exception {
 
         mProxyMediaRouter2.startScan();
@@ -708,6 +717,116 @@ public class MediaRouter2Test {
 
         verify(mMockService, times(0))
                 .updateScanningState(any(), eq(SCANNING_STATE_NOT_SCANNING), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public void getRoutes_proxyRouter_filtersByScanRequestRoutingTypes() throws Exception {
+        MediaRoute2Info remoteRoute =
+                new MediaRoute2Info.Builder("remote_route", "Remote Route")
+                        .addFeature("feature")
+                        .build();
+        MediaRoute2Info mirroringRoute =
+                new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
+                        .addFeature("feature")
+                        .setSupportedRoutingTypes(
+                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+
+        RouteDiscoveryPreference preference =
+                new RouteDiscoveryPreference.Builder(List.of("feature"), false).build();
+        mProxyRouterClient.notifyDiscoveryPreferenceChanged(mContext.getPackageName(), preference);
+        mProxyRouterClient.notifyRoutesUpdated(List.of(remoteRoute, mirroringRoute), List.of());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute);
+        ScanRequest mirroringScanRequest =
+                new ScanRequest.Builder()
+                        .setRoutingTypes(Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+        ScanToken mirroringToken = mProxyMediaRouter2.requestScan(mirroringScanRequest);
+        mScanTokens.put(mirroringToken, mProxyMediaRouter2);
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute, mirroringRoute);
+        mProxyMediaRouter2.cancelScanRequest(mirroringToken);
+        mScanTokens.remove(mirroringToken);
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public void getRoutes_proxyRouter_routeRemovedCallbackWhenScanCancelled() throws Exception {
+        MediaRoute2Info remoteRoute =
+                new MediaRoute2Info.Builder("remote_route", "Remote Route")
+                        .addFeature("feature")
+                        .build();
+        MediaRoute2Info mirroringRoute =
+                new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
+                        .addFeature("feature")
+                        .setSupportedRoutingTypes(
+                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+        RouteDiscoveryPreference preference =
+                new RouteDiscoveryPreference.Builder(List.of("feature"), false).build();
+        mProxyRouterClient.notifyDiscoveryPreferenceChanged(mContext.getPackageName(), preference);
+        mProxyRouterClient.notifyRoutesUpdated(List.of(remoteRoute, mirroringRoute), List.of());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        MediaRouter2.RouteCallback mockCallback = mock(MediaRouter2.RouteCallback.class);
+        mProxyMediaRouter2.registerRouteCallback(
+                Runnable::run, mockCallback, RouteDiscoveryPreference.EMPTY);
+        ScanRequest mirroringScanRequest =
+                new ScanRequest.Builder()
+                        .setRoutingTypes(Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+        ScanToken mirroringToken = mProxyMediaRouter2.requestScan(mirroringScanRequest);
+        mScanTokens.put(mirroringToken, mProxyMediaRouter2);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        clearInvocations(mockCallback);
+
+        mProxyMediaRouter2.cancelScanRequest(mirroringToken);
+        mScanTokens.remove(mirroringToken);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        ArgumentCaptor<List<MediaRoute2Info>> routesCaptor = ArgumentCaptor.forClass(List.class);
+        verify(mockCallback, atLeastOnce()).onRoutesUpdated(routesCaptor.capture());
+        assertThat(routesCaptor.getValue()).doesNotContain(mirroringRoute);
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public void getRoutes_proxyRouter_routeNotVisibleUntilRoutingTypeRequested() throws Exception {
+        MediaRoute2Info remoteRoute =
+                new MediaRoute2Info.Builder("remote_route", "Remote Route")
+                        .addFeature("feature")
+                        .build();
+        MediaRoute2Info mirroringRoute =
+                new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
+                        .addFeature("feature")
+                        .setSupportedRoutingTypes(
+                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+        RouteDiscoveryPreference preference =
+                new RouteDiscoveryPreference.Builder(List.of("feature"), false).build();
+        mProxyRouterClient.notifyDiscoveryPreferenceChanged(mContext.getPackageName(), preference);
+        mProxyRouterClient.notifyRoutesUpdated(List.of(remoteRoute, mirroringRoute), List.of());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute);
+        MediaRouter2.RouteCallback mockCallback = mock(MediaRouter2.RouteCallback.class);
+        mProxyMediaRouter2.registerRouteCallback(
+                Runnable::run, mockCallback, RouteDiscoveryPreference.EMPTY);
+        ScanRequest mirroringScanRequest =
+                new ScanRequest.Builder()
+                        .setRoutingTypes(Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .build();
+
+        ScanToken mirroringToken = mProxyMediaRouter2.requestScan(mirroringScanRequest);
+        mScanTokens.put(mirroringToken, mProxyMediaRouter2);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertThat(mProxyMediaRouter2.getRoutes()).containsExactly(remoteRoute, mirroringRoute);
+        ArgumentCaptor<List<MediaRoute2Info>> routesCaptor = ArgumentCaptor.forClass(List.class);
+        verify(mockCallback, atLeastOnce()).onRoutesUpdated(routesCaptor.capture());
+        assertThat(routesCaptor.getValue()).contains(mirroringRoute);
     }
 
     /** Triggers a scan request and cancels the request during tear down. */
