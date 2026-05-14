@@ -11063,6 +11063,16 @@ public class CarrierConfigManager {
             "satellite_supported_msg_apps_string_array";
 
     /**
+     * A boolean indicating whether the carrier website contains the list of supported apps.
+     *
+     * The default value is {@code false}.
+     *
+     * @hide
+     */
+    public static final String KEY_SATELLITE_CARRIER_WEBSITE_CONTAIN_SUPPORTED_APPS_BOOL =
+            "satellite_carrier_website_contain_supported_apps_bool";
+
+    /**
      * Indicating whether DUN APN should be disabled when the device is roaming. In that case,
      * the default APN (i.e. internet) will be used for tethering.
      *
@@ -12683,6 +12693,7 @@ public class CarrierConfigManager {
                 });
         sDefaults.putStringArray(KEY_SATELLITE_SUPPORTED_MSG_APPS_STRING_ARRAY, new String[]{
                 "com.google.android.apps.messaging"});
+        sDefaults.putBoolean(KEY_SATELLITE_CARRIER_WEBSITE_CONTAIN_SUPPORTED_APPS_BOOL, false);
         sDefaults.putBoolean(KEY_DISABLE_DUN_APN_WHILE_ROAMING_WITH_PRESET_APN_BOOL, false);
         sDefaults.putBoolean(KEY_EMERGENCY_MESSAGING_SUPPORTED_BOOL, false);
         sDefaults.putPersistableBundle(
