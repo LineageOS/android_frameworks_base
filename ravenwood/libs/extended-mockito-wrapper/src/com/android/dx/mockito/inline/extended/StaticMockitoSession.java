@@ -15,27 +15,79 @@
  */
 package com.android.dx.mockito.inline.extended;
 
+import org.mockito.MockSettings;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
+import org.mockito.stubbing.OngoingStubbing;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class StaticMockitoSession implements MockitoSession {
+    static class StaticMocking<T> {
+        final Class<T> mClazz;
+        final Answer<?> mDefaultAnswer;
+        final MockSettings mSettings;
+
+        StaticMocking(Class<T> clazz, Answer<?> defaultAnswer, MockSettings settings) {
+            this.mClazz = clazz;
+            this.mDefaultAnswer = defaultAnswer;
+            this.mSettings = settings;
+        }
+    }
+
+    static class StaticStubbing {
+        final MockedMethod<?> mMethod;
+        final MockedVoidMethod mVoidMethod;
+        final StaticCapableStubber mStubber;
+
+        StaticStubbing(MockedMethod<?> method, StaticCapableStubber stubber) {
+            mMethod = method;
+            mVoidMethod = null;
+            mStubber = stubber;
+        }
+
+        StaticStubbing(MockedVoidMethod method, StaticCapableStubber stubber) {
+            mMethod = null;
+            mVoidMethod = method;
+            mStubber = stubber;
+        }
+
+        void replay(StaticMockitoSession session) {
+            Collection<MockedStatic<?>> mocks = session.getStaticMocks();
+            for (MockedStatic<?> ms : mocks) {
+                if (mMethod != null) {
+                    mStubber.applyActions((OngoingStubbing) ms.when(mMethod::get));
+                } else {
+                    mStubber.applyActions(ms.when(mVoidMethod::run));
+                }
+                return;
+            }
+        }
+    }
+
     private final MockitoSession mSession;
-    private final Map<Class<?>, MockedStatic<?>> mStaticMocks = new HashMap<>();
+    private final List<StaticMocking<?>> mMockingConfigs;
+    private final Map<Thread, Map<Class<?>, MockedStatic<?>>> mThreadStaticMocks = new HashMap<>();
+    private final List<StaticStubbing> mStubbings = new ArrayList<>();
+
     private final Map<Class<?>, Object> mMarkers = new HashMap<>();
     private final Map<Object, Class<?>> mMarkerToClass = new HashMap<>();
 
-    StaticMockitoSession(MockitoSession session) {
+    StaticMockitoSession(MockitoSession session, List<StaticMocking<?>> configs) {
         mSession = session;
+        mMockingConfigs = new ArrayList<>(configs);
     }
 
-    void addStaticMock(Class<?> clazz, MockedStatic<?> mockedStatic) {
-        mStaticMocks.put(clazz, mockedStatic);
+    synchronized void addStaticMock(Class<?> clazz, MockedStatic<?> mockedStatic) {
+        mThreadStaticMocks.computeIfAbsent(Thread.currentThread(), t -> new HashMap<>())
+                .put(clazz, mockedStatic);
     }
 
     <T> T getMarker(Class<T> clazz) {
@@ -50,12 +102,52 @@ public class StaticMockitoSession implements MockitoSession {
         return mMarkerToClass.get(marker);
     }
 
-    Collection<MockedStatic<?>> getStaticMocks() {
-        return mStaticMocks.values();
+    synchronized Collection<MockedStatic<?>> getStaticMocks() {
+        Map<Class<?>, MockedStatic<?>> mocks = mThreadStaticMocks.get(Thread.currentThread());
+        return mocks != null ? mocks.values() : List.of();
     }
 
-    public <T> MockedStatic<T> getStaticMock(Class<T> clazz) {
-        return (MockedStatic<T>) mStaticMocks.get(clazz);
+    public synchronized <T> MockedStatic<T> getStaticMock(Class<T> clazz) {
+        Map<Class<?>, MockedStatic<?>> mocks = mThreadStaticMocks.get(Thread.currentThread());
+        return mocks != null ? (MockedStatic<T>) mocks.get(clazz) : null;
+    }
+
+    synchronized void addStubbing(StaticStubbing stubbing) {
+        mStubbings.add(stubbing);
+    }
+
+    public void initMocksOnCurrentThread() {
+        synchronized (this) {
+            if (mThreadStaticMocks.containsKey(Thread.currentThread())) {
+                return;
+            }
+            for (StaticMocking<?> m : mMockingConfigs) {
+                if (m.mSettings != null) {
+                    addStaticMock(m.mClazz, Mockito.mockStatic(m.mClazz, m.mSettings));
+                } else if (m.mDefaultAnswer != null) {
+                    addStaticMock(m.mClazz, Mockito.mockStatic(m.mClazz, m.mDefaultAnswer));
+                } else {
+                    addStaticMock(m.mClazz, Mockito.mockStatic(m.mClazz));
+                }
+            }
+
+            // Replay existing stubbings
+            for (StaticStubbing stubbing : mStubbings) {
+                stubbing.replay(this);
+            }
+        }
+    }
+
+    public void cleanUpMocksOnCurrentThread() {
+        Map<Class<?>, MockedStatic<?>> mocks;
+        synchronized (this) {
+            mocks = mThreadStaticMocks.remove(Thread.currentThread());
+        }
+        if (mocks != null) {
+            for (MockedStatic<?> ms : mocks.values()) {
+                ms.close();
+            }
+        }
     }
 
     @Override
@@ -71,8 +163,13 @@ public class StaticMockitoSession implements MockitoSession {
     @Override
     public void finishMocking(Throwable failure) {
         try {
-            for (MockedStatic<?> ms : mStaticMocks.values()) {
-                ms.close();
+            synchronized (this) {
+                for (Map<Class<?>, MockedStatic<?>> mocks : mThreadStaticMocks.values()) {
+                    for (MockedStatic<?> ms : mocks.values()) {
+                        ms.close();
+                    }
+                }
+                mThreadStaticMocks.clear();
             }
         } finally {
             mSession.finishMocking(failure);

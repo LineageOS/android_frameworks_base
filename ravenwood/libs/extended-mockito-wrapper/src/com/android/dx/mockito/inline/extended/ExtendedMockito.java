@@ -42,7 +42,7 @@ public class ExtendedMockito extends Mockito {
         sSessions.remove(session);
     }
 
-    static StaticMockitoSession getSession() {
+    public static StaticMockitoSession getSession() {
         ensureEnabled();
         if (sSessions.isEmpty()) {
             return null;

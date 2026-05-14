@@ -16,20 +16,34 @@
 
 package android.platform.test.ravenwood;
 
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Looper;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+import com.android.ravenwood.extendedmockito.RavenwoodExtendedMockitoBridge;
 
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Reach out to g/ravenwood if you need any features in it.
  */
 public final class RavenwoodRule implements TestRule {
     final RavenwoodTestProperties mProperties = new RavenwoodTestProperties();
+
+    /**
+     * Keep track of the number of calls to {@link #initExtendedMocksOnLooper(Looper)}
+     * and {@link #cleanUpExtendedMocksOnCurrentThread(Looper)}, and fail the test if
+     * they're not balanced.
+     */
+    private final AtomicInteger mStaticMockInitCount = new AtomicInteger();
 
     /**
      * Implement this interface to apply RavenwoodRule on legacy JUnit3 testcases.
@@ -92,6 +106,10 @@ public final class RavenwoodRule implements TestRule {
     @Override
     public Statement apply(Statement base, Description description) {
         if (!isOnRavenwood()) {
+            // Return the statement as-is on device tests.
+            // We don't want to wrap it in here unless we absolutely must do it,
+            // because showing the word "Ravenwood" on a device side stack trace is confusing
+            // and misleading.
             return base;
         }
         return new Statement() {
@@ -100,6 +118,10 @@ public final class RavenwoodRule implements TestRule {
                 RavenwoodAwareTestRunner.onRavenwoodRuleEnter(description, RavenwoodRule.this);
                 try {
                     base.evaluate();
+                    if (mStaticMockInitCount.get() != 0) {
+                        fail("Unbalanced RavenwoodRule.initExtendedMocksOnLooper() and"
+                                + " cleanUpExtendedMocksOnCurrentThread() in test: " + description);
+                    }
                 } finally {
                     RavenwoodAwareTestRunner.onRavenwoodRuleExit(description, RavenwoodRule.this);
                 }
@@ -198,5 +220,42 @@ public final class RavenwoodRule implements TestRule {
      */
     public static void loadJniLibrary(String libname) {
         RavenwoodInternalUtils.loadJniLibrary(libname);
+    }
+
+    /**
+     * Used with "extended-mockito-wrapper" to propagate static mocks set up on the current
+     * thread to another Looper thread.
+     *
+     * See {@code frameworks/base/ravenwood/tests/mockito/src/com/android/ravenwoodtest/mockito/RavenwoodMockitoThreadTest.java}
+     * as an example.
+     */
+    public void initExtendedMocksOnLooper(Looper l) {
+        mStaticMockInitCount.incrementAndGet();
+        if (!isOnRavenwood()) {
+            return;
+        }
+        RavenwoodUtils.runOnLooperAsAsyncAndWait(l, () -> {
+            RavenwoodExtendedMockitoBridge.initMocksOnCurrentThread();
+            return null;
+        });
+    }
+
+    /**
+     * Used with "extended-mockito-wrapper" to propagate static mocks set up on the current
+     * thread to another Looper thread.
+     *
+     * See {@code frameworks/base/ravenwood/tests/mockito/src/com/android/ravenwoodtest/mockito/RavenwoodMockitoThreadTest.java}
+     * as an example.
+     */
+    public void cleanUpExtendedMocksOnCurrentThread(Looper l) {
+        assertTrue("Too many cleanUpExtendedMocksOnCurrentThread() calls!",
+                mStaticMockInitCount.decrementAndGet() >= 0);
+        if (!isOnRavenwood()) {
+            return;
+        }
+        RavenwoodUtils.runOnLooperAsAsyncAndWait(l, () -> {
+            RavenwoodExtendedMockitoBridge.cleanUpMocksOnCurrentThread();
+            return null;
+        });
     }
 }

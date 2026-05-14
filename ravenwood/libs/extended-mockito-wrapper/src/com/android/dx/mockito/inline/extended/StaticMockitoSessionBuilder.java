@@ -27,36 +27,24 @@ import java.util.List;
 
 public class StaticMockitoSessionBuilder implements MockitoSessionBuilder {
     private final MockitoSessionBuilder mBuilder;
-    private final List<StaticMocking<?>> mStaticMockings = new ArrayList<>();
-
-    private static class StaticMocking<T> {
-        final Class<T> mClazz;
-        final Answer<?> mDefaultAnswer;
-        final MockSettings mSettings;
-
-        StaticMocking(Class<T> clazz, Answer<?> defaultAnswer, MockSettings settings) {
-            this.mClazz = clazz;
-            this.mDefaultAnswer = defaultAnswer;
-            this.mSettings = settings;
-        }
-    }
+    private final List<StaticMockitoSession.StaticMocking<?>> mStaticMockings = new ArrayList<>();
 
     StaticMockitoSessionBuilder(MockitoSessionBuilder builder) {
         mBuilder = builder;
     }
 
     public <T> StaticMockitoSessionBuilder mockStatic(Class<T> clazz) {
-        mStaticMockings.add(new StaticMocking<>(clazz, null, null));
+        mStaticMockings.add(new StaticMockitoSession.StaticMocking<>(clazz, null, null));
         return this;
     }
 
     public <T> StaticMockitoSessionBuilder mockStatic(Class<T> clazz, Answer defaultAnswer) {
-        mStaticMockings.add(new StaticMocking<>(clazz, defaultAnswer, null));
+        mStaticMockings.add(new StaticMockitoSession.StaticMocking<>(clazz, defaultAnswer, null));
         return this;
     }
 
     public <T> StaticMockitoSessionBuilder mockStatic(Class<T> clazz, MockSettings settings) {
-        mStaticMockings.add(new StaticMocking<>(clazz, null, settings));
+        mStaticMockings.add(new StaticMockitoSession.StaticMocking<>(clazz, null, settings));
         return this;
     }
 
@@ -96,8 +84,9 @@ public class StaticMockitoSessionBuilder implements MockitoSessionBuilder {
 
     @Override
     public StaticMockitoSession startMocking() {
-        StaticMockitoSession session = new StaticMockitoSession(mBuilder.startMocking());
-        for (StaticMocking<?> m : mStaticMockings) {
+        StaticMockitoSession session = new StaticMockitoSession(mBuilder.startMocking(),
+                mStaticMockings);
+        for (StaticMockitoSession.StaticMocking<?> m : mStaticMockings) {
             if (m.mSettings != null) {
                 session.addStaticMock(m.mClazz, Mockito.mockStatic(m.mClazz, m.mSettings));
             } else if (m.mDefaultAnswer != null) {
