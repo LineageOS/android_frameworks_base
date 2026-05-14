@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor.caption.appheader
 
 import android.app.ActivityManager
 import android.content.Context
+import android.platform.test.annotations.EnableFlags
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -29,6 +30,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.view.MotionEventBuilder
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -44,6 +46,7 @@ import com.android.wm.shell.windowdecor.common.Theme
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.same
@@ -313,6 +316,38 @@ class AppHeaderViewHolderTest : ShellTestCase() {
 
         verify(mockAppTextView).visibility = View.GONE
         verify(mockViewTreeObserver).removeOnGlobalLayoutListener(same(listenerCaptor.value))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun maximizeWindowButton_performsA11yActionFullscreen_triggersFullscreenCallback() {
+        bindData()
+
+        val captor = ArgumentCaptor.forClass(View.AccessibilityDelegate::class.java)
+        verify(mockMaximizeWindowButton, atLeastOnce()).accessibilityDelegate = captor.capture()
+        val delegate = captor.getAllValues().first()
+
+        delegate.performAccessibilityAction(mockMaximizeWindowButton, R.id.action_fullscreen, null)
+
+        verify(mockWindowDecorationActions).onToFullscreen(task.taskId)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun maximizeWindowButton_performsA11yActionSplitScreen_triggersSplitScreenCallback() {
+        bindData()
+
+        val captor = ArgumentCaptor.forClass(View.AccessibilityDelegate::class.java)
+        verify(mockMaximizeWindowButton, atLeastOnce()).accessibilityDelegate = captor.capture()
+        val delegate = captor.getAllValues().first()
+
+        delegate.performAccessibilityAction(
+            mockMaximizeWindowButton,
+            R.id.action_split_screen,
+            null,
+        )
+
+        verify(mockWindowDecorationActions).onToSplitScreen(task.taskId)
     }
 
     private fun bindData(

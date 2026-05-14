@@ -367,6 +367,10 @@
     <string name="desktop_mode_a11y_action_maximize_restore">Maximize or restore window size</string>
     <!-- Accessibility text for the fullscreen header exit fullscreen button [CHAR LIMIT=NONE] -->
     <string name="desktop_mode_a11y_action_exit_fullscreen">Exit Fullscreen</string>
+    <!-- Accessibility action to enter fullscreen mode [CHAR LIMIT=NONE] -->
+    <string name="desktop_mode_a11y_action_fullscreen">Enter Fullscreen</string>
+    <!-- Accessibility action to enter split screen mode [CHAR LIMIT=NONE] -->
+    <string name="desktop_mode_a11y_action_split_screen">Enter Split Screen</string>
 
     <!-- Accessibility action replacement for caption handle app chip buttons [CHAR LIMIT=NONE] -->
     <string name="app_handle_chip_accessibility_announce">Open Menu</string>
