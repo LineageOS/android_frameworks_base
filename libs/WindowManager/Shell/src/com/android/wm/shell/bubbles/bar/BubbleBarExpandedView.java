@@ -59,6 +59,7 @@ import com.android.wm.shell.dagger.HasWMComponent;
 import com.android.wm.shell.dagger.WMComponent;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.ContextUtils;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.taskview.TaskView;
@@ -871,6 +872,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
                         R.id.action_move_bubble_bar_left, getResources().getString(
                         R.string.bubble_accessibility_action_move_bar_left)));
             }
+            if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        R.id.action_move_to_fullscreen,
+                        getResources().getString(R.string.bubble_fullscreen_text)));
+            }
         }
 
         @Override
@@ -895,6 +901,16 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             if (action == R.id.action_move_bubble_bar_right) {
                 mManager.updateBubbleBarLocation(BubbleBarLocation.RIGHT,
                         BubbleBarLocation.UpdateSource.A11Y_ACTION_EXP_VIEW);
+                return true;
+            }
+            if (action == R.id.action_move_to_fullscreen) {
+                if (mBubble != null) {
+                    bubbleLogger.log(
+                            mBubble, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU);
+                }
+                if (mTaskView != null) {
+                    mTaskView.moveToFullscreen();
+                }
                 return true;
             }
             return false;
