@@ -1562,6 +1562,14 @@ final class AppCompatConfiguration {
                 + getIsSplitScreenAspectRatioForUnresizableAppsEnabled());
         pw.println(prefix + "  isDisplayAspectRatioEnabledForFixedOrientationLetterbox="
                 + getIsDisplayAspectRatioEnabledForFixedOrientationLetterbox());
+        pw.println(prefix + "  letterboxHorizontalPositionMultiplier="
+                + mLetterboxHorizontalPositionMultiplier);
+        pw.println(prefix + "  letterboxVerticalPositionMultiplier="
+                + mLetterboxVerticalPositionMultiplier);
+        pw.println(prefix + "  letterboxBookModePositionMultiplier="
+                + mLetterboxBookModePositionMultiplier);
+        pw.println(prefix + "  letterboxTabletopModePositionMultiplier="
+                + mLetterboxTabletopModePositionMultiplier);
     }
 
     /**
