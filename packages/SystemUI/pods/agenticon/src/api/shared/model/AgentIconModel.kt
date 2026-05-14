@@ -16,8 +16,21 @@
 
 package com.android.systemui.agenticon.shared.model
 
+import android.graphics.drawable.Icon
+
 /** Represents the current agent icon indicator state. */
 sealed interface AgentIconModel {
     /** No agent icon indicator is available. */
     data object Gone : AgentIconModel
+
+    /**
+     * The agent indicator should show just the provided icon.
+     *
+     * @param animateIndefinitely true if this icon has a finite animation but the animation should
+     *   be repeated indefinitely until a new icon is sent.
+     */
+    data class IconOnly(val icon: Icon, val animateIndefinitely: Boolean) : AgentIconModel
+
+    /** The agent indicator should show the provided text and background. */
+    data class WhisperText(val text: String, val background: Icon) : AgentIconModel
 }
