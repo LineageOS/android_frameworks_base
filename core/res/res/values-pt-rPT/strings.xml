@@ -790,9 +790,11 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Aproxime o telemóvel do rosto"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Aproxime o dispositivo"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Mova o telemóvel mais para cima"</string>
-    <string name="face_acquired_too_high" product="desktop" msgid="717393614154504299">"Mova o dispositivo mais para cima"</string>
+    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
+    <skip />
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Mova o telemóvel mais para baixo"</string>
-    <string name="face_acquired_too_low" product="desktop" msgid="7695733281069538045">"Mova o dispositivo mais para baixo"</string>
+    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
+    <skip />
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Mova o telemóvel para a sua esquerda"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Mova o dispositivo para a sua esquerda"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Mova o telemóvel para a sua direita"</string>
@@ -1887,9 +1889,12 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Escurecimento extra"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Dispositivos auditivos"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Clique automático (tempo de permanência)"</string>
-    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
-    <skip />
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Pressão repetida"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Teclas do rato"</string>
+    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
+    <skip />
+    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
+    <skip />
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Desligado"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Ligado"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Ativo"</string>
@@ -2716,6 +2721,12 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Atualização dos teus pais"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi removida por agora"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> já está disponível"</string>
+    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmitir para outras pessoas"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"divisor arrastável"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Não é possível ajustar o brilho porque está a ser controlado pela app principal"</string>

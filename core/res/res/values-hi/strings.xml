@@ -789,9 +789,11 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"फ़ोन को नज़दीक लाएं"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"डिवाइस को थोड़ा पास लाएं"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"फ़ोन को थोड़ा और ऊपर ले जाएं"</string>
-    <string name="face_acquired_too_high" product="desktop" msgid="717393614154504299">"डिवाइस को थोड़ा ऊपर की ओर ले जाएं"</string>
+    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
+    <skip />
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"फ़ोन को थोड़ा नीचे ले जाएं"</string>
-    <string name="face_acquired_too_low" product="desktop" msgid="7695733281069538045">"डिवाइस को नीचे की ओर ले जाएं"</string>
+    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
+    <skip />
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"फ़ोन को अपनी बाईं ओर ले जाएं"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"डिवाइस को अपनी बाईं ओर ले जाएं"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"फ़ोन को अपनी दाईं ओर ले जाएं"</string>
@@ -1886,9 +1888,12 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"स्क्रीन की रोशनी को सामान्य लेवल से और कम करने की सुविधा"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"कान की मशीन"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"अपने-आप क्लिक होने की सुविधा (जब कर्सर तय समय तक रुके)"</string>
-    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
-    <skip />
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"बाउंस बटन"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"कीबोर्ड पर माउस के लिए बटन"</string>
+    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
+    <skip />
+    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
+    <skip />
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"डिसकनेक्ट हो गया"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"कनेक्ट हो गया"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"चालू है"</string>
@@ -2715,6 +2720,12 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"माता-पिता की ओर से किया गया अपडेट"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> को फ़िलहाल हटा दिया गया है"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> अब उपलब्ध है"</string>
+    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
+    <skip />
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिवाइसों पर कास्ट करें"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"खींचने और छोड़ने लायक डिवाइडर"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"स्क्रीन की रोशनी को अडजस्ट नहीं किया जा सकता, क्योंकि इसे टॉप ऐप्लिकेशन कंट्रोल कर रहा है"</string>
