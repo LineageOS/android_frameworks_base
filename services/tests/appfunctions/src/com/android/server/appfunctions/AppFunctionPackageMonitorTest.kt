@@ -27,6 +27,7 @@ import android.app.appsearch.PutDocumentsRequest
 import android.app.appsearch.SetSchemaRequest
 import android.content.Context
 import android.os.UserHandle
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -57,6 +58,8 @@ class AppFunctionPackageMonitorTest {
     private lateinit var mockContext: Context
     private lateinit var appSearchManager: AppSearchManager
     private lateinit var mockMetadataObserver: AppFunctionMetadataObserver
+    private lateinit var mockReleasePackageResourcesCallback:
+        AppFunctionPackageMonitor.ReleasePackageResourcesCallback
 
     private lateinit var monitor: AppFunctionPackageMonitor
 
@@ -66,7 +69,14 @@ class AppFunctionPackageMonitorTest {
         appSearchManager = mockContext.getSystemService(AppSearchManager::class.java)!!
         doReturn(mockContext).whenever(mockContext).createContextAsUser(any(), anyInt())
         mockMetadataObserver = mock<AppFunctionMetadataObserver>()
-        monitor = AppFunctionPackageMonitor(mockContext, userHandle, mockMetadataObserver)
+        mockReleasePackageResourcesCallback =
+            mock<AppFunctionPackageMonitor.ReleasePackageResourcesCallback>()
+        monitor =
+            AppFunctionPackageMonitor(
+                mockContext,
+                userHandle,
+                mockMetadataObserver,
+                mockReleasePackageResourcesCallback)
     }
 
     @Test
@@ -155,6 +165,42 @@ class AppFunctionPackageMonitorTest {
                 AppFunctionName(TEST_PACKAGE_NAME, TEST_FUNCTION_ID_1),
                 AppFunctionName(TEST_PACKAGE_NAME, TEST_FUNCTION_ID_2),
             )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEADLOCK_FIX_IN_SET_ENABLED_API)
+    fun onPackageDataCleared_notifiesReleasePackageResourcesCallback() {
+        monitor.onPackageDataCleared(TEST_PACKAGE_NAME, 1000)
+
+        verify(mockReleasePackageResourcesCallback)
+            .onReleasePackageResources(TEST_PACKAGE_NAME, userHandle)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEADLOCK_FIX_IN_SET_ENABLED_API)
+    fun onPackageRemoved_notifiesReleasePackageResourcesCallback() {
+        monitor.onPackageRemoved(TEST_PACKAGE_NAME, 1000)
+
+        verify(mockReleasePackageResourcesCallback)
+            .onReleasePackageResources(TEST_PACKAGE_NAME, userHandle)
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_DEADLOCK_FIX_IN_SET_ENABLED_API)
+    fun onPackageDataCleared_deadlockFixDisabled_doesNotNotifyCallback() {
+        monitor.onPackageDataCleared(TEST_PACKAGE_NAME, 1000)
+
+        verify(mockReleasePackageResourcesCallback, never())
+            .onReleasePackageResources(any(), any())
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_DEADLOCK_FIX_IN_SET_ENABLED_API)
+    fun onPackageRemoved_deadlockFixDisabled_doesNotNotifyCallback() {
+        monitor.onPackageRemoved(TEST_PACKAGE_NAME, 1000)
+
+        verify(mockReleasePackageResourcesCallback, never())
+            .onReleasePackageResources(any(), any())
     }
 
     private fun setupAppSearchSearchResults(
