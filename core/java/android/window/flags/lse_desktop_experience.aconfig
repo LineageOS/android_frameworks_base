@@ -89,6 +89,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_always_use_altered_task_bounds_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Always use altered task bounds when activating a desk."
+    bug: "510469226"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_animation_driven_maximize"
     namespace: "lse_desktop_experience"
     description: "Applies desktop scrim during the maximize animation instead of immediately."

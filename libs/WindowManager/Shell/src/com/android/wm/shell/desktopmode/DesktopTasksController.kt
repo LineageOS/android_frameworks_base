@@ -1934,11 +1934,13 @@ class DesktopTasksController(
         }
         logV("moveBackgroundTaskToDesktop with taskId=%d to deskId=%d", taskId, deskId)
 
+        val initialBounds = getInitialBounds(displayLayout, task, deskId)
         val runOnTransitStart =
             addDeskActivationChanges(
                 deskId = deskId,
                 wct = wct,
                 newTask = task,
+                pendingTaskBounds = initialBounds,
                 userId = userId,
                 enterReason = transitionSource.getEnterReason(),
             )
@@ -1958,7 +1960,6 @@ class DesktopTasksController(
             } else {
                 null
             }
-        val initialBounds = getInitialBounds(displayLayout, task, deskId)
         wct.startTask(
             taskId,
             ActivityOptions.makeBasic()
@@ -1968,14 +1969,6 @@ class DesktopTasksController(
                     launchDisplayId = targetDisplayId
                 }
                 .toBundle(),
-        )
-
-        desktopScrimController.updateDesktopScrimIfNeeded(
-            targetDisplayId,
-            userId,
-            excludeTaskId = taskId,
-            targetDeskId = deskId,
-            pendingTaskBounds = initialBounds,
         )
 
         val transition: IBinder
@@ -3438,6 +3431,7 @@ class DesktopTasksController(
                     deskId = destinationDeskId,
                     wct = wct,
                     newTask = task,
+                    pendingTaskBounds = bounds,
                     userId = userId,
                     enterReason = enterReason,
                 )
@@ -4860,12 +4854,25 @@ class DesktopTasksController(
             // active now, for example, when the task requests repositining within an inactive
             // desk.
             && bringTaskToFront
+        val bounds =
+            decideDesktopTaskPlacementBounds(
+                context,
+                repository,
+                shellTaskOrganizer,
+                displayController,
+                task,
+                targetDisplayId,
+                targetDeskId,
+                requestedTaskBounds,
+            )
+
         if (shouldActivateDesk) {
             val runOnTransitStart =
                 addDeskActivationChanges(
                     deskId = targetDeskId,
                     wct = wct,
                     newTask = task,
+                    pendingTaskBounds = bounds,
                     userId = userId,
                     enterReason = enterReason,
                     isDeskSwitch = anyDeskActive,
@@ -4900,17 +4907,6 @@ class DesktopTasksController(
             wct.setDensityDpi(task.token, desktopConfig.desktopDensityOverride)
         }
 
-        val bounds =
-            decideDesktopTaskPlacementBounds(
-                context,
-                repository,
-                shellTaskOrganizer,
-                displayController,
-                task,
-                targetDisplayId,
-                targetDeskId,
-                requestedTaskBounds,
-            )
         if (bounds != null) {
             logV("handleFreeformTaskPlacement decided placement bounds to be %s", bounds)
             wct.setBounds(task.token, bounds)
@@ -4967,14 +4963,18 @@ class DesktopTasksController(
             }
             addPendingTaskLimitTransition(transition, targetDeskId, task.taskId)
 
-            val finalTaskBounds = bounds ?: task.configuration.windowConfiguration.bounds
-            desktopScrimController.updateDesktopScrimIfNeeded(
-                targetDisplayId,
-                userId,
-                excludeTaskId = task.taskId,
-                targetDeskId = targetDeskId,
-                pendingTaskBounds = finalTaskBounds,
-            )
+            if (!shouldActivateDesk) {
+                // If the desk is being activated, addDeskActivationChanges has already updated
+                // the scrim with the pending task bounds, so we can skip it here.
+                val finalTaskBounds = bounds ?: task.configuration.windowConfiguration.bounds
+                desktopScrimController.updateDesktopScrimIfNeeded(
+                    targetDisplayId,
+                    userId,
+                    excludeTaskId = task.taskId,
+                    targetDeskId = targetDeskId,
+                    pendingTaskBounds = finalTaskBounds,
+                )
+            }
         }
 
         if (desktopHomeScreenPeekController.isPeeking()) {
@@ -5005,7 +5005,7 @@ class DesktopTasksController(
             logD("Switch fullscreen task to freeform on transition: taskId=%d", task.taskId)
             return WindowContainerTransaction().also { wct ->
                 val deskId = getOrCreateDefaultDeskId(task.displayId, userId) ?: return@also
-                addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
+                val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
                 val runOnTransitStart: RunOnTransitStart? =
                     if (
                         task.baseIntent.flags.and(Intent.FLAG_ACTIVITY_TASK_ON_HOME) != 0 ||
@@ -5020,6 +5020,7 @@ class DesktopTasksController(
                                 deskId = deskId,
                                 wct = wct,
                                 newTask = task,
+                                pendingTaskBounds = taskBounds,
                                 addPendingLaunchTransition = true,
                                 userId = userId,
                                 enterReason = EnterReason.APP_FREEFORM_INTENT,
@@ -5326,15 +5327,16 @@ class DesktopTasksController(
         task: RunningTaskInfo,
         transitionSource: DesktopModeTransitionSource,
     ): RunOnTransitStart? {
+        val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
         val runOnTransitStart =
             addDeskActivationChanges(
                 deskId = deskId,
                 wct = wct,
                 newTask = task,
+                pendingTaskBounds = taskBounds,
                 userId = task.userId,
                 enterReason = transitionSource.getEnterReason(),
             )
-        val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
         wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
         if (taskBounds != null) {
             val repository = userRepositories.getProfile(task.userId)
@@ -5827,6 +5829,7 @@ class DesktopTasksController(
         deskId: Int,
         wct: WindowContainerTransaction,
         newTask: TaskInfo? = null,
+        pendingTaskBounds: Rect? = null,
         // TODO: b/362720497 - should this be true in other places? Can it be calculated locally
         //  without having to specify the value?
         addPendingLaunchTransition: Boolean = false,
@@ -5859,9 +5862,12 @@ class DesktopTasksController(
                 userId,
                 targetDeskId = deskId,
                 excludeTaskId = newTask?.taskId,
-                // TODO(b/510469226): Pass correct pendingTaskBounds if the caller updates the task
-                // bounds.
-                pendingTaskBounds = newTask?.configuration?.windowConfiguration?.bounds,
+                pendingTaskBounds =
+                    if (Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
+                        pendingTaskBounds ?: newTask?.configuration?.windowConfiguration?.bounds
+                    } else {
+                        newTask?.configuration?.windowConfiguration?.bounds
+                    },
             )
         } else {
             desktopScrimController.updateDesktopScrimIfNeeded(
