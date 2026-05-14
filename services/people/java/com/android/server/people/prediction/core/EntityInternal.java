@@ -22,11 +22,9 @@ import android.app.people.Entity;
 import android.app.people.EntityId;
 import android.app.people.Feature;
 import android.util.Log;
+import android.util.SparseArray;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -40,11 +38,10 @@ public final class EntityInternal {
     // The core entity builder that is used to build the {@link android.app.people.Entity}.
     @NonNull private final Entity.Builder mCore;
     // The map of features that are associated with the entity.
-    @NonNull private final Map<String, Feature> mFeatures;
+    @NonNull private final SparseArray<Feature> mFeatures;
 
-    private EntityInternal(
-            @NonNull Entity.Builder coreBuilder, @NonNull Map<String, Feature> features) {
-        mCore = coreBuilder;
+    private EntityInternal(@NonNull Entity.Builder core, @NonNull SparseArray<Feature> features) {
+        mCore = core;
         mFeatures = features;
     }
 
@@ -57,11 +54,11 @@ public final class EntityInternal {
     }
 
     /**
-     * Gets the map of features that are associated with the entity. This map contains the feature
-     * key and the corresponding {@link Feature} instance.
+     * Gets the SparseArray of features that are associated with the entity. This map contains the
+     * feature key and the corresponding {@link Feature} instance.
      */
     @NonNull
-    public Map<String, Feature> getFeatures() {
+    public SparseArray<Feature> getFeatures() {
         return mFeatures;
     }
 
@@ -72,14 +69,14 @@ public final class EntityInternal {
      * @return The feature with the given key, or null if the feature is not in the store.
      */
     @Nullable
-    public Feature getFeature(@NonNull String key) {
+    public Feature getFeature(int key) {
         return mFeatures.get(key);
     }
 
     /** Builds instances of {@link EntityInternal}. */
     public static final class Builder {
         @NonNull private Entity.Builder mCore;
-        @NonNull private final Map<String, Feature> mFeatures = new HashMap<>();
+        @NonNull private final SparseArray<Feature> mFeatures = new SparseArray<>();
 
         public Builder(@NonNull EntityId id) {
             mCore = new Entity.Builder(id);
@@ -90,31 +87,28 @@ public final class EntityInternal {
          * feature with the same key exists and has the same type, their value lists are
          * concatenated. Type mismatches are logged, and the existing feature is kept.
          */
-        public Builder addOrMergeFeature(@NonNull String key, @NonNull Feature feature) {
-            mFeatures.compute(
-                    key,
-                    (k, existingFeature) -> {
-                        if (existingFeature == null) {
-                            return feature;
-                        }
+        public Builder addOrMergeFeature(int key, @NonNull Feature feature) {
+            Feature existingFeature = mFeatures.get(key);
+            if (existingFeature == null) {
+                mFeatures.put(key, feature);
+                return this;
+            }
 
-                        if (existingFeature.getKind() != feature.getKind()) {
-                            if (ThreadLocalRandom.current().nextDouble()
-                                    < TYPE_MISMATCH_LOG_SAMPLING_RATE) {
-                                Log.e(
-                                        TAG,
-                                        "Type mismatch for feature "
-                                                + key
-                                                + ". Existing kind: "
-                                                + existingFeature.getKind()
-                                                + ", New kind: "
-                                                + feature.getKind());
-                            }
-                            return existingFeature; // Keep existing feature on type mismatch.
-                        }
+            if (existingFeature.getKind() != feature.getKind()) {
+                if (ThreadLocalRandom.current().nextDouble() < TYPE_MISMATCH_LOG_SAMPLING_RATE) {
+                    Log.e(
+                            TAG,
+                            "Type mismatch for feature "
+                                    + key
+                                    + ". Existing kind: "
+                                    + existingFeature.getKind()
+                                    + ", New kind: "
+                                    + feature.getKind());
+                }
+                return this; // Keep existing feature on type mismatch.
+            }
 
-                        return mergeFeature(existingFeature.getKind(), existingFeature, feature);
-                    });
+            mFeatures.put(key, mergeFeature(existingFeature.getKind(), existingFeature, feature));
             return this;
         }
 
@@ -158,7 +152,7 @@ public final class EntityInternal {
          */
         @NonNull
         public EntityInternal build() {
-            return new EntityInternal(mCore, Collections.unmodifiableMap(mFeatures));
+            return new EntityInternal(mCore, mFeatures);
         }
     }
 }

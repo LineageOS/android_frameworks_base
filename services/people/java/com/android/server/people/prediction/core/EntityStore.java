@@ -19,6 +19,9 @@ package com.android.server.people.prediction.core;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.people.EntityId;
+import android.app.people.Feature;
+import android.util.SparseArray;
+import android.util.ArrayMap;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,14 +46,7 @@ public final class EntityStore {
 
     /** Builds instances of {@link EntityStore}. */
     public static final class Builder {
-        @NonNull private final Map<EntityId, EntityInternal> mEntities = new HashMap<>();
-
-        /**
-         * Initializes the builder with the given map of {@link EntityInternal} instances.
-         */
-        public Builder(@NonNull Map<EntityId, EntityInternal> entities) {
-            mEntities.putAll(entities);
-        }
+        @NonNull private final Map<EntityId, EntityInternal.Builder> mEntities = new ArrayMap<>();
 
         /**
          * Adds the specified entity or merges its features with an existing entity under the same
@@ -60,32 +56,28 @@ public final class EntityStore {
         public Builder addOrMergeEntity(@NonNull EntityInternal entity) {
             mEntities.compute(
                     entity.getCore().getId(),
-                    (key, existingEntity) -> {
-                        if (existingEntity == null) {
-                            return entity;
+                    (id, builder) -> {
+                        EntityInternal.Builder b =
+                                builder != null ? builder : new EntityInternal.Builder(id);
+                        SparseArray<Feature> newFeatures = entity.getFeatures();
+                        for (int i = 0; i < newFeatures.size(); i++) {
+                            b.addOrMergeFeature(newFeatures.keyAt(i), newFeatures.valueAt(i));
                         }
-
-                        EntityInternal.Builder builder = new EntityInternal.Builder(key);
-                        existingEntity.getFeatures().forEach(builder::addOrMergeFeature);
-                        entity.getFeatures().forEach(builder::addOrMergeFeature);
-
-                        return builder.build();
+                        return b;
                     });
             return this;
         }
 
-        /**
-         * Gets the {@link EntityInternal} instance for the given {@link EntityId}.
-         */
+        /** Gets the {@link EntityInternal.Builder} instance for the given {@link EntityId}. */
         @Nullable
-        public EntityInternal getEntity(@NonNull EntityId id) {
+        public EntityInternal.Builder getEntity(@NonNull EntityId id) {
             return mEntities.get(id);
         }
 
         /** Builds an {@link EntityStore} instance containing a stream over the added entities. */
         @NonNull
         public EntityStore build() {
-            return new EntityStore(mEntities.values().stream());
+            return new EntityStore(mEntities.values().stream().map(EntityInternal.Builder::build));
         }
     }
 }
