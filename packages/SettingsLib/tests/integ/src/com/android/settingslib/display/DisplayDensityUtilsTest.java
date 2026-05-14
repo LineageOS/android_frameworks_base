@@ -357,7 +357,7 @@ public class DisplayDensityUtilsTest {
                         (i) -> false);
 
         assertThat(mDisplayDensityUtils.getValues())
-                .isEqualTo(new int[] {58, 68, 76, 85, 92, 102, 110, 118, 126});
+                .isEqualTo(new int[] {58, 68, 76, 85, 92, 102, 110, 118, 126, 170, 254});
     }
 
     @Test
