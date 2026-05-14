@@ -67,6 +67,7 @@ android_test {
         "android-common",
         "android.app.usage.flags-aconfig-java",
         "android.content.res.flags-aconfig-java",
+        "android.os.binder.flags-aconfig-java",
         "android.security.flags-aconfig-java",
         "android.view.accessibility.flags-aconfig-java",
         "androidx.core_core",
@@ -531,6 +532,7 @@ test_module_config {
     ],
     include_filters: [
         "android.os.BinderDeathRecipientTest",
+        "android.os.BinderFrozenObjectErrorTest",
         "android.os.BinderFrozenStateChangeNotificationTest",
         "android.os.BinderProxyCountingTest",
         "android.os.BinderProxyTest",

@@ -30,6 +30,9 @@
 #include <binder/internal/JavaBBinderBase.h>
 #include <binderthreadstate/CallerUtils.h>
 #include <com_android_base_core_jni_flags.h>
+#if defined(__ANDROID__)
+#include <android_os.h>
+#endif
 #include <fcntl.h>
 #include <inttypes.h>
 #include <log/log.h>
@@ -1139,6 +1142,27 @@ void signalExceptionForError(JNIEnv* env, jobject obj, status_t err,
             jniThrowException(env, canThrowRemoteException
                     ? "android/os/DeadObjectException"
                             : "java/lang/RuntimeException", NULL);
+            break;
+        case FROZEN_OBJECT:
+            // FrozenObjectException is a checked exception, only thrown from certain methods.
+#if defined(__ANDROID__)
+            if (android::os::enable_frozen_object_exception()) {
+                jniThrowException(env,
+                                  canThrowRemoteException ? "android/os/FrozenObjectException"
+                                                          : "java/lang/RuntimeException",
+                                  NULL);
+            } else {
+                jniThrowException(env,
+                                  canThrowRemoteException ? "android/os/DeadObjectException"
+                                                          : "java/lang/RuntimeException",
+                                  NULL);
+            }
+#else
+            jniThrowException(env,
+                              canThrowRemoteException ? "android/os/FrozenObjectException"
+                                                      : "java/lang/RuntimeException",
+                              NULL);
+#endif
             break;
         case UNKNOWN_TRANSACTION:
             jniThrowException(env, "java/lang/RuntimeException", "Unknown transaction code");
