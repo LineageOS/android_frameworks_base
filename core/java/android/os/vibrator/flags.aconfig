@@ -96,3 +96,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "context_aware_vibration"
+    description: "Enables context-aware vibration by sending metadata to HAL."
+    bug: "489638097"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
