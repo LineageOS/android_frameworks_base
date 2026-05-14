@@ -147,12 +147,9 @@
     <string name="desktop_mode_talkback_state_minimizing" msgid="7406911785134757827">"ଆପ ୱିଣ୍ଡୋକୁ ଛୋଟ କରନ୍ତୁ"</string>
     <string name="desktop_mode_talkback_state_focused" msgid="6287982923335568236">"<xliff:g id="APP_NAME">%1$s</xliff:g> (ଫୋକସ କରାଯାଇଛି)"</string>
     <string name="desktop_mode_talkback_state_not_focused" msgid="4640618691603218929">"<xliff:g id="APP_NAME">%1$s</xliff:g> (ଫୋକସ କରାଯାଇନାହିଁ)"</string>
-    <!-- no translation found for desktop_mode_talkback_state_peeked (1505577054237541357) -->
-    <skip />
-    <!-- no translation found for desktop_mode_talkback_state_unpeeked (4529710923449923317) -->
-    <skip />
-    <!-- no translation found for desktop_mode_peek_touch_region_description (1099017895958417037) -->
-    <skip />
+    <string name="desktop_mode_talkback_state_peeked" msgid="1505577054237541357">"ଡେସ୍କଟପ ପିକ କରାଯାଇଛି"</string>
+    <string name="desktop_mode_talkback_state_unpeeked" msgid="4529710923449923317">"ଡେସ୍କଟପ ଅନପିକ କରାଯାଇଛି"</string>
+    <string name="desktop_mode_peek_touch_region_description" msgid="1099017895958417037">"ଡେସ୍କଟପକୁ ଅନପିକ କରନ୍ତୁ"</string>
     <string name="desktop_mode_layout_menu_immersive_button_text" msgid="9009888844507160172">"ଇମର୍ସିଭ"</string>
     <string name="desktop_mode_layout_menu_immersive_restore_button_text" msgid="3110073879417912032">"ରିଷ୍ଟୋର କରନ୍ତୁ"</string>
     <string name="desktop_mode_layout_menu_maximize_button_text" msgid="5586863071181530250">"ବଡ଼ କରନ୍ତୁ"</string>
@@ -163,6 +160,10 @@
     <string name="desktop_mode_a11y_action_snap_right" msgid="4577032451624261787">"ଆପ ୱିଣ୍ଡୋ ରିସାଇଜ କରିବା ପାଇଁ ଡାହାଣ ବଟନ"</string>
     <string name="desktop_mode_a11y_action_maximize_restore" msgid="8026037983417986686">"ୱିଣ୍ଡୋ ସାଇଜକୁ ମେକ୍ସିମାଇଜ କିମ୍ବା ରିଷ୍ଟୋର କରନ୍ତୁ"</string>
     <string name="desktop_mode_a11y_action_exit_fullscreen" msgid="1854054435132984004">"ପୂର୍ଣ୍ଣସ୍କ୍ରିନରୁ ବାହାରି ଯାଆନ୍ତୁ"</string>
+    <!-- no translation found for desktop_mode_a11y_action_fullscreen (1318438318416995994) -->
+    <skip />
+    <!-- no translation found for desktop_mode_a11y_action_split_screen (1306212451867307795) -->
+    <skip />
     <string name="app_handle_chip_accessibility_announce" msgid="499881698947450536">"ମେନୁ ଖୋଲନ୍ତୁ"</string>
     <string name="app_handle_menu_accessibility_announce" msgid="7928858564852785398">"<xliff:g id="WINDOWING_MODE">%1$s</xliff:g>ରେ ଲେଖନ୍ତୁ"</string>
     <string name="layout_menu_talkback_action_snap_left_text" msgid="8141501620544883986">"ବାମପଟକୁ ୱିଣ୍ଡୋ ରିସାଇଜ କରନ୍ତୁ"</string>
