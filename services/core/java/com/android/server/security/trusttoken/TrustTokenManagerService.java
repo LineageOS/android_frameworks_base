@@ -28,11 +28,8 @@ import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.app.StatsManager;
 import android.app.StatsManager.PullAtomMetadata;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.OperationCanceledException;
@@ -147,34 +144,17 @@ public class TrustTokenManagerService extends SystemService {
     @Override
     public void onBootPhase(@BootPhase int phase) {
         if (phase == PHASE_SYSTEM_SERVICES_READY) {
+            mHasProvider = TrustTokenProvider.getServiceProvider(getContext()) != null;
+            if (mHasProvider) {
+                mRefreshScheduler.scheduleRegularRefresh();
+                mCleanUpScheduler.scheduleRegularCleanUp();
+            }
             var statsManager = mContext.getSystemService(StatsManager.class);
             statsManager.setPullAtomCallback(
                     MetricsLogger.TrustTokenState.ATOM_TAG,
                     new PullAtomMetadata.Builder().setCoolDownMillis(60000).build(),
                     ConcurrentUtils.DIRECT_EXECUTOR,
                     new PullTrustTokenState());
-            var filter = new IntentFilter();
-            filter.addAction(Intent.ACTION_BOOT_COMPLETED);
-            filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
-            mContext.registerReceiver(
-                    new BroadcastReceiver() {
-                        @Override
-                        public void onReceive(Context context, Intent intent) {
-                            var provider = TrustTokenProvider.getServiceProvider(getContext());
-                            if (provider == null) {
-                                Slog.w(TAG, "No TrustTokenService found");
-                            } else {
-                                Slog.i(
-                                        TAG,
-                                        "TrustTokenService provider: " + provider.toShortString());
-                                mHasProvider = true;
-                                mRefreshScheduler.scheduleRegularRefresh();
-                                mCleanUpScheduler.scheduleRegularCleanUp();
-                            }
-                        }
-                    },
-                    filter,
-                    Context.RECEIVER_NOT_EXPORTED);
         }
     }
 
