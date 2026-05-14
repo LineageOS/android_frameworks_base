@@ -18,6 +18,7 @@ package com.android.systemui.dreams;
 
 import static android.service.dreams.Flags.dreamsSwitcherEdgeSwipeEnabled;
 import static android.service.dreams.Flags.dreamsSwitcherLongPressEnabled;
+import static android.service.dreams.Flags.dreamsSwitcherRightClickEnabled;
 import static android.service.dreams.Flags.dreamsV2;
 
 import static com.android.systemui.Flags.glanceableHubAllowKeyguardWhenDreaming;
@@ -617,6 +618,9 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         if (shouldSupportDreamSwitcher(dreamComponent)) {
             if (dreamsSwitcherLongPressEnabled()) {
                 touchHandlers.add(dreamOverlayComponent.getLongPressTouchHandler());
+            }
+            if (dreamsSwitcherRightClickEnabled()) {
+                touchHandlers.add(dreamOverlayComponent.getMouseRightClickTouchHandler());
             }
             if (dreamsSwitcherEdgeSwipeEnabled()) {
                 touchHandlers.add(dreamOverlayComponent.getEdgeSwipeTouchHandler());

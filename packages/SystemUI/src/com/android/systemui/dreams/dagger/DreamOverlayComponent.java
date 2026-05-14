@@ -26,6 +26,7 @@ import com.android.systemui.dreams.touch.CommunalTouchHandler;
 import com.android.systemui.dreams.touch.DreamSwipeDelegate;
 import com.android.systemui.dreams.touch.EdgeSwipeTouchHandler;
 import com.android.systemui.dreams.touch.LongPressTouchHandler;
+import com.android.systemui.dreams.touch.MouseRightClickTouchHandler;
 import com.android.systemui.dreams.touch.dagger.CommunalTouchModule;
 import com.android.systemui.dreams.ui.viewmodel.DreamDialogController;
 import com.android.systemui.touch.TouchInsetManager;
@@ -72,6 +73,9 @@ public interface DreamOverlayComponent {
 
     /** Builds the long press touch handler */
     LongPressTouchHandler getLongPressTouchHandler();
+
+    /** Builds the mouse right click touch handler */
+    MouseRightClickTouchHandler getMouseRightClickTouchHandler();
 
     /** Builds the edge swipe touch handler */
     EdgeSwipeTouchHandler getEdgeSwipeTouchHandler();

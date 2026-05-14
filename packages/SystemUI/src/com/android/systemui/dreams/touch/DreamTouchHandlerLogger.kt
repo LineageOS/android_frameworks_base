@@ -108,6 +108,14 @@ class DreamTouchHandlerLogger @Inject constructor(@param:CommunalTouchLog privat
         buffer.log(TAG, LogLevel.DEBUG, "long press ignored")
     }
 
+    fun logMouseRightClickDetected() {
+        buffer.log(TAG, LogLevel.DEBUG, "mouse right click detected")
+    }
+
+    fun logMouseRightClickIgnored() {
+        buffer.log(TAG, LogLevel.DEBUG, "mouse right click ignored")
+    }
+
     private companion object {
         const val TAG = "DreamTouchHandler"
     }
