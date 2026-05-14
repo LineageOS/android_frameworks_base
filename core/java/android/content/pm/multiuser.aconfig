@@ -400,6 +400,7 @@ flag {
     namespace: "multiuser"
     description: "Gates all changes for the singleton process and permission feature."
     bug: "503231028"
+    is_exported: true
 }
 
 flag {

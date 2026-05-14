@@ -1415,6 +1415,7 @@ java_aconfig_library {
         "//apex_available:platform",
         "com.android.wifi",
         "com.android.telephonycore",
+        "com.android.permission",
     ],
     min_sdk_version: "30",
 }
