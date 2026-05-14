@@ -120,6 +120,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -618,6 +619,31 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         latch.await();
         mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
                 .acquireLooperManager(mHandlerThread.getLooper()));
+    }
+
+    /**
+     * Un-pause our handler to wait for a condition to be true, and then re-pause the handler.
+     */
+    private void waitForEvent(String desc, BooleanSupplier condition) {
+        mLooper.release();
+        waitUntil(desc, condition);
+        mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
+                .acquireLooperManager(mHandlerThread.getLooper()));
+    }
+
+    /**
+     * Waits until a condition is true or times out.
+     */
+    private void waitUntil(String desc, BooleanSupplier condition) {
+        final long timeoutMs = SystemClock.uptimeMillis() + mConstants.TIMEOUT;
+        final long sleepMs = mConstants.TIMEOUT / 100;
+        while (SystemClock.uptimeMillis() < timeoutMs) {
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            SystemClock.sleep(sleepMs);
+        }
+        fail("Timed out waiting for " + desc);
     }
 
     private void verifyScheduleReceiver(ProcessRecord app, Intent intent) throws Exception {
@@ -1628,6 +1654,56 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
     public void testUnexpected() throws Exception {
         final ProcessRecord app = new ActiveProcBuilder(PACKAGE_RED).build();
         mQueue.finishReceiverLocked(app, Activity.RESULT_OK, null, null, false, false);
+    }
+
+    /**
+     * Verify that a process attempting to finish a broadcast is ignored if it's
+     * no longer the active process for that queue.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_VALIDATE_BROADCAST_FINISH_RECEIVER_CALLER)
+    public void testFinishReceiver_mismatchedProcess() throws Exception {
+        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_RED).build();
+        final ProcessRecord oldApp = new ActiveProcBuilder(PACKAGE_GREEN)
+                .setBehavior(ProcessBehavior.WEDGE)
+                .build();
+
+        final Intent airplane = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+        final BroadcastRecord airplaneRecord = makeBroadcastRecord(airplane, callerApp,
+                List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
+        enqueueBroadcast(airplaneRecord);
+        waitForEvent("dispatch of " + airplane, () ->
+                airplaneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+
+        // Kill the process and cleanup while it's handling the broadcast
+        oldApp.killLocked(TAG, ApplicationExitInfo.REASON_OTHER, true);
+        mQueue.onApplicationCleanupLocked(oldApp);
+
+        // Enqueue another broadcast to PACKAGE_GREEN, which should trigger a cold start
+        // because the previous process is dead.
+        final Intent timezone = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
+        final BroadcastRecord timezoneRecord = makeBroadcastRecord(timezone, callerApp,
+                List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
+        enqueueBroadcast(timezoneRecord);
+        waitForEvent("dispatch of " + timezone, () ->
+                timezoneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+
+        final BroadcastProcessQueue queue = ((BroadcastQueueImpl) mQueue)
+                .getProcessQueue(PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
+        final ProcessRecord newApp = queue.app;
+        assertNotEquals(oldApp, newApp);
+        assertTrue(queue.isActive());
+
+        // Simulate finishReceiver from the dead process
+        assertFalse(mQueue.finishReceiverLocked(oldApp, Activity.RESULT_OK, null, null,
+                false, false));
+
+        // Queue should still be active for the new process
+        assertTrue(queue.isActive());
+        assertNotNull(queue.getActive());
+        verifyScheduleReceiver(newApp, timezone);
+
+        waitForIdle();
     }
 
     @Test

@@ -17,3 +17,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "validate_broadcast_finish_receiver_caller"
+    namespace: "backstage_power"
+    description: "Guard against mismatched process finishing a broadcast"
+    bug: "424983811"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

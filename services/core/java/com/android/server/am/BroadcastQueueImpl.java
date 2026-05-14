@@ -1491,6 +1491,10 @@ class BroadcastQueueImpl extends BroadcastQueue {
         if ((queue == null) || !queue.isActive()) {
             logw("Ignoring finishReceiverLocked; no active broadcast for " + queue);
             return false;
+        } else if (Flags.validateBroadcastFinishReceiverCaller() && (queue.app != app)) {
+            logw("Ignoring finishReceiverLocked; caller " + app
+                    + " does not match current process for queue " + queue.app);
+            return false;
         }
 
         final BroadcastRecord r = queue.getActive();
