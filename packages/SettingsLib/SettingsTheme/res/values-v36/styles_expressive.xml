@@ -454,7 +454,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textAppearance">@style/TextAppearance.SettingsLib.LabelLarge</item>
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
-        <item name="android:background">@android:color/transparent</item>
+        <item name="android:background">@drawable/settingslib_expressive_button_background_text</item>
     </style>
 
     <style name="Widget.SettingsLib.DialogButton.Filled">
