@@ -138,6 +138,36 @@ public class CpuCyclePerUidCollectorTest {
     }
 
     @Test
+    public void testIsolatedUidAttribution() {
+        CpuCyclePerUidCollector collector = createCollector();
+        collector.setEnabled(true);
+
+        initBaseline(collector);
+
+        final int isolatedUid = 99999;
+        mUidResolver.noteIsolatedUidAdded(isolatedUid, UID_1);
+
+        // Second collection should attribute isolatedUid energy to parent UID_1
+        when(mMockKernelCpuCycleReader.readUidPowerDelta())
+                .thenReturn(new long[]{UID_1, 1500, isolatedUid, 1000});
+        mMockClock.realtime = 2000;
+        mMockClock.uptime = 2000;
+        collector.updateStats(mMockClock.realtime, mMockClock.uptime);
+        waitForIdle();
+
+        assertThat(mCollectedStats).isNotNull();
+        assertThat(mCollectedStats.uidStats.size()).isEqualTo(1);
+        CpuCyclePowerStatsLayout layout =
+                new CpuCyclePowerStatsLayout(collector.getPowerStatsDescriptor());
+        // Both UID_1 and isolatedUid energy should be aggregated under UID_1.
+        // 150 and 100 are the expected powerUc values (microCoulombs) derived from the
+        // 1500 and 1000 powerUj inputs divided by the 10V (10000mV) mock voltage.
+        assertThat(layout.getUidCpuEnergy(mCollectedStats.uidStats.get(UID_1)))
+                .isEqualTo((long) ((150 + 100)
+                        / CpuCyclePerUidCollector.VOLTAGE_REGULATOR_EFFICIENCY));
+    }
+
+    @Test
     public void testUnusualInterval() {
         CpuCyclePerUidCollector collector = createCollector();
         collector.setEnabled(true);

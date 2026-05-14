@@ -227,13 +227,14 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
             final long powerUj = attributedPower[i + 1];
 
             if (powerUj > 0) {
+                final int ownerUid = mUidResolver.getOwnerUid(uid);
                 long adjustedPowerUj = (long) (powerUj / VOLTAGE_REGULATOR_EFFICIENCY);
                 long powerUc = uJtoUc(adjustedPowerUj, averageVoltage);
                 totalPowerUc += powerUc;
-                long[] uidStats = mPowerStats.uidStats.get(uid);
+                long[] uidStats = mPowerStats.uidStats.get(ownerUid);
                 if (uidStats == null) {
                     uidStats = new long[mPowerStatsDescriptor.uidStatsArrayLength];
-                    mPowerStats.uidStats.put(uid, uidStats);
+                    mPowerStats.uidStats.put(ownerUid, uidStats);
                 }
                 mLayout.setUidCpuEnergy(uidStats,
                         mLayout.getUidCpuEnergy(uidStats) + powerUc);
