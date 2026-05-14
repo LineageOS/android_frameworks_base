@@ -258,6 +258,7 @@ public class SettingsBackupAgent extends BackupAgentHelper {
     private int mRestoredFromSdkInt;
 
     private boolean mIsShowPasswordsTouchRestored;
+    private boolean mIsKeyboardVibrationIntensityRestored;
 
     // The available font scale for the current device
     @Nullable
@@ -396,6 +397,7 @@ public class SettingsBackupAgent extends BackupAgentHelper {
 
         // Reset the flag before starting the restore process.
         mIsShowPasswordsTouchRestored = false;
+        mIsKeyboardVibrationIntensityRestored = false;
 
         Set<String> movedToGlobal = getMovedToGlobalSettings();
         Set<String> movedToSecure = getMovedToSecureSettings();
@@ -563,6 +565,7 @@ public class SettingsBackupAgent extends BackupAgentHelper {
         if (version <= FULL_BACKUP_VERSION) {
             // Reset the flag before starting the restore process.
             mIsShowPasswordsTouchRestored = false;
+            mIsKeyboardVibrationIntensityRestored = false;
 
             // Generate the moved-to-global lookup table
             Set<String> movedToGlobal = getMovedToGlobalSettings();
@@ -1194,6 +1197,30 @@ public class SettingsBackupAgent extends BackupAgentHelper {
                     legacyValues.put(Settings.NameValueTable.VALUE, value);
                     cr.insert(Settings.System.CONTENT_URI, legacyValues);
                 }
+            }
+
+            if (Settings.System.KEYBOARD_VIBRATION_ENABLED.equals(key)) {
+                if (mIsKeyboardVibrationIntensityRestored) {
+                    // Skipping KEYBOARD_VIBRATION_INTENSITY derivation because it was
+                    // already restored.
+                } else {
+                    // Mirror the restoring toggle setting to the intensity setting.
+                    int enabled = Integer.parseInt(value);
+                    int defaultIntensity =
+                            getResources()
+                                    .getInteger(
+                                            com.android.internal.R.integer
+                                                    .config_defaultKeyboardVibrationIntensity);
+                    int intensity = (enabled == 1) ? defaultIntensity : 0;
+                    ContentValues intensityValues = new ContentValues(2);
+                    intensityValues.put(
+                            Settings.NameValueTable.NAME,
+                            Settings.System.KEYBOARD_VIBRATION_INTENSITY);
+                    intensityValues.put(Settings.NameValueTable.VALUE, String.valueOf(intensity));
+                    cr.insert(Settings.System.CONTENT_URI, intensityValues);
+                }
+            } else if (Settings.System.KEYBOARD_VIBRATION_INTENSITY.equals(key)) {
+                mIsKeyboardVibrationIntensityRestored = true;
             }
 
             settingsHelper.restoreValue(this, cr, contentValues, destination, key, value,

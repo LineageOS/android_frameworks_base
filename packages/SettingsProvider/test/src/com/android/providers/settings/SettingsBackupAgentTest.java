@@ -167,7 +167,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
 
         byte[] settingsBackup = mAgentUnderTest.getDeviceSpecificConfiguration();
 
-        assertEquals("Not all values backed up.", DEVICE_SPECIFIC_TEST_VALUES.keySet(), helper.mReadEntries);
+        assertEquals(
+                "Not all values backed up.",
+                DEVICE_SPECIFIC_TEST_VALUES.keySet(),
+                helper.mReadEntries);
 
         mAgentUnderTest.restoreDeviceSpecificConfig(
                 settingsBackup,
@@ -175,7 +178,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
                 Collections.emptySet(),
                 Collections.emptySet());
 
-        assertEquals("Not all values were restored.", DEVICE_SPECIFIC_TEST_VALUES, helper.mWrittenValues);
+        assertEquals(
+                "Not all values were restored.",
+                DEVICE_SPECIFIC_TEST_VALUES,
+                helper.mWrittenValues);
     }
 
     @Test
@@ -187,7 +193,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
 
         byte[] settingsBackup = mAgentUnderTest.getDeviceSpecificConfiguration();
 
-        assertEquals("Not all values backed up.", DEVICE_SPECIFIC_TEST_VALUES.keySet(), helper.mReadEntries);
+        assertEquals(
+                "Not all values backed up.",
+                DEVICE_SPECIFIC_TEST_VALUES.keySet(),
+                helper.mReadEntries);
         mAgentUnderTest.setBlockedSettings(DEVICE_SPECIFIC_TEST_VALUES.keySet().toArray(new String[0]));
 
         mAgentUnderTest.restoreDeviceSpecificConfig(
@@ -1039,6 +1048,170 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
         DeviceSpecificInfoMockContentProvider provider =
                 ((ContextWithMockContentResolver) mContext).mockContentProvider;
         assertEquals("1", provider.mInsertedValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+    }
+
+    @Test
+    public void testRestore_onlyKeyboardVibrationEnabled_migratesToIntensityOff() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals(
+                "0", provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void testRestore_onlyKeyboardVibrationEnabled_migratesToIntensityOn() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "1"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        int defaultIntensity =
+                mContext.getResources()
+                        .getInteger(
+                                com.android.internal.R.integer
+                                        .config_defaultKeyboardVibrationIntensity);
+        assertEquals(
+                String.valueOf(defaultIntensity),
+                provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void
+            testRestore_bothKeyboardVibrationSettings_intensityArrivesFirst_prioritizesIntensity() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] intensityData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_INTENSITY, "1"));
+        mAgentUnderTest.restoreSettings(
+                intensityData,
+                0,
+                intensityData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        byte[] enabledData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                enabledData,
+                0,
+                enabledData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1",
+                settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        // Should NOT have been overwritten by derived value from toggle (which would be "0")
+        assertNull(provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void
+            testRestore_bothKeyboardVibrationSettings_legacyArrivesFirst_prioritizesIntensity() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] enabledData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                enabledData,
+                0,
+                enabledData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        byte[] intensityData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_INTENSITY, "1"));
+        mAgentUnderTest.restoreSettings(
+                intensityData,
+                0,
+                intensityData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1",
+                settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        // Initial derivation set it to "0", but then the explicit "1" from backup arrived
+        // (restored via settingsHelper.restoreValue which writes to mWrittenValues in this test)
+        assertEquals(
+                "0", provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
     }
 
     private byte[] generateBackupData(Map<String, String> keyValueData) {

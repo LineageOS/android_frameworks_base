@@ -7134,7 +7134,16 @@ public class SettingsProvider extends ContentProvider {
                             systemSettings.getSettingLocked(
                                     Settings.System.KEYBOARD_VIBRATION_ENABLED);
                     if (!keyboardVibrationEnabled.isNull()) {
-                        int intensity = "1".equals(keyboardVibrationEnabled.getValue()) ? 2 : 0;
+                        int defaultIntensity =
+                                getContext()
+                                        .getResources()
+                                        .getInteger(
+                                                com.android.internal.R.integer
+                                                        .config_defaultKeyboardVibrationIntensity);
+                        int intensity =
+                                "1".equals(keyboardVibrationEnabled.getValue())
+                                        ? defaultIntensity
+                                        : 0;
                         systemSettings.insertSettingOverrideableByRestoreLocked(
                                 Settings.System.KEYBOARD_VIBRATION_INTENSITY,
                                 Integer.toString(intensity),
