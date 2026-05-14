@@ -18,10 +18,14 @@ package com.android.systemui.qs.tiles.impl.irecording.domain.interactor
 
 import android.os.Handler
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.dialogTransitionAnimator
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -31,6 +35,7 @@ import com.android.systemui.qs.pipeline.domain.interactor.panelInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.irecording.data.model.IssueRecordingModel
+import com.android.systemui.recordissue.IssueRecordingServiceConnection
 import com.android.systemui.recordissue.IssueRecordingState
 import com.android.systemui.recordissue.RecordIssueDialogDelegate
 import com.android.systemui.screenrecord.ScreenRecordUxController
@@ -42,12 +47,16 @@ import com.android.systemui.statusbar.policy.keyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeGlobalSettings
 import com.google.common.truth.Truth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 
 @SmallTest
@@ -55,12 +64,15 @@ import org.mockito.MockitoAnnotations
 class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
 
     @Mock private lateinit var screenRecordUxController: ScreenRecordUxController
+    @Mock private lateinit var irsConnection: IssueRecordingServiceConnection
+    @Mock private lateinit var irsConnProvider: IssueRecordingServiceConnection.Provider
 
     val user = UserHandle(1)
     val kosmos = testKosmos().also { it.testCase = this }
 
     private lateinit var userContextProvider: UserContextProvider
     private lateinit var underTest: IssueRecordingUserActionInteractor
+    private lateinit var issueRecordingState: IssueRecordingState
 
     private var hasCreatedDialogDelegate: Boolean = false
 
@@ -68,6 +80,8 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
     fun setup() {
         MockitoAnnotations.initMocks(this)
         hasCreatedDialogDelegate = false
+        `when`(irsConnProvider.create()).thenReturn(irsConnection)
+
         with(kosmos) {
             val factory =
                 object : RecordIssueDialogDelegate.Factory {
@@ -83,16 +97,19 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
                 }
 
             userContextProvider = userTracker
+            issueRecordingState =
+                IssueRecordingState(
+                    userTracker,
+                    userFileManager,
+                    Handler.getMain(),
+                    mContext.contentResolver,
+                    kosmos.fakeGlobalSettings,
+                )
             underTest =
                 IssueRecordingUserActionInteractor(
                     testDispatcher,
-                    IssueRecordingState(
-                        userTracker,
-                        userFileManager,
-                        Handler.getMain(),
-                        mContext.contentResolver,
-                        kosmos.fakeGlobalSettings,
-                    ),
+                    backgroundScope,
+                    issueRecordingState,
                     KeyguardDismissUtil(
                         keyguardStateController,
                         statusBarStateController,
@@ -104,12 +121,14 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
                     userTracker,
                     factory,
                     screenRecordUxController,
+                    irsConnProvider,
                 )
         }
     }
 
     @Test
-    fun handleInput_showsPromptToStartRecording_whenNotRecordingAlready() {
+    @EnableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun handleInput_showsPromptToStartRecording_whenNotRecordingAlready_flagOn() {
         kosmos.testScope.runTest {
             underTest.handleInput(
                 QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(false))
@@ -119,7 +138,8 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun handleInput_attemptsToStopRecording_whenRecording() {
+    @EnableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun handleInput_attemptsToStopRecording_whenRecording_flagOn() {
         kosmos.testScope.runTest {
             val input = QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(true))
             try {
@@ -130,6 +150,77 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
                 // mock interactions were done correctly
             }
             Truth.assertThat(hasCreatedDialogDelegate).isFalse()
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun showPrompt_bindsIrsConnection_flagOn() {
+        kosmos.testScope.runTest {
+            underTest.handleInput(
+                QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(false))
+            )
+            verify(irsConnection).doBind()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @EnableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun issueRecordingStateFalse_unBindsIrsConnection_flagOn() {
+        kosmos.testScope.runTest {
+            issueRecordingState.isRecording = false
+            advanceUntilIdle()
+            verify(irsConnection).doUnBind()
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun handleInput_showsPromptToStartRecording_whenNotRecordingAlready_flagOff() {
+        kosmos.testScope.runTest {
+            underTest.handleInput(
+                QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(false))
+            )
+            Truth.assertThat(hasCreatedDialogDelegate).isTrue()
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun handleInput_attemptsToStopRecording_whenRecording_flagOff() {
+        kosmos.testScope.runTest {
+            val input = QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(true))
+            try {
+                underTest.handleInput(input)
+            } catch (e: NullPointerException) {
+                // As of 06/07/2024, PendingIntent.startService is not easily mockable and throws
+                // an NPE inside IActivityManager. Catching that here and ignore it, then verify
+                // mock interactions were done correctly
+            }
+            Truth.assertThat(hasCreatedDialogDelegate).isFalse()
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun showPrompt_bindsIrsConnection_flagOff() {
+        kosmos.testScope.runTest {
+            underTest.handleInput(
+                QSTileInput(user, QSTileUserAction.Click(null), IssueRecordingModel(false))
+            )
+            verify(irsConnection).doBind()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @DisableFlags(Flags.FLAG_ISSUE_RECORDING_USE_SCREEN_RECORDING_SERVICE)
+    fun issueRecordingStateFalse_unBindsIrsConnection_flagOff() {
+        kosmos.testScope.runTest {
+            issueRecordingState.isRecording = false
+            advanceUntilIdle()
+            verify(irsConnection).doUnBind()
         }
     }
 }

@@ -22,15 +22,13 @@ import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.irecording.data.model.IssueRecordingModel
 import com.android.systemui.recordissue.IssueRecordingState
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 
 class IssueRecordingDataInteractor
 @Inject
@@ -43,12 +41,8 @@ constructor(
         user: UserHandle,
         triggers: Flow<DataUpdateTrigger>,
     ): Flow<IssueRecordingModel> =
-        conflatedCallbackFlow {
-                val listener = Runnable { trySend(IssueRecordingModel(state.isRecording)) }
-                state.addListener(listener)
-                awaitClose { state.removeListener(listener) }
-            }
-            .onStart { emit(IssueRecordingModel(state.isRecording)) }
+        state.isRecordingFlow
+            .map { isRecording -> IssueRecordingModel(isRecording) }
             .distinctUntilChanged()
             .flowOn(bgCoroutineContext)
 

@@ -172,9 +172,7 @@ constructor(
         val notificationId = screenRecordingNotificationId
 
         if (notificationId != null) {
-            if (session.takeBugReport) {
-                session.share(notificationId, recordingUri)
-            }
+            session.share(notificationId, recordingUri)
         }
         stopSelf()
     }
