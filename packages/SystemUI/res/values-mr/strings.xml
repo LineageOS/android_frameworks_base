@@ -105,16 +105,17 @@
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"अ‍ॅप किंवा आपल्या संस्थेद्वारे स्क्रीनशॉट घेण्याची अनुमती नाही"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"तुमच्या आयटी ॲडमिनने स्क्रीनशॉट घेणे ब्लॉक केले आहे"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"कॉपी करा"</string>
-    <string name="screenshot_copy_description" msgid="2890150686381938858">"स्क्रीनशॉट क्लिपबोर्डवर कॉपी करा बटण"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"स्क्रीनशॉट क्लिपबोर्डवर कॉपी करा"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"संपादित करा"</string>
-    <string name="screenshot_edit_description" msgid="7802378587672433507">"स्क्रीनशॉट बटण संपादित करा"</string>
+    <string name="screenshot_edit_description" msgid="3333092254706788906">"स्क्रीनशॉट संपादित करा"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"शेअर करा"</string>
-    <string name="screenshot_share_description" msgid="2654362001720033972">"स्क्रीनशॉट शेअर करा बटण"</string>
+    <string name="screenshot_share_description" msgid="2861628935812656612">"स्क्रीनशॉट शेअर करा"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"आणखी गोष्टी कॅप्चर करा"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"स्क्रीनशॉट डिसमिस करा"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"कार्य प्रोफाइलसंबंधित मेसेज डिसमिस करा"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"पहा"</string>
-    <string name="screenshot_open_in_folder_description" msgid="2181459418652236210">"Files मधील स्क्रीनशॉट पहा बटण"</string>
+    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
+    <skip />
     <string name="screenshot_preview_description" msgid="7606510140714080474">"स्क्रीनशॉटचे पूर्वावलोकन"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"वरील सीमेपासून <xliff:g id="PERCENT">%1$d</xliff:g> टक्के"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"खालील सीमेपासून <xliff:g id="PERCENT">%1$d</xliff:g> टक्के"</string>
@@ -181,7 +182,6 @@
     <string name="screen_record_undo" msgid="7942716736019800870">"पहिल्यासारखे करा"</string>
     <string name="screen_record_take_another" msgid="5877933424208100617">"नवीन"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"संपादित करा"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"हटवा"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"ही रेकॉर्डिंग हटवायची आहे का?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"हे रेकॉर्डिंग हटवल्याने तुमच्या डिव्हाइसवरून व्हिडिओ फाइल कायमची हटवली जाईल."</string>
     <string name="screen_record_play" msgid="4732544724679889445">"प्ले करा"</string>
@@ -234,6 +234,14 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"फाइल व्यवस्थापकामध्ये स्क्रीन रेकॉर्डिंग उघडा"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"स्क्रीन रेकॉर्डिंग हटवा"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"पाहण्याच्या ॲपमध्ये स्क्रीन रेकॉर्डिंग उघडा"</string>
+    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
+    <skip />
+    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
+    <skip />
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"क्लिक आणि की दाखवा"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"डिव्हाइस ऑडिओ"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"मायक्रोफोन"</string>
@@ -294,6 +302,8 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"चेहरा स्कॅन करत आहे"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"पाठवा"</string>
     <string name="cancel" msgid="1089011503403416730">"रद्द करा"</string>
+    <!-- no translation found for delete (935459247708791140) -->
+    <skip />
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"अ‍ॅप लोगो"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"कन्फर्म करा"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"पुन्हा प्रयत्न करा"</string>
@@ -688,6 +698,10 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"विजेट निवडा"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"विजेट काढून टाका"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"निवडलेले विजेट ठेवा"</string>
+    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
+    <skip />
+    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
+    <skip />
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"लॉक स्‍क्रीन विजेट"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"तुमचे डिव्हाइस लॉक केलेले असले, तरी कोणीही तुमच्या लॉक स्क्रीनवरील विजेट पाहू शकते."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"विजेटची निवड रद्द करा"</string>
@@ -710,8 +724,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> संपादित करा"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> वर जा"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"आणखी स्क्रीन सेव्हर"</string>
-    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
-    <skip />
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"स्क्रीन सेव्हर निवड मेनू उघडा"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"वापरकर्ता स्विच करा"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"पुलडाउन मेनू"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"या सत्रातील सर्व अ‍ॅप्स आणि डेटा हटवला जाईल."</string>
@@ -1187,6 +1200,8 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"लेआउट पुन्हा क्रमाने लावण्यासाठी ड्रॅग करा"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"संपादित करा"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"लेआउट"</string>
+    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"टाइलचे स्थान निर्धारित करण्यासाठी टॅप करा"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"घटकाचे स्‍थान निर्धारित करण्यासाठी टॅप करा"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"टाइल संपादित करा"</string>
@@ -1240,6 +1255,18 @@
     <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
     <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> कीबोर्ड शॉर्टकट सुरू केला आहे"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"आयकन"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> हा <xliff:g id="ID_4">^4</xliff:g> हे अ‍ॅक्सेसिबिलिटी वैशिष्ट्य वापरण्यासाठी कीबोर्ड शॉर्टकट आहे. यामुळे आशय मोठा करण्यासाठी तुम्हाला स्क्रीनवर झटपट झूम इन करता येते. मॅग्निफिकेशन सुरू झाल्यानंतर, झूम अ‍ॅडजस्ट करण्यासाठी, <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"आयकन"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> आणि \"+\" किंवा \"-\" प्रेस करा."</string>
@@ -1845,6 +1872,8 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"अँबियंट सूचना आयकन"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"नोटिफिकेशन उघडण्यासाठी सर्वात वरती डावीकडून स्‍वाइप करा"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"क्विक सेटिंग्ज उघडण्यासाठी सर्वात वरती डावीकडून स्‍वाइप करा"</string>
+    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
+    <skip />
     <string name="back_button_on_bouncer" msgid="809134628434396761">"मागे जा"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"साइन इन करा"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"अ‍ॅक्सेसिबिलिटी"</string>
@@ -1852,7 +1881,6 @@
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"पुढील"</string>
     <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"पुढील पेजवर नेव्हिगेट करा"</string>
     <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"परत जा"</string>
-    <string name="accessibility_close_overlay_box_description" msgid="8399871568780893724">"मागे जा"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"ऑटोफिल"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"विस्तार करा"</string>
     <string name="location_button_text_precise_location" msgid="4441259889842542799">"अचूक स्थान"</string>

@@ -105,16 +105,17 @@
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Jūsų organizacijoje arba naudojant šią programą neleidžiama daryti ekrano kopijų"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Jūsų IT administratorius užblokavo galimybę daryti ekrano kopijas."</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Kopijuoti"</string>
-    <string name="screenshot_copy_description" msgid="2890150686381938858">"Mygtukas „Kopijuoti ekrano kopiją į iškarpinę“"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopijuoti ekrano kopiją į iškarpinę"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Redaguoti"</string>
-    <string name="screenshot_edit_description" msgid="7802378587672433507">"Ekrano kopijos redagavimo mygtukas"</string>
+    <string name="screenshot_edit_description" msgid="3333092254706788906">"Redaguoti ekrano kopiją"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Bendrinti"</string>
-    <string name="screenshot_share_description" msgid="2654362001720033972">"Ekrano kopijos bendrinimo mygtukas"</string>
+    <string name="screenshot_share_description" msgid="2861628935812656612">"Bendrinti ekrano kopiją"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Fiksuoti daugiau"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Praleisti ekrano kopiją"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Atsisakyti darbo profilio pranešimo"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Peržiūrėti"</string>
-    <string name="screenshot_open_in_folder_description" msgid="2181459418652236210">"Mygtukas „Peržiūrėti ekrano kopiją Failų programoje“"</string>
+    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
+    <skip />
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Ekrano kopijos peržiūra"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Viršutinė riba – <xliff:g id="PERCENT">%1$d</xliff:g> proc."</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Apatinė riba – <xliff:g id="PERCENT">%1$d</xliff:g> proc."</string>
@@ -181,7 +182,6 @@
     <string name="screen_record_undo" msgid="7942716736019800870">"Anuliuoti"</string>
     <string name="screen_record_take_another" msgid="5877933424208100617">"Naujiena"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"Redaguoti"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"Ištrinti"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"Ištrinti šį įrašą?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Ištrynus šį įrašą vaizdo įrašo failas bus visam laikui ištrintas iš įrenginio."</string>
     <string name="screen_record_play" msgid="4732544724679889445">"Leisti"</string>
@@ -234,6 +234,14 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Atidaryti ekrano įrašą failų tvarkytuvėje"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Ištrinti ekrano įrašą"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Atidaryti ekrano įrašą peržiūros programoje"</string>
+    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
+    <skip />
+    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
+    <skip />
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Rodyti paspaudimus ir klavišus"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"Įrenginio garsas"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Mikrofonas"</string>
@@ -294,6 +302,8 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Nuskaitomas veidas"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Siųsti"</string>
     <string name="cancel" msgid="1089011503403416730">"Atšaukti"</string>
+    <!-- no translation found for delete (935459247708791140) -->
+    <skip />
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Programos logotipas"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Patvirtinkite"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Bandyti dar kartą"</string>
@@ -409,12 +419,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Naudojama vaizdo kamera"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Naudojamas mikrofonas"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Naudojami vaizdo kamera ir mikrofonas"</string>
-    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
-    <skip />
-    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
-    <skip />
-    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
-    <skip />
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"Naudojama vaizdo kamera. Ekrano bendrinimas įjungtas."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"Naudojamas mikrofonas. Ekrano bendrinimas įjungtas."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"Naudojami vaizdo kamera ir mikrofonas. Ekrano bendrinimas įjungtas."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Mobiliojo ryšio duomenys pristabdyti"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Duomenys pristabdyti"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Pasiektas nustatytas duomenų limitas. Nebenaudojate mobiliojo ryšio duomenų.\n\nJei tęsite, gali būti taikomi duomenų naudojimo mokesčiai."</string>
@@ -691,6 +698,10 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"pasirinkite valdiklį"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"pašalinti valdiklį"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"padėti pasirinktą valdiklį"</string>
+    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
+    <skip />
+    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
+    <skip />
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Užrakinimo ekrano valdikliai"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Bet kas gali peržiūrėti valdiklius užrakinimo ekrane net tada, kai įrenginys užrakintas"</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"atšaukti valdiklio pasirinkimą"</string>
@@ -713,8 +724,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Redaguoti „<xliff:g id="DREAM_NAME">%1$s</xliff:g>“"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Eiti į „<xliff:g id="APP_NAME">%1$s</xliff:g>“"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Daugiau ekrano užsklandų"</string>
-    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
-    <skip />
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"Atidaryti ekrano užsklandos pasirinkimo meniu"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Perjungti naudotoją"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"išplečiamasis meniu"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Bus ištrintos visos šios sesijos programos ir duomenys."</string>
@@ -919,8 +929,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"nutildyta"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"vibruoti"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"Leidžiama „<xliff:g id="LABEL">%s</xliff:g>“"</string>
-    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
-    <skip />
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Medija bus leidžiama"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Skambinama"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Sistemos naudotojo sąsajos derinimo priemonė"</string>
     <string name="status_bar" msgid="4357390266055077437">"Būsenos juosta"</string>
@@ -1191,9 +1200,10 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Vilkite, jei norite pertvarkyti išdėstymą"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Redaguoti"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Išdėstymas"</string>
-    <string name="tap_to_position_tile" msgid="6282815817773342757">"Palieskite, kad nustatytumėte išklotinės elemento vietą"</string>
-    <!-- no translation found for tap_to_position_component (713673021513203550) -->
+    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
     <skip />
+    <string name="tap_to_position_tile" msgid="6282815817773342757">"Palieskite, kad nustatytumėte išklotinės elemento vietą"</string>
+    <string name="tap_to_position_component" msgid="713673021513203550">"Palieskite, kad nustatytumėte komponento poziciją"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Redaguoti išklotinės elementus"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Pakeisti sparčiųjų nustatymų išklotinės elementų dydį"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Nustatymai"</string>
@@ -1242,9 +1252,19 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Neįjungti"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Įjungti spartųjį klavišą"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"piktograma"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> yra spartusis klavišas, skirtas spalvų inversijai naudoti. Naudojant spalvų inversiją šviesūs ekranai pakeičiami tamsiais. Be to, tamsūs ekranai pakeičiami šviesiais."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Įjungti spartųjį peradresavimo klavišą?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"piktograma"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> yra spartusis klavišas, skirtas peradresavimo klavišams naudoti. Įrenginys gali nepaisyti greitai kartojamų to paties klavišo paspaudimų."</string>
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
     <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Įjungtas spartusis klavišas „<xliff:g id="ID_1">%1$s</xliff:g>“"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"piktograma"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> yra spartusis klavišas, skirtas pritaikymo neįgaliesiems funkcijai „<xliff:g id="ID_4">^4</xliff:g>“ naudoti. Taip galite greitai artinti ekrano vaizdą, kad turinys būtų didesnis. Įjungęs didinimą paspauskite <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"piktogramą"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> ir + arba -, kad koreguotumėte mastelį."</string>
@@ -1641,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Pasiekiamas bent vienas įrenginys arba įrenginio skydelis"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Pasirinkite numatytąją užrašų programą, kuriai norite naudoti užrašų kūrimo šaukinį"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Pasirinkite programą"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Įdiegtos pastabų programos gali suteikti prieigą prie esamų pastabų užrakinimo ekrane"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"Gerai"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Pastabos užrakinimo ekrane"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Paliesk. ir palaik. spart. klav."</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Atšaukti"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Perjungti ekranus dabar"</string>
@@ -1850,6 +1867,8 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Adaptyviojo režimo pasiūlymų piktograma"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Perbraukite nuo viršaus kairėje, kad atidarytumėte pranešimus"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Perbraukite iš viršaus dešinėje, kad atidarytumėte sparčiuosius nustatymus"</string>
+    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
+    <skip />
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Atgal"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Prisijungti"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Pritaikomumas"</string>
@@ -1857,7 +1876,6 @@
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"Kitas"</string>
     <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"eiti į kitą puslapį"</string>
     <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"eiti atgal"</string>
-    <string name="accessibility_close_overlay_box_description" msgid="8399871568780893724">"atgal"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"automatiškai pildyti"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"išskleisti"</string>
     <string name="location_button_text_precise_location" msgid="4441259889842542799">"Tiksli vietovė"</string>

@@ -105,16 +105,17 @@
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"ការថត​រូបអេក្រង់​មិនត្រូវ​បាន​អនុញ្ញាត​ដោយ​កម្មវិធី​នេះ ឬ​ស្ថាប័ន​របស់អ្នក"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"ការថតអេក្រង់ត្រូវបានទប់ស្កាត់ដោយអ្នកគ្រប់គ្រង​ផ្នែកព័ត៌មានវិទ្យារបស់អ្នក"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"ចម្លង"</string>
-    <string name="screenshot_copy_description" msgid="2890150686381938858">"ប៊ូតុងចម្លងរូបថត​អេក្រង់ទៅឃ្លីបបត"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"ចម្លងរូបថតអេក្រង់ទៅឃ្លីបបត"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"កែ"</string>
-    <string name="screenshot_edit_description" msgid="7802378587672433507">"ប៊ូតុងកែរូបថត​អេក្រង់"</string>
+    <string name="screenshot_edit_description" msgid="3333092254706788906">"កែ​រូបថត​អេក្រង់"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"ចែករំលែក"</string>
-    <string name="screenshot_share_description" msgid="2654362001720033972">"ប៊ូតុងចែករំលែករូបថត​អេក្រង់"</string>
+    <string name="screenshot_share_description" msgid="2861628935812656612">"ចែករំលែករូបថតអេក្រង់"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"ថត​ច្រើនទៀត"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"ច្រានចោល​រូបថត​អេក្រង់"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"ច្រានចោល​សារ​កម្រងព័ត៌មានការងារ"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"មើល"</string>
-    <string name="screenshot_open_in_folder_description" msgid="2181459418652236210">"ប៊ូតុង \"មើលរូបថត​អេក្រង់នៅក្នុង Files\""</string>
+    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
+    <skip />
     <string name="screenshot_preview_description" msgid="7606510140714080474">"ការមើល​រូបថត​អេក្រង់​សាកល្បង"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"បន្ទាត់បែងចែក​ខាងលើ <xliff:g id="PERCENT">%1$d</xliff:g> ភាគរយ"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"បន្ទាត់បែងចែក​ខាងក្រោម <xliff:g id="PERCENT">%1$d</xliff:g> ភាគរយ"</string>
@@ -181,7 +182,6 @@
     <string name="screen_record_undo" msgid="7942716736019800870">"ត្រឡប់វិញ"</string>
     <string name="screen_record_take_another" msgid="5877933424208100617">"ថ្មី"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"កែ"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"លុប"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"លុប​សំឡេងថត​នេះឬ?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"ការលុបសំឡេងថតនេះនឹងលុបឯកសារវីដេអូពីឧបករណ៍របស់អ្នកជាអចិន្ត្រៃយ៍។"</string>
     <string name="screen_record_play" msgid="4732544724679889445">"ចាក់"</string>
@@ -234,6 +234,14 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"បើកវីដេអូអេក្រង់នៅក្នុងកម្មវិធីគ្រប់គ្រងឯកសារ"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"លុបវីដេអូអេក្រង់"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"បើកវីដេអូអេក្រង់នៅក្នុងកម្មវិធីមើល"</string>
+    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
+    <skip />
+    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
+    <skip />
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"បង្ហាញការចុច និងគ្រាប់ចុច"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"សំឡេង​ឧបករណ៍"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"មីក្រូហ្វូន"</string>
@@ -294,6 +302,8 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"ការ​ស្កេន​មុខ"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"ផ្ញើ"</string>
     <string name="cancel" msgid="1089011503403416730">"បោះបង់"</string>
+    <!-- no translation found for delete (935459247708791140) -->
+    <skip />
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"និមិត្តសញ្ញាកម្មវិធី"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"បញ្ជាក់"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"ព្យាយាម​ម្ដង​ទៀត"</string>
@@ -688,6 +698,10 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"ជ្រើសរើសធាតុ​ក្រាហ្វិក"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"ដកធាតុ​ក្រាហ្វិកចេញ"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"ដាក់ធាតុ​ក្រាហ្វិកដែលបានជ្រើសរើស"</string>
+    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
+    <skip />
+    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
+    <skip />
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"ធាតុ​ក្រាហ្វិកអេក្រង់ចាក់សោ"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"អ្នកគ្រប់គ្នាអាចមើលធាតុក្រាហ្វិកលើអេក្រង់ចាក់សោរបស់អ្នក ទោះបីជាឧបករណ៍របស់អ្នកត្រូវបានចាក់សោក៏ដោយ។"</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"ដក​ការ​ជ្រើសរើសធាតុ​ក្រាហ្វិក"</string>
@@ -710,8 +724,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"កែ <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"ចូលទៅកាន់ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"ធាតុ​រក្សា​អេក្រង់ច្រើនទៀត"</string>
-    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
-    <skip />
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"បើកម៉ឺនុយជ្រើសរើសធាតុរក្សាអេក្រង់"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"ប្ដូរ​អ្នក​ប្រើប្រាស់"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"ម៉ឺនុយ​ទាញចុះ"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"កម្មវិធី និងទិន្នន័យ​ទាំងអស់​ក្នុង​វគ្គ​នេះ​នឹង​ត្រូវ​លុប។"</string>
@@ -1187,6 +1200,8 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"អូសដើម្បីតម្រៀបប្លង់ឡើងវិញ"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"កែ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ប្លង់​"</string>
+    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ចុចដើម្បីកំណត់ទីតាំងប្រអប់"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"ចុចដើម្បីកំណត់ទីតាំងសមាសធាតុ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"កែប្រអប់"</string>
@@ -1240,6 +1255,18 @@
     <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
     <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"ផ្លូវកាត់​ក្ដារ​ចុចនៃ<xliff:g id="ID_1">%1$s</xliff:g>ត្រូវបានបើក"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"រូប"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> គឺជាផ្លូវកាត់​ក្ដារ​ចុចសម្រាប់ប្រើ <xliff:g id="ID_4">^4</xliff:g> ដែលជាមុខងារភាពងាយស្រួល។ វាអនុញ្ញាតឱ្យអ្នកពង្រីកនៅលើអេក្រង់យ៉ាងរហ័ស ដើម្បីធ្វើឱ្យខ្លឹមសារកាន់តែធំ។ នៅពេលការ​ពង្រីកត្រូវបានបើក សូមចុច<xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"រូប"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> និង \"+\" ឬ \"-\" ដើម្បីកែតម្រូវការពង្រីកបង្រួម។"</string>
@@ -1845,6 +1872,8 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"រូបតំណាងការណែនាំសម្ងំ"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"អូសពីខាងឆ្វេងផ្នែកខាងលើដើម្បីបើកការជូនដំណឹង"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"អូសពីខាងស្ដាំផ្នែកខាងលើដើម្បីបើកការកំណត់រហ័ស"</string>
+    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
+    <skip />
     <string name="back_button_on_bouncer" msgid="809134628434396761">"ថយក្រោយ"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"ចូលគណនី"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"ភាពងាយស្រួល"</string>
@@ -1852,7 +1881,6 @@
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"បន្ទាប់"</string>
     <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"រុក​រក​ទៅ​ទំព័រ​បន្ទាប់"</string>
     <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"ថយ​ក្រោយ"</string>
-    <string name="accessibility_close_overlay_box_description" msgid="8399871568780893724">"ថយក្រោយ"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"បំពេញស្វ័យប្រវត្តិ"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"ពង្រីក"</string>
     <string name="location_button_text_precise_location" msgid="4441259889842542799">"ទីតាំងជាក់លាក់"</string>

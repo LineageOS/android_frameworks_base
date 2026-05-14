@@ -105,16 +105,17 @@
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"앱이나 조직에서 스크린샷 촬영을 허용하지 않습니다."</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"IT 관리자가 스크린샷 촬영을 허용하지 않습니다."</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"복사"</string>
-    <string name="screenshot_copy_description" msgid="2890150686381938858">"클립보드에 스크린샷 복사 버튼"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"클립보드에 스크린샷 복사"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"수정"</string>
-    <string name="screenshot_edit_description" msgid="7802378587672433507">"스크린샷 수정 버튼"</string>
+    <string name="screenshot_edit_description" msgid="3333092254706788906">"스크린샷 수정"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"공유"</string>
-    <string name="screenshot_share_description" msgid="2654362001720033972">"스크린샷 공유 버튼"</string>
+    <string name="screenshot_share_description" msgid="2861628935812656612">"스크린샷 공유"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"더 캡처하기"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"스크린샷 닫기"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"직장 프로필 메시지 닫기"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"보기"</string>
-    <string name="screenshot_open_in_folder_description" msgid="2181459418652236210">"Files에서 스크린샷 보기 버튼"</string>
+    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
+    <skip />
     <string name="screenshot_preview_description" msgid="7606510140714080474">"스크린샷 미리보기"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"상단 가장자리 <xliff:g id="PERCENT">%1$d</xliff:g>%%"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"하단 가장자리 <xliff:g id="PERCENT">%1$d</xliff:g>%%"</string>
@@ -181,7 +182,6 @@
     <string name="screen_record_undo" msgid="7942716736019800870">"실행취소"</string>
     <string name="screen_record_take_another" msgid="5877933424208100617">"신규"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"수정"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"삭제"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"이 녹화 파일을 삭제하시겠습니까?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"이 녹화 파일을 삭제하면 기기에서 동영상 파일이 영구적으로 삭제됩니다."</string>
     <string name="screen_record_play" msgid="4732544724679889445">"재생"</string>
@@ -234,6 +234,14 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"파일 관리자에서 화면 녹화 열기"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"화면 녹화 삭제하기"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"보기 앱에서 화면 녹화 열기"</string>
+    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
+    <skip />
+    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
+    <skip />
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"클릭 및 키 표시"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"기기 오디오"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"마이크"</string>
@@ -294,6 +302,8 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"얼굴 스캔 중"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"보내기"</string>
     <string name="cancel" msgid="1089011503403416730">"취소"</string>
+    <!-- no translation found for delete (935459247708791140) -->
+    <skip />
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"앱 로고"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"확인"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"다시 시도"</string>
@@ -688,6 +698,10 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"위젯 선택"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"위젯 삭제"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"선택한 위젯 배치"</string>
+    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
+    <skip />
+    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
+    <skip />
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"잠금 화면 위젯"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"기기가 잠겨 있어도 누구나 잠금 화면에서 위젯을 볼 수 있습니다."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"위젯 선택 해제"</string>
@@ -710,8 +724,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> 수정"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱으로 이동"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"화면 보호기 더보기"</string>
-    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
-    <skip />
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"화면 보호기 선택 메뉴 열기"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"사용자 전환"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"풀다운 메뉴"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"이 세션에 있는 모든 앱과 데이터가 삭제됩니다."</string>
@@ -1187,6 +1200,8 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"드래그하여 레이아웃 재정렬"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"수정"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"레이아웃"</string>
+    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"탭하여 타일 위치 지정"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"탭하여 구성요소 위치 지정"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"타일 수정"</string>
@@ -1237,9 +1252,19 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"사용 설정 안함"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"단축키 사용 설정"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 색상 반전을 사용할 수 있는 키보드 단축키입니다. 색상 반전은 밝은 색상을 어두운 색상으로 바꿉니다. 어두운 화면을 밝게 바꾸기도 합니다."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"바운스 키 키보드 단축키를 사용 설정하시겠습니까?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 바운스 키를 사용하는 키보드 단축키입니다. 같은 키를 빠르게 반복해서 누를 경우 기기가 이를 무시합니다."</string>
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
     <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> 키보드 단축키 사용 설정됨"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 키는 접근성 기능인 <xliff:g id="ID_4">^4</xliff:g> 기능을 사용할 수 있는 키보드 단축키입니다. 이를 통해 화면을 빠르게 확대하여 콘텐츠를 더 크게 표시할 수 있습니다. 확대 기능이 사용 설정되면 <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"아이콘"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> 키에 \'+\' 또는 \'-\'를 눌러 확대/축소 수준을 조정합니다."</string>
@@ -1636,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 1대 이상의 기기 또는 기기 패널을 사용할 수 있습니다"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"메모 바로가기를 사용하려면 기본 메모 앱을 선택합니다."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"앱 선택"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"설치된 메모 앱이 잠금 화면에서 기존 메모에 액세스하도록 허용할 수 있습니다"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"확인"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"잠금 화면의 메모"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"바로가기를 길게 터치하세요."</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"취소"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"지금 화면 전환"</string>
@@ -1845,6 +1867,8 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"대기 모드 추천 아이콘"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"알림을 열려면 왼쪽 상단에서 스와이프하세요."</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"빠른 설정을 열려면 오른쪽 상단에서 스와이프하세요."</string>
+    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
+    <skip />
     <string name="back_button_on_bouncer" msgid="809134628434396761">"뒤로"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"로그인"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"접근성"</string>
@@ -1852,7 +1876,6 @@
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"다음"</string>
     <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"다음 페이지로 이동"</string>
     <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"뒤로 이동"</string>
-    <string name="accessibility_close_overlay_box_description" msgid="8399871568780893724">"뒤로"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"자동 완성"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"펼치기"</string>
     <string name="location_button_text_precise_location" msgid="4441259889842542799">"정확한 위치"</string>
