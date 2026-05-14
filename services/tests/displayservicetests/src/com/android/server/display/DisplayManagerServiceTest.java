@@ -152,8 +152,6 @@ import android.os.UserManager;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -249,8 +247,6 @@ import java.util.stream.LongStream;
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4.class)
 public class DisplayManagerServiceTest {
-    @Rule public final CheckFlagsRule mCheckFlagsRule =
-            DeviceFlagsValueProvider.createCheckFlagsRule();
     private static final int MSG_REGISTER_DEFAULT_DISPLAY_ADAPTERS = 1;
     private static final int MSG_REGISTER_ADDITIONAL_DISPLAY_ADAPTERS = 2;
     private static final long SHORT_DEFAULT_DISPLAY_TIMEOUT_MILLIS = 10;
@@ -4277,9 +4273,65 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    public void testSetUserPreferredDisplayModesInternal_createsSpecs() throws Exception {
+        Assume.assumeTrue(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
+        mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+
+        Display.Mode[] modes = new Display.Mode[2];
+        modes[0] = new Display.Mode(/*id=*/101, /*width=*/100, /*height=*/200, /*rr=*/60);
+        modes[1] = new Display.Mode(/*id=*/102, /*width=*/200, /*height=*/400, /*rr=*/30);
+
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(
+                mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice");
+        flushHandlers();
+
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+        int displayId = getDisplayIdForDisplayDevice(mDisplayManager, bs, displayDevice);
+
+        bs.setUserPreferredDisplayMode(displayId, modes[1], true);
+        flushHandlers();
+
+        verify(mMockModeRequestManager).waitingForDeviceInfo(displayId);
+        verify(mMockModeRequestManager).storeMode(eq(displayId), any());
+    }
+
+    @Test
+    public void testPerformTraversal_sendsSpecsToSurfaceFlinger() throws Exception {
+        Assume.assumeTrue(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
+        mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+
+        Display.Mode[] modes = new Display.Mode[2];
+        modes[0] = new Display.Mode(/*id=*/101, /*width=*/100, /*height=*/200, /*rr=*/60);
+        modes[1] = new Display.Mode(/*id=*/102, /*width=*/200, /*height=*/400, /*rr=*/30);
+
+        createFakeDisplayDevice(mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice");
+        flushHandlers();
+
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+
+        when(mMockModeRequestManager.allDisplaysReachedStatus(
+                ModeRequestManager.RequestStatus.MODE_SPECS_SET)).thenReturn(true);
+        IBinder token = mock(IBinder.class);
+        when(mMockModeRequestManager.getActiveApplyToken()).thenReturn(token);
+        when(mMockModeRequestManager.getSpecs()).thenReturn(java.util.Collections.emptyMap());
+
+        setFieldValue(mDisplayManager, "mPendingTraversal", true);
+
+        mDisplayManager.performTraversalInternal(mock(SurfaceControl.Transaction.class),
+                new SparseArray<>());
+        flushHandlers();
+
+        verify(mMockModeRequestManager).onSpecsSentToSf();
+    }
+
+    @Test
     public void testSetGlobalUserPreferredDisplayMode() throws Exception {
+        // TODO(b/512052440): remove next line after a long-term solution for global multi displays
+        Assume.assumeFalse(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
         mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
 
