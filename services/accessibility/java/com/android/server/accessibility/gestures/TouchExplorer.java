@@ -973,6 +973,9 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 if (mDraggingPointerId != INVALID_POINTER_ID) {
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                    if (Flags.fixDraggingStateSync()) {
+                        mDraggingPointerId = INVALID_POINTER_ID;
+                    }
                 }
                 if (mState.isServiceDetectingGestures()) {
                     mAms.sendMotionEventToListeningServices(rawEvent);
@@ -1036,10 +1039,19 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 }
                 break;
             case ACTION_POINTER_UP:
+                if (Flags.fixDraggingStateSync()) {
+                    if (mDraggingPointerId != INVALID_POINTER_ID) {
+                        // Send an event to the end of the drag gesture.
+                        mDispatcher.sendMotionEvent(
+                                event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                        mDraggingPointerId = INVALID_POINTER_ID;
+                    }
+                } else {
                     mDraggingPointerId = INVALID_POINTER_ID;
                     // Send an event to the end of the drag gesture.
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                }
                 break;
             case ACTION_UP:
                 if (event.getPointerId(GestureUtils.getActionIndex(event)) == mDraggingPointerId) {
@@ -1190,13 +1202,21 @@ public class TouchExplorer extends BaseEventStreamTransformation
      */
     private void computeDraggingPointerIdIfNeeded(MotionEvent event) {
         if (event.getPointerCount() != 2) {
+            if (Flags.fixDraggingStateSync()) {
+                if (mDraggingPointerId != INVALID_POINTER_ID) {
+                    final int pointerIndex = event.findPointerIndex(mDraggingPointerId);
+                    if (pointerIndex >= 0) {
+                        return;
+                    }
+                }
+            }
             mDraggingPointerId = INVALID_POINTER_ID;
             return;
         }
         if (mDraggingPointerId != INVALID_POINTER_ID) {
             // If we have a valid pointer ID, we should be good
             final int pointerIndex = event.findPointerIndex(mDraggingPointerId);
-            if (event.findPointerIndex(pointerIndex) >= 0) {
+            if (pointerIndex >= 0) {
                 return;
             }
         }

@@ -99,6 +99,16 @@ flag {
 }
 
 flag {
+    name: "fix_dragging_state_sync"
+    namespace: "accessibility"
+    description: "Fixes an issue where adding or removing pointers during a drag gesture causes the system to get stuck in a dragging state."
+    bug: "513040177"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_edge_swipe_touch_exploration"
     namespace: "accessibility"
     description: "Adjusts display bounds for insets and cutouts to improve edge swipe recognition."
