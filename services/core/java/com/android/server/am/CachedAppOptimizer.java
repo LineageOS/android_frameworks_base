@@ -77,6 +77,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.FileUtils;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IMmd;
@@ -116,6 +117,7 @@ import com.android.server.am.psc.OomAdjuster;
 
 import dalvik.annotation.optimization.NeverCompile;
 
+import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -944,6 +946,19 @@ public class CachedAppOptimizer {
      * It represents uncompressed memory size - compressed memory size.
      */
     static private native long getMemoryFreedCompaction();
+
+    private static long getUncompressedPagesOnZramDisk() {
+        if (!Flags.reportUncompressedZramPages()) {
+            return -1;
+        }
+        try {
+            String bdStat = FileUtils.readTextFile(new File("/sys/block/zram0/bd_stat"), 128, "");
+            return Long.parseLong(bdStat.trim().split("\\s+")[0], 10);
+        } catch (Exception e) {
+            // Ignore errors
+        }
+        return -1;
+    }
 
     /**
      * Reads the flag value from DeviceConfig to determine whether app compaction
@@ -1940,7 +1955,8 @@ public class CachedAppOptimizer {
                                         // the following should both be true if we reach this point.
                                         dmaBufMemTooHigh, gpuMemoryTooHigh,
                                         dmaBufSizeKb,
-                                        graphicsMemKb);
+                                        graphicsMemKb,
+                                        getUncompressedPagesOnZramDisk());
                             }
                         };
                 try {
@@ -1985,7 +2001,8 @@ public class CachedAppOptimizer {
             FrameworkStatsLog.write(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT, eventTypeToLog, uid,
                     processNameForLogging, hasActivities, zramUsedDeltaKb,
                     /* zramBytesWritten= */ 0, dmaBufMemTooHigh, gpuMemoryTooHigh, dmaBufSizeKb,
-                    graphicsMemKb);
+                    graphicsMemKb,
+                    /* uncompressed_pages_on_zram_disk= */ -1);
         }
     }
 
@@ -3097,7 +3114,8 @@ public class CachedAppOptimizer {
                     app.uid, processNameForLogging, app.hasActivities(),
                     /* rss_swap_kb */ 0, /* zram_bytes_written */ 0,
                     /* has_dma_buf */ false, /* has_gpu_memory */ false,
-                    /* dma_buf_size_kb */ 0, /* gpu_memory_size_kb */ 0);
+                    /* dma_buf_size_kb */ 0, /* gpu_memory_size_kb */ 0,
+                    /* uncompressed_pages_on_zram_disk= */ -1);
             Trace.instantForTrack(
                     Trace.TRACE_TAG_ACTIVITY_MANAGER,
                     ATRACE_ZRAM_WRITEBACK_TRACK,
