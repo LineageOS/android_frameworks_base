@@ -92,13 +92,18 @@
     <style name="AutomatedAppLaunchWarningDialogDescription" parent="@style/RequestComputerControlAccessDialogDescription">
     </style>
 
+    <style name="AutomatedAppLaunchWarningDialogOpenButton" parent="@style/RequestComputerControlAccessDialogButton">
+    </style>
+
     <style name="AutomatedAppLaunchWarningDialogWaitButton" parent="@style/RequestComputerControlAccessDialogButton">
+        <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
+        <item name="android:background">@drawable/button_background_outline</item>
+        <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
     </style>
 
     <style name="AutomatedAppLaunchWarningDialogStopButton" parent="@style/RequestComputerControlAccessDialogButton">
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
-        <item name="android:background">@drawable/button_background_outline</item>
-        <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
+        <item name="android:background">@android:color/transparent</item>
     </style>
 
     <!-- END AUTOMATED APP LAUNCH WARNING ACTIVITY DIALOG -->
