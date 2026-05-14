@@ -39,8 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
+import com.android.compose.lifecycle.DisposableEffectWithLifecycle
+import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContent
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsViewModel
 import com.android.systemui.plugins.qs.TileDetailsViewModel
@@ -99,7 +99,7 @@ fun TileDetails(
 
     val tileDetailedViewModel = detailsViewModel.activeTileDetails ?: return
 
-    LaunchedEffect(detailsViewModel) { detailsViewModel.activate() }
+    LaunchedEffectWithLifecycle(detailsViewModel) { detailsViewModel.activate() }
 
     // State to track if the detailed content has finished loading.
     // If the tile requires async loading, it starts as false and should be set to true
@@ -110,7 +110,7 @@ fun TileDetails(
         }
 
     trace(tileDetailedViewModel.traceName) {
-        DisposableEffect(Unit) { onDispose { detailsViewModel.closeDetailedView() } }
+        DisposableEffectWithLifecycle(Unit) { onDispose { detailsViewModel.closeDetailedView() } }
 
         val title = tileDetailedViewModel.title
         val subTitle = tileDetailedViewModel.subTitle
