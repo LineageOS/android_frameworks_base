@@ -277,6 +277,11 @@ public class WindowLayoutComponentImplTest {
         verify(mMockWindowManager, timeout(TIMEOUT_MS)).registerDisplayEngagementModeCallback(
                 any(Executor.class), callbackCaptor.capture());
 
+        // Verify that the consumer FIRST gets the default value (0 because mock is not stubbed)
+        // This ensures the initial update from SystemApiEngagementModeListener has finished.
+        verify(consumer, timeout(TIMEOUT_MS)).accept(layoutInfoCaptor.capture());
+        assertThat(layoutInfoCaptor.getValue().getEngagementModeFlags()).isEqualTo(0);
+
         final int expectedMode = WindowLayoutInfo.ENGAGEMENT_MODE_FLAG_VISUALS_ON;
         final int displayId = testUiContext.getAssociatedDisplayId();
         final DisplayEngagementModeState state = mock(DisplayEngagementModeState.class);
