@@ -26,14 +26,14 @@
     <string name="profile_name_watch" msgid="8908790865722968970">"ایک گھڑی"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"آپ کی گھڑی"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"‏کوئی آلہ منتخب کریں جس کا نظم و نسق &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کرے"</string>
-    <string name="chooser_title" msgid="7103215193250597865">"سیٹ اپ کرنے کے لیے <xliff:g id="PROFILE_NAME">%1$s</xliff:g> کا انتخاب کریںد"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"سیٹ اپ کرنے کے لیے <xliff:g id="PROFILE_NAME">%1$s</xliff:g> کا انتخاب کریں"</string>
     <string name="single_device_title" msgid="8323880259368823570">"‫<xliff:g id="PROFILE_NAME">%1$s</xliff:g> کی تلاش ہے"</string>
     <string name="summary_watch" msgid="8134580124808507407">"اس ایپ کو آپ کے <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> پر کسی کال کرنے والے کے نام جیسی معلومات کی مطابقت پذیری کرنے اور ان اجازتوں تک رسائی کی اجازت ہوگی"</string>
     <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ایک فٹنس ٹریکر"</string>
     <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"آپ کا فٹنس ٹریکر"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"‏&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; کا نظم کرنے کی اجازت دیں؟"</string>
     <string name="profile_name_glasses" msgid="8488394059007275998">"گلاسز"</string>
-    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"آپ کے چشمے"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"آپ کا چشمہ"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"اس ایپ کو آپ کے <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> پر ان اجازتوں تک رسائی کی اجازت ہوگی"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"ایک طبی آلہ"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"آپ کا طبی آلہ"</string>
