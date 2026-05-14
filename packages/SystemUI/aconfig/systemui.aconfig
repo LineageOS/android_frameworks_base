@@ -768,6 +768,13 @@ flag {
 }
 
 flag {
+    name: "headline_umo"
+    namespace: "systemui"
+    description: "Surfaces a chip in the headline associated with the active media session."
+    bug: "512827918"
+}
+
+flag {
    name: "hide_ringer_button_in_single_volume_mode"
    namespace: "systemui"
    description: "When the device is in single volume mode, hide the ringer button because it doesn't work"
