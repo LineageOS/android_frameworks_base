@@ -49,16 +49,6 @@ public class ReferencePerfTest {
         }
     }
 
-    // How fast can references can be allocated and manually enqueued?
-    @Test
-    public void timeAllocAndEnqueue() {
-        ReferenceQueue<Object> queue = new ReferenceQueue<Object>();
-        final BenchmarkState state = mBenchmarkRule.getState();
-        while (state.keepRunning()) {
-            (new PhantomReference<Object>(mObject, queue)).enqueue();
-        }
-    }
-
     // How fast can references can be allocated, enqueued, and polled?
     @Test
     public void timeAllocEnqueueAndPoll() {
