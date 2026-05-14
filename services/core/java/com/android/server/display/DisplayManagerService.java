@@ -1693,6 +1693,9 @@ public final class DisplayManagerService extends SystemService {
         SparseArray<DisplayInfo> infos = new SparseArray<>();
         synchronized (mSyncRoot) {
             mLogicalDisplayMapper.forEachLocked(display -> {
+                if (!display.isValidLocked()) {
+                    return;
+                }
                 int displayId = display.getDisplayIdLocked();
                 final DisplayInfo baseDisplayInfo = new DisplayInfo();
                 display.getNonOverrideDisplayInfoLocked(baseDisplayInfo);
