@@ -77,6 +77,9 @@ constructor(
         bottom: Int,
     )
 
+    /** Signal that the notification appear animation was skipped. */
+    open fun onAppearAnimationSkipped() {}
+
     /** Signal that the appear animation has finished. */
     open fun onAppearAnimationFinished(wasAppearing: Boolean, cancelled: Boolean) {}
 

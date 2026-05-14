@@ -1508,6 +1508,19 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         verify(mAnimatedNotificationBackground).setRadii(32f, 32f);
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationSkip_propagatesToAnimatedBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = spy(mKosmos.createRow());
+        row.setAnimatedBackgroundEnabled(true);
+
+        row.onAppearAnimationSkipped(true /* isAppear */);
+        waitForIdleSync();
+
+        verify(mAnimatedNotificationBackground).onAppearAnimationSkipped();
+    }
+
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
             Drawable rightIconDrawable) {
         ImageView iconView = mock(ImageView.class);
