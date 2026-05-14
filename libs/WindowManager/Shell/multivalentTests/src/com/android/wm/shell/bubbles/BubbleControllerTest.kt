@@ -60,6 +60,7 @@ import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -170,6 +171,7 @@ class BubbleControllerTest {
     private lateinit var bubbleViewInfoTaskFactory: FakeBubbleViewInfoTaskFactory
     private lateinit var displayLayout: DisplayLayout
     private lateinit var shellTaskOrganizer: ShellTaskOrganizer
+    private lateinit var featureConfig: FakeBubbleFeatureConfig
 
     private var isStayAwakeOnFold = false
 
@@ -194,6 +196,7 @@ class BubbleControllerTest {
         ProtoLog.REQUIRE_PROTOLOGTOOL = false
         ProtoLog.init()
 
+        featureConfig = FakeBubbleFeatureConfig()
         bubbleLogger = BubbleLogger(uiEventLoggerFake)
         val instanceIdSequence = InstanceIdSequence(/* instanceIdMax= */ 10)
         sessionTracker = BubbleSessionTrackerImpl(instanceIdSequence, bubbleLogger)
@@ -1282,6 +1285,88 @@ class BubbleControllerTest {
         assertThat(bubbleController.hasAppBubbleTaskWithActivityName("activity3")).isFalse()
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testBroadcastReceiver_closeSystemDialogs_gestureNav_pinningEnabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+
+        val i = Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        i.putExtra("reason", "gestureNav")
+        expandBubbleAndSendIntent(i)
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testBroadcastReceiver_closeSystemDialogs_recentApps_pinningEnabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+
+        val i = Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        i.putExtra("reason", "recentapps")
+        expandBubbleAndSendIntent(i)
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testBroadcastReceiver_closeSystemDialogs_homeKey_pinningEnabled_doesNotCollapse() {
+        featureConfig.isPinningEnabled = true
+
+        val i = Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        i.putExtra("reason", "homekey")
+        expandBubbleAndSendIntent(i)
+
+        assertThat(bubbleData.isExpanded).isTrue()
+    }
+
+    @DisableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testBroadcastReceiver_closeSystemDialogs_recentApps_pinningDisabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+
+        val i = Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        i.putExtra("reason", "recentapps")
+        expandBubbleAndSendIntent(i)
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    @DisableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testBroadcastReceiver_closeSystemDialogs_homeKey_pinningDisabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+
+        val i = Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        i.putExtra("reason", "homekey")
+        expandBubbleAndSendIntent(i)
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    private fun expandBubbleAndSendIntent(intent: Intent) {
+        val bubble = createBubble("key")
+        getInstrumentation().runOnMainSync {
+            bubbleController.inflateAndAdd(
+                bubble,
+                /* suppressFlyout= */ true,
+                /* showInShade= */ false,
+            )
+        }
+
+        assertThat(bubbleData.hasBubbles()).isTrue()
+
+        // expand and lock the device
+        getInstrumentation().runOnMainSync {
+            bubbleController.expandStackAndSelectBubble(bubble)
+            assertThat(bubbleData.isExpanded).isTrue()
+
+            bubbleController.broadcastReceiver.onReceive(context, intent)
+            mainExecutor.flushAll()
+        }
+    }
+
     private fun createBubbleEntry(bubbleKey: String = "key", pkgName: String): BubbleEntry {
         val notif =
             Notification.Builder(context)
@@ -1395,7 +1480,7 @@ class BubbleControllerTest {
                 sessionTracker,
                 bubbleViewInfoTaskFactory,
                 bubbleHelper,
-                FakeBubbleFeatureConfig(),
+                featureConfig,
             )
         bubbleController.setInflateSynchronously(true)
         bubbleController.onInit()

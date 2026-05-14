@@ -569,7 +569,7 @@ public class BubbleController implements ConfigurationChangeListener,
         }, mMainHandler);
 
         mTransitions.registerObserver(new BubblesTransitionObserver(this, mBubbleData,
-                mBubbleTransitions.mTaskViewTransitions));
+                mBubbleTransitions.mTaskViewTransitions, mFeatureConfig));
 
         mTaskStackListener.addListener(new BubbleTaskStackListener(mBubbleHelper, mBubbleData));
 
@@ -1263,17 +1263,35 @@ public class BubbleController implements ConfigurationChangeListener,
 
             String action = intent.getAction();
             String reason = intent.getStringExtra(SYSTEM_DIALOG_REASON_KEY);
-            boolean validReasonToCollapse = SYSTEM_DIALOG_REASON_RECENT_APPS.equals(reason)
-                    || SYSTEM_DIALOG_REASON_HOME_KEY.equals(reason)
-                    || SYSTEM_DIALOG_REASON_GESTURE_NAV.equals(reason);
+            final boolean isPinningOverTaskLaunchesEnabled =
+                    Flags.enableBubblePinOverTaskReorganization()
+                            && mFeatureConfig.isPinningEnabled(mContext.getDisplayId());
+            boolean validReasonToCollapse;
+            if (isPinningOverTaskLaunchesEnabled) {
+                // Allow the BubbleTransitionObserver to make a decision on when to collapse, so
+                // that the bubble remains pinned when new tasks are launched or pre-existing tasks
+                // are brought to the front.
+                validReasonToCollapse = SYSTEM_DIALOG_REASON_RECENT_APPS.equals(reason)
+                        || SYSTEM_DIALOG_REASON_GESTURE_NAV.equals(reason);
+            } else {
+                validReasonToCollapse = SYSTEM_DIALOG_REASON_RECENT_APPS.equals(reason)
+                        || SYSTEM_DIALOG_REASON_HOME_KEY.equals(reason)
+                        || SYSTEM_DIALOG_REASON_GESTURE_NAV.equals(reason);
+            }
             if ((Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action) && validReasonToCollapse)
                     || Intent.ACTION_SCREEN_OFF.equals(action)) {
                 // if we're converting the bubble to a different mode, don't collapse since we want
                 // the bubble to stay expanded.
                 if (!isSelectedBubbleConvertingMode()) {
+                    BubbleLog.v("BubbleController#onReceive action=%s, collapsing with reason=%s",
+                            action, reason);
                     // force-post the runnable, so broadcast receiver completes faster
                     mMainExecutor.executeDelayed(() -> collapseStack(), 0);
                 }
+            } else if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
+                BubbleLog.v("BubbleController#onReceive action=%s, skip collapsing with reason=%s "
+                                + "(task reorg enabled=%b)", action, reason,
+                        isPinningOverTaskLaunchesEnabled);
             }
         }
     };
