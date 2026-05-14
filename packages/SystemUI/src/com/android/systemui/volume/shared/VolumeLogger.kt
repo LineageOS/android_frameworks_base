@@ -47,6 +47,34 @@ class VolumeLogger(
         audioLogger = AudioLoggerImpl(logBuffer, TAG),
     )
 
+    fun shouldShowVolumeDialog(
+        source: String,
+        flags: Int,
+        wakefulness: Int,
+        deviceInteractive: Boolean,
+        showVolumeDialog: Boolean,
+    ) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 = source
+                int1 = flags
+                int2 = wakefulness
+                bool1 = deviceInteractive
+                bool2 = showVolumeDialog
+            },
+            {
+                "should show volume dialog: " +
+                    "source=$str1 " +
+                    "flags=$int1 " +
+                    "wakefulness=$int2 " +
+                    "deviceInteractive=$bool1 " +
+                    "showVolumeDialog=$bool2"
+            },
+        )
+    }
+
     override fun onAudioSharingStateChanged(state: Boolean) {
         logBuffer.log(
             TAG,
