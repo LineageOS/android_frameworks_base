@@ -31,9 +31,9 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
-import com.android.wm.shell.desktopmode.multidesks.animation.DeskSwitchAnimationUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -202,14 +202,14 @@ constructor(
                 .spring(
                     FULLSCREEN_X,
                     fullscreenEndBounds.left.toFloat(),
-                    DeskSwitchAnimationUtils.LATERAL_MOVEMENT_SPRING_CONFIG,
+                    DeskSwitchAnimationConfig.LATERAL_MOVEMENT_SPRING_CONFIG,
                 )
                 .apply {
                     if (config.changes.deskChange != null) {
                         spring(
                             DESK_X,
                             deskEndBounds.left.toFloat(),
-                            DeskSwitchAnimationUtils.LATERAL_MOVEMENT_SPRING_CONFIG,
+                            DeskSwitchAnimationConfig.LATERAL_MOVEMENT_SPRING_CONFIG,
                         )
                     }
                 }
@@ -224,7 +224,7 @@ constructor(
 
                     if (
                         config.changes.deskTasks.isNotEmpty() &&
-                            animFraction >= DeskSwitchAnimationUtils.FADE_OUT_START_FRACTION &&
+                            animFraction >= DeskSwitchAnimationConfig.FADE_OUT_START_FRACTION &&
                             !isFadeOutStarted
                     ) {
                         isFadeOutStarted = true
@@ -238,7 +238,7 @@ constructor(
                     }
 
                     if (
-                        animFraction >= DeskSwitchAnimationUtils.FADE_IN_START_FRACTION &&
+                        animFraction >= DeskSwitchAnimationConfig.FADE_IN_START_FRACTION &&
                             !isFadeInStarted
                     ) {
                         isFadeInStarted = true
@@ -288,15 +288,15 @@ constructor(
         incrementAnimCount: () -> Unit,
     ) {
         PhysicsAnimator.getInstance(
-                DeskSwitchAnimationUtils.DeskOpacityChange(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
                     leashes = change.deskTasks.map { it.leash },
                     alpha = 1f,
                 )
             )
             .spring(
-                property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeOutTx),
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeOutTx),
                 toPosition = 0f,
-                config = DeskSwitchAnimationUtils.FADE_OUT_SPRING_CONFIG,
+                config = DeskSwitchAnimationConfig.FADE_OUT_SPRING_CONFIG,
             )
             .withEndActions({
                 ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade out animation finished", TAG)
@@ -316,15 +316,15 @@ constructor(
         incrementAnimCount: () -> Unit,
     ) {
         PhysicsAnimator.getInstance(
-                DeskSwitchAnimationUtils.DeskOpacityChange(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
                     leashes = listOf(change.fullscreenChange.leash),
                     alpha = 0f,
                 )
             )
             .spring(
-                property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeInTx),
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeInTx),
                 toPosition = 1f,
-                config = DeskSwitchAnimationUtils.FADE_IN_SPRING_CONFIG,
+                config = DeskSwitchAnimationConfig.FADE_IN_SPRING_CONFIG,
             )
             .withEndActions({
                 ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade in animation finished", TAG)

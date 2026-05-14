@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,23 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.wm.shell.desktopmode.multidesks.animation
+package com.android.wm.shell.shared.animation
 
 import android.graphics.Rect
 import android.os.SystemProperties
+import android.util.Log
 import android.view.Choreographer
 import android.view.SurfaceControl
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.annotations.VisibleForTesting
-import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
-import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import com.android.wm.shell.shared.animation.PhysicsAnimator
 
-object DeskSwitchAnimationUtils {
-    private const val TAG = "DeskSwitchAnimUtils"
+/** Configuration and utilities for desk transition animations. */
+object DeskSwitchAnimationConfig {
+    private const val TAG = "DeskTransitionAnimConfig"
 
     /** The percentage of the screen that tasks will slide before/after fading. */
     const val LATERAL_MOTION_SCREEN_PCT = 0.25f
@@ -93,8 +92,7 @@ object DeskSwitchAnimationUtils {
         propertyValue("wallpaper_translation_duration", default = 250L)
 
     /** Whether debug logs are enabled. */
-    val DEBUG_ANIMATION =
-        SystemProperties.getBoolean("$SYSTEM_PROPERTIES_GROUP.debug_animation_steps", false)
+    val DEBUG = SystemProperties.getBoolean("$SYSTEM_PROPERTIES_GROUP.debug_animation", false)
 
     /** Desk switch transition system properties group. */
     @VisibleForTesting
@@ -166,13 +164,8 @@ object DeskSwitchAnimationUtils {
 
         override fun setValue(aw: DeskOpacityChange, value: Float) {
             aw.alpha = value
-            if (DEBUG_ANIMATION) {
-                ProtoLog.d(
-                    WM_SHELL_DESKTOP_MODE,
-                    "%s: DeskAlphaProperty: updating leashes alpha=%f",
-                    TAG,
-                    value,
-                )
+            if (DEBUG) {
+                Log.d(TAG, "DeskAlphaProperty: updating leashes alpha=$value")
             }
             aw.leashes.forEach { l -> tx.setAlpha(l, value) }
             tx.setFrameTimeline(Choreographer.getInstance().vsyncId)
