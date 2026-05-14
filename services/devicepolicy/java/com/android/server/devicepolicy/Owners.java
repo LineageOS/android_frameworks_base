@@ -109,7 +109,8 @@ class Owners {
                     mUserManager.getAliveUsers().stream().mapToInt(u -> u.id).toArray();
             mData.load(usersIds);
 
-            if (hasDeviceOwner()) {
+            boolean hasDeviceOwner = hasDeviceOwner();
+            if (hasDeviceOwner) {
                 int deviceOwnerType = mData.mDeviceOwnerTypes.getOrDefault(
                         mData.mDeviceOwner.packageName,
                         /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
@@ -120,7 +121,7 @@ class Owners {
             for (int userId : usersIds) {
                 mDeviceStateCache.setHasProfileOwner(userId, hasProfileOwner(userId));
             }
-            mDeviceStateCache.setDeviceManaged(mData.mDeviceManaged);
+            mDeviceStateCache.setDeviceManaged(mData.mDeviceManaged || hasDeviceOwner);
             mDeviceStateCache.setMultiuserManagedDeviceProvisioningState(
                     mData.mMultiuserManagedDeviceProvisioningState);
 
@@ -293,6 +294,7 @@ class Owners {
                     mData.mDeviceOwner.packageName,
                     /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
             mDeviceStateCache.setDeviceOwnerType(deviceOwnerType);
+            mDeviceStateCache.setDeviceManaged(true);
 
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
@@ -306,6 +308,7 @@ class Owners {
             mData.mDeviceOwnerUserId = UserHandle.USER_NULL;
 
             mDeviceStateCache.setDeviceOwnerType(NO_DEVICE_OWNER);
+            mDeviceStateCache.setDeviceManaged(false);
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
         }
