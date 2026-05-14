@@ -92,4 +92,11 @@ flag {
     bug: "486942439"
 }
 
+flag {
+    name: "umo_heads_up"
+    namespace: "notifications"
+    description: "Shows UMO in the heads-up space when the headline media chip is tapped."
+    bug: "449675584"
+}
+
 # go/keep-sorted end
