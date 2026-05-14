@@ -21,6 +21,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.settings.SettingsEnums;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -427,6 +428,13 @@ public class CreateUserDialogController {
 
     public boolean isActive() {
         return mCustomDialogHelper != null && mCustomDialogHelper.getDialog() != null;
+    }
+
+    /**
+     * Checks if the provided dialog is the one managed by this controller.
+     */
+    public boolean isThisDialog(DialogInterface dialog) {
+        return mUserCreationDialog != null && mUserCreationDialog == dialog;
     }
 
     void focus() {
