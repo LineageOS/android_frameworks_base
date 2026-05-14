@@ -21,6 +21,7 @@ import com.android.settingslib.volume.domain.interactor.AudioModeInteractor
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaDeviceSessionInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
 import com.android.systemui.volume.panel.component.volume.domain.interactor.AudioSlidersInteractor
 import com.android.systemui.volume.panel.component.volume.domain.model.SliderType
@@ -29,7 +30,6 @@ import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.Au
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.CastVolumeSliderViewModel
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.SliderViewModel
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
-import com.android.systemui.volume.panel.shared.model.filterData
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -55,7 +55,7 @@ import kotlinx.coroutines.flow.transformLatest
 class AudioVolumeComponentViewModel
 @Inject
 constructor(
-    @VolumePanelScope private val scope: CoroutineScope,
+    @param:VolumePanelScope private val scope: CoroutineScope,
     mediaOutputInteractor: MediaOutputInteractor,
     mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     private val streamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
@@ -69,8 +69,8 @@ constructor(
     private val isActive: Flow<Boolean?> =
         combine(
                 audioModeInteractor.isOngoingCall,
-                mediaOutputInteractor.defaultActiveMediaSession.filterData().flatMapLatest { session
-                    ->
+                mediaOutputInteractor.activeMediaDeviceSessions.defaultSession().flatMapLatest {
+                    session ->
                     if (session == null) {
                         flowOf(false)
                     } else {

@@ -31,9 +31,6 @@ import com.android.systemui.volume.panel.component.mediaoutput.domain.model.Medi
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController.Companion.preload
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
-import com.android.systemui.volume.panel.shared.model.Result
-import com.android.systemui.volume.panel.shared.model.filterData
-import com.android.systemui.volume.panel.shared.model.wrapInResult
 import com.android.systemui.volume.shared.VolumeLogger
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -81,41 +78,23 @@ constructor(
             .map { activeSessions: Iterable<PreloadedMediaController> ->
                 getMediaControllers(activeSessions)
             }
-            .stateIn(coroutineScope, SharingStarted.WhileSubscribed(), MediaControllers(null, null))
+            .stateIn(coroutineScope, SharingStarted.Eagerly, MediaControllers(null, null))
 
     /** [MediaDeviceSessions] that contains currently active sessions. */
-    val activeMediaDeviceSessions: Flow<MediaDeviceSessions> =
+    val activeMediaDeviceSessions: StateFlow<MediaDeviceSessions> =
         activeMediaControllers
             .map {
                 MediaDeviceSessions(
-                    local = it.local?.mediaDeviceSession(),
-                    remote = it.remote?.mediaDeviceSession(),
+                    local = it.local?.mediaDeviceSession(isRemote = false),
+                    remote = it.remote?.mediaDeviceSession(isRemote = true),
                 )
             }
-            .stateIn(
-                coroutineScope,
-                SharingStarted.WhileSubscribed(),
-                MediaDeviceSessions(null, null),
-            )
-
-    /** @return the default [MediaDeviceSession] from [activeMediaDeviceSessions] */
-    val defaultActiveMediaSession: StateFlow<Result<MediaDeviceSession?>> =
-        activeMediaControllers
-            .map {
-                when {
-                    it.local?.playbackState?.isActive == true -> it.local.mediaDeviceSession()
-                    it.remote?.playbackState?.isActive == true -> it.remote.mediaDeviceSession()
-                    it.local != null -> it.local.mediaDeviceSession()
-                    else -> null
-                }
-            }
-            .wrapInResult()
-            .stateIn(coroutineScope, SharingStarted.WhileSubscribed(), Result.Loading())
+            .onEach { logger.onDefaultActiveMediaSessionChanged(it.default) }
+            .stateIn(coroutineScope, SharingStarted.Eagerly, MediaDeviceSessions(null, null))
 
     private val localMediaRepository: Flow<LocalMediaRepository> =
-        defaultActiveMediaSession
-            .filterData()
-            .map { it?.packageName }
+        activeMediaDeviceSessions
+            .map { it.default?.packageName }
             .distinctUntilChanged()
             .transformLatest {
                 coroutineScope { emit(localMediaRepositoryFactory.create(it, this)) }
@@ -170,7 +149,9 @@ constructor(
         return currentController
     }
 
-    private suspend fun PreloadedMediaController.mediaDeviceSession(): MediaDeviceSession? {
+    private suspend fun PreloadedMediaController.mediaDeviceSession(
+        isRemote: Boolean
+    ): MediaDeviceSession? {
         return withContext(backgroundCoroutineContext) {
             val applicationLabel =
                 try {
@@ -181,7 +162,7 @@ constructor(
                                 PackageManager.MATCH_ANY_USER,
                         )
                         .loadLabel(packageManager)
-                } catch (e: PackageManager.NameNotFoundException) {
+                } catch (_: PackageManager.NameNotFoundException) {
                     Log.e(TAG, "Unable to find info for package: $packageName")
                     null
                 } ?: return@withContext null
@@ -190,6 +171,8 @@ constructor(
                 sessionToken = sessionToken,
                 canAdjustVolume = playbackInfo.volumeControl != VolumeProvider.VOLUME_CONTROL_FIXED,
                 appLabel = applicationLabel,
+                isRemote = isRemote,
+                playbackState = playbackState,
             )
         }
     }

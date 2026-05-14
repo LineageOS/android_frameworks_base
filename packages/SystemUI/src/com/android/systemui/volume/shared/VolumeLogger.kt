@@ -24,6 +24,7 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController
+import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
 import javax.inject.Inject
 
 private const val TAG = "SysUI_Volume"
@@ -91,14 +92,6 @@ class VolumeLogger(
     }
 
     fun onMediaSessionsChanged(sessions: Iterable<PreloadedMediaController>) {
-        fun Boolean.toActiveString(): String = if (this) "active" else "inactive"
-        fun Int.toTypeString(): String =
-            when (this) {
-                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE -> "remote"
-                MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL -> "local"
-                else -> "unknown:$this"
-            }
-
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
@@ -113,4 +106,34 @@ class VolumeLogger(
             { "Sessions:\n$str1" },
         )
     }
+
+    fun onDefaultActiveMediaSessionChanged(session: MediaDeviceSession?) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                bool1 = session == null
+                bool2 = session?.canAdjustVolume ?: false
+                str1 = session?.packageName
+            },
+            {
+                "Default active session: ${
+                    if (bool1) {
+                        "none"
+                    } else {
+                        "$str1: canAdjustVolume=$bool2"
+                    }
+                }"
+            },
+        )
+    }
 }
+
+fun Boolean.toActiveString(): String = if (this) "active" else "inactive"
+
+fun Int.toTypeString(): String =
+    when (this) {
+        MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE -> "remote"
+        MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL -> "local"
+        else -> "unknown:$this"
+    }
