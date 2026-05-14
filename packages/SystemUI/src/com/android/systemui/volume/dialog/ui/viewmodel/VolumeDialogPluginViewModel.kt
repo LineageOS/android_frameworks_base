@@ -16,9 +16,12 @@
 
 package com.android.systemui.volume.dialog.ui.viewmodel
 
+import android.content.Context
 import android.content.IntentFilter
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.broadcast.BroadcastDispatcher
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.res.R
 import com.android.systemui.settings.brightness.BrightnessDialog.ACTION_BRIGHTNESS_DIALOG_SHOWING
 import com.android.systemui.settings.brightness.BrightnessDialog.PERMISSION_SELF
 import com.android.systemui.volume.Events
@@ -46,6 +49,7 @@ import kotlinx.coroutines.flow.onEach
 class VolumeDialogPluginViewModel
 @Inject
 constructor(
+    @Application private val context: Context,
     @VolumeDialogPlugin private val coroutineScope: CoroutineScope,
     private val dialogVisibilityInteractor: VolumeDialogVisibilityInteractor,
     private val dialogSafetyWarningInteractor: VolumeDialogSafetyWarningInteractor,
@@ -60,6 +64,13 @@ constructor(
 
     // Use horizontal volume dialog if the audio tile details view is enabled
     private val isVolumeDialogVertical = !expandedAudioTileDetailsFeatureInteractor.isEnabled()
+    private val useFadeAnimation = context.resources.getBoolean(R.bool.config_dialogFadeAnimation)
+    private val windowAnimation =
+        if (useFadeAnimation) {
+            R.style.Animation_SystemUiDialogFade
+        } else {
+            VolumeDialog.NO_WINDOW_ANIMATION
+        }
     private var dismissJob: Job? = null
 
     fun launchVolumeDialog() {
@@ -103,7 +114,7 @@ constructor(
 
     private suspend fun showDialog(): Unit = suspendCoroutine { continuation ->
         volumeDialogFactory
-            .create(isVolumeDialogVertical)
+            .create(isVolumeDialogVertical, windowAnimation)
             .apply {
                 setOnDismissListener {
                     dialogVisibilityInteractor.dismissDialog(Events.DISMISS_REASON_UNKNOWN)

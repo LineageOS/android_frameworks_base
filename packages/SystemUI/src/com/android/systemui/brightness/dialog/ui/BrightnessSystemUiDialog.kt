@@ -115,8 +115,12 @@ constructor(
                             dialog.context.resources.getDimensionPixelSize(
                                 R.dimen.brightness_dialog_margin_end
                             )
+                        y =
+                            dialog.context.resources.getDimensionPixelSize(
+                                R.dimen.brightness_dialog_margin_top
+                            )
                     }
-                    windowAnimations = R.style.Animation_BrightnessSystemUiDialog
+                    windowAnimations = R.style.Animation_SystemUiDialogFade
                     fitInsetsTypes = WindowInsets.Type.systemBars()
                     receiveInsetsIgnoringZOrder = true
                 }

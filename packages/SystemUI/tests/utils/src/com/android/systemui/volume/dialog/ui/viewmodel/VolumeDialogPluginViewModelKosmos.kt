@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.dialog.ui.viewmodel
 
+import android.content.applicationContext
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.kosmos.Kosmos
@@ -31,15 +32,16 @@ import com.android.systemui.volume.dialog.volumeDialogFactory
 val Kosmos.volumeDialogPluginViewModel: VolumeDialogPluginViewModel by
     Kosmos.Fixture {
         VolumeDialogPluginViewModel(
-            backgroundScope,
-            volumeDialogVisibilityInteractor,
-            volumeDialogSafetyWarningInteractor,
-            volumeDialogCsdWarningInteractor,
-            volumeDialogFactory,
-            volumeDialogLogger,
-            csdWarningConfigModel,
-            uiEventLogger,
-            broadcastDispatcher,
-            expandedAudioTileDetailsFeatureInteractor,
+            context = applicationContext,
+            coroutineScope = backgroundScope,
+            dialogVisibilityInteractor = volumeDialogVisibilityInteractor,
+            dialogSafetyWarningInteractor = volumeDialogSafetyWarningInteractor,
+            dialogCsdWarningInteractor = volumeDialogCsdWarningInteractor,
+            volumeDialogFactory = volumeDialogFactory,
+            logger = volumeDialogLogger,
+            csdWarningConfigModel = csdWarningConfigModel,
+            uiEventLogger = uiEventLogger,
+            broadcastDispatcher = broadcastDispatcher,
+            expandedAudioTileDetailsFeatureInteractor = expandedAudioTileDetailsFeatureInteractor,
         )
     }

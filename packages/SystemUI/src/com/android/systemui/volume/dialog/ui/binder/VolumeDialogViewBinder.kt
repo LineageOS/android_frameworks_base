@@ -40,6 +40,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
 import com.android.systemui.util.view.listenToComputeInternalInsets
+import com.android.systemui.volume.dialog.VolumeDialog.Companion.NO_WINDOW_ANIMATION
 import com.android.systemui.volume.dialog.captions.ui.viewmodel.VolumeDialogCaptionsButtonViewModel
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
@@ -123,7 +124,11 @@ constructor(
         )
     }
 
-    fun CoroutineScope.bind(dialog: Dialog, isVolumeDialogVertical: Boolean = true) {
+    fun CoroutineScope.bind(
+        dialog: Dialog,
+        isVolumeDialogVertical: Boolean = true,
+        windowAnimation: Int = NO_WINDOW_ANIMATION,
+    ) {
         // Root view of the Volume Dialog.
         val root: ViewGroup = dialog.requireViewById(R.id.volume_dialog)
         val mainSliderContainer: View? = root.findViewById(R.id.volume_dialog_main_slider_container)
@@ -135,7 +140,12 @@ constructor(
             )
             true
         }
-        animateVisibility(root, dialog, viewModel.dialogVisibilityModel)
+        animateVisibility(
+            view = root,
+            dialog = dialog,
+            visibilityModel = viewModel.dialogVisibilityModel,
+            shouldAnimateVisibility = windowAnimation == NO_WINDOW_ANIMATION,
+        )
 
         viewModel.dialogTitle
             .filter { it.isNotEmpty() }
@@ -201,8 +211,11 @@ constructor(
         view: View,
         dialog: Dialog,
         visibilityModel: Flow<VolumeDialogVisibilityModel>,
+        shouldAnimateVisibility: Boolean,
     ) {
-        view.applyAnimationProgress(FRACTION_HIDE)
+        if (shouldAnimateVisibility) {
+            view.applyAnimationProgress(FRACTION_HIDE)
+        }
         val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
         val animation: SpringAnimation =
             SpringAnimation(animationValueHolder)
@@ -221,18 +234,25 @@ constructor(
                 when (it) {
                     is VolumeDialogVisibilityModel.Visible -> {
                         tracer.traceVisibilityEnd(it)
-                        junkListener?.let(animation::removeUpdateListener)
-                        junkListener =
-                            jankListenerFactory.show(view).also(animation::addUpdateListener)
-                        animation.suspendAnimate(FRACTION_SHOW)
+                        if (shouldAnimateVisibility) {
+                            junkListener?.let(animation::removeUpdateListener)
+                            junkListener =
+                                jankListenerFactory.show(view).also(animation::addUpdateListener)
+                            animation.suspendAnimate(FRACTION_SHOW)
+                        } else {
+                            view.alpha = 1f
+                            view.translationX = 0f
+                        }
                     }
 
                     is VolumeDialogVisibilityModel.Dismissed -> {
                         tracer.traceVisibilityEnd(it)
-                        junkListener?.let(animation::removeUpdateListener)
-                        junkListener =
-                            jankListenerFactory.dismiss(view).also(animation::addUpdateListener)
-                        animation.suspendAnimate(FRACTION_HIDE)
+                        if (shouldAnimateVisibility) {
+                            junkListener?.let(animation::removeUpdateListener)
+                            junkListener =
+                                jankListenerFactory.dismiss(view).also(animation::addUpdateListener)
+                            animation.suspendAnimate(FRACTION_HIDE)
+                        }
                         dialog.dismiss()
                     }
 
