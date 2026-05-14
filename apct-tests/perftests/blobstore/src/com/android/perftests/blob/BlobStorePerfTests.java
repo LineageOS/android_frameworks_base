@@ -45,9 +45,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -132,14 +129,14 @@ public class BlobStorePerfTests {
     public void testDirectReads() throws Exception {
         final File file = new File(mContext.getDataDir(), "test_read_file");
         final long sizeBytes = DataUnit.MEBIBYTES.toBytes(fileSizeInMb);
-        try (OutputStream outputStream = Files.newOutputStream(file.toPath())) {
+        try (FileOutputStream outputStream = new FileOutputStream(file)) {
             writeData(outputStream, sizeBytes);
         }
 
         long durationNs = 0;
         while (mState.keepRunning(durationNs)) {
             dropCache();
-            try (InputStream inputStream = Files.newInputStream(file.toPath())) {
+            try (FileInputStream inputStream = new FileInputStream(file)) {
                 final long startTimeNs = System.nanoTime();
                 readData(inputStream, sizeBytes);
                 durationNs = System.nanoTime() - startTimeNs;
@@ -177,7 +174,7 @@ public class BlobStorePerfTests {
         while (mState.keepRunning(durationNs)) {
             file.delete();
             dropCache();
-            try (OutputStream outputStream = Files.newOutputStream(file.toPath())) {
+            try (FileOutputStream outputStream = new FileOutputStream(file)) {
                 final long startTimeNs = System.nanoTime();
                 writeData(outputStream, sizeBytes);
                 durationNs = System.nanoTime() - startTimeNs;
@@ -206,7 +203,7 @@ public class BlobStorePerfTests {
         }
     }
 
-    private void readData(InputStream inputStream, long sizeBytes) throws Exception {
+    private void readData(FileInputStream inputStream, long sizeBytes) throws Exception {
         final byte[] buffer = new byte[BUFFER_SIZE_BYTES];
         long bytesRead = 0;
         while (bytesRead < sizeBytes) {
@@ -214,7 +211,7 @@ public class BlobStorePerfTests {
         }
     }
 
-    private void writeData(OutputStream outputStream, long sizeBytes) throws Exception {
+    private void writeData(FileOutputStream outputStream, long sizeBytes) throws Exception {
         // Note that we reuse an already seeded randomized buffer, as we don't want to include any
         // randomization overhead in the write benchmark.
         final byte[] buffer = mRandomSourceBuffer;
