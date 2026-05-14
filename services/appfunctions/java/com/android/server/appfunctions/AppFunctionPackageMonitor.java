@@ -51,6 +51,13 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
     private final AppSearchManager mAppSearchManager;
     private final AppFunctionMetadataObserver mMetadataObserver;
     private final UserHandle mUserHandle;
+    private final ReleasePackageResourcesCallback mReleasePackageResourcesCallback;
+
+    /** Callback to release resources associated with a package. */
+    public interface ReleasePackageResourcesCallback {
+        /** Called when a package is uninstalled or its data is cleared. */
+        void onReleasePackageResources(@NonNull String packageName, @NonNull UserHandle userHandle);
+    }
 
     /**
      * Creates a new AppFunctionPackageMonitor instance.
@@ -61,10 +68,12 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
     public AppFunctionPackageMonitor(
             @NonNull Context context,
             @NonNull UserHandle userHandle,
-            @NonNull AppFunctionMetadataObserver metadataObserver) {
+            @NonNull AppFunctionMetadataObserver metadataObserver,
+            @NonNull ReleasePackageResourcesCallback releasePackageResourcesCallback) {
         super(/* supportsPackageRestartQuery= */ true);
         mUserHandle = userHandle;
         mMetadataObserver = Objects.requireNonNull(metadataObserver);
+        mReleasePackageResourcesCallback = Objects.requireNonNull(releasePackageResourcesCallback);
         mAppSearchManager =
                 context.createContextAsUser(userHandle, /* flags= */ 0)
                         .getSystemService(AppSearchManager.class);
@@ -80,6 +89,9 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
      */
     @Override
     public void onPackageDataCleared(String packageName, int uid) {
+        if (android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()) {
+            mReleasePackageResourcesCallback.onReleasePackageResources(packageName, mUserHandle);
+        }
         if (android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
             onPackageDataClearedWithNotification(packageName);
             return;
@@ -204,6 +216,13 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
         }
     }
 
+    @Override
+    public void onPackageRemoved(String packageName, int uid) {
+        if (android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()) {
+            mReleasePackageResourcesCallback.onReleasePackageResources(packageName, mUserHandle);
+        }
+    }
+
     /**
      * Registers a {@link AppFunctionPackageMonitor} instance for the given user context. This
      * allows it to observe package-related events and react accordingly.
@@ -215,9 +234,14 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
     public static PackageMonitor registerPackageMonitorForUser(
             @NonNull Context context,
             @NonNull SystemService.TargetUser user,
-            @NonNull AppFunctionMetadataObserver metadataObserver) {
+            @NonNull AppFunctionMetadataObserver metadataObserver,
+            @NonNull ReleasePackageResourcesCallback releasePackageResourcesCallback) {
         AppFunctionPackageMonitor monitor =
-                new AppFunctionPackageMonitor(context, user.getUserHandle(), metadataObserver);
+                new AppFunctionPackageMonitor(
+                        context,
+                        user.getUserHandle(),
+                        metadataObserver,
+                        releasePackageResourcesCallback);
 
         monitor.register(context, user.getUserHandle(), BackgroundThread.getHandler());
         return monitor;

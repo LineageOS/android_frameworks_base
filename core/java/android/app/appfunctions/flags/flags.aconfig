@@ -60,3 +60,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_user_check_in_set_enabled_api"
+    namespace: "app_function"
+    description: "Enable user check in set enabled api."
+    bug: "511807836"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

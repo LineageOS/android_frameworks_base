@@ -147,7 +147,11 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     private final ServiceConfig mServiceConfig;
     private final Context mContext;
     private final Map<String, Object> mLocks = new WeakHashMap<>();
-    private final ArrayMap<String, SerialExecutor> mPerPackageSerialExecutors = new ArrayMap<>();
+
+    @GuardedBy("mPerUserPackageSerialExecutors")
+    private final SparseArray<ArrayMap<String, SerialExecutor>> mPerUserPackageSerialExecutors =
+            new SparseArray<>();
+
     private final AppFunctionsLoggerWrapper mLoggerWrapper;
     private final PackageManagerInternal mPackageManagerInternal;
     // Not Guarded by lock since this is only accessed in main thread.
@@ -273,7 +277,12 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                         .Flags.enableAppFunctionPermissionV2());
         PackageMonitor pkgMonitorForUser =
                 AppFunctionPackageMonitor.registerPackageMonitorForUser(
-                        mContext, user, mAppFunctionMetadataObserver);
+                        mContext,
+                        user,
+                        mAppFunctionMetadataObserver,
+                        (packageName, userHandle) ->
+                                removeSerialExecutorForPackage(
+                                        packageName, userHandle.getIdentifier()));
         mPackageMonitors.append(user.getUserIdentifier(), pkgMonitorForUser);
 
         File appFunctionsLogDir =
@@ -330,6 +339,10 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         if (mPackageMonitors.contains(userIdentifier)) {
             mPackageMonitors.get(userIdentifier).unregister();
             mPackageMonitors.delete(userIdentifier);
+        }
+
+        synchronized (mPerUserPackageSerialExecutors) {
+            mPerUserPackageSerialExecutors.remove(userIdentifier);
         }
 
         synchronized (mRequestResponseLoggerPerUserLock) {
@@ -1054,10 +1067,16 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull UserHandle userHandle,
             @AppFunctionManager.EnabledState int enabledState,
             @NonNull ISetAppFunctionEnabledCallback callback) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         try {
             // Skip validation for shell to allow changing enabled state via shell.
-            if (Binder.getCallingUid() != Process.SHELL_UID) {
+            if (callingUid != Process.SHELL_UID) {
                 mCallerValidator.validateCallingPackage(callingPackage);
+                if (android.app.appfunctions.flags.Flags.enableUserCheckInSetEnabledApi()) {
+                    mCallerValidator.verifyUserInteraction(
+                            userHandle.getIdentifier(), callingUid, callingPid, callingPackage);
+                }
             }
         } catch (SecurityException e) {
             reportException(callback, e);
@@ -1067,7 +1086,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             // By using a serial executor, we can ensure that subsequent calls to
             // setAppFunctionEnabledfor the same package will wait for the previous call to
             // complete, without requiring a package-level lock.
-            getSerialExecutorForPackage(callingPackage)
+            getSerialExecutorForPackage(callingPackage, userHandle.getIdentifier())
                     .execute(
                             () -> {
                                 try {
@@ -1735,15 +1754,33 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
      */
     @VisibleForTesting
     @NonNull
-    SerialExecutor getSerialExecutorForPackage(String callingPackage) {
-        synchronized (mPerPackageSerialExecutors) {
-            // Get or create the executor for the given package.
-            SerialExecutor executor = mPerPackageSerialExecutors.get(callingPackage);
+    SerialExecutor getSerialExecutorForPackage(String callingPackage, int userId) {
+        synchronized (mPerUserPackageSerialExecutors) {
+            ArrayMap<String, SerialExecutor> packageExecutors =
+                    mPerUserPackageSerialExecutors.get(userId);
+            if (packageExecutors == null) {
+                packageExecutors = new ArrayMap<>();
+                mPerUserPackageSerialExecutors.put(userId, packageExecutors);
+            }
+            SerialExecutor executor = packageExecutors.get(callingPackage);
             if (executor == null) {
                 executor = new SerialExecutor(THREAD_POOL_EXECUTOR);
-                mPerPackageSerialExecutors.put(callingPackage, executor);
+                packageExecutors.put(callingPackage, executor);
             }
             return executor;
+        }
+    }
+
+    private void removeSerialExecutorForPackage(String callingPackage, int userId) {
+        synchronized (mPerUserPackageSerialExecutors) {
+            ArrayMap<String, SerialExecutor> packageExecutors =
+                    mPerUserPackageSerialExecutors.get(userId);
+            if (packageExecutors != null) {
+                packageExecutors.remove(callingPackage);
+                if (packageExecutors.isEmpty()) {
+                    mPerUserPackageSerialExecutors.remove(userId);
+                }
+            }
         }
     }
 
