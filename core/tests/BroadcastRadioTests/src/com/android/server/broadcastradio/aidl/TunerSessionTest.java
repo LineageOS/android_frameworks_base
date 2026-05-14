@@ -28,6 +28,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.timeout;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static org.junit.Assert.assertThrows;
 
@@ -48,6 +49,7 @@ import android.hardware.radio.RadioManager;
 import android.hardware.radio.RadioTuner;
 import android.hardware.radio.UniqueProgramIdentifier;
 import android.os.DeadObjectException;
+import android.os.IBinder;
 import android.os.ParcelableException;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
@@ -158,6 +160,7 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
     private final ArrayMap<Integer, Boolean> mHalConfigMap = new ArrayMap<>();
 
     private TunerSession[] mTunerSessions;
+    private IBinder.DeathRecipient mDeathRecipient;
 
     @Rule
     public final Expect expect = Expect.create();
@@ -1321,11 +1324,40 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
         verify(callback, CALLBACK_TIMEOUT).onCurrentProgramInfoChanged(tuneInfo);
     }
 
+    @Test
+    public void onProgramListUpdated_withDeadClient_removesDeadSession()
+            throws Exception {
+        openAidlClients(1);
+        ProgramList.Filter filter = new ProgramList.Filter(new ArraySet<>(), new ArraySet<>(),
+                /* includeCategories= */ true, /* excludeModifications= */ false);
+        mTunerSessions[0].startProgramListUpdates(filter);
+        doThrow(new DeadObjectException()).when(mAidlTunerCallbackMocks[0])
+                .onProgramListUpdated(any());
+
+        mHalTunerCallback.onProgramListUpdated(AidlTestUtils.makeHalChunk(/* purge= */ true,
+                /* complete= */ true, List.of(TEST_FM_INFO), new ArrayList<>()));
+
+        verify(mAidlTunerCallbackMocks[0], CALLBACK_TIMEOUT).onProgramListUpdated(any());
+
+        if (mDeathRecipient != null) {
+            mDeathRecipient.binderDied();
+        }
+
+        expect.withMessage("Session close state after dead object exception")
+                .that(mTunerSessions[0].isClosed()).isTrue();
+    }
+
     private void openAidlClients(int numClients) throws Exception {
         mAidlTunerCallbackMocks = new android.hardware.radio.ITunerCallback[numClients];
         mTunerSessions = new TunerSession[numClients];
         for (int index = 0; index < numClients; index++) {
             mAidlTunerCallbackMocks[index] = mock(android.hardware.radio.ITunerCallback.class);
+            IBinder binder = mock(IBinder.class);
+            when(mAidlTunerCallbackMocks[index].asBinder()).thenReturn(binder);
+            doAnswer(invocation -> {
+                mDeathRecipient = (IBinder.DeathRecipient) invocation.getArguments()[0];
+                return null;
+            }).when(binder).linkToDeath(any(), anyInt());
             mTunerSessions[index] = mRadioModule.openSession(mAidlTunerCallbackMocks[index]);
         }
         setupMockedHalTunerSession();
