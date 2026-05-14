@@ -137,7 +137,7 @@ public class ResumeOnRebootServiceProvider {
 
         /** Bind to the service */
         public void bindToService(long timeOut) throws RemoteException, TimeoutException {
-            if (mBinder == null || !mBinder.asBinder().isBinderAlive()) {
+            if (!isConnected()) {
                 CountDownLatch connectionLatch = new CountDownLatch(1);
                 Intent intent = new Intent();
                 intent.setComponent(mComponentName);
@@ -166,13 +166,21 @@ public class ResumeOnRebootServiceProvider {
             }
         }
 
+        private boolean isConnected() {
+            return mBinder != null && mBinder.asBinder().isBinderAlive();
+        }
+
+        private void ensureIsConnected() throws RemoteException {
+            if (!isConnected()) {
+                throw new RemoteException("Service not bound");
+            }
+        }
+
         /** Wrap opaque blob */
         public byte[] wrapBlob(byte[] unwrappedBlob, long lifeTimeInMillis,
                 long timeOutInMillis)
                 throws RemoteException, TimeoutException, IOException {
-            if (mBinder == null || !mBinder.asBinder().isBinderAlive()) {
-                throw new RemoteException("Service not bound");
-            }
+            ensureIsConnected();
             CountDownLatch binderLatch = new CountDownLatch(1);
             ResumeOnRebootServiceCallback
                     resultCallback =
@@ -190,9 +198,7 @@ public class ResumeOnRebootServiceProvider {
         /** Unwrap wrapped blob */
         public byte[] unwrap(byte[] wrappedBlob, long timeOut)
                 throws RemoteException, TimeoutException, IOException {
-            if (mBinder == null || !mBinder.asBinder().isBinderAlive()) {
-                throw new RemoteException("Service not bound");
-            }
+            ensureIsConnected();
             CountDownLatch binderLatch = new CountDownLatch(1);
             ResumeOnRebootServiceCallback
                     resultCallback =
@@ -208,8 +214,7 @@ public class ResumeOnRebootServiceProvider {
                     ResumeOnRebootService.UNWRAPPED_BLOB_KEY);
         }
 
-        private void throwTypedException(
-                ParcelableException exception)
+        private void throwTypedException(ParcelableException exception)
                 throws IOException, RemoteException {
             if (exception != null && exception.getCause() instanceof IOException) {
                 exception.maybeRethrow(IOException.class);
