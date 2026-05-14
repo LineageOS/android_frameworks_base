@@ -291,7 +291,8 @@ public class HdmiCecLocalDeviceTv extends HdmiCecLocalDevice {
     @Constants.HandleMessageResult
     protected int dispatchMessage(HdmiCecMessage message) {
         assertRunOnServiceThread();
-        if (mService.isPowerStandby() && !mService.isWakeUpMessageReceived()
+        if (mService.isPowerStandby() && mService.isScreenOff()
+                && !mService.isWakeUpMessageReceived()
                 && mStandbyHandler.handleCommand(message)) {
             return Constants.HANDLED;
         }
