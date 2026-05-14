@@ -33,13 +33,14 @@ import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.ValidatedKeyParameters
-import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageAlreadyDefined
 import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageMultipleDefines
 import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageWrongOrder
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.utils.applications.AppUtils
 import kotlinx.coroutines.runBlocking
@@ -77,10 +78,10 @@ class FlagConfig(val check: FlagContext.() -> Boolean)
 
 /** Configuration of the [ApiPreference] precondition. */
 class PreconditionConfig private constructor(
-    @StringRes val descriptionRes: Int?,
+    @StringRes override val descriptionRes: Int?,
     val description: String?,
     val check: suspend ApiOperationContext.() -> ApiPreconditions,
-) {
+) : Precondition {
     init {
         if (descriptionRes == null && description == null) {
             throw ApiDslValidationException("A description (either string or resource) must be provided for preconditions.")
@@ -97,24 +98,26 @@ class PreconditionConfig private constructor(
         check: suspend ApiOperationContext.() -> ApiPreconditions
     ) : this(descriptionRes = null, description = description, check = check)
 
-    /** Get the description as a string using the provided context. */
-    fun getDescription(context: Context): String =
+    override fun getDescription(context: Context): String =
         resolveString(context, descriptionRes, description)
+
+    override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions =
+        apiContext.check()
 }
 
 /** Configuration of the [ApiPreference] get. */
 class GetConfig<V : Any>(
     val permissions: Permissions? = null,
-    val preconditions: List<PreconditionConfig> = emptyList(),
+    val preconditions: List<Precondition> = emptyList(),
     val execute: suspend ApiOperationContext.() -> V
 )
 
 /** Configuration of the [ApiPreference] value precondition. */
 class ValuePreconditionConfig<V : Any> private constructor(
-    @StringRes val descriptionRes: Int?,
+    @StringRes override val descriptionRes: Int?,
     val description: String?,
     val check: suspend (ApiOperationContext.(V) -> ApiPreconditions),
-) {
+) : ValuePrecondition<V> {
     init {
         if (descriptionRes == null && description == null) {
             throw ApiDslValidationException("A description (either string or resource) must be provided for value preconditions.")
@@ -131,9 +134,11 @@ class ValuePreconditionConfig<V : Any> private constructor(
         check: suspend (ApiOperationContext.(V) -> ApiPreconditions),
     ) : this(descriptionRes = null, description = description, check = check)
 
-    /** Get the description as a string using the provided context. */
-    fun getDescription(context: Context): String =
+    override fun getDescription(context: Context): String =
         resolveString(context, descriptionRes, description)
+
+    override suspend fun evaluate(apiContext: ApiOperationContext, value: V): ApiPreconditions =
+        apiContext.check(value)
 }
 
 /**
@@ -143,8 +148,8 @@ class ValuePreconditionConfig<V : Any> private constructor(
 class WarningConfig<V : Any> private constructor(
     @StringRes val warningRes: Int?,
     val warning: String?,
-    val preconditions: List<PreconditionConfig> = emptyList(),
-    val valuePreconditions: List<ValuePreconditionConfig<V>> = emptyList(),
+    val preconditions: List<Precondition> = emptyList(),
+    val valuePreconditions: List<ValuePrecondition<V>> = emptyList(),
 ) {
     init {
         if (warningRes == null && warning == null) {
@@ -154,8 +159,8 @@ class WarningConfig<V : Any> private constructor(
 
     constructor(
         @StringRes warning: Int,
-        preconditions: List<PreconditionConfig> = emptyList(),
-        valuePreconditions: List<ValuePreconditionConfig<V>> = emptyList(),
+        preconditions: List<Precondition> = emptyList(),
+        valuePreconditions: List<ValuePrecondition<V>> = emptyList(),
     ) : this(
         warningRes = warning,
         warning = null,
@@ -165,8 +170,8 @@ class WarningConfig<V : Any> private constructor(
 
     constructor(
         warning: String,
-        preconditions: List<PreconditionConfig> = emptyList(),
-        valuePreconditions: List<ValuePreconditionConfig<V>> = emptyList(),
+        preconditions: List<Precondition> = emptyList(),
+        valuePreconditions: List<ValuePrecondition<V>> = emptyList(),
     ) : this(
         warningRes = null,
         warning = warning,
@@ -181,8 +186,8 @@ class WarningConfig<V : Any> private constructor(
 /** Configuration of the [ApiPreference] set. */
 class SetConfig<V : Any>(
     val permissions: Permissions? = null,
-    val preconditions: List<PreconditionConfig> = emptyList(),
-    val valuePreconditions: List<ValuePreconditionConfig<V>> = emptyList(),
+    val preconditions: List<Precondition> = emptyList(),
+    val valuePreconditions: List<ValuePrecondition<V>> = emptyList(),
     val warning: WarningConfig<V>? = null,
     val execute: (suspend ApiOperationContext.(V) -> Unit)
 )
@@ -259,14 +264,14 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
     suspend fun evaluatePreconditions(
         context: Context,
         apiContext: ApiContext,
-        operationPreconditions: List<PreconditionConfig>,
+        operationPreconditions: List<Precondition>,
     ): ApiPreconditions {
         val operationContext: ApiOperationContext by lazy {
             getApiOperationContext(context, apiContext)
         }
 
         for (precondition in screenPreconditions) {
-            val it = precondition.check(operationContext)
+            val it = precondition.evaluate(operationContext)
             if (it is Disallowed) {
                 Log.d(TAG, "Screen precondition failed: ${it.getReason(context)}")
             }
@@ -274,7 +279,7 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
         }
 
         for (precondition in preconditions) {
-            val it = precondition.check(operationContext)
+            val it = precondition.evaluate(operationContext)
             if (it is Disallowed) {
                 Log.d(TAG, "Preference precondition failed: ${it.getReason(context)}")
             }
@@ -282,7 +287,7 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
         }
 
         for (precondition in operationPreconditions) {
-            val it = precondition.check(operationContext)
+            val it = precondition.evaluate(operationContext)
             if (it is Disallowed) {
                 Log.d(TAG, "Operation precondition failed: ${it.getReason(context)}")
             }
@@ -396,7 +401,7 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
                     }
                     val valuePreconditions = set?.valuePreconditions ?: emptyList()
                     for (precondition in valuePreconditions) {
-                        val result = precondition.check.invoke(operationContext, valueV)
+                        val result = precondition.evaluate(operationContext, valueV)
                         if (result is Disallowed) {
                             error(result.getReason(operationContext.context))
                         }
@@ -428,13 +433,13 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
     abstract val screenPermissions: Permissions?
 
     /** Preference's preconditions on the screen level. */
-    abstract val screenPreconditions: List<PreconditionConfig>
+    abstract val screenPreconditions: List<Precondition>
 
     /** Preference's permission. */
     abstract val permissions: Permissions?
 
     /** Preference's preconditions. */
-    abstract val preconditions: List<PreconditionConfig>
+    abstract val preconditions: List<Precondition>
 
     /** Get block with logic for retrieving the preference's value. */
     abstract val get: GetConfig<ExternalType>
@@ -480,8 +485,8 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
  */
 @ApiPreferenceDsl
 class WarningConfigBuilder<V : Any> {
-    private val preconditionsList = mutableListOf<PreconditionConfig>()
-    private val valuePreconditionsList = mutableListOf<ValuePreconditionConfig<V>>()
+    private val preconditionsList = mutableListOf<Precondition>()
+    private val valuePreconditionsList = mutableListOf<ValuePrecondition<V>>()
     private var warning: String? = null
     private var warningRes: Int? = null
 
@@ -508,6 +513,14 @@ class WarningConfigBuilder<V : Any> {
     }
 
     /**
+     * Defines a precondition check that will trigger the warning in case of [Allowed] using a
+     * reusable [Precondition].
+     */
+    fun precondition(precondition: Precondition) {
+        setPreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [precondition] instead.
      */
     @Deprecated(
@@ -535,7 +548,7 @@ class WarningConfigBuilder<V : Any> {
         precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionConfig) {
+    private fun setPreconditions(config: Precondition) {
         if (valuePreconditionsList.isNotEmpty() || warning != null || warningRes != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
@@ -566,6 +579,14 @@ class WarningConfigBuilder<V : Any> {
     }
 
     /**
+     * Defines a value precondition check that will trigger the warning using a reusable
+     * [ValuePrecondition].
+     */
+    fun valuePrecondition(precondition: ValuePrecondition<V>) {
+        setValuePreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [valuePrecondition] instead.
      */
     @Deprecated(
@@ -593,12 +614,12 @@ class WarningConfigBuilder<V : Any> {
         valuePrecondition(description, lambda)
     }
 
-    private fun setValuePreconditions(config: ValuePreconditionConfig<V>) {
+    private fun setValuePreconditions(precondition: ValuePrecondition<V>) {
         if (warning != null || warningRes != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("valuePreconditions"))
         }
 
-        valuePreconditionsList.add(config)
+        valuePreconditionsList.add(precondition)
     }
 
     /**
@@ -651,7 +672,7 @@ internal annotation class ApiPreferenceDsl
 @ApiPreferenceDsl
 class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
     private var permissionsConfig: Permissions? = null
-    private val preconditionsList = mutableListOf<PreconditionConfig>()
+    private val preconditionsList = mutableListOf<Precondition>()
     private var executeBlock: (suspend ApiOperationContext.() -> ExternalType)? = null
 
     /** Sets permissions for the get. */
@@ -707,6 +728,14 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     }
 
     /**
+     * Defines a precondition check that must pass for the get to be executed using a reusable
+     * [Precondition].
+     */
+    fun precondition(precondition: Precondition) {
+        setPreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [precondition] instead.
      */
     @Deprecated(
@@ -734,7 +763,7 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
         precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionConfig) {
+    private fun setPreconditions(config: Precondition) {
         if (executeBlock != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
@@ -777,8 +806,8 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
 @ApiPreferenceDsl
 class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
     private var permissionsConfig: Permissions? = null
-    private val preconditionsList = mutableListOf<PreconditionConfig>()
-    private val valuePreconditionsList = mutableListOf<ValuePreconditionConfig<ExternalType>>()
+    private val preconditionsList = mutableListOf<Precondition>()
+    private val valuePreconditionsList = mutableListOf<ValuePrecondition<ExternalType>>()
     private var warningConfig: WarningConfig<ExternalType>? = null
     private var executeBlock: (suspend ApiOperationContext.(ExternalType) -> Unit)? = null
 
@@ -832,6 +861,14 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     }
 
     /**
+     * Defines a precondition check that must pass for the set to be executed using a reusable
+     * [Precondition].
+     */
+    fun precondition(precondition: Precondition) {
+        setPreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [precondition] instead.
      */
     @Deprecated(
@@ -859,7 +896,7 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
         precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionConfig) {
+    private fun setPreconditions(config: Precondition) {
         if (valuePreconditionsList.isNotEmpty() || warningConfig != null || executeBlock != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
@@ -890,6 +927,14 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     }
 
     /**
+     * Defines a value precondition check that must pass for the set to be executed using a reusable
+     * [ValuePrecondition].
+     */
+    fun valuePrecondition(precondition: ValuePrecondition<ExternalType>) {
+        setValuePreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [valuePrecondition] instead.
      */
     @Deprecated(
@@ -917,12 +962,12 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
         valuePrecondition(description, lambda)
     }
 
-    private fun setValuePreconditions(config: ValuePreconditionConfig<ExternalType>) {
+    private fun setValuePreconditions(precondition: ValuePrecondition<ExternalType>) {
         if (warningConfig != null || executeBlock != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("valuePreconditions"))
         }
 
-        valuePreconditionsList.add(config)
+        valuePreconditionsList.add(precondition)
     }
 
     /** Defines a warning to be triggered before setting the value. */
@@ -983,14 +1028,14 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     val type: ApiType<InternalType, ExternalType>,
     val appliesTo: PreferenceTarget,
     val screenPermissions: Permissions?,
-    val screenPreconditions: List<PreconditionConfig>,
+    val screenPreconditions: List<Precondition>,
     val getScreenParameterSchema: () -> KeyParametersSchema?,
     val getScreenParameters: () -> ValidatedKeyParameters?
 ) {
     private var flagConfig: FlagConfig? = null
     private var sensitivityLevelValue: Int? = null
     private var permissionsConfig: Permissions? = null
-    private val preconditionsList = mutableListOf<PreconditionConfig>()
+    private val preconditionsList = mutableListOf<Precondition>()
     private var tagsList: List<String>? = null
     private var getConfig: GetConfig<ExternalType>? = null
     private var setConfig: SetConfig<ExternalType>? = null
@@ -1092,6 +1137,13 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     }
 
     /**
+     * Adds a reusable [Precondition].
+     */
+    fun precondition(precondition: Precondition) {
+        setPreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [precondition] instead.
      */
     @Deprecated(
@@ -1119,7 +1171,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
         precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionConfig) {
+    private fun setPreconditions(config: Precondition) {
         if (getConfig != null || setConfig != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }

@@ -748,7 +748,7 @@ fun PreferenceMetadata.toProto(
                     precondition.getDescription(context),
                     includeValue,
                     isGet = true,
-                    evaluate = { precondition.check(operationContext) },
+                    evaluate = { precondition.evaluate(operationContext) },
                 )
             }
             for (precondition in metadata.preconditions) {
@@ -757,7 +757,7 @@ fun PreferenceMetadata.toProto(
                     precondition.getDescription(context),
                     includeValue,
                     isGet = true,
-                    evaluate = { precondition.check(operationContext) },
+                    evaluate = { precondition.evaluate(operationContext) },
                 )
             }
             for (precondition in metadata.get.preconditions) {
@@ -766,7 +766,7 @@ fun PreferenceMetadata.toProto(
                     precondition.getDescription(context),
                     includeValue,
                     isGet = true,
-                    evaluate = { precondition.check(operationContext) },
+                    evaluate = { precondition.evaluate(operationContext) },
                 )
             }
             val setPreconditions = metadata.set?.preconditions ?: emptyList()
@@ -776,7 +776,7 @@ fun PreferenceMetadata.toProto(
                     precondition.getDescription(context),
                     includeValue,
                     isGet = false,
-                    evaluate = { precondition.check(operationContext) },
+                    evaluate = { precondition.evaluate(operationContext) },
                 )
             }
             val valuePreconditions = metadata.set?.valuePreconditions ?: emptyList()
@@ -818,7 +818,7 @@ fun PreferenceMetadata.toProto(
                     precondition.getDescription(context),
                     includeValue,
                     isGet = true,
-                    evaluate = { precondition.check(operationContext) },
+                    evaluate = { precondition.evaluate(operationContext) },
                 )
             }
         } else if (metadata is PreferenceAvailabilityProvider) {

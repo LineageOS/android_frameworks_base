@@ -17,6 +17,7 @@ android_robolectric_test {
     srcs: ["src/**/*.kt"],
     static_libs: [
         "SettingsLibMetadata",
+        "SettingsLibDataStore",
         "SettingsLibPreference-testutils",
         "SettingsLib-robo-testutils",
         "androidx.test.core",

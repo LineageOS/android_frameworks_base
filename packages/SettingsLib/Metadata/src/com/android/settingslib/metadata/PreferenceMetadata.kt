@@ -25,7 +25,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
-import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
@@ -346,9 +346,9 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context
             val preconditionFailures = mutableListOf<String>()
             val preconditionPasses = mutableListOf<String>()
 
-            suspend fun processPreconditions(configs: List<PreconditionConfig>) {
+            suspend fun processPreconditions(configs: List<Precondition>) {
                 for (config in configs) {
-                    val result = config.check(operationContext)
+                    val result = config.evaluate(operationContext)
                     if (result is Disallowed) {
                         preconditionFailures.add(result.getReason(context))
                     } else if (result is Allowed) {
@@ -402,7 +402,7 @@ suspend fun PreferenceMetadata.resolvedSetPreconditionsAsString(context: Context
     return if (this is ApiPreference<*, *>) {
             val operationContext = getApiOperationContext(context, apiContext)
             val setPreconditions = set?.preconditions ?: emptyList()
-            val results = setPreconditions.map { it.check(operationContext) }
+            val results = setPreconditions.map { it.evaluate(operationContext) }
             val failure = results.filterIsInstance<Disallowed>().firstOrNull()
 
             if (failure != null) "Failing set preconditions: ${failure.getReason(context)}"
