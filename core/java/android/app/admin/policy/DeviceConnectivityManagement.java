@@ -17,6 +17,7 @@
 package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
@@ -27,6 +28,7 @@ import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_PHYSICAL_SIM_POLICY;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
@@ -317,6 +319,7 @@ public class DeviceConnectivityManagement {
      *
      * <p>The available security levels get progressively more restrictive in the following order
      * (from least to most restrictive):
+     *
      * <ul>
      *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.
      *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2
@@ -355,4 +358,58 @@ public class DeviceConnectivityManagement {
                             }))
     public static final PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL =
             new PolicyIdentifier<>("WIFI_TETHERING_MINIMUM_SECURITY_LEVEL");
+
+    /** Cellular data usage is allowed on the device and the user can choose to turn it on / off. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1;
+
+    /** Cellular data is off and is not allowed to turn it on. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public static final int CELLULAR_DATA_USAGE_DISABLED = 2;
+
+    /** Possible values {@link #CELLULAR_DATA_USAGE} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"CELLULAR_DATA_USAGE_"},
+            value = {
+                CELLULAR_DATA_USAGE_USER_CHOICE,
+                CELLULAR_DATA_USAGE_DISABLED,
+            })
+    public @interface CellularDataUsageValue {}
+
+    /**
+     * Policy that controls whether cellular data usage is allowed on the device.
+     *
+     * <p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is
+     * disabled on the device and the user cannot turn it on or off. This policy applies immediately
+     * upon enablement and will interrupt any active cellular data connections.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            profileOwnerOnUser0 = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = CellularDataUsageValue.class,
+            defaultValue = CELLULAR_DATA_USAGE_USER_CHOICE,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                CELLULAR_DATA_USAGE_DISABLED,
+                                CELLULAR_DATA_USAGE_USER_CHOICE
+                            }))
+    public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
+            new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
 }

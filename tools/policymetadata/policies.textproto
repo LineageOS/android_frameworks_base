@@ -358,6 +358,57 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "CELLULAR_DATA_USAGE"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data\nusage is disabled on the device and the user cannot turn it on or off. This policy\napplies immediately upon enablement and will interrupt any active cellular data\nconnections."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.CellularDataUsageValue"
+      documentation: "Possible values {@link #CELLULAR_DATA_USAGE}\n\n@hide"
+      values {
+        field_name {
+          field_name: "CELLULAR_DATA_USAGE_USER_CHOICE"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Cellular data usage is allowed on the device and the user can choose to turn it on / off."
+      }
+      values {
+        field_name {
+          field_name: "CELLULAR_DATA_USAGE_DISABLED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Cellular data is off and is not allowed to turn it on."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_cellular_data_usage"
+}
+policy_metadata {
+  identifier {
     field_name: "CONTENT_SAFETY_APPS"
     class_name: "ApplicationManagement"
     package_name: "android.app.admin.policy"
