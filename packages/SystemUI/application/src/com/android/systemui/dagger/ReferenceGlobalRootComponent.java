@@ -16,6 +16,8 @@
 
 package com.android.systemui.dagger;
 
+import com.android.wm.shell.dagger.WMComponent;
+
 import dagger.Component;
 
 import javax.inject.Singleton;
@@ -34,6 +36,9 @@ public interface ReferenceGlobalRootComponent extends GlobalRootComponent {
     interface Builder extends GlobalRootComponent.Builder {
         ReferenceGlobalRootComponent build();
     }
+
+    @Override
+    WMComponent.Builder getWMComponentBuilder();
 
     /**
      * Builder for a {@link ReferenceSysUIComponent}, which makes it a subcomponent of this class.

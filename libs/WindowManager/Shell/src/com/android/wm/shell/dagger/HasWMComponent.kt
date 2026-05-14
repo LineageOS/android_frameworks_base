@@ -17,11 +17,11 @@
 package com.android.wm.shell.dagger
 
 /**
- * An interface implemented by the application that uses [WMComponent].
+ * An interface implemented by the application that uses [BaseWMComponent].
  *
  * This exposes the component to allow classes to do member injection for bindings where constructor
  * injection is not possible, e.g. views.
  */
 interface HasWMComponent {
-    fun getWMComponent(): WMComponent
+    fun getBaseWMComponent(): BaseWMComponent
 }
