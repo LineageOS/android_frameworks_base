@@ -166,6 +166,7 @@ import com.android.wm.shell.windowdecor.dragresize.TaskPositioner;
 import com.android.wm.shell.windowdecor.dragresize.VeiledTaskResizer;
 import com.android.wm.shell.windowdecor.extension.InsetsStateKt;
 import com.android.wm.shell.windowdecor.tiling.DesktopTilingDecorViewModel;
+import com.android.wm.shell.windowdecor.tiling.OnAnimationStartListener;
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler;
 
 import kotlin.Pair;
@@ -1159,10 +1160,10 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     @Override
     public boolean snapToHalfScreen(@NonNull RunningTaskInfo taskInfo,
             @NonNull Rect currentDragBounds, @NonNull SnapPosition position,
-            int destinationDisplayId) {
+            int destinationDisplayId, @Nullable OnAnimationStartListener onAnimationStart) {
         return mDesktopTilingDecorViewModel.snapToHalfScreen(taskInfo,
                 mWindowDecorByTaskId.get(taskInfo.taskId), position, currentDragBounds,
-                destinationDisplayId, null);
+                destinationDisplayId, /* destinationBoundsOverride= */ null, onAnimationStart);
     }
 
     @Override
@@ -1170,7 +1171,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             @NotNull Rect currentDragBounds, @NotNull SnapPosition position) {
         return mDesktopTilingDecorViewModel.snapToHalfScreen(taskInfo,
                 mWindowDecorByTaskId.get(taskInfo.taskId), position, currentDragBounds,
-                taskInfo.displayId, currentDragBounds);
+                taskInfo.displayId, currentDragBounds, /* onAnimationStart= */ null);
     }
 
     @Override

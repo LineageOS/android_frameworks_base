@@ -113,6 +113,7 @@ class DesktopTilingDecorViewModel(
         currentBounds: Rect,
         destinationDisplayId: Int,
         destinationBounds: Rect? = null,
+        onAnimationStart: OnAnimationStartListener? = null,
     ): Boolean {
         val deskId = getCurrentActiveOrDefaultDeskForDisplay(destinationDisplayId) ?: return false
         val handler =
@@ -159,6 +160,7 @@ class DesktopTilingDecorViewModel(
             position,
             currentBounds,
             destinationBounds,
+            onAnimationStart,
         )
     }
 

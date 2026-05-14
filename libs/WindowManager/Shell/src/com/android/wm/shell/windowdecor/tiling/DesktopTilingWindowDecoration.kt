@@ -175,6 +175,7 @@ class DesktopTilingWindowDecoration(
         position: SnapPosition,
         currentBounds: Rect,
         destinationBoundsOverride: Rect?,
+        onAnimationStart: OnAnimationStartListener? = null,
     ): Boolean {
         val destinationBounds = destinationBoundsOverride ?: getSnapBounds(position)
         val resizeMetadata =
@@ -247,6 +248,7 @@ class DesktopTilingWindowDecoration(
                 currentBounds,
                 callback,
                 isUserResize = true,
+                onAnimationStartCallback = onAnimationStart,
             )
         } else {
             // Handle the case where we attempt to snap resize when already snap resized: the task

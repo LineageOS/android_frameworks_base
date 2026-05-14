@@ -928,7 +928,8 @@ public abstract class WMShellModule {
             DesktopRemoteListener desktopRemoteListener,
             DesktopHomeScreenPeekController desktopHomeScreenPeekController,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState,
-            DesktopScrimController desktopScrimController) {
+            DesktopScrimController desktopScrimController,
+            MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -993,7 +994,8 @@ public abstract class WMShellModule {
                 desktopRemoteListener,
                 desktopHomeScreenPeekController,
                 desktopHomeScreenPeekState,
-                desktopScrimController);
+                desktopScrimController,
+                multiDisplayDragMoveIndicatorController);
     }
 
     @WMSingleton

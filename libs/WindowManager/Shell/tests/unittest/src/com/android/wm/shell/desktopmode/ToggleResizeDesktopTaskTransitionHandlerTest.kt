@@ -20,6 +20,8 @@ import android.animation.AnimatorTestRule
 import android.animation.PropertyValuesHolder
 import android.graphics.Rect
 import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.SurfaceControl
@@ -28,13 +30,14 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.testing.wm.util.StubTransaction
 import com.android.testing.wm.util.TransitionInfoBuilder
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
-import com.android.wm.shell.shared.R
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
@@ -51,6 +54,7 @@ import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -63,27 +67,24 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
     @JvmField @Rule val animatorTestRule = AnimatorTestRule(this)
 
     private val transitions = mock<Transitions>()
-    private val transaction = mock<SurfaceControl.Transaction>()
+    private val transaction = StubTransaction()
     private val transactionSupplier = mock<Supplier<SurfaceControl.Transaction>>()
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
     private val desktopTasksTransitionObserver = mock<DesktopTasksTransitionObserver>()
     private val onTaskResizeAnimationListener = mock<OnTaskResizeAnimationListener>()
     private val mockDisplayController = mock<DisplayController>()
+    private val animationConfig = mock<DesktopModeAnimationConfig>()
 
     private lateinit var transitionHandler: ToggleResizeDesktopTaskTransitionHandler
 
     @Before
     fun setUp() {
-        mContext
-            .getOrCreateTestableResources()
-            .addOverride(
-                R.integer.desktop_mode_toggle_resize_duration_ms,
-                DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS,
-            )
+        whenever(animationConfig.getToggleResizeDuration(any()))
+            .thenReturn(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS.toLong())
 
         transitionHandler =
             ToggleResizeDesktopTaskTransitionHandler(
-                DesktopModeAnimationConfig(mContext, mockDisplayController),
+                animationConfig,
                 transitions,
                 transactionSupplier,
                 interactionJankMonitor,
@@ -96,9 +97,6 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         }
         transitionHandler.setOnTaskResizeAnimationListener(onTaskResizeAnimationListener)
         whenever(transactionSupplier.get()).thenReturn(transaction)
-        whenever(transaction.setPosition(any(), any(), any())).thenReturn(transaction)
-        whenever(transaction.setWindowCrop(any(), any(), any())).thenReturn(transaction)
-        whenever(transaction.show(any())).thenReturn(transaction)
     }
 
     @Test
@@ -209,12 +207,53 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
             finishCallback,
         )
 
-        // Advance animation to the end
-        animatorTestRule.advanceTimeBy(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS.toLong())
+        // Advance animation to the end with large margin for duration scales
+        animatorTestRule.advanceTimeBy(100000L)
+        TestableLooper.get(this).processAllMessages()
 
         // Verify that onAnimationEnd is called and transition is finished
         verify(onTaskResizeAnimationListener).onAnimationEnd(eq(taskId))
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun startAnimation_callsOnAnimationStartCallback() {
+        val taskChange = createTaskChange()
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+        val mockCallback = mock<(Int, SurfaceControl.Transaction) -> Unit>()
+
+        transitionHandler.startTransition(
+            mock(),
+            callback = null,
+            isUserResize = false,
+            onAnimationStartCallback = mockCallback,
+        )
+        startAnimation(info)
+
+        verify(mockCallback).invoke(eq(taskId), eq(transaction))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun startAnimation_flagDisabled_doesNotCallOnAnimationStartCallback() {
+        val taskChange = createTaskChange()
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+        val mockCallback = mock<(Int, SurfaceControl.Transaction) -> Unit>()
+
+        transitionHandler.startTransition(
+            mock(),
+            callback = null,
+            isUserResize = false,
+            onAnimationStartCallback = mockCallback,
+        )
+        startAnimation(info)
+
+        verify(mockCallback, never()).invoke(any(), any())
     }
 
     private fun startAnimation(info: TransitionInfo) =

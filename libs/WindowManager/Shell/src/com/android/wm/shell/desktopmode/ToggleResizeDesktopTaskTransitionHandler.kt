@@ -33,6 +33,7 @@ import androidx.core.animation.addListener
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -57,6 +58,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
     private var boundsAnimator: Animator? = null
     private var initialBounds: Rect? = null
     private var callback: (() -> Unit)? = null
+    private var onAnimationStartCallback: ((Int, SurfaceControl.Transaction) -> Unit)? = null
 
     constructor(
         animationConfig: DesktopModeAnimationConfig,
@@ -84,10 +86,12 @@ class ToggleResizeDesktopTaskTransitionHandler(
         taskLeashBounds: Rect? = null,
         callback: (() -> Unit)? = null,
         isUserResize: Boolean = false,
+        onAnimationStartCallback: ((Int, SurfaceControl.Transaction) -> Unit)? = null,
     ) {
         val t = transitions.startTransition(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE, wct, this)
         initialBounds = taskLeashBounds
         this.callback = callback
+        this.onAnimationStartCallback = onAnimationStartCallback
         if (isUserResize) {
             desktopTasksTransitionObserver.ifPresent { it.addPendingUserBoundsChangeTransition(t) }
         }
@@ -116,6 +120,11 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener.onAnimationCreate(taskId, startBounds, endBounds)
+
+        if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+            onAnimationStartCallback?.invoke(taskId, startTransaction)
+            onAnimationStartCallback = null
+        }
 
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
@@ -162,6 +171,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
                             interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_SNAP_RESIZE)
                             callback?.invoke()
                             callback = null
+                            onAnimationStartCallback = null
                         }
                     )
                     addUpdateListener { anim ->
