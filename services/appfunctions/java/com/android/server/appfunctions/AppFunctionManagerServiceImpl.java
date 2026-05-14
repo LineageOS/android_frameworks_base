@@ -1067,10 +1067,16 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull UserHandle userHandle,
             @AppFunctionManager.EnabledState int enabledState,
             @NonNull ISetAppFunctionEnabledCallback callback) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         try {
             // Skip validation for shell to allow changing enabled state via shell.
-            if (Binder.getCallingUid() != Process.SHELL_UID) {
+            if (callingUid != Process.SHELL_UID) {
                 mCallerValidator.validateCallingPackage(callingPackage);
+                if (android.app.appfunctions.flags.Flags.enableUserCheckInSetEnabledApi()) {
+                    mCallerValidator.verifyUserInteraction(
+                            userHandle.getIdentifier(), callingUid, callingPid, callingPackage);
+                }
             }
         } catch (SecurityException e) {
             reportException(callback, e);
