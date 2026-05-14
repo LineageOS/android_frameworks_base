@@ -49,6 +49,7 @@ import android.util.Slog;
 import android.util.StatsEvent;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.Clock;
 import com.android.internal.util.ConcurrentUtils;
@@ -69,6 +70,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 /** A service that manages trust tokens. */
@@ -88,7 +92,9 @@ public class TrustTokenManagerService extends SystemService {
     private final TrustTokenCleanUpService.Scheduler mCleanUpScheduler;
     private final AtomicReference<TrustTokenMasterKey> mMasterKey = new AtomicReference<>();
     private final Object mMasterKeyInit = new Object();
-    private final AtomicReference<TrustAnchor> mTrustAnchor = new AtomicReference<>();
+    private TrustAnchor mTrustAnchor;
+    private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
+    private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
     private final Stub mBinder;
     private boolean mHasProvider = false;
     private boolean mAuthorityFallback = false;
@@ -195,19 +201,22 @@ public class TrustTokenManagerService extends SystemService {
                 new TrustAnchor(
                         rootKeys.stream().map(key -> key.array()).collect(Collectors.toList()),
                         configuration.getIntermediateCertificates());
-        TrustAnchor oldAnchor = mTrustAnchor.getAndSet(newAnchor);
+        mTrustAnchorLock.writeLock().lock();
+        TrustAnchor oldAnchor = mTrustAnchor;
+        mTrustAnchor = newAnchor;
+        mTrustAnchorLock.writeLock().unlock();
         if (oldAnchor != null) {
             oldAnchor.close();
         }
     }
 
     @NonNull
+    @GuardedBy("mTrustAnchorReadLock")
     private TrustAnchor getTrustAnchor() throws TrustAnchorUnavailableException {
-        TrustAnchor anchor = mTrustAnchor.get();
-        if (anchor == null) {
+        if (mTrustAnchor == null) {
             throw new TrustAnchorUnavailableException();
         }
-        return anchor;
+        return mTrustAnchor;
     }
 
     @NonNull
@@ -277,25 +286,30 @@ public class TrustTokenManagerService extends SystemService {
                 }
                 throw e;
             }
-            try (var token =
-                    new com.google.android.security.trusttoken.TrustToken(
-                            getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
-                // No exception means the token is valid.
-            } catch (TrustAnchorUnavailableException e) {
-                logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
-                        .log();
-                throw e;
-            } catch (IllegalArgumentException e) {
-                Slog.e(TAG, "Fetched an invalid token: " + e.toString());
-                logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID).log();
-                // Since the tokens are fetched in a batch, we are likely to have a large
-                // amount of invalid tokens. We return immediately to avoid keeping the
-                // client waiting.
-                //
-                // Note that the database doesn't return expired tokens, so this only
-                // happens when something goes wrong.
-                throw new TrustTokenUnavailableException(
-                        "Cannot acquire valid tokens. Consider the service unavailable.");
+            mTrustAnchorReadLock.lock();
+            try {
+                try (var token =
+                        new com.google.android.security.trusttoken.TrustToken(
+                                getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
+                    // No exception means the token is valid.
+                } catch (TrustAnchorUnavailableException e) {
+                    logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
+                            .log();
+                    throw e;
+                } catch (IllegalArgumentException e) {
+                    Slog.e(TAG, "Fetched an invalid token: " + e.toString());
+                    logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID).log();
+                    // Since the tokens are fetched in a batch, we are likely to have a large
+                    // amount of invalid tokens. We return immediately to avoid keeping the
+                    // client waiting.
+                    //
+                    // Note that the database doesn't return expired tokens, so this only
+                    // happens when something goes wrong.
+                    throw new TrustTokenUnavailableException(
+                            "Cannot acquire valid tokens. Consider the service unavailable.");
+                }
+            } finally {
+                mTrustAnchorReadLock.unlock();
             }
             byte[] challengeResponse = getOrInitMasterKey().sign(setWithKey.getKey(), challenge);
             logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
@@ -319,41 +333,51 @@ public class TrustTokenManagerService extends SystemService {
             // TODO(b/418280383): Replace with correct permissions.
             verifyTrustTokenAndChallenge_enforcePermission();
             var logger = new MetricsLogger.VerifyTokenCalled();
-            try (var parsedToken =
-                    new com.google.android.security.trusttoken.TrustToken(
-                            getTrustAnchor(), token.encoded())) {
-                var policy = parsedToken.getPolicy();
-                logger.setPolicy(policy);
-                if (policy != TrustTokenPolicy.VERIFIED_DEVICE
-                        && policy != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
-                    // The method only takes a verified device token. Identity tokens should
-                    // be verified with |verifyIdentityTokens| after the device is
-                    // authenticated.
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_INVALID_POLICY).log();
-                    throw new IllegalArgumentException("not a verified device token");
-                }
-                if (parsedToken.verifyChallenge(expectedChallenge, remoteResponse)) {
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SUCCESS).log();
-                    return VERIFICATION_SUCCESS;
-                } else {
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_CHALLENGE_INCORRECT)
+            mTrustAnchorReadLock.lock();
+            try {
+                try (var parsedToken =
+                        new com.google.android.security.trusttoken.TrustToken(
+                                getTrustAnchor(), token.encoded())) {
+                    var policy = parsedToken.getPolicy();
+                    logger.setPolicy(policy);
+                    if (policy != TrustTokenPolicy.VERIFIED_DEVICE
+                            && policy != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
+                        // The method only takes a verified device token. Identity tokens should
+                        // be verified with |verifyIdentityTokens| after the device is
+                        // authenticated.
+                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_INVALID_POLICY)
+                                .log();
+                        throw new IllegalArgumentException("not a verified device token");
+                    }
+                    if (parsedToken.verifyChallenge(expectedChallenge, remoteResponse)) {
+                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SUCCESS).log();
+                        return VERIFICATION_SUCCESS;
+                    } else {
+                        logger.setOutcome(
+                                        MetricsLogger.VerifyTokenCalled.OUTCOME_CHALLENGE_INCORRECT)
+                                .log();
+                        return VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
+                    }
+                } catch (TrustTokenInvalidSignatureException e) {
+                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SIGNATURE_INVALID)
                             .log();
-                    return VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
+                    Slog.e(TAG, "Trust token signature error: " + e.toString());
+                    return VERIFICATION_FAILURE_SIGNATURE_INVALID;
+                } catch (IllegalArgumentException e) {
+                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_FAILURE_UNKNOWN)
+                            .log();
+                    Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
+                    return VERIFICATION_FAILURE_UNKNOWN;
+                } catch (TrustAnchorUnavailableException e) {
+                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
+                            .log();
+                    if (mHasProvider) {
+                        mRefreshScheduler.scheduleUrgentRefresh();
+                    }
+                    throw e;
                 }
-            } catch (TrustTokenInvalidSignatureException e) {
-                logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SIGNATURE_INVALID).log();
-                Slog.e(TAG, "Trust token signature error: " + e.toString());
-                return VERIFICATION_FAILURE_SIGNATURE_INVALID;
-            } catch (IllegalArgumentException e) {
-                logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_FAILURE_UNKNOWN).log();
-                Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
-                return VERIFICATION_FAILURE_UNKNOWN;
-            } catch (TrustAnchorUnavailableException e) {
-                logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE).log();
-                if (mHasProvider) {
-                    mRefreshScheduler.scheduleUrgentRefresh();
-                }
-                throw e;
+            } finally {
+                mTrustAnchorReadLock.unlock();
             }
         }
 
@@ -389,7 +413,7 @@ public class TrustTokenManagerService extends SystemService {
                 fout.println(
                         "provider: " + provider.getPackageName() + "/" + provider.getClassName());
             }
-            fout.println("hasTrustAnchor: " + (mTrustAnchor.get() != null));
+            fout.println("hasTrustAnchor: " + (mTrustAnchor != null));
             fout.println("authorityFallback: " + mAuthorityFallback);
             fout.println("numRootKey: " + mNumRootKey);
             fout.println(
@@ -475,20 +499,25 @@ public class TrustTokenManagerService extends SystemService {
 
                 @Override
                 public void cleanUpDatabase() {
-                    TrustAnchor anchor = getTrustAnchor();
-                    mDatabase.cleanUpTrustTokenSets(
-                            TrustTokenSet.TYPE_VERIFIED_DEVICE,
-                            MAX_TOKEN_NUM_PER_TYPE,
-                            (tokenSet) -> {
-                                try (var token =
-                                        new com.google.android.security.trusttoken.TrustToken(
-                                                anchor, tokenSet.getTokenSet())) {
+                    mTrustAnchorReadLock.lock();
+                    try {
+                        TrustAnchor anchor = getTrustAnchor();
+                        mDatabase.cleanUpTrustTokenSets(
+                                TrustTokenSet.TYPE_VERIFIED_DEVICE,
+                                MAX_TOKEN_NUM_PER_TYPE,
+                                (tokenSet) -> {
+                                    try (var token =
+                                            new com.google.android.security.trusttoken.TrustToken(
+                                                    anchor, tokenSet.getTokenSet())) {
 
-                                    return true;
-                                } catch (IllegalArgumentException e) {
-                                    return false;
-                                }
-                            });
+                                        return true;
+                                    } catch (IllegalArgumentException e) {
+                                        return false;
+                                    }
+                                });
+                    } finally {
+                        mTrustAnchorReadLock.unlock();
+                    }
                 }
 
                 private void addTrustTokens(
@@ -501,31 +530,37 @@ public class TrustTokenManagerService extends SystemService {
                                 "the number of keys and the number of tokens mismatch");
                     }
                     var tokenByKey = new HashMap<ByteBuffer, TrustTokenSet>();
-                    TrustAnchor anchor = getTrustAnchor();
-                    for (byte[] encoded : tokens) {
-                        try (var token =
-                                new com.google.android.security.trusttoken.TrustToken(
-                                        anchor, encoded)) {
-                            if (token.getPolicy() != TrustTokenPolicy.VERIFIED_DEVICE
-                                    && token.getPolicy()
-                                            != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
-                                throw new IllegalArgumentException("not a verified device token");
-                            }
-                            var tokenSet =
-                                    new TrustTokenSet.Builder()
-                                            .setType(TrustTokenSet.TYPE_VERIFIED_DEVICE)
-                                            .setTokenSet(encoded)
-                                            .setExpireAt(token.getExpirationTime())
-                                            .setCreatedAt(token.getIssuedAt())
-                                            .setPublicKey(token.getPublicKey())
-                                            .build();
-                            if (tokenByKey.putIfAbsent(
-                                            ByteBuffer.wrap(tokenSet.getPublicKey()), tokenSet)
-                                    != null) {
-                                throw new IllegalArgumentException(
-                                        "more than one trust device token per key");
+                    mTrustAnchorReadLock.lock();
+                    try {
+                        TrustAnchor anchor = getTrustAnchor();
+                        for (byte[] encoded : tokens) {
+                            try (var token =
+                                    new com.google.android.security.trusttoken.TrustToken(
+                                            anchor, encoded)) {
+                                if (token.getPolicy() != TrustTokenPolicy.VERIFIED_DEVICE
+                                        && token.getPolicy()
+                                                != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
+                                    throw new IllegalArgumentException(
+                                            "not a verified device token");
+                                }
+                                var tokenSet =
+                                        new TrustTokenSet.Builder()
+                                                .setType(TrustTokenSet.TYPE_VERIFIED_DEVICE)
+                                                .setTokenSet(encoded)
+                                                .setExpireAt(token.getExpirationTime())
+                                                .setCreatedAt(token.getIssuedAt())
+                                                .setPublicKey(token.getPublicKey())
+                                                .build();
+                                if (tokenByKey.putIfAbsent(
+                                                ByteBuffer.wrap(tokenSet.getPublicKey()), tokenSet)
+                                        != null) {
+                                    throw new IllegalArgumentException(
+                                            "more than one trust device token per key");
+                                }
                             }
                         }
+                    } finally {
+                        mTrustAnchorReadLock.unlock();
                     }
                     var validTokens = new ArrayList<TrustTokenSetWithKey>(tokens.size());
                     for (TrustTokenKey key : keys) {
@@ -556,7 +591,7 @@ public class TrustTokenManagerService extends SystemService {
             var state =
                     new MetricsLogger.TrustTokenState()
                             .setHasProvider(mHasProvider)
-                            .setHasTrustAnchor(mTrustAnchor.get() != null)
+                            .setHasTrustAnchor(mTrustAnchor != null)
                             .setAuthorityFallback(mAuthorityFallback)
                             .setNumRootKey(mNumRootKey)
                             .setDeviceTokenCounts(
