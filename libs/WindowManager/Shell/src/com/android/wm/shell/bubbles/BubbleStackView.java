@@ -2178,6 +2178,9 @@ public class BubbleStackView extends FrameLayout
             moveStackToPosition(stackBounds.right, stackBounds.bottom);
             return true;
         } else if (action == R.id.action_move_to_fullscreen) {
+            if (mExpandedBubble instanceof Bubble b) {
+                mBubbleLogger.log(b, BubbleLogger.Event.BUBBLE_TRANSIT_TO_FULLSCREEN_MENU);
+            }
             BubbleExpandedView expandedView = getExpandedView();
             if (expandedView != null && expandedView.getTaskView() != null) {
                 expandedView.getTaskView().moveToFullscreen();
