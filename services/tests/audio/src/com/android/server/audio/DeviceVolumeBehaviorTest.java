@@ -52,6 +52,7 @@ public class DeviceVolumeBehaviorTest {
     private Context mContext;
     private AudioSystemAdapter mAudioSystem;
     private SystemServerAdapter mSystemServer;
+    private AudioStatsLogAdapter mAudioStats;
     private SettingsAdapter mSettingsAdapter;
     private AudioVolumeGroupHelperBase mAudioVolumeGroupHelper;
     private TestLooper mTestLooper;
@@ -75,10 +76,11 @@ public class DeviceVolumeBehaviorTest {
         mContext = InstrumentationRegistry.getTargetContext();
         mAudioSystem = new NoOpAudioSystemAdapter();
         mSystemServer = new NoOpSystemServerAdapter();
+        mAudioStats = mock(AudioStatsLogAdapter.class);
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
         mAudioService = new AudioService(mContext, mAudioSystem, mSystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mAudioPolicyMock,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mAudioPolicyMock,
                 mTestLooper.getLooper(), mock(AppOpsManager.class), mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), r -> r.run());
         mTestLooper.dispatchAll();

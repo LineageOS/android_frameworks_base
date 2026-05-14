@@ -150,6 +150,8 @@ public class VolumeHelperTest {
     @Spy
     private NoOpSystemServerAdapter mSpySystemServer;
     @Mock
+    private AudioStatsLogAdapter mSpyAudioStats;
+    @Mock
     private AppOpsManager mMockAppOpsManager;
     @Mock
     private PermissionEnforcer mMockPermissionEnforcer;
@@ -179,12 +181,14 @@ public class VolumeHelperTest {
 
         MyAudioService(Context context, AudioSystemAdapter audioSystem,
                 SystemServerAdapter systemServer, SettingsAdapter settings,
+                @NonNull AudioStatsLogAdapter audioStatsLogAdapter,
                 AudioVolumeGroupHelperBase audioVolumeGroupHelper, AudioPolicyFacade audioPolicy,
                 @Nullable Looper looper, AppOpsManager appOps,
                 @NonNull PermissionEnforcer enforcer,
                 AudioServerPermissionProvider permissionProvider) {
-            super(context, audioSystem, systemServer, settings, audioVolumeGroupHelper,
-                    audioPolicy, looper, appOps, enforcer, permissionProvider, r -> r.run());
+            super(context, audioSystem, systemServer, settings, audioStatsLogAdapter,
+                    audioVolumeGroupHelper, audioPolicy, looper, appOps, enforcer,
+                    permissionProvider, r -> r.run());
         }
 
         public void setDeviceForStream(int stream, int device) {
@@ -279,7 +283,7 @@ public class VolumeHelperTest {
                 .configureAudioProductStrategies(mAm.getAudioProductStrategies());
 
         mAudioService = new MyAudioService(mContext, mSpyAudioSystem, mSpySystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mSettingsAdapter, mSpyAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
                 mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
                 mMockPermissionProvider);
         mAudioService.setMuteAffectedStreams(AudioSystem.DEFAULT_MUTE_STREAMS_AFFECTED);

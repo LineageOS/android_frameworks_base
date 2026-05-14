@@ -15,6 +15,8 @@
  */
 package com.android.server.audio;
 
+import static android.Manifest.permission.MANAGE_ASSISTANT_AUDIO;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC;
 import static android.media.AudioManager.ADJUST_MUTE;
 import static android.media.AudioManager.ADJUST_RAISE;
@@ -22,15 +24,18 @@ import static android.media.AudioManager.ADJUST_UNMUTE;
 import static android.media.AudioManager.FLAG_ABSOLUTE_VOLUME;
 import static android.media.AudioManager.FLAG_BLUETOOTH_ABS_VOLUME;
 import static android.media.AudioManager.GET_DEVICES_INPUTS;
+import static android.media.AudioSystem.MODE_ASSISTANT_CONVERSATION;
 import static android.media.AudioSystem.PLATFORM_PC;
 import static android.media.AudioSystem.STREAM_MUSIC;
 import static android.media.AudioSystem.STREAM_NOTIFICATION;
 import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
@@ -41,11 +46,16 @@ import static org.mockito.Mockito.when;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
+import android.media.AudioManager;
 import android.media.AudioSystem;
+import android.media.IAudioModeDispatcher;
+import android.os.Binder;
 import android.os.IpcDataCache;
 import android.os.PermissionEnforcer;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.EnableFlags;
@@ -53,7 +63,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.IntArray;
 import android.util.Log;
 
-import androidx.test.InstrumentationRegistry;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.MediumTest;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -68,6 +78,9 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 @MediumTest
 @RunWith(AndroidJUnit4.class)
@@ -89,6 +102,7 @@ public class AudioServiceTest {
     private AudioVolumeGroupHelperBase mAudioVolumeGroupHelper;
 
     @Spy private NoOpSystemServerAdapter mSpySystemServer;
+    @Mock private AudioStatsLogAdapter mAudioStats;
     @Mock private AppOpsManager mMockAppOpsManager;
     @Mock private AudioPolicyFacade mMockAudioPolicy;
     @Mock private PermissionEnforcer mMockPermissionEnforcer;
@@ -104,14 +118,16 @@ public class AudioServiceTest {
         IpcDataCache.disableForTestMode();
 
         mTestLooper = new TestLooper();
-        mContext = InstrumentationRegistry.getTargetContext();
+        mContext = spy(ApplicationProvider.getApplicationContext());
+        doNothing().when(mContext).sendStickyBroadcastAsUser(
+                any(Intent.class), any(UserHandle.class));
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
         when(mMockAppOpsManager.noteOp(anyInt(), anyInt(), anyString(), anyString(), anyString()))
                 .thenReturn(AppOpsManager.MODE_ALLOWED);
         mAudioService = new AudioService(mContext, mSpyAudioSystem, mSpySystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
                 mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
                 mMockPermissionProvider, r -> r.run());
 
@@ -435,7 +451,7 @@ public class AudioServiceTest {
         ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(PLATFORM_PC);
         mTestLooper = new TestLooper();
         mAudioService = new AudioService(mContext, mSpyAudioSystem, mSpySystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
                 mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
                 mMockPermissionProvider, r -> r.run());
         mAudioService.setMuteAffectedStreams(AudioSystem.DEFAULT_MUTE_STREAMS_AFFECTED);
@@ -499,26 +515,122 @@ public class AudioServiceTest {
         ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(PLATFORM_PC);
         TestLooper testLooper = new TestLooper();
         AudioService audioService = new AudioService(customContext, mSpyAudioSystem,
-                mSpySystemServer, mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
-                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
-                mMockPermissionProvider, r -> r.run());
+                mSpySystemServer, mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper,
+                mMockAudioPolicy, testLooper.getLooper(), mMockAppOpsManager,
+                mMockPermissionEnforcer, mMockPermissionProvider, r -> r.run());
         testLooper.dispatchAll();
 
         Assert.assertTrue("STREAM_NOTIFICATION should be affected by ringer mode on single "
-                + "volume device with preference enabled",
+                        + "volume device with preference enabled",
                 audioService.isStreamAffectedByRingerMode(STREAM_NOTIFICATION));
 
         // Verify it returns false when preference is disabled
         doReturn(false).when(mockResources).getBoolean(
                 eq(com.android.internal.R.bool.config_showNotificationSoundPreference));
         AudioService audioServiceDisabled = new AudioService(customContext, mSpyAudioSystem,
-                mSpySystemServer, mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
-                testLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
-                mMockPermissionProvider, r -> r.run());
+                mSpySystemServer, mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper,
+                mMockAudioPolicy, testLooper.getLooper(), mMockAppOpsManager,
+                mMockPermissionEnforcer, mMockPermissionProvider, r -> r.run());
         testLooper.dispatchAll();
 
         Assert.assertFalse("STREAM_NOTIFICATION should not be affected by ringer mode when "
-                + "preference is disabled",
+                        + "preference is disabled",
                 audioServiceDisabled.isStreamAffectedByRingerMode(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    public void testSetMode_withCallMode() throws Exception {
+        Log.i(TAG, "running testSetMode");
+        Assert.assertNotNull(mAudioService);
+        var binder = new Binder();
+        var packageName = mContext.getPackageName();
+        var modeListener = new TestModeChangeListener();
+        mAudioService.registerModeDispatcher(modeListener);
+        var statsToken = new Binder();
+        when(mAudioStats.onModeChangeStart(anyString(), anyInt(), anyInt()))
+                .thenReturn(statsToken);
+
+        mAudioService.setMode(AudioManager.MODE_IN_CALL, binder, packageName);
+
+        mTestLooper.dispatchAll();
+        int dispatchMode = modeListener.waitForModeChange();
+        Assert.assertEquals("Dispatched audio mode reporting wrong value",
+                AudioManager.MODE_IN_CALL, dispatchMode);
+        Assert.assertEquals("Audio mode reporting wrong value",
+                AudioManager.MODE_IN_CALL, mAudioService.getMode());
+        verify(mAudioStats).onModeChangeStart(eq(packageName), anyInt(),
+                eq(AudioManager.MODE_IN_CALL));
+        verify(mAudioStats).onModeChangeEnd(statsToken);
+    }
+
+    @Test
+    public void testSetMode_withAudioSystemFailure() throws Exception {
+        Log.i(TAG, "running testSetMode_withAudioSystemFailure");
+        Assert.assertNotNull(mAudioService);
+        var binder = new Binder();
+        var packageName = mContext.getPackageName();
+        var modeListener = new TestModeChangeListener();
+        mAudioService.registerModeDispatcher(modeListener);
+        var statsToken = new Binder();
+        when(mAudioStats.onModeChangeStart(anyString(), anyInt(), anyInt()))
+                .thenReturn(statsToken);
+        NoOpAudioSystemAdapter testAudioSystem = (NoOpAudioSystemAdapter) mSpyAudioSystem;
+        testAudioSystem.configureSetPhoneStateToFail(true);
+
+        mAudioService.setMode(AudioManager.MODE_IN_CALL, binder, packageName);
+
+        mTestLooper.dispatchAll();
+        int dispatchMode = modeListener.waitForModeChange();
+        Assert.assertEquals("Mode change should not have been dispatched",
+                AudioManager.MODE_INVALID, dispatchMode);
+        verify(mSpyAudioSystem).setPhoneState(eq(AudioManager.MODE_IN_CALL), anyInt());
+        verify(mAudioStats).onModeChangeStart(eq(packageName), anyInt(),
+                eq(AudioManager.MODE_IN_CALL));
+        verify(mAudioStats).onModeChangeCancel(statsToken);
+    }
+
+    @Test
+    public void testSetMode_withAssistantConversationBypass() throws Exception {
+        Log.i(TAG, "running testSetMode_withAssistantConversationBypass");
+        Assert.assertNotNull(mAudioService);
+        var binder = new Binder();
+        var packageName = mContext.getPackageName();
+        var modeListener = new TestModeChangeListener();
+        mAudioService.registerModeDispatcher(modeListener);
+        var statsToken = new Binder();
+        when(mAudioStats.onModeChangeStart(anyString(), anyInt(), anyInt()))
+                .thenReturn(statsToken);
+        when(mContext.checkCallingOrSelfPermission(MANAGE_ASSISTANT_AUDIO))
+                .thenReturn(PERMISSION_GRANTED);
+        NoOpAudioSystemAdapter testAudioSystem = (NoOpAudioSystemAdapter) mSpyAudioSystem;
+        testAudioSystem.configureSetPhoneStateToFail(true);
+
+        mAudioService.setMode(MODE_ASSISTANT_CONVERSATION, binder, packageName);
+
+        mTestLooper.dispatchAll();
+        int dispatchMode = modeListener.waitForModeChange();
+        Assert.assertEquals("Dispatched audio mode reporting wrong value",
+                MODE_ASSISTANT_CONVERSATION, dispatchMode);
+        verify(mSpyAudioSystem).setPhoneState(eq(MODE_ASSISTANT_CONVERSATION), anyInt());
+        verify(mAudioStats).onModeChangeStart(eq(packageName), anyInt(),
+                eq(MODE_ASSISTANT_CONVERSATION));
+        verify(mAudioStats).onModeChangeEnd(statsToken);
+    }
+
+    private static class TestModeChangeListener extends IAudioModeDispatcher.Stub {
+
+        private final CountDownLatch mLatch = new CountDownLatch(1);
+        private int mAudioMode = AudioManager.MODE_INVALID;
+
+        @Override
+        public void dispatchAudioModeChanged(int audioMode) throws RemoteException {
+            mAudioMode = audioMode;
+            mLatch.countDown();
+        }
+
+        int waitForModeChange() throws Exception {
+            mLatch.await(100, TimeUnit.MILLISECONDS);
+            return mAudioMode;
+        }
     }
 }

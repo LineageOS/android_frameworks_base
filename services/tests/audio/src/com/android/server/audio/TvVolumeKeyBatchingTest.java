@@ -114,8 +114,8 @@ public class TvVolumeKeyBatchingTest {
                 .getFloat(R.dimen.config_tvLongPressVolumeAdjustmentScaleFactor);
 
         mAudioService = new AudioService(mContext, mSpyAudioSystem, mSystemServer,
-                mSettingsAdapter, mAudioVolumeGroupHelper, mMockAudioPolicy,
-                mTestLooper.getLooper(), mock(AppOpsManager.class),
+                mSettingsAdapter, mock(AudioStatsLogAdapter.class), mAudioVolumeGroupHelper,
+                mMockAudioPolicy, mTestLooper.getLooper(), mock(AppOpsManager.class),
                 mock(PermissionEnforcer.class),
                 mock(AudioServerPermissionProvider.class), Runnable::run) {
             @Override

@@ -373,6 +373,7 @@ public class AudioService extends IAudioService.Stub
     private final SystemServerAdapter mSystemServer;
     private final SettingsAdapter mSettings;
     private final AudioPolicyFacade mAudioPolicy;
+    private final AudioStatsLogAdapter mAudioStatsLog;
 
     private final AudioServerPermissionProvider mPermissionProvider;
 
@@ -1418,6 +1419,7 @@ public class AudioService extends IAudioService.Stub
                               AudioSystemAdapter.getDefaultAdapter(),
                               SystemServerAdapter.getDefaultAdapter(context),
                               SettingsAdapter.getDefaultAdapter(),
+                              new AudioStatsLogAdapterImpl(Looper.getMainLooper()),
                               new AudioVolumeGroupHelper(),
                               audioPolicyFacade,
                               null,
@@ -1516,6 +1518,7 @@ public class AudioService extends IAudioService.Stub
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
     public AudioService(Context context, AudioSystemAdapter audioSystem,
             SystemServerAdapter systemServer, SettingsAdapter settings,
+            /* @NonNull */ AudioStatsLogAdapter audioStatsLogAdapter,
             AudioVolumeGroupHelperBase audioVolumeGroupHelper, AudioPolicyFacade audioPolicy,
             @Nullable Looper looper, AppOpsManager appOps, @NonNull PermissionEnforcer enforcer,
             /* @NonNull */ AudioServerPermissionProvider permissionProvider,
@@ -1528,6 +1531,7 @@ public class AudioService extends IAudioService.Stub
         mCurrentUserId = getCurrentUserId();
 
         mPermissionProvider = permissionProvider;
+        mAudioStatsLog = audioStatsLogAdapter;
         mAudioServerLifecycleExecutor = audioserverLifecycleExecutor;
 
         mAudioSystem = audioSystem;
@@ -7672,6 +7676,7 @@ public class AudioService extends IAudioService.Stub
                     + mMode.get() + " requested mode: " + requestedMode + " signal: " + signal);
         }
         if (mode != mMode.get() || force) {
+            var statsToken = mAudioStatsLog.onModeChangeStart(requesterPackage, uid, mode);
             int status = AudioSystem.SUCCESS;
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -7693,6 +7698,7 @@ public class AudioService extends IAudioService.Stub
                 // Note: newModeOwnerPid is always 0 when actualMode is MODE_NORMAL
                 mModeLogger.enqueue(new PhoneStateEvent(requesterPackage, requesterPid,
                         requestedMode, pid, mode));
+                mAudioStatsLog.onModeChangeEnd(statsToken);
 
                 final int streamType = getActiveStreamType(AudioManager.USE_DEFAULT_STREAM_TYPE);
                 final int device = getDeviceForStream(streamType);
@@ -7721,6 +7727,7 @@ public class AudioService extends IAudioService.Stub
                 // connections not started by the application changing the mode when pid changes
                 mDeviceBroker.postSetModeOwner(mode, pid, uid, token, signal);
             } else {
+                mAudioStatsLog.onModeChangeCancel(statsToken);
                 // reset here to avoid sticky out of sync condition (would have been reset
                 // by AudioDeviceBroker processing MSG_L_SET_MODE_OWNER_SIGNAL message)
                 resetAudioModeResetCount();
