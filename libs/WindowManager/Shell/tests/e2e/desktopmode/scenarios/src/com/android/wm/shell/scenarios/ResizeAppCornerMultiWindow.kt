@@ -34,7 +34,7 @@ import org.junit.Test
 abstract class ResizeAppCornerMultiWindow(
     rotation: Rotation = Rotation.ROTATION_0,
     val horizontalChange: Int = 50,
-    val verticalChange: Int = -50,
+    val verticalChange: Int = 50,
 ) : ResizeAppScenarioTestBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
