@@ -3768,6 +3768,7 @@
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_files" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_photos" />
+  <java-symbol type="string" name="config_appLockHelpLink" />
   <java-symbol type="string" name="disable_app_lock_biometric_prompt_subtitle" />
   <java-symbol type="string" name="disable_app_lock_success_toast_message" />
   <java-symbol type="string" name="enable_app_lock_biometric_prompt_subtitle" />

@@ -1604,6 +1604,10 @@
          enabled. -->
     <bool name="config_enableFailedAuthLockToggle">true</bool>
 
+    <!-- App Lock -->
+    <!-- The help URL about the App Lock feature. -->
+    <string name="config_appLockHelpLink" translatable="false"></string>
+
     <!-- Control the behavior when the user long presses the home button.
             0 - Nothing
             1 - Launch all apps intent
