@@ -1452,6 +1452,7 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Examine all non-top activities.
         boolean foregroundActivities = app == topApp;
+        // LINT.IfChange(computeOomAdjLSP_getHasActivities)
         if (!foregroundActivities && app.getHasActivities()) {
             mTmpOomAdjWindowCalculator.computeOomAdjFromActivitiesIfNecessary(app, adj,
                     foregroundActivities, hasVisibleActivities, procState, schedGroup,
@@ -1464,6 +1465,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             schedGroup = app.getCachedSchedGroup();
             app.setAdjType(app.getCachedAdjType());
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_HasActivities)
 
         if (procState > PROCESS_STATE_CACHED_RECENT && app.getHasRecentTasks()) {
             procState = PROCESS_STATE_CACHED_RECENT;
