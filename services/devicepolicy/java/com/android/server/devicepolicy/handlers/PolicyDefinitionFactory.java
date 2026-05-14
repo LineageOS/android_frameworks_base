@@ -42,6 +42,7 @@ import android.app.admin.metadata.PackagePolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
+import android.app.admin.policy.DeviceConnectivityManagement;
 import android.util.Pair;
 
 import androidx.annotation.VisibleForTesting;
@@ -163,6 +164,13 @@ public class PolicyDefinitionFactory {
                             // TODO(b/457343029): Replace with DPC priority.
                             .setResolutionMechanism(new MostRecent<>())
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setLockScreenInfoPolicy)
+                            .build();
+                });
+        addFactory(
+                DeviceConnectivityManagement.PHYSICAL_SIM,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
                             .build();
                 });
         addFactory(
