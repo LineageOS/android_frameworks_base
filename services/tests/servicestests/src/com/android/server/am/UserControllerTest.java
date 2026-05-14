@@ -442,6 +442,82 @@ public class UserControllerTest {
                 USER_UNLOCK_MSG);
     }
 
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PREVENT_EXPLICIT_BACKGROUND_START_OF_DISALLOWED_USERS)
+    public void testStartUser_disallowRunInBackground_fullUser() {
+        when(mInjector.mUserManagerMock.hasUserRestriction(
+                eq(UserManager.DISALLOW_RUN_IN_BACKGROUND), eq(TEST_USER_ID))).thenReturn(true);
+
+        boolean started = mUserController.startUser(TEST_USER_ID, USER_START_MODE_BACKGROUND);
+
+        assertFalse(started);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PREVENT_EXPLICIT_BACKGROUND_START_OF_DISALLOWED_USERS)
+    public void testStartUser_disallowRunInBackground_profile_parentInBackground() {
+        mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
+                /* maxRunningUsers= */ 3, /* delayUserDataLocking= */ false,
+                /* backgroundUserConsideredDispensableTimeSecs= */ -1,
+                /* skipKeyguardWhenSwitchingToUnlockedUsers= */ false,
+                /* hideUserSwitchingUiDuringSetup= */ false);
+
+        UserInfo profile = setUpUser(TEST_USER_ID1, UserInfo.FLAG_PROFILE);
+        UserInfo parent = setUpUser(TEST_USER_ID, DEFAULT_USER_FLAGS);
+        profile.profileGroupId = TEST_USER_ID;
+        when(mInjector.mUserManagerMock.getProfileParent(eq(TEST_USER_ID1))).thenReturn(parent);
+        when(mInjector.mUserManagerMock.hasUserRestriction(
+                eq(UserManager.DISALLOW_RUN_IN_BACKGROUND), eq(TEST_USER_ID1))).thenReturn(true);
+
+        // Put TEST_USER_ID (the parent) into the background.
+        setUpUser(SYSTEM_USER_ID, DEFAULT_USER_FLAGS);
+        addForegroundUserAndContinueUserSwitch(TEST_USER_ID, SYSTEM_USER_ID, 1, false, false);
+        addForegroundUserAndContinueUserSwitch(SYSTEM_USER_ID, TEST_USER_ID, 2, false, false);
+
+        boolean started = mUserController.startUser(TEST_USER_ID1, USER_START_MODE_BACKGROUND);
+
+        assertFalse(started);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PREVENT_EXPLICIT_BACKGROUND_START_OF_DISALLOWED_USERS)
+    public void testStartUser_disallowRunInBackground_profile_parentInForeground() {
+        mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
+                /* maxRunningUsers= */ 3, /* delayUserDataLocking= */ false,
+                /* backgroundUserConsideredDispensableTimeSecs= */ -1,
+                /* skipKeyguardWhenSwitchingToUnlockedUsers= */ false,
+                /* hideUserSwitchingUiDuringSetup= */ false);
+
+        UserInfo profile = setUpUser(TEST_USER_ID1, UserInfo.FLAG_PROFILE);
+        UserInfo parent = setUpUser(TEST_USER_ID, DEFAULT_USER_FLAGS);
+        profile.profileGroupId = TEST_USER_ID;
+        when(mInjector.mUserManagerMock.getProfileParent(eq(TEST_USER_ID1))).thenReturn(parent);
+        when(mInjector.mUserManagerMock.hasUserRestriction(
+                eq(UserManager.DISALLOW_RUN_IN_BACKGROUND), eq(TEST_USER_ID1))).thenReturn(true);
+
+        // Put TEST_USER_ID (the parent) into the foreground.
+        setUpUser(SYSTEM_USER_ID, DEFAULT_USER_FLAGS);
+        addForegroundUserAndContinueUserSwitch(TEST_USER_ID, SYSTEM_USER_ID, 1, false, false);
+
+        boolean started = mUserController.startUser(TEST_USER_ID1, USER_START_MODE_BACKGROUND);
+
+        assertTrue(started);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PREVENT_EXPLICIT_BACKGROUND_START_OF_DISALLOWED_USERS)
+    public void testStartUser_disallowRunInBackground_parentlessProfile() {
+        UserInfo profile = setUpUser(TEST_USER_ID1, UserInfo.FLAG_PROFILE);
+        profile.profileGroupId = UserInfo.NO_PROFILE_GROUP_ID;
+        when(mInjector.mUserManagerMock.getProfileParent(eq(TEST_USER_ID1))).thenReturn(null);
+        when(mInjector.mUserManagerMock.hasUserRestriction(
+                eq(UserManager.DISALLOW_RUN_IN_BACKGROUND), eq(TEST_USER_ID1))).thenReturn(true);
+
+        boolean started = mUserController.startUser(TEST_USER_ID1, USER_START_MODE_BACKGROUND);
+
+        assertTrue(started);
+    }
+
     private void startUserAssertions(
             List<String> expectedActions, Set<Integer> expectedMessageCodes) {
         assertEquals(expectedActions, getActions(mInjector.mSentIntents));

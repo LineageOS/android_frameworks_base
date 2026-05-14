@@ -322,6 +322,13 @@ flag {
 }
 
 flag {
+    name: "prevent_explicit_background_start_of_disallowed_users"
+    namespace: "multiuser"
+    description: "Prevent explicit background start of users with DISALLOW_RUN_IN_BACKGROUND restriction."
+    bug: "512884325"
+}
+
+flag {
      name: "user_switching_dialog_use_system_wallpaper"
      namespace: "multiuser"
      description: "Use the system wallpaper as the background for the UserSwitchingDialog"
