@@ -91,6 +91,21 @@ constructor(
         animations +=
             closingChanges.map { createCloseAnimation(it, finishTransaction, onAnimFinish) }
         if (animations.isEmpty()) return false
+        closingChanges.forEach { change ->
+            // BLAST requires non-empty startTransaction (b/513068420)
+            startTransaction
+                .setPosition(
+                    change.leash,
+                    change.endRelOffset.x.toFloat(),
+                    change.endRelOffset.y.toFloat(),
+                )
+                .setWindowCrop(
+                    change.leash,
+                    change.endAbsBounds.width(),
+                    change.endAbsBounds.height(),
+                )
+                .show(change.leash)
+        }
         startTransaction.apply()
         runningAnimations[transition] = animations
         closingChanges.lastOrNull()?.let { lastChange ->
