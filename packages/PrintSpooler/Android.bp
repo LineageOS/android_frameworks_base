@@ -65,6 +65,9 @@ android_library {
         "androidx.annotation_annotation",
         "printspooler_aconfig_flags_java_lib",
     ],
+    libs: [
+        "framework-pdf-v.stubs.system",
+    ],
     flags_packages: [
         "printspooler_aconfig_declarations",
     ],
