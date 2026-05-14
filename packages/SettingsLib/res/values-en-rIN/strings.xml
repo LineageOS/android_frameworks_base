@@ -155,7 +155,7 @@
     <string name="bluetooth_profile_a2dp_high_quality" msgid="4739440941324792775">"HD audio: <xliff:g id="CODEC_NAME">%1$s</xliff:g>"</string>
     <string name="bluetooth_profile_a2dp_high_quality_unknown_codec" msgid="2477639096903834374">"HD audio"</string>
     <string name="bluetooth_profile_hearing_aid" msgid="2607867572569689732">"Hearing aids"</string>
-    <string name="bluetooth_profile_le_audio" msgid="1725521360076451751">"LE Audio"</string>
+    <string name="bluetooth_profile_le_audio" msgid="3237854988278539061">"LE audio"</string>
     <string name="bluetooth_hearing_aid_profile_summary_connected" msgid="5757754050938807276">"Connected to hearing aids"</string>
     <string name="bluetooth_le_audio_profile_summary_connected" msgid="6916226974453480650">"Connected to LE audio"</string>
     <string name="bluetooth_a2dp_profile_summary_connected" msgid="7422607970115444153">"Connected to media audio"</string>
@@ -175,7 +175,8 @@
     <string name="bluetooth_opp_profile_summary_use_for" msgid="461981154387015457">"Use for file transfer"</string>
     <string name="bluetooth_hid_profile_summary_use_for" msgid="4289460627406490952">"Use for input"</string>
     <string name="bluetooth_hearing_aid_profile_summary_use_for" msgid="3374057355721486932">"Use for hearing aids"</string>
-    <string name="bluetooth_le_audio_profile_summary_use_for" msgid="2778318636027348572">"Use for LE_AUDIO"</string>
+    <!-- no translation found for bluetooth_le_audio_profile_summary_use_for (884531243640434826) -->
+    <skip />
     <string name="bluetooth_pairing_accept" msgid="2054232610815498004">"Pair"</string>
     <string name="bluetooth_pairing_accept_all_caps" msgid="2734383073450506220">"PAIR"</string>
     <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"Cancel"</string>
@@ -296,12 +297,9 @@
     <string name="adb_wireless_ip_addr_preference_title" msgid="8335132107715311730">"IP address and port"</string>
     <string name="adb_wireless_unavailable_not_allowed" msgid="83310404140556806">"Unavailable (not allowed)"</string>
     <string name="adb_wireless_unavailable_disconnected" msgid="8819105186435736128">"Unavailable (Wi‑Fi disconnected)"</string>
-    <!-- no translation found for adb_wireless_device_addresses_title (6676290569813311143) -->
-    <skip />
-    <!-- no translation found for adb_wireless_device_addresses_summary_more (4342855720817975264) -->
-    <skip />
-    <!-- no translation found for adb_wireless_additional_device_addresses (5394506156715209642) -->
-    <skip />
+    <string name="adb_wireless_device_addresses_title" msgid="6676290569813311143">"Device addresses and port"</string>
+    <string name="adb_wireless_device_addresses_summary_more" msgid="4342855720817975264">"{count,plural, =1{<xliff:g id="FIRST_ADDRESS_0">{first_address}</xliff:g> and # more}other{<xliff:g id="FIRST_ADDRESS_1">{first_address}</xliff:g> and # more}}"</string>
+    <string name="adb_wireless_additional_device_addresses" msgid="5394506156715209642">"Additional device addresses"</string>
     <string name="adb_wireless_qrcode_pairing_title" msgid="1906409667944674707">"Scan QR code"</string>
     <string name="adb_wireless_qrcode_pairing_description" msgid="6014121407143607851">"Pair device over Wi‑Fi by scanning a QR code"</string>
     <string name="adb_wireless_no_network_msg" msgid="2365795244718494658">"Please connect to a Wi‑Fi network"</string>
