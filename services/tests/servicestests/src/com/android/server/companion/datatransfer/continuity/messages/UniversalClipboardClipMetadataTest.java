@@ -29,13 +29,9 @@ public class UniversalClipboardClipMetadataTest extends ProtoTest<UniversalClipb
         verifyRoundTrip(
                 new UniversalClipboardClipMetadata.Builder()
                         .setTransferId("fakeTransferId")
+                        .setDeviceId("fakeDeviceId")
                         .setDeviceName("fakeDeviceName")
-                        .setSensitive(false)
-                        .setMimeType("text")
-                        .setTotalSize(1000L)
-                        .setTimestampWhenCopiedMs(100000L)
                         .setExpectedChunkCount(2)
-                        .setLabel("fakeLabel")
                         .build());
     }
 }

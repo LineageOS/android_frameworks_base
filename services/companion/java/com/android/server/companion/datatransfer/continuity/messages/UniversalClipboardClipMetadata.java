@@ -17,7 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.messages;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
@@ -26,62 +25,35 @@ import java.util.Objects;
 
 public record UniversalClipboardClipMetadata(
         @NonNull String transferId,
-        @NonNull String mimeType,
-        long totalSize,
-        boolean isSensitive,
+        @NonNull String deviceId,
         @NonNull String deviceName,
-        long timestampWhenCopiedMs,
-        int expectedChunkCount,
-        @NonNull String label)
+        int expectedChunkCount)
         implements Proto {
+
     public static class Builder extends Proto.Builder<UniversalClipboardClipMetadata> {
         private String transferId = "";
-        private String mimeType = "";
-        private long totalSize = 0L;
-        private boolean isSensitive = false;
+        private String deviceId = "";
         private String deviceName = "";
-        private long timestampWhenCopiedMs = 0L;
         private int expectedChunkCount = 0;
-        private String label = "";
 
         public UniversalClipboardClipMetadata.Builder setTransferId(@NonNull String transferId) {
             this.transferId = Objects.requireNonNull(transferId);
             return this;
         }
 
-        public UniversalClipboardClipMetadata.Builder setMimeType(@NonNull String mimeType) {
-            this.mimeType = Objects.requireNonNull(mimeType);
+        public UniversalClipboardClipMetadata.Builder setDeviceId(@NonNull String deviceId) {
+            this.deviceId = Objects.requireNonNull(deviceId);
             return this;
         }
 
-        public UniversalClipboardClipMetadata.Builder setTotalSize(long totalSize) {
-            this.totalSize = totalSize;
-            return this;
-        }
-
-        public UniversalClipboardClipMetadata.Builder setSensitive(boolean isSensitive) {
-            this.isSensitive = isSensitive;
+        public UniversalClipboardClipMetadata.Builder setExpectedChunkCount(
+                int expectedChunkCount) {
+            this.expectedChunkCount = expectedChunkCount;
             return this;
         }
 
         public UniversalClipboardClipMetadata.Builder setDeviceName(@NonNull String deviceName) {
             this.deviceName = Objects.requireNonNull(deviceName);
-            return this;
-        }
-
-        public UniversalClipboardClipMetadata.Builder setTimestampWhenCopiedMs(
-                long timestampWhenCopiedMs) {
-            this.timestampWhenCopiedMs = timestampWhenCopiedMs;
-            return this;
-        }
-
-        public UniversalClipboardClipMetadata.Builder setExpectedChunkCount(int expectedChunkCount) {
-            this.expectedChunkCount = expectedChunkCount;
-            return this;
-        }
-
-        public UniversalClipboardClipMetadata.Builder setLabel(@NonNull String label) {
-            this.label = Objects.requireNonNull(label);
             return this;
         }
 
@@ -94,20 +66,10 @@ public record UniversalClipboardClipMetadata(
                             pis.readString(
                                     android.companion.UniversalClipboardClipMetadata.TRANSFER_ID));
                 }
-                case (int) android.companion.UniversalClipboardClipMetadata.MIME_TYPE -> {
-                    setMimeType(
+                case (int) android.companion.UniversalClipboardClipMetadata.DEVICE_ID -> {
+                    setDeviceId(
                             pis.readString(
-                                    android.companion.UniversalClipboardClipMetadata.MIME_TYPE));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.TOTAL_SIZE -> {
-                    setTotalSize(
-                            pis.readLong(
-                                    android.companion.UniversalClipboardClipMetadata.TOTAL_SIZE));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.IS_SENSITIVE -> {
-                    setSensitive(
-                            pis.readBoolean(
-                                    android.companion.UniversalClipboardClipMetadata.IS_SENSITIVE));
+                                    android.companion.UniversalClipboardClipMetadata.DEVICE_ID));
                 }
                 case (int) android.companion.UniversalClipboardClipMetadata.DEVICE_NAME -> {
                     setDeviceName(
@@ -116,21 +78,11 @@ public record UniversalClipboardClipMetadata(
                 }
                 case (int)
                                 android.companion.UniversalClipboardClipMetadata
-                                        .TIMESTAMP_WHEN_COPIED_MS -> {
-                    setTimestampWhenCopiedMs(
-                            pis.readLong(
-                                    android.companion.UniversalClipboardClipMetadata
-                                            .TIMESTAMP_WHEN_COPIED_MS));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT -> {
+                                        .EXPECTED_CHUNK_COUNT -> {
                     setExpectedChunkCount(
                             pis.readInt(
-                                    android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.LABEL -> {
-                    setLabel(
-                            pis.readString(
-                                    android.companion.UniversalClipboardClipMetadata.LABEL));
+                                    android.companion.UniversalClipboardClipMetadata
+                                            .EXPECTED_CHUNK_COUNT));
                 }
             }
         }
@@ -138,7 +90,7 @@ public record UniversalClipboardClipMetadata(
         @Override
         public UniversalClipboardClipMetadata build() {
             return new UniversalClipboardClipMetadata(
-                    transferId, mimeType, totalSize, isSensitive, deviceName, timestampWhenCopiedMs, expectedChunkCount, label);
+                    transferId, deviceId, deviceName, expectedChunkCount);
         }
     }
 
@@ -147,14 +99,10 @@ public record UniversalClipboardClipMetadata(
         Objects.requireNonNull(pos);
 
         pos.write(android.companion.UniversalClipboardClipMetadata.TRANSFER_ID, transferId());
-        pos.write(android.companion.UniversalClipboardClipMetadata.MIME_TYPE, mimeType());
-        pos.write(android.companion.UniversalClipboardClipMetadata.TOTAL_SIZE, totalSize());
-        pos.write(android.companion.UniversalClipboardClipMetadata.IS_SENSITIVE, isSensitive());
+        pos.write(android.companion.UniversalClipboardClipMetadata.DEVICE_ID, deviceId());
         pos.write(android.companion.UniversalClipboardClipMetadata.DEVICE_NAME, deviceName());
         pos.write(
-                android.companion.UniversalClipboardClipMetadata.TIMESTAMP_WHEN_COPIED_MS,
-                timestampWhenCopiedMs());
-        pos.write(android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT, expectedChunkCount());
-        pos.write(android.companion.UniversalClipboardClipMetadata.LABEL, label());
+                android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT,
+                expectedChunkCount());
     }
 }

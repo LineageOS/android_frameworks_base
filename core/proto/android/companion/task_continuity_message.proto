@@ -68,20 +68,15 @@ message HandoffActivityDataMessage {
 
 message UniversalClipboardClipMetadata {
   string transfer_id = 1;
-  string mime_type = 2;
-  int64 total_size = 3;
-  bool is_sensitive = 4;
-  string device_name = 5;
-  int64 timestamp_when_copied_ms = 6;
-  int32 expected_chunk_count = 7;
-  string label = 8;
+  string device_id = 2;
+  string device_name = 3;
+  int32 expected_chunk_count = 4;
 }
 
 message UniversalClipboardClipChunkData {
   string transfer_id = 1;
   int32 chunk_id = 2;
-  bool is_final_chunk = 3;
-  bytes chunk_content = 4;
+  bytes chunk_content = 3;
 }
 
 message EncodedClipDataItem {

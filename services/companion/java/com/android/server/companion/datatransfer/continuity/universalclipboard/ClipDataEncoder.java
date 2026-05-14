@@ -32,7 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /** Encoder for converting between {@link ClipData} and {@link EncodedClipData}. */
-public final class ClipDataEncoder {
+public class ClipDataEncoder {
 
     private static final String TAG = ClipDataEncoder.class.getSimpleName();
 
