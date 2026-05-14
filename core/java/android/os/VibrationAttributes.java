@@ -16,6 +16,7 @@
 
 package android.os;
 
+import static android.os.vibrator.Flags.FLAG_COMPOSITION_API;
 import static android.os.vibrator.Flags.FLAG_HAPTIC_FEEDBACK_WITH_CUSTOM_USAGE;
 import static android.os.vibrator.Flags.FLAG_VIBRATION_ATTRIBUTE_IME_USAGE_API;
 
@@ -176,6 +177,7 @@ public final class VibrationAttributes implements Parcelable {
             FLAG_BYPASS_USER_VIBRATION_INTENSITY_OFF,
             FLAG_INVALIDATE_SETTINGS_CACHE,
             FLAG_PIPELINED_EFFECT,
+            FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flag{}
@@ -229,12 +231,26 @@ public final class VibrationAttributes implements Parcelable {
     public static final int FLAG_PIPELINED_EFFECT = 1 << 3;
 
     /**
+     * Flag requesting that no fallback should be played if the vibration effect is a
+     * timelined composition (e.g. created via {@link VibrationEffect.Builder}) and
+     * is not supported by the HAL.
+     *
+     * <p>For more details about the background of haptics implementation and how
+     * OEMs support these effects, see the
+     * <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
+     * Android Haptics Implementation Guidelines</a>.
+     */
+    @FlaggedApi(FLAG_COMPOSITION_API)
+    public static final int FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION = 1 << 4;
+
+    /**
      * All flags supported by vibrator service, update it when adding new flag.
      * @hide
      */
     public static final int FLAG_ALL_SUPPORTED =
             FLAG_BYPASS_INTERRUPTION_POLICY | FLAG_BYPASS_USER_VIBRATION_INTENSITY_OFF
-                    | FLAG_INVALIDATE_SETTINGS_CACHE | FLAG_PIPELINED_EFFECT;
+                    | FLAG_INVALIDATE_SETTINGS_CACHE | FLAG_PIPELINED_EFFECT
+                    | FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION;
 
     /** Creates a new {@link VibrationAttributes} instance with given usage. */
     public static @NonNull VibrationAttributes createForUsage(@Usage int usage) {

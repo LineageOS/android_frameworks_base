@@ -36764,6 +36764,7 @@ package android.os {
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.VibrationAttributes> CREATOR;
     field public static final int FLAG_BYPASS_INTERRUPTION_POLICY = 1; // 0x1
+    field @FlaggedApi("android.os.vibrator.composition_api") public static final int FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION = 16; // 0x10
     field public static final int USAGE_ACCESSIBILITY = 66; // 0x42
     field public static final int USAGE_ALARM = 17; // 0x11
     field public static final int USAGE_CLASS_ALARM = 1; // 0x1

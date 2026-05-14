@@ -1442,9 +1442,18 @@ public abstract class VibrationEffect implements Parcelable {
      * VibrationEffect, long)}. Once a repeating effect is set, no more haptic elements can be added
      * to the composition.
      *
-     * <p><b>Timing and Overlap:</b> The {@code startTimeMillis} is the time in milliseconds
-     * from the start of the composition being built. Elements must be added in increasing order of
-     * their start times.
+     * <p><b>Fallback Support:</b> Vibrations created by this builder will provide fallback support
+     * by default if the device does not support the requested haptic elements. If the {@link
+     * VibrationAttributes#FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION} flag is set in the attributes
+     * when playing the vibration, no fallback will be provided.
+     *
+     * <p>For more details about the background of haptics implementation and how OEMs support
+     * these effects, see the <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
+     * Android Haptics Implementation Guidelines</a>.
+     *
+     * <p><b>Timing and Overlap:</b> The {@code startTimeMillis} is the time in milliseconds from
+     * the start of the composition being built. Elements must be added in increasing order of their
+     * start times.
      *
      * <p>The builder performs <b>best-effort validation</b> at build time to prevent elements from
      * overlapping. This validation uses the known durations of segments (like those in an {@link
