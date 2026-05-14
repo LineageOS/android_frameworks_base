@@ -98,6 +98,9 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
     @GuardedBy("mLock")
     @Nullable
     private ScheduledFuture<?> mDelayFuture;
+    @GuardedBy("mLock")
+    @Nullable
+    private InteractionHandle mWakeupInteractionHandle;
 
     private final ScheduledExecutorService mScheduler;
 
@@ -294,6 +297,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
                 // Start the wakeup sequence.
                 mWakeupState = STATE_WAITING_FOR_DISPLAY_ON;
                 mPendingWakeupListeners.add(listener);
+                mWakeupInteractionHandle = obtainInteractionHandle();
                 Slog.i(TAG, "Starting display wakeup sequence");
 
                 mTimeoutFuture = mScheduler.schedule(() -> {
@@ -330,7 +334,18 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
         var listeners = new ArrayList<>(mPendingWakeupListeners);
         mPendingWakeupListeners.clear();
 
-        mScheduler.execute(() -> listeners.forEach(listener -> listener.accept(success)));
+        final InteractionHandle wakeupHandle = mWakeupInteractionHandle;
+        mWakeupInteractionHandle = null;
+
+        mScheduler.execute(() -> {
+            try {
+                listeners.forEach(listener -> listener.accept(success));
+            } finally {
+                if (wakeupHandle != null) {
+                    wakeupHandle.close();
+                }
+            }
+        });
     }
 
     @GuardedBy("mLock")
@@ -343,6 +358,10 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
         if (mDelayFuture != null) {
             mDelayFuture.cancel(false);
             mDelayFuture = null;
+        }
+        if (mWakeupInteractionHandle != null) {
+            mWakeupInteractionHandle.close();
+            mWakeupInteractionHandle = null;
         }
     }
 
