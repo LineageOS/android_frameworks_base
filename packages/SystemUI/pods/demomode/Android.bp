@@ -22,5 +22,6 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: [
         "kotlinx_coroutines",
+        "com.android.systemui-api",
     ],
 }

@@ -16,14 +16,27 @@
 
 package com.android.systemui.demomode.domain.interactor
 
+import android.content.Intent
+import android.content.applicationContext
+import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.demoModeController
+import com.android.systemui.demomode.DemoMode
+import com.android.systemui.demomode.DemoMode.ACTION_DEMO
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.backgroundScope
 
 val Kosmos.demoModeInteractor: DemoModeInteractor by
-    Kosmos.Fixture {
-        DemoModeInteractorImpl(
-            demoModeController = demoModeController,
-            backgroundScope = backgroundScope,
-        )
-    }
+    Kosmos.Fixture { DemoModeInteractorImpl(demoModeController = demoModeController) }
+
+fun Kosmos.enterDemoMode() {
+    sendDemoCommand(DemoMode.COMMAND_ENTER)
+}
+
+fun Kosmos.exitDemoMode() {
+    sendDemoCommand(DemoMode.COMMAND_EXIT)
+}
+
+private fun Kosmos.sendDemoCommand(command: String) {
+    val intent = Intent(ACTION_DEMO)
+    intent.putExtra("command", command)
+    broadcastDispatcher.sendIntentToMatchingReceiversOnly(applicationContext, intent)
+}

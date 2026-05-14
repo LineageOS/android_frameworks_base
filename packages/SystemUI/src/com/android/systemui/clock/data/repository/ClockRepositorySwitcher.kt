@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.demomode.domain.interactor.DemoModeInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import java.util.Date
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -35,13 +36,15 @@ class ClockRepositorySwitcher
 @Inject
 constructor(
     @param:Background private val scope: CoroutineScope,
+    @Background private val snapshotFlowBuilder: SnapshotFlowBuilder,
     private val clockRepositoryImpl: ClockRepositoryImpl,
     private val demoClockRepository: DemoClockRepository,
     demoModeInteractor: DemoModeInteractor,
 ) : ClockRepository {
 
     val activeRepo: StateFlow<ClockRepository> =
-        demoModeInteractor.isInDemoMode
+        snapshotFlowBuilder
+            .snapshotFlow { demoModeInteractor.isInDemoMode }
             .mapLatest { demoMode -> if (demoMode) demoClockRepository else clockRepositoryImpl }
             .stateIn(scope, SharingStarted.WhileSubscribed(), clockRepositoryImpl)
 

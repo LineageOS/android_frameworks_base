@@ -23,11 +23,12 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.clock.ClockModernization
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.demoModeController
 import com.android.systemui.demomode.DemoMode
 import com.android.systemui.demomode.DemoMode.ACTION_DEMO
 import com.android.systemui.demomode.DemoModeController
-import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
+import com.android.systemui.demomode.domain.interactor.demoModeInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
@@ -54,6 +55,7 @@ class ClockRepositoryTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.fakeGlobalSettings.putInt(DemoModeController.DEMO_MODE_ALLOWED, 1)
+        kosmos.demoModeInteractor.start()
     }
 
     @Test
