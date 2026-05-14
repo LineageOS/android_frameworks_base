@@ -20,6 +20,16 @@ flag {
 }
 
 flag {
+    name: "compose_focus_rings_on_lock_screen"
+    namespace: "users_and_accounts"
+    description: "Enable Compose focus rings on custom clickables on Lock Screen"
+    bug: "511130401"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "containerize_bouncer_on_large_screens_2"
     namespace: "users_and_accounts"
     description: "Containerize Bouncer to modernize UX on large screens, showing a centered card dialog with all bouncer elements instead of a full screen"
