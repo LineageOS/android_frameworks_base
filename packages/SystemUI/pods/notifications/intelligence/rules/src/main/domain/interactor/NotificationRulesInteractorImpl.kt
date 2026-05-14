@@ -23,7 +23,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepository
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
@@ -73,7 +72,7 @@ constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun start() {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return
         }
 
