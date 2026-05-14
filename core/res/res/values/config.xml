@@ -1635,6 +1635,13 @@
     config_screenBrightnessSettingDefaultFloat instead -->
     <integer name="config_screenBrightnessSettingDefault">102</integer>
 
+    <!-- Customizes the fallback behavior when brightness keys are pressed but the target display
+         is not an internal display.
+         0 - Target default display (DEFAULT_DISPLAY) if it is an internal display.
+         1 - Ignore the brightness change request entirely.
+         Note: Ignore (1) was the default behavior until Android 16. -->
+    <integer name="config_brightnessFallbackBehavior">0</integer>
+
     <!-- Maximum screen brightness setting when screen brightness capped in Wear Bedtime mode.
     The value must be in the range [0, 255]. -->
     <integer name="config_screenBrightnessCapForWearBedtimeMode">20</integer>

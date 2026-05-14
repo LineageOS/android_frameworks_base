@@ -35,6 +35,7 @@ import android.content.Intent;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.KeyGestureEvent;
 import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.util.SparseArray;
@@ -318,6 +319,7 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
 
     @Test
     public void testKeyGestureBrightnessChange() {
+        mPhoneWindowManager.overrideDisplayIsInternal(DEFAULT_DISPLAY, true);
         float[] currentBrightness = new float[]{0.1f, 0.05f, 0.0f};
         float[] newBrightness = new float[]{0.065738f, 0.0275134f, 0.0f};
 
@@ -326,6 +328,82 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
             sendKeyGestureEventComplete(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN);
             mPhoneWindowManager.verifyNewBrightness(newBrightness[i]);
         }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.policy.Flags.FLAG_BRIGHTNESS_KEYS_TARGET_DEFAULT_DISPLAY)
+    public void testKeyGestureBrightnessChange_targetInternal_updatesBrightness() {
+        int internalDisplayId = 5;
+        mPhoneWindowManager.prepareBrightnessDecrease(0.5f);
+        mPhoneWindowManager.overrideDisplayIsInternal(internalDisplayId, true);
+
+        mPhoneWindowManager.sendKeyGestureEvent(
+                new KeyGestureEvent.Builder()
+                        .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN)
+                        .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                        .setDisplayId(internalDisplayId)
+                        .build()
+        );
+
+        mPhoneWindowManager.verifyBrightnessChanged(internalDisplayId);
+    }
+
+    @Test
+    @EnableFlags(com.android.server.policy.Flags.FLAG_BRIGHTNESS_KEYS_TARGET_DEFAULT_DISPLAY)
+    public void testKeyGestureBrightnessChange_targetExternal_defaultInternal_updatesDefault() {
+        int externalDisplayId = 10;
+        mPhoneWindowManager.prepareBrightnessDecrease(0.5f);
+        mPhoneWindowManager.overrideDisplayIsInternal(externalDisplayId, false);
+        mPhoneWindowManager.overrideDisplayIsInternal(DEFAULT_DISPLAY, true);
+
+        mPhoneWindowManager.sendKeyGestureEvent(
+                new KeyGestureEvent.Builder()
+                        .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN)
+                        .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                        .setDisplayId(externalDisplayId)
+                        .build()
+        );
+
+        mPhoneWindowManager.verifyBrightnessChanged(DEFAULT_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(com.android.server.policy.Flags.FLAG_BRIGHTNESS_KEYS_TARGET_DEFAULT_DISPLAY)
+    public void testKeyGestureBrightnessChange_targetExternal_defaultExternal_ignoresChange() {
+        int externalDisplayId = 10;
+        mPhoneWindowManager.prepareBrightnessDecrease(0.5f);
+        mPhoneWindowManager.overrideDisplayIsInternal(externalDisplayId, false);
+        mPhoneWindowManager.overrideDisplayIsInternal(DEFAULT_DISPLAY, false);
+
+        mPhoneWindowManager.sendKeyGestureEvent(
+                new KeyGestureEvent.Builder()
+                        .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN)
+                        .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                        .setDisplayId(externalDisplayId)
+                        .build()
+        );
+
+        mPhoneWindowManager.verifyNoBrightnessChange();
+    }
+
+    @Test
+    @EnableFlags(com.android.server.policy.Flags.FLAG_BRIGHTNESS_KEYS_TARGET_DEFAULT_DISPLAY)
+    public void testKeyGestureBrightnessChange_targetExternal_configIgnore_ignoresChange() {
+        int externalDisplayId = 10;
+        mPhoneWindowManager.prepareBrightnessDecrease(0.5f);
+        mPhoneWindowManager.overrideDisplayIsInternal(externalDisplayId, false);
+        mPhoneWindowManager.overrideBrightnessFallbackBehavior(
+                PhoneWindowManager.BRIGHTNESS_FALLBACK_BEHAVIOR_IGNORE);
+
+        mPhoneWindowManager.sendKeyGestureEvent(
+                new KeyGestureEvent.Builder()
+                        .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN)
+                        .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                        .setDisplayId(externalDisplayId)
+                        .build()
+        );
+
+        mPhoneWindowManager.verifyNoBrightnessChange();
     }
 
     @Test
