@@ -610,6 +610,11 @@ final class ProcessGraph {
             return mProc.getServices().areAllShortForegroundServicesProcstateTimedOut(nowMs);
         }
 
+        /** @return Whether the process has client activities. */
+        boolean hasClientActivities() {
+            return mProc.getServices().hasClientActivities();
+        }
+
         boolean hasForegroundActivities() {
             return mProc.getHasForegroundActivities();
         }

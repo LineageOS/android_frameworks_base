@@ -73,6 +73,7 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasActivities;
+        private final boolean mHasClientActivities;
         private final boolean mHasRecentTasks;
         private final int mActivityStateFlags;
         private final long mPerceptibleTaskStoppedTimeMillis;
@@ -108,6 +109,7 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasActivities = builder.mHasActivities;
+            mHasClientActivities = builder.mHasClientActivities;
             mHasRecentTasks = builder.mHasRecentTasks;
             mActivityStateFlags = builder.mActivityStateFlags;
             mPerceptibleTaskStoppedTimeMillis = builder.mPerceptibleTaskStoppedTimeMillis;
@@ -238,6 +240,11 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean hasClientActivities() {
+            return mHasClientActivities;
+        }
+
+        @Override
         boolean hasRecentTasks() {
             return mHasRecentTasks;
         }
@@ -318,6 +325,7 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasActivities = false;
+            private boolean mHasClientActivities = false;
             private boolean mHasRecentTasks = false;
             private int mActivityStateFlags = 0;
             private long mPerceptibleTaskStoppedTimeMillis = -1;
@@ -417,6 +425,11 @@ final class TestGraphElements {
 
             Builder withHasActivities(boolean hasActivities) {
                 mHasActivities = hasActivities;
+                return this;
+            }
+
+            Builder withHasClientActivities(boolean hasClientActivities) {
+                mHasClientActivities = hasClientActivities;
                 return this;
             }
 
