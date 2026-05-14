@@ -32,6 +32,7 @@ import android.util.SparseBooleanArray;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 
 /**
  * Tests for {@link TaskPersister}.
@@ -40,7 +41,8 @@ import org.junit.Test;
  *  atest WmTests:TaskPersisterTest
  */
 @Presubmit
-public class TaskPersisterTest {
+@RunWith(WindowTestRunner.class)
+public class TaskPersisterTest extends WindowTestsBase {
     private static final String TEST_USER_NAME = "AM-Test-User";
 
     private TaskPersister mTaskPersister;
@@ -51,7 +53,8 @@ public class TaskPersisterTest {
     public void setUp() throws Exception {
         final Context context = getInstrumentation().getTargetContext();
         mUserManager = UserManager.get(context);
-        mTaskPersister = new TaskPersister(context.getFilesDir());
+        mTaskPersister = new TaskPersister(context.getFilesDir(), mAtm);
+
         // In ARC, the maximum number of supported users is one, which is different from the ones of
         // most phones (more than 4). This prevents TaskPersisterTest from creating another user for
         // test. However, since guest users can be added as much as possible, we create guest user
@@ -82,6 +85,25 @@ public class TaskPersisterTest {
                 .readPersistedTaskIdsFromFileForUser(mTestUserId);
         assertEquals("TaskIds written differ from TaskIds read back from file",
                 taskIdsOnFile, newTaskIdsOnFile);
+    }
+
+    @Test
+    public void testClearPersistentStorage() {
+        SparseBooleanArray taskIdsOnFile = new SparseBooleanArray();
+        taskIdsOnFile.put(getRandomTaskIdForUser(mTestUserId), true);
+        taskIdsOnFile.put(getRandomTaskIdForUser(mTestUserId), true);
+        mTaskPersister.writePersistedTaskIdsForUser(taskIdsOnFile, mTestUserId);
+
+        SparseBooleanArray loadedTaskIds = mTaskPersister
+                .readPersistedTaskIdsFromFileForUser(mTestUserId);
+        assertEquals("TaskIds should match after writing", taskIdsOnFile, loadedTaskIds);
+        assertTrue("Should have task IDs", loadedTaskIds.size() > 0);
+
+        mTaskPersister.clearPersistentStorage(mTestUserId);
+
+        SparseBooleanArray clearedTaskIds = mTaskPersister
+                .readPersistedTaskIdsFromFileForUser(mTestUserId);
+        assertEquals("TaskIds should be empty after clearing", 0, clearedTaskIds.size());
     }
 
     private int createUser(String name, int flags) {

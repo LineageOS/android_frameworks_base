@@ -51,6 +51,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -80,6 +81,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.testing.TestableResources;
 import android.util.ArraySet;
 import android.util.IntArray;
 import android.util.SparseBooleanArray;
@@ -89,6 +91,7 @@ import android.window.TaskSnapshot;
 import androidx.test.filters.MediumTest;
 
 import com.android.server.wm.RecentTasks.Callbacks;
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -126,6 +129,7 @@ public class RecentTasksTest extends WindowTestsBase {
     private TestTaskPersister mTaskPersister;
     private TestRecentTasks mRecentTasks;
     private TestRunningTasks mRunningTasks;
+    private TestableResources mTestableResources;
 
     private ArrayList<Task> mTasks;
     private ArrayList<Task> mSameDocumentTasks;
@@ -138,7 +142,7 @@ public class RecentTasksTest extends WindowTestsBase {
 
     @Before
     public void setUp() throws Exception {
-        mTaskPersister = new TestTaskPersister(mContext.getFilesDir());
+        mTaskPersister = new TestTaskPersister(mContext.getFilesDir(), mAtm);
         spyOn(mTaskPersister);
         mTaskContainer = mRootWindowContainer.getDefaultTaskDisplayArea();
 
@@ -146,7 +150,14 @@ public class RecentTasksTest extends WindowTestsBase {
         mRecentTasks = new TestRecentTasks(mAtm, mTaskPersister);
         spyOn(mRecentTasks);
         mAtm.setRecentTasks(mRecentTasks);
-        mRecentTasks.loadParametersFromResources(mContext.getResources());
+
+        spyOn(mAtm.mContext);
+        mTestableResources = new TestableResources(mAtm.mContext.getResources());
+        doReturn(mTestableResources.getResources()).when(mAtm.mContext).getResources();
+        mTestableResources.addOverride(
+                com.android.internal.R.bool.config_freshStartOnReboot, false);
+
+        mRecentTasks.loadParametersFromResources(mTestableResources.getResources());
 
         // Set the running tasks we should use for testing in this class.
         mRunningTasks = new TestRunningTasks();
@@ -234,6 +245,52 @@ public class RecentTasksTest extends WindowTestsBase {
         triggerTrimAndAssertTrimmed(mTasks.get(0));
         verify(mTaskPersister, times(1)).wakeup(eq(mTasks.get(0)), anyBoolean());
         verify(mTaskPersister, times(1)).wakeup(eq(mTasks.get(1)), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FRESH_START_ON_REBOOT)
+    public void testLoadRecentTasks_freshStartEnabled_clearsStorage() {
+        mTestableResources.addOverride(
+                com.android.internal.R.bool.config_freshStartOnReboot, true);
+
+        mTaskPersister.mUserTaskIdsOverride = new SparseBooleanArray();
+        mTaskPersister.mUserTasksOverride = new ArrayList<>();
+
+        // First load should trigger clearPersistentStorage
+        mRecentTasks.loadRecentTasksIfNeeded(TEST_USER_0_ID);
+        verify(mTaskPersister, times(1)).clearPersistentStorage(eq(TEST_USER_0_ID));
+
+        // Subsequent load should NOT trigger clearPersistentStorage again
+        reset(mTaskPersister);
+        mRecentTasks.unloadUserDataFromMemoryLocked(TEST_USER_0_ID);
+        mRecentTasks.loadRecentTasksIfNeeded(TEST_USER_0_ID);
+        verify(mTaskPersister, never()).clearPersistentStorage(anyInt());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_FRESH_START_ON_REBOOT)
+    public void testLoadRecentTasks_freshStartFlagDisabled_doesNotClearStorage() {
+        mTestableResources.addOverride(
+                com.android.internal.R.bool.config_freshStartOnReboot, true);
+
+        mTaskPersister.mUserTaskIdsOverride = new SparseBooleanArray();
+        mTaskPersister.mUserTasksOverride = new ArrayList<>();
+
+        mRecentTasks.loadRecentTasksIfNeeded(TEST_USER_0_ID);
+        verify(mTaskPersister, never()).clearPersistentStorage(anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FRESH_START_ON_REBOOT)
+    public void testLoadRecentTasks_freshStartConfigDisabled_doesNotClearStorage() {
+        mTestableResources.addOverride(
+                com.android.internal.R.bool.config_freshStartOnReboot, false);
+
+        mTaskPersister.mUserTaskIdsOverride = new SparseBooleanArray();
+        mTaskPersister.mUserTasksOverride = new ArrayList<>();
+
+        mRecentTasks.loadRecentTasksIfNeeded(TEST_USER_0_ID);
+        verify(mTaskPersister, never()).clearPersistentStorage(anyInt());
     }
 
     @Test
@@ -1780,8 +1837,8 @@ public class RecentTasksTest extends WindowTestsBase {
         public SparseBooleanArray mUserTaskIdsOverride;
         public ArrayList<Task> mUserTasksOverride;
 
-        TestTaskPersister(File workingDir) {
-            super(workingDir);
+        TestTaskPersister(File workingDir, ActivityTaskManagerService service) {
+            super(workingDir, service);
         }
 
         @Override
@@ -1799,6 +1856,11 @@ public class RecentTasksTest extends WindowTestsBase {
                 return mUserTasksOverride;
             }
             return super.restoreTasksForUserLocked(userId, recentTaskFiles, existedTaskIds);
+        }
+
+        @Override
+        void clearPersistentStorage(int userId) {
+            // TaskPersister's file operations are tested separately in TaskPersisterTest.
         }
     }
 

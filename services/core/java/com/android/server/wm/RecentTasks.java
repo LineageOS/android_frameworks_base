@@ -85,6 +85,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.wm.utils.OptPropFactory;
+import com.android.window.flags.Flags;
 
 import com.google.android.collect.Sets;
 
@@ -188,6 +189,12 @@ class RecentTasks {
      */
     private final SparseArray<AtomicBoolean> mUsersWithRecentsLoaded = new SparseArray<>(
             DEFAULT_INITIAL_CAPACITY);
+
+    /**
+     * Mapping of user id -> whether persistent storage has been successfully cleared for that user
+     * since system boot.
+     */
+    private final SparseBooleanArray mUsersClearedOnBoot = new SparseBooleanArray();
 
     /**
      * Stores for each user task ids that are taken by tasks residing in persistent storage. These
@@ -573,12 +580,34 @@ class RecentTasks {
                 // The recent tasks of the user are already loaded.
                 return;
             }
-            // Read task files from storage.
-            final SparseBooleanArray persistedTaskIds =
-                    mTaskPersister.readPersistedTaskIdsFromFileForUser(userId);
-            final TaskPersister.RecentTaskFiles taskFiles = TaskPersister.loadTasksForUser(userId);
-            synchronized (mService.mGlobalLock) {
-                restoreRecentTasksLocked(userId, persistedTaskIds, taskFiles);
+            boolean needsClearOnBoot = false;
+            if (Flags.enableFreshStartOnReboot() && mService.mContext.getResources().getBoolean(
+                    com.android.internal.R.bool.config_freshStartOnReboot)) {
+                synchronized (mService.mGlobalLock) {
+                    needsClearOnBoot = !mUsersClearedOnBoot.get(userId);
+                    if (needsClearOnBoot) {
+                        mUsersClearedOnBoot.put(userId, true);
+                    }
+                }
+            }
+
+            if (needsClearOnBoot) {
+                Slog.i(TAG, "loadRecentTasksIfNeeded: clearing persistent storage on first load "
+                        + "for user=" + userId);
+                mTaskPersister.clearPersistentStorage(userId);
+                synchronized (mService.mGlobalLock) {
+                    mPersistedTaskIds.put(userId, new SparseBooleanArray());
+                    mTaskPersister.setPersistedTaskIds(userId, new SparseBooleanArray());
+                }
+            } else {
+                // Read task files from storage.
+                final SparseBooleanArray persistedTaskIds =
+                        mTaskPersister.readPersistedTaskIdsFromFileForUser(userId);
+                final TaskPersister.RecentTaskFiles taskFiles = TaskPersister.loadTasksForUser(
+                        userId);
+                synchronized (mService.mGlobalLock) {
+                    restoreRecentTasksLocked(userId, persistedTaskIds, taskFiles);
+                }
             }
             userLoaded.set(true);
         }
