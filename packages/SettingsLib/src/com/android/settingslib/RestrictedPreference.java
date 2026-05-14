@@ -164,6 +164,12 @@ public class RestrictedPreference extends TwoTargetPreference implements
         }
     }
 
+    public void setUserRestriction(@Nullable String userRestriction) {
+        if (mHelper.setUserRestriction(userRestriction)) {
+            notifyChanged();
+        }
+    }
+
     public boolean isDisabledByAdmin() {
         return mHelper.isDisabledByAdmin();
     }

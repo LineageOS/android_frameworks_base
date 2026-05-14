@@ -22,6 +22,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.doReturn;
@@ -90,6 +92,8 @@ public class RestrictedPreferenceHelperTest {
     private DevicePolicyResourcesManager mDevicePolicyResourcesManager;
     @Mock
     private RestrictedTopLevelPreference mRestrictedTopLevelPreference;
+    @Mock
+    private UserManager mUserManager;
 
     private final String mPackage = "test.pkg";
     private final ComponentName mAdmin = new ComponentName("admin", "adminclass");
@@ -114,6 +118,8 @@ public class RestrictedPreferenceHelperTest {
                 .getResources();
         doReturn(mDevicePolicyManager).when(mContext)
                 .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mContext).getSystemService(Context.USER_SERVICE);
+        when(mUserManager.hasBaseUserRestriction(anyString(), any())).thenReturn(false);
         mViewHolder = PreferenceViewHolder.createInstanceForTests(mock(View.class));
         mHelper = new RestrictedPreferenceHelper(mContext, mPreference, null);
     }
@@ -153,6 +159,52 @@ public class RestrictedPreferenceHelperTest {
 
         verify(summaryView, atMostOnce()).setText(any()); // To set it to existing summary
         verify(summaryView, never()).setVisibility(View.VISIBLE);
+    }
+
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void bindPreference_disabled_bySupervision_shouldKeepExistingSummary() {
+        final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
+        final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
+
+        when(mViewHolder.itemView.findViewById(android.R.id.summary))
+                .thenReturn(summaryView);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        summaryView.setText("existing summary");
+        mHelper.useAdminDisabledSummary(true);
+        mHelper.setUserRestriction(userRestriction);
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+        mHelper.onBindViewHolder(mViewHolder);
+
+        verify(summaryView, atMostOnce()).setText(any()); // To set it to existing summary
+        verify(summaryView, never()).setVisibility(View.VISIBLE);
+    }
+
+    @Test
+    @DisableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void bindPreference_disabled_bySupervision_flagDisabled_shouldDisplayDisabledSummary() {
+        final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
+        final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
+
+        when(mViewHolder.itemView.findViewById(android.R.id.summary))
+                .thenReturn(summaryView);
+        when(mContext.getString(R.string.disabled_by_admin_summary_text))
+                .thenReturn("test");
+        when(mDevicePolicyResourcesManager.getString(any(), any())).thenReturn("test");
+
+        summaryView.setText("existing summary");
+        mHelper.useAdminDisabledSummary(true);
+        mHelper.setUserRestriction(userRestriction);
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+        mHelper.onBindViewHolder(mViewHolder);
+
+        verify(summaryView).setText("test");
+        verify(summaryView, never()).setVisibility(View.GONE);
     }
 
     @Test
@@ -432,5 +484,46 @@ public class RestrictedPreferenceHelperTest {
         mHelper.checkPolicyAndSetDisabled(restriction, UserHandle.myUserId());
 
         assertThat(mHelper.isDisabledByAdmin()).isTrue();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @EnableFlags(android.app.supervision.flags.Flags
+            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setDisabledByAdmin_bySupervision_prefEnabled_beforeRefactor() {
+        ComponentName supervisionComponent = new ComponentName(
+                "com.google.android.gms.supervision",
+                "com.google.android.gms.kids.account.receiver.ProfileOwnerReceiver");
+        final RestrictedLockUtils.EnforcedAdmin enforcedAdmin =
+                new RestrictedLockUtils.EnforcedAdmin(
+                        supervisionComponent, "restriction", UserHandle.of(UserHandle.myUserId()));
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+        mHelper.setDisabledByAdmin(enforcedAdmin);
+
+        verify(mPreference).setEnabled(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @EnableFlags(android.app.supervision.flags.Flags
+            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setDisabledByAdmin_bySupervision_prefEnabled_afterRefactor() {
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+
+        verify(mPreference).setEnabled(true);
     }
 }
