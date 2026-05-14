@@ -86,8 +86,8 @@ public final class AccessibilityInteractionController {
     private static final boolean ENFORCE_NODE_TREE_CONSISTENT = false;
 
     // Constants for readability
-    private static final boolean IGNORE_REQUEST_PREPARERS = true;
-    private static final boolean CONSIDER_REQUEST_PREPARERS = false;
+    private static final boolean IGNORE_REQUEST_PREPARERS = false;
+    private static final boolean CONSIDER_REQUEST_PREPARERS = true;
 
     // If an app holds off accessibility for longer than this, the hold-off is canceled to prevent
     // accessibility from hanging
@@ -143,26 +143,30 @@ public final class AccessibilityInteractionController {
     }
 
     private void scheduleMessage(Message message, int interrogatingPid, long interrogatingTid,
-            boolean ignoreRequestPreparers) {
-        if (ignoreRequestPreparers
-                || !holdOffMessageIfNeeded(message, interrogatingPid, interrogatingTid)) {
-            // If the interrogation is performed by the same thread as the main UI
-            // thread in this process, set the message as a static reference so
-            // after this call completes the same thread but in the interrogating
-            // client can handle the message to generate the result.
-            if (interrogatingPid == mMyProcessId && interrogatingTid == mMyLooperThreadId
-                    && mHandler.hasAccessibilityCallback(message)) {
-                AccessibilityInteractionClient.getInstanceForThread(
-                        interrogatingTid).setSameThreadMessage(message);
+            boolean considerRequestPreparers) {
+        // If more time is needed to handle a prior request or prepare for this one,
+        // don't schedule the message.
+        if (considerRequestPreparers
+                && holdOffMessageIfNeeded(message, interrogatingPid, interrogatingTid)) {
+            return;
+        }
+
+        // If the interrogation is performed by the same thread as the main UI
+        // thread in this process, set the message as a static reference so
+        // after this call completes the same thread but in the interrogating
+        // client can handle the message to generate the result.
+        if (interrogatingPid == mMyProcessId && interrogatingTid == mMyLooperThreadId
+                && mHandler.hasAccessibilityCallback(message)) {
+            AccessibilityInteractionClient.getInstanceForThread(
+                    interrogatingTid).setSameThreadMessage(message);
+        } else {
+            // For messages without callback of interrogating client, just handle the
+            // message immediately if this is UI thread.
+            if (!mHandler.hasAccessibilityCallback(message)
+                    && Thread.currentThread().getId() == mMyLooperThreadId) {
+                mHandler.handleMessage(message);
             } else {
-                // For messages without callback of interrogating client, just handle the
-                // message immediately if this is UI thread.
-                if (!mHandler.hasAccessibilityCallback(message)
-                        && Thread.currentThread().getId() == mMyLooperThreadId) {
-                    mHandler.handleMessage(message);
-                } else {
-                    mHandler.sendMessage(message);
-                }
+                mHandler.sendMessage(message);
             }
         }
     }
@@ -330,7 +334,7 @@ public final class AccessibilityInteractionController {
             MessageHolder request = mMessagesWaitingForRequestPreparer.get(i);
             scheduleMessage(request.mMessage, request.mInterrogatingPid,
                     request.mInterrogatingTid,
-                    (i == 0) /* the app is ready for the first request */);
+                    (i != 0) /* First request can ignore preparers, as the app should be ready. */);
         }
         mMessagesWaitingForRequestPreparer.clear();
         mNumActiveRequestPreparers = 0; // Just to be safe - should be unnecessary
