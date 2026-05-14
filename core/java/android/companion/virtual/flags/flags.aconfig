@@ -295,7 +295,7 @@ flag {
     name: "computer_control_from_virtual_devices"
     namespace: "virtual_devices"
     description: "Enable support for ComputerControl to be started from VirtualDevices"
-    bug: "351021569"
+    bug: "483647304"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
