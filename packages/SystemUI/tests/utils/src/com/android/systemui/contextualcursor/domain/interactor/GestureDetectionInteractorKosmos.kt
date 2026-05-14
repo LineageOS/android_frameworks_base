@@ -19,15 +19,17 @@ package com.android.systemui.contextualcursor.domain.interactor
 import com.android.systemui.cursorposition.domain.interactor.multiDisplayCursorPositionInteractor
 import com.android.systemui.display.domain.interactor.displayWindowPropertiesInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.util.time.fakeSystemClock
+import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
 
-val Kosmos.gestureDetectionInteractor by
-    Kosmos.Fixture {
-        GestureDetectionInteractor(
-            multiDisplayCursorPositionInteractor,
-            displayWindowPropertiesInteractor,
-            fakeSystemClock,
-            backgroundScope,
-        )
-    }
+val Kosmos.gestureDetectionInteractor by Fixture {
+    GestureDetectionInteractor(
+        multiDisplayCursorPositionInteractor,
+        displayWindowPropertiesInteractor,
+        fakeSystemClock,
+        backgroundScope,
+        gestureDetectionRepository,
+    )
+}

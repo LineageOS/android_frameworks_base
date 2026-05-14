@@ -19,6 +19,7 @@ package com.android.systemui.contextualcursor.domain.interactor
 import android.util.Log
 import android.view.MotionEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
+import com.android.systemui.contextualcursor.data.repository.GestureDetectionRepository
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.interactor.MultiDisplayCursorPositionInteractor
 import com.android.systemui.dagger.qualifiers.Background
@@ -47,6 +48,7 @@ constructor(
     private val displayWindowPropertiesInteractor: DisplayWindowPropertiesInteractor,
     private val systemClock: SystemClock,
     @param:Background private val backgroundScope: CoroutineScope,
+    private val repository: GestureDetectionRepository,
 ) {
     interface OnShakeGestureListener {
         /** Notifies that a shake gesture has been detected. */
@@ -85,6 +87,8 @@ constructor(
 
         detectionJob =
             backgroundScope.launch {
+                launch { repository.syncWithDeviceConfig() }
+
                 cursorInteractor.cursorPositions
                     .filterNotNull()
                     .map { pos: CursorPosition ->
@@ -96,6 +100,8 @@ constructor(
                             timeSource.measureTimedValue {
                                 val currentTime = newTimedPosRaw.timestamp
                                 val action = newTimedPosRaw.pos.action
+                                val clampedWindowSizeMs =
+                                    min(currentLevelV2Parameters().windowSizeMs, MAX_WINDOW_SIZE_MS)
 
                                 val isIdleLongEnough =
                                     state.lastPositionTime != 0L &&
@@ -104,7 +110,7 @@ constructor(
                                 var newIgnoreUntil = state.ignoreUntil
                                 if (isIdleLongEnough) {
                                     newIgnoreUntil =
-                                        max(newIgnoreUntil, currentTime + WINDOW_SIZE_MS)
+                                        max(newIgnoreUntil, currentTime + clampedWindowSizeMs)
                                 }
                                 if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
                                     newIgnoreUntil =
@@ -128,7 +134,7 @@ constructor(
                                         emptyList()
                                     } else {
                                         (state.recentPositions.filter {
-                                            currentTime - it.timestamp <= WINDOW_SIZE_MS
+                                            currentTime - it.timestamp <= clampedWindowSizeMs
                                         } + newTimedPos)
                                     }
 
@@ -229,7 +235,7 @@ constructor(
             if (magProduct > 0.0f) {
                 // Use cos between the 2 vectors to measure the angle of the turn.
                 val cos = dot / magProduct
-                val conditionAngle = cos <= MAX_TURN_ANGLE_COS
+                val conditionAngle = cos <= currentLevelV2Parameters().maxTurnCosine
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
                 val speed = min(v0Mag, v1Mag)
@@ -304,7 +310,7 @@ constructor(
         // (p_{i-2} to p_{i-1}) and (p_{i-i} to p_i)
         // So we must drop the first 2 points when checking this flag.
         val sharpTurnCount = positions.drop(2).count { it.isSharpTurn }
-        val conditionTurn = sharpTurnCount >= MIN_SHARP_TURN_COUNT
+        val conditionTurn = sharpTurnCount >= currentLevelV2Parameters().minTurnCount
 
         if (DEBUG) Log.d(TAG, "Turn counts: $sharpTurnCount, condition: $conditionTurn")
         if (!conditionTurn) return false
@@ -312,6 +318,9 @@ constructor(
         if (DEBUG) Log.d(TAG, "Shake condition: positive")
         return true
     }
+
+    // TODO: b/511877695 - Read the current sensitivity setting value.
+    private fun currentLevelV2Parameters() = repository.parameters.v2.level2
 
     data class TimedPosition(
         // Cursor position with timestamp for when we queried the position from the repository.
@@ -347,24 +356,14 @@ constructor(
     companion object {
         private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
 
-        // Size of the window in ms.
-        private const val WINDOW_SIZE_MS = 600L
-
         // Minium value for the peak speed over the window, in density independent units / ms.
         private const val MIN_PEAK_SPEED_DIP_MS = 0.2f
 
         // Total cursor path length traversed over the time window, in density independent units.
         private const val MIN_PATH_LENGTH_DIP = 40
 
-        // Min angle to be considered a sharp turn.
-        // 1: same direction, 0: right angle, -1: opposite direction
-        private const val MAX_TURN_ANGLE_COS = -0.1
-
         // Minimum speed when turning to be considered a sharp turn.
         private const val MIN_TURN_SPEED_DIP_MS = MIN_PEAK_SPEED_DIP_MS
-
-        // Number of sufficiently sharp turns.
-        private const val MIN_SHARP_TURN_COUNT = 3
 
         // Cooldown between the last positive trigger event and next detection cycle.
         const val COOLDOWN_MS = 1000L
@@ -374,6 +373,9 @@ constructor(
 
         // Ignore window after a click release.
         private const val POST_CLICK_IGNORE_MS = 300L
+
+        // Maximum cap on windowSizeMs to avoid overconsumption of memory.
+        private const val MAX_WINDOW_SIZE_MS = 10_000
 
         // Ensure log strings are only computed in debug.
         private const val DEBUG = false

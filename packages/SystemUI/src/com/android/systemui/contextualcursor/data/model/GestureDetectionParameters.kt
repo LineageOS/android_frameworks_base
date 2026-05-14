@@ -1,0 +1,58 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.contextualcursor.data.model
+
+/**
+ * Holds gesture detection parameters corresponding to
+ * SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_* flags.
+ */
+data class GestureDetectionParameters(
+    // TODO: b/514207821 - Add logging for feedback
+    val loggingForFeedback: Boolean = false,
+
+    // TODO: b/511878622 - Implement V3 detection algorithm.
+    val useV3: Boolean = false,
+    val v2: V2Parameters = V2Parameters(),
+    val v3TriggerThresholds: V3TriggerThresholds = V3TriggerThresholds(),
+) {
+    /** Different sensitivity level parameters for the V2 detection algorithm. */
+    data class V2Parameters(
+        val level0: V2LevelParameters =
+            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.5f, minTurnCount = 4),
+        val level1: V2LevelParameters =
+            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 4),
+        val level2: V2LevelParameters =
+            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 3),
+        val level3: V2LevelParameters =
+            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 2),
+    )
+
+    /** V2 detection parameters at a particular sensitivity level. */
+    data class V2LevelParameters(
+        val windowSizeMs: Int,
+        val maxTurnCosine: Float,
+        val minTurnCount: Int,
+    )
+
+    /** Different sensitivity level thresholds for the V3 detection algorithm. */
+    data class V3TriggerThresholds(
+        val level0: Float = 0.95f,
+        val level1: Float = 0.85f,
+        val level2: Float = 0.75f,
+        val level3: Float = 0.65f,
+    )
+}
