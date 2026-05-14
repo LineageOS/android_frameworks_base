@@ -30,7 +30,7 @@
     <string name="single_device_title" msgid="8323880259368823570">"กำลังมองหา <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"แอปนี้จะได้รับอนุญาตให้ซิงค์ข้อมูล เช่น ชื่อของบุคคลที่โทรเข้ามา และมีสิทธิ์เข้าถึงข้อมูลเหล่านี้ใน<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ของคุณ"</string>
     <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"เครื่องติดตามการเคลื่อนไหว"</string>
-    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"เครื่องติดตามการเคลื่อนไหวของคุณ"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"เครื่องติดตามการเคลื่อนไหวคุณ"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"อนุญาตให้ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; จัดการ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ไหม"</string>
     <string name="profile_name_glasses" msgid="8488394059007275998">"แว่นตา"</string>
     <string name="profile_name_glasses_possessive" msgid="893948226442469725">"แว่นตาของคุณ"</string>
