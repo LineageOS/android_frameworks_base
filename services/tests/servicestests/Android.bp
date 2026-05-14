@@ -104,7 +104,6 @@ android_test {
         "services.signal-collectors",
         "services.signal-collector-manager-internal",
         "service-anomaly-detector.impl",
-        "TestParameterInjector",
     ],
 
     libs: [
