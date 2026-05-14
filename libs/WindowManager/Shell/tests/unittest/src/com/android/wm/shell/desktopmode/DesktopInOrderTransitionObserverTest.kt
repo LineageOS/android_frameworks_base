@@ -58,6 +58,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
     private val desktopBackNavTransitionObserver = mock<DesktopBackNavTransitionObserver>()
     private val desktopModeLoggerTransitionObserver = mock<DesktopModeLoggerTransitionObserver>()
     private val trampolineLaunchTransitionObserver = mock<TrampolineLaunchTransitionObserver>()
+    private val desktopTasksTransitionObserver = mock<DesktopTasksTransitionObserver>()
     private lateinit var transitionObserver: DesktopInOrderTransitionObserver
 
     @Before
@@ -71,6 +72,7 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
                 Optional.of(desktopBackNavTransitionObserver),
                 desktopModeLoggerTransitionObserver,
                 trampolineLaunchTransitionObserver,
+                Optional.of(desktopTasksTransitionObserver),
             )
     }
 
@@ -199,5 +201,29 @@ class DesktopInOrderTransitionObserverTest : ShellTestCase() {
         inorder
             .verify(desktopModeLoggerTransitionObserver)
             .onTransitionFinished(transition, aborted)
+    }
+
+    @Test
+    fun onTransitionReady_forwardsToDesktopTasksTransitionObserver() {
+        val transition = Mockito.mock(IBinder::class.java)
+        val info = TransitionInfoBuilder(TRANSIT_CHANGE, /* flags= */ 0).build()
+        val startT = mock<SurfaceControl.Transaction>()
+        val finishT = mock<SurfaceControl.Transaction>()
+
+        val inorder = inOrder(desktopBackNavTransitionObserver, desktopTasksTransitionObserver)
+
+        transitionObserver.onTransitionReady(transition, info, startT, finishT)
+
+        inorder.verify(desktopBackNavTransitionObserver).onTransitionReady(transition, info)
+        inorder.verify(desktopTasksTransitionObserver).onTransitionReady(transition, info)
+    }
+
+    @Test
+    fun onTransitionFinished_forwardsToDesktopTasksTransitionObserver() {
+        val transition = Mockito.mock(IBinder::class.java)
+
+        transitionObserver.onTransitionFinished(transition, /* aborted= */ false)
+
+        verify(desktopTasksTransitionObserver).onTransitionFinished(transition)
     }
 }

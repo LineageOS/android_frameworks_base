@@ -1097,7 +1097,8 @@ public abstract class WMShellModule {
             Optional<DesktopImeHandler> desktopImeHandler,
             Optional<DesktopBackNavTransitionObserver> desktopBackNavTransitionObserver,
             DesktopModeLoggerTransitionObserver desktopModeLoggerTransitionObserver,
-            TrampolineLaunchTransitionObserver trampolineLaunchTransitionObserver) {
+            TrampolineLaunchTransitionObserver trampolineLaunchTransitionObserver,
+            Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(new DesktopInOrderTransitionObserver(
                     desktopImmersiveController,
@@ -1106,7 +1107,8 @@ public abstract class WMShellModule {
                     desktopImeHandler,
                     desktopBackNavTransitionObserver,
                     desktopModeLoggerTransitionObserver,
-                    trampolineLaunchTransitionObserver));
+                    trampolineLaunchTransitionObserver,
+                    desktopTasksTransitionObserver));
         }
         return Optional.empty();
     }
@@ -1720,9 +1722,7 @@ public abstract class WMShellModule {
             Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             DisplayController displayController,
-            Optional<PinnedLayerController> pinnedLayerController,
-            DesktopState desktopState,
-            ShellInit shellInit) {
+            Optional<PinnedLayerController> pinnedLayerController) {
         return desktopUserRepositories.flatMap(
                 repository ->
                         Optional.of(
@@ -1733,9 +1733,7 @@ public abstract class WMShellModule {
                                         desktopMixedTransitionHandler.get(),
                                         desktopWallpaperActivityTokenProvider,
                                         displayController,
-                                        pinnedLayerController.orElse(null),
-                                        desktopState,
-                                        shellInit)));
+                                        pinnedLayerController.orElse(null))));
     }
     @WMSingleton
     @Provides
