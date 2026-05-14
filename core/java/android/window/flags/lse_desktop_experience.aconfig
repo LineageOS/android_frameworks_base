@@ -1046,6 +1046,16 @@ flag {
 }
 
 flag {
+    name: "enable_task_visibility_during_veiled_resize"
+    namespace: "lse_desktop_experience"
+    description: "Enables earlier veil presentation and continuity during snap resizing"
+    bug: "502580350"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_taskbar_connected_displays"
     namespace: "lse_desktop_experience"
     description: "Enables connected displays in taskbar."
