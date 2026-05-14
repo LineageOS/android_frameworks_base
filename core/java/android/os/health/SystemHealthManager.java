@@ -378,6 +378,8 @@ public class SystemHealthManager {
      * @return A {@link HealthStats} object containing the metrics for the requested
      * application. The keys for this HealthStats object will be from the {@link UidHealthStats}
      * class.
+     * @throws SecurityException if the caller attempts to retrieve stats for a uid other
+     * than its own without holding the appropriate permission.
      * @more An application must hold the {@link android.Manifest.permission#BATTERY_STATS
      * android.permission.BATTERY_STATS} permission in order to retrieve any HealthStats
      * other than its own.

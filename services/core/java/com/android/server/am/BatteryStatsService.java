@@ -3569,7 +3569,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
     @Override
     public HealthStatsParceler takeUidSnapshot(int requestUid) {
         if (requestUid != Binder.getCallingUid()) {
-            mContext.enforceCallingOrSelfPermission(
+            mContext.enforceCallingPermission(
                     android.Manifest.permission.BATTERY_STATS, null);
         }
         final long ident = Binder.clearCallingIdentity();
@@ -3595,8 +3595,11 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      */
     @Override
     public HealthStatsParceler[] takeUidSnapshots(int[] requestUids) {
+        if (requestUids == null) {
+            throw new IllegalArgumentException("requestUids cannot be null");
+        }
         if (!onlyCaller(requestUids)) {
-            mContext.enforceCallingOrSelfPermission(
+            mContext.enforceCallingPermission(
                     android.Manifest.permission.BATTERY_STATS, null);
         }
         final long ident = Binder.clearCallingIdentity();
@@ -3629,9 +3632,18 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      */
     @Override
     public void takeUidSnapshotsAsync(int[] requestUids, ResultReceiver resultReceiver) {
+        if (resultReceiver == null) {
+            return;
+        }
+        if (requestUids == null) {
+            resultReceiver.send(IBatteryStats.RESULT_RUNTIME_EXCEPTION,
+                    Bundle.forPair(IBatteryStats.KEY_EXCEPTION_MESSAGE,
+                            "requestUids cannot be null"));
+            return;
+        }
         if (!onlyCaller(requestUids)) {
             try {
-                mContext.enforceCallingOrSelfPermission(
+                mContext.enforceCallingPermission(
                         android.Manifest.permission.BATTERY_STATS, null);
             } catch (SecurityException ex) {
                 resultReceiver.send(IBatteryStats.RESULT_SECURITY_EXCEPTION,
