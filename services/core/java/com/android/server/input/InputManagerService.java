@@ -3704,6 +3704,13 @@ public class InputManagerService extends IInputManager.Stub
         return new PointF(p[0], p[1]);
     }
 
+    private void onUserUnlocked(@UserIdInt int userId) {
+        if (DEBUG) {
+            Slog.d(TAG, "onUserUnlocking userId=" + userId);
+        }
+        mPeripheralCustomizationController.onUserUnlocked(userId);
+    }
+
     private void onUserSwitching(@NonNull SystemService.TargetUser from,
             @NonNull SystemService.TargetUser to) {
         if (DEBUG) {
@@ -4171,6 +4178,11 @@ public class InputManagerService extends IInputManager.Stub
         @Override
         public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
             mService.onUserSwitching(from, to);
+        }
+
+        @Override
+        public void onUserUnlocked(@NonNull TargetUser user) {
+            mService.onUserUnlocked(user.getUserIdentifier());
         }
 
         public InputManagerService getService() {

@@ -33,6 +33,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.server.input.data.PeripheralCustomizationRecord
 import com.android.server.input.data.TestDataStore
 import com.android.server.testutils.TestUtils
 import com.google.common.truth.Truth.assertThat
@@ -49,10 +50,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.MockitoJUnitRunner
+import org.mockito.kotlin.any
 import org.mockito.kotlin.verifyNoInteractions
 
 /** Build/Install/Run: atest PeripheralCustomizationControllerTest */
@@ -123,6 +127,7 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
             )
+            reset(mInputManager, mInputDeviceRemapper)
             testDataStore.clear()
         } finally {
             mainLooperManager.release()
@@ -632,5 +637,56 @@ class PeripheralCustomizationControllerTest {
         assertThat(capturedRecord.vendorId()).isEqualTo(TEST_VENDOR_ID)
         assertThat(capturedRecord.productId()).isEqualTo(TEST_PRODUCT_ID)
         assertThat(capturedRecord.keyRemappingMap()).isEmpty()
+    }
+
+    @Test
+    fun testOnInputDeviceAdded_loadsAndAppliesCustomizations() {
+        val identifier = mInputDevice1.identifier
+        val loadedRecord =
+            PeripheralCustomizationRecord(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                mapOf(
+                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F1) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F2) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                ),
+            )
+
+        testDataStore.savePeripheralCustomizations(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            listOf(loadedRecord),
+        )
+
+        mPeripheralCustomizationController.onInputDeviceAdded(TEST_DEVICE_ID_1)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_VOLUME_UP),
+            )
+
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F2),
+                eq(KeyEvent.KEYCODE_VOLUME_DOWN),
+            )
+    }
+
+    @Test
+    fun testOnInputDeviceAdded_noDataToLoad() {
+        mPeripheralCustomizationController.onInputDeviceAdded(TEST_DEVICE_ID_1)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(mInputDeviceRemapper, never())
+            .remapPeripheralKey(eq(USER_ID), any<InputDeviceIdentifier>(), any<Int>(), any<Int>())
     }
 }

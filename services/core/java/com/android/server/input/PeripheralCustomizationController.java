@@ -24,6 +24,7 @@ import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
+import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SystemAction;
@@ -31,6 +32,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.util.ArrayMap;
 import android.util.Pair;
 import android.util.Slog;
@@ -56,10 +58,11 @@ import java.util.Objects;
  */
 // TODO(b/494449948): Add validation.
 // TODO(b/494451824): Enforce vendor restrictions.
-final class PeripheralCustomizationController {
+final class PeripheralCustomizationController implements InputManager.InputDeviceListener {
     private static final String TAG = "PeripheralCustomizationController";
 
     private static final int MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS = 1;
+    private static final int MSG_LOAD_CURRENT_USER_PERIPHERAL_CUSTOMIZATIONS = 2;
 
     private final Object mUserLock = new Object();
     private final Handler mIoHandler;
@@ -85,6 +88,7 @@ final class PeripheralCustomizationController {
             mPeripheralCustomizations = new SparseArray<>();
 
     private InputManager mInputManager;
+    private UserManager mUserManager;
 
     PeripheralCustomizationController(@NonNull Context context,
             @NonNull InputDeviceRemapper inputDeviceRemapper, @NonNull Looper ioLooper,
@@ -97,6 +101,8 @@ final class PeripheralCustomizationController {
 
     public void systemRunning() {
         mInputManager = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
+        mUserManager = Objects.requireNonNull(mContext.getSystemService(UserManager.class));
+        mInputManager.registerInputDeviceListener(this, mIoHandler);
     }
 
     private static int getKeyCodeForActionType(@SystemAction.SystemActionType int action) {
@@ -128,6 +134,18 @@ final class PeripheralCustomizationController {
     public void setCurrentUserId(@UserIdInt int userId) {
         synchronized (mUserLock) {
             mCurrentUserId = userId;
+        }
+    }
+
+    public void onUserUnlocked(@UserIdInt int userId) {
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                return;
+            }
+        }
+
+        for (int deviceId : mInputManager.getInputDeviceIds()) {
+            onInputDeviceAdded(deviceId);
         }
     }
 
@@ -415,6 +433,61 @@ final class PeripheralCustomizationController {
         return false;
     }
 
+    private void loadCustomizationsForCurrentUser(int userId, InputDeviceIdentifier identifier) {
+        PeripheralCustomizationPersistedData persistedData =
+                new PeripheralCustomizationPersistedData(identifier.getVendorId(),
+                        identifier.getProductId());
+
+        List<PeripheralCustomizationRecord> loadedData =
+                mInputDataStore.loadData(userId, persistedData);
+        if (loadedData == null || loadedData.isEmpty()) {
+            return;
+        }
+
+        PeripheralCustomizationRecord record = loadedData.getFirst();
+        if (record == null || record.keyRemappingMap() == null) {
+            Slog.e(TAG, "Loaded null customization record or map for device: " + identifier);
+            return;
+        }
+
+        Map<CustomizationTrigger, CustomizationAction> keyRemapping = record.keyRemappingMap();
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                return;
+            }
+
+            PeripheralCustomizationRecord pData = getOrCreateLocalCustomizationDataLocked(
+                    userId, identifier.getVendorId(), identifier.getProductId());
+            pData.keyRemappingMap().putAll(keyRemapping);
+        }
+
+        for (Map.Entry<CustomizationTrigger, CustomizationAction> entry : keyRemapping.entrySet()) {
+            CustomizationTrigger trigger = entry.getKey();
+            CustomizationAction action = entry.getValue();
+            if (trigger == null || action == null) {
+                Slog.w(TAG, "Skipping invalid customization entry (null trigger or action)");
+                continue;
+            }
+
+            if (!(trigger instanceof KeyCustomizationTrigger keyTrigger)) {
+                Slog.w(TAG, "Skipping non-key trigger during remapping: " + trigger);
+                continue;
+            }
+
+            int fromKey = keyTrigger.getKeyCode();
+            switch (action) {
+                case SystemAction systemAction -> {
+                    int toKey = getKeyCodeForActionType(systemAction.getSystemActionType());
+                    if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
+                        mInputDeviceRemapper.remapPeripheralKey(userId, identifier, fromKey, toKey);
+                    }
+                }
+                default -> Slog.e(TAG, "Unexpected action type loaded from disk: "
+                        + action.getClass().getSimpleName());
+            }
+        }
+    }
+
     private boolean handleIoMessage(Message msg) {
         return switch (msg.what) {
             case MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS -> {
@@ -427,7 +500,38 @@ final class PeripheralCustomizationController {
                 }
                 yield true;
             }
+            case MSG_LOAD_CURRENT_USER_PERIPHERAL_CUSTOMIZATIONS -> {
+                loadCustomizationsForCurrentUser(msg.arg1, (InputDeviceIdentifier) msg.obj);
+                yield true;
+            }
             default -> false;
         };
+    }
+
+    @Override
+    public void onInputDeviceAdded(int deviceId) {
+        InputDevice device = mInputManager.getInputDevice(deviceId);
+        if (device == null) return;
+
+        int currentUserId;
+        synchronized (mUserLock) {
+            currentUserId = mCurrentUserId;
+        }
+
+        if (!mUserManager.isUserUnlocked(currentUserId)) {
+            return;
+        }
+        mIoHandler.obtainMessage(MSG_LOAD_CURRENT_USER_PERIPHERAL_CUSTOMIZATIONS,
+                currentUserId, 0, device.getIdentifier()).sendToTarget();
+    }
+
+    @Override
+    public void onInputDeviceRemoved(int deviceId) {
+        // No action needed for device changes for now.
+    }
+
+    @Override
+    public void onInputDeviceChanged(int deviceId) {
+        // No action needed for device changes for now.
     }
 }
