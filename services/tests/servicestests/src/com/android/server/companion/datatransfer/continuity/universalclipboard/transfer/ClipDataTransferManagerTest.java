@@ -18,142 +18,107 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.when;
 
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.platform.test.annotations.Presubmit;
 
-import androidx.test.runner.AndroidJUnit4;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
 
-import com.android.framework.protobuf.ByteString;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.util.List;
 
 @Presubmit
+@SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ClipDataTransferManagerTest {
 
-    private ClipDataTransferManager mManager;
+    @Mock private ClipDataEncoder mClipDataEncoder;
+
+    private ClipDataTransferManager mClipDataTransferManager;
 
     @Before
     public void setUp() {
-        mManager = new ClipDataTransferManager();
+        MockitoAnnotations.initMocks(this);
+        mClipDataTransferManager = new ClipDataTransferManager(mClipDataEncoder);
     }
 
     @Test
-    public void testStartDataTransfer_success() {
-        UniversalClipboardClipMetadata metadata =
-                createMetadata("id1", ClipDescription.MIMETYPE_TEXT_PLAIN);
-        assertTrue(mManager.startDataTransfer(metadata));
+    public void testStartTransfer_returnsTrueIfNoOtherTransferWithSameIdExists() {
+        assertTrue(mClipDataTransferManager.startTransfer("transfer_id", 1));
     }
 
     @Test
-    public void testStartDataTransfer_duplicateId_fails() {
-        UniversalClipboardClipMetadata metadata =
-                createMetadata("id1", ClipDescription.MIMETYPE_TEXT_PLAIN);
-        assertTrue(mManager.startDataTransfer(metadata));
-        assertFalse(mManager.startDataTransfer(metadata));
+    public void testStartTransfer_returnsFalseIfOtherTransferWithSameIdExists() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertFalse(mClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test
-    public void testProcessChunk_singleChunk_success() {
-        String transferId = "id1";
-        String text = "hello world";
-        UniversalClipboardClipMetadata metadata =
-                createMetadata(transferId, ClipDescription.MIMETYPE_TEXT_PLAIN);
-        mManager.startDataTransfer(metadata);
+    public void testProcessChunk_multipleChunksForValidTransfer_returnsClipData()
+            throws IOException {
+        String transferId = "transfer_id";
+        EncodedClipData encodedClipData =
+                new EncodedClipData.Builder()
+                        .setIsSensitive(false)
+                        .setTimestampMs(1000L)
+                        .addItem(new EncodedClipDataItem.Builder().setText("text").build())
+                        .build();
 
-        UniversalClipboardClipChunkData chunk = createChunk(transferId, 0, true, text);
-        ClipData clipData = mManager.processChunk(chunk);
+        ClipData expectedClipData = ClipData.newPlainText("label", "content");
+        when(mClipDataEncoder.decode(encodedClipData)).thenReturn(expectedClipData);
+        List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
 
-        assertNotNull(clipData);
-        assertEquals(text, clipData.getItemAt(0).getText().toString());
+        // Start a transfer.
+        mClipDataTransferManager.startTransfer(transferId, chunks.size());
+
+        // Confirm all chunks before the last one return null.
+        for (int i = 0; i < chunks.size() - 1; i++) {
+            assertNull(mClipDataTransferManager.processChunk(transferId, i, chunks.get(i)));
+        }
+
+        // Confirm the last chunk returns the ClipData.
+        assertEquals(
+                expectedClipData,
+                mClipDataTransferManager.processChunk(
+                        transferId, chunks.size() - 1, chunks.get(chunks.size() - 1)));
+
+        // Make sure the transfer is removed from the active transfers by starting a new transfer
+        // with the same ID.
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test
-    public void testProcessChunk_multipleChunks_success() {
-        String transferId = "id1";
-        String part1 = "hello ";
-        String part2 = "world";
-        UniversalClipboardClipMetadata metadata =
-                createMetadata(transferId, ClipDescription.MIMETYPE_TEXT_PLAIN, 2);
-        mManager.startDataTransfer(metadata);
-
-        UniversalClipboardClipChunkData chunk1 = createChunk(transferId, 0, false, part1);
-        assertNull(mManager.processChunk(chunk1));
-
-        UniversalClipboardClipChunkData chunk2 = createChunk(transferId, 1, true, part2);
-        ClipData clipData = mManager.processChunk(chunk2);
-
-        assertNotNull(clipData);
-        assertEquals(part1 + part2, clipData.getItemAt(0).getText().toString());
+    public void testProcessChunk_noTransferWithSameId_returnsNull() {
+        assertNull(mClipDataTransferManager.processChunk("transfer_id", 0, new byte[1]));
     }
 
     @Test
-    public void testProcessChunk_outOfOrderChunk_fails() {
-        String transferId = "id1";
-        UniversalClipboardClipMetadata metadata =
-                createMetadata(transferId, ClipDescription.MIMETYPE_TEXT_PLAIN);
-        mManager.startDataTransfer(metadata);
-
-        UniversalClipboardClipChunkData chunk = createChunk(transferId, 1, true, "text");
-        assertNull(mManager.processChunk(chunk));
-
-        // Transfer should be removed after failure
-        assertNull(mManager.processChunk(createChunk(transferId, 0, true, "text")));
+    public void testProcessChunk_indexLessThanZero_returnsNull() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertNull(mClipDataTransferManager.processChunk(transferId, -1, new byte[1]));
     }
 
     @Test
-    public void testProcessChunk_noActiveTransfer_returnsNull() {
-        UniversalClipboardClipChunkData chunk = createChunk("id1", 0, true, "text");
-        assertNull(mManager.processChunk(chunk));
-    }
-
-    @Test
-    public void testProcessChunk_htmlText_success() {
-        String transferId = "id1";
-        String html = "<b>hello</b>";
-        UniversalClipboardClipMetadata metadata =
-                createMetadata(transferId, ClipDescription.MIMETYPE_TEXT_HTML);
-        mManager.startDataTransfer(metadata);
-
-        UniversalClipboardClipChunkData chunk = createChunk(transferId, 0, true, html);
-        ClipData clipData = mManager.processChunk(chunk);
-
-        assertNotNull(clipData);
-        assertEquals(html, clipData.getItemAt(0).getHtmlText());
-    }
-
-    private UniversalClipboardClipMetadata createMetadata(String id, String mimeType) {
-        return createMetadata(id, mimeType, 1);
-    }
-
-    private UniversalClipboardClipMetadata createMetadata(
-            String id, String mimeType, int chunkCount) {
-        return new UniversalClipboardClipMetadata.Builder()
-                .setTransferId(id)
-                .setMimeType(mimeType)
-                .setLabel("label")
-                .setExpectedChunkCount(chunkCount)
-                .build();
-    }
-
-    private UniversalClipboardClipChunkData createChunk(
-            String id, int chunkId, boolean isFinal, String content) {
-        return new UniversalClipboardClipChunkData.Builder()
-                .setTransferId(id)
-                .setChunkId(chunkId)
-                .setIsFinalChunk(isFinal)
-                .setChunkContent(ByteString.copyFrom(content.getBytes(StandardCharsets.UTF_8)))
-                .build();
+    public void testProcessChunk_indexOutOfBounds_returnsNull() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertNull(mClipDataTransferManager.processChunk(transferId, 1, new byte[1]));
     }
 }

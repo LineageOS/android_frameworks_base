@@ -16,8 +16,6 @@
 
 package com.android.server.companion.datatransfer.continuity.messages;
 
-import com.android.framework.protobuf.ByteString;
-
 import org.junit.Test;
 
 public class UniversalClipboardClipChunkDataTest
@@ -33,8 +31,7 @@ public class UniversalClipboardClipChunkDataTest
                 new UniversalClipboardClipChunkData.Builder()
                         .setTransferId("fakeTransferId")
                         .setChunkId(0)
-                        .setIsFinalChunk(true)
-                        .setChunkContent(ByteString.copyFrom(new byte[] {1, 2, 3, 4, 5}))
+                        .setChunkContent(new byte[] {1, 2, 3, 4, 5})
                         .build());
     }
 }

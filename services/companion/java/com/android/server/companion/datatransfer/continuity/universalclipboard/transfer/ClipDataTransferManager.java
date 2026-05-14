@@ -22,40 +22,45 @@ import android.content.ClipData;
 import android.util.ArrayMap;
 import android.util.Slog;
 
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.internal.annotations.GuardedBy;
+import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 
 /** Manages active data transfers for Universal Clipboard. */
 public class ClipDataTransferManager {
     private static final String TAG = ClipDataTransferManager.class.getSimpleName();
 
-    private final ArrayMap<String, ClipDataTransfer> mActiveTransfers = new ArrayMap<>();
+    @GuardedBy("mActiveTransfers")
+    private final Map<String, byte[][]> mActiveTransfers = new ArrayMap<>();
+
+    private final ClipDataEncoder mClipDataEncoder;
+
+    public ClipDataTransferManager(@NonNull ClipDataEncoder clipDataEncoder) {
+        mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
+    }
 
     /**
      * Starts a new data transfer.
      *
-     * @param metadata The metadata for the new transfer.
+     * @param transferId The ID of the transfer.
+     * @param expectedChunkCount The expected number of chunks.
      * @return true if the transfer was started successfully, false if a transfer with the same ID
      *     already exists.
      */
-    public boolean startDataTransfer(@NonNull UniversalClipboardClipMetadata metadata) {
-        Objects.requireNonNull(metadata);
-        String transferId = metadata.transferId();
+    public boolean startTransfer(@NonNull String transferId, int expectedChunkCount) {
+        Objects.requireNonNull(transferId);
         synchronized (mActiveTransfers) {
             if (mActiveTransfers.containsKey(transferId)) {
                 Slog.w(TAG, "Transfer already exists for ID: " + transferId);
                 return false;
             }
-            mActiveTransfers.put(
-                    transferId,
-                    new ClipDataTransfer(
-                            metadata.label(),
-                            metadata.mimeType(),
-                            metadata.isSensitive(),
-                            metadata.timestampWhenCopiedMs(),
-                            metadata.expectedChunkCount()));
+
+            mActiveTransfers.put(transferId, new byte[expectedChunkCount][]);
         }
         return true;
     }
@@ -63,30 +68,58 @@ public class ClipDataTransferManager {
     /**
      * Processes a chunk of data for an active transfer.
      *
+     * @param transferId The ID of the transfer.
+     * @param chunkId The ID of the chunk.
      * @param chunk The chunk of data to process.
      * @return The completed {@link ClipData} if the transfer is finished, null otherwise.
      */
     @Nullable
-    public ClipData processChunk(@NonNull UniversalClipboardClipChunkData chunk) {
+    public ClipData processChunk(@NonNull String transferId, int chunkId, @NonNull byte[] chunk) {
+        Objects.requireNonNull(transferId);
         Objects.requireNonNull(chunk);
-        String transferId = chunk.transferId();
+
+        byte[][] chunks;
         synchronized (mActiveTransfers) {
-            ClipDataTransfer transfer = mActiveTransfers.get(transferId);
-            if (transfer == null) {
+            chunks = mActiveTransfers.get(transferId);
+            if (chunks == null) {
                 Slog.w(TAG, "No active transfer found for ID: " + transferId);
                 return null;
             }
 
-            transfer.addChunk(chunk.chunkId(), chunk.chunkContent());
-
-            if (transfer.getState() != ClipDataTransfer.State.TRANSFERRING) {
-                Slog.i(
-                        TAG,
-                        "Transfer " + transferId + " completed with state: " + transfer.getState());
-                mActiveTransfers.remove(transferId);
+            if (chunkId < 0 || chunkId >= chunks.length) {
+                Slog.w(TAG, "Invalid chunk ID: " + chunkId);
+                return null;
             }
 
-            return transfer.getClipData();
+            if (chunks[chunkId] != null) {
+                Slog.w(TAG, "Duplicate chunk ID: " + chunkId);
+                return null;
+            }
+
+            chunks[chunkId] = chunk;
+
+            for (int i = 0; i < chunks.length; i++) {
+                if (chunks[i] == null) {
+                    return null;
+                }
+            }
+
+            Slog.i(TAG, "Transfer completed for ID: " + transferId);
+            mActiveTransfers.remove(transferId);
         }
+
+        try {
+            EncodedClipData encodedClipData =
+                    new EncodedClipData.Builder()
+                            .readFromChunks(Arrays.asList(chunks))
+                            .build();
+            if (encodedClipData != null) {
+                return mClipDataEncoder.decode(encodedClipData);
+            }
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to decode ClipData from chunks", e);
+            return null;
+        }
+        return null;
     }
 }

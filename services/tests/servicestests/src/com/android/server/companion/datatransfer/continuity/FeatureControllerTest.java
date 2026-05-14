@@ -25,7 +25,6 @@ import static org.mockito.Mockito.verify;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 
-import com.android.framework.protobuf.ByteString;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
@@ -144,8 +143,6 @@ public class FeatureControllerTest {
                         .setUniversalClipboardClipMetadata(
                                 new UniversalClipboardClipMetadata.Builder()
                                         .setTransferId("123")
-                                        .setMimeType("text/plain")
-                                        .setTotalSize(10)
                                         .build())
                         .build());
         assertThat(mFakeFeatureController.mUniversalClipboardClipMetadata).hasSize(1);
@@ -161,8 +158,7 @@ public class FeatureControllerTest {
                                 new UniversalClipboardClipChunkData.Builder()
                                         .setTransferId("123")
                                         .setChunkId(0)
-                                        .setIsFinalChunk(true)
-                                        .setChunkContent(ByteString.EMPTY)
+                                        .setChunkContent(new byte[] {1, 2, 3, 4})
                                         .build())
                         .build());
         assertThat(mFakeFeatureController.mUniversalClipboardClipChunkData).hasSize(1);

@@ -17,27 +17,20 @@
 package com.android.server.companion.datatransfer.continuity.messages;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
-import com.android.framework.protobuf.ByteString;
-
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Objects;
 
 public record UniversalClipboardClipChunkData(
-        @NonNull String transferId,
-        int chunkId,
-        boolean isFinalChunk,
-        @NonNull ByteString chunkContent)
-        implements Proto {
+        @NonNull String transferId, int chunkId, @NonNull byte[] chunkContent) implements Proto {
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipChunkData> {
         private String transferId = "";
         private int chunkId = 0;
-        private boolean isFinalChunk = false;
-        private ByteString chunkContent = ByteString.EMPTY;
+        private byte[] chunkContent = new byte[0];
 
         public UniversalClipboardClipChunkData.Builder setTransferId(@NonNull String transferId) {
             this.transferId = Objects.requireNonNull(transferId);
@@ -49,13 +42,8 @@ public record UniversalClipboardClipChunkData(
             return this;
         }
 
-        public UniversalClipboardClipChunkData.Builder setIsFinalChunk(boolean isFinalChunk) {
-            this.isFinalChunk = isFinalChunk;
-            return this;
-        }
-
         public UniversalClipboardClipChunkData.Builder setChunkContent(
-                @NonNull ByteString chunkContent) {
+                @NonNull byte[] chunkContent) {
             this.chunkContent = Objects.requireNonNull(chunkContent);
             return this;
         }
@@ -67,34 +55,25 @@ public record UniversalClipboardClipChunkData(
                 case (int) android.companion.UniversalClipboardClipChunkData.TRANSFER_ID -> {
                     setTransferId(
                             pis.readString(
-                                    android.companion.UniversalClipboardClipChunkData
-                                            .TRANSFER_ID));
+                                    android.companion.UniversalClipboardClipChunkData.TRANSFER_ID));
                 }
                 case (int) android.companion.UniversalClipboardClipChunkData.CHUNK_ID -> {
                     setChunkId(
                             pis.readInt(
                                     android.companion.UniversalClipboardClipChunkData.CHUNK_ID));
                 }
-                case (int) android.companion.UniversalClipboardClipChunkData.IS_FINAL_CHUNK -> {
-                    setIsFinalChunk(
-                            pis.readBoolean(
-                                    android.companion.UniversalClipboardClipChunkData
-                                            .IS_FINAL_CHUNK));
-                }
                 case (int) android.companion.UniversalClipboardClipChunkData.CHUNK_CONTENT -> {
                     setChunkContent(
-                            ByteString.copyFrom(
-                                    pis.readBytes(
-                                            android.companion.UniversalClipboardClipChunkData
-                                                    .CHUNK_CONTENT)));
+                            pis.readBytes(
+                                    android.companion.UniversalClipboardClipChunkData
+                                            .CHUNK_CONTENT));
                 }
             }
         }
 
         @Override
         public UniversalClipboardClipChunkData build() {
-            return new UniversalClipboardClipChunkData(
-                    transferId, chunkId, isFinalChunk, chunkContent);
+            return new UniversalClipboardClipChunkData(transferId, chunkId, chunkContent);
         }
     }
 
@@ -104,15 +83,12 @@ public record UniversalClipboardClipChunkData(
 
         pos.write(android.companion.UniversalClipboardClipChunkData.TRANSFER_ID, transferId());
         pos.write(android.companion.UniversalClipboardClipChunkData.CHUNK_ID, chunkId());
-        pos.write(android.companion.UniversalClipboardClipChunkData.IS_FINAL_CHUNK, isFinalChunk());
-        pos.write(
-                android.companion.UniversalClipboardClipChunkData.CHUNK_CONTENT,
-                chunkContent().toByteArray());
+        pos.write(android.companion.UniversalClipboardClipChunkData.CHUNK_CONTENT, chunkContent());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(transferId, chunkId, isFinalChunk, chunkContent);
+        return Objects.hash(transferId, chunkId, Arrays.hashCode(chunkContent));
     }
 
     @Override
@@ -125,7 +101,6 @@ public record UniversalClipboardClipChunkData(
 
         return Objects.equals(transferId, other.transferId)
                 && chunkId == other.chunkId
-                && isFinalChunk == other.isFinalChunk
-                && Objects.equals(chunkContent, other.chunkContent);
+                && Arrays.equals(chunkContent, other.chunkContent);
     }
 }
