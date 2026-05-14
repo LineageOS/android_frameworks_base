@@ -19,6 +19,7 @@ package com.android.server.people.prediction.core;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
+import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.flags.Flags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -49,7 +50,7 @@ public class EntityStoreTest {
 
     @Test
     public void testBuilder_empty() {
-        EntityStore store = new EntityStore.Builder(new HashMap<>()).build();
+        EntityStore store = new EntityStore.Builder().build();
         assertThat(store.getEntitiesStream().collect(Collectors.toList()))
                 .isEmpty();
     }
@@ -61,10 +62,11 @@ public class EntityStoreTest {
         EntityInternal entity1 = new EntityInternal.Builder(id1).build();
         EntityInternal entity2 = new EntityInternal.Builder(id2).build();
 
-        Map<EntityId, EntityInternal> map = new HashMap<>();
-        map.put(id1, entity1);
-
-        EntityStore store = new EntityStore.Builder(map).addOrMergeEntity(entity2).build();
+        EntityStore store =
+                new EntityStore.Builder()
+                        .addOrMergeEntity(entity1)
+                        .addOrMergeEntity(entity2)
+                        .build();
 
         List<EntityInternal> entities =
                 store.getEntitiesStream().collect(Collectors.toList());
@@ -77,10 +79,10 @@ public class EntityStoreTest {
         EntityId id = EntityId.name("test");
         EntityInternal entity = new EntityInternal.Builder(id).build();
 
-        EntityStore.Builder builder =
-                new EntityStore.Builder(new HashMap<>()).addOrMergeEntity(entity);
+        EntityStore.Builder builder = new EntityStore.Builder().addOrMergeEntity(entity);
 
-        assertThat(builder.getEntity(id)).isEqualTo(entity);
+        assertThat(builder.getEntity(id)).isNotNull();
+        assertThat(builder.getEntity(id).build().getCore().getId()).isEqualTo(id);
         assertThat(builder.getEntity(EntityId.name("not_exist"))).isNull();
     }
 
@@ -89,25 +91,31 @@ public class EntityStoreTest {
         EntityId id = EntityId.name("test");
         EntityInternal entity1 =
                 new EntityInternal.Builder(id)
-                        .addOrMergeFeature("f1", Feature.stringFeature(List.of("v1")))
+                        .addOrMergeFeature(
+                                Constants.CONTACT_DISPLAY_NAME,
+                                Feature.stringFeature(List.of("v1")))
                         .build();
         EntityInternal entity2 =
                 new EntityInternal.Builder(id)
-                        .addOrMergeFeature("f1", Feature.stringFeature(List.of("v2")))
-                        .addOrMergeFeature("f2", Feature.longFeature(List.of(100L)))
+                        .addOrMergeFeature(
+                                Constants.CONTACT_DISPLAY_NAME,
+                                Feature.stringFeature(List.of("v2")))
+                        .addOrMergeFeature(
+                                Constants.CALL_DIALED_TIME_MILLIS,
+                                Feature.longFeature(List.of(100L)))
                         .build();
 
         EntityStore store =
-                new EntityStore.Builder(new HashMap<>())
+                new EntityStore.Builder()
                         .addOrMergeEntity(entity1)
                         .addOrMergeEntity(entity2)
                         .build();
 
         EntityInternal merged = store.getEntitiesStream().findFirst().get();
-        assertThat(merged.getFeature("f1").getStringValues())
+        assertThat(merged.getFeature(Constants.CONTACT_DISPLAY_NAME).getStringValues())
                 .containsExactlyElementsIn(List.of("v1", "v2"))
                 .inOrder();
-        assertThat(merged.getFeature("f2").getLongValues())
+        assertThat(merged.getFeature(Constants.CALL_DIALED_TIME_MILLIS).getLongValues())
                 .containsExactlyElementsIn(List.of(100L));
     }
 }
