@@ -119,6 +119,50 @@ class PolicyEnforcementInfoTest {
         assertThat(policyEnforcementInfo.mostImportantEnforcingAdmin).isEqualTo(DPC_ADMIN)
     }
 
+    @Test
+    fun isOnlyEnforcedBySupervision_flagEnabled_systemEntityAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SUPERVISION_SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervision()).isTrue()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervision_roleAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SUPERVISION_ROLE_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervision()).isTrue()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervision_multipleAdmins_returnsFalse() {
+        val policyEnforcementInfo =
+            PolicyEnforcementInfo(listOf(SUPERVISION_SYSTEM_ADMIN, DPC_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervision()).isFalse()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervision_flagEnabled_otherSystemAdmin_returnsFalse() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervision()).isFalse()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervisionSystemEntity_supervisionSystem_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SUPERVISION_SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity()).isTrue()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervisionSystemEntity_multipleAdmins_returnsFalse() {
+        val policyEnforcementInfo =
+            PolicyEnforcementInfo(listOf(SUPERVISION_SYSTEM_ADMIN, DPC_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity()).isFalse()
+    }
+
+    @Test
+    fun isOnlyEnforcedBySupervisionSystemEntity_otherSystemAdmin_returnsFalse() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity()).isFalse()
+    }
+
     companion object {
         private const val PACKAGE_NAME = "package-name"
         private const val PACKAGE_CLASS = "package-name-class"
