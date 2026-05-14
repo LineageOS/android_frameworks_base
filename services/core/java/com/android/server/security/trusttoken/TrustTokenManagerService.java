@@ -130,7 +130,7 @@ public class TrustTokenManagerService extends SystemService {
             // It's intended to be able to create the service when the TrustAnchor is not available.
             // This can happen on freshly installed system. We need to the service in order to
             // update the trust configuration.
-            Slog.w(TAG, "failed to update trust anchor upon creation, this may be intended: ", e);
+            Slog.w(TAG, "Trust anchor not available upon creation");
         }
     }
 
