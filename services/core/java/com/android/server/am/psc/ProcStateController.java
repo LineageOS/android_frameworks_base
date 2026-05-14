@@ -240,6 +240,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -577,6 +578,30 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isHomeProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is the previous
+     * process.
+     *
+     * <p>The previous process is the one that most recently showed UI to the user. We want to
+     * keep it around more aggressively to provide a better user experience when switching
+     * back to it.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the OomAdjuster state.
+     * @return {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY} if the target is the previous
+     *         process and has activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluatePreviousProcessPolicy)
+    static @ProcessState int evaluatePreviousProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        return (node.isPreviousProcess(globalArgs) && node.getHasActivities())
+                ? PROCESS_STATE_LAST_ACTIVITY
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPreviousProcess)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to

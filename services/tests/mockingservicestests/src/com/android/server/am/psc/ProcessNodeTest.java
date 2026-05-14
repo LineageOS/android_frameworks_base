@@ -103,6 +103,18 @@ public final class ProcessNodeTest {
     }
 
     @Test
+    public void testIsPreviousProcess() {
+        when(mGlobalState.getPreviousProcess()).thenReturn(mProc);
+        assertThat(mProcessNode.isPreviousProcess(mArgs)).isTrue();
+
+        when(mGlobalState.getPreviousProcess()).thenReturn(mock(ProcessRecordInternal.class));
+        assertThat(mProcessNode.isPreviousProcess(mArgs)).isFalse();
+
+        when(mGlobalState.getPreviousProcess()).thenReturn(null);
+        assertThat(mProcessNode.isPreviousProcess(mArgs)).isFalse();
+    }
+
+    @Test
     public void testForEachIncomingEdge_PublishedProvider_AcceptsEdge() {
         final ContentProviderRecordInternal cpr = mock(ContentProviderRecordInternal.class);
         // Simulate a published provider by returning a non-null host process.

@@ -57,6 +57,7 @@ final class TestGraphElements {
     static class TestProcessNode extends ProcessNode {
         private final boolean mIsHeavyWeightProcess;
         private final boolean mIsHomeProcess;
+        private final boolean mIsPreviousProcess;
         private final boolean mIsBackupProcess;
         private final boolean mIsProcessRunning;
         private final boolean mHasActiveInstrumentation;
@@ -90,6 +91,7 @@ final class TestGraphElements {
             mIsProcessRunning = builder.mIsProcessRunning;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
             mIsHomeProcess = builder.mIsHomeProcess;
+            mIsPreviousProcess = builder.mIsPreviousProcess;
             mHasActiveInstrumentation = builder.mHasActiveInstrumentation;
             mHasOverlayUi = builder.mHasOverlayUi;
             mHasForegroundServices = builder.mHasForegroundServices;
@@ -148,6 +150,11 @@ final class TestGraphElements {
         @Override
         boolean isHomeProcess(@NonNull GlobalArgs args) {
             return mIsHomeProcess;
+        }
+
+        @Override
+        boolean isPreviousProcess(@NonNull GlobalArgs args) {
+            return mIsPreviousProcess;
         }
 
         @Override
@@ -289,6 +296,7 @@ final class TestGraphElements {
             private boolean mIsBackupProcess = false;
             private boolean mIsHeavyWeightProcess = false;
             private boolean mIsHomeProcess = false;
+            private boolean mIsPreviousProcess = false;
             private boolean mIsProcessRunning = true;
             private boolean mHasActiveInstrumentation = false;
             private boolean mHasOverlayUi = false;
@@ -331,6 +339,11 @@ final class TestGraphElements {
 
             Builder withIsHomeProcess(boolean isHomeProcess) {
                 mIsHomeProcess = isHomeProcess;
+                return this;
+            }
+
+            Builder withIsPreviousProcess(boolean isPreviousProcess) {
+                mIsPreviousProcess = isPreviousProcess;
                 return this;
             }
 

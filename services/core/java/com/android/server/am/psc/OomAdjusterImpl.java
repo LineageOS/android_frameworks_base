@@ -1668,6 +1668,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
         // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateHomeProcessPolicy)
 
+        // LINT.IfChange(computeOomAdjLSP_isPreviousProcess)
         if (isPreviousProcess(app) && app.getHasActivities()) {
             // This was the previous process that showed UI to the user.  We want to
             // try to keep it around more aggressively, to give a good experience
@@ -1709,6 +1710,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                         lastStateTime + mOomConstants.mMaxPreviousTime, now);
             }
         }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluatePreviousProcessPolicy)
 
         app.setCurRawAdj(adj);
         app.setCurRawProcState(procState);
