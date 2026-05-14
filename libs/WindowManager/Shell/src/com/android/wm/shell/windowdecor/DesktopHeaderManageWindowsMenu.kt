@@ -54,7 +54,7 @@ class DesktopHeaderManageWindowsMenu(
     private val surfaceControlTransactionSupplier: Supplier<SurfaceControl.Transaction>,
     snapshotList: List<Pair<Int, TaskSnapshot?>>,
     onIconClickListener: ((Int) -> Unit),
-    onOutsideClickListener: (() -> Unit),
+    onCloseContainerRequested: (() -> Unit),
     onCloseInstanceListener: ((Int) -> Unit),
     decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
@@ -68,7 +68,7 @@ class DesktopHeaderManageWindowsMenu(
         createMenu(
             snapshotList,
             onIconClickListener,
-            onOutsideClickListener,
+            onCloseContainerRequested,
             onCloseInstanceListener
         )
         menuView.scrollableMenuView.pivotX = 0f

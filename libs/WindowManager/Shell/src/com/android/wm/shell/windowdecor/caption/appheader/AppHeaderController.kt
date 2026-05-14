@@ -603,7 +603,7 @@ class AppHeaderController(
                     closeManageWindowsMenu()
                     windowDecorationActions.onOpenInstance(taskInfo, requestedTaskId)
                 },
-                onOutsideClickListener = { closeManageWindowsMenu() },
+                onCloseContainerRequested = { closeManageWindowsMenu() },
                 onCloseInstanceListener = { requestedTaskId ->
                     closeManageWindowsMenu()
                     windowDecorationActions.onClose(requestedTaskId)

@@ -64,8 +64,9 @@ abstract class ManageWindowsViewContainer(
     fun createMenu(
         snapshotList: List<Pair<Int, TaskSnapshot?>>,
         onIconClickListener: ((Int) -> Unit),
-        onOutsideClickListener: (() -> Unit),
+        onCloseContainerRequested: (() -> Unit),
         onCloseInstanceClickListener: ((Int) -> Unit),
+        updateMenuOnInstanceClose: Boolean = false,
     ): ManageWindowsView {
         val bitmapList =
             snapshotList
@@ -80,8 +81,9 @@ abstract class ManageWindowsViewContainer(
         return createAndShowMenuView(
             bitmapList,
             onIconClickListener,
-            onOutsideClickListener,
-            onCloseInstanceClickListener
+            onCloseContainerRequested,
+            onCloseInstanceClickListener,
+            updateMenuOnInstanceClose,
         )
     }
 
@@ -89,14 +91,20 @@ abstract class ManageWindowsViewContainer(
     fun createAndShowMenuView(
         snapshotList: List<Pair<Int, Bitmap?>>,
         onIconClickListener: ((Int) -> Unit),
-        onOutsideClickListener: (() -> Unit),
+        onCloseContainerRequested: (() -> Unit),
         onCloseInstanceClickListener: ((Int) -> Unit),
+        updateMenuOnInstanceClose: Boolean = false,
     ): ManageWindowsView {
         menuView =
             ManageWindowsView(context, menuBackgroundColor).apply {
-                this.onOutsideClickListener = onOutsideClickListener
+                this.onCloseContainerRequested = onCloseContainerRequested
                 this.onIconClickListener = onIconClickListener
                 this.onCloseInstanceClickListener = onCloseInstanceClickListener
+                this.updateMenuOnInstanceClose = updateMenuOnInstanceClose
+                if (updateMenuOnInstanceClose) {
+                    this.onUpdateContainerSizeCallback =
+                        this@ManageWindowsViewContainer::updateContainerSize
+                }
                 this.generateIconViews(snapshotList)
             }
         addToContainer(menuView)
@@ -122,6 +130,12 @@ abstract class ManageWindowsViewContainer(
     /** Removes the menu view from the container used in the method above */
     abstract fun removeFromContainer()
 
+    /** Updates the size of the container used in the method above */
+    open fun updateContainerSize() {
+        // TODO: b/505496552 - Change this to be abstract once all users are updated.
+        throw UnsupportedOperationException("updateContainerSize is not implemented")
+    }
+
     companion object {
         const val MANAGE_WINDOWS_MINIMUM_ADDITIONAL_INSTANCES = 1
     }
@@ -135,9 +149,8 @@ abstract class ManageWindowsViewContainer(
             LinearLayout(context).apply { id = R.id.manage_windows_menu_container }
 
         /**
-         * Returns a ColorStateList for the border around the icon buttons.
-         * The border will be set when the button is focused or hovered, and transparent
-         * otherwise.
+         * Returns a ColorStateList for the border around the icon buttons. The border will be set
+         * when the button is focused or hovered, and transparent otherwise.
          */
         private val borderColorStateList: ColorStateList by lazy {
             ColorStateList(
@@ -156,15 +169,17 @@ abstract class ManageWindowsViewContainer(
 
         var scrollableMenuHeight = 0
         var menuWidth = 0
+        var updateMenuOnInstanceClose: Boolean = false
         var onIconClickListener: ((Int) -> Unit)? = null
-        var onOutsideClickListener: (() -> Unit)? = null
+        var onCloseContainerRequested: (() -> Unit)? = null
         var onCloseInstanceClickListener: ((Int) -> Unit)? = null
+        var onUpdateContainerSizeCallback: (() -> Unit)? = null
 
         init {
             val menuLayoutParams = WindowManager.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
             menuLayoutParams.flags =
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             scrollableMenuView.addView(menuBaseView, menuLayoutParams)
             menuBaseView.orientation = LinearLayout.VERTICAL
             val menuBackground = ShapeDrawable()
@@ -183,7 +198,7 @@ abstract class ManageWindowsViewContainer(
             scrollableMenuView.elevation = getDimensionPixelSize(MENU_ELEVATION_DP)
             scrollableMenuView.setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                    onOutsideClickListener?.invoke()
+                    onCloseContainerRequested?.invoke()
                 }
                 // Do not consume a touch event that may be used for menu scrolling.
                 return@setOnTouchListener false
@@ -198,9 +213,11 @@ abstract class ManageWindowsViewContainer(
             )
         }
 
-        fun generateIconViews(snapshotList: List<Pair<Int, Bitmap?>>) {
+        private var currentSnapshots: List<Pair<Int, Bitmap?>> = emptyList()
+
+        fun generateIconViews(snapshotList: List<Pair<Int, Bitmap?>>, iconAlpha: Float = 0f) {
             if (Flags.enableMultiInstancePickerRefresh()) {
-                generateIconViewsRefresh(snapshotList)
+                generateIconViewsRefresh(snapshotList, iconAlpha)
             } else {
                 generateIconViewsOriginal(snapshotList)
             }
@@ -231,9 +248,14 @@ abstract class ManageWindowsViewContainer(
                     menuBaseView.addView(rowLayout)
                 }
 
-                val appSnapshotButton = createAppSnapshotButton(
-                    iconIndex, iconRadius, instanceIconWidth, instanceIconHeight, snapshotBitmap
-                )
+                val appSnapshotButton =
+                    createAppSnapshotButton(
+                        iconIndex,
+                        iconRadius,
+                        instanceIconWidth,
+                        instanceIconHeight,
+                        snapshotBitmap,
+                    )
                 appSnapshotButton.setOnClickListener { onIconClickListener?.invoke(taskId) }
                 val lp = MarginLayoutParams(instanceIconWidth.toInt(), instanceIconHeight.toInt())
                 lp.apply {
@@ -247,8 +269,13 @@ abstract class ManageWindowsViewContainer(
             }
         }
 
-        private fun generateIconViewsRefresh(snapshotList: List<Pair<Int, Bitmap?>>) {
+        private fun generateIconViewsRefresh(
+            snapshotList: List<Pair<Int, Bitmap?>>,
+            iconAlpha: Float,
+        ) {
             menuBaseView.removeAllViews()
+            currentSnapshots = snapshotList.toList()
+            iconViews.clear()
 
             // Icon properties
             val instanceIconHeight = getDimensionPixelSize(ICON_HEIGHT_DP)
@@ -263,21 +290,21 @@ abstract class ManageWindowsViewContainer(
             val closeIconPadding = getDimensionPixelSize(CLOSE_ICON_PADDING_DP).toInt()
             val closeIconMargin =
                 getDimensionPixelSize(
-                    CLOSE_ICON_MARGIN_DP +
-                            ICON_HOVER_BORDER_GAP_DP + ICON_HOVER_BORDER_WIDTH_DP
-                ).toInt()
+                        CLOSE_ICON_MARGIN_DP + ICON_HOVER_BORDER_GAP_DP + ICON_HOVER_BORDER_WIDTH_DP
+                    )
+                    .toInt()
             val closeIconBackgroundColor =
                 context.getColor(com.android.internal.R.color.system_primary_light)
             val iconColor = context.getColor(com.android.internal.R.color.system_on_primary_light)
             var rowLayout: LinearLayout? = null
 
             scrollableMenuHeight =
-                calculateScrollableMenuHeight(snapshotList.size, instanceIconHeight, iconMargin)
+                calculateScrollableMenuHeight(currentSnapshots.size, instanceIconHeight, iconMargin)
 
-            menuWidth = calculateMenuWidth(snapshotList.size, instanceIconWidth, iconMargin)
+            menuWidth = calculateMenuWidth(currentSnapshots.size, instanceIconWidth, iconMargin)
 
             // Add each icon to the menu, adding a new row when needed.
-            for ((iconIndex, taskInfoSnapshotPair) in snapshotList.withIndex()) {
+            for ((iconIndex, taskInfoSnapshotPair) in currentSnapshots.withIndex()) {
                 val taskId = taskInfoSnapshotPair.first
                 val snapshotBitmap = taskInfoSnapshotPair.second
                 // Once a row is filled, make a new row.
@@ -287,29 +314,40 @@ abstract class ManageWindowsViewContainer(
                     menuBaseView.addView(rowLayout)
                 }
 
-                val appSnapshotButton = createAppSnapshotButton(
-                    iconIndex, iconRadius, instanceIconWidth, instanceIconHeight, snapshotBitmap
-                )
-                val closeButton = createCloseButton(
-                    taskId, closeIconSize, closeIconPadding,
-                    closeIconMargin, closeIconBackgroundColor, iconColor
-                )
-                val container = createItemViewContainer(
-                    taskId,
-                    iconIndex,
-                    instanceIconWidth,
-                    instanceIconHeight,
-                    iconMargin,
-                    borderColorStateList,
-                    borderWidth,
-                    borderRadius,
-                    borderGap,
-                    appSnapshotButton,
-                    closeButton
-                )
+                val appSnapshotButton =
+                    createAppSnapshotButton(
+                        iconIndex,
+                        iconRadius,
+                        instanceIconWidth,
+                        instanceIconHeight,
+                        snapshotBitmap,
+                    )
+                val closeButton =
+                    createCloseButton(
+                        taskId,
+                        closeIconSize,
+                        closeIconPadding,
+                        closeIconMargin,
+                        closeIconBackgroundColor,
+                        iconColor,
+                    )
+                val container =
+                    createItemViewContainer(
+                        taskId,
+                        iconIndex,
+                        instanceIconWidth,
+                        instanceIconHeight,
+                        iconMargin,
+                        borderColorStateList,
+                        borderWidth,
+                        borderRadius,
+                        borderGap,
+                        appSnapshotButton,
+                        closeButton,
+                    )
 
                 rowLayout?.addView(container)
-                container.alpha = 0f
+                container.alpha = iconAlpha
                 iconViews += container
             }
         }
@@ -337,15 +375,38 @@ abstract class ManageWindowsViewContainer(
                 closeIconPadding,
                 closeIconPadding,
                 closeIconPadding,
-                closeIconPadding
+                closeIconPadding,
             )
 
             val lp = FrameLayout.LayoutParams(closeIconBackgroundSize, closeIconBackgroundSize)
             lp.gravity = Gravity.TOP or Gravity.END
             lp.setMargins(closeIconMargin, closeIconMargin, closeIconMargin, closeIconMargin)
             closeButton.layoutParams = lp
-            closeButton.setOnClickListener { onCloseInstanceClickListener?.invoke(taskId) }
+            closeButton.setOnClickListener {
+                onCloseInstanceClickListener?.invoke(taskId)
+                if (this.updateMenuOnInstanceClose) {
+                    removeTaskInstance(closeButton)
+                }
+            }
             return closeButton
+        }
+
+        private fun removeTaskInstance(closeButton: View) {
+            val container = closeButton.parent as? View ?: return
+            val removedIndex = iconViews.indexOf(container)
+            if (removedIndex == -1) return
+
+            val updatedSnapshots = currentSnapshots.toMutableList()
+            updatedSnapshots.removeAt(removedIndex)
+            if (updatedSnapshots.size < MIN_INSTANCES_TO_SHOW_MENU) {
+                onCloseContainerRequested?.invoke()
+                return
+            }
+
+            generateIconViews(updatedSnapshots, iconAlpha = 1f)
+
+            // Update the menu's parent container size and reposition the menu.
+            onUpdateContainerSizeCallback?.invoke()
         }
 
         private fun createAppSnapshotButton(
@@ -353,18 +414,17 @@ abstract class ManageWindowsViewContainer(
             iconRadius: Float,
             instanceIconWidth: Float,
             instanceIconHeight: Float,
-            snapshotBitmap: Bitmap?
+            snapshotBitmap: Bitmap?,
         ): ImageView {
             val croppedBitmap = snapshotBitmap?.let { cropBitmap(it) }
-            val scaledSnapshotBitmap =
-                croppedBitmap?.let {
-                    Bitmap.createScaledBitmap(
-                        it,
-                        instanceIconWidth.toInt(),
-                        instanceIconHeight.toInt(),
-                        true, /* filter */
-                    )
-                }
+            val scaledSnapshotBitmap = croppedBitmap?.let {
+                Bitmap.createScaledBitmap(
+                    it,
+                    instanceIconWidth.toInt(),
+                    instanceIconHeight.toInt(),
+                    true, /* filter */
+                )
+            }
 
             val appSnapshotButton = ImageView(context)
             appSnapshotButton.outlineProvider =
@@ -394,29 +454,29 @@ abstract class ManageWindowsViewContainer(
             borderRadius: Float,
             borderGap: Int,
             appSnapshotButton: ImageView,
-            closeButton: ImageView? = null
+            closeButton: ImageView? = null,
         ): FrameLayout {
-            val container = FrameLayout(context).apply {
-                isFocusable = true
-                defaultFocusHighlightEnabled = false
+            val container =
+                FrameLayout(context).apply {
+                    isFocusable = true
+                    defaultFocusHighlightEnabled = false
 
-                val border = GradientDrawable()
-                border.setStroke(borderWidth, borderColorStateList)
-                border.cornerRadius = borderRadius
-                foreground = border
-            }
-            container.layoutParams = createContainerLayoutParams(
-                iconIndex,
-                instanceIconWidth,
-                instanceIconHeight,
-                iconMargin,
-                /*borderPadding = */ borderWidth + borderGap,
-            )
+                    val border = GradientDrawable()
+                    border.setStroke(borderWidth, borderColorStateList)
+                    border.cornerRadius = borderRadius
+                    foreground = border
+                }
+            container.layoutParams =
+                createContainerLayoutParams(
+                    iconIndex,
+                    instanceIconWidth,
+                    instanceIconHeight,
+                    iconMargin,
+                    /*borderPadding = */ borderWidth + borderGap,
+                )
 
-            val imageLp = FrameLayout.LayoutParams(
-                instanceIconWidth.toInt(),
-                instanceIconHeight.toInt()
-            )
+            val imageLp =
+                FrameLayout.LayoutParams(instanceIconWidth.toInt(), instanceIconHeight.toInt())
             imageLp.gravity = Gravity.CENTER
             container.addView(appSnapshotButton, imageLp)
             if (closeButton != null) {
@@ -431,23 +491,26 @@ abstract class ManageWindowsViewContainer(
             instanceIconWidth: Float,
             instanceIconHeight: Float,
             iconMargin: Float,
-            borderPadding: Int
+            borderPadding: Int,
         ): MarginLayoutParams {
-            val containerLayout = MarginLayoutParams(
-                instanceIconWidth.toInt() + 2 * borderPadding,
-                instanceIconHeight.toInt() + 2 * borderPadding
-            )
+            val containerLayout =
+                MarginLayoutParams(
+                    instanceIconWidth.toInt() + 2 * borderPadding,
+                    instanceIconHeight.toInt() + 2 * borderPadding,
+                )
 
-            val marginStartVal = if (iconIndex % MENU_MAX_ICONS_PER_ROW == 0) {
-                iconMargin.toInt() - borderPadding
-            } else {
-                iconMargin.toInt() - 2 * borderPadding
-            }
-            val topMarginVal = if (iconIndex < MENU_MAX_ICONS_PER_ROW) {
-                iconMargin.toInt() - borderPadding
-            } else {
-                iconMargin.toInt() - 2 * borderPadding
-            }
+            val marginStartVal =
+                if (iconIndex % MENU_MAX_ICONS_PER_ROW == 0) {
+                    iconMargin.toInt() - borderPadding
+                } else {
+                    iconMargin.toInt() - 2 * borderPadding
+                }
+            val topMarginVal =
+                if (iconIndex < MENU_MAX_ICONS_PER_ROW) {
+                    iconMargin.toInt() - borderPadding
+                } else {
+                    iconMargin.toInt() - 2 * borderPadding
+                }
             return containerLayout.apply {
                 marginStart = marginStartVal
                 topMargin = topMarginVal
@@ -457,7 +520,7 @@ abstract class ManageWindowsViewContainer(
         private fun calculateScrollableMenuHeight(
             itemCount: Int,
             instanceIconHeight: Float,
-            iconMargin: Float
+            iconMargin: Float,
         ): Int {
             val numRows = (itemCount + MENU_MAX_ICONS_PER_ROW - 1) / MENU_MAX_ICONS_PER_ROW
             val visibleRows =
@@ -468,7 +531,7 @@ abstract class ManageWindowsViewContainer(
         private fun calculateMenuWidth(
             itemCount: Int,
             instanceIconWidth: Float,
-            iconMargin: Float
+            iconMargin: Float,
         ): Int {
             val visibleCols =
                 if (itemCount < MENU_MAX_ICONS_PER_ROW) itemCount else MENU_MAX_ICONS_PER_ROW
@@ -618,6 +681,7 @@ abstract class ManageWindowsViewContainer(
             private const val MENU_ALPHA_ANIM_DELAY = 50L
             private const val MENU_START_ALPHA = 0f
             private const val MENU_FULL_ALPHA = 1f
+            private const val MIN_INSTANCES_TO_SHOW_MENU = 2
             private const val SNAPSHOT_TINT_COLOR = 0x29000000
         }
     }
