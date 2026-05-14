@@ -16,8 +16,10 @@
 
 package com.android.systemui.scene.ui.composable
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -47,18 +49,25 @@ fun WindowBackgroundBlur(
             }
         }
 
+    val animationSpec: AnimationSpec<Float> =
+        if (transitionState is TransitionState.Transition) {
+            // rely on the STL transition spec for the current transition to animate the blur.
+            snap()
+        } else {
+            // use spring animation for non-transition changes like brightness mirror, aod blur
+            spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
+        }
+
     val animatedBlurRadius by
         animateFloatAsState(
             targetValue = targetBlurEffect?.radius ?: 0f,
-            animationSpec =
-                spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
+            animationSpec = animationSpec,
         )
 
     val animatedScale by
         animateFloatAsState(
             targetValue = targetBlurEffect?.scale ?: 1f,
-            animationSpec =
-                spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
+            animationSpec = animationSpec,
         )
 
     ObserveReads {
