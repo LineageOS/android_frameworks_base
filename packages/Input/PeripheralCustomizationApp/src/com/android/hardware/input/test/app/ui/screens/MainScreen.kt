@@ -17,8 +17,8 @@
 package com.android.hardware.input.test.app.ui.screens
 
 import android.content.Context
-import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputManager
+import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
 import android.util.Log
 import android.widget.Toast
@@ -111,8 +111,7 @@ fun MainScreen() {
 
         if (device != null && trigger != null) {
             try {
-                val inputTrigger = CustomizationTrigger.createTriggerForKey(trigger.keyCode)
-
+                val inputTrigger = KeyCustomizationTrigger(trigger.keyCode)
                 val inputAction = SystemAction(actionOption.actionType)
                 inputManager.addPeripheralCustomization(
                     device.vendorId,

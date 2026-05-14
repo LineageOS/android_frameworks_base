@@ -2032,7 +2032,7 @@ public final class InputManager {
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
-            @CustomizationTrigger.CustomizableKeyCode int keyCode) {
+            @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
         try {
             return mIm.isKeyAllowedForCustomization(vendorId, productId, keyCode);
         } catch (RemoteException ex) {
@@ -2091,8 +2091,7 @@ public final class InputManager {
             Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
             for (AidlPeripheralCustomizationData data : list) {
                 AidlCustomizationTrigger aidlTrigger = data.trigger;
-                CustomizationTrigger trigger =
-                        CustomizationTrigger.createTriggerForKey(aidlTrigger.mCode);
+                CustomizationTrigger trigger = new KeyCustomizationTrigger(aidlTrigger.mCode);
                 map.put(trigger, new SystemAction(data.systemAction.actionType));
             }
             return map;

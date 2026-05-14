@@ -53,7 +53,6 @@ import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
-import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
 import android.hardware.input.IInputDeviceBatteryState;
@@ -79,6 +78,7 @@ import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.InputSensorInfo;
 import android.hardware.input.InputSettings;
+import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.KeyGlyphMap;
 import android.hardware.input.KeyboardLayout;
@@ -3624,7 +3624,7 @@ public class InputManagerService extends IInputManager.Stub
     @Override
     @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
-            @CustomizationTrigger.CustomizableKeyCode int keyCode) {
+            @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
         super.isKeyAllowedForCustomization_enforcePermission();
         return mPeripheralCustomizationController.isKeyAllowedForCustomization(vendorId,
                 productId, keyCode);
@@ -3635,6 +3635,7 @@ public class InputManagerService extends IInputManager.Stub
     public AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger) {
         super.getPeripheralCustomization_enforcePermission();
+        Objects.requireNonNull(trigger);
         return mPeripheralCustomizationController.getPeripheralCustomization(
                 UserHandle.getCallingUserId(), vendorId, productId, trigger);
     }
