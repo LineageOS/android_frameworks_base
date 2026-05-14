@@ -619,6 +619,11 @@ final class ProcessGraph {
             return mProc.getServices().areAllShortForegroundServicesProcstateTimedOut(nowMs);
         }
 
+        /** Returns {@code true} if this node is marked to be treated like an activity. */
+        boolean isTreatLikeActivity() {
+            return mProc.getServices().isTreatLikeActivity();
+        }
+
         /** @return Whether the process has client activities. */
         boolean hasClientActivities() {
             return mProc.getServices().hasClientActivities();
