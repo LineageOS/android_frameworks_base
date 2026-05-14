@@ -691,19 +691,20 @@ android_ravenwood_libgroup {
     ],
 }
 
-// Phony target to build all the Ravenwood specific artifacts:
+// This is a dummy target to build all the Ravenwood specific artifacts:
 // - ravenwood-runtime
 // - ravenwood-utils
 // - ravenizer
 // - and their dependencies such as hoststubgen
-// This allows projects like go/sonata to easily build all the
-// necessary artifacts.
-phony {
+// This allows projects like go/sonata to easily build all the necessary artifacts.
+android_ravenwood_test {
     name: "ravenwood",
     required: [
-        // This module requires all the artifacts.
-        "RavenwoodMinimumTest",
+        // Explicitly pull it in, so that it'll work even if we remove it
+        // from the implicit dependencies.
+        "ravenwood-runtime",
     ],
+    defaults: ["RavenwoodMinimumTest-defaults"],
 }
 
 build = [
