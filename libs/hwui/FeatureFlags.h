@@ -33,7 +33,7 @@ inline bool use_fontation_by_default() {
 }
 
 inline bool lazy_font_loading() {
-    static bool flag = com_android_text_flags_lazy_font_loading();
+    static bool flag = com_android_text_flags_lazy_font_loading2();
     return flag;
 }
 

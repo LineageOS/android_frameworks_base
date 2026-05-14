@@ -248,7 +248,7 @@ flag {
 }
 
 flag {
-  name: "lazy_font_loading"
+  name: "lazy_font_loading2"
   namespace: "text"
   description: "Lazy load font data from file when it is needed."
   bug: "466421081"
