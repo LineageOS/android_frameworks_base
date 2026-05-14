@@ -236,9 +236,9 @@ flag {
 }
 
 flag {
-    name: "enable_notes_role_bookmarks_shortcut"
+    name: "enable_notes_role_bookmarks_kb_shortcut"
     namespace: "note"
-    description: "Enables using bookmarks for notes role shortcut"
+    description: "Enables using bookmarks for notes role keyboard shortcut"
     bug: "502283250"
     metadata {
         purpose: PURPOSE_BUGFIX

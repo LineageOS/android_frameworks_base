@@ -16,7 +16,7 @@
 
 package android.hardware.input;
 
-import static com.android.hardware.input.Flags.enableNotesRoleBookmarksShortcut;
+import static com.android.hardware.input.Flags.enableNotesRoleBookmarksKbShortcut;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,8 +45,8 @@ public interface AppLaunchData {
     @Nullable
     static AppLaunchData createLaunchDataForRole(@NonNull String role) {
         if (RoleManager.ROLE_NOTES.equals(role)) {
-            if (!enableNotesRoleBookmarksShortcut()) {
-                // When enableNotesRoleBookmarksShortcut is false, the Notes role
+            if (!enableNotesRoleBookmarksKbShortcut()) {
+                // When enableNotesRoleBookmarksKbShortcut is false, the Notes role
                 // gesture is created in the InputGestureManager#initSystemShortcuts.
                 return null;
             } else {
