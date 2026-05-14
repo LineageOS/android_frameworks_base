@@ -1809,6 +1809,17 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     public static final long ENABLE_FLUID_RESIZING = 460405642L;
 
     /**
+     * This change id enables the "launch games in fullscreen" feature from a per-app override.
+     * When enabled, the app will launch in fullscreen mode on desktop environments.
+     * @hide
+     */
+    @ChangeId
+    @Disabled
+    @Overridable
+    @FlaggedApi(Flags.FLAG_LAUNCH_GAMES_IN_FULLSCREEN_BY_ALLOWLIST)
+    public static final long FORCE_LAUNCH_FULLSCREEN_FROM_DESKTOP = 492280747L;
+
+    /**
      * Optional set of a certificates identifying apps that are allowed to embed this activity. From
      * the "knownActivityEmbeddingCerts" attribute.
      */

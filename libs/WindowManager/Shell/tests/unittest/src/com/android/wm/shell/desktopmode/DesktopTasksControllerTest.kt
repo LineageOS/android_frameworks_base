@@ -421,6 +421,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 MAX_TASK_LIMIT,
             )
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
+        doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
         homeIntentProvider = HomeIntentProvider(context)
 
         mContext.getOrCreateTestableResources().apply {
@@ -4805,8 +4806,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
-        val baseActivity = fullscreenTask.baseActivity
-        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(baseActivity)).thenReturn(true)
+        doReturn(true).whenever(desktopModeCompatPolicy)
+            .isPackageLaunchInFullscreen(fullscreenTask.topActivityInfo)
 
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
 
@@ -4819,8 +4820,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
-        val baseActivity = fullscreenTask.baseActivity
-        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(baseActivity)).thenReturn(true)
+        val topActivityInfo = fullscreenTask.topActivityInfo
+        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(topActivityInfo))
+            .thenReturn(true)
 
         val transition = Binder()
         val wct = controller.handleRequest(transition, createTransition(fullscreenTask))

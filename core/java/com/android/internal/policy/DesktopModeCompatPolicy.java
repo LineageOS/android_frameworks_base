@@ -22,6 +22,7 @@ import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
 
 import android.Manifest;
+import android.app.compat.CompatChanges;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -254,10 +255,13 @@ public class DesktopModeCompatPolicy {
     }
 
     /** Returns true if the package should be launched in fullscreen by default when in desktop. */
-    public boolean isPackageLaunchInFullscreen(@Nullable ComponentName baseActivity) {
+    public boolean isPackageLaunchInFullscreen(@Nullable ActivityInfo activityInfo) {
         if (!Flags.launchGamesInFullscreenByAllowlist()) return false;
-        if (baseActivity == null) return false;
-        final String packageName = baseActivity.getPackageName();
+        if (activityInfo == null) return false;
+        if (activityInfo.isChangeEnabled(ActivityInfo.FORCE_LAUNCH_FULLSCREEN_FROM_DESKTOP)) {
+            return true;
+        }
+        final String packageName = activityInfo.packageName;
         if (packageName == null) return false;
         return mConfigLaunchInFullscreenPackages.contains(packageName);
     }

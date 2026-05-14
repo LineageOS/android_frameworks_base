@@ -25,6 +25,7 @@ import android.app.ActivityManager;
 import android.app.WindowConfiguration;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.view.Display;
@@ -55,6 +56,7 @@ public final class TestRunningTaskInfoBuilder {
     private boolean mIsActivityStackTransparent = false;
     private int mNumActivities = 1;
     private long mLastActiveTime;
+    private ActivityInfo mTopActivityInfo = null;
 
     public TestRunningTaskInfoBuilder() {
         this(null);
@@ -179,6 +181,11 @@ public final class TestRunningTaskInfoBuilder {
         return this;
     }
 
+    public TestRunningTaskInfoBuilder setTopActivityInfo(ActivityInfo topActivityInfo) {
+        mTopActivityInfo = topActivityInfo;
+        return this;
+    }
+
     public ActivityManager.RunningTaskInfo build() {
         final ActivityManager.RunningTaskInfo info = new ActivityManager.RunningTaskInfo();
         info.taskId = (mTaskId == INVALID_TASK_ID) ? sNextTaskId++ : mTaskId;
@@ -190,6 +197,7 @@ public final class TestRunningTaskInfoBuilder {
         info.configuration.windowConfiguration.setActivityType(mActivityType);
         info.configuration.windowConfiguration.setWindowingMode(mWindowingMode);
         info.topActivityType = mTopActivityType;
+        info.topActivityInfo = mTopActivityInfo;
         info.token = mToken;
         info.isResizeable = true;
         info.supportsMultiWindow = true;
