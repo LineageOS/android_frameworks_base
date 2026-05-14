@@ -74,10 +74,21 @@ fun AvControlsPanelContent(
         horizontalAlignment = Alignment.Start,
         modifier = modifier,
     ) {
-        SensorAccessButton(
-            viewModelFactory = viewModel.sensorActivityViewModelFactory,
-            setCurrentPage = setCurrentPage,
-        )
+        val privacyButtonsViewModel =
+            rememberViewModel("MainPage.privacyButtonsViewModel") {
+                viewModel.privacyButtonsViewModelFactory.create()
+            }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SensorAccessButton(
+                viewModelFactory = viewModel.sensorActivityViewModelFactory,
+                setCurrentPage = setCurrentPage,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            PrivacyButtons(viewModel = privacyButtonsViewModel, modifier = Modifier.fillMaxHeight())
+        }
         ControlsGrid(viewModel = viewModel, setCurrentPage = setCurrentPage)
     }
 }

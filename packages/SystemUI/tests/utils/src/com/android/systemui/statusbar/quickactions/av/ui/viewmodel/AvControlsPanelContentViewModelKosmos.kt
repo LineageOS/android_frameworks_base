@@ -37,6 +37,7 @@ val Kosmos.avControlsPanelContentViewModelFactory: AvControlsPanelContentViewMod
                     studioMicViewModelFactory = studioMicViewModelFactory,
                     liveCaptionsViewModelFactory = liveCaptionsViewModelFactory,
                     cameraFramingViewModelFactory = cameraFramingViewModelFactory,
+                    privacyButtonsViewModelFactory = privacyButtonsViewModelFactory,
                     setCurrentPage = setCurrentPage,
                 )
             }
