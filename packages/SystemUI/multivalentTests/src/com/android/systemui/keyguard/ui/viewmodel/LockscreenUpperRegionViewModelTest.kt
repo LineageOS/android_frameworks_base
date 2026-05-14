@@ -23,8 +23,12 @@ import com.android.systemui.common.ui.data.repository.fakeConfigurationRepositor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardClockRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.domain.interactor.keyguardClockInteractor
 import com.android.systemui.keyguard.shared.model.ClockSize
+import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.keyguard.shared.model.TransitionState
+import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
@@ -125,6 +129,75 @@ class LockscreenUpperRegionViewModelTest(flags: FlagsParameterization) : SysuiTe
             runCurrent()
             assertThat(underTest.unfoldTranslations.start).isZero()
             assertThat(underTest.unfoldTranslations.end).isZero()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun shouldSkipTransition_transitioningFromOff() =
+        kosmos.runTest {
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.OFF,
+                    to = KeyguardState.LOCKSCREEN,
+                    value = 0f,
+                    transitionState = TransitionState.STARTED,
+                    ownerName = "LockscreenUpperRegionViewModelTest",
+                )
+            )
+            runCurrent()
+            assertThat(underTest.shouldSkipTransition).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun shouldSkipTransition_transitioningFromDozing() =
+        kosmos.runTest {
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.DOZING,
+                    to = KeyguardState.LOCKSCREEN,
+                    value = 0f,
+                    transitionState = TransitionState.STARTED,
+                    ownerName = "LockscreenUpperRegionViewModelTest",
+                )
+            )
+            runCurrent()
+            assertThat(underTest.shouldSkipTransition).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun shouldSkipTransition_finishedFromDozing() =
+        kosmos.runTest {
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.DOZING,
+                    to = KeyguardState.LOCKSCREEN,
+                    value = 0f,
+                    transitionState = TransitionState.STARTED,
+                    ownerName = "LockscreenUpperRegionViewModelTest",
+                )
+            )
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.DOZING,
+                    to = KeyguardState.LOCKSCREEN,
+                    value = .5f,
+                    transitionState = TransitionState.RUNNING,
+                    ownerName = "LockscreenUpperRegionViewModelTest",
+                )
+            )
+            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.DOZING,
+                    to = KeyguardState.LOCKSCREEN,
+                    value = 1f,
+                    transitionState = TransitionState.FINISHED,
+                    ownerName = "LockscreenUpperRegionViewModelTest",
+                )
+            )
+            runCurrent()
+            assertThat(underTest.shouldSkipTransition).isFalse()
         }
 
     private fun Kosmos.setupState(hasNotifications: Boolean = false) {
