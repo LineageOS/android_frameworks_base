@@ -10165,13 +10165,26 @@ public class WindowManagerService extends IWindowManager.Stub
      */
     private int sanitizeInputFeatures(int inputFeatures, String windowName, int callingUid,
             int callingPid, boolean isTrustedOverlay) {
-        // Restrict un-setting INPUT_FEATURE_FOCUS_ON_TOUCH to callers with MANAGE_ACTIVITY_TASKS
+        // Restrict setting INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH and
+        // INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH to callers with MANAGE_ACTIVITY_TASKS permission.
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
-            if ((inputFeatures & WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH) == 0) {
+            if ((inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH) != 0) {
                 if (!hasPermission(MANAGE_ACTIVITY_TASKS, callingPid, callingUid)) {
-                    throw new SecurityException("Cannot unset INPUT_FEATURE_FOCUS_ON_TOUCH from '"
-                            + windowName + "' because it doesn't have MANAGE_ACTIVITY_TASKS "
-                            + "permission");
+                    throw new SecurityException(
+                            "Cannot set INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH from '"
+                                    + windowName + "' because it doesn't have "
+                                    + "MANAGE_ACTIVITY_TASKS permission");
+                }
+            }
+
+            if ((inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH) != 0) {
+                if (!hasPermission(MANAGE_ACTIVITY_TASKS, callingPid, callingUid)) {
+                    throw new SecurityException("Cannot set "
+                            + "INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH "
+                            + "from '" + windowName + "' because it doesn't have "
+                            + "MANAGE_ACTIVITY_TASKS permission");
                 }
             }
         }

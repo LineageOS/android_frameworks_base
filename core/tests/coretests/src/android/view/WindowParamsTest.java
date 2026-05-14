@@ -96,11 +96,4 @@ public class WindowParamsTest {
                 break;
         }
     }
-
-    @Test
-    public void testDefaultFocusOnTouch_enabled() {
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams();
-        assertEquals(WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH,
-                params.inputFeatures & WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH);
-    }
 }

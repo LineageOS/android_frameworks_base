@@ -3290,6 +3290,30 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void testFindFocusedWindow_skipsWhenSkipFocusDuringSearchFlagSet() {
+        final Task task = createTask(mDisplayContent);
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task).build();
+        final WindowState win = newWindowBuilder("win", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity)
+                .build();
+        activity.setVisibleRequested(true);
+        win.setVisibleRequested(true);
+
+        mDisplayContent.setFocusedApp(activity);
+
+        // By default, the window should be the focused window.
+        assertEquals(win, mDisplayContent.findFocusedWindow());
+
+        // Set the skip flag!
+        win.mAttrs.inputFeatures
+                |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+
+        // The window should NOT be the focused window now!
+        assertNotEquals(win, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
     public void testKeepClearAreasMultipleWindows() {
         final var navBarWin = newWindowBuilder("navBarWin", TYPE_NAVIGATION_BAR).build();
         final Rect rect1 = new Rect(0, 0, 10, 10);
