@@ -353,7 +353,7 @@ public final class DataFlowSink implements AutoCloseable {
                         "seekToSource() offset must be less than or equal to the current size of"
                                 + " the data flow.");
             }
-            mEndpoint.sinkSyncToSource(mContext, offsetFromSource);
+            mEndpoint.sinkSyncToSource(this, offsetFromSource);
         }
     }
 
@@ -368,7 +368,7 @@ public final class DataFlowSink implements AutoCloseable {
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
     public boolean canSourceOverwriteReadPosition() {
         try (ApiGuard guard = acquireApiGuard()) {
-            return mEndpoint.sinkSourceCanOverwriteReadPosition(mContext);
+            return mEndpoint.sinkSourceCanOverwriteReadPosition(this);
         }
     }
 
@@ -398,7 +398,7 @@ public final class DataFlowSink implements AutoCloseable {
     @IntRange(from = 0)
     public int size() {
         try (ApiGuard guard = acquireApiGuard()) {
-            return mEndpoint.sinkSize(mContext);
+            return mEndpoint.sinkSize(this);
         }
     }
 
@@ -461,12 +461,17 @@ public final class DataFlowSink implements AutoCloseable {
                 cancelOp.mGuard.close();
             }
         }
-        mEndpoint.removeSink(mContext, notifySource);
+        mEndpoint.removeSink(mContext.id, notifySource);
     }
 
     /** Cancels this sink due to a runtime event like permissions revocation. */
     /* package */ void cancel() {
         mCancelled.set(true);
+    }
+
+    /** Returns the id of the data flow this sink reads from. */
+    /* package */ DataFlowId getDataFlowId() {
+        return mContext.id;
     }
 
     /**
@@ -536,7 +541,7 @@ public final class DataFlowSink implements AutoCloseable {
     }
 
     private DataFlowData requestDataInternal(int elementCount, boolean allOrNothing) {
-        return mEndpoint.sinkRequestData(mContext, mConfig, elementCount, allOrNothing);
+        return mEndpoint.sinkRequestData(this, elementCount, allOrNothing);
     }
 
     private ApiGuard acquireApiGuard() {
