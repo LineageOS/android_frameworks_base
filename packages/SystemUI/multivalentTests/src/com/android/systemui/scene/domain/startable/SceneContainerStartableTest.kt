@@ -2538,6 +2538,44 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
+    fun handleOcclusionAndDreaming_unoccludeFromDreamToLockscreen_whenUnlockedButNotEntered() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val dreamTaskInfo =
+                RunningTaskInfo().apply {
+                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
+                }
+            // Use an insecure auth method so the device is unlocked but still on the lockscreen
+            prepareState(
+                isDeviceUnlocked = true,
+                initialSceneKey = Scenes.Lockscreen,
+                authenticationMethod = AuthenticationMethodModel.None,
+                isKeyguardEnabled = true,
+            )
+
+            assertThat(authenticationInteractor.authenticationMethod.value)
+                .isEqualTo(AuthenticationMethodModel.None)
+            assertThat(keyguardEnabledInteractor.isKeyguardEnabled.value).isTrue()
+            assertThat(deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked).isTrue()
+            assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+            underTest.start()
+            runCurrent()
+
+            // Start dreaming
+            keyguardOcclusionInteractor.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+            assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+            // Stop dreaming
+            keyguardOcclusionInteractor.setOccludedFromWm(false)
+
+            // Should return to Lockscreen because device is not "entered" yet
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
     fun handleOcclusionAndDreaming_unoccludeFromDreamToGone_whenUnlocked() =
         kosmos.runTest {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
