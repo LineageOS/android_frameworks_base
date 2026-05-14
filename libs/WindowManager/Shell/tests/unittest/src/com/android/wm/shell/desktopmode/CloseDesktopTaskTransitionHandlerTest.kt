@@ -39,6 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Answers
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -137,7 +138,8 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
     @Test
     fun startAnimation_closeTransitionClosingFreeformTask_returnsTrueAndAppliesTransaction() {
-        val startTransaction = mock<SurfaceControl.Transaction>()
+        val startTransaction =
+            mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         val info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM))
         val animates =
             handler.startAnimation(
@@ -149,6 +151,9 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
             )
 
         assertTrue("Should animate closing freeform task close transition", animates)
+        verify(startTransaction).setPosition(closingTaskLeash, 0f, 0f)
+        verify(startTransaction).setWindowCrop(closingTaskLeash, 0, 0)
+        verify(startTransaction).show(closingTaskLeash)
         // Verifies that startTransaction is applied to prevent leaks when the transition is handled
         verify(startTransaction).apply()
     }
