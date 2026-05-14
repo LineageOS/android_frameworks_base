@@ -73,6 +73,7 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasActivities;
+        private final boolean mHasRecentTasks;
         private final int mActivityStateFlags;
         private final long mPerceptibleTaskStoppedTimeMillis;
         private final boolean mHasIntrinsicImplicitCpuTime;
@@ -107,6 +108,7 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasActivities = builder.mHasActivities;
+            mHasRecentTasks = builder.mHasRecentTasks;
             mActivityStateFlags = builder.mActivityStateFlags;
             mPerceptibleTaskStoppedTimeMillis = builder.mPerceptibleTaskStoppedTimeMillis;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
@@ -236,6 +238,11 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean hasRecentTasks() {
+            return mHasRecentTasks;
+        }
+
+        @Override
         int getActivityStateFlags() {
             return mActivityStateFlags;
         }
@@ -311,6 +318,7 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasActivities = false;
+            private boolean mHasRecentTasks = false;
             private int mActivityStateFlags = 0;
             private long mPerceptibleTaskStoppedTimeMillis = -1;
             private boolean mHasIntrinsicImplicitCpuTime = false;
@@ -409,6 +417,11 @@ final class TestGraphElements {
 
             Builder withHasActivities(boolean hasActivities) {
                 mHasActivities = hasActivities;
+                return this;
+            }
+
+            Builder withHasRecentTasks(boolean hasRecentTasks) {
+                mHasRecentTasks = hasRecentTasks;
                 return this;
             }
 

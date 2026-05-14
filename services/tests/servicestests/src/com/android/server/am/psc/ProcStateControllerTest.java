@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_RECENT;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
@@ -999,6 +1000,42 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateHasRecentTasksPolicy_HasRecentTasks() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasRecentTasks(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasRecentTasksPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_RECENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_RECENT);
+    }
+
+    @Test
+    public void evaluateHasRecentTasksPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasRecentTasks(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_CACHED_RECENT,
+                ProcStateController.evaluateHasRecentTasksPolicy(edge));
+    }
+
+    @Test
+    public void evaluateHasRecentTasksPolicy_NoRecentTasks() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasRecentTasks(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasRecentTasksPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 

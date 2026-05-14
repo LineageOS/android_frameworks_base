@@ -571,6 +571,10 @@ final class ProcessGraph {
             return mProc.getPerceptibleTaskStoppedTimeMillis();
         }
 
+        boolean hasRecentTasks() {
+            return mProc.getHasRecentTasks();
+        }
+
         boolean isReceivingBroadcast() {
             return mProc.getReceivers().isReceivingBroadcast();
         }
