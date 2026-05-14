@@ -80,6 +80,7 @@ import com.android.systemui.screenrecord.data.repository.screenRecordRepository
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.shade.data.repository.statusBarTouchShadeDisplayPolicy
 import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.notificationElement
 import com.android.systemui.shade.domain.interactor.qsElement
 import com.android.systemui.shade.shadeTestUtil
@@ -1500,6 +1501,42 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             underTest.onStatusBarLongPressed()
 
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        }
+
+    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION)
+    @Test
+    fun onStatusBarLongPressed_bouncerShowing_singleShade_doesNotExpandShade() =
+        kosmos.runTest {
+            enableSingleShade()
+            val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
+            showOverlay(Overlays.Bouncer)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+
+            assertThat(bouncerShowing).isTrue()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+            underTest.onStatusBarLongPressed()
+
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        }
+
+    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION, FLAG_DUAL_SHADE)
+    @Test
+    fun onStatusBarLongPressed_bouncerShowing_dualShade_doesNotExpandShade() =
+        kosmos.runTest {
+            enableDualShade()
+            val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
+            showOverlay(Overlays.Bouncer)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            assertThat(bouncerShowing).isTrue()
+            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+
+            underTest.onStatusBarLongPressed()
+
+            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
         }
 
     @Test
