@@ -71,6 +71,9 @@ final class TestGraphElements {
         private final boolean mHasExecutingServices;
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
+        private final boolean mHasActivities;
+        private final int mActivityStateFlags;
+        private final long mPerceptibleTaskStoppedTimeMillis;
         private final boolean mHasIntrinsicImplicitCpuTime;
         private final boolean mForcedToImportant;
         private boolean mToastActive;
@@ -101,6 +104,9 @@ final class TestGraphElements {
             mHasExecutingServices = builder.mHasExecutingServices;
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
+            mHasActivities = builder.mHasActivities;
+            mActivityStateFlags = builder.mActivityStateFlags;
+            mPerceptibleTaskStoppedTimeMillis = builder.mPerceptibleTaskStoppedTimeMillis;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
             mForcedToImportant = builder.mForcedToImportant;
             mToastActive = builder.mToastActive;
@@ -218,6 +224,21 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean getHasActivities() {
+            return mHasActivities;
+        }
+
+        @Override
+        int getActivityStateFlags() {
+            return mActivityStateFlags;
+        }
+
+        @Override
+        long getPerceptibleTaskStoppedTimeMillis() {
+            return mPerceptibleTaskStoppedTimeMillis;
+        }
+
+        @Override
         boolean hasIntrinsicImplicitCpuTime() {
             return mHasIntrinsicImplicitCpuTime;
         }
@@ -281,6 +302,9 @@ final class TestGraphElements {
             private boolean mHasExecutingServices = false;
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
+            private boolean mHasActivities = false;
+            private int mActivityStateFlags = 0;
+            private long mPerceptibleTaskStoppedTimeMillis = -1;
             private boolean mHasIntrinsicImplicitCpuTime = false;
             private boolean mForcedToImportant = false;
             private boolean mToastActive = false;
@@ -367,6 +391,21 @@ final class TestGraphElements {
 
             Builder withRunningRemoteAnimation(boolean isRunningRemoteAnimation) {
                 mIsRunningRemoteAnimation = isRunningRemoteAnimation;
+                return this;
+            }
+
+            Builder withHasActivities(boolean hasActivities) {
+                mHasActivities = hasActivities;
+                return this;
+            }
+
+            Builder withActivityStateFlags(int activityStateFlags) {
+                mActivityStateFlags = activityStateFlags;
+                return this;
+            }
+
+            Builder withPerceptibleTaskStoppedTimeMillis(long perceptibleTaskStoppedTimeMillis) {
+                mPerceptibleTaskStoppedTimeMillis = perceptibleTaskStoppedTimeMillis;
                 return this;
             }
 
