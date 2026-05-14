@@ -841,8 +841,6 @@ class BubbleBarLayerViewTest {
                 expandedViewManager,
                 bubble,
                 bubbleTaskView,
-                mainExecutor,
-                bgExecutor,
                 bubbleLogger,
                 bubbleFeatureConfig,
             )

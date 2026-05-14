@@ -239,8 +239,7 @@ public class BubbleViewInfoTask {
                 BubbleLog.d("BubbleViewInfoTask.updateViewInfo() initializing bubble bar"
                         + " expanded view key=%s", mBubble.getKey());
                 viewInfo.bubbleBarExpandedView.initialize(mExpandedViewManager.get(),
-                        positioner, mFeatureConfig, false /* isOverflow */, mBubble,
-                        viewInfo.taskView);
+                        positioner, false /* isOverflow */, mBubble, viewInfo.taskView);
             }
         }
 

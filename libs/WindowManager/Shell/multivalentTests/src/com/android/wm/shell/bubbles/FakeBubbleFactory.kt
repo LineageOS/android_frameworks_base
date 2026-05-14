@@ -26,7 +26,6 @@ import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.BubbleViewInfoTask.BubbleViewInfo
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView
 import com.android.wm.shell.bubbles.logging.BubbleLogger
-import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 
@@ -40,8 +39,6 @@ class FakeBubbleFactory {
             expandedViewManager: BubbleExpandedViewManager,
             bubble: Bubble,
             bubbleTaskView: BubbleTaskView,
-            mainExecutor: TestShellExecutor,
-            bgExecutor: TestShellExecutor,
             bubbleLogger: BubbleLogger = BubbleLogger(UiEventLoggerFake()),
             bubbleFeatureConfig: BubbleFeatureConfig = FakeBubbleFeatureConfig(),
         ): BubbleBarExpandedView {
@@ -55,7 +52,6 @@ class FakeBubbleFactory {
                         initialize(
                             expandedViewManager,
                             bubblePositioner,
-                            bubbleFeatureConfig,
                             false, /* isOverflow */
                             bubble,
                             bubbleTaskView,

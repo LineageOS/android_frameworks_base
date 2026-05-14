@@ -133,11 +133,11 @@ class BubbleBarExpandedViewTest {
                 .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
                 as BubbleBarExpandedView
         bubbleExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        bubbleExpandedView.mFeatureConfig = FakeBubbleFeatureConfig()
         bubbleExpandedView.mBubblePolicyHelper = bubblePolicyHelper
         bubbleExpandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -243,7 +243,6 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -281,7 +280,6 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -323,7 +321,6 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -359,7 +356,6 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */
@@ -382,7 +378,6 @@ class BubbleBarExpandedViewTest {
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             taskView,
@@ -401,11 +396,11 @@ class BubbleBarExpandedViewTest {
                 .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
                 as BubbleBarExpandedView
         expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        expandedView.mFeatureConfig = featureConfig
 
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            featureConfig,
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -428,11 +423,11 @@ class BubbleBarExpandedViewTest {
                 .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
                 as BubbleBarExpandedView
         expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        expandedView.mFeatureConfig = featureConfig
 
         expandedView.initialize(
             expandedViewManager,
             positioner,
-            featureConfig,
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -600,7 +595,6 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */
@@ -634,7 +628,6 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             true /* isOverflow */,
             null, /* bubble */
             null, /* bubbleTaskView */

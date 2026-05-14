@@ -208,6 +208,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
 
     // Ditto here - should be package private.
     @VisibleForTesting
+    @Inject
     public BubbleFeatureConfig mFeatureConfig;
 
     @VisibleForTesting
@@ -260,14 +261,12 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     /** Initializes the view, must be called before doing anything else. */
     public void initialize(BubbleExpandedViewManager expandedViewManager,
             BubblePositioner positioner,
-            BubbleFeatureConfig featureConfig,
             boolean isOverflow,
             @Nullable Bubble bubble,
             @Nullable BubbleTaskView bubbleTaskView) {
         mBubble = bubble;
         mManager = expandedViewManager;
         mPositioner = positioner;
-        mFeatureConfig = featureConfig;
 
         if (mFeatureConfig != null && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
             setElevation(
