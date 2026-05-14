@@ -136,3 +136,10 @@ flag {
   description: "Platform-side flag to control interactions related to multi-proxy support."
   bug: "463367733"
 }
+
+flag {
+  name: "move_connect_hooks_to_bpf"
+  namespace: "android_core_networking"
+  description: "Flag for moving the socket connect hooks in Netd to eBPF"
+  bug: "513034606"
+}
