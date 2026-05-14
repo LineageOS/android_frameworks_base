@@ -17,6 +17,7 @@
 package com.android.server.locksettings;
 
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.security.Flags.improveRorDebugability;
 
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_ESCROW_NOT_READY;
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_KEYSTORE_FAILURE;
@@ -1096,8 +1097,19 @@ class RebootEscrowManager {
         RebootEscrowProviderInterface provider = mInjector.getRebootEscrowProvider();
         String providerType = provider == null ? "null" : String.valueOf(provider.getType());
         pw.print("RebootEscrowProvider type is " + providerType);
-
         pw.println();
+
+        if (improveRorDebugability()) {
+            if (provider == null) {
+                pw.println("RebootEscrowProvider not set");
+            } else {
+                pw.printf("RebootEscrowProvider class is %s\n", provider.getClass().getName());
+                pw.increaseIndent();
+                provider.dump(pw, /* args= */ null);
+                pw.decreaseIndent();
+            }
+        }
+
         pw.println("Event log:");
         pw.increaseIndent();
         mEventLog.dump(pw);

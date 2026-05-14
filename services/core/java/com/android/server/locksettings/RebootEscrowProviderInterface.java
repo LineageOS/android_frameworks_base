@@ -17,6 +17,8 @@
 package com.android.server.locksettings;
 
 import android.annotation.IntDef;
+import android.annotation.Nullable;
+import android.util.IndentingPrintWriter;
 
 import java.io.IOException;
 import java.lang.annotation.Retention;
@@ -68,4 +70,14 @@ public interface RebootEscrowProviderInterface {
      * Saves the given RebootEscrowKey, optionally encrypt the storage with the encryptionKey.
      */
     boolean storeRebootEscrowKey(RebootEscrowKey escrowKey, SecretKey encryptionKey);
+
+    /**
+     * Dumps its external state.
+     *
+     * @param writer where to dump it
+     * @param args dumpsys args
+     */
+    default void dump(IndentingPrintWriter writer, @Nullable String[] args) {
+        writer.printf("%s doesn't implement dump(...)\n", getClass().getSimpleName());
+    }
 }

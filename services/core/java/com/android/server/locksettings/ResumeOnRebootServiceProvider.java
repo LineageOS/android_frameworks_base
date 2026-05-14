@@ -36,6 +36,7 @@ import android.os.UserHandle;
 import android.provider.DeviceConfig;
 import android.service.resumeonreboot.IResumeOnRebootService;
 import android.service.resumeonreboot.ResumeOnRebootService;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -212,6 +213,12 @@ public class ResumeOnRebootServiceProvider {
             }
             return resultCallback.getResult().getByteArray(
                     ResumeOnRebootService.UNWRAPPED_BLOB_KEY);
+        }
+
+        void dump(IndentingPrintWriter pw) {
+            pw.printf("TAG: %s\n", TAG);
+            pw.printf("component: %s\n", ComponentName.flattenToShortString(mComponentName));
+            pw.printf("connected: %b\n", isConnected());
         }
 
         private void throwTypedException(ParcelableException exception)
