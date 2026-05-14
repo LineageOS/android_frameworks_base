@@ -105,16 +105,17 @@
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"A aplicación ou a túa organización non permite realizar capturas de pantalla"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"O teu administrador de TI bloqueou a opción de facer capturas de pantalla"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Copiar"</string>
-    <string name="screenshot_copy_description" msgid="2890150686381938858">"Botón para copiar a captura de pantalla no portapapeis"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"Copiar a captura de pantalla no portapapeis"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
-    <string name="screenshot_edit_description" msgid="7802378587672433507">"Botón para editar a captura de pantalla"</string>
+    <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar a captura de pantalla"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Compartir"</string>
-    <string name="screenshot_share_description" msgid="2654362001720033972">"Botón para compartir a captura de pantalla"</string>
+    <string name="screenshot_share_description" msgid="2861628935812656612">"Compartir captura de pantalla"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capturar máis"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Ignorar a captura de pantalla"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Pechar a mensaxe do perfil de traballo"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Ver"</string>
-    <string name="screenshot_open_in_folder_description" msgid="2181459418652236210">"Botón para ver a captura de pantalla en Ficheiros"</string>
+    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
+    <skip />
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Vista previa da captura de pantalla"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Bordo superior: <xliff:g id="PERCENT">%1$d</xliff:g> %%"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Bordo inferior: <xliff:g id="PERCENT">%1$d</xliff:g> %%"</string>
@@ -181,7 +182,6 @@
     <string name="screen_record_undo" msgid="7942716736019800870">"Desfacer"</string>
     <string name="screen_record_take_another" msgid="5877933424208100617">"Nova"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"Editar"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"Eliminar"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"Queres eliminar esta gravación?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Se eliminas a gravación, eliminarase o ficheiro de vídeo do teu dispositivo."</string>
     <string name="screen_record_play" msgid="4732544724679889445">"Reproducir"</string>
@@ -234,6 +234,14 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Abrir a gravación da pantalla no xestor de ficheiros"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Eliminar a gravación da pantalla"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Abre a gravación da pantalla na aplicación de visualización"</string>
+    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
+    <skip />
+    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
+    <skip />
+    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
+    <skip />
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Mostrar clics e teclas"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"Audio do dispositivo"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Micrófono"</string>
@@ -294,6 +302,8 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Analizando cara"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Enviar"</string>
     <string name="cancel" msgid="1089011503403416730">"Cancelar"</string>
+    <!-- no translation found for delete (935459247708791140) -->
+    <skip />
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Logotipo da aplicación"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Confirmar"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Tentar de novo"</string>
@@ -688,6 +698,10 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"seleccionar widget"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"quitar o widget"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"colocar o widget seleccionado"</string>
+    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
+    <skip />
+    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
+    <skip />
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Widgets da pantalla de bloqueo"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Calquera persoa poderá ver os widgets da túa pantalla de bloqueo, mesmo co dispositivo bloqueado."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"anular a selección do widget"</string>
@@ -710,8 +724,7 @@
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Editar <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Acceder a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Máis protectores de pantalla"</string>
-    <!-- no translation found for dreams_switcher_accessibility_action (8974522217487019772) -->
-    <skip />
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"Abrir o menú de selección de protectores de pantalla"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Cambiar usuario"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menú despregable"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"Eliminaranse todas as aplicacións e datos desta sesión."</string>
@@ -1187,6 +1200,8 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Arrastrar para reordenar o deseño"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edición"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Deseño"</string>
+    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Tocar para colocar os atallos"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Tocar para colocar o compoñente"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Editar os atallos"</string>
@@ -1237,9 +1252,19 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Non activar"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Activar atallo"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"O atallo de teclado para usar a inversión da cor é <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Esta función escurece as pantallas claras. Tamén aclarea as pantallas escuras."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Queres activar o atallo de teclado de teclas de rebote?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"O atallo de teclado para usar as teclas de rebote é <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Ao usalo, o dispositivo ignorará as pulsacións repetidas rapidamente da mesma tecla."</string>
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
+    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
+    <skip />
+    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
     <skip />
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"O atallo do teclado para <xliff:g id="ID_1">%1$s</xliff:g> está activado"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"O atallo de teclado para usar <xliff:g id="ID_4">^4</xliff:g>, unha función de accesibilidade, é <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Isto permíteche achegar a pantalla rapidamente para ter o contido a maior tamaño. Cando a ampliación estea activada, preme <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> e \"+\" ou \"-\" para axustar o zoom."</string>
@@ -1636,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Hai polo menos un dispositivo, ou panel de dispositivo, dispoñible"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecciona unha aplicación de notas predeterminada para usar o atallo de tomar notas"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Seleccionar aplicación"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"As aplicacións de notas instaladas poden permitir o acceso ás túas notas na pantalla de bloqueo"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"Aceptar"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Notas na pantalla de bloqueo"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Mantén premido o atallo"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Cancelar"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Cambiar de pantalla agora"</string>
@@ -1845,6 +1867,8 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Icona de suxestións de ambiente"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Para abrir as notificacións, pasa o dedo desde a parte superior esquerda"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Para abrir Configuración rápida, pasa o dedo desde a parte superior dereita"</string>
+    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
+    <skip />
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Volver"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Iniciar sesión"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Accesibilidade"</string>
@@ -1852,7 +1876,6 @@
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"Seguinte"</string>
     <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"vai á páxina seguinte"</string>
     <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"volver"</string>
-    <string name="accessibility_close_overlay_box_description" msgid="8399871568780893724">"atrás"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"autocompletar"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"despregar"</string>
     <string name="location_button_text_precise_location" msgid="4441259889842542799">"Localización precisa"</string>
