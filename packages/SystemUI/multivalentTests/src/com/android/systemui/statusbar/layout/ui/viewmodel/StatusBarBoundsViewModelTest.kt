@@ -145,20 +145,6 @@ class StatusBarBoundsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun dateBounds_getsUpdatedWhenUpdateDateBoundsCalled() =
-        kosmos.runTest {
-            val firstRect = Rect(1, 2, 3, 4)
-            underTest.updateDateBounds(firstRect)
-
-            assertThat(underTest.dateBounds).isEqualTo(firstRect)
-
-            val newRect = Rect(5, 6, 7, 8)
-            underTest.updateDateBounds(newRect)
-
-            assertThat(underTest.dateBounds).isEqualTo(newRect)
-        }
-
-    @Test
     @EnableFlags(ClockModernization.FLAG_NAME)
     fun composeClockBounds_getsUpdatedWhenUpdateComposeClockBoundsCalled() =
         kosmos.runTest {

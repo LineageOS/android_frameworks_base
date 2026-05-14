@@ -1716,13 +1716,6 @@ flag {
 }
 
 flag {
-    name: "status_bar_date"
-    namespace: "systemui"
-    description: "Show date in the status bar for the desktop experience"
-    bug: "378545144"
-}
-
-flag {
     name: "status_bar_event_forwarding_modernization"
     namespace: "systemui"
     description: "Forward touch/click events directly from compose instead of relying on the "
