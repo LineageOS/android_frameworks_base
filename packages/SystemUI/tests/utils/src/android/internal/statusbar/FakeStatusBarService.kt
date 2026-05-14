@@ -23,8 +23,6 @@ import android.content.ComponentName
 import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.hardware.biometrics.IBiometricContextListener
-import android.hardware.biometrics.IBiometricSysuiReceiver
-import android.hardware.biometrics.PromptInfo
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback
 import android.media.INearbyMediaDevicesProvider
 import android.media.MediaRoute2Info
@@ -35,7 +33,6 @@ import android.os.UserHandle
 import android.util.ArrayMap
 import android.view.Display
 import android.view.KeyEvent
-import android.view.SurfaceControlViewHost
 import com.android.internal.infra.AndroidFuture
 import com.android.internal.logging.InstanceId
 import com.android.internal.statusbar.IAddTileResultCallback
@@ -361,26 +358,6 @@ class FakeStatusBarService : IStatusBarService.Stub() {
 
     override fun showPinningEscapeToast() {}
 
-    override fun showAuthenticationDialog(
-        promptInfo: PromptInfo,
-        sysuiReceiver: IBiometricSysuiReceiver,
-        sensorIds: IntArray,
-        credentialAllowed: Boolean,
-        requireConfirmation: Boolean,
-        userId: Int,
-        operationId: Long,
-        opPackageName: String,
-        requestId: Long,
-    ) {}
-
-    override fun onBiometricAuthenticated(modality: Int) {}
-
-    override fun onBiometricHelp(modality: Int, message: String) {}
-
-    override fun onBiometricError(modality: Int, error: Int, vendorCode: Int) {}
-
-    override fun hideAuthenticationDialog(requestId: Long) {}
-
     override fun setBiometicContextListener(listener: IBiometricContextListener) {}
 
     override fun setUdfpsRefreshRateCallback(callback: IUdfpsRefreshRateRequestCallback) {}
@@ -485,21 +462,6 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         displayId: Int,
         future: AndroidFuture<*>,
     ) {}
-
-    override fun onSurfacePackageAvailable(
-        requestId: Long,
-        surfacePackage: SurfaceControlViewHost.SurfacePackage?,
-        width: Int,
-        height: Int,
-    ) {}
-
-    override fun onNextTranslationOffsetUpdated(requestId: Long, offset: Int) {}
-
-    override fun pauseAuthentication(sessionId: Long) {}
-
-    override fun resumeAuthentication(sessionId: Long) {}
-
-    override fun setIsAuthenticationDelayed(sessionId: Long, isDelayed: Boolean) {}
 
     companion object {
         const val DEFAULT_DISPLAY_ID = Display.DEFAULT_DISPLAY

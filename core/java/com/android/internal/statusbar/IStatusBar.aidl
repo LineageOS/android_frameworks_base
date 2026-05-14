@@ -25,8 +25,6 @@ import android.content.ComponentName;
 import android.graphics.drawable.Icon;
 import android.graphics.Rect;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
-import android.hardware.biometrics.PromptInfo;
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.media.INearbyMediaDevicesProvider;
 import android.media.MediaRoute2Info;
@@ -204,42 +202,6 @@ oneway interface IStatusBar
     void showPinningEscapeToast();
 
     void showShutdownUi(boolean isReboot, String reason);
-
-    /**
-    * Used to show the authentication dialog (Biometrics, Device Credential).
-    */
-    void showAuthenticationDialog(in PromptInfo promptInfo, IBiometricSysuiReceiver sysuiReceiver,
-            in int[] sensorIds, boolean credentialAllowed, boolean requireConfirmation, int userId,
-            long operationId, String opPackageName, long requestId);
-    /**
-    * Used to notify the authentication dialog that a biometric has been authenticated.
-    */
-    void onBiometricAuthenticated(int modality);
-    /**
-    * Used to set a temporary message, e.g. fingerprint not recognized, finger moved too fast, etc.
-    */
-    void onBiometricHelp(int modality, String message);
-    /** Used to show an error - the dialog will dismiss after a certain amount of time. */
-    void onBiometricError(int modality, int error, int vendorCode);
-    /**
-    * Used to hide the authentication dialog, e.g. when the application cancels authentication.
-    */
-    void hideAuthenticationDialog(long requestId);
-
-    // Used to notify the authentication dialog that a surface package is available.
-    void onSurfacePackageAvailable(long requestId, in SurfacePackage surfacePackage, int width, int height);
-
-    // Used to notify the authentication dialog to activate and start biometric auth scanning.
-    void resumeAuthentication(long sessionId);
-
-    // Used to notify the authentication dialog to put back in delayed state.
-    void pauseAuthentication(long sessionId);
-
-    // Used to notify the authentication dialog to delay authentication.
-    void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
-
-    // Used to notify the authentication dialog that the next translation offset has been updated.
-    void onNextTranslationOffsetUpdated(long requestId, int offset);
 
     /* Used to notify the biometric service of events that occur outside of an operation. */
     void setBiometicContextListener(in IBiometricContextListener listener);

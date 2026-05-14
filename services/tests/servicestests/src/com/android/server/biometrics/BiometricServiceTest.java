@@ -58,6 +58,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -79,7 +80,8 @@ import android.hardware.biometrics.IBiometricEnabledOnKeyguardCallback;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricService;
 import android.hardware.biometrics.IBiometricServiceReceiver;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
+import android.hardware.biometrics.IBiometricSysuiCallback;
+import android.hardware.biometrics.IBiometricSysuiEvents;
 import android.hardware.biometrics.IIdentityCheckStateListener.WatchRangingState;
 import android.hardware.biometrics.IdentityCheckInfo;
 import android.hardware.biometrics.PromptInfo;
@@ -165,6 +167,12 @@ public class BiometricServiceTest {
     private static final String CREDENTIAL_SUBTITLE = "credential_subtitle";
     private static final String DEFAULT_SUBTITLE = "default_subtitle";
 
+    private static final String[] TEST_SENSOR_CONFIGS = {
+        "0:2:15", // ID0:Fingerprint:Strong
+        "1:8:15", // ID1:Face:Strong
+        "2:4:255", // ID2:Iris:Weak
+    };
+
     private static final int SENSOR_ID_FINGERPRINT = 0;
     private static final int SENSOR_ID_FACE = 1;
     private final ArgumentCaptor<IFingerprintAuthenticatorsRegisteredCallback.Stub>
@@ -242,6 +250,7 @@ public class BiometricServiceTest {
     private IAuthenticationPolicyService mAuthenticationPolicyService;
     @Mock
     private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+    @Mock private IBiometricSysuiEvents mBiometricSysui;
 
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
@@ -265,7 +274,6 @@ public class BiometricServiceTest {
         when(mContext.getDisplay()).thenReturn(display);
 
         when(mInjector.getActivityManagerService()).thenReturn(mock(IActivityManager.class));
-        when(mInjector.getStatusBarService()).thenReturn(mock(IStatusBarService.class));
         when(mInjector.getSettingObserver(any(), any(), any()))
                 .thenReturn(mock(BiometricService.SettingObserver.class));
         when(mInjector.getKeyStoreAuthorization()).thenReturn(mock(KeyStoreAuthorization.class));
@@ -318,13 +326,7 @@ public class BiometricServiceTest {
         when(mBiometricHandlerProvider.getBiometricCallbackHandler()).thenReturn(
                 new Handler(TestableLooper.get(this).getLooper()));
 
-        final String[] config = {
-                "0:2:15",  // ID0:Fingerprint:Strong
-                "1:8:15",  // ID1:Face:Strong
-                "2:4:255", // ID2:Iris:Weak
-        };
-
-        when(mInjector.getConfiguration(any())).thenReturn(config);
+        when(mInjector.getConfiguration(any())).thenReturn(TEST_SENSOR_CONFIGS);
     }
 
     @Test
@@ -350,7 +352,7 @@ public class BiometricServiceTest {
         waitForIdle();
 
         assertNull(mBiometricService.mAuthSession);
-        verify(mBiometricService.mStatusBarService).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
         verify(mReceiver1, never()).onError(anyInt(), anyInt(), anyInt());
     }
 
@@ -369,7 +371,7 @@ public class BiometricServiceTest {
         waitForIdle();
 
         assertNotNull(mBiometricService.mAuthSession);
-        verify(mBiometricService.mStatusBarService, never())
+        verify(mBiometricService.mBiometricSysui, never())
                 .hideAuthenticationDialog(eq(TEST_REQUEST_ID));
         assertEquals(STATE_CLIENT_DIED_CANCELLING,
                 mBiometricService.mAuthSession.getState());
@@ -384,7 +386,7 @@ public class BiometricServiceTest {
                 BiometricConstants.BIOMETRIC_ERROR_CANCELED,
                 0 /* vendorCode */);
         waitForIdle();
-        verify(mBiometricService.mStatusBarService).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
         verify(mReceiver1, never()).onError(anyInt(), anyInt(), anyInt());
         assertNull(mBiometricService.mAuthSession);
     }
@@ -397,6 +399,7 @@ public class BiometricServiceTest {
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         invokeAuthenticate(mBiometricService.mImpl, mReceiver1, false /* requireConfirmation */,
                 Authenticators.DEVICE_CREDENTIAL, false /* useDefaultSubtitle */,
@@ -418,6 +421,7 @@ public class BiometricServiceTest {
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         invokeAuthenticate(mBiometricService.mImpl, mReceiver1, false /* requireConfirmation */,
                 Authenticators.DEVICE_CREDENTIAL, false /* useDefaultSubtitle */,
@@ -428,16 +432,17 @@ public class BiometricServiceTest {
         assertEquals(STATE_SHOWING_DEVICE_CREDENTIAL,
                 mBiometricService.mAuthSession.getState());
         // StatusBar showBiometricDialog invoked
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
-                eq(true) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
+                        eq(true) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -445,6 +450,7 @@ public class BiometricServiceTest {
             Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         invokeAuthenticate(mBiometricService.mImpl, mReceiver1, false /* requireConfirmation */,
                 null /* authenticators */, false /* useDefaultSubtitle */,
@@ -462,6 +468,7 @@ public class BiometricServiceTest {
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
         mBiometricService.mImpl.registerAuthenticator(0 /* id */,
                 TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG,
                 mFingerprintAuthenticator);
@@ -516,16 +523,17 @@ public class BiometricServiceTest {
                 anyInt() /* vendorCode */);
 
         // StatusBar showBiometricDialog invoked with face, which was set up to be STRONG
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[] {SENSOR_ID_FACE}),
-                eq(false) /* credentialAllowed */,
-                eq(false) /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[] {SENSOR_ID_FACE}),
+                        eq(false) /* credentialAllowed */,
+                        eq(false) /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -536,6 +544,7 @@ public class BiometricServiceTest {
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
         mBiometricService.mImpl.registerAuthenticator(0 /* id */,
                 TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG,
                 mFingerprintAuthenticator);
@@ -719,16 +728,17 @@ public class BiometricServiceTest {
                 .startPreparedClient(cookieCaptor.getValue());
 
         // StatusBar showBiometricDialog invoked
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                any(),
-                eq(false) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        any(),
+                        eq(false) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
 
         // Hardware authenticated
         final byte[] HAT = generateRandomHAT();
@@ -740,10 +750,10 @@ public class BiometricServiceTest {
         assertEquals(STATE_AUTHENTICATED_PENDING_SYSUI,
                 mBiometricService.mAuthSession.getState());
         // Notify SystemUI hardware authenticated
-        verify(mBiometricService.mStatusBarService).onBiometricAuthenticated(TYPE_FINGERPRINT);
+        verify(mBiometricService.mBiometricSysui).onBiometricAuthenticated(TYPE_FINGERPRINT);
 
         // SystemUI sends callback with dismissed reason
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_BIOMETRIC_CONFIRM_NOT_REQUIRED,
                 null /* credentialAttestation */);
         waitForIdle();
@@ -776,16 +786,17 @@ public class BiometricServiceTest {
                 mBiometricService.mAuthSession.getState());
         assertEquals(Authenticators.DEVICE_CREDENTIAL,
                 mBiometricService.mAuthSession.mPromptInfo.getAuthenticators());
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
-                eq(true) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
+                        eq(true) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -817,7 +828,7 @@ public class BiometricServiceTest {
         verify(mKeyStoreAuthorization, never()).addAuthToken(any(byte[].class));
 
         // SystemUI sends confirm, HAT is sent to keystore and client is notified.
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_BIOMETRIC_CONFIRMED,
                 null /* credentialAttestation */);
         waitForIdle();
@@ -858,10 +869,11 @@ public class BiometricServiceTest {
         mBiometricService.mAuthSession.mSensorReceiver.onAuthenticationFailed(SENSOR_ID_FACE);
         waitForIdle();
 
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FACE),
-                eq(BiometricConstants.BIOMETRIC_PAUSED_REJECTED),
-                eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FACE),
+                        eq(BiometricConstants.BIOMETRIC_PAUSED_REJECTED),
+                        eq(0 /* vendorCode */));
         verify(mReceiver1).onAuthenticationFailed();
         assertEquals(STATE_AUTH_PAUSED, mBiometricService.mAuthSession.getState());
     }
@@ -877,10 +889,11 @@ public class BiometricServiceTest {
                 .onAuthenticationFailed(SENSOR_ID_FINGERPRINT);
         waitForIdle();
 
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FINGERPRINT),
-                eq(BiometricConstants.BIOMETRIC_PAUSED_REJECTED),
-                eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FINGERPRINT),
+                        eq(BiometricConstants.BIOMETRIC_PAUSED_REJECTED),
+                        eq(0 /* vendorCode */));
         verify(mReceiver1).onAuthenticationFailed();
         assertEquals(STATE_AUTH_STARTED, mBiometricService.mAuthSession.getState());
     }
@@ -900,7 +913,7 @@ public class BiometricServiceTest {
                 eq(TYPE_FACE),
                 eq(BiometricPrompt.BIOMETRIC_ERROR_CANCELED),
                 eq(0) /* vendorCode */);
-        verify(mBiometricService.mStatusBarService).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
 
         verify(mReceiver2, never()).onError(anyInt(), anyInt(), anyInt());
     }
@@ -919,10 +932,11 @@ public class BiometricServiceTest {
         waitForIdle();
 
         assertEquals(STATE_AUTH_PAUSED, mBiometricService.mAuthSession.getState());
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FACE),
-                eq(BiometricConstants.BIOMETRIC_ERROR_TIMEOUT),
-                eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FACE),
+                        eq(BiometricConstants.BIOMETRIC_ERROR_TIMEOUT),
+                        eq(0 /* vendorCode */));
         // Timeout does not count as fail as per BiometricPrompt documentation.
         verify(mReceiver1, never()).onAuthenticationFailed();
 
@@ -930,7 +944,7 @@ public class BiometricServiceTest {
         assertEquals(STATE_AUTH_PAUSED, mBiometricService.mAuthSession.getState());
 
         // Pressing "Try again" on SystemUI
-        mBiometricService.mAuthSession.mSysuiReceiver.onTryAgainPressed();
+        mBiometricService.mAuthSession.mSysuiCallback.onTryAgainPressed();
         waitForIdle();
         verify(mReceiver1, never()).onError(anyInt(), anyInt(), anyInt());
 
@@ -939,19 +953,20 @@ public class BiometricServiceTest {
 
         // Test resuming when hardware becomes ready. SystemUI should not be requested to
         // show another dialog since it's already showing.
-        resetStatusBar();
+        reset(mBiometricSysui);
         startPendingAuthSession(mBiometricService);
         waitForIdle();
-        verify(mBiometricService.mStatusBarService, never()).showAuthenticationDialog(
-                any(PromptInfo.class),
-                any(IBiometricSysuiReceiver.class),
-                any() /* sensorIds */,
-                anyBoolean() /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                anyString(),
-                anyLong() /* requestId */);
+        verify(mBiometricService.mBiometricSysui, never())
+                .showAuthenticationDialog(
+                        any(PromptInfo.class),
+                        any(IBiometricSysuiCallback.class),
+                        any() /* sensorIds */,
+                        anyBoolean() /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        anyString(),
+                        anyLong() /* requestId */);
     }
 
     @Test
@@ -973,16 +988,17 @@ public class BiometricServiceTest {
 
         // Sends error to SystemUI and does not notify client yet
         assertEquals(STATE_ERROR_PENDING_SYSUI, mBiometricService.mAuthSession.getState());
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FINGERPRINT),
-                eq(BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS),
-                eq(0 /* vendorCode */));
-        verify(mBiometricService.mStatusBarService, never())
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FINGERPRINT),
+                        eq(BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS),
+                        eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui, never())
                 .hideAuthenticationDialog(eq(TEST_REQUEST_ID));
         verify(mReceiver1, never()).onError(anyInt(), anyInt(), anyInt());
 
         // SystemUI animation completed, client is notified, auth session is over
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_ERROR, null /* credentialAttestation */);
         waitForIdle();
         verify(mReceiver1).onError(
@@ -1015,16 +1031,17 @@ public class BiometricServiceTest {
                 mBiometricService.mAuthSession.getState());
         assertEquals(Authenticators.DEVICE_CREDENTIAL,
                 mBiometricService.mAuthSession.mPromptInfo.getAuthenticators());
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
-                eq(true) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
+                        eq(true) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -1133,16 +1150,17 @@ public class BiometricServiceTest {
                 mBiometricService.mAuthSession.getState());
         assertEquals(Authenticators.DEVICE_CREDENTIAL,
                 mBiometricService.mAuthSession.mPromptInfo.getAuthenticators());
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
-                eq(true) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
+                        eq(true) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -1204,7 +1222,7 @@ public class BiometricServiceTest {
                 false /* requireConfirmation */,
                 Authenticators.DEVICE_CREDENTIAL | Authenticators.BIOMETRIC_WEAK);
 
-        mBiometricService.mAuthSession.mSysuiReceiver.onDeviceCredentialPressed();
+        mBiometricService.mAuthSession.mSysuiCallback.onDeviceCredentialPressed();
         waitForIdle();
 
         assertEquals(STATE_SHOWING_DEVICE_CREDENTIAL,
@@ -1241,10 +1259,11 @@ public class BiometricServiceTest {
 
         assertEquals(STATE_SHOWING_DEVICE_CREDENTIAL,
                 mBiometricService.mAuthSession.getState());
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FINGERPRINT),
-                eq(BiometricConstants.BIOMETRIC_ERROR_LOCKOUT),
-                eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FINGERPRINT),
+                        eq(BiometricConstants.BIOMETRIC_ERROR_LOCKOUT),
+                        eq(0 /* vendorCode */));
     }
 
     @Test
@@ -1264,10 +1283,11 @@ public class BiometricServiceTest {
 
         assertEquals(STATE_ERROR_PENDING_SYSUI,
                 mBiometricService.mAuthSession.getState());
-        verify(mBiometricService.mStatusBarService).onBiometricError(
-                eq(TYPE_FINGERPRINT),
-                eq(BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS),
-                eq(0 /* vendorCode */));
+        verify(mBiometricService.mBiometricSysui)
+                .onBiometricError(
+                        eq(TYPE_FINGERPRINT),
+                        eq(BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS),
+                        eq(0 /* vendorCode */));
     }
 
     @Test
@@ -1277,7 +1297,7 @@ public class BiometricServiceTest {
         invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
                 false /* requireConfirmation */, null /* authenticators */);
 
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_USER_CANCEL, null /* credentialAttestation */);
         waitForIdle();
         verify(mReceiver1).onError(
@@ -1300,7 +1320,7 @@ public class BiometricServiceTest {
                 getCookieForCurrentSession(mBiometricService.mAuthSession),
                 BiometricConstants.BIOMETRIC_ERROR_TIMEOUT,
                 0 /* vendorCode */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_NEGATIVE, null /* credentialAttestation */);
         waitForIdle();
 
@@ -1319,7 +1339,7 @@ public class BiometricServiceTest {
                 getCookieForCurrentSession(mBiometricService.mAuthSession),
                 BiometricConstants.BIOMETRIC_ERROR_TIMEOUT,
                 0 /* vendorCode */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_USER_CANCEL, null /* credentialAttestation */);
         waitForIdle();
 
@@ -1336,7 +1356,7 @@ public class BiometricServiceTest {
         mBiometricService.mAuthSession.mSensorReceiver.onAuthenticationSucceeded(
                 SENSOR_ID_FACE,
                 new byte[69] /* HAT */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_USER_CANCEL, null /* credentialAttestation */);
         waitForIdle();
 
@@ -1361,7 +1381,7 @@ public class BiometricServiceTest {
                 getCookieForCurrentSession(mBiometricService.mAuthSession),
                 BiometricConstants.BIOMETRIC_ERROR_TIMEOUT,
                 0 /* vendorCode */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS,
                 null /* credentialAttestation */);
         waitForIdle();
@@ -1383,7 +1403,7 @@ public class BiometricServiceTest {
                 getCookieForCurrentSession(mBiometricService.mAuthSession),
                 BiometricConstants.BIOMETRIC_ERROR_TIMEOUT,
                 0 /* vendorCode */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS,
                 null /* credentialAttestation */);
         waitForIdle();
@@ -1411,7 +1431,7 @@ public class BiometricServiceTest {
                 getCookieForCurrentSession(mBiometricService.mAuthSession),
                 BiometricConstants.BIOMETRIC_ERROR_TIMEOUT,
                 0 /* vendorCode */);
-        mBiometricService.mAuthSession.mSysuiReceiver.onDialogDismissed(
+        mBiometricService.mAuthSession.mSysuiCallback.onDialogDismissed(
                 BiometricPrompt.DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS,
                 null /* credentialAttestation */);
         waitForIdle();
@@ -1439,8 +1459,7 @@ public class BiometricServiceTest {
 
         // Sends to SysUI and stays in authenticating state. We don't test that the correct
         // string is retrieved for now, but it's also very unlikely to break anyway.
-        verify(mBiometricService.mStatusBarService)
-                .onBiometricHelp(eq(modality), anyString());
+        verify(mBiometricService.mBiometricSysui).onBiometricHelp(eq(modality), anyString());
         assertEquals(STATE_AUTH_STARTED, mBiometricService.mAuthSession.getState());
     }
 
@@ -1466,7 +1485,7 @@ public class BiometricServiceTest {
         verify(mReceiver1).onError(eq(TYPE_FINGERPRINT),
                 eq(BiometricConstants.BIOMETRIC_ERROR_CANCELED),
                 eq(0 /* vendorCode */));
-        verify(mBiometricService.mStatusBarService).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
+        verify(mBiometricService.mBiometricSysui).hideAuthenticationDialog(eq(TEST_REQUEST_ID));
     }
 
     @Test
@@ -1582,6 +1601,7 @@ public class BiometricServiceTest {
     public void testCanAuthenticate_onlyCredentialRequested() throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         // Credential requested but not set up
         when(mTrustManager.isDeviceSecure(anyInt(), anyInt()))
@@ -1637,6 +1657,7 @@ public class BiometricServiceTest {
     public void testCanAuthenticate_whenNoBiometricSensor() throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         // When only biometric is requested
         int authenticators = Authenticators.BIOMETRIC_STRONG;
@@ -1712,6 +1733,7 @@ public class BiometricServiceTest {
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.isIdentityCheckActive(any(), anyInt()))
                 .thenReturn(true);
@@ -1733,6 +1755,7 @@ public class BiometricServiceTest {
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.isIdentityCheckActive(any(), anyInt()))
                 .thenReturn(true);
@@ -1756,6 +1779,7 @@ public class BiometricServiceTest {
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.isIdentityCheckActive(any(), anyInt()))
                 .thenReturn(true);
@@ -1819,6 +1843,7 @@ public class BiometricServiceTest {
     public void testRegisterAuthenticator_updatesStrengths() throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         verify(mBiometricService.mBiometricStrengthController).startListening();
         verify(mBiometricService.mBiometricStrengthController, never()).updateStrengths();
@@ -1837,6 +1862,7 @@ public class BiometricServiceTest {
     public void testWithDowngradedAuthenticator() throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         final int testId = 0;
 
@@ -1879,16 +1905,17 @@ public class BiometricServiceTest {
                 false /* requireConfirmation */,
                 authenticators);
         waitForIdle();
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[] {testId}),
-                eq(false) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(requestId));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[] {testId}),
+                        eq(false) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(requestId));
 
         // Requesting strong and credential, when credential is setup
         resetReceivers();
@@ -1903,16 +1930,17 @@ public class BiometricServiceTest {
                 false /* deviceCredentialAllowed */);
         waitForIdle();
         assertTrue(Utils.isCredentialRequested(mBiometricService.mAuthSession.mPromptInfo));
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
-                eq(true) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(requestId));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[0]) /* sensorIds */,
+                        eq(true) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(requestId));
 
         // Un-downgrading the authenticator allows successful strong auth
         for (BiometricSensor sensor : mBiometricService.mSensors) {
@@ -1928,22 +1956,24 @@ public class BiometricServiceTest {
         requestId = invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
                 false /* requireConfirmation */, authenticators);
         waitForIdle();
-        verify(mBiometricService.mStatusBarService).showAuthenticationDialog(
-                eq(mBiometricService.mAuthSession.mPromptInfo),
-                any(IBiometricSysuiReceiver.class),
-                AdditionalMatchers.aryEq(new int[] {testId}) /* sensorIds */,
-                eq(false) /* credentialAllowed */,
-                anyBoolean() /* requireConfirmation */,
-                anyInt() /* userId */,
-                anyLong() /* operationId */,
-                eq(TEST_PACKAGE_NAME),
-                eq(requestId));
+        verify(mBiometricService.mBiometricSysui)
+                .showAuthenticationDialog(
+                        eq(mBiometricService.mAuthSession.mPromptInfo),
+                        any(IBiometricSysuiCallback.class),
+                        AdditionalMatchers.aryEq(new int[] {testId}) /* sensorIds */,
+                        eq(false) /* credentialAllowed */,
+                        anyBoolean() /* requireConfirmation */,
+                        anyInt() /* userId */,
+                        anyLong() /* operationId */,
+                        eq(TEST_PACKAGE_NAME),
+                        eq(requestId));
     }
 
     @Test(expected = IllegalStateException.class)
     public void testRegistrationWithDuplicateId_throwsIllegalStateException() throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         mBiometricService.mImpl.registerAuthenticator(
                 0 /* id */, 2 /* modality */, 15 /* strength */,
@@ -1958,6 +1988,7 @@ public class BiometricServiceTest {
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         mBiometricService.mImpl.registerAuthenticator(
                 0 /* id */, 2 /* modality */,
@@ -1970,8 +2001,9 @@ public class BiometricServiceTest {
         // This is being tested in many of the other cases, but here's the base case.
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
-        for (String s : mInjector.getConfiguration(null)) {
+        for (String s : TEST_SENSOR_CONFIGS) {
             SensorConfig config = new SensorConfig(s);
             mBiometricService.mImpl.registerAuthenticator(config.id, config.modality,
                 config.strength, mFingerprintAuthenticator);
@@ -2498,6 +2530,7 @@ public class BiometricServiceTest {
 
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.getEnabledForApps(anyInt(), anyInt()))
                 .thenReturn(true);
@@ -2551,12 +2584,8 @@ public class BiometricServiceTest {
         );
         waitForIdle();
 
-        verify(mBiometricService.mStatusBarService).onSurfacePackageAvailable(
-                eq(requestId),
-                any(),
-                anyInt(),
-                anyInt()
-        );
+        verify(mBiometricService.mBiometricSysui)
+                .onSurfacePackageAvailable(eq(requestId), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -2576,12 +2605,8 @@ public class BiometricServiceTest {
         );
         waitForIdle();
 
-        verify(mBiometricService.mStatusBarService, never()).onSurfacePackageAvailable(
-                anyLong(),
-                any(),
-                anyInt(),
-                anyInt()
-        );
+        verify(mBiometricService.mBiometricSysui, never())
+                .onSurfacePackageAvailable(anyLong(), any(), anyInt(), anyInt());
     }
 
     // Helper methods
@@ -2600,6 +2625,7 @@ public class BiometricServiceTest {
     private void setupAuthForOnly(int modality, int strength, boolean enrolled) throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.getEnabledForApps(anyInt(), anyInt()))
                 .thenReturn(true);
@@ -2634,6 +2660,7 @@ public class BiometricServiceTest {
     private void setupAuthForMultiple(int[] modalities, int[] strengths) throws RemoteException {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
         mBiometricService.onStart();
+        mBiometricService.mBiometricSysui = mBiometricSysui;
 
         when(mBiometricService.mSettingObserver.getEnabledForApps(anyInt(), anyInt()))
                 .thenReturn(true);
@@ -2667,10 +2694,6 @@ public class BiometricServiceTest {
 
         when(mReceiver1.asBinder()).thenReturn(mock(Binder.class));
         when(mReceiver2.asBinder()).thenReturn(mock(Binder.class));
-    }
-
-    private void resetStatusBar() {
-        mBiometricService.mStatusBarService = mock(IStatusBarService.class);
     }
 
     private long invokeAuthenticateAndStart(IBiometricService.Stub service,
@@ -2780,5 +2803,111 @@ public class BiometricServiceTest {
         Random random = new Random();
         random.nextBytes(HAT);
         return HAT;
+    }
+
+    @Test
+    public void testRegisterSysuiEventsRegistersDeathRecipient() throws RemoteException {
+        mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
+        mBiometricService.onStart();
+
+        IBiometricSysuiEvents mockSysui = mock(IBiometricSysuiEvents.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockSysui.asBinder()).thenReturn(mockBinder);
+
+        mBiometricService.mImpl.registerSysuiEvents(mockSysui);
+
+        assertEquals(mockSysui, mBiometricService.mBiometricSysui);
+        verify(mockBinder).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
+    }
+
+    @Test
+    public void testRegisterSysuiEventsNullArgumentSafety() throws RemoteException {
+        mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
+        mBiometricService.onStart();
+
+        // Null should not throw a NullPointerException, it should fail-fast and return
+        mBiometricService.mImpl.registerSysuiEvents(null);
+
+        assertNull(mBiometricService.mBiometricSysui);
+    }
+
+    @Test
+    public void testRegisterSysuiEventsDeathRecipientClearsAndCancels() throws Exception {
+        setupAuthForMultiple(
+                new int[] {TYPE_FINGERPRINT}, new int[] {Authenticators.BIOMETRIC_STRONG});
+
+        IBiometricSysuiEvents mockSysui = mock(IBiometricSysuiEvents.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockSysui.asBinder()).thenReturn(mockBinder);
+
+        mBiometricService.mImpl.registerSysuiEvents(mockSysui);
+        assertEquals(mockSysui, mBiometricService.mBiometricSysui);
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(mockBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Setup active auth session
+        invokeAuthenticateAndStart(
+                mBiometricService.mImpl,
+                mReceiver1,
+                false /* requireConfirmation */,
+                Authenticators.BIOMETRIC_STRONG);
+        assertNotNull(mBiometricService.mAuthSession);
+        assertEquals(mockSysui, mBiometricService.mAuthSession.getBiometricSysui());
+
+        // Simulate process death
+        deathRecipientCaptor.getValue().binderDied();
+        waitForIdle();
+
+        // Verify cleared and cancelled
+        assertNull(mBiometricService.mBiometricSysui);
+        assertNull(mBiometricService.mAuthSession);
+    }
+
+    @Test
+    public void testRegisterSysuiEventsDeathRecipientRaceCondition() throws Exception {
+        setupAuthForMultiple(
+                new int[] {TYPE_FINGERPRINT}, new int[] {Authenticators.BIOMETRIC_STRONG});
+
+        IBiometricSysuiEvents sysui1 = mock(IBiometricSysuiEvents.class);
+        IBinder binder1 = mock(IBinder.class);
+        when(sysui1.asBinder()).thenReturn(binder1);
+
+        mBiometricService.mImpl.registerSysuiEvents(sysui1);
+        assertEquals(sysui1, mBiometricService.mBiometricSysui);
+
+        ArgumentCaptor<IBinder.DeathRecipient> captor1 =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(binder1).linkToDeath(captor1.capture(), eq(0));
+
+        // Start session with sysui1
+        invokeAuthenticateAndStart(
+                mBiometricService.mImpl,
+                mReceiver1,
+                false /* requireConfirmation */,
+                Authenticators.BIOMETRIC_STRONG);
+        assertNotNull(mBiometricService.mAuthSession);
+        assertEquals(sysui1, mBiometricService.mAuthSession.getBiometricSysui());
+
+        // Simulate sysui1 death (cleanup task is queued)
+        captor1.getValue().binderDied();
+
+        // Register sysui2 before cleanup runs
+        IBiometricSysuiEvents sysui2 = mock(IBiometricSysuiEvents.class);
+        IBinder binder2 = mock(IBinder.class);
+        when(sysui2.asBinder()).thenReturn(binder2);
+
+        mBiometricService.mImpl.registerSysuiEvents(sysui2);
+        assertEquals(sysui2, mBiometricService.mBiometricSysui);
+
+        // Run the queued cleanup task
+        waitForIdle();
+
+        // New registration should remain active
+        assertEquals(sysui2, mBiometricService.mBiometricSysui);
+
+        // Orphaned session should be cleaned up
+        assertNull(mBiometricService.mAuthSession);
     }
 }

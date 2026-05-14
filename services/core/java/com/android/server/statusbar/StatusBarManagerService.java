@@ -73,10 +73,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
-import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
-import android.hardware.biometrics.PromptInfo;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManager.DisplayListener;
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
@@ -111,7 +108,6 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.KeyEvent;
-import android.view.SurfaceControlViewHost;
 import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.Appearance;
@@ -1041,89 +1037,6 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     @Override
-    public void showAuthenticationDialog(PromptInfo promptInfo, IBiometricSysuiReceiver receiver,
-            int[] sensorIds, boolean credentialAllowed, boolean requireConfirmation,
-            int userId, long operationId, String opPackageName, long requestId) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-
-        runWithStatusBarIfPresent(
-                bar -> bar.showAuthenticationDialog(promptInfo, receiver, sensorIds,
-                        credentialAllowed, requireConfirmation, userId, operationId, opPackageName,
-                        requestId));
-    }
-
-    @Override
-    public void onBiometricAuthenticated(@Modality int modality) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-
-        runWithStatusBarIfPresent(bar -> bar.onBiometricAuthenticated(modality));
-    }
-
-    @Override
-    public void onBiometricHelp(@Modality int modality, String message) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-
-        runWithStatusBarIfPresent(bar -> bar.onBiometricHelp(modality, message));
-    }
-
-    @Override
-    public void onBiometricError(int modality, int error, int vendorCode) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-
-        runWithStatusBarIfPresent(bar -> bar.onBiometricError(modality, error, vendorCode));
-    }
-
-    @Override
-    public void hideAuthenticationDialog(long requestId) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-
-        runWithStatusBarIfPresent(bar -> bar.hideAuthenticationDialog(requestId));
-    }
-
-    @Override
-    public void onSurfacePackageAvailable(long requestId,
-            SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-        runWithStatusBarIfPresent(bar -> bar.onSurfacePackageAvailable(requestId,
-                surfacePackage, width, height));
-    }
-
-    @Override
-    public void resumeAuthentication(long sessionId) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-        runWithStatusBarIfPresent(bar -> bar.resumeAuthentication(sessionId));
-    }
-
-    @Override
-    public void pauseAuthentication(long sessionId) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-        runWithStatusBarIfPresent(bar -> bar.pauseAuthentication(sessionId));
-    }
-
-    @Override
-    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-        runWithStatusBarIfPresent(bar ->
-                bar.setIsAuthenticationDelayed(sessionId, isDelayed));
-    }
-
-    @Override
-    public void onNextTranslationOffsetUpdated(long requestId, int offset) {
-        enforceBiometricDialog();
-        enforceValidCallingUser();
-        runWithStatusBarIfPresent(bar -> bar.onNextTranslationOffsetUpdated(requestId, offset));
-    }
-
-    @Override
     public void setBiometicContextListener(IBiometricContextListener listener) {
         enforceStatusBarService();
         enforceValidCallingUser();
@@ -1524,12 +1437,6 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
     private void enforceStatusBarService() {
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.STATUS_BAR_SERVICE,
-                "StatusBarManagerService");
-    }
-
-    private void enforceBiometricDialog() {
-        mContext.enforceCallingOrSelfPermission(
-                android.Manifest.permission.MANAGE_BIOMETRIC_DIALOG,
                 "StatusBarManagerService");
     }
 

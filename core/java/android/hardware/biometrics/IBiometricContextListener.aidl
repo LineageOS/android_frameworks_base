@@ -16,9 +16,9 @@
 package android.hardware.biometrics;
 
 /**
- * A secondary communication channel from AuthController back to BiometricService for
+ * A secondary communication channel from SysUI (AuthController) to system_server (BiometricService) for
  * events that are not associated with an authentication session. See
- * {@link IBiometricSysuiReceiver} for events associated with a session.
+ * {@link IBiometricSysuiCallback} for events associated with a session.
  *
  * @hide
  */
