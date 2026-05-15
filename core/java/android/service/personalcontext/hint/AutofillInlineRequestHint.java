@@ -90,7 +90,7 @@ public class AutofillInlineRequestHint extends ContextHint {
             @NonNull Instant requestTimestamp,
             @NonNull ComponentName activityComponent,
             @NonNull AutofillId focusedId,
-            @NonNull AutofillValue autofillValue,
+            @Nullable AutofillValue autofillValue,
             @NonNull InlineSuggestionsRequest inlineSuggestionsRequest,
             @NonNull AugmentedAutofillProxy augmentedAutofillProxy,
             @Nullable FillEventHistory fillEventHistory) {
@@ -100,7 +100,10 @@ public class AutofillInlineRequestHint extends ContextHint {
         mRequestTimestamp = requireNonNull(requestTimestamp);
         mActivityComponent = requireNonNull(activityComponent);
         mFocusedId = requireNonNull(focusedId);
-        mAutofillValue = requireNonNull(autofillValue);
+        if (!Flags.allowNullAutofillValueInHint()) {
+            requireNonNull(autofillValue);
+        }
+        mAutofillValue = autofillValue;
         mInlineSuggestionsRequest = requireNonNull(inlineSuggestionsRequest);
         mAugmentedAutofillProxy = requireNonNull(augmentedAutofillProxy);
         mFillEventHistory = fillEventHistory;
@@ -119,8 +122,11 @@ public class AutofillInlineRequestHint extends ContextHint {
         mActivityComponent =
                 requireNonNull(bundle.getParcelable(KEY_ACTIVITY_COMPONENT, ComponentName.class));
         mFocusedId = requireNonNull(bundle.getParcelable(KEY_FOCUSED_ID, AutofillId.class));
-        mAutofillValue =
-                requireNonNull(bundle.getParcelable(KEY_AUTOFILL_VALUE, AutofillValue.class));
+        AutofillValue autofillValue = bundle.getParcelable(KEY_AUTOFILL_VALUE, AutofillValue.class);
+        if (!Flags.allowNullAutofillValueInHint()) {
+            requireNonNull(autofillValue);
+        }
+        mAutofillValue = autofillValue;
         mInlineSuggestionsRequest =
                 requireNonNull(
                         bundle.getParcelable(
@@ -424,7 +430,10 @@ public class AutofillInlineRequestHint extends ContextHint {
             mRequestTimestamp = requireNonNull(requestTimestamp);
             mActivityComponent = requireNonNull(activityComponent);
             mFocusedId = requireNonNull(focusedId);
-            mAutofillValue = requireNonNull(autofillValue);
+            if (!Flags.allowNullAutofillValueInHint()) {
+                requireNonNull(autofillValue);
+            }
+            mAutofillValue = autofillValue;
             mInlineSuggestionsRequest = requireNonNull(inlineSuggestionsRequest);
             mAugmentedAutofillProxy  = requireNonNull(augmentedAutofillProxy);
         }

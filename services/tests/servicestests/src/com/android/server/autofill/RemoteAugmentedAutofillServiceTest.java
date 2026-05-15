@@ -16,6 +16,7 @@
 
 package com.android.server.autofill;
 
+import static android.service.personalcontext.Flags.FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT;
 import static android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -31,7 +32,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
@@ -172,6 +172,9 @@ public class RemoteAugmentedAutofillServiceTest {
                             return null;
                         });
 
+        when(mContextManagerInternal.isPersonalContextServiceEnabledForPackage(any(), anyInt()))
+                .thenReturn(true);
+
         mLocalServiceKeeperRule.overrideLocalService(
                 PersonalContextManagerInternal.class, mContextManagerInternal);
 
@@ -283,7 +286,7 @@ public class RemoteAugmentedAutofillServiceTest {
                 mRemoteInlineSuggestionRenderService,
                 USER_ID);
 
-        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), any());
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -419,10 +422,65 @@ public class RemoteAugmentedAutofillServiceTest {
         sendAutofillResponse(FOCUSED_ID, fillCallback, /* showingFillWindow= */ false);
 
         // Personal context request is not sent at all.
-        verifyNoInteractions(mContextManagerInternal);
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
 
         // Since there is no inlineSuggestionsRequest, no response is sent.
         assertThat(mInlineFillUiResult).isNull();
+    }
+
+    @EnableFlags({FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE, FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT})
+    @Test
+    public void onRequestAutofillLocked_noAutofillValue_sendsHint()
+            throws Exception {
+        final int sessionId = 1234;
+        mService.onRequestAutofillLocked(
+                sessionId,
+                mClient,
+                TASK_ID,
+                ACTIVITY_COMPONENT_NAME,
+                mActivityToken,
+                FOCUSED_ID,
+                null, // autofillValue
+                INLINE_SUGGESTIONS_REQUEST,
+                mInlineSuggestionsCallback,
+                () -> {}, // onErrorCallback
+                mRemoteInlineSuggestionRenderService,
+                USER_ID);
+
+        // Augmented autofill service receives fill request.
+        triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify AutofillInlineRequestHint was sent even though AutofillValue is null.
+        AutofillInlineRequestHint firstAutofillHint =
+                verifySingleHintSent(AutofillInlineRequestHint.class);
+        assertThat(firstAutofillHint.getAutofillValue()).isNull();
+    }
+
+    @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags(FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT)
+    @Test
+    public void onRequestAutofillLocked_noAutofillValue_flagDisabled_doesNotSendHint()
+            throws Exception {
+        final int sessionId = 1234;
+        mService.onRequestAutofillLocked(
+                sessionId,
+                mClient,
+                TASK_ID,
+                ACTIVITY_COMPONENT_NAME,
+                mActivityToken,
+                FOCUSED_ID,
+                null, // autofillValue
+                INLINE_SUGGESTIONS_REQUEST,
+                mInlineSuggestionsCallback,
+                () -> {}, // onErrorCallback
+                mRemoteInlineSuggestionRenderService,
+                USER_ID);
+
+        // Augmented autofill service receives fill request.
+        triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify AutofillInlineRequestHint was NOT sent because flag is disabled.
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
