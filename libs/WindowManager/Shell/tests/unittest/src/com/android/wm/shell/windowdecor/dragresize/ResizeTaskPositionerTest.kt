@@ -20,6 +20,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display
@@ -123,7 +124,8 @@ class ResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    fun testResize() = runOnUiThread {
+    @DisableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DRAG_RESIZE_END_BUGFIX)
+    fun testResize_updateDesktopScrimOnDragResizeEndDisabled() = runOnUiThread {
         // Start.
         taskPositioner.onDragPositioningStart(
             ctrlType =
@@ -200,6 +202,101 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         )
         // Desktop scrim is not updated at the end of drag-resize.
         verify(mockDesktopScrimController, never()).updateDesktopScrimOnResize(any(), any(), any())
+
+        // Start animation.
+        taskPositioner.startAnimation(
+            mockTransitionBinder,
+            info = mock<TransitionInfo>(),
+            startTransaction = mock<SurfaceControl.Transaction>(),
+            finishTransaction = mock<SurfaceControl.Transaction>(),
+            finishCallback = mock<Transitions.TransitionFinishCallback>(),
+        )
+        verify(mockTaskResizer).cleanup(any())
+
+        verifyNoInteractions(mockTaskMover)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DRAG_RESIZE_END_BUGFIX)
+    fun testResize() = runOnUiThread {
+        // Start.
+        taskPositioner.onDragPositioningStart(
+            ctrlType =
+                DragPositioningCallback.CTRL_TYPE_RIGHT or DragPositioningCallback.CTRL_TYPE_BOTTOM,
+            displayId = 0,
+            x = STARTING_BOUNDS.right.toFloat(),
+            y = STARTING_BOUNDS.bottom.toFloat(),
+            inputMethodType = DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+        verify(mockTaskResizer).onResizeStart(any())
+
+        // First move, simulate a bounds change in the mock.
+        val firstMoveBounds = Rect(STARTING_BOUNDS)
+        firstMoveBounds.right += 100
+        firstMoveBounds.bottom += 100
+        whenever(mockTaskResizer.onResizeUpdate(any(), any(), any())).doAnswer { invocation ->
+            val session = invocation.getArgument<DragSession>(0)
+            session.repositionTaskBounds.set(firstMoveBounds)
+            false
+        }
+
+        taskPositioner.onDragPositioningMove(
+            displayId = 0,
+            x = firstMoveBounds.right.toFloat(),
+            y = firstMoveBounds.bottom.toFloat(),
+        )
+        verify(mockTaskResizer)
+            .onResizeUpdate(
+                any(),
+                x = eq(firstMoveBounds.right.toFloat()),
+                y = eq(firstMoveBounds.bottom.toFloat()),
+            )
+        // Desktop scrim is updated on the first move.
+        verify(mockDesktopScrimController)
+            .updateDesktopScrimOnResize(
+                displayId = 0,
+                taskId = TASK_ID,
+                newBounds = firstMoveBounds,
+            )
+
+        // Second move.
+        val secondMoveBounds = Rect(firstMoveBounds)
+        secondMoveBounds.right += 10
+        secondMoveBounds.bottom += 10
+        whenever(mockTaskResizer.onResizeUpdate(any(), any(), any())).doAnswer { invocation ->
+            val session = invocation.getArgument<DragSession>(0)
+            session.repositionTaskBounds.set(secondMoveBounds)
+            false
+        }
+
+        clearInvocations(mockDesktopScrimController)
+        taskPositioner.onDragPositioningMove(
+            displayId = 0,
+            x = secondMoveBounds.right.toFloat(),
+            y = secondMoveBounds.bottom.toFloat(),
+        )
+        // Desktop scrim is not updated on the second move.
+        verify(mockDesktopScrimController, never()).updateDesktopScrimOnResize(any(), any(), any())
+
+        // End.
+        val endBounds = Rect(secondMoveBounds)
+        endBounds.right += 40
+        endBounds.bottom += 40
+        whenever(mockTaskResizer.onResizeEnd(any(), any(), any())).doAnswer { invocation ->
+            val session = invocation.getArgument<DragSession>(0)
+            session.repositionTaskBounds.set(endBounds)
+            mockWindowContainerTransaction
+        }
+
+        clearInvocations(mockDesktopScrimController)
+        taskPositioner.onDragPositioningEnd(
+            displayId = 0,
+            x = endBounds.right.toFloat(),
+            y = endBounds.bottom.toFloat(),
+        )
+        // Desktop scrim is updated at the end of drag-resize.
+        verify(mockDesktopScrimController)
+            .updateDesktopScrimOnResize(displayId = 0, taskId = TASK_ID, newBounds = endBounds)
 
         // Start animation.
         taskPositioner.startAnimation(

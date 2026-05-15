@@ -29,6 +29,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getInputMethodType
@@ -280,6 +281,17 @@ class ResizeTaskPositioner(
                     )
                     dragSession = null
                 }
+            if (Flags.updateDesktopScrimOnDragResizeEndBugfix()) {
+                // Update desktop scrim for b/512756660. This covers drag-resize cases like
+                // (maximized ->) unmaximized -> maximized.
+                desktopTasksController
+                    .getDesktopScrimController()
+                    .updateDesktopScrimOnResize(
+                        displayId,
+                        windowDecoration.taskInfo.taskId,
+                        session.repositionTaskBounds,
+                    )
+            }
         } else {
             taskMover.onMoveEnd(session, displayId, x, y)
             dragSession = null
