@@ -34,6 +34,8 @@ import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,6 +127,25 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
 
         verify(mockWindowDecorationActions).onCaptionHoveredChanged(mockTaskInfo.taskId)
         hoverEnterEvent.recycle()
+    }
+
+    @Test
+    fun rootView_isClickable() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        assertTrue(viewHolder.rootView.isClickable)
+        assertEquals(
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+            viewHolder.rootView.importantForAccessibility,
+        )
     }
 
     private fun createViewHolder() =

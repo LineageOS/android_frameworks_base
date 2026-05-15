@@ -21,6 +21,8 @@
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:gravity="center_vertical"
+    android:clickable="true"
+    android:importantForAccessibility="no"
     android:orientation="horizontal">
 
     <LinearLayout
