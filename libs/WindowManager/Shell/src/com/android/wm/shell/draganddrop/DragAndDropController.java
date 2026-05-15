@@ -112,6 +112,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
     private final BubbleFeatureConfig mBubbleFeatureConfig;
     private Lazy<DragToBubbleController> mDragToBubbleController;
     private ShellExecutor mMainExecutor;
+    private final ActivityTaskManager mActivityTaskManager;
     private ArrayList<DragAndDropListener> mListeners = new ArrayList<>();
 
     // Map of displayId -> per-display info
@@ -156,7 +157,8 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
             Lazy<DragToBubbleController> dragToBubbleControllerLazy,
             ShellExecutor mainExecutor,
             DesktopState desktopState,
-            BubbleFeatureConfig bubbleFeatureConfig) {
+            BubbleFeatureConfig bubbleFeatureConfig,
+            ActivityTaskManager activityTaskManager) {
         mContext = context;
         mShellController = shellController;
         mShellCommandHandler = shellCommandHandler;
@@ -170,6 +172,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
         mMainExecutor = mainExecutor;
         mDesktopState = desktopState;
         mBubbleFeatureConfig = bubbleFeatureConfig;
+        mActivityTaskManager = activityTaskManager;
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -356,7 +359,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
 
         DragSession dragSession = null;
         if (event.getAction() == ACTION_DRAG_STARTED) {
-            dragSession = new DragSession(ActivityTaskManager.getInstance(),
+            dragSession = new DragSession(mActivityTaskManager,
                     mDisplayController.getDisplayLayout(displayId), event.getClipData(),
                     event.getDragFlags());
             // Only update the running task for now to determine if we should defer to desktop to

@@ -43,6 +43,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.kotlin.MatchersKt.eq;
 
 import android.app.ActivityManager;
+import android.app.ActivityTaskManager;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
@@ -120,6 +121,8 @@ public class DragAndDropControllerTest extends ShellTestCase {
     private BubbleFeatureConfig mBubbleFeatureConfig;
     @Mock
     private DragToBubbleController mDragToBubbleController;
+    @Mock
+    private ActivityTaskManager mActivityTaskManager;
     private FakeDesktopState mDesktopState;
 
     private DragAndDropController mController;
@@ -132,7 +135,7 @@ public class DragAndDropControllerTest extends ShellTestCase {
         mController = new DragAndDropController(mContext, mShellInit, mShellController,
                 mShellCommandHandler, mShellTaskOrganizer, mDisplayController, mUiEventLogger,
                 mIconProvider, mGlobalDragListener, mTransitions, () -> mDragToBubbleController,
-                mMainExecutor, mDesktopState, mBubbleFeatureConfig);
+                mMainExecutor, mDesktopState, mBubbleFeatureConfig, mActivityTaskManager);
         mController.onInit();
     }
 
@@ -203,7 +206,7 @@ public class DragAndDropControllerTest extends ShellTestCase {
         mController = spy(new DragAndDropController(mContext, mShellInit, mShellController,
                 mShellCommandHandler, mShellTaskOrganizer, mDisplayController, mUiEventLogger,
                 mIconProvider, mGlobalDragListener, mTransitions, () -> mDragToBubbleController,
-                mMainExecutor, mDesktopState, mBubbleFeatureConfig));
+                mMainExecutor, mDesktopState, mBubbleFeatureConfig, mActivityTaskManager));
 
         mController.onInit();
 
@@ -218,7 +221,7 @@ public class DragAndDropControllerTest extends ShellTestCase {
         mController = spy(new DragAndDropController(mContext, mShellInit, mShellController,
                 mShellCommandHandler, mShellTaskOrganizer, mDisplayController, mUiEventLogger,
                 mIconProvider, mGlobalDragListener, mTransitions, () -> mDragToBubbleController,
-                mMainExecutor, mDesktopState, mBubbleFeatureConfig));
+                mMainExecutor, mDesktopState, mBubbleFeatureConfig, mActivityTaskManager));
 
         mController.onInit();
 
