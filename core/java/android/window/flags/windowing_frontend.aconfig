@@ -348,16 +348,6 @@ flag {
 }
 
 flag {
-    name: "sleep_wake_transitions"
-    namespace: "windowing_frontend"
-    description: "Make the rest of sleep/wake situations into transitions."
-    bug: "423701190"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "improve_fluid_resizing_performance"
     namespace: "windowing_frontend"
     description: "Improve the performance during fluid resizing."
