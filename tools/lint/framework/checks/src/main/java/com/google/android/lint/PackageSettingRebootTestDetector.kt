@@ -46,22 +46,19 @@ class PackageSettingRebootTestDetector : Detector(), SourceCodeScanner {
                     (node.name == "PackageSetting"
                     && context.file.name == "PackageSetting.java")
             if (isPackageSetting) {
-                for (field in node.fields) {
-                    context.report(
-                        ISSUE,
-                        field,
-                        context.getNameLocation(field),
-                        "Field `${field.name}` was added or modified. Any" +
-                        " change to a field in this class requires a" +
-                        " corresponding hostside CTS test that involves" +
-                        " rebooting the device and verifying that the changes" +
-                        " are preserved after reboot. This warning will not" +
-                        " go away. Please acknowledge that this has been done" +
-                        " by adding a comment with the added tests or by" +
-                        " including details in the TEST= tag in your commit" +
-                        " message.",
-                    )
-                }
+                context.report(
+                    ISSUE,
+                    node,
+                    context.getNameLocation(node),
+                    "Any change to a field in PackageSetting.java requires a" +
+                    " corresponding hostside CTS test that involves" +
+                    " rebooting the device and verifying that the changes" +
+                    " are preserved after reboot. This warning will not" +
+                    " go away. Please acknowledge that this has been done" +
+                    " by adding a comment with the added tests or by" +
+                    " including details in the TEST= tag in your commit" +
+                    " message.",
+                )
             }
         }
     }
