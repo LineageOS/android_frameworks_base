@@ -16,7 +16,7 @@
 
 package com.android.compose.animation.scene
 
-import com.android.compose.animation.scene.Element.State
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig.logElementsVerbose
@@ -28,8 +28,9 @@ import com.android.compose.animation.scene.util.fastForEach
 internal fun elementStateWithInterruption(
     layoutImpl: SceneTransitionLayoutImpl,
     element: Element,
+    lookup: ElementLookup,
 ): TransitionState {
-    val state = elementState(layoutImpl, element)
+    val state = elementState(layoutImpl, lookup)
     handlePotentialInterruption(state, element, layoutImpl)
     return state
 }
@@ -66,12 +67,10 @@ private fun handlePotentialInterruption(
     }
 }
 
-private fun initTrace(element: Element, rootState: PhaseSafeStlState): StringBuilder? {
-    if (!logElementsVerbose() || filterOutElementExclusive(element.key)) return null
+private fun initTrace(key: ElementKey, rootState: PhaseSafeStlState): StringBuilder? {
+    if (!logElementsVerbose() || filterOutElementExclusive(key)) return null
     return StringBuilder().apply {
-        appendLine(
-            "Tree Walk for Element ${element.key.debugName} with stateByContent: ${element.stateByContent}:"
-        )
+        appendLine("Tree Walk for Element ${key.debugName}:")
         appendLine("Full Tree:")
         appendLine(rootState.toString())
         appendLine("Path Taken:")
@@ -80,57 +79,44 @@ private fun initTrace(element: Element, rootState: PhaseSafeStlState): StringBui
 
 internal fun elementState(
     layoutImpl: SceneTransitionLayoutImpl,
-    element: Element,
+    element: ElementLookup,
 ): TransitionState {
     val rootState = layoutImpl.getPhaseSafeRootState()
-    val trace = initTrace(element, rootState)
-    val state = elementState(rootState, element.key, element.stateByContent)
+    val trace = initTrace(element.key, rootState)
+    val state = elementState(rootState, element, trace)
     if (logElementsVerbose() && trace != null) log(element.key) { "$trace\npicked: $state" }
     return state
 }
 
 internal fun elementState(
     stlState: PhaseSafeStlState,
-    elementKey: ElementKey,
-    stateByContent: Map<ContentKey, State>,
+    element: ElementLookup,
     trace: StringBuilder? = null,
 ): TransitionState {
     trace.appendTrace { "> Searching stlState=${stlState.debugName}" }
 
-    searchInTransitions(stlState, elementKey, stateByContent, trace)?.let {
+    searchInTransitions(stlState, element, trace)?.let {
         return it
     }
 
-    searchInIdle(stlState, elementKey, stateByContent, trace)?.let {
+    searchInIdle(stlState, element, trace)?.let {
         return it
     }
 
-    searchInCurrentContent(stlState, elementKey, stateByContent, trace)?.let {
+    searchInCurrentContent(stlState, element, trace)?.let {
         return it
     }
 
     trace.appendTrace {
-        " >> No match found. This is expected to happen for alwaysComposed scenes that are currently not visible. Returning virtual Idle."
+        " >> No match found. This is expected to happen for alwaysComposed scenes that are " +
+            "currently not visible. Returning virtual Idle."
     }
     return stlState.idleRepresentation
 }
 
-private fun getNestedState(
-    stlState: PhaseSafeStlState,
-    parentContent: ContentKey,
-    elementKey: ElementKey,
-    trace: StringBuilder?,
-): PhaseSafeStlState {
-    return stlState.getNestedState(parentContent, elementKey)
-        ?: error(
-            "There is no matching child state for $parentContent and element ${elementKey.debugName} in \n$stlState.\n$trace"
-        )
-}
-
 private fun searchInTransitions(
     stlState: PhaseSafeStlState,
-    elementKey: ElementKey,
-    stateByContent: Map<ContentKey, State>,
+    element: ElementLookup,
     trace: StringBuilder?,
 ): TransitionState? {
     val localStates = stlState.phaseSafeTransitionStates
@@ -139,21 +125,23 @@ private fun searchInTransitions(
         if (state !is TransitionState.Transition) continue
 
         when {
-            elementKey.isSharedElement(state) { it in stateByContent } -> {
+            element.key.isSharedElement(state) { element.isComposedInContent(stlState, it) } -> {
                 trace.appendTrace { " >> Returning $state as element is shared" }
                 return state
             }
-            isElementAffectedByTransition(state, elementKey) { it in stateByContent } -> {
+            isElementAffectedByTransition(state, element.key) {
+                element.isComposedInContent(stlState, it)
+            } -> {
                 trace.appendTrace { " >> Returning $state as element is affected by transition" }
                 return state
             }
-            isComposedInLocalContent(stateByContent, state.fromContent) -> {
+            element.isComposedInLocalContent(state.fromContent) -> {
                 trace.appendTrace {
                     " >> Returning $state as element is composed locally in fromContent"
                 }
                 return state
             }
-            isComposedInLocalContent(stateByContent, state.toContent) -> {
+            element.isComposedInLocalContent(state.toContent) -> {
                 trace.appendTrace {
                     " >> Returning $state as element is composed locally in toContent"
                 }
@@ -161,32 +149,22 @@ private fun searchInTransitions(
             }
         }
 
-        if (isComposedInNestedContent(stateByContent, state.fromContent)) {
+        if (element.isComposedInNestedContent(stlState, state.fromContent)) {
             if (logElementsVerbose()) {
                 trace.appendTrace {
                     " >> Recursing for $state as element is composed in nested fromContent"
                 }
             }
-            return elementState(
-                getNestedState(stlState, state.fromContent, elementKey, trace),
-                elementKey,
-                stateByContent,
-                trace,
-            )
+            return elementState(element.getNestedState(stlState, state.fromContent), element, trace)
         }
 
-        if (isComposedInNestedContent(stateByContent, state.toContent)) {
+        if (element.isComposedInNestedContent(stlState, state.toContent)) {
             if (logElementsVerbose()) {
                 trace.appendTrace {
                     " >> Recursing for $state as element is composed in nested toContent"
                 }
             }
-            return elementState(
-                getNestedState(stlState, state.toContent, elementKey, trace),
-                elementKey,
-                stateByContent,
-                trace,
-            )
+            return elementState(element.getNestedState(stlState, state.toContent), element, trace)
         }
     }
     return null
@@ -194,8 +172,7 @@ private fun searchInTransitions(
 
 private fun searchInIdle(
     stlState: PhaseSafeStlState,
-    elementKey: ElementKey,
-    stateByContent: Map<ContentKey, State>,
+    element: ElementLookup,
     trace: StringBuilder?,
 ): TransitionState? {
     val idleState =
@@ -203,14 +180,14 @@ private fun searchInIdle(
     check(stlState.phaseSafeTransitionStates.size == 1)
 
     when {
-        isComposedInLocalContent(stateByContent, idleState.currentScene) -> {
+        element.isComposedInLocalContent(idleState.currentScene) -> {
             trace.appendTrace {
                 " >> Returning $idleState as element is locally composed in " +
                     idleState.currentScene.debugName
             }
             return idleState
         }
-        idleState.currentOverlays.fastAny { isComposedInLocalContent(stateByContent, it) } -> {
+        idleState.currentOverlays.fastAny { element.isComposedInLocalContent(it) } -> {
             trace.appendTrace {
                 " >> Returning $idleState as element is locally composed in an active overlay " +
                     "${idleState.currentOverlays}"
@@ -219,29 +196,25 @@ private fun searchInIdle(
         }
     }
 
-    if (isComposedInNestedContent(stateByContent, idleState.currentScene)) {
+    if (element.isComposedInNestedContent(stlState, idleState.currentScene)) {
         trace.appendTrace {
-            " >> Recursing for $idleState because element is composed in nestedSTL of currentScene ${idleState.currentScene}"
+            " >> Recursing for $idleState because element is composed in nestedSTL of " +
+                "currentScene ${idleState.currentScene}"
         }
         return elementState(
-            getNestedState(stlState, idleState.currentScene, elementKey, trace),
-            elementKey,
-            stateByContent,
+            element.getNestedState(stlState, idleState.currentScene),
+            element,
             trace,
         )
     }
 
     idleState.currentOverlays.fastForEach { overlayKey ->
-        if (isComposedInNestedContent(stateByContent, overlayKey)) {
+        if (element.isComposedInNestedContent(stlState, overlayKey)) {
             trace.appendTrace {
-                " >> Recursing for currentOverlays because element is composed in nestedSTL of overlay=$overlayKey"
+                " >> Recursing for currentOverlays because element is composed in nestedSTL of " +
+                    "overlay=$overlayKey"
             }
-            return elementState(
-                getNestedState(stlState, overlayKey, elementKey, trace),
-                elementKey,
-                stateByContent,
-                trace,
-            )
+            return elementState(element.getNestedState(stlState, overlayKey), element, trace)
         }
     }
 
@@ -250,8 +223,7 @@ private fun searchInIdle(
 
 private fun searchInCurrentContent(
     stlState: PhaseSafeStlState,
-    elementKey: ElementKey,
-    stateByContent: Map<ContentKey, State>,
+    element: ElementLookup,
     trace: StringBuilder?,
 ): TransitionState? {
     val phaseSafeTransitionState = stlState.phaseSafeTransitionStates.last()
@@ -259,7 +231,7 @@ private fun searchInCurrentContent(
     val currentOverlays = phaseSafeTransitionState.currentOverlays
 
     when {
-        isComposedInLocalContent(stateByContent, currentScene) -> {
+        element.isComposedInLocalContent(currentScene) -> {
             trace.appendTrace {
                 " >> We couldn't find a match in the transition list, but the element is " +
                     "locally composed in the currentScene (${currentScene.debugName}) " +
@@ -267,7 +239,7 @@ private fun searchInCurrentContent(
             }
             return stlState.idleRepresentation
         }
-        currentOverlays.fastAny { isComposedInLocalContent(stateByContent, it) } -> {
+        currentOverlays.fastAny { element.isComposedInLocalContent(it) } -> {
             trace.appendTrace {
                 " >> We couldn't find a match in the transition list, but the element is " +
                     "locally composed in currentOverlays $currentOverlays " +
@@ -277,49 +249,25 @@ private fun searchInCurrentContent(
         }
     }
 
-    if (isComposedInNestedContent(stateByContent, currentScene)) {
+    if (element.isComposedInNestedContent(stlState, currentScene)) {
         trace.appendTrace {
-            " >> Recursing as the element is composed in NestedSTL of currentScene (${currentScene.debugName})"
+            " >> Recursing as the element is composed in NestedSTL of currentScene " +
+                "(${currentScene.debugName})"
         }
-        return elementState(
-            getNestedState(stlState, currentScene, elementKey, trace),
-            elementKey,
-            stateByContent,
-            trace,
-        )
+        return elementState(element.getNestedState(stlState, currentScene), element, trace)
     }
 
     currentOverlays.fastForEach { overlayKey ->
-        if (isComposedInNestedContent(stateByContent, overlayKey)) {
+        if (element.isComposedInNestedContent(stlState, overlayKey)) {
             trace.appendTrace {
-                " >> Recursing as the element is composed in NestedSTL of currentOverlay (${overlayKey.debugName})"
+                " >> Recursing as the element is composed in NestedSTL of currentOverlay " +
+                    "(${overlayKey.debugName})"
             }
-            return elementState(
-                getNestedState(stlState, overlayKey, elementKey, trace),
-                elementKey,
-                stateByContent,
-                trace,
-            )
+            return elementState(element.getNestedState(stlState, overlayKey), element, trace)
         }
     }
 
     return null
-}
-
-private fun isComposedInLocalContent(
-    stateByContent: Map<ContentKey, State>,
-    content: ContentKey,
-): Boolean {
-    val state = stateByContent[content] ?: return false
-    return content == state.contents.last()
-}
-
-private fun isComposedInNestedContent(
-    stateByContent: Map<ContentKey, State>,
-    content: ContentKey,
-): Boolean {
-    val state = stateByContent[content] ?: return false
-    return content != state.contents.last()
 }
 
 internal inline fun ElementKey.isSharedElement(

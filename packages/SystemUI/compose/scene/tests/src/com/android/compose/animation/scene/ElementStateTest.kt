@@ -20,6 +20,8 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.content.element.DefaultElementLookup
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
@@ -386,8 +388,7 @@ class ElementStateTest {
                 transitions(transition(SceneA, SceneB), expectedState)
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -402,8 +403,7 @@ class ElementStateTest {
                 transitions(expectedState, transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -418,8 +418,7 @@ class ElementStateTest {
                 transitions(expectedState, transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -434,8 +433,7 @@ class ElementStateTest {
                 transitions(expectedState)
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -452,8 +450,7 @@ class ElementStateTest {
                 transitions(transition(SceneA, SceneB), transition(SceneC, SceneD))
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -470,8 +467,7 @@ class ElementStateTest {
                 transitions(transition(OverlayA, OverlayB))
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -494,8 +490,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -518,8 +513,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -540,8 +534,7 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneC) { transitions(expectedState) }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -579,8 +572,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -610,14 +602,12 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneA) { transitions(Idle(NestedSceneE)) }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nestedNestedStl_trans_where_it_is_composed_not_picking_decoys() = runTest {
-        val key = TestElement
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
         val result =
@@ -637,14 +627,12 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_stl_trans_where_it_is_a_shared_element() = runTest {
-        val key = TestElement
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
             fakeSceneTransitionLayoutState(
@@ -662,14 +650,12 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     @Test
     fun pick_nested_nested_idle_where_transition_claims_prio_but_doesnt_have_a_trans() = runTest {
-        val key = TestElement
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
         val result =
@@ -687,8 +673,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -718,8 +703,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, elementKey, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[elementKey]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -748,8 +732,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, elementKey, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[elementKey]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -774,12 +757,7 @@ class ElementStateTest {
                     child(nestedInParentContent = QuickSettings) { transitions(Idle(QsMainPanel)) }
                 }
 
-            val actualState =
-                elementState(
-                    result.state,
-                    TestElement,
-                    result.elementStates[TestElement] ?: emptyMap(),
-                )
+            val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
             assertThat(actualState).isEqualTo(Idle(QsMainPanel))
         }
 
@@ -797,8 +775,7 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneE) { transitions(transition(SceneG, SceneH)) }
             }
 
-        val actualState =
-            elementState(result.state, key, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[key]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -822,8 +799,7 @@ class ElementStateTest {
                 }
             }
 
-        val actualState =
-            elementState(result.state, key, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[key]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -839,8 +815,7 @@ class ElementStateTest {
                 child(nestedInParentContent = SceneA) { transitions(expectedState) }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -857,8 +832,7 @@ class ElementStateTest {
                 child(nestedInParentContent = OverlayA) { transitions(expectedState) }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
@@ -877,14 +851,13 @@ class ElementStateTest {
                 child(nestedInParentContent = OverlayA) { transitions(expectedState) }
             }
 
-        val actualState =
-            elementState(result.state, TestElement, result.elementStates[TestElement] ?: emptyMap())
+        val actualState = elementState(result.state, result.elementLookups[TestElement]!!)
         assertThat(actualState).isEqualTo(expectedState)
     }
 
     private class FakeSceneTransitionLayoutStateResult(
         val state: MutableSceneTransitionLayoutStateImpl,
-        val elementStates: Map<ElementKey, Map<ContentKey, Element.State>>,
+        val elementLookups: Map<ElementKey, ElementLookup>,
     )
 
     private class FakeSceneStateBuilder(
@@ -903,7 +876,7 @@ class ElementStateTest {
                 ContentKey,
                 MutableMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
             >()
-        val computedElementStates = mutableMapOf<ElementKey, Map<ContentKey, Element.State>>()
+        val computedElementLookups = mutableMapOf<ElementKey, ElementLookup>()
 
         fun transitions(vararg states: TransitionState) {
             transitionStates.addAll(states)
@@ -1060,7 +1033,9 @@ class ElementStateTest {
                             }
                         }
                     }
-                    computedElementStates[elementKey] = stateByContent
+                    val elementObj =
+                        Element(elementKey).apply { this.stateByContent.putAll(stateByContent) }
+                    computedElementLookups[elementKey] = DefaultElementLookup(elementObj)
                 }
             }
 
@@ -1084,7 +1059,7 @@ class ElementStateTest {
             )
         b.builder()
         val state = b.build()
-        return FakeSceneTransitionLayoutStateResult(state, b.computedElementStates)
+        return FakeSceneTransitionLayoutStateResult(state, b.computedElementLookups)
     }
 }
 

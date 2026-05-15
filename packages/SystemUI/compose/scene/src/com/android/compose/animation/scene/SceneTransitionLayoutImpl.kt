@@ -157,11 +157,7 @@ internal class SceneTransitionLayoutImpl(
     internal val lookaheadScope: LookaheadScope
         get() = _lookaheadScope!!
 
-    /**
-     * The map of [Scene]s.
-     *
-     * TODO(b/317014852): Make this a normal MutableMap instead.
-     */
+    /** The map of [Scene]s. */
     private val scenes = SnapshotStateMap<SceneKey, Scene>()
 
     /**

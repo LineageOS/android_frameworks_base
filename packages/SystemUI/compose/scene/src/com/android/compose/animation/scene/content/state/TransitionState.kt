@@ -64,6 +64,7 @@ sealed interface TransitionState {
      * @see MutableSceneTransitionLayoutState.hideOverlay
      * @see MutableSceneTransitionLayoutState.replaceOverlay
      */
+    // TODO(b/507386095): Make this an ImmutableArraySet
     val currentOverlays: ArraySet<OverlayKey>
 
     /**

@@ -25,6 +25,13 @@ internal inline fun <T> ArraySet<T>.fastForEach(action: (T) -> Unit) {
     }
 }
 
+/** Iterates through the [ArraySet] without allocating an iterator object. */
+internal inline fun <T> ImmutableArraySet<T>.fastForEach(action: (T) -> Unit) {
+    for (i in 0 until size) {
+        action(valueAt(i))
+    }
+}
+
 /**
  * Returns `true` if at least one element matches the given [predicate]. Does not allocate an
  * iterator object.

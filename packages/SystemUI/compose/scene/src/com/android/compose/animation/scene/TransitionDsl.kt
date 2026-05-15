@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.Transformation
+import com.android.compose.animation.scene.util.ImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
 import com.android.internal.jank.Cuj.CujType
 
 /** Define the [transitions][SceneTransitions] to be used with a [SceneTransitionLayout]. */
@@ -292,8 +294,13 @@ interface ElementContentPicker {
  * @see MovableElementContentPicker
  */
 interface StaticElementContentPicker : ElementContentPicker {
-    /** The exhaustive lists of contents that contain this element. */
+    /** The exhaustive lists of contents that contain this element locally. */
+    // TODO(b/507386095): Make this an ImmutableArraySet
     val contents: Set<ContentKey>
+
+    /** The exhaustive list of contents that contain this element within a nested STL. */
+    val nestedInContents: ImmutableArraySet<ContentKey>
+        get() = emptyImmutableArraySet()
 }
 
 /**

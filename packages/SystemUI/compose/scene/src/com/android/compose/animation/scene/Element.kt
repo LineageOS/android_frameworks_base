@@ -54,6 +54,7 @@ import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.lerp
 import com.android.compose.animation.scene.Element.State
 import com.android.compose.animation.scene.content.Content
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig
@@ -71,6 +72,8 @@ import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.SharedElementPropertyTransformation
 import com.android.compose.animation.scene.transformation.TransformationWithRange
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
+import com.android.compose.animation.scene.util.Cache
+import com.android.compose.animation.scene.util.ReferenceCache
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
@@ -81,8 +84,6 @@ import kotlinx.coroutines.launch
 @Stable
 internal class Element(val key: ElementKey) {
     /** The mapping between a content and the state this element has in that content, if any. */
-    // TODO(b/316901148): Make this a normal map instead once we can make sure that new transitions
-    // are first seen by composition then layout/drawing code. See b/316901148#comment2 for details.
     val stateByContent = SnapshotStateMap<ContentKey, State>()
 
     /**
@@ -244,6 +245,8 @@ internal class ElementNode(
     private val stateInContent: Element.State
         get() = element.stateByContent.getValue(content.key)
 
+    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+
     override val traverseKey: Any = ElementTraverseKey
 
     override fun onAttach() {
@@ -321,7 +324,8 @@ internal class ElementNode(
             val contentState =
                 ancestorState.contentState[ancestor.inContent]
                     ?: error(
-                        "Content ${ancestor.inContent.debugName} not found in ancestor ${ancestorState.contentState}"
+                        "Content ${ancestor.inContent.debugName} not found in ancestor " +
+                            "${ancestorState.contentState}"
                     )
             contentState.removeNestedElement(elementKey)
         }
@@ -410,7 +414,7 @@ internal class ElementNode(
         val elementState =
             if (Flags.redesignElementState()) {
                 syncAncestorElementState { layoutImpl.state.phaseSafeTransitionStates }
-                elementStateWithInterruption(layoutImpl, element)
+                elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
             } else {
                 val currentTransitionStates = currentTransitionStates()
                 syncAncestorElementState { currentTransitionStates.last() }
@@ -583,7 +587,11 @@ internal class ElementNode(
 
                     val elementState =
                         if (Flags.redesignElementState()) {
-                            elementStateWithInterruption(layoutImpl, element)
+                            elementStateWithInterruption(
+                                layoutImpl,
+                                element,
+                                lookupCache.get(element),
+                            )
                         } else {
                             elementStateWithInterruption(
                                 layoutImpl,
