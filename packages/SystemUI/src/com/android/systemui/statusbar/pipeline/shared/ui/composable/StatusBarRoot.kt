@@ -69,7 +69,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
-import com.android.compose.theme.colorAttr
 import com.android.systemui.Flags
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
@@ -95,7 +94,6 @@ import com.android.systemui.lifecycle.viewModel
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.view.WindowRootView
-import com.android.systemui.shade.ui.composable.VariableDayDate
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
@@ -446,15 +444,13 @@ private fun addStartSideComposable(
 
     val composeView =
         ComposeView(context).apply {
-            val showDate = Flags.statusBarDate() && statusBarViewModel.useDesktopStatusBar
-
             layoutParams =
                 LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.MATCH_PARENT,
                     )
                     .apply {
-                        if (showDate || ClockModernization.isEnabled) {
+                        if (ClockModernization.isEnabled) {
                             gravity = android.view.Gravity.CENTER_VERTICAL
                         }
                     }
@@ -468,17 +464,14 @@ private fun addStartSideComposable(
                         )
                     }
 
-                var clockViewModel: ClockViewModel? = null
-                if (showDate || ClockModernization.isEnabled) {
-                    clockViewModel =
+                if (ClockModernization.isEnabled) {
+                    val clockViewModel =
                         rememberViewModel("HomeStatusBar.Clock") {
                             clockViewModelFactory.create(AmPmStyle.Gone)
                         }
-                }
 
-                if (ClockModernization.isEnabled) {
-
-                    /* TODO: b/509988259 - Investigate functional desktop mode test failures when isClockVisible is a hydrated state instead of a Flow. */
+                    // TODO: b/509988259 - Investigate functional desktop mode test failures when
+                    // isClockVisible is a hydrated state instead of a Flow.
                     val isClockVisible by
                         statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
                             initialValue = VisibilityModel(View.INVISIBLE, false)
@@ -516,28 +509,6 @@ private fun addStartSideComposable(
                     }
                 }
 
-                if (showDate) {
-                    VariableDayDate(
-                        longerDateText = checkNotNull(clockViewModel).longerDateText,
-                        shorterDateText = clockViewModel.shorterDateText,
-                        textColor = colorAttr(R.attr.wallpaperTextColor),
-                        modifier =
-                            Modifier.padding(horizontal = 4.dp)
-                                .wrapContentSize()
-                                .onGloballyPositioned { coordinates ->
-                                    val boundsInWindow = coordinates.boundsInWindow()
-                                    val bounds =
-                                        Rect(
-                                            boundsInWindow.left.toInt(),
-                                            boundsInWindow.top.toInt(),
-                                            boundsInWindow.right.toInt(),
-                                            boundsInWindow.bottom.toInt(),
-                                        )
-                                    statusBarBoundsViewModel.updateDateBounds(bounds)
-                                },
-                    )
-                }
-
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 val density = context.resources.displayMetrics.density
 
@@ -545,7 +516,6 @@ private fun addStartSideComposable(
                     remember(
                         appHandlesViewModel.appHandleBounds,
                         statusBarBoundsViewModel.startSideContainerBounds,
-                        statusBarBoundsViewModel.dateBounds,
                         statusBarBoundsViewModel.clockBounds,
                         isRtl,
                         density,
@@ -554,7 +524,6 @@ private fun addStartSideComposable(
                             appHandles = appHandlesViewModel.appHandleBounds,
                             startSideContainerBounds =
                                 statusBarBoundsViewModel.startSideContainerBounds,
-                            dateBounds = statusBarBoundsViewModel.dateBounds,
                             clockBounds = statusBarBoundsViewModel.clockBounds,
                             isRtl = isRtl,
                             density = density,
@@ -590,7 +559,6 @@ private fun addStartSideComposable(
 fun chipsMaxWidth(
     appHandles: List<Rect>,
     startSideContainerBounds: Rect,
-    dateBounds: Rect,
     clockBounds: Rect,
     isRtl: Boolean,
     density: Float,
@@ -601,23 +569,19 @@ fun chipsMaxWidth(
             // Only care about app handles in the same possible region as the chips
             .filter { Rect.intersects(it, startSideContainerBounds) }
 
-    // The chips should be next to the date if it is showing, otherwise they should be next to the
-    // clock.
-    val clockOrDateBounds = if (dateBounds.isEmpty) clockBounds else dateBounds
-
     val widthInPx =
         if (isRtl) {
                 val chipsLeftBasedOnAppHandles =
                     relevantAppHandles.maxOfOrNull { it.right } ?: Int.MIN_VALUE
                 val chipsLeftBasedOnContainer = startSideContainerBounds.left
                 val chipsLeft = maxOf(chipsLeftBasedOnAppHandles, chipsLeftBasedOnContainer)
-                /* width= */ clockOrDateBounds.left - chipsLeft
+                /* width= */ clockBounds.left - chipsLeft
             } else { // LTR
                 val chipsRightBasedOnAppHandles =
                     relevantAppHandles.minOfOrNull { it.left } ?: Int.MAX_VALUE
                 val chipsRightBasedOnContainer = startSideContainerBounds.right
                 val chipsRight = minOf(chipsRightBasedOnAppHandles, chipsRightBasedOnContainer)
-                /* width= */ chipsRight - clockOrDateBounds.right
+                /* width= */ chipsRight - clockBounds.right
             }
             .coerceAtLeast(0)
 

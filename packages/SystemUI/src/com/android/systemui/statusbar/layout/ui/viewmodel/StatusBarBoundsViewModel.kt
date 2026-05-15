@@ -62,13 +62,6 @@ constructor(
             initialValue = Rect(),
         )
 
-    private val _dateBounds = MutableStateFlow(Rect())
-
-    /** The on-screen bounds of the status bar date. This is a hydrated value. */
-    // TODO(b/390204943): Re-implement this in Compose once the Clock is a Composable.
-    val dateBounds: Rect by
-        _dateBounds.hydratedStateOf(traceName = "StatusBar.dateBounds", initialValue = Rect())
-
     /**
      * The on-screen bounds of the clock implemented in compose (used when the clock modernization
      * feature is enabled. This is a hydrated value.
@@ -93,10 +86,6 @@ constructor(
                 _clockBounds
             }
             .hydratedStateOf(traceName = "StatusBar.clockBounds", initialValue = Rect())
-
-    fun updateDateBounds(bounds: Rect) {
-        _dateBounds.value = bounds
-    }
 
     fun updateComposeClockBounds(bounds: Rect) {
         ClockModernization.isUnexpectedlyInLegacyMode()
