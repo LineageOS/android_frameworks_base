@@ -16,13 +16,18 @@
 
 package com.android.systemui.qs.tiles.dialog.data.repository
 
+import android.annotation.WorkerThread
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.ResultReceiver
 import android.provider.Settings.EXTRA_SUB_ID
+import android.telephony.SubscriptionManager
 import android.util.Log
 import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoProviderService.EXTRA_KEY_ISSUE_SUBJECT
 import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoProviderService.ISSUE_SUBJECT_IS_CELLULAR
@@ -34,6 +39,7 @@ import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoPr
 import com.android.settingslib.interfaces.troubleshooting.ITroubleshootingInfoProviderService.RESULT_SUCCESS
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.qs.tiles.dialog.shared.model.EntryState
 import com.android.systemui.qs.tiles.dialog.shared.model.NetworkTroubleshootingExtra
 import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingServiceConnection
@@ -42,10 +48,16 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger.Companion.getIdForLogging
 import com.android.systemui.user.data.repository.UserRepository
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /** An repository to communicate with the troubleshooting service. */
 @SysUISingleton
@@ -55,8 +67,10 @@ constructor(
     @param:ShadeDisplayAware val context: Context,
     @param:Background val bgHandler: Handler,
     private val userRepository: UserRepository,
+    private val connectivityManager: ConnectivityManager,
     private val connectionFactory: TroubleshootingServiceConnection.Factory,
-) {
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+) : ExclusiveActivatable() {
     private val connectionFlow = MutableStateFlow<TroubleshootingServiceConnection?>(null)
 
     private val _uiState: MutableStateFlow<TroubleshootingState> =
@@ -66,6 +80,68 @@ constructor(
     val uiState: StateFlow<TroubleshootingState>
         get() = _uiState
 
+    override suspend fun onActivated() {
+        withContext(backgroundDispatcher) {
+            if (hasDataSubscription()) {
+                startListening()
+            }
+            try {
+                needsTroubleshooting().collect { needsFix ->
+                    if (needsFix) {
+                        startListening()
+                    } else if (!hasDataSubscription()) {
+                        stopListening()
+                    }
+                }
+            } finally {
+                stopListening()
+            }
+        }
+    }
+
+    private fun needsTroubleshooting(): Flow<Boolean> =
+        callbackFlow {
+                val callback =
+                    object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            val cap = connectivityManager.getNetworkCapabilities(network)
+                            if (cap?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                                trySend(true)
+                            }
+                        }
+
+                        override fun onCapabilitiesChanged(
+                            network: Network,
+                            networkCapabilities: NetworkCapabilities,
+                        ) {
+                            if (
+                                networkCapabilities.hasCapability(
+                                    NetworkCapabilities.NET_CAPABILITY_VALIDATED
+                                )
+                            ) {
+                                trySend(false)
+                            }
+                        }
+
+                        override fun onLost(network: Network) {
+                            val cap = connectivityManager.getNetworkCapabilities(network)
+                            if (cap?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                                trySend(false)
+                            }
+                        }
+                    }
+
+                connectivityManager.registerDefaultNetworkCallback(callback)
+                awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+            }
+            .distinctUntilChanged()
+
+    @WorkerThread
+    private fun hasDataSubscription(): Boolean {
+        return SubscriptionManager.getDefaultDataSubscriptionId() !=
+            SubscriptionManager.INVALID_SUBSCRIPTION_ID
+    }
+
     /**
      * Starts listening for troubleshooting results. If already listening, this call does nothing.
      *
@@ -73,6 +149,7 @@ constructor(
      * the most recently provided [ResultReceiver] to deliver callbacks.
      */
     fun startListening() {
+        logD("startListening")
         if (connectionFlow.value != null) return
         val wifiReceiver =
             object : ResultReceiver(bgHandler) {
@@ -105,7 +182,7 @@ constructor(
 
     /** Stops listening and cleans up service connections. */
     fun stopListening() {
-        logD("Unbinding Service and cleaning up...")
+        logD("stopListening")
         connectionFlow.getAndUpdate { null }?.unbindService(context)
         _uiState.value = TroubleshootingState()
     }
