@@ -252,4 +252,11 @@ public class RavenwoodBugreportManager {
         out.println("\n===== BUGREPORT END =====");
         out.flush();
     }
+
+    /** Schedule a bugreport in N seconds. Call the returned Runnable to cancel it. */
+    public static Runnable scheduleBugreport(int seconds, @NonNull String message) {
+        return RavenwoodUtils.scheduleCancelable(seconds, () -> {
+            doBugreport(message, null, null, false);
+        });
+    }
 }
