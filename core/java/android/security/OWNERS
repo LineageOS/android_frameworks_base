@@ -13,3 +13,4 @@ per-file *responsible_apis_flags.aconfig = file:platform/frameworks/base:main:/c
 per-file *responsible_apis_flags.aconfig = file:platform/frameworks/base:main:/BAL_OWNERS
 per-file keychain_flags.aconfig = file:platform/packages/apps/KeyChain:/OWNERS
 per-file KeyChainManager.java = file:platform/packages/apps/KeyChain:/OWNERS
+per-file IKeyChainManager.aidl = file:platform/packages/apps/KeyChain:/OWNERS

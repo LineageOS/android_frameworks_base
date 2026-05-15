@@ -19,6 +19,8 @@ package android.security;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.SystemService;
+import android.content.Context;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -26,11 +28,12 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Manages KeyChain certificates and grants.
  */
+@SystemService(Context.KEYCHAIN_SERVICE)
 @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
 public final class KeyChainManager {
+    private static final String TAG = "KeyChainManager";
 
-    private KeyChainManager() {
-    }
+    private final IKeyChainManager mService;
 
     /**
      * Annotation for Key Pair scope.
@@ -58,4 +61,8 @@ public final class KeyChainManager {
     @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
     public static final int KEYPAIR_SCOPE_USER = 2;
 
+    @Hide
+    public KeyChainManager(IKeyChainManager service) {
+        mService = service;
+    }
 }

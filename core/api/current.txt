@@ -12173,6 +12173,7 @@ package android.content {
     field public static final String INPUT_SERVICE = "input";
     field public static final String IPSEC_SERVICE = "ipsec";
     field public static final String JOB_SCHEDULER_SERVICE = "jobscheduler";
+    field @FlaggedApi("android.security.enable_device_certificates") public static final String KEYCHAIN_SERVICE = "keychain_manager";
     field public static final String KEYGUARD_SERVICE = "keyguard";
     field @FlaggedApi("android.security.keystore_grant_api") public static final String KEYSTORE_SERVICE = "keystore";
     field public static final String LAUNCHER_APPS_SERVICE = "launcherapps";
