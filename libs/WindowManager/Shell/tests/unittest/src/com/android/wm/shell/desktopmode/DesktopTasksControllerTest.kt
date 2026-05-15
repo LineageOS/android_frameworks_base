@@ -10202,7 +10202,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopHomeScreenPeekController)
-            .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), anyOrNull(), any())
+            .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), any())
         verify(desktopHomeScreenPeekController).markTransition(eq(transition), eq(false), any())
     }
 
@@ -11340,8 +11340,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, activeDeskId)
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, addToRepository = false)
         whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
-        whenever(desktopHomeScreenPeekController.addUnpeekToWct(any(), any(), any(), any(), any()))
-            .then {}
+        whenever(desktopHomeScreenPeekController.addUnpeekToWct(any(), any(), any(), any()))
+            .thenReturn(emptySet())
         val transition = Binder()
 
         controller.handleFreeformTaskPlacement(
@@ -11355,7 +11355,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopHomeScreenPeekController)
-            .addUnpeekToWct(any(), anyOrNull(), eq(task), eq(transition), eq(DEFAULT_DISPLAY))
+            .addUnpeekToWct(any(), eq(task), eq(transition), eq(DEFAULT_DISPLAY))
     }
 
     @Test

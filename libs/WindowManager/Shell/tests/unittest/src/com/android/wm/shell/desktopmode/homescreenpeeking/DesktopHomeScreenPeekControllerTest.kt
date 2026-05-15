@@ -28,6 +28,7 @@ import android.view.accessibility.AccessibilityManager
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
+import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -41,7 +42,7 @@ import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
-import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.R as sharedR
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -102,13 +103,19 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(true)
         mContext.addMockSystemService(AccessibilityManager::class.java, accessibilityManager)
         whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
+        whenever(displayController.getAllDisplaysByUniqueId())
+            .thenReturn(mapOf("d1" to DEFAULT_DISPLAY))
         whenever(userRepositories.getProfile(any())).thenReturn(desktopRepository)
-        whenever(desktopRepository.getActiveDeskId(any())).thenReturn(0)
+        whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(DEFAULT_DESK_ID)
         whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(any()))
             .thenReturn(listOf(TASK_ID))
         whenever(displayLayout.width()).thenReturn(SCREEN_WIDTH)
         val resources = mContext.getOrCreateTestableResources()
-        resources.addOverride(R.dimen.desktop_home_screen_peeking_visible_peek_amount, PEEK_AMOUNT)
+        resources.addOverride(
+            sharedR.dimen.desktop_home_screen_peeking_visible_peek_amount,
+            PEEK_AMOUNT,
+        )
+        resources.addOverride(R.bool.config_desktopHomeScreenPeekMultiDisplay, true)
         whenever(wallpaperToken.asBinder()).thenReturn(wallpaperBinder)
         whenever(desktopWallpaperActivityTokenProvider.getToken(any())).thenReturn(wallpaperToken)
         whenever(peekTransitionHandler.startTransition(any(), anyOrNull(), any()))
@@ -187,6 +194,29 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_multipleDisplays_startsTransition() {
+        val (desktopTask1, desktopTask2) = setUpMultiDisplayTasks()
+
+        peekController.peek()
+
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(peekTransitionHandler)
+            .startTransition(
+                any(),
+                wctCaptor.capture(),
+                eq(setOf(DEFAULT_DISPLAY, SECOND_DISPLAY_ID)),
+            )
+        val wct = wctCaptor.firstValue
+
+        assertThat(wct.changes.containsKey(desktopTask1.token.asBinder())).isTrue()
+        assertThat(wct.changes.containsKey(desktopTask2.token.asBinder())).isTrue()
+
+        assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
+        assertTrue(desktopHomeScreenPeekState.isPeeking(SECOND_DESK_ID))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun peek_startsTransition_notifiesListeners() {
         val initialBounds = Rect(100, 100, 600, 600)
         val desktopTask = createTask(initialBounds)
@@ -212,7 +242,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val event = argumentCaptor.firstValue
         assertEquals(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED, event.eventType)
         assertEquals(
-            mContext.getString(com.android.wm.shell.R.string.desktop_mode_talkback_state_peeked),
+            mContext.getString(R.string.desktop_mode_talkback_state_peeked),
             event.text.first().toString(),
         )
     }
@@ -236,7 +266,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val event = argumentCaptor.firstValue
         assertEquals(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED, event.eventType)
         assertEquals(
-            mContext.getString(com.android.wm.shell.R.string.desktop_mode_talkback_state_unpeeked),
+            mContext.getString(R.string.desktop_mode_talkback_state_unpeeked),
             event.text.first().toString(),
         )
     }
@@ -251,8 +281,9 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val desktopTask = createTask(originalBounds, taskId = TASK_ID, displayId = DEFAULT_DISPLAY)
         whenever(shellTaskOrganizer.getRunningTaskInfo(TASK_ID)).thenReturn(desktopTask)
         whenever(desktopRepository.isActiveTask(TASK_ID)).thenReturn(true)
-        whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(0)
-        whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(0)).thenReturn(listOf(TASK_ID))
+        whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(DEFAULT_DESK_ID)
+        whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(DEFAULT_DESK_ID))
+            .thenReturn(listOf(TASK_ID))
         desktopHomeScreenPeekState.setPeekState(
             DEFAULT_DESK_ID,
             DesktopHomeScreenPeekState.PeekState.PEEKING,
@@ -281,7 +312,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
         listener.onActivityRestartAttempt(desktopTask, false, false, false)
 
-        verify(peekTransitionHandler, never()).startTransition(any(), any(), any())
+        verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
     }
 
     @Test
@@ -573,6 +604,110 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         verify(peekTransitionHandler, never()).startTransition(eq(false), anyOrNull(), any())
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_multiDisplayDisabled_peeksOnlyOnProvidedDisplay() {
+        val resources = mContext.getOrCreateTestableResources()
+        resources.addOverride(R.bool.config_desktopHomeScreenPeekMultiDisplay, false)
+        val customShellInit = ShellInit(testExecutor)
+        val customPeekController =
+            DesktopHomeScreenPeekController(
+                mContext,
+                desktopHomeScreenPeekState,
+                peekTransitionHandler,
+                displayController,
+                shellController,
+                userRepositories,
+                shellTaskOrganizer,
+                shellDesktopState,
+                desktopWallpaperActivityTokenProvider,
+                taskStackListener,
+                desksOrganizer,
+                customShellInit,
+            )
+        customShellInit.init()
+        val (desktopTask1, desktopTask2) = setUpMultiDisplayTasks()
+
+        customPeekController.peek(DEFAULT_DISPLAY)
+
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(peekTransitionHandler)
+            .startTransition(any(), wctCaptor.capture(), eq(setOf(DEFAULT_DISPLAY)))
+        val wct = wctCaptor.firstValue
+        assertThat(wct.changes.containsKey(desktopTask1.token.asBinder())).isTrue()
+        assertThat(wct.changes.containsKey(desktopTask2.token.asBinder())).isFalse()
+        assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
+        assertFalse(desktopHomeScreenPeekState.isPeeking(SECOND_DESK_ID))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_multiDisplayEnabled_peeksOnAllDisplays() {
+        val resources = mContext.getOrCreateTestableResources()
+        resources.addOverride(R.bool.config_desktopHomeScreenPeekMultiDisplay, true)
+        val customShellInit = ShellInit(testExecutor)
+        val customPeekController =
+            DesktopHomeScreenPeekController(
+                mContext,
+                desktopHomeScreenPeekState,
+                peekTransitionHandler,
+                displayController,
+                shellController,
+                userRepositories,
+                shellTaskOrganizer,
+                shellDesktopState,
+                desktopWallpaperActivityTokenProvider,
+                taskStackListener,
+                desksOrganizer,
+                customShellInit,
+            )
+        customShellInit.init()
+        val (desktopTask1, desktopTask2) = setUpMultiDisplayTasks()
+
+        customPeekController.peek(DEFAULT_DISPLAY)
+
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(peekTransitionHandler)
+            .startTransition(
+                any(),
+                wctCaptor.capture(),
+                eq(setOf(DEFAULT_DISPLAY, SECOND_DISPLAY_ID)),
+            )
+        val wct = wctCaptor.firstValue
+        assertThat(wct.changes.containsKey(desktopTask1.token.asBinder())).isTrue()
+        assertThat(wct.changes.containsKey(desktopTask2.token.asBinder())).isTrue()
+        assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
+        assertTrue(desktopHomeScreenPeekState.isPeeking(SECOND_DESK_ID))
+    }
+
+    private fun setUpMultiDisplayTasks(): Pair<RunningTaskInfo, RunningTaskInfo> {
+        whenever(displayController.getAllDisplaysByUniqueId())
+            .thenReturn(mapOf("d1" to DEFAULT_DISPLAY, "d2" to SECOND_DISPLAY_ID))
+
+        val initialBounds1 = Rect(100, 100, 600, 600)
+        val desktopTask1 = createTask(initialBounds1, TASK_ID_1, displayId = DEFAULT_DISPLAY)
+        val initialBounds2 = Rect(100, 100, 600, 600)
+        val desktopTask2 = createTask(initialBounds2, TASK_ID_2, displayId = SECOND_DISPLAY_ID)
+
+        whenever(shellTaskOrganizer.getRunningTaskInfo(TASK_ID_1)).thenReturn(desktopTask1)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(TASK_ID_2)).thenReturn(desktopTask2)
+        whenever(desktopRepository.getActiveDeskId(DEFAULT_DISPLAY)).thenReturn(DEFAULT_DESK_ID)
+        whenever(desktopRepository.getActiveDeskId(SECOND_DISPLAY_ID)).thenReturn(SECOND_DESK_ID)
+        whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(DEFAULT_DESK_ID))
+            .thenReturn(listOf(TASK_ID_1))
+        whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(SECOND_DESK_ID))
+            .thenReturn(listOf(TASK_ID_2))
+
+        val displayLayout1 = mock<DisplayLayout>()
+        val displayLayout2 = mock<DisplayLayout>()
+        whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout1)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY_ID)).thenReturn(displayLayout2)
+        whenever(displayLayout1.width()).thenReturn(SCREEN_WIDTH)
+        whenever(displayLayout2.width()).thenReturn(1000)
+
+        return Pair(desktopTask1, desktopTask2)
+    }
+
     private fun setUpPeekState() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)
@@ -589,9 +724,13 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
     companion object {
         private const val TASK_ID = 123
+        private const val TASK_ID_1 = 1
+        private const val TASK_ID_2 = 2
         private const val PEEK_AMOUNT = 48
         private const val SCREEN_WIDTH = 2000
         private const val DEFAULT_DESK_ID = 0
+        private const val SECOND_DESK_ID = 1
+        private const val SECOND_DISPLAY_ID = 1
         private const val INVALID_DESK_ID = -1
     }
 }
