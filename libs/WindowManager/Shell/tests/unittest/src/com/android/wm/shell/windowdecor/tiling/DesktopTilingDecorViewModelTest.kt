@@ -22,7 +22,6 @@ import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.util.SparseArray
-import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -485,13 +484,14 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     fun onPeekStarted_hidesDivider() {
         val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
         val decoration2: DesktopTilingWindowDecoration = mock()
-        decorationByDeskId.put(2, decoration2)
+        val deskId = 2
+        decorationByDeskId.put(deskId, decoration2)
         desktopTilingDecorViewModel.currentUserId = 1
         desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
         verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
         callbackCaptor.value.run()
 
-        desktopTilingDecorViewModel.onPeekStarted(DEFAULT_DISPLAY)
+        desktopTilingDecorViewModel.onPeekStarted(deskId)
 
         verify(desktopHomeScreenPeekState).addListener(eq(desktopTilingDecorViewModel))
         verify(decoration2).hideDividerBar()
@@ -502,13 +502,14 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     fun onUnpeekStarted_showsDivider() {
         val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
         val decoration2: DesktopTilingWindowDecoration = mock()
-        decorationByDeskId.put(2, decoration2)
+        val deskId = 2
+        decorationByDeskId.put(deskId, decoration2)
         desktopTilingDecorViewModel.currentUserId = 1
         desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
         verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
         callbackCaptor.value.run()
 
-        desktopTilingDecorViewModel.onUnpeekFinished(DEFAULT_DISPLAY)
+        desktopTilingDecorViewModel.onUnpeekFinished(deskId)
 
         verify(desktopHomeScreenPeekState).addListener(eq(desktopTilingDecorViewModel))
         verify(decoration2).showDividerBar(isTilingVisibleAfterRecents = false)

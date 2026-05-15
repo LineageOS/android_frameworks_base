@@ -114,12 +114,13 @@ public class DesktopModule {
             ShellDesktopState shellDesktopState,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             TaskStackListenerImpl taskStackListener,
+            @DynamicOverride @NonNull DesksOrganizer desksOrganizer,
             ShellInit shellInit
     ) {
         return new DesktopHomeScreenPeekController(context, desktopHomeScreenPeekState,
                 peekTransitionHandler, displayController, shellController, desktopUserRepositories,
                 shellTaskOrganizer, shellDesktopState, desktopWallpaperActivityTokenProvider,
-                taskStackListener, shellInit);
+                taskStackListener, desksOrganizer, shellInit);
     }
 
     @WMSingleton
@@ -132,13 +133,16 @@ public class DesktopModule {
             TransactionSupplier transactionSupplier,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             InteractionJankMonitor interactionJankMonitor,
+            @DynamicOverride @NonNull DesksOrganizer desksOrganizer,
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            ShellController shellController,
             @ShellMainThread Handler mainHandler,
             ShellInit shellInit
     ) {
         return new DesktopHomeScreenPeekTransitionHandler(context, desktopHomeScreenPeekState,
                 mainExecutor, transitions, transactionSupplier,
-                desktopWallpaperActivityTokenProvider, interactionJankMonitor, mainHandler,
-                shellInit
+                desktopWallpaperActivityTokenProvider, interactionJankMonitor, desksOrganizer,
+                desktopUserRepositories, shellController, mainHandler, shellInit
         );
     }
 

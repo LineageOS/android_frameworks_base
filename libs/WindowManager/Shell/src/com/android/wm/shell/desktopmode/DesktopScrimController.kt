@@ -148,10 +148,12 @@ class DesktopScrimController(
             pendingTaskBounds,
             ignoreVisibility,
         )
+        val deskId = targetDeskId ?: userRepositories.getProfile(userId).getActiveDeskId(displayId)
         val applyLightOutEffect =
             when {
                 Flags.enableHomeScreenPeeking() &&
-                    desktopHomeScreenPeekState.isPeeking(displayId) -> false
+                    deskId != null &&
+                    desktopHomeScreenPeekState.isPeeking(deskId) -> false
 
                 Flags.desktopScrimUseDividerBarSignal() ->
                     (tilingDividerBarVisible[displayId] ?: false) ||
@@ -247,14 +249,18 @@ class DesktopScrimController(
         updateDesktopScrim(displayId, false)
     }
 
-    override fun onPeekStarted(displayId: Int) {
+    override fun onPeekStarted(deskId: Int) {
+        val displayId =
+            userRepositories.getProfile(shellController.currentUserId).getDisplayForDesk(deskId)
         logD("onPeekStarted: displayId=%d", displayId)
-        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId, targetDeskId = deskId)
     }
 
-    override fun onUnpeekFinished(displayId: Int) {
+    override fun onUnpeekFinished(deskId: Int) {
+        val displayId =
+            userRepositories.getProfile(shellController.currentUserId).getDisplayForDesk(deskId)
         logD("onUnpeekFinished: displayId=%d", displayId)
-        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId, targetDeskId = deskId)
     }
 
     /** Response to a task size toggle event, to update the scrim effect when needed. */

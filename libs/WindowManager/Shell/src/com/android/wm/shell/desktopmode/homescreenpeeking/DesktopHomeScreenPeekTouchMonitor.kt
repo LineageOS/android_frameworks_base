@@ -79,13 +79,13 @@ class DesktopHomeScreenPeekTouchMonitor(
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
-            override fun onPeekFinished(displayId: Int) {
-                if (displayId != this@DesktopHomeScreenPeekTouchMonitor.displayId) return
+            override fun onPeekFinished(deskId: Int) {
+                if (deskId != currentParentDeskId) return
                 shellExecutor.execute { updateRegion(enable = true) }
             }
 
-            override fun onUnpeekStarted(displayId: Int) {
-                if (displayId != this@DesktopHomeScreenPeekTouchMonitor.displayId) return
+            override fun onUnpeekStarted(deskId: Int) {
+                if (deskId != currentParentDeskId) return
                 shellExecutor.execute { updateRegion(enable = false) }
             }
         }
@@ -157,7 +157,8 @@ class DesktopHomeScreenPeekTouchMonitor(
         val layout = displayController.getDisplayLayout(displayId)
         if (layout != null) {
             val screen = Rect(0, 0, layout.width(), layout.height())
-            peekState.getAllPeekedTaskBounds().forEach { taskBounds ->
+            val deskId = currentParentDeskId?.takeIf { it != INVALID_DESK_ID } ?: return
+            peekState.getAllPeekedTaskBounds(deskId).forEach { taskBounds ->
                 addEdgeTouchRegion(taskBounds, screen, region)
                 addCornerTouchRegions(taskBounds, region)
             }
@@ -266,11 +267,14 @@ class DesktopHomeScreenPeekTouchMonitor(
                     MotionEvent.ACTION_DOWN -> {
                         ProtoLog.v(
                             WM_SHELL_DESKTOP_MODE,
-                            "%s: on touch ACTION_DOWN. Is peeking: %b",
+                            "%s: on touch ACTION_DOWN. Is peeking on display %d: %b",
                             TAG,
-                            peekController.isPeeking(),
+                            displayId,
+                            peekController.isPeeking(displayId),
                         )
-                        if (peekController.isPeeking()) peekController.unpeek()
+                        if (peekController.isPeeking(displayId)) {
+                            peekController.unpeek(displayId)
+                        }
                         // Perform click for accessibility when handling the touch event.
                         v.performClick()
                         true

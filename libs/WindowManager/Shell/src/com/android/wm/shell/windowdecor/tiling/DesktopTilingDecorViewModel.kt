@@ -202,28 +202,20 @@ class DesktopTilingDecorViewModel(
         }
     }
 
-    override fun onPeekStarted(displayId: Int) {
+    override fun onPeekStarted(deskId: Int) {
         if (!Flags.enableHomeScreenPeeking()) {
             return
         }
         val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
-        for (tilingHandler in activeUserHandlers.valueIterator()) {
-            if (tilingHandler.displayId == displayId) {
-                tilingHandler.hideDividerBar()
-            }
-        }
+        activeUserHandlers[deskId]?.hideDividerBar()
     }
 
-    override fun onUnpeekFinished(displayId: Int) {
+    override fun onUnpeekFinished(deskId: Int) {
         if (!Flags.enableHomeScreenPeeking()) {
             return
         }
         val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
-        for (tilingHandler in activeUserHandlers.valueIterator()) {
-            if (tilingHandler.displayId == displayId) {
-                tilingHandler.showDividerBar(isTilingVisibleAfterRecents = false)
-            }
-        }
+        activeUserHandlers[deskId]?.showDividerBar(isTilingVisibleAfterRecents = false)
     }
 
     fun getDividerBounds(deskId: Int): Rect =

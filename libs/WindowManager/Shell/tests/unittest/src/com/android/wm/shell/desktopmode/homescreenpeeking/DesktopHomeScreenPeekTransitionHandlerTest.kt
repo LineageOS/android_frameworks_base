@@ -42,7 +42,10 @@ import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
@@ -80,6 +83,9 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
+    private val desksOrganizer = mock<DesksOrganizer>()
+    private val userRepositories = mock<DesktopUserRepositories>()
+    private val shellController = mock<ShellController>()
     private val handler = mock<Handler>()
     private val shellInit = mock<ShellInit>()
 
@@ -94,6 +100,10 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.dispatchTransition(any(), any(), any(), any(), any(), any()))
             .thenReturn(mock<Transitions.TransitionHandler>())
 
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(any())).thenReturn(DEFAULT_DESK_ID)
+        whenever(shellController.currentUserId).thenReturn(0)
+        whenever(userRepositories.getProfile(any())).thenReturn(mock())
+
         peekTransitionHandler =
             DesktopHomeScreenPeekTransitionHandler(
                 mContext,
@@ -103,6 +113,9 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 transactionSupplier,
                 desktopWallpaperActivityTokenProvider,
                 interactionJankMonitor,
+                desksOrganizer,
+                userRepositories,
+                shellController,
                 handler,
                 shellInit,
             )
@@ -137,11 +150,11 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @Test
     fun startAnimation_peeking_animates() {
         val taskInfo = createDesktopTask(1)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val nonDesktopChange =
             createChange(createDesktopTask(2), Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(2))).thenReturn(false)
         val info =
             TransitionInfoBuilder(TRANSIT_CHANGE)
                 .addChange(change)
@@ -176,7 +189,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @Test
     fun startAnimation_peeking_animatesOnlyLocally() {
         val taskInfo = createDesktopTask(1)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
@@ -202,10 +215,10 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     @Test
     fun startAnimation_parallelAnimation_dispatchesAndAnimatesLocally() {
         val taskInfo = createDesktopTask(1)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(1)).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val nonDesktopChange =
             createChange(createDesktopTask(2), Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(2))).thenReturn(false)
         val change = createChange(taskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val info =
             TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -266,13 +279,13 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopChange =
             createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val desktopLeash = desktopChange.leash
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         // Non-desktop task
         val nonDesktopTaskInfo = createDesktopTask(2)
         val nonDesktopChange =
             createChange(nonDesktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
         val nonDesktopLeash = nonDesktopChange.leash
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(2))).thenReturn(false)
         // Transition Info
         val info =
             TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -311,7 +324,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val homeTaskInfo =
             TestRunningTaskInfoBuilder().setTaskId(2).setActivityType(ACTIVITY_TYPE_HOME).build()
         val homeChange =
@@ -362,7 +375,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(50, 0, 150, 100), Rect(0, 0, 100, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val homeTaskInfo =
             TestRunningTaskInfoBuilder().setTaskId(2).setActivityType(ACTIVITY_TYPE_HOME).build()
         val homeChange =
@@ -429,9 +442,9 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 addChange(homeChange)
                 addChange(launchedChange)
             }
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(2))).thenReturn(false)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(3))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(2))).thenReturn(false)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(3))).thenReturn(false)
         val startTransaction = mockTransaction()
         val transition = mock<IBinder>()
         peekTransitionHandler.markTransition(transition, isPeek = false)
@@ -458,8 +471,8 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val incorrectStartBounds = Rect(200, 200, 400, 400)
         val storedPeekedBounds = Rect(800, 0, 1000, 200)
         val endBounds = Rect(100, 100, 300, 300)
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(taskId)).thenReturn(true)
-        whenever(desktopHomeScreenPeekState.getPeekedBoundsForTask(taskId))
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(taskId))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.getPeekedBoundsForTask(any(), eq(taskId)))
             .thenReturn(storedPeekedBounds)
         val change = createChange(taskInfo, incorrectStartBounds, endBounds)
         val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(change).build()
@@ -503,7 +516,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(0, 0, 100, 100), Rect(50, 0, 150, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(desktopChange).build()
         val transition = mock<IBinder>()
         whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
@@ -528,7 +541,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         val desktopTaskInfo = createDesktopTask(1)
         val desktopChange =
             createChange(desktopTaskInfo, Rect(50, 0, 150, 100), Rect(0, 0, 100, 100))
-        whenever(desktopHomeScreenPeekState.isTaskPeeked(eq(1))).thenReturn(true)
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
         val info = TransitionInfoBuilder(TRANSIT_CHANGE).addChange(desktopChange).build()
         val transition = mock<IBinder>()
         whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
@@ -554,11 +567,15 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         return t
     }
 
-    private fun createDesktopTask(id: Int): RunningTaskInfo {
+    private fun createDesktopTask(
+        id: Int,
+        displayId: Int = android.view.Display.DEFAULT_DISPLAY,
+    ): RunningTaskInfo {
         return TestRunningTaskInfoBuilder()
             .setTaskId(id)
             .setWindowingMode(WINDOWING_MODE_FREEFORM)
             .setVisible(true)
+            .setDisplayId(displayId)
             .setBaseActivity(ComponentName("com.example", "DesktopActivity"))
             .build()
     }
@@ -578,5 +595,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
 
     private companion object {
         private const val TIME_MS = 500L
+        private const val DEFAULT_DESK_ID = 0
     }
 }

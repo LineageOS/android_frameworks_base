@@ -23,6 +23,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
 import android.os.Trace
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TransitionInfo
@@ -34,10 +35,13 @@ import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
@@ -51,6 +55,9 @@ class DesktopHomeScreenPeekTransitionHandler(
     private val transactionSupplier: Supplier<SurfaceControl.Transaction>,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val interactionJankMonitor: InteractionJankMonitor,
+    private val desksOrganizer: DesksOrganizer,
+    private val userRepositories: DesktopUserRepositories,
+    private val shellController: ShellController,
     @ShellMainThread private val handler: Handler,
     shellInit: ShellInit,
 ) : Transitions.TransitionHandler {
@@ -78,7 +85,11 @@ class DesktopHomeScreenPeekTransitionHandler(
     }
 
     /** Records the intent of a transition to identify it during animation. */
-    fun markTransition(transition: IBinder, isPeek: Boolean) {
+    fun markTransition(
+        transition: IBinder,
+        isPeek: Boolean,
+        displayIds: Set<Int> = setOf(DEFAULT_DISPLAY),
+    ) {
         activeTransitions[transition] = isPeek
     }
 
@@ -167,20 +178,28 @@ class DesktopHomeScreenPeekTransitionHandler(
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition consumed", TAG)
     }
 
-    /** Returns the list of changes related to desktop tasks that should be peeked or unpeeked. */
+    /**
+     * Returns the list of changes related to desktop tasks within a desk that should be peeked or
+     * unpeeked.
+     */
     private fun getDesktopChanges(info: TransitionInfo): List<TransitionInfo.Change> =
         info.changes.filter {
-            it.taskInfo?.taskId?.let { taskId -> desktopHomeScreenPeekState.isTaskPeeked(taskId) }
-                ?: false
+            it.taskInfo?.let { taskInfo ->
+                val deskId =
+                    desksOrganizer.getDeskIdFromTaskInfo(taskInfo)
+                        ?: userRepositories
+                            .getProfile(shellController.currentUserId)
+                            .getActiveDeskId(taskInfo.displayId)
+                        ?: return@filter false
+                desktopHomeScreenPeekState.isTaskPeeked(deskId, taskInfo.taskId)
+            } ?: false
         }
 
     /** Returns the change for the DesktopWallpaperActivity if it exists in the transition. */
+    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
     private fun getDesktopWallpaperActivityChange(info: TransitionInfo): TransitionInfo.Change? =
         info.changes.find {
-            it.taskInfo?.token ==
-                desktopWallpaperActivityTokenProvider.getToken(
-                    desktopHomeScreenPeekState.getSupportedDisplayId()
-                )
+            it.taskInfo?.token == desktopWallpaperActivityTokenProvider.getToken(DEFAULT_DISPLAY)
         }
 
     /** Returns the change for the Home screen if it exists in the transition. */
@@ -373,12 +392,20 @@ class DesktopHomeScreenPeekTransitionHandler(
     }
 
     /** Removes the transition from the active transitions and resets the peek state if required. */
+    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
     private fun resetTransition(transition: IBinder) {
-        val isPeek = activeTransitions.remove(transition) ?: false
+        val isPeek = activeTransitions.remove(transition) ?: return
+        val activeDeskId =
+            userRepositories
+                .getProfile(shellController.currentUserId)
+                .getActiveDeskId(DEFAULT_DISPLAY) ?: return
         if (isPeek) {
-            desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+            desktopHomeScreenPeekState.setPeekState(
+                activeDeskId,
+                DesktopHomeScreenPeekState.PeekState.PEEKING,
+            )
         } else {
-            desktopHomeScreenPeekState.clearPeekState()
+            desktopHomeScreenPeekState.clearPeekState(activeDeskId)
         }
     }
 
@@ -388,9 +415,15 @@ class DesktopHomeScreenPeekTransitionHandler(
         isAnimatingToPeek: Boolean,
     ): Rect {
         val taskId = change.taskInfo?.taskId
+        val deskId =
+            change.taskInfo?.let { desksOrganizer.getDeskIdFromTaskInfo(it) }
+                ?: change.taskInfo?.displayId?.let {
+                    userRepositories.getProfile(shellController.currentUserId).getActiveDeskId(it)
+                }
+                ?: return change.startAbsBounds
         if (taskId != null && !isAnimatingToPeek) {
-            if (desktopHomeScreenPeekState.isTaskPeeked(taskId)) {
-                val bounds = desktopHomeScreenPeekState.getPeekedBoundsForTask(taskId)
+            if (desktopHomeScreenPeekState.isTaskPeeked(deskId, taskId)) {
+                val bounds = desktopHomeScreenPeekState.getPeekedBoundsForTask(deskId, taskId)
                 if (bounds != null) {
                     return bounds
                 }

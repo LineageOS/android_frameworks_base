@@ -280,9 +280,11 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun onPeekStarted_hideDesktopScrim() {
         controller.onInit()
-        whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(true)
+        val deskId = 0
+        whenever(desktopHomeScreenPeekState.isPeeking(deskId)).thenReturn(true)
+        whenever(desktopRepository.getDisplayForDesk(deskId)).thenReturn(DEFAULT_DISPLAY)
 
-        controller.onPeekStarted(DEFAULT_DISPLAY)
+        controller.onPeekStarted(deskId)
         shellExecutor.flushAll()
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
@@ -296,12 +298,14 @@ class DesktopScrimControllerTest : ShellTestCase() {
     )
     fun onUnpeekFinished_showDesktopScrim() {
         controller.onInit()
-        whenever(desktopHomeScreenPeekState.isPeeking()).thenReturn(false)
+        val deskId = 0
+        whenever(desktopHomeScreenPeekState.isPeeking(deskId)).thenReturn(false)
+        whenever(desktopRepository.getDisplayForDesk(deskId)).thenReturn(DEFAULT_DISPLAY)
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         setUpFreeformTask(bounds = stableBounds)
         clearInvocations(desktopScrimListener)
 
-        controller.onUnpeekFinished(DEFAULT_DISPLAY)
+        controller.onUnpeekFinished(deskId)
         shellExecutor.flushAll()
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
