@@ -303,9 +303,11 @@ public class UpgradeControllerTest {
 
         mUpgradeController.upgradeIfNeededLocked();
 
+        int defaultIntensity = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_defaultKeyboardVibrationIntensity);
         verify(mSystemSettings).insertSettingOverrideableByRestoreLocked(
                 eq(Settings.System.KEYBOARD_VIBRATION_INTENSITY),
-                eq("2"),
+                eq(String.valueOf(defaultIntensity)),
                 /* tag= */ any(),
                 /* makeDefault= */ eq(true),
                 /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
