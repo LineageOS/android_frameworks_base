@@ -116,18 +116,23 @@ object Utils {
             ?.getTaskDisplayArea(ComponentNameMatcher.LAUNCHER)
             ?.windowingMode == WINDOWING_MODE_FREEFORM
 
-    /** Waits for the activity to be visible and in the expected windowing mode. */
+    /**
+     * Waits for the activity to be in the expected visibility and windowing mode.
+     *
+     * @param verifyVisible whether to verify the activity is visible (true) or invisible (false).
+     */
     fun waitForAndVerifyActivityState(
         wmHelper: WindowManagerStateHelper,
         componentMatcher: IComponentNameMatcher,
         windowingMode: Int,
+        verifyVisible: Boolean = true,
     ) {
         val packageName = componentMatcher.packageName
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle()
-            .add("$packageName is visible") { dump ->
-                dump.wmState.isActivityVisible(componentMatcher)
+            .add("$packageName is ${if (verifyVisible) "visible" else "invisible"}") { dump ->
+                verifyVisible == dump.wmState.isActivityVisible(componentMatcher)
             }
             .add("$packageName is in windowing mode $windowingMode") { dump ->
                 dump.wmState.getTaskForActivity(componentMatcher)?.windowingMode == windowingMode
