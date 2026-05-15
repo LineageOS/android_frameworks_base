@@ -450,6 +450,50 @@ public class DragAndDropControllerTest extends ShellTestCase {
     }
 
     @Test
+    public void testOnDrag_actionDrop_returnsTrue() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        final SurfaceControl dragSurface = mock(SurfaceControl.class);
+        doReturn(dragSurface).when(event).getDragSurface();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        assertTrue(mController.onDrag(view, event));
+
+        doReturn(ACTION_DROP).when(event).getAction();
+        when(dragLayout.drop(any(), any(), any(), any())).thenReturn(true);
+        assertTrue(mController.onDrag(view, event));
+    }
+
+    @Test
+    public void testOnDrag_actionDrop_returnsFalse() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        final SurfaceControl dragSurface = mock(SurfaceControl.class);
+        doReturn(dragSurface).when(event).getDragSurface();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        assertTrue(mController.onDrag(view, event));
+
+        doReturn(ACTION_DROP).when(event).getAction();
+        when(dragLayout.drop(any(), any(), any(), any())).thenReturn(false);
+        assertFalse(mController.onDrag(view, event));
+    }
+
+    @Test
     public void testOnUnhandledDrop_noLaunchIntent_finishesFalse() {
         DragEvent dragEvent = mock(DragEvent.class);
         Consumer<Boolean> onFinishCallback = mock(Consumer.class);
