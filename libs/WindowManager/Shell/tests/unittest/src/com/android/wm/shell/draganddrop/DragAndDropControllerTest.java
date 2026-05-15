@@ -401,6 +401,55 @@ public class DragAndDropControllerTest extends ShellTestCase {
         assertFalse(mController.onDrag(view, event));
     }
 
+    @Test
+    public void testOnTaskVanished_baseIntentNull_doesNothing() {
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = null;
+        mController.onTaskVanished(taskInfo);
+
+        verifyNoInteractions(dragLayout);
+    }
+
+    @Test
+    public void testOnTaskVanished_notHandlingDrag_doesNothing() {
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = new Intent();
+        mController.onTaskVanished(taskInfo);
+
+        verifyNoInteractions(dragLayout);
+    }
+
+    @Test
+    public void testOnTaskVanished_handlingDrag_updatesSession() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        mController.onDrag(view, event);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = new Intent();
+        taskInfo.taskId = 123;
+        mController.onTaskVanished(taskInfo);
+
+        verify(dragLayout).updateSession(any());
+    }
+
     private ClipData createAppLaunchClipData() {
         ClipDescription clipDescription = new ClipDescription(MIMETYPE_APPLICATION_SHORTCUT,
                 new String[] { MIMETYPE_APPLICATION_SHORTCUT });
