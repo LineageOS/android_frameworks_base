@@ -4639,6 +4639,43 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun performDesktopExitCleanUp_secondaryUser_launchesHomeAsPrimaryUser() {
+        val wct = WindowContainerTransaction()
+        val deskId = 20
+        val task =
+            setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = deskId, addToRepository = false)
+        userRepositories
+            .getProfile(DEFAULT_USER_WORK_PROFILE_ID)
+            .addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        userRepositories
+            .getProfile(DEFAULT_USER_WORK_PROFILE_ID)
+            .addTaskToDesk(
+                displayId = DEFAULT_DISPLAY,
+                deskId = deskId,
+                taskId = task.taskId,
+                isVisible = true,
+                taskBounds = TASK_BOUNDS,
+            )
+
+        controller.performDesktopExitCleanUp(
+            wct = wct,
+            deskId = deskId,
+            displayId = DEFAULT_DISPLAY,
+            userId = DEFAULT_USER_WORK_PROFILE_ID,
+            willExitDesktop = true,
+            removingLastTaskId = task.taskId,
+            shouldEndUpAtHome = true,
+            exitReason = ExitReason.TASK_FINISHED,
+        )
+
+        wct.assertPendingIntent(launchHomeIntent(DEFAULT_DISPLAY))
+        val pendingIntentHop =
+            wct.hierarchyOps.first { it.type == HIERARCHY_OP_TYPE_PENDING_INTENT }
+        assertThat(pendingIntentHop.pendingIntent?.creatorUserHandle)
+            .isEqualTo(UserHandle.of(DEFAULT_USER_ID))
+    }
+
+    @Test
     fun handleRequest_fullscreenTask_switchToDesktop_movesTaskToDesk() {
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 5)
         setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = 5)
