@@ -26,8 +26,8 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.systemui.lifecycle.ViewLifecycleOwner
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlinx.coroutines.Job
 
 /**
  * An initializer to use Compose outside of an Activity, e.g. inside a window added directly using
@@ -53,14 +53,17 @@ import kotlinx.coroutines.Job
 object ComposeInitializer {
 
     /**
-     * This [Job] is going to be used as the root of the coroutine [Job] tree for any/all Composable
-     * hierarchies that are initialized by [ComposeInitializer].
+     * Function to be called on your window root view's [View.onAttachedToWindow] function.
+     *
+     * Pass in a [CoroutineContext] to use with the Recomposer, if you want. This context will be
+     * used for all side effect coroutine scopes in the compose hierarchy that the recomposer owns.
      */
-    var rootJob: Job? = null
-
-    /** Function to be called on your window root view's [View.onAttachedToWindow] function. */
     @JvmOverloads
-    fun onAttachedToWindow(root: View, useSeparateThreadUnsafe: Boolean = false) {
+    fun onAttachedToWindow(
+        root: View,
+        useSeparateThreadUnsafe: Boolean = false,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ) {
         if (root.findViewTreeLifecycleOwner() != null) {
             error("root $root already has a LifecycleOwner")
         }
@@ -101,8 +104,7 @@ object ComposeInitializer {
         // hierarchy.
         root.setViewTreeLifecycleOwner(lifecycleOwner)
         root.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
-        root.compositionContext =
-            root.createLifecycleAwareWindowRecomposer(rootJob ?: EmptyCoroutineContext)
+        root.compositionContext = root.createLifecycleAwareWindowRecomposer(coroutineContext)
     }
 
     /** Function to be called on your window root view's [View.onDetachedFromWindow] function. */

@@ -50,12 +50,14 @@ import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificat
 import com.android.systemui.statusbar.phone.StatusIconContainer
 import com.android.systemui.statusbar.phone.TapAgainView
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
+import com.android.systemui.util.kotlin.ComposeRoot
 import com.android.systemui.window.ui.BlurChoreographerModule
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import javax.inject.Named
 import javax.inject.Provider
+import kotlinx.coroutines.Job
 
 /** Module for providing views related to the shade. */
 @Module(includes = [BlurChoreographerModule::class])
@@ -75,6 +77,7 @@ abstract class ShadeViewProviderModule {
         @Provides
         @SysUISingleton
         fun providesWindowRootView(
+            @ComposeRoot composeRootJob: Job,
             @ShadeDisplayAware layoutInflater: LayoutInflater,
             viewModelFactory: SceneContainerViewModel.Factory,
             containerConfigProvider: Provider<SceneContainerConfig>,
@@ -93,6 +96,7 @@ abstract class ShadeViewProviderModule {
                 val sceneWindowRootView =
                     layoutInflater.inflate(R.layout.scene_window_root, null) as SceneWindowRootView
                 sceneWindowRootView.init(
+                    composeCoroutineContext = composeRootJob,
                     viewModelFactory = viewModelFactory,
                     containerConfig = containerConfigProvider.get(),
                     sharedNotificationContainer =

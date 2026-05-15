@@ -20,6 +20,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.TouchLogger
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
+import kotlin.coroutines.CoroutineContext
 
 /** A root view of the main SysUI window that supports scenes. */
 class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootView(context, attrs) {
@@ -34,7 +35,11 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     /** Stores the handled state of the last valid motion event. */
     private var wasLastValidEventHandled = false
 
+    override lateinit var composeCoroutineContext: CoroutineContext
+        private set
+
     fun init(
+        composeCoroutineContext: CoroutineContext,
         viewModelFactory: SceneContainerViewModel.Factory,
         containerConfig: SceneContainerConfig,
         sharedNotificationContainer: SharedNotificationContainer,
@@ -48,6 +53,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
         tintedIconManagerFactory: TintedIconManager.Factory,
         authRippleViewModelFactory: AuthRippleScrimViewModel.Factory,
     ) {
+        this.composeCoroutineContext = composeCoroutineContext
         if (blackScreenOnSceneContainerStartFix()) {
             super.setVisibility(View.INVISIBLE)
         }
