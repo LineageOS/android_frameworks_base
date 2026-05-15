@@ -16,21 +16,23 @@
 
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
+import android.view.Display
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.util.time.fakeSystemClock
 
-val Kosmos.largeScreenRecordingChipViewModel by Fixture {
+var Kosmos.largeScreenRecordingChipViewModel by Fixture {
     LargeScreenRecordingChipViewModel(
+        displayId = Display.DEFAULT_DISPLAY,
         screenRecordingServiceInteractor = screenRecordingServiceInteractor,
         popupViewModelFactory = largeScreenStopRecordingPopupViewModelFactory,
         systemClock = fakeSystemClock,
     )
 }
 
-val Kosmos.largeScreenStopRecordingPopupViewModelFactory by Fixture {
+var Kosmos.largeScreenStopRecordingPopupViewModelFactory by Fixture {
     object : LargeScreenStopRecordingPopupViewModel.Factory {
         override fun create(): LargeScreenStopRecordingPopupViewModel {
             return LargeScreenStopRecordingPopupViewModel(
@@ -41,9 +43,16 @@ val Kosmos.largeScreenStopRecordingPopupViewModelFactory by Fixture {
     }
 }
 
-val Kosmos.largeScreenRecordingChipViewModelFactory:
+var Kosmos.largeScreenRecordingChipViewModelFactory:
     LargeScreenRecordingChipViewModel.Factory by Fixture {
     object : LargeScreenRecordingChipViewModel.Factory {
-        override fun create(): LargeScreenRecordingChipViewModel = largeScreenRecordingChipViewModel
+        override fun create(displayId: Int): LargeScreenRecordingChipViewModel {
+            return LargeScreenRecordingChipViewModel(
+                displayId = displayId,
+                screenRecordingServiceInteractor = screenRecordingServiceInteractor,
+                popupViewModelFactory = largeScreenStopRecordingPopupViewModelFactory,
+                systemClock = fakeSystemClock,
+            )
+        }
     }
 }

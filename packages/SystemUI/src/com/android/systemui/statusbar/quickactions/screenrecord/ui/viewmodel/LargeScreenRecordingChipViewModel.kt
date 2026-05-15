@@ -33,6 +33,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipI
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.compose.ChipColors
 import com.android.systemui.util.time.SystemClock
+import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.map
 class LargeScreenRecordingChipViewModel
 @AssistedInject
 constructor(
+    @Assisted private val displayId: Int,
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val popupViewModelFactory: LargeScreenStopRecordingPopupViewModel.Factory,
     private val systemClock: SystemClock,
@@ -60,7 +62,18 @@ constructor(
 
     override val chip: QuickActionChipModel by
         combine(screenRecordingServiceInteractor.status, timerContent) { status, timeValue ->
-                toPopupChipModel(status, timeValue)
+                val recordingDisplayId =
+                    when (status) {
+                        is ScreenRecordingStatus.Starting -> status.parameters.displayId
+                        is ScreenRecordingStatus.Started -> status.parameters.displayId
+                        else -> null
+                    }
+
+                if (recordingDisplayId == displayId) {
+                    toPopupChipModel(status, timeValue)
+                } else {
+                    QuickActionChipModel.Hidden(QuickActionChipId.ScreenRecording)
+                }
             }
             .hydratedStateOf(
                 traceName = "chip",
@@ -122,6 +135,6 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(): LargeScreenRecordingChipViewModel
+        fun create(displayId: Int): LargeScreenRecordingChipViewModel
     }
 }

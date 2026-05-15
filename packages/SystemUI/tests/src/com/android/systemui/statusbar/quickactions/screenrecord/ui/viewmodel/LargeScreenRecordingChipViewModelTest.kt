@@ -135,4 +135,25 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
 
             verify(interactor).stopRecording(StopReason.STOP_PRIVACY_CHIP)
         }
+
+    @Test
+    fun chip_onDifferentDisplay_isHidden() =
+        testScope.runTest {
+            val differentDisplayId = 1
+            underTest =
+                LargeScreenRecordingChipViewModel(
+                    displayId = differentDisplayId,
+                    screenRecordingServiceInteractor = interactor,
+                    popupViewModelFactory = kosmos.largeScreenStopRecordingPopupViewModelFactory,
+                    systemClock = systemClock,
+                )
+            underTest.activateIn(testScope)
+
+            statusFlow.value =
+                ScreenRecordingStatus.Started(parameters = screenRecordingParameters(displayId = 0))
+            runCurrent()
+
+            val latest = underTest.chip
+            assertThat(latest).isInstanceOf(QuickActionChipModel.Hidden::class.java)
+        }
 }
