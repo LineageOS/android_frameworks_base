@@ -267,10 +267,11 @@ class DesktopModeKeyGestureHandler(
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK -> {
                 logV("Key gesture TOGGLE_PEEK is handled")
                 mainExecutor.execute {
-                    if (desktopHomeScreenPeekController.isPeeking()) {
-                        desktopHomeScreenPeekController.unpeek()
+                    val displayId = focusTransitionObserver.globallyFocusedDisplayId
+                    if (desktopHomeScreenPeekController.isPeeking(displayId)) {
+                        desktopHomeScreenPeekController.unpeek(displayId)
                     } else {
-                        desktopHomeScreenPeekController.peek()
+                        desktopHomeScreenPeekController.peek(displayId)
                     }
                 }
             }

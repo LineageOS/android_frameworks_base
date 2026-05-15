@@ -157,9 +157,9 @@ import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
-import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
 import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
+import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
@@ -3002,9 +3002,9 @@ class DesktopTasksController(
                     userId = userId,
                 )
             }
-        if (desktopHomeScreenPeekController.isPeeking()) {
+        if (desktopHomeScreenPeekController.isPeeking(displayId)) {
             logD("startLaunchTransition: is peeking home screen, adding unpeek to wct")
-            desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction)
+            desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction, displayId = displayId)
         }
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
@@ -3032,8 +3032,12 @@ class DesktopTasksController(
                     .startTransition(transitionType, launchTransaction, remoteTransitionHandler)
                     .also { remoteTransitionHandler.setTransition(it) }
             }
-        if (desktopHomeScreenPeekController.isPeeking()) {
-            desktopHomeScreenPeekController.markTransition(t, isPeek = false)
+        if (desktopHomeScreenPeekController.isPeeking(displayId)) {
+            desktopHomeScreenPeekController.markTransition(
+                t,
+                isPeek = false,
+                displayIds = setOf(displayId),
+            )
         }
         if (deskId != null) {
             addPendingTaskLimitTransition(t, deskId, launchingTaskId)
@@ -5001,12 +5005,13 @@ class DesktopTasksController(
             }
         }
 
-        if (desktopHomeScreenPeekController.isPeeking()) {
+        if (desktopHomeScreenPeekController.isPeeking(targetDisplayId)) {
             logD("handleFreeformTaskPlacement, is peeking home screen, adding unpeek to wct.")
             desktopHomeScreenPeekController.addUnpeekToWct(
                 wct,
                 launchingTask = task,
                 existingTransition = transition,
+                displayId = targetDisplayId,
             )
         }
 
@@ -7330,7 +7335,9 @@ class DesktopTasksController(
 
     private fun peekHomeScreen(displayId: Int) {
         mainScopeImmediate.launch {
-            if (enableHomeScreenPeeking() && !desktopHomeScreenPeekController.isPeeking()) {
+            if (
+                enableHomeScreenPeeking() && !desktopHomeScreenPeekController.isPeeking(displayId)
+            ) {
                 desktopHomeScreenPeekController.peek(displayId)
             }
         }

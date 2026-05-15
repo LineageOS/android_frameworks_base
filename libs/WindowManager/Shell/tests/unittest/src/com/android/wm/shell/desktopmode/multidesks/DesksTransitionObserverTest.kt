@@ -699,9 +699,10 @@ class DesksTransitionObserverTest : ShellTestCase() {
     @Test
     fun onTransitionReady_deactivateDesk_isPeekingHomeScreen_keepsDeskActiveInRepo() {
         val transition = Binder()
-        val deskChange = Change(mock(), mock())
+        val deskChange =
+            Change(mock(), mock()).apply { setDisplayId(DEFAULT_DISPLAY, DEFAULT_DISPLAY) }
         whenever(mockDesksOrganizer.isDeskChange(deskChange, deskId = 5)).thenReturn(true)
-        whenever(mockDesktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        whenever(mockDesktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
         val deactivateTransition =
             DeskTransition.DeactivateDesk(
                 transition,

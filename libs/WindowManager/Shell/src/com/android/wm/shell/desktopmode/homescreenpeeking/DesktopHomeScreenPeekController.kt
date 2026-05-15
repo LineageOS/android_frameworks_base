@@ -127,7 +127,7 @@ class DesktopHomeScreenPeekController(
                             TAG,
                             displayId,
                         )
-                        unpeek()
+                        unpeek(displayId)
                     }
                 }
             }
@@ -148,15 +148,13 @@ class DesktopHomeScreenPeekController(
     }
 
     /** Returns whether currently peeking the active desk on the provided display. */
-    // TODO(b/496146839): Remove default param once callers of isPeeking() are updated.
-    fun isPeeking(displayId: Int = DEFAULT_DISPLAY) =
+    fun isPeeking(displayId: Int) =
         getActiveDeskId(displayId)?.let { activeDeskId ->
             desktopHomeScreenPeekState.isPeeking(activeDeskId)
         } ?: false
 
     /** Returns whether a peek or unpeek is in progress on the provided display. */
-    // TODO(b/496146839): Remove default param once callers are updated.
-    private fun isPeekTransitionInProgress(displayId: Int = DEFAULT_DISPLAY) =
+    private fun isPeekTransitionInProgress(displayId: Int) =
         getActiveDeskId(displayId)?.let { activeDeskId ->
             val state = desktopHomeScreenPeekState.getPeekState(activeDeskId)
             state == DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED ||

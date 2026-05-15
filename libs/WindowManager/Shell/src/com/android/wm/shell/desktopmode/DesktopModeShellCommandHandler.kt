@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityTaskManager.INVALID_TASK_ID
+import android.view.Display.INVALID_DISPLAY
 import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
@@ -342,11 +343,16 @@ class DesktopModeShellCommandHandler(
             pw.println("Not supported.")
             return false
         }
-        if (desktopHomeScreenPeekController.isPeeking()) {
+        val displayId = focusTransitionObserver.globallyFocusedDisplayId
+        if (displayId == INVALID_DISPLAY) {
+            pw.println("Error: no focused display found")
+            return false
+        }
+        if (desktopHomeScreenPeekController.isPeeking(displayId)) {
             pw.println("Already peeking.")
             return false
         } else {
-            desktopHomeScreenPeekController.peek()
+            desktopHomeScreenPeekController.peek(displayId)
         }
         return true
     }
@@ -356,11 +362,16 @@ class DesktopModeShellCommandHandler(
             pw.println("Not supported.")
             return false
         }
-        if (!desktopHomeScreenPeekController.isPeeking()) {
+        val displayId = focusTransitionObserver.globallyFocusedDisplayId
+        if (displayId == INVALID_DISPLAY) {
+            pw.println("Error: no focused display found")
+            return false
+        }
+        if (!desktopHomeScreenPeekController.isPeeking(displayId)) {
             pw.println("Not peeking.")
             return false
         }
-        desktopHomeScreenPeekController.unpeek()
+        desktopHomeScreenPeekController.unpeek(displayId)
         return true
     }
 
@@ -410,6 +421,8 @@ class DesktopModeShellCommandHandler(
         pw.println("$prefix peek")
         pw.println("$prefix  Peeks the home screen by moving desktop tasks to sides of the screen.")
         pw.println("$prefix unpeek")
-        pw.println("$prefix  Unpeeks the home screen by restoring desktop tasks to their original positions.")
+        pw.println(
+            "$prefix  Unpeeks the home screen by restoring desktop tasks to their original positions."
+        )
     }
 }
