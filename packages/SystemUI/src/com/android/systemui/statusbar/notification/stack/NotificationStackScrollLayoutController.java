@@ -21,7 +21,7 @@ import static android.service.notification.NotificationStats.DISMISS_SENTIMENT_N
 
 import static com.android.app.animation.Interpolators.STANDARD;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_SHADE_SCROLL_FLING;
-import static com.android.server.notification.Flags.screenshareNotificationHiding;
+
 import static com.android.systemui.Dependency.ALLOW_NOTIFICATION_LONG_PRESS_NAME;
 import static com.android.systemui.statusbar.StatusBarState.KEYGUARD;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.OnEmptySpaceClickListener;
@@ -391,24 +391,18 @@ public class NotificationStackScrollLayoutController implements Dumpable {
 
     private void updateSensitivenessWithAnimation(boolean animate) {
         Trace.beginSection("NSSLC.updateSensitivenessWithAnimation");
-        if (screenshareNotificationHiding()) {
-            boolean isAnyProfilePublic = mLockscreenUserManager.isAnyProfilePublicMode();
-            boolean isSensitiveContentProtectionActive =
-                    mSensitiveNotificationProtectionController.isSensitiveStateActive();
-            boolean isSensitive = isAnyProfilePublic || isSensitiveContentProtectionActive;
+        boolean isAnyProfilePublic = mLockscreenUserManager.isAnyProfilePublicMode();
+        boolean isSensitiveContentProtectionActive =
+                mSensitiveNotificationProtectionController.isSensitiveStateActive();
+        boolean isSensitive = isAnyProfilePublic || isSensitiveContentProtectionActive;
 
-            // Only animate if in a non-sensitive state (not screen sharing)
-            boolean shouldAnimate = animate && !isSensitiveContentProtectionActive;
-            mLogger.logUpdateSensitivenessWithAnimation(shouldAnimate,
-                    isSensitive,
-                    isSensitiveContentProtectionActive,
-                    isAnyProfilePublic);
-            mView.updateSensitiveness(shouldAnimate, isSensitive);
-        } else {
-            boolean anyProfilePublicMode = mLockscreenUserManager.isAnyProfilePublicMode();
-            mLogger.logUpdateSensitivenessWithAnimation(animate, anyProfilePublicMode);
-            mView.updateSensitiveness(animate, anyProfilePublicMode);
-        }
+        // Only animate if in a non-sensitive state (not screen sharing)
+        boolean shouldAnimate = animate && !isSensitiveContentProtectionActive;
+        mLogger.logUpdateSensitivenessWithAnimation(shouldAnimate,
+                isSensitive,
+                isSensitiveContentProtectionActive,
+                isAnyProfilePublic);
+        mView.updateSensitiveness(shouldAnimate, isSensitive);
         Trace.endSection();
     }
 
@@ -1013,10 +1007,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             return kotlin.Unit.INSTANCE;
         });
 
-        if (screenshareNotificationHiding()) {
-            mSensitiveNotificationProtectionController
-                    .registerSensitiveStateListener(mSensitiveStateChangedListener);
-        }
+        mSensitiveNotificationProtectionController
+                .registerSensitiveStateListener(mSensitiveStateChangedListener);
 
         if (mView.isAttachedToWindow()) {
             mOnAttachStateChangeListener.onViewAttachedToWindow(mView);

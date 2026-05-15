@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.policy.domain.interactor
 
-import com.android.server.notification.Flags
+
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -34,15 +34,11 @@ constructor(private val controller: SensitiveNotificationProtectionController) {
 
     /** sensitive notification protections status */
     val isSensitiveStateActive: Flow<Boolean> =
-        if (Flags.screenshareNotificationHiding()) {
-            conflatedCallbackFlow {
-                    val listener = Runnable { trySend(controller.isSensitiveStateActive) }
-                    controller.registerSensitiveStateListener(listener)
-                    trySend(controller.isSensitiveStateActive)
-                    awaitClose { controller.unregisterSensitiveStateListener(listener) }
-                }
-                .distinctUntilChanged()
-        } else {
-            flowOf(false)
-        }
+        conflatedCallbackFlow {
+                val listener = Runnable { trySend(controller.isSensitiveStateActive) }
+                controller.registerSensitiveStateListener(listener)
+                trySend(controller.isSensitiveStateActive)
+                awaitClose { controller.unregisterSensitiveStateListener(listener) }
+            }
+            .distinctUntilChanged()
 }

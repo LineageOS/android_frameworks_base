@@ -19,7 +19,7 @@ package com.android.systemui.statusbar.policy;
 import static android.permission.flags.Flags.sensitiveNotificationAppProtection;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 
-import static com.android.server.notification.Flags.screenshareNotificationHiding;
+
 
 import android.annotation.MainThread;
 import android.app.IActivityManager;
@@ -201,9 +201,7 @@ public class SensitiveNotificationProtectionControllerImpl
         mPackageManager = packageManager;
         mRoleManager = roleManager;
 
-        if (!screenshareNotificationHiding()) {
-            return;
-        }
+
 
         ExecutorContentObserver developerOptionsObserver = new ExecutorContentObserver(bgExecutor) {
             @Override

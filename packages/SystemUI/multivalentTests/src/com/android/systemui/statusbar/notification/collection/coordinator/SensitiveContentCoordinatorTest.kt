@@ -29,7 +29,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.keyguardUpdateMonitor
-import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
+
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -183,7 +183,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onSensitiveStateChanged_invokeInvalidationListener() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -204,16 +203,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
-    fun screenshareSecretFilter_flagDisabled_filterNoAdded() =
-        testScope.runTest {
-            coordinator.attach(pipeline)
-
-            verify(pipeline, never()).addFinalizeFilter(any())
-        }
-
-    @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun screenshareSecretFilter_sensitiveInctive_noFiltersSecret() =
         testScope.runTest {
             whenever(sensitiveNotificationProtectionController.isSensitiveStateActive)
@@ -233,7 +222,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun screenshareSecretFilter_sensitiveActive_filtersSecret() =
         testScope.runTest {
             whenever(sensitiveNotificationProtectionController.isSensitiveStateActive)
@@ -274,7 +262,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifDoesNotNeedRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -299,7 +286,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifDoesNotNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -349,7 +335,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifWouldNeedRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -374,7 +359,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifWouldNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -424,7 +408,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_userAllowsPublicNotifs_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -449,7 +432,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_userAllowsPublicNotifs_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -499,7 +481,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceLocked_userDisallowsPublicNotifs_notifDoesNotNeedRedaction_sensitiveActive() =
         testScope.runTest {
@@ -525,7 +506,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceLocked_userDisallowsPublicNotifs_notifDoesNotNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
@@ -576,7 +556,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_notifNeedsRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -601,7 +580,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_notifNeedsRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -651,7 +629,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifNeedsRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -676,7 +653,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifNeedsRedaction_shouldProtectNotification() =
         testScope.runTest {
@@ -728,7 +704,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifUserNeedsWorkChallenge_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -754,7 +729,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifUserNeedsWorkChallenge_shouldProtectNotification() =
         testScope.runTest {

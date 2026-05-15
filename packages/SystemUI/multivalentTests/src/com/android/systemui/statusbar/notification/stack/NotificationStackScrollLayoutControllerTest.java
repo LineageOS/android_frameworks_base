@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
-import static com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING;
+
 import static com.android.systemui.Flags.FLAG_NSSL_TOUCH_DISPATCH_FIX;
 import static com.android.systemui.log.LogBufferHelperKt.logcatLogBuffer;
 import static com.android.systemui.statusbar.StatusBarState.KEYGUARD;
@@ -286,7 +286,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnUserChange_verifyNotSensitive_screenshareNotificationHidingEnabled() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(false);
@@ -306,7 +305,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnUserChange_verifySensitiveProfile_screenshareNotificationHidingEnabled() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(true);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(false);
@@ -326,7 +324,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnUserChange_verifySensitiveActive_screenshareNotificationHidingEnabled() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(true);
@@ -375,7 +372,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_verifyNotSensitive_screenshareNotificationHidingEnabled() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(false);
@@ -392,7 +388,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_verifyIfProfileIsPublic_screenshareNotificationHidingEnabled(
     ) {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(true);
@@ -410,7 +405,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_verifyIfSensitiveActive_screenshareNotificationHidingEnabled(
     ) {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
@@ -460,7 +454,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_goingFullShade_verifyNotSensitive_screenshareHideEnabled(
     ) {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
@@ -479,7 +472,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_goingFullShade_verifyProfileIsPublic_screenshareHideEnabled(
     ) {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(true);
@@ -498,7 +490,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnStatePostChange_goingFullShade_verifySensitiveActive_screenshareHideEnabled(
     ) {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
@@ -517,7 +508,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnProjectionStateChanged_verifyNotSensitive() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive())
@@ -533,7 +523,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnProjectionStateChanged_verifyIfProfileIsPublic() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(true);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(false);
@@ -548,7 +537,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void testOnProjectionStateChanged_verifyIfSensitiveActive() {
         when(mNotificationLockscreenUserManager.isAnyProfilePublicMode()).thenReturn(false);
         when(mSensitiveNotificationProtectionController.isSensitiveStateActive()).thenReturn(true);
@@ -689,14 +677,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
-    public void sensitiveNotificationProtectionControllerListenerNotRegistered() {
-        initController(/* viewIsAttached= */ true);
-        verifyNoMoreInteractions(mSensitiveNotificationProtectionController);
-    }
-
-    @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     public void sensitiveNotificationProtectionControllerListenerRegistered() {
         initController(/* viewIsAttached= */ true);
         verify(mSensitiveNotificationProtectionController).registerSensitiveStateListener(any());

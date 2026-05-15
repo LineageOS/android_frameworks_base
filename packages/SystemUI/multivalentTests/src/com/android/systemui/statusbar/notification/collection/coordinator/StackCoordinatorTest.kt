@@ -23,7 +23,7 @@ import android.service.notification.StatusBarNotification
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
+
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.data.model.NotifStats
 import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
@@ -143,7 +143,6 @@ class StackCoordinatorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun testSetNotificationStats_isSensitiveStateActive_nonClearableAlerting() {
         whenever(sensitiveNotificationProtectionController.isSensitiveStateActive).thenReturn(true)
         whenever(section.bucket).thenReturn(BUCKET_ALERTING)
@@ -175,7 +174,6 @@ class StackCoordinatorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun testSetNotificationStats_isSensitiveStateActive_nonClearableSilent() {
         whenever(sensitiveNotificationProtectionController.isSensitiveStateActive).thenReturn(true)
         whenever(section.bucket).thenReturn(BUCKET_SILENT)

@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 
 import android.util.Log
 import com.android.app.tracing.traceSection
-import com.android.server.notification.Flags.screenshareNotificationHiding
+
 import com.android.systemui.notifications.data.model.NotifStats
 import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.statusbar.notification.collection.BundleEntry
@@ -73,8 +73,7 @@ constructor(
         var hasClearableSilentNotifs = false
 
         val isSensitiveContentProtectionActive =
-            screenshareNotificationHiding() &&
-                sensitiveNotificationProtectionController.isSensitiveStateActive
+            sensitiveNotificationProtectionController.isSensitiveStateActive
 
         val notifEntryList = getFlatNotifEntryList(entries)
         for (entry in notifEntryList) {

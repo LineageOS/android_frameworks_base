@@ -27,7 +27,7 @@ import static android.service.notification.NotificationListenerService.REASON_PA
 import static android.service.notification.NotificationStats.DISMISSAL_BUBBLE;
 import static android.service.notification.NotificationStats.DISMISS_SENTIMENT_NEUTRAL;
 
-import static com.android.server.notification.Flags.screenshareNotificationHiding;
+
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_BUBBLES;
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
@@ -283,18 +283,13 @@ public class BubblesManager {
         mSensitiveStateChangedListener = new Runnable() {
             @Override
             public void run() {
-                if (!screenshareNotificationHiding()) {
-                    return;
-                }
                 bubbles.onSensitiveNotificationProtectionStateChanged(
                         mSensitiveNotifProtectionController.isSensitiveStateActive());
             }
         };
 
-        if (screenshareNotificationHiding()) {
-            mSensitiveNotifProtectionController
-                    .registerSensitiveStateListener(mSensitiveStateChangedListener);
-        }
+        mSensitiveNotifProtectionController
+                .registerSensitiveStateListener(mSensitiveStateChangedListener);
 
         mSysuiProxy = new Bubbles.SysuiProxy() {
             @Override
