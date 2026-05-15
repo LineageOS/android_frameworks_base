@@ -18,7 +18,6 @@ package com.android.systemui.accessibility.hearingaid;
 
 import static android.bluetooth.AudioInputControl.MUTE_DISABLED;
 import static android.bluetooth.AudioInputControl.MUTE_MUTED;
-import static android.bluetooth.AudioInputControl.MUTE_NOT_MUTED;
 
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT;
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT;
@@ -156,7 +155,7 @@ public class AmbientVolumeLayout extends LinearLayout implements AmbientVolumeUi
         AmbientVolumeSlider slider = mSideToSliderMap.get(side);
         if (slider != null) {
             slider.setMuteState(muteState);
-            updateMuteStateFromSide(side);
+            updateVolumeIcon();
         }
     }
 
@@ -266,34 +265,7 @@ public class AmbientVolumeLayout extends LinearLayout implements AmbientVolumeUi
         }
     }
 
-    private void updateMuteStateFromSide(int side) {
-        if (side == SIDE_UNIFIED) {
-            // propagate the mute state to all other sliders
-            mSideToSliderMap.forEach((entrySide, entrySlider) -> {
-                if (entrySide != SIDE_UNIFIED) {
-                    entrySlider.setMuteState(getSliderMuteState(SIDE_UNIFIED));
-                }
-            });
-        } else {
-            AmbientVolumeSlider unifiedSlider = mSideToSliderMap.get(SIDE_UNIFIED);
-            if (unifiedSlider != null) {
-                boolean allSideDisabled = mSideToSliderMap.entrySet().stream()
-                        .filter(entry -> entry.getKey() != SIDE_UNIFIED)
-                        .allMatch(entry -> entry.getValue().getMuteState() == MUTE_DISABLED);
-                boolean allSideMuted = mSideToSliderMap.entrySet().stream()
-                        .filter(entry -> entry.getKey() != SIDE_UNIFIED)
-                        .allMatch(entry -> entry.getValue().getMuteState() == MUTE_MUTED);
-                if (allSideDisabled) {
-                    unifiedSlider.setMuteState(MUTE_DISABLED);
-                } else if (allSideMuted) {
-                    unifiedSlider.setMuteState(MUTE_MUTED);
-                } else {
-                    unifiedSlider.setMuteState(MUTE_NOT_MUTED);
-                }
-            }
-        }
-        updateVolumeIcon();
-    }
+
 
     private void createSlider(int side) {
         if (mSideToSliderMap.containsKey(side)) {
@@ -319,7 +291,7 @@ public class AmbientVolumeLayout extends LinearLayout implements AmbientVolumeUi
         slider.setSliderContentDescription(content);
         slider.addOnChangeListener(mSliderOnChangeListener);
         slider.setOnMuteIconClickListener((v) -> {
-            updateMuteStateFromSide(side);
+            updateVolumeIcon();
 
             boolean muted = slider.getMuteState() == MUTE_MUTED;
             logMetrics(muted ? HearingDevicesUiEvent.HEARING_DEVICES_AMBIENT_MUTE

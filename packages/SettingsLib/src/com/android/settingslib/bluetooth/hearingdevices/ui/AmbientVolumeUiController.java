@@ -171,6 +171,7 @@ public class AmbientVolumeUiController implements
         }
         postOnMainThread(() -> {
             mAmbientLayout.setSliderMuteState(side, mute);
+            mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
             if (mute == MUTE_NOT_MUTED) {
                 loadLocalDataToUi(device);
             }
@@ -242,8 +243,12 @@ public class AmbientVolumeUiController implements
         final Set<BluetoothDevice> targetDevices = new ArraySet<>();
         if (side == SIDE_UNIFIED) {
             targetDevices.addAll(mSideToDeviceMap.values());
+            mSideToDeviceMap.keySet().forEach(s -> {
+                mAmbientLayout.setSliderMuteState(s, muted ? MUTE_MUTED : MUTE_NOT_MUTED);
+            });
         } else {
             targetDevices.add(mSideToDeviceMap.get(side));
+            mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
         }
         targetDevices.forEach(device -> {
             mVolumeController.setMuted(device, muted);
@@ -501,6 +506,7 @@ public class AmbientVolumeUiController implements
         // the device is muted.
         mAmbientLayout.setSliderMuteState(SIDE_LEFT, leftMuteState);
         mAmbientLayout.setSliderMuteState(SIDE_RIGHT, rightMuteState);
+        mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
 
         // Update slider enabled state. This should be done after loading remote ambient into local
         // database since we'll overwrite minimum value of the slider instead of the remote value if
@@ -570,6 +576,29 @@ public class AmbientVolumeUiController implements
     private boolean isSliderRangeValid(int min, int max) {
         return min < max && min != INVALID_VOLUME && max != INVALID_VOLUME
                 && min != Integer.MIN_VALUE && max != Integer.MAX_VALUE;
+    }
+
+    private int calculateUnifiedMute() {
+        boolean anyUnmuted = false;
+        boolean anyEnabled = false;
+
+        for (int side : mSideToDeviceMap.keySet()) {
+            int mute = mAmbientLayout.getSliderMuteState(side);
+            if (mute != MUTE_DISABLED) {
+                anyEnabled = true;
+            }
+            if (mute == MUTE_NOT_MUTED) {
+                anyUnmuted = true;
+            }
+        }
+
+        if (!anyEnabled) {
+            return MUTE_DISABLED;
+        } else if (anyUnmuted) {
+            return MUTE_NOT_MUTED;
+        } else {
+            return MUTE_MUTED;
+        }
     }
 
     private boolean isDeviceAmbientControlAvailable(BluetoothDevice device) {

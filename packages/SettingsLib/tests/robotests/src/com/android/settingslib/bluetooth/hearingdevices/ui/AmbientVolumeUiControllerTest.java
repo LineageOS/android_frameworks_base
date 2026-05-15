@@ -289,6 +289,38 @@ public class AmbientVolumeUiControllerTest {
     }
 
     @Test
+    public void onSliderMuteChange_unifiedMuted_propagateToSides() {
+        mController.onSliderMuteChange(SIDE_UNIFIED, true);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_RIGHT, MUTE_MUTED);
+        verify(mVolumeController).setMuted(mDevice, true);
+        verify(mVolumeController).setMuted(mMemberDevice, true);
+    }
+
+    @Test
+    public void onMuteChanged_sideMuted_updateUnifiedMuteState() {
+        when(mAmbientLayout.getSliderMuteState(SIDE_LEFT)).thenReturn(MUTE_NOT_MUTED, MUTE_MUTED);
+        when(mAmbientLayout.getSliderMuteState(SIDE_RIGHT)).thenReturn(MUTE_NOT_MUTED);
+
+        mController.onMuteChanged(mDevice, MUTE_MUTED);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_NOT_MUTED);
+    }
+
+    @Test
+    public void onMuteChanged_allSidesMuted_unifiedMuted() {
+        when(mAmbientLayout.getSliderMuteState(SIDE_LEFT)).thenReturn(MUTE_NOT_MUTED, MUTE_MUTED);
+        when(mAmbientLayout.getSliderMuteState(SIDE_RIGHT)).thenReturn(MUTE_MUTED);
+
+        mController.onMuteChanged(mDevice, MUTE_MUTED);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_MUTED);
+    }
+
+    @Test
     public void refresh_leftAndRightDifferentGainSetting_expandControl() {
         prepareRemoteData(mDevice, 10, MUTE_NOT_MUTED);
         prepareRemoteData(mMemberDevice, 20, MUTE_NOT_MUTED);
