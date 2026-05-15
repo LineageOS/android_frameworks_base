@@ -30,6 +30,7 @@ import android.os.Bundle;
 import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
 import android.os.SystemProperties;
+import android.platform.test.ravenwood.RavenwoodBugreportManager;
 import android.platform.test.ravenwood.RavenwoodDriver;
 import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
@@ -47,6 +48,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.compat.CompatibilityChangeInfo;
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.ravenwood.RavenwoodHelperBridge.CompatIdsForTest;
+import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 import com.android.server.compat.PlatformCompat;
 
@@ -77,11 +79,29 @@ public final class RavenwoodAppDriver {
      * Initialize the singleton instance.
      */
     public static void init() {
-        RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
-            if (!sInstance.compareAndSet(null, new RavenwoodAppDriver())) {
-                throw new RuntimeException("RavenwoodAppDriver already initialized!");
-            }
-        });
+        // Instantiate RavenwoodAppDriver() on the main thread.
+        //
+        // b/508270125 suggests sometimes it may be taking a long time, or maybe just hung up.
+        // So we schedule bugreports manually.
+        // The "normal" bugreport timeout doesn't run here because it's called from globalInit(),
+        // which is before we schedule the bugreport timer.
+        var r1 = RavenwoodBugreportManager.scheduleBugreport(5, "Slow RavenwoodAppDriver init: 1");
+        var r2 = RavenwoodBugreportManager.scheduleBugreport(15, "Slow RavenwoodAppDriver init: 2");
+        var r3 = RavenwoodBugreportManager.scheduleBugreport(25, "Slow RavenwoodAppDriver init: 3");
+
+        try {
+            RavenwoodUtils.runOnHandlerAsAsyncAndWait(RavenwoodUtils.getMainHandler(), () -> {
+                if (!sInstance.compareAndSet(null, new RavenwoodAppDriver())) {
+                    throw new RuntimeException("RavenwoodAppDriver already initialized!");
+                }
+                return null;
+            }, 30_000);
+        } finally {
+            // Cancel pending bugreports.
+            r1.run();
+            r2.run();
+            r3.run();
+        }
     }
 
     @GuardedBy("mLoadedApkCache")
@@ -126,34 +146,44 @@ public final class RavenwoodAppDriver {
 
         // This must happen on the main thread.
         mActivityThread = ActivityThread_ravenwood.createInstance();
+        logInitStep("Done: ActivityThread");
+
         mTargetLoadedApk = makeLoadedApk(mActivityThread, env.getTargetPackageName());
         mInstLoadedApk = makeLoadedApk(mActivityThread, env.getInstPackageName());
+        logInitStep("Done: loadedApk");
 
         // Create the system context.
         mSystemContextImpl = ContextImpl.createSystemContext(mActivityThread);
+        logInitStep("Done: createSystemContext");
 
         RavenwoodSystemServer.init(mSystemContextImpl);
+        logInitStep("Done: RavenwoodSystemServer");
 
         initializeConfiguration();
+        logInitStep("Done: initializeConfiguration");
 
         // We want to do it ASAP, but it depends on RavenwoodSystemServer.init(), so we can't
         // move it above.
         initializeCompatIds();
+        logInitStep("Done: initializeCompatIds");
 
         // Create the target's context. Note, it's called "appContext" in handleBindApplication,
         // but its _not_ an of the Application class. We'll create the app object later,
         // using makeApplicationInner.
         var appContext = ContextImpl.createAppContext(
                 mActivityThread, mTargetLoadedApk);
+        logInitStep("Done: createAppContext 1");
 
         // Create the instrumentation context.
         // (in handleBindApplication too, this happens before creating the target context.)
         mInstContext = ContextImpl.createAppContext(mActivityThread, mInstLoadedApk);
+        logInitStep("Done: createAppContext 2");
 
         // Initialize the instrumentation, using the "inst" context.
         // See also ActivityThread.initInstrumentation().
         var uiAutomation = new UiAutomation(
                 mInstContext, new IUiAutomationConnection.Default());
+        logInitStep("Done: UiAutomation");
 
         try {
             var clazz = Class.forName(env.getInstrumentationClass());
@@ -162,8 +192,10 @@ public final class RavenwoodAppDriver {
             SneakyThrow.sneakyThrow(e);
             throw new RuntimeException(); // Let javac know this branch is unreachable.
         }
+        logInitStep("Done: getInstrumentationClass");
 
         mInstrumentation.basicInit(mInstContext, appContext, uiAutomation);
+        logInitStep("Done: Instrumentation.basicInit");
 
         // Need to set it, as it's used by LoadedApk afer this.
         mActivityThread.mInstrumentation = mInstrumentation;
@@ -178,12 +210,15 @@ public final class RavenwoodAppDriver {
                 // That's what ActivityThread does in handleBindApplication() too.
                 /*instrumentation=*/ null
         );
+        logInitStep("Done: makeApplicationInner");
+
         // AndroidX's test runner will override the default handler, in makeApplication(),
         // so we override it again.
         // We could have HostStubGen redirect `Thread.setDefaultUncaughtExceptionHandler()`,
         // but currently we exclude all androidx.* classes from HSG processing, and
         // changing that could impact the build time, so let's just go with this hacky solution.
         RavenwoodErrorHandler.setDefaultUncaughtExceptionHandler();
+        logInitStep("Done: setDefaultUncaughtExceptionHandler");
 
         mActivityThread.mInitialApplication = application;
         mTargetContext = appContext;
@@ -191,9 +226,11 @@ public final class RavenwoodAppDriver {
         var data = new AppBindData();
         data.appInfo = application.getApplicationInfo();
         mActivityThread.mBoundApplication = data;
+        logInitStep("Done: mBoundApplication");
 
         mInstrumentation.onCreate(Bundle.EMPTY);
         mInstrumentation.callApplicationOnCreate(application);
+        logInitStep("Done: callApplicationOnCreate");
 
         Log.i(TAG, "RavenwoodAppDriver: global config="
                 + ResourcesManager.getInstance().getConfiguration());
@@ -202,6 +239,7 @@ public final class RavenwoodAppDriver {
 
         // Register a stub settings provider that always return nothing
         mSettingsProvider = new RavenwoodSettingsProvider();
+
         var mockSettings = RavenwoodProxyHelper.newProxy(
                 IContentProvider.class,
                 IContentProvider.descriptor,
@@ -209,10 +247,18 @@ public final class RavenwoodAppDriver {
         synchronized (mProviders) {
             mProviders.put(Settings.AUTHORITY, mockSettings);
         }
+        logInitStep("Done: RavenwoodSettingsProvider");
 
         reset();
+        logInitStep("Done: reset");
 
         Log.i(TAG, "RavenwoodAppDriver initialized");
+    }
+
+    private static void logInitStep(String message) {
+        if (RavenwoodInternalUtils.RAVENWOOD_VERBOSE_LOGGING) {
+            Log.v(TAG, "RavenwoodAppDriver: " + message);
+        }
     }
 
     private void initializeCompatIds() {

@@ -30,6 +30,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -223,5 +225,31 @@ public class RavenwoodUtils {
     public interface ThrowingRunnable {
         /** run the code. */
         void run() throws Exception;
+    }
+
+    public static Runnable scheduleCancelable(int seconds, @NonNull Runnable r) {
+        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
+        // Call shutdown, only once
+        AtomicBoolean shutdownCalled = new AtomicBoolean();
+        Runnable shutdown = () -> {
+            if (shutdownCalled.compareAndExchange(false, true)) {
+                scheduler.shutdown();
+            }
+        };
+
+        // Schedule the task.
+        var handle = scheduler.schedule(() -> {
+            r.run();
+            shutdown.run();
+        }, seconds, TimeUnit.SECONDS);
+
+        // Runnable that cancels the task.
+        Runnable cancelRunnable = () -> {
+            handle.cancel(false);
+            shutdown.run();
+        };
+
+        return cancelRunnable;
     }
 }
