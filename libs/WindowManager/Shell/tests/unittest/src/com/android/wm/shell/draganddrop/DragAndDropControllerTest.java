@@ -18,7 +18,12 @@ package com.android.wm.shell.draganddrop;
 
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
 import static android.view.Display.DEFAULT_DISPLAY;
+import static android.view.DragEvent.ACTION_DRAG_ENDED;
+import static android.view.DragEvent.ACTION_DRAG_ENTERED;
+import static android.view.DragEvent.ACTION_DRAG_EXITED;
+import static android.view.DragEvent.ACTION_DRAG_LOCATION;
 import static android.view.DragEvent.ACTION_DRAG_STARTED;
+import static android.view.DragEvent.ACTION_DROP;
 
 import static com.android.wm.shell.draganddrop.DragTestUtils.createAppClipData;
 
@@ -33,16 +38,20 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.kotlin.MatchersKt.eq;
 
 import android.app.ActivityManager;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.Context;
+import android.content.Intent;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.view.Display;
 import android.view.DragEvent;
+import android.view.SurfaceControl;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -135,22 +144,16 @@ public class DragAndDropControllerTest extends ShellTestCase {
     @Test
     public void testIgnoreNonDefaultDisplays() {
         final int nonDefaultDisplayId = 12345;
-        final View dragLayout = mock(View.class);
-        final Display display = mock(Display.class);
-        doReturn(nonDefaultDisplayId).when(display).getDisplayId();
-        doReturn(display).when(dragLayout).getDisplay();
+        final View view = setupViewWithDisplay(nonDefaultDisplayId);
 
         // Expect no per-display layout to be added
         mController.onDisplayAdded(nonDefaultDisplayId);
-        assertFalse(mController.onDrag(dragLayout, mock(DragEvent.class)));
+        assertFalse(mController.onDrag(view, mock(DragEvent.class)));
     }
 
     @Test
     public void testListenerOnDragStarted() {
-        final View dragLayout = mock(View.class);
-        final Display display = mock(Display.class);
-        doReturn(display).when(dragLayout).getDisplay();
-        doReturn(DEFAULT_DISPLAY).when(display).getDisplayId();
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
 
         final ClipData clipData = createAppClipData(MIMETYPE_APPLICATION_SHORTCUT);
         final DragEvent event = mock(DragEvent.class);
@@ -165,22 +168,19 @@ public class DragAndDropControllerTest extends ShellTestCase {
                 mock(FrameLayout.class), mock(DragLayout.class));
 
         // Verify the listener is called on a valid drag action.
-        mController.onDrag(dragLayout, event);
+        mController.onDrag(view, event);
         verify(mDragAndDropListener, times(1)).onDragStarted();
 
         // Verify the listener isn't called after removal.
         reset(mDragAndDropListener);
         mController.removeListener(mDragAndDropListener);
-        mController.onDrag(dragLayout, event);
+        mController.onDrag(view, event);
         verify(mDragAndDropListener, never()).onDragStarted();
     }
 
     @Test
     public void testOnDragStarted_withNoClipDataOrDescription() {
-        final View dragLayout = mock(View.class);
-        final Display display = mock(Display.class);
-        doReturn(display).when(dragLayout).getDisplay();
-        doReturn(DEFAULT_DISPLAY).when(display).getDisplayId();
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
 
         final DragEvent event = mock(DragEvent.class);
         doReturn(ACTION_DRAG_STARTED).when(event).getAction();
@@ -192,7 +192,7 @@ public class DragAndDropControllerTest extends ShellTestCase {
                 mock(FrameLayout.class), mock(DragLayout.class));
 
         // Verify the listener is called on a valid drag action.
-        mController.onDrag(dragLayout, event);
+        mController.onDrag(view, event);
     }
 
     @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
@@ -247,4 +247,121 @@ public class DragAndDropControllerTest extends ShellTestCase {
                 WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER, op.getType());
         assertTrue("Reorder should include parents", op.includingParents());
     }
+
+    @Test
+    public void testDragLayoutUpdatesForAppLaunches() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        final SurfaceControl dragSurface = mock(SurfaceControl.class);
+        doReturn(dragSurface).when(event).getDragSurface();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        // Add a listener to verify listeners do get notified
+        mController.addListener(mDragAndDropListener);
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        // Ensure there's a target so that onDrag will execute
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(dragLayout).prepare(any(), any());
+        verify(mDragAndDropListener, times(1)).onDragStarted();
+
+        doReturn(ACTION_DRAG_ENTERED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(dragLayout).show();
+
+        doReturn(ACTION_DRAG_LOCATION).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(dragLayout).update(eq(event));
+        reset(dragLayout);
+
+        doReturn(ACTION_DROP).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(dragLayout).update(eq(event));
+
+        doReturn(ACTION_DRAG_EXITED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(dragLayout).hide(eq(event), eq(null));
+        reset(dragLayout);
+
+        doReturn(ACTION_DRAG_ENDED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(mDragAndDropListener, times(1)).onDragEnded();
+        verify(dragLayout).hide(eq(event), any());
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_DRAG_OUT_OF_BUBBLE)
+    @Test
+    public void testDragLayoutIgnoredForData() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createDataClipData();
+        final DragEvent event = mock(DragEvent.class);
+        final SurfaceControl dragSurface = mock(SurfaceControl.class);
+        doReturn(dragSurface).when(event).getDragSurface();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        // Add a listener to verify listeners do get notified
+        mController.addListener(mDragAndDropListener);
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        // Ensure there's a target so that onDrag will execute
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(mDragAndDropListener, times(1)).onDragStarted();
+
+        doReturn(ACTION_DRAG_ENTERED).when(event).getAction();
+        mController.onDrag(view, event);
+
+        doReturn(ACTION_DRAG_LOCATION).when(event).getAction();
+        mController.onDrag(view, event);
+
+        doReturn(ACTION_DROP).when(event).getAction();
+        mController.onDrag(view, event);
+
+        doReturn(ACTION_DRAG_EXITED).when(event).getAction();
+        mController.onDrag(view, event);
+
+        doReturn(ACTION_DRAG_ENDED).when(event).getAction();
+        mController.onDrag(view, event);
+        verify(mDragAndDropListener, times(1)).onDragEnded();
+
+        verifyNoInteractions(dragLayout);
+    }
+
+    private ClipData createAppLaunchClipData() {
+        ClipDescription clipDescription = new ClipDescription(MIMETYPE_APPLICATION_SHORTCUT,
+                new String[] { MIMETYPE_APPLICATION_SHORTCUT });
+        Intent i = new Intent();
+        i.putExtra(Intent.EXTRA_PACKAGE_NAME, "pkg");
+        i.putExtra(Intent.EXTRA_SHORTCUT_ID, "shortcutId");
+        i.putExtra(Intent.EXTRA_USER, android.os.Process.myUserHandle());
+        ClipData.Item item = new ClipData.Item(i);
+        return new ClipData(clipDescription, item);
+    }
+
+    private ClipData createDataClipData() {
+        String tag = "drag-n-drop-rocks";
+        ClipData.Item item = new ClipData.Item(tag);
+        return new ClipData(tag,
+                new String[] { ClipDescription.MIMETYPE_TEXT_PLAIN },
+                item);
+    }
+
+    private View setupViewWithDisplay(int displayId) {
+        final View view = mock(View.class);
+        final Display display = mock(Display.class);
+        doReturn(display).when(view).getDisplay();
+        doReturn(displayId).when(display).getDisplayId();
+        return view;
+    }
+
 }

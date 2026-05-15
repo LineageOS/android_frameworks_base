@@ -31,6 +31,10 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_NO_MOVE_ANIMA
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
+import static com.android.wm.shell.draganddrop.DragUtils.DRAG_TYPE_APP_LAUNCH;
+import static com.android.wm.shell.draganddrop.DragUtils.DRAG_TYPE_DATA;
+
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
@@ -45,12 +49,10 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.view.DragEvent;
 import android.view.LayoutInflater;
-import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 import androidx.annotation.BinderThread;
@@ -60,6 +62,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.bubbles.bar.DragToBubbleController;
@@ -319,12 +322,12 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
         PerDisplay pd = null;
         for (int i = 0; i < mDisplayDropTargets.size(); i++) {
             final PerDisplay iPd = mDisplayDropTargets.valueAt(i);
-            if (iPd.isHandlingDrag) {
+            if (iPd.isHandlingDrag()) {
                 pd = iPd;
                 break;
             }
         }
-        if (pd == null || pd.activeDragCount <= 0 || !pd.isHandlingDrag) {
+        if (pd == null || pd.activeDragCount <= 0 || !pd.isHandlingDrag()) {
             // Not currently dragging
             return;
         }
@@ -363,16 +366,17 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
             // Desktop tasks will have their own drag handling.
             final boolean isDesktopDrag = taskInfo != null && taskInfo.isFreeform()
                     && mDesktopState.canEnterDesktopMode();
-            pd.isHandlingDrag = DragUtils.canHandleDrag(event) && !isDesktopDrag;
+            pd.dragHandler = isDesktopDrag ? null : resolveDragHandler(event, pd);
+
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
-                    "Clip description: handlingDrag=%b itemCount=%d mimeTypes=%s flags=%s",
-                    pd.isHandlingDrag,
+                    "Clip description: itemCount=%d mimeTypes=%s flags=%s dragHandler=%s",
                     event.getClipData() != null ? event.getClipData().getItemCount() : -1,
                     DragUtils.getMimeTypesConcatenated(description),
-                    DragUtils.dragFlagsToString(event.getDragFlags()));
+                    DragUtils.dragFlagsToString(event.getDragFlags()),
+                    pd.dragHandler);
         }
 
-        if (!pd.isHandlingDrag) {
+        if (pd.dragHandler == null) {
             return false;
         }
 
@@ -386,14 +390,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
                 dragSession.initialize(true /* skipUpdateRunningTask */);
                 pd.dragSession = dragSession;
                 pd.activeDragCount++;
-                pd.dragLayout.prepare(pd.dragSession, mLogger.logStart(pd.dragSession));
-                if (pd.dragSession.hideDragSourceTaskId != -1) {
-                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
-                            "Hiding task surface: taskId=%d", pd.dragSession.hideDragSourceTaskId);
-                    mShellTaskOrganizer.setTaskSurfaceVisibility(
-                            pd.dragSession.hideDragSourceTaskId, false /* visible */);
-                }
-                pd.setWindowVisibility(View.VISIBLE);
+                pd.dragHandler.onDragStart(event);
                 notifyListeners(l -> {
                     l.onDragStarted();
                     // Return false to continue dispatch to next listener
@@ -401,45 +398,22 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
                 });
                 break;
             case ACTION_DRAG_ENTERED:
-                pd.dragLayout.show();
+                pd.dragHandler.onDragEntered(event);
                 break;
             case ACTION_DRAG_LOCATION:
-                pd.dragLayout.update(event);
+                pd.dragHandler.onDragLocation(event);
                 break;
             case ACTION_DROP: {
-                pd.activeDragCount--;
-                pd.dragLayout.update(event);
-                return handleDrop(event, pd);
+                return pd.dragHandler.onDrop(event);
             }
             case ACTION_DRAG_EXITED: {
-                // Either one of DROP or EXITED will happen, and when EXITED we won't consume
-                // the drag surface
-                pd.dragLayout.hide(event, null);
+                pd.dragHandler.onDragExited(event);
                 break;
             }
             case ACTION_DRAG_ENDED:
                 // TODO(b/290391688): Ensure sure it's not possible to get ENDED without DROP
                 // or EXITED
-                if (pd.dragLayout.hasDropped()) {
-                    mLogger.logDrop();
-                } else {
-                    if (pd.dragSession.hideDragSourceTaskId != -1) {
-                        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
-                                "Re-showing task surface: taskId=%d",
-                                pd.dragSession.hideDragSourceTaskId);
-                        mShellTaskOrganizer.setTaskSurfaceVisibility(
-                                pd.dragSession.hideDragSourceTaskId, true /* visible */);
-                    }
-                    pd.activeDragCount--;
-                    pd.dragLayout.hide(event, () -> {
-                        if (pd.activeDragCount == 0) {
-                            // Hide the window if another drag hasn't been started while animating
-                            // the drag-end
-                            pd.setWindowVisibility(View.INVISIBLE);
-                        }
-                    });
-                }
-                mLogger.logEnd();
+                pd.dragHandler.onDragEnded(event);
                 notifyListeners(l -> {
                     l.onDragEnded();
                     // Return false to continue dispatch to next listener
@@ -476,28 +450,6 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
             // Nobody handled this, we still have to notify WM
             onFinishCallback.accept(false);
         }
-    }
-
-    /**
-     * Handles dropping on the drop target.
-     */
-    private boolean handleDrop(DragEvent event, PerDisplay pd) {
-        final SurfaceControl dragSurface = event.getDragSurface();
-        // Find the token of the task to hide as a part of entering split
-        WindowContainerToken hideTaskToken = null;
-        if (pd.dragSession.hideDragSourceTaskId != -1) {
-            ActivityManager.RunningTaskInfo info = mShellTaskOrganizer.getRunningTaskInfo(
-                    pd.dragSession.hideDragSourceTaskId);
-            if (info != null) {
-                hideTaskToken = info.token;
-            }
-        }
-        return pd.dragLayout.drop(event, dragSurface, hideTaskToken, () -> {
-            if (pd.activeDragCount == 0) {
-                // Hide the window if another drag hasn't been started while animating the drop
-                pd.setWindowVisibility(View.INVISIBLE);
-            }
-        });
     }
 
     /**
@@ -538,6 +490,17 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
     @Override
     public void onLowMemory() {
         // Do nothing
+    }
+
+    @Nullable
+    private DragHandler resolveDragHandler(DragEvent event, PerDisplay pd) {
+        final int dragType = DragUtils.getDragType(event);
+        if (dragType == DRAG_TYPE_APP_LAUNCH) {
+            return new AppDragHandler(pd, mShellTaskOrganizer, mLogger);
+        } else if (Flags.enableDragOutOfBubble() && dragType == DRAG_TYPE_DATA) {
+            return new ContentDragHandler(pd);
+        }
+        return null;
     }
 
     /**
@@ -584,7 +547,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
         }
     }
 
-    private static class PerDisplay implements HardwareRenderer.FrameDrawingCallback {
+    public static class PerDisplay implements HardwareRenderer.FrameDrawingCallback {
         final int displayId;
         final Context context;
         final WindowManager wm;
@@ -592,8 +555,9 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
         final DragLayoutProvider dragLayout;
         // Tracks whether the window has fully drawn since it was last made visible
         boolean hasDrawn;
-
-        boolean isHandlingDrag;
+        // The handler for this drag
+        @Nullable
+        DragHandler dragHandler;
         // A count of the number of active drags in progress to ensure that we only hide the window
         // when all the drag animations have completed
         int activeDragCount;
@@ -608,7 +572,11 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
             dragLayout = dl;
         }
 
-        private void setWindowVisibility(int visibility) {
+        boolean isHandlingDrag() {
+            return dragHandler != null;
+        }
+
+        public void setWindowVisibility(int visibility) {
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
                     "Set drop target window visibility: displayId=%d visibility=%d",
                     displayId, visibility);
@@ -635,7 +603,7 @@ public class DragAndDropController implements RemoteCallable<DragAndDropControll
             final String innerPrefix = prefix + "  ";
             pw.println(innerPrefix + "displayId=" + displayId);
             pw.println(innerPrefix + "hasDrawn=" + hasDrawn);
-            pw.println(innerPrefix + "isHandlingDrag=" + isHandlingDrag);
+            pw.println(innerPrefix + "dragHandler=" + dragHandler);
             pw.println(innerPrefix + "activeDragCount=" + activeDragCount);
             dragLayout.dump(pw, innerPrefix);
         }
