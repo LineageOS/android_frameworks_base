@@ -19,7 +19,7 @@ package com.android.wm.shell.shared.animation
 import android.animation.PointFEvaluator
 import android.animation.ValueAnimator
 import android.graphics.PointF
-import android.graphics.RectF
+import android.graphics.Rect
 import android.util.DisplayMetrics
 import android.util.SizeF
 import android.util.TypedValue
@@ -71,13 +71,13 @@ object WindowAnimator {
         boundsAnimDef: BoundsAnimationParams,
         change: TransitionInfo.Change,
         transaction: SurfaceControl.Transaction,
-        targetCenterPosition: PointF? = null,
+        targetBottomPosition: PointF? = null,
         alphaOverride: Float? = null,
     ): ValueAnimator {
         val startPos =
-            getPositionForTiming(displayMetrics, boundsAnimDef, change, targetCenterPosition, START)
+            getPositionForTiming(displayMetrics, boundsAnimDef, change, targetBottomPosition, START)
         val endPos =
-            getPositionForTiming(displayMetrics, boundsAnimDef, change, targetCenterPosition, END)
+            getPositionForTiming(displayMetrics, boundsAnimDef, change, targetBottomPosition, END)
         val leash = change.leash
         return ValueAnimator.ofObject(PointFEvaluator(), startPos, endPos).apply {
             duration = boundsAnimDef.durationMs
@@ -109,59 +109,66 @@ object WindowAnimator {
     private fun getScaleForTiming(boundsAnimDef: BoundsAnimationParams, timing: AnimationTiming) =
         if (boundsAnimDef.windowPositionTiming == timing) 1f else boundsAnimDef.targetScale
 
+    /**
+     * Returns the position of the window at the given [timing].
+     *
+     * If [timing] is not the same as the stable-window-size timing declared in [boundsAnimDef] the
+     * window is scaled, moved to match [targetBottomPosition], and an offset is applied.
+     */
     private fun getPositionForTiming(
         displayMetrics: DisplayMetrics,
         boundsAnimDef: BoundsAnimationParams,
         change: TransitionInfo.Change,
-        targetCenterPosition: PointF?,
+        targetBottomPosition: PointF?,
         timing: AnimationTiming,
     ): PointF {
-        val bounds = getBoundsForTiming(boundsAnimDef, change, targetCenterPosition, timing)
-        val offsetYDp =
-            if (boundsAnimDef.windowPositionTiming == timing) 0f else boundsAnimDef.targetOffsetYDp
-        val scale = getScaleForTiming(boundsAnimDef, timing)
-        return getPosition(displayMetrics, bounds, scale, offsetYDp)
-    }
-
-    /** Returns the window bounds at the given time, without applying scale or offset. */
-    private fun getBoundsForTiming(
-        boundsAnimDef: BoundsAnimationParams,
-        change: TransitionInfo.Change,
-        targetCenterPosition: PointF?,
-        positionTiming: AnimationTiming,
-    ): RectF {
-        val windowBounds =
+        val originalWindowBounds =
             when (boundsAnimDef.windowPositionTiming) {
                 START -> change.startAbsBounds
                 END -> change.endAbsBounds
             }
-        if (boundsAnimDef.windowPositionTiming == positionTiming || targetCenterPosition == null) {
-            return RectF(windowBounds)
+        if (boundsAnimDef.windowPositionTiming == timing) {
+            return PointF(originalWindowBounds.left.toFloat(), originalWindowBounds.top.toFloat())
         }
-        val targetWindowSize =
-            SizeF(windowBounds.width().toFloat(), windowBounds.height().toFloat())
-        return calculateWindowBounds(targetCenterPosition, targetWindowSize)
+        return getPositionScaledAndMoved(
+                originalWindowBounds,
+                boundsAnimDef.targetScale,
+                targetBottomPosition,
+            )
+            .apply { offset(0f, getOffsetYPx(displayMetrics, boundsAnimDef)) }
     }
 
-    private fun calculateWindowBounds(windowCenterPos: PointF, windowSize: SizeF): RectF {
-        val x = windowCenterPos.x - windowSize.width / 2
-        val y = windowCenterPos.y - windowSize.height / 2
-        return RectF(x, y, x + windowSize.width, y + windowSize.height)
-    }
-
-    private fun getPosition(
+    private fun getOffsetYPx(
         displayMetrics: DisplayMetrics,
-        bounds: RectF,
+        boundsAnimDef: BoundsAnimationParams,
+    ): Float =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            boundsAnimDef.targetOffsetYDp,
+            displayMetrics,
+        )
+
+    private fun getPositionScaledAndMoved(
+        windowBounds: Rect,
         scale: Float,
-        offsetYDp: Float,
-    ) =
-        PointF(bounds.left, bounds.top).apply {
-            check(scale in 0.0f..1.0f)
-            // Scale the bounds down with an anchor in the center
-            offset((bounds.width() * (1 - scale) / 2), (bounds.height() * (1 - scale) / 2))
-            val offsetYPx =
-                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, offsetYDp, displayMetrics)
-                    .toInt()
-            offset(/* dx= */ 0f, offsetYPx.toFloat())
+        targetBottomPosition: PointF?,
+    ): PointF {
+        if (targetBottomPosition == null) {
+            return getRectPositionScaleAroundCentre(windowBounds, scale)
         }
+        val scaledWindowSize =
+            SizeF(windowBounds.width().toFloat() * scale, windowBounds.height().toFloat() * scale)
+        return calculateWindowPos(targetBottomPosition, scaledWindowSize)
+    }
+
+    private fun getRectPositionScaleAroundCentre(windowBounds: Rect, scale: Float): PointF =
+        PointF(windowBounds.left.toFloat(), windowBounds.top.toFloat()).apply {
+            offset(windowBounds.width() * (1 - scale) / 2, windowBounds.height() * (1 - scale) / 2)
+        }
+
+    private fun calculateWindowPos(windowBottomCentrePos: PointF, windowSize: SizeF): PointF =
+        PointF(
+            windowBottomCentrePos.x - windowSize.width / 2,
+            windowBottomCentrePos.y - windowSize.height,
+        )
 }
