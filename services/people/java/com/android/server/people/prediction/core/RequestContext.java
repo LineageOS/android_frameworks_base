@@ -27,7 +27,7 @@ import java.util.Set;
  */
 public final class RequestContext {
     @NonNull private final Instant mRequestTime;
-    @NonNull private final Set<String> mRequiredFeatures;
+    @NonNull private final Set<Integer> mRequiredFeatures;
 
     /**
      * Constructs a request context with the given request time and required features.
@@ -35,7 +35,7 @@ public final class RequestContext {
      * @param requestTime The instant when the fetch or prediction was requested.
      * @param requiredFeatures The set of features that need to be fetched.
      */
-    public RequestContext(@NonNull Instant requestTime, @NonNull Set<String> requiredFeatures) {
+    public RequestContext(@NonNull Instant requestTime, @NonNull Set<Integer> requiredFeatures) {
         mRequestTime = requestTime;
         mRequiredFeatures = requiredFeatures;
     }
@@ -48,7 +48,7 @@ public final class RequestContext {
 
     /** Returns the set of features that need to be fetched. */
     @NonNull
-    public Set<String> getRequiredFeatures() {
+    public Set<Integer> getRequiredFeatures() {
         return mRequiredFeatures;
     }
 }
