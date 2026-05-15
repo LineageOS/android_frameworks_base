@@ -1454,14 +1454,7 @@ class TaskFragment extends WindowContainer<WindowContainer> {
 
         mTaskSupervisor.setLaunchSource(next.getUid());
 
-        ActivityRecord lastResumed = null;
         final Task lastFocusedRootTask = taskDisplayArea.getLastFocusedRootTask();
-        if (lastFocusedRootTask != null && lastFocusedRootTask != getRootTaskFragment().asTask()) {
-            // So, why aren't we using prev here??? See the param comment on the method. prev
-            // doesn't represent the last resumed activity. However, the last focus stack does if
-            // it isn't null.
-            lastResumed = lastFocusedRootTask.getTopResumedActivity();
-        }
 
         boolean pausing = !skipPause && taskDisplayArea.pauseBackTasks(next);
         if (mResumedActivity != null) {
