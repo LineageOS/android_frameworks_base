@@ -801,6 +801,7 @@
     <uses-permission android:name="android.permission.LOCK_DEVICE" />
 
     <!-- Permissions required for CTS test - AuthenticationPolicyManagerTest -->
+    <uses-permission android:name="android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES" />
     <uses-permission android:name="android.permission.MANAGE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.MANAGE_SECURE_LOCK_DEVICE" />
     <uses-permission android:name="android.permission.TEST_BIOMETRIC"/>

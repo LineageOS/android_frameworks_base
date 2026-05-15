@@ -22,6 +22,8 @@ import android.proximity.IProximityResultCallback;
 import android.security.authenticationpolicy.EnableSecureLockDeviceParams;
 import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
+import android.security.authenticationpolicy.ICrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 
 /**
  * Communication channel from AuthenticationPolicyManager to AuthenticationPolicyService.
@@ -73,4 +75,10 @@ interface IAuthenticationPolicyService {
 
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     boolean setAgentAuthorizedByAssociationId(in UserHandle user, in int associationId, in boolean authorized);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void createCrossDeviceAuthenticationRequest(in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void parseCrossDeviceAuthenticationRequest(in byte[] encryptedRequest, in String originatingPackage, in ICrossDeviceAuthenticationCallback callback);
 }

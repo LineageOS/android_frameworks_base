@@ -15,11 +15,13 @@
  */
 package android.security.authenticationpolicy;
 
+import static android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES;
 import static android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE;
+import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.companion.Flags.FLAG_SUPPORT_AI_AGENT;
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 import static android.hardware.biometrics.Flags.FLAG_IDENTITY_CHECK_WATCH;
-import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 
@@ -40,6 +42,7 @@ import android.content.Context;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
+import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.proximity.IProximityResultCallback;
@@ -561,6 +564,135 @@ public final class AuthenticationPolicyManager {
     public void cancelWatchRangingForRequestId(long authenticationRequestId) {
         try {
             mAuthenticationPolicyService.cancelWatchRangingForRequestId(authenticationRequestId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Creates a new cross device authentication request associated with the given
+     * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
+     * user on this device.
+     * <p>
+     * This method is intended to be called by system components that act as proxies for
+     * applications initiating cross-device functionality. The {@code requestingPackageName} for
+     * the originating app must be explicitly provided to validate that the app is present on
+     * both the local and remote devices and that the returned request object is not used for
+     * other apps.
+     * <p>
+     * Returns an opaque token to be passed to the remote device and used as a parameter in
+     * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
+     * to unpack the data and run authorization checks.
+     *
+     * @param deviceId the ID of the remote device where this request will be processed
+     * @param requestingPackageName the package name of the app requesting authentication
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the encrypted request on success, or an exception on failure
+     */
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    @SystemApi
+    public void createCrossDeviceAuthenticationRequest(@NonNull DeviceId deviceId,
+            @NonNull String requestingPackageName,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(deviceId, "deviceId cannot be null");
+        Objects.requireNonNull(requestingPackageName, "requestingPackageName cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.createCrossDeviceAuthenticationRequest(
+                    deviceId, requestingPackageName,
+                    new ICreateCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(byte[] result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(CrossDeviceAuthenticationException exception) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(exception));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Unpacks a cross device authentication request that was created on a remote device.
+     * <p>
+     * This method performs two key actions:
+     * <ol>
+     *     <li><b>Basic policy enforcement:</b> Decrypts the request and performs common
+     *     authentication checks, such as:
+     *     <ul>
+     *         <li>Verifying the remote device is known by
+     *         {@link android.companion.CompanionDeviceManager}.</li>
+     *         <li>Checking the lock states of both the local and remote devices.</li>
+     *         <li>Comparing timestamps to prevent replay attacks.</li>
+     *     </ul>
+     *     </li>
+     *     <li><b>Cross device state aggregation:</b> Exposes aggregate device state information
+     *     to the calling system service that is providing cross device functionality to enable
+     *     it to implement finer-grained policies beyond those common checks.</li>
+     * </ol>
+     *
+     * @param encryptedRequest the encrypted request obtained from another device
+     * @param originatingPackage the package name of the app associated with the request
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the decrypted device state on success, or an exception on
+     *                failure
+     */
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    @SystemApi
+    public void parseCrossDeviceAuthenticationRequest(
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull Executor callbackExecutor,
+            @NonNull OutcomeReceiver<CrossDeviceAuthenticatedMessage,
+                    CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(encryptedRequest, "encryptedRequest cannot be null");
+        Objects.requireNonNull(originatingPackage, "originatingPackage cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.parseCrossDeviceAuthenticationRequest(encryptedRequest,
+                    originatingPackage,
+                    new ICrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(CrossDeviceAuthenticatedMessage result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(CrossDeviceAuthenticationException exception) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(exception));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

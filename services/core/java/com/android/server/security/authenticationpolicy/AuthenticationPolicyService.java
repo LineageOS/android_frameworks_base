@@ -17,6 +17,7 @@
 package com.android.server.security.authenticationpolicy;
 
 import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+import static android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES;
 import static android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE;
 import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
@@ -32,10 +33,13 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOM
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.companion.DeviceId;
 import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.hardware.biometrics.AuthenticationStateListener;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.Flags;
@@ -52,7 +56,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
+import android.os.Parcel;
 import android.os.Process;
+import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.SystemClock;
@@ -64,9 +70,13 @@ import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.DisableSecureLockDeviceRequestStatus;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.EnableSecureLockDeviceRequestStatus;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.GetSecureLockDeviceAvailabilityRequestStatus;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.EnableSecureLockDeviceParams;
 import android.security.authenticationpolicy.IAuthenticationPolicyService;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.ICrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
 import android.util.Slog;
 import android.util.SparseIntArray;
@@ -84,6 +94,8 @@ import com.android.server.security.authenticationpolicy.agent.AgentAuthServiceIn
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -739,6 +751,140 @@ public class AuthenticationPolicyService extends SystemService {
             }
 
             return false;
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public void createCrossDeviceAuthenticationRequest(
+                DeviceId deviceId, String requestingPackageName,
+                ICreateCrossDeviceAuthenticationCallback callback) {
+            createCrossDeviceAuthenticationRequest_enforcePermission();
+
+            try {
+                // Fetch info about package & user that system is orchestrating request for
+                final int userId = ActivityManager.getCurrentUser();
+                Signature[] signatures = new Signature[0];
+                try {
+                    final PackageInfo packageInfo = getContext().getPackageManager().getPackageInfo(
+                            requestingPackageName, PackageManager.PackageInfoFlags.of(
+                                    PackageManager.GET_SIGNING_CERTIFICATES));
+                    if (packageInfo.signingInfo != null) {
+                        if (packageInfo.signingInfo.hasMultipleSigners()) {
+                            signatures = packageInfo.signingInfo.getApkContentsSigners();
+                        } else {
+                            signatures = packageInfo.signingInfo.getSigningCertificateHistory();
+                        }
+                    }
+                } catch (PackageManager.NameNotFoundException e) {
+                    Slog.e(TAG, "Package not found: " + requestingPackageName, e);
+                }
+
+                // create request
+                CrossDeviceAuthenticatedMessage message =
+                        new CrossDeviceAuthenticatedMessage.Builder()
+                                .setDeviceSecure(mKeyguardManager.isDeviceSecure(userId))
+                                .setDeviceLocked(mKeyguardManager.isDeviceLocked(userId))
+                                .setTimestamp(Instant.now())
+                                .setCallingPackage(
+                                        new CrossDeviceAuthenticatedMessage.CallingPackage(
+                                                requestingPackageName,
+                                                Arrays.asList(signatures)))
+                                .setWasCallingPackageInForeground(
+                                        true) // TODO: implement foreground check
+                                .build();
+
+                // TODO: Implement real encryption using CompanionDeviceManager.
+                // For now, return the raw payload as a dummy "encrypted" payload.
+                byte[] payload;
+                try {
+                    Parcel parcel = Parcel.obtain();
+                    message.writeToParcel(parcel, 0);
+                    payload = parcel.marshall();
+                    parcel.recycle();
+                } catch (Exception e) {
+                    throw new CrossDeviceAuthenticationException(
+                            CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                            "Failed to serialize request", e);
+                }
+
+                callback.onSuccess(payload);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to call callback", e);
+            } catch (CrossDeviceAuthenticationException e) {
+                try {
+                    callback.onError(e);
+                } catch (RemoteException re) {
+                    Slog.e(TAG, "Failed to call callback onError", re);
+                }
+            } catch (Throwable t) {
+                try {
+                    callback.onError(new CrossDeviceAuthenticationException(
+                            CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error", t));
+                } catch (RemoteException re) {
+                    Slog.e(TAG, "Failed to call callback onError", re);
+                }
+            }
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public void parseCrossDeviceAuthenticationRequest(
+                byte[] encryptedRequest, String originatingPackage,
+                ICrossDeviceAuthenticationCallback callback) {
+            parseCrossDeviceAuthenticationRequest_enforcePermission();
+
+            CrossDeviceAuthenticatedMessage message = null;
+            try {
+                message = unpackCrossDeviceAuthenticationRequest(
+                        encryptedRequest, originatingPackage);
+            } catch (CrossDeviceAuthenticationException e) {
+                try {
+                    callback.onError(e);
+                } catch (RemoteException re) {
+                    Slog.e(TAG, "Failed to call callback onError", re);
+                }
+            } catch (Throwable t) {
+                try {
+                    callback.onError(new CrossDeviceAuthenticationException(
+                            CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error", t));
+                } catch (RemoteException re) {
+                    Slog.e(TAG, "Failed to call callback onError", re);
+                }
+            }
+
+            if (message != null) {
+                try {
+                    callback.onSuccess(message);
+                } catch (RemoteException re) {
+                    Slog.e(TAG, "Failed to call callback onSuccess", re);
+                }
+            }
+        }
+
+        @NonNull
+        private CrossDeviceAuthenticatedMessage unpackCrossDeviceAuthenticationRequest(
+                byte[] encryptedRequest, String originatingPackage)
+                throws CrossDeviceAuthenticationException {
+            // TODO: Implement real decryption using CompanionDeviceManager.
+            // For now, assume the request is the raw payload (dummy "decrypted" payload).
+            final byte[] decrypted = encryptedRequest;
+
+            try {
+                // TODO: Implement versioning as this message may come from a different OS version
+                Parcel parcel = Parcel.obtain();
+                parcel.unmarshall(decrypted, 0, decrypted.length);
+                parcel.setDataPosition(0);
+                CrossDeviceAuthenticatedMessage message =
+                        CrossDeviceAuthenticatedMessage.CREATOR.createFromParcel(parcel);
+                parcel.recycle();
+
+                // TODO: Perform common verification checks as per doc
+                return message;
+            } catch (Exception e) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                        "Failed to deserialize request", e);
+            }
         }
 
         @Override
