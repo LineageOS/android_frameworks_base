@@ -614,6 +614,10 @@ public class UsbHostManager {
             }
 
             if (device != null) {
+                if (mAuthManager != null) {
+                    mAuthManager.usbDeviceRemoved(deviceAddress, device);
+                }
+
                 usbDeviceDeauthorizedInternal(deviceAddress, device);
 
                 ConnectionRecord current = mConnected.get(deviceAddress);
