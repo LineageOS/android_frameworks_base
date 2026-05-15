@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 
 import android.app.ActivityManagerInternal;
 import android.os.Process;
@@ -38,8 +39,11 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessStateController;
+import com.android.server.compat.PlatformCompat;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -87,6 +91,7 @@ public class ActivityManagerInternalTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         doReturn(InstrumentationRegistry.getInstrumentation().getContext()).when(mMockInjector)
@@ -95,9 +100,15 @@ public class ActivityManagerInternalTest {
                 .getUiHandler(any());
         final ProcessList dummyList = new ProcessList();
         doReturn(dummyList).when(mMockInjector).getProcessList(any());
+        doReturn(mock(PlatformCompat.class)).when(mMockInjector).getPlatformCompat();
         mAms = new ActivityManagerService(mMockInjector, mServiceThreadRule.getThread());
         mAms.mProcessStateController = mPscMock;
         mAmi = mAms.new LocalService();
+    }
+
+    @After
+    public void tearDown() {
+        PlatformCompatCache.resetForTesting();
     }
 
     @Test

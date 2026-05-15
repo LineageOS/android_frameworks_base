@@ -48,6 +48,7 @@ import com.android.server.ServiceThread;
 import com.android.server.am.Flags;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
+import com.android.server.am.psc.PlatformCompatCache.PlatformCompatInjector;
 import com.android.server.am.psc.annotation.RequiresEnclosingBatchSession;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -1534,6 +1535,7 @@ public class ProcessStateController {
         private ProcessLruUpdater mProcessLruUpdater = null;
         private OomAdjuster.Injector mOomAdjInjector = null;
         private OomAdjuster.HostingTypeProvider mHostingTypeProvider = null;
+        private PlatformCompatInjector mPlatformCompatInjector = null;
 
         public Builder(ProcessListInternal processList,
                 ActiveUidsInternal activeUids, OomAdjuster.Constants oomConstants,
@@ -1574,9 +1576,18 @@ public class ProcessStateController {
             if (mHostingTypeProvider == null) {
                 mHostingTypeProvider = app -> HostingTypes.HOSTING_TYPE_EMPTY;
             }
+            PlatformCompatCache.initialize(mPlatformCompatInjector);
             return new ProcessStateController(mProcessList, mActiveUids, mHandlerThread,
                     mLock, mProcLock, mTopChangeCallback, mProcessLruUpdater, mOomAdjInjector,
                     mOomConstants, mOomAdjCallback, mHostingTypeProvider);
+        }
+
+        /**
+         * Set the PlatformCompatInjector for compat configuration and cache initialization.
+         */
+        public Builder setPlatformCompatInjector(PlatformCompatInjector platformCompat) {
+            mPlatformCompatInjector = platformCompat;
+            return this;
         }
 
         /**

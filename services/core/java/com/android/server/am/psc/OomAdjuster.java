@@ -969,13 +969,20 @@ public abstract class OomAdjuster {
             // that ongoing update would call us again at the end of it.
             return;
         }
+        boolean updateCompleted = false;
         try {
             mOomAdjUpdateOngoing = true;
             performUpdateOomAdjPendingTargetsLocked(oomAdjReason);
+            updateCompleted = true;
         } finally {
             // Kick off the handling of any pending targets enqueued during the above update
             mOomAdjUpdateOngoing = false;
-            updateOomAdjPendingTargetsLocked(oomAdjReason);
+            if (updateCompleted) {
+                // TODO: b/437137965 - Remove this recursive call.
+                // If there was a crash during the update we do not want to end up recursing
+                // infinitely to get the actual exception thrown with the relevant stack trace.
+                updateOomAdjPendingTargetsLocked(oomAdjReason);
+            }
         }
     }
 

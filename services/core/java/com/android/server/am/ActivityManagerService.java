@@ -537,6 +537,7 @@ import com.android.server.am.psc.ActiveUidsInternal;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
+import com.android.server.am.psc.PlatformCompatCache.PlatformCompatInjector;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
@@ -1817,6 +1818,19 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     final PlatformCompat mPlatformCompat;
 
+    private final PlatformCompatInjector mPlatformCompatInjector = new PlatformCompatInjector() {
+        @Override
+        public boolean isChangeEnabledInternalNoLogging(long changeId,
+                android.content.pm.ApplicationInfo app) {
+            return mPlatformCompat.isChangeEnabledInternalNoLogging(changeId, app);
+        }
+
+        @Override
+        public void registerListener(long changeId, Consumer<String> listener) {
+            mPlatformCompat.registerListener(changeId, listener::accept);
+        }
+    };
+
     PackageManagerInternal mPackageManagerInt;
     PermissionManagerServiceInternal mPermissionManagerInt;
     private TestUtilityService mTestUtilityService;
@@ -2654,6 +2668,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setHandlerThread(handlerThread)
                 .setHostingTypeProvider(this)
+                .setPlatformCompatInjector(mPlatformCompatInjector)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 
@@ -2735,6 +2750,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .setTopProcessChangeCallback(this::updateTopAppListeners)
                 .setProcessLruUpdater(mProcessList)
                 .setHostingTypeProvider(this)
+                .setPlatformCompatInjector(mPlatformCompatInjector)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 

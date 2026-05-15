@@ -28,6 +28,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -57,7 +58,9 @@ import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -123,6 +126,7 @@ public final class CachedAppOptimizerTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         System.loadLibrary("mockingservicestestjni");
         mHandlerThread = new HandlerThread("");
         mHandlerThread.start();
@@ -160,6 +164,7 @@ public final class CachedAppOptimizerTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         mHandlerThread.quit();
         mThread.quit();
         mCountDown = null;
@@ -1388,6 +1393,11 @@ public final class CachedAppOptimizerTest {
 
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override

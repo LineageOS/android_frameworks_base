@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.mock;
 
 import android.app.ApplicationStartInfo;
 import android.content.ComponentName;
@@ -51,7 +52,9 @@ import com.android.internal.os.Clock;
 import com.android.internal.os.MonotonicClock;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -107,6 +110,7 @@ public class ApplicationStartInfoTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mHandlerThread = new HandlerThread(TAG);
@@ -144,6 +148,7 @@ public class ApplicationStartInfoTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         mHandlerThread.quit();
     }
 
@@ -966,6 +971,11 @@ public class ApplicationStartInfoTest {
     private class TestInjector extends Injector {
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override

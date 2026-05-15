@@ -42,6 +42,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.mock;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.app.ApplicationExitInfo;
@@ -67,7 +68,9 @@ import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -136,6 +139,7 @@ public class ApplicationExitInfoTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mHandlerThread = new HandlerThread(TAG);
@@ -180,6 +184,7 @@ public class ApplicationExitInfoTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         mHandlerThread.quit();
         ProcessList.sKillHandler = null;
@@ -1681,6 +1686,11 @@ public class ApplicationExitInfoTest {
     private class TestInjector extends Injector {
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override

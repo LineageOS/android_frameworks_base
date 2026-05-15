@@ -180,7 +180,10 @@ import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
+import com.android.server.am.psc.OomAdjuster;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
@@ -200,6 +203,7 @@ import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -340,6 +344,7 @@ public class ActivityManagerServiceTest {
 
     @Before
     public void setUp() throws Exception {
+        PlatformCompatCache.resetForTesting();
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
@@ -378,6 +383,10 @@ public class ActivityManagerServiceTest {
         mHandler.setRunnablesToIgnore(
                 List.of(mAms.mUidObserverController.getDispatchRunnableForTest()));
 
+        OomAdjuster.Injector oomAdjInjector = spy(new OomAdjuster.Injector());
+        doReturn(true).when(oomAdjInjector).isChangeEnabled(anyInt(), any(), anyBoolean());
+        setFieldValue(OomAdjuster.class, mAms.mOomAdjuster, "mInjector", (Object) oomAdjInjector);
+
         // Required for updating DeviceConfig.
         InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation()
@@ -394,6 +403,16 @@ public class ActivityManagerServiceTest {
                 mAms.mConstants.USAGE_STATS_INTERACTION_INTERVAL_POST_S);
         assertEquals(SERVICE_USAGE_INTERACTION,
                 mAms.mConstants.SERVICE_USAGE_INTERACTION_TIME_POST_S);
+    }
+
+    private static <T> void setFieldValue(Class<?> clazz, Object obj, String fieldName, T val) {
+        try {
+            Field field = clazz.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(obj, val);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException("Failed to set field " + fieldName + " on " + clazz, e);
+        }
     }
 
     @Test
@@ -1138,6 +1157,7 @@ public class ActivityManagerServiceTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }
@@ -3319,6 +3339,11 @@ public class ActivityManagerServiceTest {
 
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override
