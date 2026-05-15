@@ -58,6 +58,7 @@ import com.android.systemui.statusbar.notification.collection.render.GroupMember
 import com.android.systemui.statusbar.notification.collection.render.NodeController;
 import com.android.systemui.statusbar.notification.collection.render.NotifViewController;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
+import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
 import com.android.systemui.statusbar.notification.row.dagger.NotificationRowScope;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainerLogger;
@@ -127,6 +128,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
     private final NotificationActivityStarter mNotificationActivityStarter;
     private final Optional<AnimatedNotificationBackgroundProvider>
             mAnimatedNotificationBackgroundProvider;
+    private final AnimationStatusRepository mAnimationStatusRepository;
     private final Context mContext;
 
     @VisibleForTesting
@@ -293,8 +295,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
             WindowRootViewBlurInteractor windowRootViewBlurInteractor,
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
-            Optional<AnimatedNotificationBackgroundProvider>
-                    animatedNotificationBackgroundProvider) {
+            Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
+            AnimationStatusRepository animationStatusRepository) {
         mView = view;
         mContext = context;
         mListContainer = listContainer;
@@ -334,6 +336,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mBundleInteractionLogger = bundleInteractionLogger;
         mNotificationActivityStarter = notificationActivityStarter;
         mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
+        mAnimationStatusRepository = animationStatusRepository;
     }
 
     String loadsGutsAppName(Context context, PipelineEntry pipelineEntry) {
@@ -398,7 +401,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
                 mNotificationRebindingTracker,
                 mBundleInteractionLogger,
                 mNotificationActivityStarter,
-                mAnimatedNotificationBackgroundProvider);
+                mAnimatedNotificationBackgroundProvider,
+                mAnimationStatusRepository);
         mView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (mAllowLongPress) {
             if (mFeatureFlags.isEnabled(

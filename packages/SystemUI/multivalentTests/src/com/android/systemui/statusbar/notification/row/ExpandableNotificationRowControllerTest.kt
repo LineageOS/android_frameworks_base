@@ -58,6 +58,7 @@ import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.SmartReplyConstants
 import com.android.systemui.statusbar.policy.dagger.RemoteInputViewSubcomponent
 import com.android.systemui.testKosmos
+import com.android.systemui.util.animation.data.repository.animationStatusRepository
 import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.mockito.mock
@@ -175,6 +176,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
             bundleInteractionLogger,
             notificationActivityStarter,
             kosmos.animatedNotificationBackgroundProvider,
+            kosmos.animationStatusRepository,
         )
     }
 
@@ -307,11 +309,10 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
 
     @Test
     fun settingsListener_userAll() {
-        val entryAll =
-            kosmos.buildNotificationEntry {
-                setUser(UserHandle.ALL)
-                setUid(UserHandle.ALL.getUid(1234))
-            }
+        val entryAll = kosmos.buildNotificationEntry {
+            setUser(UserHandle.ALL)
+            setUid(UserHandle.ALL.getUid(1234))
+        }
         val row = kosmos.createRowWithEntry(entryAll)
         val controllerUser = initController(row)
 

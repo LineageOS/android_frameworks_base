@@ -43,6 +43,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Notification;
+import kotlinx.coroutines.flow.StateFlow;
 import android.app.NotificationChannel;
 import android.content.Context;
 import android.graphics.drawable.AnimatedVectorDrawable;
@@ -84,6 +85,8 @@ import com.android.systemui.statusbar.notification.collection.BundleSpec;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.icon.IconPack;
 import com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide;
+import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
+import com.android.systemui.util.animation.data.repository.FakeAnimationStatusRepository;
 import com.android.systemui.statusbar.notification.row.ExpandableView.OnHeightChangedListener;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
@@ -1519,6 +1522,26 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         waitForIdleSync();
 
         verify(mAnimatedNotificationBackground).onAppearAnimationSkipped();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void setAppearRectToClipSide_animationDisabled_overridesFractionsTo1() {
+        ((FakeAnimationStatusRepository) mKosmos.getFakeAnimationStatusRepository())
+                .onAnimationStatusChanged(/* enabled= */ false);
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+        row.onAppearAnimationStarted(true /* isAppear */, ClipSide.BOTTOM);
+
+        int fullWidth = 200;
+        int fullHeight = 100;
+        row.setAppearRectToClipSide(
+                ClipSide.BOTTOM, fullWidth, fullHeight, 50f /* animatingHeight */);
+
+        verify(mAnimatedNotificationBackground)
+                .onAppearAnimationUpdate(eq(1f), eq(0), eq(0), eq(fullWidth), eq(fullHeight));
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
