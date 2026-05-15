@@ -887,6 +887,27 @@ TEST_F(ResourceParserTest, ParsePublicIdAsDefinition) {
   ASSERT_THAT(test::GetValue<Id>(&table_, "id/foo"), NotNull());
 }
 
+TEST_F(ResourceParserTest, ParseEmptyPublicTag) {
+  std::string input = R"(<public />)";
+  ASSERT_TRUE(TestParse(input));
+}
+
+TEST_F(ResourceParserTest, ParseEmptyPublicTagWithFeatureFlag) {
+  ResourceParserOptions parserOptions;
+  parserOptions.feature_flag_values.emplace("foo", FeatureFlagProperties{true, true});
+
+  std::string input = kXmlPreamble;
+  input += R"(<resources xmlns:android="http://schemas.android.com/apk/res/android">
+                <public android:featureFlag="foo"/>
+              </resources>)";
+  StringInputStream in(input);
+  xml::XmlPullParser xmlParser(&in);
+
+  ResourceParser parser(context_->GetDiagnostics(), &table_, android::Source{"test"}, ConfigDescription{},
+                        parserOptions);
+  ASSERT_TRUE(parser.Parse(&xmlParser));
+}
+
 TEST_F(ResourceParserTest, KeepAllProducts) {
   std::string input = R"(
       <string name="foo" product="phone">hi</string>

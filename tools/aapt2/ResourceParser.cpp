@@ -568,6 +568,14 @@ bool ResourceParser::ParseResource(xml::XmlPullParser* parser,
     out_resource->flag_status = options_.flag_status;
   }
 
+  if (resource_type == "public") {
+    if (!xml::FindAttribute(parser, "name") && !xml::FindAttribute(parser, "type")) {
+      // Empty public tag. While aapt2 doesn't do any special handling for an empty public tag,
+      // Android Gradle Plugin does, so we need to allow it.
+      return true;
+    }
+  }
+
   // The value format accepted for this resource.
   uint32_t resource_format = 0u;
 

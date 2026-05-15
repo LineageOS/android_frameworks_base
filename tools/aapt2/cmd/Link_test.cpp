@@ -443,6 +443,183 @@ TEST_F(LinkTest, AppInfoWithUsesSplit) {
   ASSERT_TRUE(Link(link_args, feature2_files_dir, &diag));
 }
 
+TEST_F(LinkTest, PrivateSymbolsWithEmptyPublicTag) {
+  StdErrDiagnostics diag;
+  const std::string compiled_res_dir = GetTestPath("compiled-res");
+
+  // Define a public.xml with an empty public tag, and a string resource.
+  const std::string public_xml_content = R"(<resources>
+                                              <public />
+                                            </resources>)";
+  const std::string values_xml_content = R"(<resources>
+                                              <string name="foo">Hello</string>
+                                            </resources>)";
+
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/public.xml"), public_xml_content, compiled_res_dir, &diag));
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"), values_xml_content, compiled_res_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  const std::string out_text_symbols = GetTestPath("public.txt");
+
+  // Link as a static library with private symbols package.
+  auto manifest = ManifestBuilder(this).SetPackageName("com.example.lib").Build();
+  auto link_args = LinkCommandBuilder(this)
+                       .SetManifestFile(manifest)
+                       .AddFlag("--static-lib")
+                       .AddParameter("--private-symbols", "com.example.lib.internal")
+                       .AddParameter("--output-text-symbols", out_text_symbols)
+                       .AddCompiledResDir(compiled_res_dir, &diag)
+                       .Build(out_apk);
+
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  // Verify that the output text symbols file exists but is empty.
+  std::string text_symbols_contents;
+  ASSERT_TRUE(android::base::ReadFileToString(out_text_symbols, &text_symbols_contents));
+  EXPECT_TRUE(text_symbols_contents.empty()) << "Expected empty public.txt, but got: " << text_symbols_contents;
+}
+
+TEST_F(LinkTest, PrivateSymbolsWithNoPublicTags) {
+  StdErrDiagnostics diag;
+  const std::string compiled_res_dir = GetTestPath("compiled-res");
+
+  // Define a string resource, but NO public.xml.
+  const std::string values_xml_content = R"(<resources>
+                                              <string name="foo">Hello</string>
+                                            </resources>)";
+
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"), values_xml_content, compiled_res_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  const std::string out_text_symbols = GetTestPath("public.txt");
+
+  // Link as a static library with private symbols package.
+  auto manifest = ManifestBuilder(this).SetPackageName("com.example.lib").Build();
+  auto link_args = LinkCommandBuilder(this)
+                       .SetManifestFile(manifest)
+                       .AddFlag("--static-lib")
+                       .AddParameter("--private-symbols", "com.example.lib.internal")
+                       .AddParameter("--output-text-symbols", out_text_symbols)
+                       .AddCompiledResDir(compiled_res_dir, &diag)
+                       .Build(out_apk);
+
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  // Verify that the output text symbols file exists and is empty.
+  std::string text_symbols_contents;
+  ASSERT_TRUE(android::base::ReadFileToString(out_text_symbols, &text_symbols_contents));
+  EXPECT_TRUE(text_symbols_contents.empty()) << "Expected empty public.txt, but got: " << text_symbols_contents;
+}
+
+TEST_F(LinkTest, StaticLibNoPrivateSymbolsNoPublicTags) {
+  StdErrDiagnostics diag;
+  const std::string compiled_res_dir = GetTestPath("compiled-res");
+
+  // Define a string resource, but NO public.xml.
+  const std::string values_xml_content = R"(<resources>
+                                              <string name="foo">Hello</string>
+                                            </resources>)";
+
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"), values_xml_content, compiled_res_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  const std::string out_text_symbols = GetTestPath("public.txt");
+
+  // Link as a static library WITHOUT private symbols package.
+  auto manifest = ManifestBuilder(this).SetPackageName("com.example.lib").Build();
+  auto link_args = LinkCommandBuilder(this)
+                       .SetManifestFile(manifest)
+                       .AddFlag("--static-lib")
+                       .AddParameter("--output-text-symbols", out_text_symbols)
+                       .AddCompiledResDir(compiled_res_dir, &diag)
+                       .Build(out_apk);
+
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  // Verify that the output text symbols file exists and is NOT empty (contains the resource).
+  std::string text_symbols_contents;
+  ASSERT_TRUE(android::base::ReadFileToString(out_text_symbols, &text_symbols_contents));
+  EXPECT_FALSE(text_symbols_contents.empty());
+  EXPECT_THAT(text_symbols_contents, testing::HasSubstr("string foo"));
+}
+
+TEST_F(LinkTest, StaticLibNoPrivateSymbolsWithPublicTags) {
+  StdErrDiagnostics diag;
+  const std::string compiled_res_dir = GetTestPath("compiled-res");
+
+  // Define a public.xml that declares 'bar' as public.
+  const std::string public_xml_content = R"(<resources>
+                                              <public type="string" name="bar"/>
+                                            </resources>)";
+  // Define 'foo' and 'bar' in values.xml.
+  const std::string values_xml_content = R"(<resources>
+                                              <string name="foo">Hello</string>
+                                              <string name="bar">World</string>
+                                            </resources>)";
+
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/public.xml"), public_xml_content, compiled_res_dir, &diag));
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"), values_xml_content, compiled_res_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  const std::string out_text_symbols = GetTestPath("public.txt");
+
+  // Link as a static library WITHOUT private symbols package.
+  auto manifest = ManifestBuilder(this).SetPackageName("com.example.lib").Build();
+  auto link_args = LinkCommandBuilder(this)
+                       .SetManifestFile(manifest)
+                       .AddFlag("--static-lib")
+                       .AddParameter("--output-text-symbols", out_text_symbols)
+                       .AddCompiledResDir(compiled_res_dir, &diag)
+                       .Build(out_apk);
+
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  // Verify that the output text symbols file contains BOTH resources.
+  std::string text_symbols_contents;
+  ASSERT_TRUE(android::base::ReadFileToString(out_text_symbols, &text_symbols_contents));
+  EXPECT_THAT(text_symbols_contents, testing::HasSubstr("string bar"));
+  EXPECT_THAT(text_symbols_contents, testing::HasSubstr("string foo"));
+}
+
+TEST_F(LinkTest, PrivateSymbolsWithPublicTags) {
+  StdErrDiagnostics diag;
+  const std::string compiled_res_dir = GetTestPath("compiled-res");
+
+  // Define a public.xml that declares 'bar' as public.
+  const std::string public_xml_content = R"(<resources>
+                                              <public type="string" name="bar"/>
+                                            </resources>)";
+  // Define 'foo' and 'bar' in values.xml.
+  const std::string values_xml_content = R"(<resources>
+                                              <string name="foo">Hello</string>
+                                              <string name="bar">World</string>
+                                            </resources>)";
+
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/public.xml"), public_xml_content, compiled_res_dir, &diag));
+  ASSERT_TRUE(CompileFile(GetTestPath("res/values/values.xml"), values_xml_content, compiled_res_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  const std::string out_text_symbols = GetTestPath("public.txt");
+
+  // Link as a static library WITH private symbols package.
+  auto manifest = ManifestBuilder(this).SetPackageName("com.example.lib").Build();
+  auto link_args = LinkCommandBuilder(this)
+                       .SetManifestFile(manifest)
+                       .AddFlag("--static-lib")
+                       .AddParameter("--private-symbols", "com.example.lib.internal")
+                       .AddParameter("--output-text-symbols", out_text_symbols)
+                       .AddCompiledResDir(compiled_res_dir, &diag)
+                       .Build(out_apk);
+
+  ASSERT_TRUE(Link(link_args, &diag));
+
+  // Verify that the output text symbols file contains ONLY 'bar', not 'foo'.
+  std::string text_symbols_contents;
+  ASSERT_TRUE(android::base::ReadFileToString(out_text_symbols, &text_symbols_contents));
+  EXPECT_THAT(text_symbols_contents, testing::HasSubstr("string bar"));
+  EXPECT_THAT(text_symbols_contents, testing::Not(testing::HasSubstr("string foo")));
+}
+
 TEST_F(LinkTest, SharedLibraryAttributeRJava) {
   StdErrDiagnostics diag;
   const std::string lib_values =
