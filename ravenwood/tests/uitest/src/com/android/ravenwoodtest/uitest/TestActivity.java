@@ -27,7 +27,18 @@ import android.util.Log;
 public class TestActivity extends Activity {
     private static final String TAG = "TestActivity";
 
+    private static volatile TestActivity sLastInstance;
+
+    public static TestActivity getLastInstance() {
+        return sLastInstance;
+    }
+
+    public static void clearLastInstance() {
+        sLastInstance = null;
+    }
+
     public TestActivity() {
+        sLastInstance = this;
         Log.w(TAG, getClass().getSimpleName() + ".ctor called");
     }
 
@@ -156,11 +167,5 @@ public class TestActivity extends Activity {
     public void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         Log.w(TAG, getClass().getSimpleName() + ".onDetachedFromWindow called");
-    }
-
-    @Override
-    public void onWindowDismissed(boolean finishTask, boolean suppressWindowTransition) {
-        super.onWindowDismissed(finishTask, suppressWindowTransition);
-        Log.w(TAG, getClass().getSimpleName() + ".onWindowDismissed called");
     }
 }

@@ -164,16 +164,20 @@ public class RavenwoodActivityDriver {
         // ActivityController has this.
         // return create().start().postCreate(null).resume().visible().topActivityResumed(true);
 
+        Instrumentation instrumentation = appImpl.mMainThread.mInstrumentation;
+
         Bundle savedInstanceState = null;
-        activity.performCreate(savedInstanceState);
+        instrumentation.callActivityOnCreate(activity, savedInstanceState);
         ActivityThread_ravenwood.setActivityState(r,
                 android.app.servertransaction.ActivityLifecycleItem.ON_CREATE);
-        activity.performStart("Called by Ravenwood");
+
+        instrumentation.callActivityOnStart(activity);
         ActivityThread_ravenwood.setActivityState(r,
                 android.app.servertransaction.ActivityLifecycleItem.ON_START);
-        activity.onPostCreate(savedInstanceState);
-        activity.performResume(false, // Followed by pause
-                "Called by Ravenwood");
+
+        instrumentation.callActivityOnPostCreate(activity, savedInstanceState);
+
+        instrumentation.callActivityOnResume(activity);
         ActivityThread_ravenwood.setActivityState(r,
                 android.app.servertransaction.ActivityLifecycleItem.ON_RESUME);
         // ActivityController has

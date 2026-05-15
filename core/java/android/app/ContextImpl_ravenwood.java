@@ -16,9 +16,12 @@
 package android.app;
 
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
 
 import android.content.Context;
 import android.content.IContentProvider;
+import android.content.Intent;
+import android.os.Bundle;
 import android.os.FileUtils;
 import android.os.SystemProperties;
 import android.platform.test.ravenwood.RavenwoodExperimentalApiChecker;
@@ -65,6 +68,22 @@ public class ContextImpl_ravenwood {
             FileUtils.setPermissions(path, mode, -1, -1);
         }
         return file;
+    }
+
+    /**
+     * Handle {@link Context#startActivity} as experimental. Note it's missing some (or probably
+     * more like "a lot") of stuff done by the original API -- e.g. there's no
+     * `FLAG_ACTIVITY_NEW_TASK` check, etc.
+     */
+    static void startActivity(ContextImpl ctx, Intent intent) {
+        onExperimentalApiCalled(2);
+        startActivity(ctx, intent, null);
+    }
+
+    /** See the javadoc on {@link #startActivity(ContextImpl, Intent)}   */
+    static void startActivity(ContextImpl ctx, Intent intent, Bundle options) {
+        onExperimentalApiCalled(2);
+        Instrumentation_ravenwood.startActivitySyncInner(intent, options);
     }
 
     public static class ContentResolver {

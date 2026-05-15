@@ -34,11 +34,11 @@ android.view.cts.Touch* never
 ################################################################################
 
 # Class-level stats:
-# Total=112 Ran=79 Passed=40 CannotInit=0 Skipped=33
-# Pass rate: 35.71%
+# Total=112 Ran=79 Passed=41 CannotInit=0 Skipped=33
+# Pass rate: 36.61%
 # Method-level stats:
-# Total=1035 Passed=738 Failed=278 Skipped=19
-# Pass rate: 72.64%
+# Total=1035 Passed=752 Failed=264 Skipped=19
+# Pass rate: 74.02%
 
 android.view.cts.AbsSavedStateTest#testConstructor disable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcel enable
@@ -420,11 +420,11 @@ android.view.cts.TooltipTest#testLongKeyPressTooltipHidesAfterUp disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClick disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClickElsewhere disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnKey disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView disable
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipOnContextClickableView disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnLongClickableView disable
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnLongClickableView disable :large
 android.view.cts.TooltipTest#testLongKeyPressTooltipOnNonClickableView disable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipStaysOnMouseMove disable
+android.view.cts.TooltipTest#testLongKeyPressTooltipStaysOnMouseMove disable :large
 android.view.cts.TooltipTest#testLongKeyPressWithoutFocusDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testMouseClickDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testMouseHoverDoesNotShowTooltipImmediately enable
@@ -582,7 +582,7 @@ android.view.cts.ViewGroupTest#testGetPersistentDrawingCache enable
 android.view.cts.ViewGroupTest#testHasFocus enable
 android.view.cts.ViewGroupTest#testHasFocusable enable
 android.view.cts.ViewGroupTest#testIndexOfChild enable
-android.view.cts.ViewGroupTest#testInvalidateChild disable
+android.view.cts.ViewGroupTest#testInvalidateChild enable :large
 android.view.cts.ViewGroupTest#testIsAlwaysDrawnWithCacheEnabled enable
 android.view.cts.ViewGroupTest#testIsAnimationCacheEnabled enable
 android.view.cts.ViewGroupTest#testIsChildrenDrawnWithCacheEnabled enable
@@ -639,7 +639,7 @@ android.view.cts.ViewGroupTest#testStartActionModeForChildTypedBubblesUpToParent
 android.view.cts.ViewGroupTest#testStartActionModeForChildTypelessBubblesUpToParent enable
 android.view.cts.ViewGroupTest#testStartLayoutAnimation enable
 android.view.cts.ViewGroupTest#testTemporaryDetach enable
-android.view.cts.ViewGroupTest#testTouchscreenBlocksFocus disable
+android.view.cts.ViewGroupTest#testTouchscreenBlocksFocus enable
 android.view.cts.ViewGroupTest#testUpdateViewLayout enable
 android.view.cts.ViewGroup_LayoutParamsTest#testConstructor enable
 android.view.cts.ViewGroup_LayoutParamsTest#testSetBaseAttributes enable
@@ -677,18 +677,18 @@ android.view.cts.ViewReceiveContentTest#testOnDragEvent_withOnReceiveContentList
 android.view.cts.ViewReceiveContentTest#testOnReceiveContent enable
 android.view.cts.ViewReceiveContentTest#testOnReceiveContent_mimeTypes enable
 android.view.cts.ViewReceiveContentTest#testPerformReceiveContent enable
-android.view.cts.ViewScrollToTopTest#testViewDispatchScrollToTop_callsOnScrollToTop disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_callsChild disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_consumedEventStopsPropagation disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithMargin disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithPadding disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithRotation disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithScale disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithTranslation disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_nonConsumingChildPropagates disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_parentHandlesBeforeChildren disable
-android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_withScrolledParent disable
-android.view.cts.ViewScrollToTopTest#testViewOnScrollToTop_defaultReturnsFalse disable
+android.view.cts.ViewScrollToTopTest#testViewDispatchScrollToTop_callsOnScrollToTop enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_callsChild enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_consumedEventStopsPropagation enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithMargin enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithPadding enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithRotation enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithScale enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_coordinateTransformationWithTranslation enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_nonConsumingChildPropagates enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_parentHandlesBeforeChildren enable
+android.view.cts.ViewScrollToTopTest#testViewGroupDispatchScrollToTop_withScrolledParent enable
+android.view.cts.ViewScrollToTopTest#testViewOnScrollToTop_defaultReturnsFalse enable
 android.view.cts.ViewSourceLayoutTest#testGetSourceLayout enable
 android.view.cts.ViewStubTest#testAccessInflatedId enable
 android.view.cts.ViewStubTest#testAccessLayoutResource enable

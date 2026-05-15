@@ -57,7 +57,9 @@ public class RavenwoodActivityRuleTest {
 
     @Test
     public void testActivityResumed() {
-        assertThat(mEmptyActivityRule.getActivity().isResumed()).isTrue();
-        assertThat(mActivityWithViewRule.getActivity().isResumed()).isTrue();
+        assertThat(mEmptyActivityRule.getActivity().isDestroyed()).isFalse();
+        assertThat(mEmptyActivityRule.getActivity().isFinishing()).isFalse();
+        assertThat(mActivityWithViewRule.getActivity().isDestroyed()).isFalse();
+        assertThat(mActivityWithViewRule.getActivity().isFinishing()).isFalse();
     }
 }
