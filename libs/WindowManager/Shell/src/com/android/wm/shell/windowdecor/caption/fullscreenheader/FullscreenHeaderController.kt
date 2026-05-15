@@ -82,6 +82,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlin.properties.Delegates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -162,10 +163,21 @@ class FullscreenHeaderController(
 
     private lateinit var viewHolder: FullscreenHeaderViewHolder
 
-    private var handleMenu: HandleMenu? = null
+    private var handleMenu: HandleMenu? by
+        Delegates.observable(null) { _, _, _ -> updateMenuOpenState() }
+
     private var openByDefaultDialog: OpenByDefaultDialog? = null
-    private var layoutMenu: LayoutMenu? = null
-    private var manageWindowsMenu: DesktopHeaderManageWindowsMenu? = null
+    private var layoutMenu: LayoutMenu? by
+        Delegates.observable(null) { _, _, _ -> updateMenuOpenState() }
+
+    private var manageWindowsMenu: DesktopHeaderManageWindowsMenu? by
+        Delegates.observable(null) { _, _, _ -> updateMenuOpenState() }
+
+    private val isMenuOpen = MutableStateFlow(false)
+
+    private fun updateMenuOpenState() {
+        isMenuOpen.value = handleMenu != null || layoutMenu != null || manageWindowsMenu != null
+    }
 
     override val layoutMenuController = this
     override val handleMenuController = this
@@ -208,12 +220,15 @@ class FullscreenHeaderController(
     private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
 
     private val isHoveredState: StateFlow<Boolean> =
-        combine(isStatusBarHovered, isCaptionHovered) { statusBar, caption -> statusBar || caption }
+        combine(isStatusBarHovered, isCaptionHovered, isMenuOpen) { statusBar, caption, menuOpen ->
+                statusBar || caption || menuOpen
+            }
             .debounce(HEADER_GESTURE_DELAY_MS)
             .stateIn(
                 scope = mainScope,
                 started = SharingStarted.Eagerly,
-                initialValue = isStatusBarHovered.value || isCaptionHovered.value,
+                initialValue =
+                    isStatusBarHovered.value || isCaptionHovered.value || isMenuOpen.value,
             )
 
     private val shouldShowCaptionFlow: StateFlow<Boolean> =
