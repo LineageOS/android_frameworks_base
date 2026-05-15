@@ -24,6 +24,16 @@ import static android.service.dreams.Flags.allowDreamWithChargeLimit;
 import static android.service.dreams.Flags.dreamHandlesBeingObscured;
 import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_SYSTEM_COMPONENT_SET;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ACTIVITY_STARTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_SHELL_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_START_ACTIVITY_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_USER_SWITCHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_WAKE_UP_REQUESTED;
 
 import static com.android.server.wm.ActivityInterceptorCallback.DREAM_MANAGER_ORDERED_ID;
 
@@ -69,6 +79,8 @@ import android.os.UserManager;
 import android.provider.Settings;
 import android.service.dreams.DreamItem;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamStartReason;
+import android.service.dreams.DreamManagerInternal.DreamStopReason;
 import android.service.dreams.DreamPlaylist;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
@@ -231,8 +243,11 @@ public final class DreamManagerService extends SystemService {
                     }
 
                     if (shouldRequestAwaken) {
-                        requestAwakenInternal(
-                                "stopping dream due to activity start: " + activityInfo.name);
+                        if (DEBUG) {
+                            Slog.d(TAG, "requesting awaken due to activity start: "
+                                    + activityInfo.name);
+                        }
+                        requestAwakenInternal(DREAM_STOP_REASON_ACTIVITY_STARTED);
                     }
                 }
             };
@@ -478,12 +493,8 @@ public final class DreamManagerService extends SystemService {
                         && !currentDreamCanDozeLocked()
                         && mCurrentDream.userId == userId
                         && !Objects.equals(mCurrentDream.name, activeDream)) {
-                    startDreamLocked(
-                            activeDream,
-                            false /*isPreviewMode*/,
-                            false /*canDoze*/,
-                            userId,
-                            "playlist changed");
+                    startDreamLocked(activeDream, false /*isPreviewMode*/, false /*canDoze*/,
+                            userId, DREAM_START_REASON_PLAYLIST_CHANGED);
                 }
             }
         }
@@ -569,7 +580,7 @@ public final class DreamManagerService extends SystemService {
         mHandler.post(() -> {
             writePulseGestureEnabled();
             synchronized (mLock) {
-                stopDreamLocked(false /*immediate*/, "user switched");
+                stopDreamLocked(false /*immediate*/, DREAM_STOP_REASON_USER_SWITCHED);
             }
         });
     }
@@ -882,7 +893,7 @@ public final class DreamManagerService extends SystemService {
         mPowerManagerInternal.nap(time, /* allowWake= */ true);
     }
 
-    private void requestAwakenInternal(String reason) {
+    private void requestAwakenInternal(@DreamStopReason int reason) {
         // Treat an explicit request to awaken as user activity so that the
         // device doesn't immediately go to sleep if the timeout expired,
         // for example when being undocked.
@@ -905,7 +916,7 @@ public final class DreamManagerService extends SystemService {
         // device may simply go to sleep.
         synchronized (mLock) {
             if (mCurrentDream != null && mCurrentDream.token == token) {
-                stopDreamLocked(immediate, "finished self");
+                stopDreamLocked(immediate, DREAM_STOP_REASON_DREAM_FINISHED);
             }
         }
     }
@@ -913,12 +924,12 @@ public final class DreamManagerService extends SystemService {
     private void testDreamInternal(ComponentName dream, int userId) {
         synchronized (mLock) {
             startDreamLocked(dream, true /*isPreviewMode*/, false /*canDoze*/, userId,
-                    "test dream" /*reason*/);
+                    DREAM_START_REASON_TEST_REQUESTED);
         }
     }
 
     @VisibleForTesting
-    void startDreamInternal(boolean doze, String reason) {
+    void startDreamInternal(boolean doze, @DreamStartReason int reason) {
         final int userId = mInjector.getCurrentUser();
         final ComponentName dream = chooseDreamForUser(doze, userId);
         if (dream != null) {
@@ -929,7 +940,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     protected void requestStopDreamFromShell() {
-        stopDreamInternal(false, "stopping dream from shell");
+        stopDreamInternal(false, DREAM_STOP_REASON_SHELL_REQUESTED);
     }
 
     void requestGetDreamPlaylistFromShell(PrintWriter pw) {
@@ -992,7 +1003,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void stopDreamInternal(boolean immediate, String reason) {
+    void stopDreamInternal(boolean immediate, @DreamStopReason int reason) {
         synchronized (mLock) {
             stopDreamLocked(immediate, reason);
         }
@@ -1206,10 +1217,10 @@ public final class DreamManagerService extends SystemService {
         } else {
             // Switch dream if currently dreaming and not dozing.
             if (isDreamingInternal() && !currentDreamCanDozeLocked()) {
-                startDreamInternal(
-                        false /*doze*/,
-                        (mSystemDreamComponent == null ? "clear" : "set")
-                                + " system dream component");
+                startDreamInternal(false /*doze*/,
+                        mSystemDreamComponent == null
+                            ? DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED
+                            : DREAM_START_REASON_SYSTEM_COMPONENT_SET);
             }
         }
     }
@@ -1235,7 +1246,7 @@ public final class DreamManagerService extends SystemService {
     @GuardedBy("mLock")
     private void startDreamLocked(final ComponentName name,
             final boolean isPreviewMode, final boolean canDoze, final int userId,
-            final String reason) {
+            final @DreamStartReason int reason) {
         if (mCurrentDream != null
                 && !mCurrentDream.isWaking
                 && Objects.equals(mCurrentDream.name, name)
@@ -1274,7 +1285,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     @GuardedBy("mLock")
-    private void stopDreamLocked(final boolean immediate, String reason) {
+    private void stopDreamLocked(final boolean immediate, @DreamStopReason int reason) {
         if (mCurrentDream != null) {
             if (immediate) {
                 Slog.i(TAG, "Leaving dreamland.");
@@ -1690,7 +1701,7 @@ public final class DreamManagerService extends SystemService {
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                requestAwakenInternal("request awaken");
+                requestAwakenInternal(DREAM_STOP_REASON_WAKE_UP_REQUESTED);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1825,7 +1836,7 @@ public final class DreamManagerService extends SystemService {
                                 mAtmInternal.startDreamActivity(intent, callingUid, callingPid);
                         if (appTask == null) {
                             Slog.e(TAG, "Could not start dream activity.");
-                            stopDreamInternal(true, "DreamActivity not started");
+                            stopDreamInternal(true, DREAM_STOP_REASON_START_ACTIVITY_FAILED);
                             return;
                         }
                         mController.setDreamAppTask(dreamToken, appTask);
@@ -1985,12 +1996,12 @@ public final class DreamManagerService extends SystemService {
 
     private final class LocalService extends DreamManagerInternal {
         @Override
-        public void startDream(boolean doze, String reason) {
+        public void startDream(boolean doze, @DreamStartReason int reason) {
             startDreamInternal(doze, reason);
         }
 
         @Override
-        public void stopDream(boolean immediate, String reason) {
+        public void stopDream(boolean immediate, @DreamStopReason int reason) {
             stopDreamInternal(immediate, reason);
         }
 

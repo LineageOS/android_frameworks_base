@@ -19,6 +19,18 @@ package com.android.server.dreams;
 import static android.content.Intent.FLAG_RECEIVER_FOREGROUND;
 import static android.os.PowerManager.USER_ACTIVITY_EVENT_OTHER;
 import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
+import static android.service.dreams.DreamManagerInternal.dreamStartReasonToString;
+import static android.service.dreams.DreamManagerInternal.dreamStopReasonToString;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_BINDER_DIED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_RESTARTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_SERVICE_DISCONNECTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_SLOW_TO_CONNECT;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_SLOW_TO_FINISH;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN;
 
 import android.app.ActivityTaskManager;
 import android.app.BroadcastOptions;
@@ -38,6 +50,8 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.service.dreams.DreamManagerInternal.DreamStartReason;
+import android.service.dreams.DreamManagerInternal.DreamStopReason;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamService;
 import android.util.Slog;
@@ -173,7 +187,7 @@ final class DreamController {
 
     public void startDream(Binder token, ComponentName name,
             boolean isPreviewMode, boolean canDoze, int userId, PowerManager.WakeLock wakeLock,
-            ComponentName overlayComponentName, String reason) {
+            ComponentName overlayComponentName, @DreamStartReason int reason) {
         Trace.traceBegin(Trace.TRACE_TAG_POWER, "startDream");
         try {
             // Close the notification shade. No need to send to all, but better to be explicit.
@@ -182,7 +196,7 @@ final class DreamController {
 
             Slog.i(TAG, "Starting dream: name=" + name
                     + ", isPreviewMode=" + isPreviewMode + ", canDoze=" + canDoze
-                    + ", userId=" + userId + ", reason='" + reason + "'");
+                    + ", userId=" + userId + ", reason='" + dreamStartReasonToString(reason) + "'");
 
             final DreamRecord oldDream = mCurrentDream;
             mCurrentDream = new DreamRecord(token, name, isPreviewMode, canDoze, userId, wakeLock);
@@ -192,7 +206,8 @@ final class DreamController {
                     // Let's silently stop the old instance here to clear the dream state.
                     // This should happen after the new mCurrentDream is set to avoid announcing
                     // a "dream stopped" state.
-                    stopDreamInstance(/* immediately */ true, "restarting same dream", oldDream);
+                    stopDreamInstance(true /* immediate */, DREAM_STOP_REASON_DREAM_RESTARTED,
+                            oldDream);
                 } else {
                     mPreviousDreams.add(oldDream);
                 }
@@ -211,12 +226,12 @@ final class DreamController {
                         Context.BIND_AUTO_CREATE | Context.BIND_FOREGROUND_SERVICE,
                         new UserHandle(userId))) {
                     Slog.e(TAG, "Unable to bind dream service: " + intent);
-                    stopDream(true /*immediate*/, "bindService failed");
+                    stopDream(true /*immediate*/, DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED);
                     return;
                 }
             } catch (SecurityException ex) {
                 Slog.e(TAG, "Unable to bind dream service: " + intent, ex);
-                stopDream(true /*immediate*/, "unable to bind service: SecExp.");
+                stopDream(true /*immediate*/, DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN);
                 return;
             }
 
@@ -277,7 +292,7 @@ final class DreamController {
      * The current dream, if any, and any unstopped previous dreams are stopped. The device stops
      * dreaming.
      */
-    public void stopDream(boolean immediate, String reason) {
+    public void stopDream(boolean immediate, @DreamStopReason int reason) {
         stopPreviousDreams();
         stopDreamInstance(immediate, reason, mCurrentDream);
     }
@@ -302,7 +317,8 @@ final class DreamController {
      *
      * The device may still be dreaming afterwards if there are other dreams running.
      */
-    private void stopDreamInstance(boolean immediate, String reason, DreamRecord dream) {
+    private void stopDreamInstance(boolean immediate, @DreamStopReason int reason,
+            DreamRecord dream) {
         if (dream == null) {
             return;
         }
@@ -333,9 +349,9 @@ final class DreamController {
                     + ", isPreviewMode=" + dream.mIsPreviewMode
                     + ", canDoze=" + dream.mCanDoze
                     + ", userId=" + dream.mUserId
-                    + ", reason='" + reason + "'"
-                    + (dream.mStopReason == null ? "" : "(from '"
-                    + dream.mStopReason + "')"));
+                    + ", reason='" + dreamStopReasonToString(reason) + "'"
+                    + (dream.mStopReason == DREAM_STOP_REASON_UNKNOWN ? "" : "(from '"
+                    + dreamStopReasonToString(dream.mStopReason) + "')"));
             MetricsLogger.hidden(mContext,
                     dream.mCanDoze ? MetricsEvent.DOZING : MetricsEvent.DREAMING);
             MetricsLogger.histogram(mContext,
@@ -404,7 +420,8 @@ final class DreamController {
 
         // Using an iterator because mPreviousDreams is modified while the iteration is in process.
         for (final Iterator<DreamRecord> it = mPreviousDreams.iterator(); it.hasNext(); ) {
-            stopDreamInstance(true /*immediate*/, "stop previous dream", it.next());
+            stopDreamInstance(true /*immediate*/, DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP,
+                    it.next());
             it.remove();
         }
     }
@@ -417,7 +434,7 @@ final class DreamController {
                     mCurrentDream.mIsPreviewMode, mCurrentDream.mDreamingStartedCallback);
         } catch (RemoteException ex) {
             Slog.e(TAG, "The dream service died unexpectedly.", ex);
-            stopDream(true /*immediate*/, "attach failed");
+            stopDream(true /*immediate*/, DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
         }
     }
 
@@ -450,7 +467,7 @@ final class DreamController {
         public boolean mBound;
         public boolean mConnected;
         public IDreamService mService;
-        private String mStopReason;
+        private int mStopReason;
         private long mDreamStartTime;
         public boolean mWakingGently;
         private boolean mDreamIsObscured;
@@ -461,14 +478,14 @@ final class DreamController {
         private final Runnable mStopUnconnectedDreamRunnable = () -> {
             if (mBound && !mConnected) {
                 Slog.w(TAG, "Bound dream did not connect in the time allotted");
-                stopDream(true /*immediate*/, "slow to connect" /*reason*/);
+                stopDream(true /*immediate*/, DREAM_STOP_REASON_SLOW_TO_CONNECT);
             }
         };
 
         private final Runnable mStopStubbornDreamRunnable = () -> {
             Slog.w(TAG, "Stubborn dream did not finish itself in the time allotted");
-            stopDream(true /*immediate*/, "slow to finish" /*reason*/);
-            mStopReason = null;
+            stopDream(true /*immediate*/, DREAM_STOP_REASON_SLOW_TO_FINISH);
+            mStopReason = DREAM_STOP_REASON_UNKNOWN;
         };
 
         private final IRemoteCallback mDreamingStartedCallback = new IRemoteCallback.Stub() {
@@ -487,7 +504,7 @@ final class DreamController {
                     if (data != null
                             && data.getBoolean(DreamService.BUNDLE_KEY_ATTACH_ERROR)) {
                         Slog.w(TAG, "Dream failed to start due to attach error");
-                        stopDream(true, "dream failed to attach");
+                        stopDream(true, DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
                         return;
                     }
 
@@ -521,7 +538,7 @@ final class DreamController {
                     if (mResetScreenTimeoutOnUnexpectedDreamExit) {
                         resetScreenTimeout();
                     }
-                    stopDream(true /*immediate*/, "binder died");
+                    stopDream(true /*immediate*/, DREAM_STOP_REASON_BINDER_DIED);
                 }
             });
         }
@@ -549,7 +566,7 @@ final class DreamController {
                     if (mResetScreenTimeoutOnUnexpectedDreamExit) {
                         resetScreenTimeout();
                     }
-                    stopDream(true /*immediate*/, "service disconnected");
+                    stopDream(true /*immediate*/, DREAM_STOP_REASON_SERVICE_DISCONNECTED);
                 }
             });
         }

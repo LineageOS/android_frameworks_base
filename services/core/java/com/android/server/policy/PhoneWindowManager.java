@@ -1283,7 +1283,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         if (!dreamManagerInternal.canStartDreaming(isScreenOn)) {
             if (awakeWhenDream && dreamManagerInternal.isDreaming()) {
-                dreamManagerInternal.stopDream(false /*immediate*/, "short press power" /*reason*/);
+                dreamManagerInternal.stopDream(false /*immediate*/,
+                        DreamManagerInternal.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS);
                 return;
             }
             if (DEBUG_DREAMS) {
@@ -1857,7 +1858,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (dreamManagerInternal != null
                 && dreamManagerInternal.isDreaming()
                 && !skipDreamWakeForInteractiveDoze()) {
-            dreamManagerInternal.stopDream(false /*immediate*/, "short press on home" /*reason*/);
+            dreamManagerInternal.stopDream(false /*immediate*/,
+                    DreamManagerInternal.DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS);
 
             final boolean launchHomeAfterDreamStopForWear =
                     mHasFeatureWatch && com.android.server.policy.Flags.wearKeyGestureHandling();
