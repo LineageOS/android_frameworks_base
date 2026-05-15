@@ -2238,7 +2238,11 @@
     <dimen name="bluetooth_details_toggle_row_margin_start">32dp</dimen>
     <dimen name="bluetooth_details_toggle_row_margin_end">26dp</dimen>
     <dimen name="tile_details_switch_container_width">52dp</dimen>
-    <dimen name="tile_details_switch_track_height">24dp</dimen>
+    <!-- Scaled switch track height based on the MaterialSwitch (32dp), 32 * 0.77 = 24.64 -->
+    <dimen name="tile_details_switch_track_height">24.64dp</dimen>
+    <!-- This is the vertical center of the MaterialSwitch (which has height 32dp) -->
+    <dimen name="tile_details_switch_transform_y">16dp</dimen>
+    <item name="tile_details_switch_scale_factor" format="float" type="dimen">0.77</item>
     <!-- tile_details_bottom_padding (14dp)
      + tile_details_button_vertical_margin_correction (-4dp) -->
     <dimen name="tile_details_button_margin_vertical_corrected">10dp</dimen>
