@@ -29,16 +29,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-/** The interactor that captures demo mode related events. */
 @SysUISingleton
-class DemoModeInteractor
+class DemoModeInteractorImpl
 @Inject
 constructor(
     private val demoModeController: DemoModeController,
     @Background private val backgroundScope: CoroutineScope,
-) {
-    /** A [StateFlow] tracking whether we are in demo mode. */
-    val isInDemoMode: StateFlow<Boolean> =
+) : DemoModeInteractor {
+    override val isInDemoMode: StateFlow<Boolean> =
         conflatedCallbackFlow {
                 val callback =
                     object : DemoMode {

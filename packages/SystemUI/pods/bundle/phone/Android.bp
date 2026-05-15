@@ -20,6 +20,8 @@ java_library {
 
     static_libs: [
         // go/keep-sorted start
+        "com.android.systemui.agenticon.ui_dagger",
+        "com.android.systemui.agenticon_dagger",
         "com.android.systemui.brightness_dagger",
         "com.android.systemui.dump_dagger",
         "com.android.systemui.graphics_dagger",
@@ -54,6 +56,8 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "com.android.systemui-api",
+        "com.android.systemui.agenticon.ui_api",
+        "com.android.systemui.agenticon_api",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.brightness_api",
         "com.android.systemui.common.shared.colors_api",
@@ -62,6 +66,7 @@ java_library {
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.common.ui.compose_api",
         "com.android.systemui.common.ui.icons_api",
+        "com.android.systemui.demomode_api",
         "com.android.systemui.dump.util_api",
         "com.android.systemui.dump_api",
         "com.android.systemui.flags_api",

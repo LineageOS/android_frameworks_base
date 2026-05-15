@@ -20,9 +20,9 @@ import com.android.systemui.demoModeController
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 
-val Kosmos.demoModeInteractor by
+val Kosmos.demoModeInteractor: DemoModeInteractor by
     Kosmos.Fixture {
-        DemoModeInteractor(
+        DemoModeInteractorImpl(
             demoModeController = demoModeController,
             backgroundScope = backgroundScope,
         )

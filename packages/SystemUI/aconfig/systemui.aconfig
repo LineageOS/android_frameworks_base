@@ -1671,6 +1671,13 @@ flag {
 }
 
 flag {
+    name: "status_bar_agent_icon"
+    namespace: "systemui"
+    description: "Feature flag for the agent icon feature in the status bar"
+    bug: "512445704"
+}
+
+flag {
     name: "status_bar_always_check_underlying_networks"
     namespace: "systemui"
     description: "For status bar connectivity UI, always check underlying networks for wifi and "
