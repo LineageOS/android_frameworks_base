@@ -35,25 +35,24 @@ import java.util.Objects;
  */
 @FlaggedApi(FLAG_HID_API)
 public final class Report {
-    private final int mReportId;
-    private final ByteBuffer mData;
+    private final AidlReport mReport;
 
     /**
      * Creates a new {@link Report} instance with a specified report ID and binary data payload.
      *
-     * <p>To prevent external modification, the provided {@link ByteBuffer} is duplicated
-     * and wrapped in a read-only buffer.
+     * <p>To prevent external modification, the provided {@link ByteBuffer} is copied
+     * into an internal payload buffer.
      *
      * @param reportId the ID for this report format, or zero if report IDs are not used.
      * @param data the non-null buffer containing the raw binary report payload.
      */
     public Report(int reportId, @NonNull ByteBuffer data) {
         Objects.requireNonNull(data, "data cannot be null");
-        mReportId = reportId;
-        ByteBuffer copy = ByteBuffer.allocate(data.remaining());
-        copy.put(data.duplicate());
-        copy.flip();
-        mData = copy.asReadOnlyBuffer();
+        mReport = new AidlReport();
+        mReport.reportId = reportId;
+        byte[] bytes = new byte[data.remaining()];
+        data.duplicate().get(bytes);
+        mReport.data = bytes;
     }
 
     /**
@@ -71,7 +70,7 @@ public final class Report {
      * @return the report ID or zero if the device does not use report IDs.
      */
     public int getReportId() {
-        return mReportId;
+        return mReport.reportId;
     }
 
     /**
@@ -84,14 +83,12 @@ public final class Report {
      */
     @NonNull
     public ByteBuffer getData() {
-        return mData.duplicate();
+        return ByteBuffer.wrap(mReport.data).asReadOnlyBuffer();
     }
 
     /** @hide */
-    public static Report fromAidlReport(AidlReport report) {
-        Objects.requireNonNull(report, "report must not be null");
-        Objects.requireNonNull(report.data, "AidlReport data must not be null");
-        return new Report(report.reportId, ByteBuffer.wrap(report.data));
+    public AidlReport toAidlReport() {
+        return mReport;
     }
 
     @Override
@@ -103,13 +100,11 @@ public final class Report {
             return false;
         }
         Report other = (Report) obj;
-        return mReportId == other.mReportId && mData.equals(other.mData);
+        return mReport.equals(other.mReport);
     }
 
     @Override
     public int hashCode() {
-        int result = mReportId;
-        result = 31 * result + mData.hashCode();
-        return result;
+        return mReport.hashCode();
     }
 }

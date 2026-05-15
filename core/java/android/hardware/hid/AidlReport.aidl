@@ -20,6 +20,7 @@ package android.hardware.hid;
  * Represents a HID report.
  * @hide
  */
+@JavaDerive(equals = true, toString = true)
 parcelable AidlReport {
     /** The report id. Set to 0 if the device does not use report ids. */
     int reportId;
