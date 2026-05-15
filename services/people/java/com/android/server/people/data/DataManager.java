@@ -759,7 +759,8 @@ public class DataManager {
         return mShortcutServiceInternal.getShortcuts(
                 UserHandle.USER_SYSTEM, mContext.getPackageName(),
                 /*changedSince=*/ 0, packageName, shortcutIds, /*locusIds=*/ null,
-                /*componentName=*/ null, queryFlags, userId, Process.myPid(), Process.myUid());
+                /*componentName=*/ null, /*query=*/ null, queryFlags, userId,
+                Process.myPid(), Process.myUid());
     }
 
     private void forAllUnlockedUsers(Consumer<UserData> consumer) {

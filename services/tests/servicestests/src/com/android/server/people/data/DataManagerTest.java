@@ -283,8 +283,8 @@ public final class DataManagerTest {
 
         mShortcutInfo = buildShortcutInfo(TEST_PKG_NAME, USER_ID_PRIMARY, TEST_SHORTCUT_ID,
                 buildPerson());
-        when(mShortcutServiceInternal.getShortcuts(
-                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(),
+        when(mShortcutServiceInternal.getShortcuts(anyInt(), anyString(), anyLong(),
+                anyString(), anyList(), any(), any(), any(),
                 anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(Collections.singletonList(mShortcutInfo));
         verify(mShortcutServiceInternal).addShortcutChangeCallback(
@@ -359,7 +359,7 @@ public final class DataManagerTest {
         mDataManager.getShortcut(TEST_PKG_NAME, USER_ID_PRIMARY, TEST_SHORTCUT_ID);
         verify(mShortcutServiceInternal).getShortcuts(anyInt(), anyString(), anyLong(),
                 eq(TEST_PKG_NAME), eq(Collections.singletonList(TEST_SHORTCUT_ID)),
-                eq(null), eq(null), anyInt(), eq(USER_ID_PRIMARY), anyInt(), anyInt());
+                eq(null), eq(null), any(), anyInt(), eq(USER_ID_PRIMARY), anyInt(), anyInt());
     }
 
     @Test
@@ -732,8 +732,8 @@ public final class DataManagerTest {
                 .getConversationStore()
                 .getConversation(TEST_SHORTCUT_ID)).isNotNull();
 
-        when(mShortcutServiceInternal.getShortcuts(
-                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(),
+        when(mShortcutServiceInternal.getShortcuts(anyInt(), anyString(), anyLong(),
+                anyString(), anyList(), any(), any(), any(),
                 anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(Collections.emptyList());
         assertThat(mDataManager.getConversation(TEST_PKG_NAME, USER_ID_PRIMARY,
@@ -818,7 +818,7 @@ public final class DataManagerTest {
         mDataManager.getConversation(TEST_PKG_NAME, USER_ID_PRIMARY, TEST_SHORTCUT_ID);
 
         verify(mShortcutServiceInternal).getShortcuts(
-                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(),
+                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(), any(),
                 mQueryFlagsCaptor.capture(), anyInt(), anyInt(), anyInt());
         Integer queryFlags = mQueryFlagsCaptor.getValue();
         assertThat(hasFlag(queryFlags, ShortcutQuery.FLAG_GET_PERSONS_DATA)).isTrue();
@@ -1358,7 +1358,7 @@ public final class DataManagerTest {
         mDataManager.getRecentConversations(USER_ID_PRIMARY);
 
         verify(mShortcutServiceInternal).getShortcuts(
-                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(),
+                anyInt(), anyString(), anyLong(), anyString(), anyList(), any(), any(), any(),
                 mQueryFlagsCaptor.capture(), anyInt(), anyInt(), anyInt());
         Integer queryFlags = mQueryFlagsCaptor.getValue();
         assertThat(hasFlag(queryFlags, ShortcutQuery.FLAG_GET_PERSONS_DATA)).isTrue();
