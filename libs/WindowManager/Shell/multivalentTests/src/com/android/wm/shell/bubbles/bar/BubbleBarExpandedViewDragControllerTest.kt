@@ -46,7 +46,6 @@ import com.android.wm.shell.shared.bubbles.DragZoneFactory.SplitScreenModeChecke
 import com.android.wm.shell.shared.bubbles.DraggedObject
 import com.android.wm.shell.shared.bubbles.DropTargetManager
 import com.android.wm.shell.shared.bubbles.DropTargetManager.DragZoneChangedListener
-import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.taskview.TaskView
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
@@ -158,7 +157,6 @@ class BubbleBarExpandedViewDragControllerTest {
         expandedView.initialize(
             mockManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -178,7 +176,6 @@ class BubbleBarExpandedViewDragControllerTest {
         expandedView.initialize(
             mockManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -204,7 +201,6 @@ class BubbleBarExpandedViewDragControllerTest {
         expandedView.initialize(
             mockManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
@@ -243,7 +239,6 @@ class BubbleBarExpandedViewDragControllerTest {
         expandedView.initialize(
             mockManager,
             positioner,
-            FakeBubbleFeatureConfig(),
             false /* isOverflow */,
             bubble,
             bubbleTaskView,
