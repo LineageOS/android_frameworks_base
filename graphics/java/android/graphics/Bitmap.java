@@ -16,14 +16,14 @@
 
 package android.graphics;
 
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.SIZE;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.WIDTH;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.HEIGHT;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.DENSITY;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.CONFIG;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.MUTABLE_PIXELS;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidBitmap.ID;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidTrackEvent.BITMAP;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.SIZE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.WIDTH;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.HEIGHT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.DENSITY;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.CONFIG;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.MUTABLE_PIXELS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.ID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.BITMAP;
 
 import android.annotation.CheckResult;
 import android.annotation.ColorInt;

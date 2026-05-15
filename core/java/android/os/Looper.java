@@ -16,11 +16,11 @@
 
 package android.os;
 
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidMessageQueue.MESSAGE_CODE;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidMessageQueue.MESSAGE_DELAY_MS;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidMessageQueue.RECEIVING_THREAD_NAME;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidMessageQueue.SENDING_THREAD_NAME;
-import static android.internal.perfetto.protos.AndroidTrackEventOuterClass.AndroidTrackEvent.MESSAGE_QUEUE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.MESSAGE_CODE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.MESSAGE_DELAY_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.RECEIVING_THREAD_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.SENDING_THREAD_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.MESSAGE_QUEUE;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
