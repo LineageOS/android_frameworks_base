@@ -17,11 +17,11 @@
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
     <dimen
-        name="shade_panel_width"
+        name="overlay_panel_width"
         android:featureFlag="com.android.systemui.desktop_sizing">376dp</dimen>
 
     <dimen
-        name="overlay_shade_panel_shape_radius"
+        name="overlay_panel_shape_radius"
         android:featureFlag="com.android.systemui.desktop_sizing">36dp</dimen>
 
     <!-- QS shade overlay common tiles -->

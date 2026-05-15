@@ -193,7 +193,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_singleShade() =
         kosmos.runTest {
             enableSingleShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -205,7 +205,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_splitShade() =
         kosmos.runTest {
             enableSplitShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -217,7 +217,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_sceneContainer_singleShade() =
         kosmos.runTest {
             enableSingleShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -230,7 +230,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_sceneContainer_splitShade() =
         kosmos.runTest {
             enableSplitShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -243,7 +243,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_dualShade_narrowLayout() =
         kosmos.runTest {
             enableDualShade(wideLayout = false)
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -256,7 +256,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_dualShade_wideLayout() =
         kosmos.runTest {
             enableDualShade(wideLayout = true)
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -270,7 +270,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_dualShade_notificationShadeEndAligned() =
         kosmos.runTest {
             overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             enableDualShade(wideLayout = true)
 
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
@@ -346,7 +346,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateMarginEnd_dualShade_isNotificationShadeEndAligned() =
         kosmos.runTest {
             overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
-            overrideResource(R.dimen.shade_panel_margin_horizontal, 50)
+            overrideResource(R.dimen.overlay_panel_margin_horizontal, 50)
             enableDualShade(wideLayout = true)
 
             val dimens by collectLastValue(underTest.configurationBasedDimensions)

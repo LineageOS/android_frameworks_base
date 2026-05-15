@@ -65,8 +65,8 @@ import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
+import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
-import com.android.systemui.shade.ui.composable.OverlayShade
 import com.android.systemui.shade.ui.composable.ShadeHighlightChip
 import com.android.systemui.shade.ui.composable.VariableDayDate
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
@@ -90,7 +90,7 @@ import com.android.systemui.statusbar.systemstatusicons.ui.compose.movableSystem
 object DesktopStatusBar {
     object Dimensions {
         val PaddingHorizontal: Dp
-            @Composable @ReadOnlyComposable get() = OverlayShade.Dimensions.PanelPaddingHorizontal
+            @Composable @ReadOnlyComposable get() = OverlayPanel.Dimensions.PanelPaddingHorizontal
 
         val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
