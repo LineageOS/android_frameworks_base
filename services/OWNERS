@@ -1,4 +1,4 @@
-per-file Android.bp = file:platform/build/soong:/OWNERS #{LAST_RESORT_SUGGESTION}
+per-file Android.bp = file:platform/build/soong:/OWNERS_lastresort
 
 # art-team@ manages the system server profile
 per-file art-profile* = file:platform/art:main:/OWNERS_boot_profile
