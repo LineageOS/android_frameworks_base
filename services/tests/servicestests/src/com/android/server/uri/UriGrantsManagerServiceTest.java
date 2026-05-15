@@ -48,13 +48,17 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Process;
@@ -496,6 +500,54 @@ public class UriGrantsManagerServiceTest {
         fis.read(data);
         fis.close();
         return new String(data, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @AsbSecurityTest(cveBugId = 371192522)
+    @EnableFlags(android.permission.flags.Flags.FLAG_URI_GRANT_PACKAGE_NAME_CHECK_ENABLED)
+    public void testCheckUriPermission_danglingGrant() {
+        final int userId = USER_PRIMARY;
+        final String authority = "dangling.authority";
+        final Uri uri = Uri.parse("content://" + authority + "/");
+        final GrantUri grantUri = new GrantUri(userId, uri, FLAG_READ);
+
+        final ProviderInfo cameraProvider =
+                createMockProvider(PKG_CAMERA, authority, UID_PRIMARY_CAMERA, true);
+
+        when(mContext.mPmInternal.resolveContentProvider(
+                eq(authority), anyLong(), eq(userId), anyInt()))
+                .thenReturn(cameraProvider);
+
+        final NeededUriGrants needed = new NeededUriGrants(PKG_CAMERA,
+                UID_PRIMARY_CAMERA, FLAG_READ);
+        needed.uris.addAll(asSet(grantUri));
+        mService.grantUriPermissionUncheckedFromIntent(needed, null);
+
+        assertTrue(mService.checkUriPermission(grantUri, UID_PRIMARY_CAMERA, FLAG_READ,
+                /* isFullAccessForContentUri */ true));
+
+        final ProviderInfo socialProvider =
+                createMockProvider(PKG_SOCIAL, authority, UID_PRIMARY_SOCIAL, false);
+
+        when(mContext.mPmInternal.resolveContentProvider(
+                eq(authority), anyLong(), eq(userId), anyInt()))
+                .thenReturn(socialProvider);
+
+        assertFalse("Grant should be invalid because owner package changed",
+                mService.checkUriPermission(grantUri, UID_PRIMARY_CAMERA, FLAG_READ,
+                        /* isFullAccessForContentUri */ true));
+    }
+
+    private ProviderInfo createMockProvider(
+            String packageName, String authority, int uid, boolean exported) {
+        ProviderInfo provider = new ProviderInfo();
+        provider.packageName = packageName;
+        provider.authority = authority;
+        provider.exported = exported;
+        provider.grantUriPermissions = true;
+        provider.applicationInfo = new ApplicationInfo();
+        provider.applicationInfo.uid = uid;
+        return provider;
     }
 
     private static <T> Set<T> asSet(T... values) {
