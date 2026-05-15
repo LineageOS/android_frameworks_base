@@ -6893,11 +6893,18 @@ public class ActivityManagerService extends IActivityManager.Stub
     public void setProcessImportant(IBinder token, int pid, boolean isForeground, String reason) {
         enforceCallingPermission(android.Manifest.permission.SET_PROCESS_LIMIT,
                 "setProcessImportant()");
-        Slog.wtf(TAG, "setProcessImportant is deprecated and will be removed in the future! "
+
+        final String msg = "setProcessImportant is deprecated and will be removed in the future! "
                 + "Please use setIsToastActive or other alternatives instead. Arguments: [token="
                 + token + ", pid=" + pid + ", isForeground=" + isForeground + ", reason=" + reason
                 + "], Caller: [uid=" + Binder.getCallingUid() + ", pid=" + Binder.getCallingPid()
-                + "]");
+                + "]";
+        if (Flags.removeSetProcessImportant()) {
+            throw new UnsupportedOperationException(msg);
+        } else {
+            Slog.wtf(TAG, msg);
+        }
+
         synchronized(this) {
             boolean changed = false;
 
