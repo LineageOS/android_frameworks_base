@@ -22,8 +22,8 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.os.PersistableBundle;
 
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 
 import java.util.ArrayList;
 import java.util.HashSet;

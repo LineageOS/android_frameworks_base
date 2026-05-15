@@ -17,7 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import android.companion.AssociationInfo;
-import android.companion.CompanionDeviceManager;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
@@ -32,11 +31,11 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
 
 import java.io.IOException;

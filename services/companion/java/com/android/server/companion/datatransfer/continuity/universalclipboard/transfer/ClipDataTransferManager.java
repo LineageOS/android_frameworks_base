@@ -23,8 +23,8 @@ import android.util.ArrayMap;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -110,9 +110,7 @@ public class ClipDataTransferManager {
 
         try {
             EncodedClipData encodedClipData =
-                    new EncodedClipData.Builder()
-                            .readFromChunks(Arrays.asList(chunks))
-                            .build();
+                    new EncodedClipData.Builder().readFromChunks(Arrays.asList(chunks)).build();
             if (encodedClipData != null) {
                 return mClipDataEncoder.decode(encodedClipData);
             }
