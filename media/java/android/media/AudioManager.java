@@ -103,6 +103,7 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.permission.PermissionManager;
 import android.provider.Settings;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
@@ -3648,6 +3649,8 @@ public class AudioManager {
      * to feed the platform mixer. The {@link #MODE_ASSISTANT_CONVERSATION} should only be used
      * by applications that introduce an interactive assistant communication which would
      * prioritize the audio management around streams with {@link AudioAttributes#USAGE_ASSISTANT}.
+     * To use {@link #MODE_ASSISTANT_CONVERSATION}, the calling app must be allowed to manage
+     * assistant audio (see {@link #canManageAssistantAudio()}).
      *
      * @param mode  the requested audio mode. (see {@link AudioManager.AudioMode})
      *              Informs the HAL about the current audio state so that
@@ -3835,6 +3838,9 @@ public class AudioManager {
 
     /**
      * Use this mode whenever an assistant conversation mode is started.
+     * <p>
+     * To check if this mode is allowed to be used by an app, use
+     * {@link #canManageAssistantAudio()}.
      */
     @FlaggedApi(FLAG_ASSISTANT_VOLUME_CONTROL)
     public static final int MODE_ASSISTANT_CONVERSATION = AudioSystem.MODE_ASSISTANT_CONVERSATION;
@@ -10759,6 +10765,25 @@ public class AudioManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Checks if the calling app can manage assistant audio.
+     *
+     * @return true if the calling app can manage assistant audio, false otherwise.
+     */
+    @SuppressLint("RequiresPermission")
+    @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL)
+    public boolean canManageAssistantAudio() {
+        Context context = getContext();
+        PermissionManager pm = context.getSystemService(PermissionManager.class);
+        if (pm == null) {
+            Slog.w(TAG, "PermissionManager is null, returning false for canManageAssistantAudio");
+            return false;
+        }
+        return pm.checkPermissionForPreflight(android.Manifest.permission.MANAGE_ASSISTANT_AUDIO,
+                context.getAttributionSource()) == PermissionManager.PERMISSION_GRANTED;
+    }
+
 
     /**
      * Returns an {@link AudioHalVersionInfo} indicating the Audio Hal Version. If there is no audio

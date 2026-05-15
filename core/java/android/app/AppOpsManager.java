@@ -2025,9 +2025,15 @@ public class AppOpsManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
     public static final int OP_MANAGE_CONTACTS = AppOpEnums.APP_OP_MANAGE_CONTACTS;
 
+    /**
+     * Allows an application to manage assistant audio.
+     */
+    @Hide
+    public static final int OP_MANAGE_ASSISTANT_AUDIO = AppOpEnums.APP_OP_MANAGE_ASSISTANT_AUDIO;
+
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public static final int _NUM_OP = 181;
+    public static final int _NUM_OP = 182;
 
     /**
      * All app ops represented as strings.
@@ -2211,6 +2217,7 @@ public class AppOpsManager {
             OPSTR_ACCESS_HID,
             OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION,
             OPSTR_MANAGE_CONTACTS,
+            OPSTR_MANAGE_ASSISTANT_AUDIO,
     })
     public @interface AppOpString {}
 
@@ -2617,6 +2624,12 @@ public class AppOpsManager {
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     public static final String OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION =
             "android:manage_peripheral_customization";
+
+    /**
+     * Allows an application to manage assistant audio.
+     */
+    @Hide
+    public static final String OPSTR_MANAGE_ASSISTANT_AUDIO = "android:manage_assistant_audio";
 
     /**
      * Whether the app has enabled to receive the icon overlay for fetching archived apps.
@@ -3308,6 +3321,8 @@ public class AppOpsManager {
                     ? OP_MANAGE_PERIPHERAL_CUSTOMIZATION : OP_NONE,
             android.permission.flags.Flags.manageContactsPermissionEnabled() ? OP_MANAGE_CONTACTS
                     : OP_NONE,
+            android.media.audio.Flags.manageAssistantAudioPermissionSpecial()
+                    ? OP_MANAGE_ASSISTANT_AUDIO : OP_NONE,
     };
 
     @SuppressWarnings("FlaggedApi")
@@ -3951,6 +3966,12 @@ public class AppOpsManager {
                 AppOpInfo.PCC_MODE_INHERIT)
                 .setPermission(android.permission.flags.Flags.manageContactsPermissionEnabled()
                         ? android.Manifest.permission.MANAGE_CONTACTS : null).build(),
+        new AppOpInfo.Builder(OP_MANAGE_ASSISTANT_AUDIO,
+                OPSTR_MANAGE_ASSISTANT_AUDIO,
+                "MANAGE_ASSISTANT_AUDIO", AppOpsManager.MODE_ERRORED)
+                .setPermission(android.media.audio.Flags.manageAssistantAudioPermissionSpecial()
+                        ? Manifest.permission.MANAGE_ASSISTANT_AUDIO : null)
+                .build(),
     };
 
     // The number of longs needed to form a full bitmask of app ops

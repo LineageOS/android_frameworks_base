@@ -62,6 +62,7 @@ import static android.media.audio.Flags.concurrentAudioRecordBypassPermission;
 import static android.media.audio.Flags.deviceVolumeApis;
 import static android.media.audio.Flags.featureSpatialAudioHeadtrackingLowLatency;
 import static android.media.audio.Flags.focusFreezeTestApi;
+import static android.media.audio.Flags.manageAssistantAudioPermissionSpecial;
 import static android.media.audio.Flags.roForegroundAudioControl;
 import static android.media.audio.Flags.scoManagedByAudio;
 import static android.media.audio.Flags.unifyAbsoluteVolumeManagement;
@@ -142,6 +143,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.PermissionChecker;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -4401,7 +4403,8 @@ public class AudioService extends IAudioService.Stub
                             == PackageManager.PERMISSION_GRANTED;
             if (!(hasPermission.test(MODIFY_AUDIO_ROUTING)
                     || hasPermission.test(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
-                    || hasPermission.test(MANAGE_ASSISTANT_AUDIO))) {
+                    || canManageAssistantAudio(uid, pid, callingPackage, attributionTag,
+                    "adjustStreamVolume"))) {
                 Slog.w(TAG, "Permission Denial: adjustStreamVolume from pid="
                         + Binder.getCallingPid() + ", uid=" + Binder.getCallingUid()
                         + " requires permission MODIFY_AUDIO_ROUTING, "
@@ -5558,7 +5561,8 @@ public class AudioService extends IAudioService.Stub
                             == PackageManager.PERMISSION_GRANTED;
             if (!(hasPermission.test(MODIFY_AUDIO_ROUTING)
                     || hasPermission.test(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
-                    || hasPermission.test(MANAGE_ASSISTANT_AUDIO))) {
+                    || canManageAssistantAudio(Binder.getCallingUid(), Binder.getCallingPid(),
+                    callingPackage, attributionTag, "setStreamVolume"))) {
                 Slog.w(TAG, "Trying to call setStreamVolume() for STREAM_ASSISTANT without"
                         + " MODIFY_AUDIO_ROUTING, MODIFY_AUDIO_SETTINGS_PRIVILEGED or"
                         + "MANAGE_ASSISTANT_AUDIO from callingPackage=" + callingPackage);
@@ -5874,6 +5878,8 @@ public class AudioService extends IAudioService.Stub
                 + ringMyCar());
         pw.println("\tcom.android.media.audio.streamAssistantNotAliasedToMusic:"
                 + streamAssistantNotAliasedToMusic());
+        pw.println("\tandroid.media.audio.manageAssistantAudioPermissionSpecial:"
+                + manageAssistantAudioPermissionSpecial());
         pw.println("\tandroid.media.audio.Flags.concurrentAudioRecordBypassPermission:"
                 + concurrentAudioRecordBypassPermission());
 
@@ -7626,8 +7632,8 @@ public class AudioService extends IAudioService.Stub
         }
 
         if (mode == MODE_ASSISTANT_CONVERSATION) {
-            if (mContext.checkCallingOrSelfPermission(
-                    MANAGE_ASSISTANT_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            if (!canManageAssistantAudio(uid, pid, callingPackage, /*attributionTag=*/null,
+                    "setMode")) {
                 Slog.w(TAG,
                         "Missing Permission MANAGE_ASSISTANT_AUDIO for "
                                 + "MODE_ASSISTANT_CONVERSATION: setMode() from pid="
@@ -17738,6 +17744,18 @@ public class AudioService extends IAudioService.Stub
             return names[0];
         } finally {
             Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private boolean canManageAssistantAudio(int uid, int pid, String packageName,
+            String attributionTag, String msg) {
+        if (manageAssistantAudioPermissionSpecial()) {
+            return PermissionChecker.checkPermissionForDataDelivery(mContext,
+                    MANAGE_ASSISTANT_AUDIO, pid, uid, packageName, attributionTag, msg)
+                    == PermissionChecker.PERMISSION_GRANTED;
+        } else {
+            return mContext.checkPermission(MANAGE_ASSISTANT_AUDIO, pid, uid)
+                    == PackageManager.PERMISSION_GRANTED;
         }
     }
 

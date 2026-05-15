@@ -151,6 +151,7 @@ package android {
     field public static final String LOADER_USAGE_STATS = "android.permission.LOADER_USAGE_STATS";
     field public static final String LOCATION_HARDWARE = "android.permission.LOCATION_HARDWARE";
     field @FlaggedApi("android.security.app_lock_apis") public static final String LOCK_APPS = "android.permission.LOCK_APPS";
+    field @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public static final String MANAGE_ASSISTANT_AUDIO = "android.permission.MANAGE_ASSISTANT_AUDIO";
     field @FlaggedApi("android.permission.flags.manage_contacts_permission_enabled") public static final String MANAGE_CONTACTS = "android.permission.MANAGE_CONTACTS";
     field public static final String MANAGE_DEVICE_LOCK_STATE = "android.permission.MANAGE_DEVICE_LOCK_STATE";
     field public static final String MANAGE_DEVICE_POLICY_ACCESSIBILITY = "android.permission.MANAGE_DEVICE_POLICY_ACCESSIBILITY";
@@ -23608,6 +23609,7 @@ package android.media {
     method public void adjustSuggestedStreamVolume(int, int, int);
     method public void adjustVolume(int, int);
     method public void adjustVolumeGroupVolume(int, int, int);
+    method @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public boolean canManageAssistantAudio();
     method public void clearCommunicationDevice();
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS) public boolean clearPreferredMixerAttributes(@NonNull android.media.AudioAttributes, @NonNull android.media.AudioDeviceInfo);
     method public void dispatchMediaKeyEvent(android.view.KeyEvent);
