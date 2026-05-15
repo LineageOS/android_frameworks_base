@@ -255,6 +255,15 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             from(
                 Scenes.QuickSettings,
                 to = Scenes.Gone,
+                key = SlightlyFasterShadeTransition,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
+                cujTag = TAG_COLLAPSE,
+            ) {
+                reversed { goneToQuickSettingsTransition(durationScale = 0.9) }
+            }
+            from(
+                Scenes.QuickSettings,
+                to = Scenes.Gone,
                 key = KeyguardTransitionKeys.WithAnimationOverLockscreen,
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
@@ -330,6 +339,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             ) {
                 reversed { goneToSplitShadeTransition() }
             }
+
             from(
                 Scenes.Shade,
                 to = Scenes.Lockscreen,
