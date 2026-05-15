@@ -67,8 +67,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
@@ -77,6 +80,7 @@ import com.android.systemui.common.ui.compose.gestures.detectEagerTapGestures
 import com.android.systemui.common.ui.icons.DragHandle
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
+import com.android.systemui.res.R
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -152,8 +156,9 @@ private fun EditLayoutTabImpl(
 
             val contentAlpha by
                 animateFloatAsState(
-                    if (isDragged) 0f
-                    else if (isAnySelectedForMove && !isSelectedForMove) 0.4f else 1f
+                    if (isDragged) {
+                        0f
+                    } else if (isAnySelectedForMove && !isSelectedForMove) 0.4f else 1f
                 )
 
             // Only show resizing handle when idle
@@ -161,9 +166,16 @@ private fun EditLayoutTabImpl(
             val showBorder = !isDragged && (!isAnySelectedForMove || isSelectedForMove)
             val backgroundAlpha by
                 animateFloatAsState(
-                    if (isSelectedForMove) DraggedContainerBackgroundAlpha
-                    else ContainerBackgroundAlpha
+                    if (isSelectedForMove) {
+                        DraggedContainerBackgroundAlpha
+                    } else {
+                        ContainerBackgroundAlpha
+                    }
                 )
+
+            val selectActionLabel = stringResource(R.string.accessibility_qs_edit_select)
+            val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
+            val placeComponentLabel = stringResource(R.string.tap_to_position_component)
 
             DraggableContainer(
                 viewmodel = viewmodel,
@@ -187,6 +199,34 @@ private fun EditLayoutTabImpl(
                                 columnIndex = 0,
                                 columnSpan = 1,
                             )
+
+                        val actions = mutableListOf<CustomAccessibilityAction>()
+
+                        if (isAnySelectedForMove) {
+                            if (isSelectedForMove) {
+                                actions.add(
+                                    CustomAccessibilityAction(unselectActionLabel) {
+                                        viewmodel.onComponentTap(component)
+                                        true
+                                    }
+                                )
+                            } else {
+                                actions.add(
+                                    CustomAccessibilityAction(placeComponentLabel) {
+                                        viewmodel.onComponentTap(component)
+                                        true
+                                    }
+                                )
+                            }
+                        } else {
+                            actions.add(
+                                CustomAccessibilityAction(selectActionLabel) {
+                                    viewmodel.onComponentDoubleTap(component)
+                                    true
+                                }
+                            )
+                        }
+                        customActions = actions
                     },
             ) {
                 Box(Modifier.graphicsLayer { alpha = contentAlpha }) {

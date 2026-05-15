@@ -102,8 +102,11 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
                     is EditAction.ResizeTile -> {
                         onResize(action)
 
-                        if (action.toIcon) largeTilesSpecs.remove(action.tileSpec)
-                        else largeTilesSpecs.add(action.tileSpec)
+                        if (action.toIcon) {
+                            largeTilesSpecs.remove(action.tileSpec)
+                        } else {
+                            largeTilesSpecs.add(action.tileSpec)
+                        }
                         listState.updateTiles(tiles, largeTilesSpecs)
                     }
                     else -> {}
@@ -171,7 +174,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule
             .onNodeWithContentDescription("tileA")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_toggle_tile_size_action)
+                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
             )
 
         assertTileHasWidth(listState.tiles, "tileA", 2)
@@ -189,7 +192,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule
             .onNodeWithContentDescription("tileD_large")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_toggle_tile_size_action)
+                context.getString(R.string.accessibility_qs_edit_decrease_tile_size_action)
             )
 
         assertTileHasWidth(listState.tiles, "tileD_large", 1)

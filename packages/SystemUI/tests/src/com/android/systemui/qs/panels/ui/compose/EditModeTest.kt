@@ -211,22 +211,22 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setContent { EditTileGridUnderTest() }
         composeRule.waitForIdle()
 
-        // Use the toggle size action
+        // Use the increase size action
         composeRule
             .onNodeWithContentDescription("tileE")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_toggle_tile_size_action)
+                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
             )
 
         // Double tap "tileA" to enable placement mode
         composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
 
-        // Assert the toggle size action is missing
+        // Assert the increase size action is missing
         assertThrows(AssertionError::class.java) {
             composeRule
                 .onNodeWithContentDescription("tileE")
                 .performCustomAccessibilityActionWithLabel(
-                    context.getString(R.string.accessibility_qs_edit_toggle_tile_size_action)
+                    context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
                 )
         }
     }
@@ -236,23 +236,42 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setContent { EditTileGridUnderTest() }
         composeRule.waitForIdle()
 
-        // Assert the placement action is missing
-        assertThrows(AssertionError::class.java) {
-            composeRule
-                .onNodeWithContentDescription("tileE")
-                .performCustomAccessibilityActionWithLabel(
-                    context.getString(R.string.accessibility_qs_edit_place_tile_action)
-                )
-        }
-
-        // Double tap "tileA" to enable placement mode
-        composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
-
-        // Use the placement action
+        // Assert the missing actions
         composeRule
             .onNodeWithContentDescription("tileE")
+            .assertIsMissingAllCustomAccessibilityActions(
+                context.getString(R.string.accessibility_qs_edit_place_tile_action),
+                context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
+            )
+
+        // Assert on available actions
+        composeRule
+            .onNodeWithContentDescription("tileE")
+            .assertHasCustomAccessibilityActions(
+                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action),
+                context.getString(R.string.accessibility_qs_edit_enable_placement_mode),
+                context.getString(R.string.accessibility_qs_edit_select),
+            )
+
+        // Double tap "tileA" to enable placement mode
+        composeRule
+            .onNodeWithContentDescription("tileA")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_place_tile_action)
+                context.getString(R.string.accessibility_qs_edit_enable_placement_mode)
+            )
+
+        // Assert tile A and E have the same actions
+        composeRule
+            .onNodeWithContentDescription("tileE")
+            .assertHasCustomAccessibilityActions(
+                context.getString(R.string.accessibility_qs_edit_place_tile_action),
+                context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
+            )
+        composeRule
+            .onNodeWithContentDescription("tileA")
+            .assertHasCustomAccessibilityActions(
+                context.getString(R.string.accessibility_qs_edit_place_tile_action),
+                context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
             )
     }
 

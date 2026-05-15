@@ -78,7 +78,7 @@ class MutableSelectionState {
     }
 
     /** Disable placement mode but maintains current selection. */
-    private fun exitPlacementMode() {
+    fun exitPlacementMode() {
         placementEnabled = false
     }
 

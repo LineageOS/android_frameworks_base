@@ -758,8 +758,11 @@ private fun RemoveButton(
         }
     val contentColor by
         enabledTransition.animateColor(transitionSpec = { tween() }) {
-            if (it) MaterialTheme.colorScheme.onPrimary
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+            if (it) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+            }
         }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -1159,14 +1162,17 @@ private fun LazyGridItemScope.TileGridCell(
     }
 
     val colors = EditModeTileDefaults.editTileColors()
-    val toggleSizeLabel = stringResource(R.string.accessibility_qs_edit_toggle_tile_size_action)
-    val togglePlacementModeLabel =
-        stringResource(R.string.accessibility_qs_edit_toggle_placement_mode)
+    val increaseSizeLabel = stringResource(R.string.accessibility_qs_edit_increase_tile_size_action)
+    val decreaseSizeLabel = stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action)
+    val enablePlacementModeLabel =
+        stringResource(R.string.accessibility_qs_edit_enable_placement_mode)
+    val disablePlacementModeLabel =
+        stringResource(R.string.accessibility_qs_edit_disable_placement_mode)
     val decorationClickLabel =
         when (tileState) {
             TileState.Removable ->
                 stringResource(id = R.string.accessibility_qs_edit_remove_tile_action)
-            TileState.Selected -> toggleSizeLabel
+            TileState.Selected -> if (cell.isIcon) increaseSizeLabel else decreaseSizeLabel
             TileState.New,
             TileState.None,
             TileState.Placeable,
@@ -1218,7 +1224,8 @@ private fun LazyGridItemScope.TileGridCell(
                 selectionState.select(cell.tile.tileSpec)
             }
 
-        val toggleSelectionLabel = stringResource(R.string.accessibility_qs_edit_toggle_selection)
+        val selectActionLabel = stringResource(R.string.accessibility_qs_edit_select)
+        val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
         val placeTileLabel = stringResource(R.string.accessibility_qs_edit_place_tile_action)
         val containerAlpha by animateFloatAsState(if (tileState == TileState.GreyedOut) .4f else 1f)
         Box(
@@ -1228,15 +1235,16 @@ private fun LazyGridItemScope.TileGridCell(
                     contentDescription = cell.tile.label.text
 
                     if (isSelectable) {
-                        val actions =
-                            mutableListOf(
-                                CustomAccessibilityAction(togglePlacementModeLabel) {
-                                    selectionState.togglePlacementMode(cell.tile.tileSpec)
+                        val actions = mutableListOf<CustomAccessibilityAction>()
+
+                        if (selectionState.placementEnabled) {
+                            // Add both the disabling and placing actions
+                            actions.add(
+                                CustomAccessibilityAction(disablePlacementModeLabel) {
+                                    selectionState.exitPlacementMode()
                                     true
                                 }
                             )
-
-                        if (selectionState.placementEnabled) {
                             actions.add(
                                 CustomAccessibilityAction(placeTileLabel) {
                                     selectionState.placeTileAt(cell.tile.tileSpec)
@@ -1245,18 +1253,39 @@ private fun LazyGridItemScope.TileGridCell(
                             )
                         } else {
                             // Don't allow for resizing during placement mode
+                            val resizeActionLabel =
+                                if (cell.isIcon) {
+                                    increaseSizeLabel
+                                } else {
+                                    decreaseSizeLabel
+                                }
                             actions.add(
-                                CustomAccessibilityAction(toggleSizeLabel) {
+                                CustomAccessibilityAction(resizeActionLabel) {
                                     onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
                                     true
                                 }
                             )
                             actions.add(
-                                CustomAccessibilityAction(toggleSelectionLabel) {
-                                    selectionState.toggleSelection(cell.tile.tileSpec)
+                                CustomAccessibilityAction(enablePlacementModeLabel) {
+                                    selectionState.enterPlacementMode(cell.tile.tileSpec)
                                     true
                                 }
                             )
+                            if (tileState == TileState.Selected) {
+                                actions.add(
+                                    CustomAccessibilityAction(unselectActionLabel) {
+                                        selectionState.unSelect()
+                                        true
+                                    }
+                                )
+                            } else {
+                                actions.add(
+                                    CustomAccessibilityAction(selectActionLabel) {
+                                        selectionState.select(cell.tile.tileSpec)
+                                        true
+                                    }
+                                )
+                            }
                         }
 
                         customActions = actions
@@ -1314,8 +1343,11 @@ private fun AvailableTileGridCell(
     modifier: Modifier = Modifier,
 ) {
     val stateDescription: String? =
-        if (cell.isCurrent) stringResource(R.string.accessibility_qs_edit_tile_already_added)
-        else null
+        if (cell.isCurrent) {
+            stringResource(R.string.accessibility_qs_edit_tile_already_added)
+        } else {
+            null
+        }
 
     val alpha by animateFloatAsState(if (cell.isCurrent) .38f else 1f)
     val colors = EditModeTileDefaults.editTileColors()

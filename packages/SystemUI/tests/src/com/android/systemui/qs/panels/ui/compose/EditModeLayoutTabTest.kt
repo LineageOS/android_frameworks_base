@@ -25,12 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,6 +56,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
+import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
@@ -178,6 +181,47 @@ class EditModeLayoutTabTest : SysuiTestCase() {
                 defaultOrdering = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID),
                 expectedOrdering = QsShadeComponentOrdering(MEDIA, TILES_GRID, BRIGHTNESS),
             )
+        }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun customA11yActions_dependOnPlacementMode() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            composeRule.setLayoutTabContent()
+
+            val brightness = composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS))
+
+            // Assert the missing actions
+            brightness.assertIsMissingAllCustomAccessibilityActions(
+                context.getString(R.string.tap_to_position_component),
+                context.getString(R.string.accessibility_qs_edit_unselect),
+            )
+
+            // Perform the select action
+            brightness.performCustomAccessibilityActionWithLabel(
+                context.getString(R.string.accessibility_qs_edit_select)
+            )
+
+            // Assert the placement action is missing when trying to place on itself
+            brightness.assertIsMissingAllCustomAccessibilityActions(
+                context.getString(R.string.tap_to_position_component)
+            )
+
+            // Assert the unselect action is now available
+            brightness.assertHasCustomAccessibilityActions(
+                context.getString(R.string.accessibility_qs_edit_unselect)
+            )
+
+            // Use the placement action
+            composeRule
+                .onNodeWithTag(qsShadeComponentsToTestTag(MEDIA))
+                .performCustomAccessibilityActionWithLabel(
+                    context.getString(R.string.tap_to_position_component)
+                )
         }
 
     private fun Kosmos.dragBrightnessOneBelowAndAssert(
