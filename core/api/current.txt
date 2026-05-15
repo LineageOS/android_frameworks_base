@@ -22027,9 +22027,16 @@ package android.hardware.hid {
     field public static final int TRANSPORT_VIRTUAL = 6; // 0x6
   }
 
+  @FlaggedApi("com.android.hardware.input.hid_api") public interface HidDeviceListener {
+    method public void onHidDeviceAdded(@NonNull android.hardware.hid.HidDevice);
+    method public void onHidDeviceRemoved(@NonNull android.hardware.hid.HidDevice);
+  }
+
   @FlaggedApi("com.android.hardware.input.hid_api") public final class HidManager {
     method public boolean canEnumerateDevices();
     method @NonNull @RequiresPermission(android.Manifest.permission.ACCESS_HID) @WorkerThread public java.util.List<android.hardware.hid.HidDevice> getDevices();
+    method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void registerListener(@NonNull android.hardware.hid.HidDeviceListener, @NonNull java.util.concurrent.Executor);
+    method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void unregisterListener(@NonNull android.hardware.hid.HidDeviceListener);
   }
 
   @FlaggedApi("com.android.hardware.input.hid_api") public final class Report {
