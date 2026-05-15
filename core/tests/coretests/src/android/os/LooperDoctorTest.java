@@ -16,22 +16,22 @@
 
 package android.os;
 
-import static com.google.common.truth.Truth.assertThat;
-
-import static android.os.LooperDoctor.LooperDoctorThread.THREAD_NAME;
 import static android.os.LooperDoctor.LOOPER_DOCTOR_TRIGGER_LATE_HANDLER;
 import static android.os.LooperDoctor.LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE;
 import static android.os.LooperDoctor.LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH;
+import static android.os.LooperDoctor.LooperDoctorThread.THREAD_NAME;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.platform.test.flag.junit.FlagsParameterization;
 import android.util.Log;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.internal.FrameworksBaseTrackEventLite;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 
 import com.google.protobuf.ExtensionRegistryLite;
@@ -42,7 +42,6 @@ import org.junit.Test;
 import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
 
-import perfetto.protos.AndroidTrackEventOuterClass;
 import perfetto.protos.DataSourceConfigOuterClass;
 import perfetto.protos.TraceConfigOuterClass;
 import perfetto.protos.TraceConfigOuterClass.TraceConfig.TriggerConfig;
@@ -52,12 +51,9 @@ import perfetto.protos.TracePacketOuterClass;
 import perfetto.protos.TrackEventConfigOuterClass;
 import perfetto.protos.TriggerOuterClass;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 
@@ -117,7 +113,7 @@ public class LooperDoctorTest {
     private ExtensionRegistryLite mRegistry;
     private byte[] endTrace() {
         mRegistry = ExtensionRegistryLite.newInstance();
-        AndroidTrackEventOuterClass.registerAllExtensions(mRegistry);
+        FrameworksBaseTrackEventLite.registerAllExtensions(mRegistry);
         byte[] traceData;
         traceData = mSessionV3.close();
 
