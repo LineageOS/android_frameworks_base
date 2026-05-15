@@ -28,12 +28,15 @@ import com.android.app.tracing.TraceUtils.trace
 import com.android.app.tracing.traceSection
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
+import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.notetask.NoteTaskEntryPoint.KEYBOARD_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEntryPoint.TAIL_BUTTON
+import com.android.systemui.notetask.quickaffordance.NoteTaskQuickAffordanceConfig
 import com.android.systemui.settings.UserTracker
 import com.android.wm.shell.bubbles.Bubbles
+import dagger.Lazy
 import java.util.Optional
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -50,6 +53,7 @@ constructor(
     private val inputManager: InputManager,
     @Background private val backgroundExecutor: Executor,
     @NoteTaskEnabledKey private val isEnabled: Boolean,
+    private val quickAffordanceConfig: Lazy<NoteTaskQuickAffordanceConfig>,
 ) {
 
     /** Initializes note task related features and glue it with other parts of the SystemUI. */
@@ -58,6 +62,10 @@ constructor(
         trace("NoteTaskInitializer#initialize") {
             // Guard against feature not being enabled or mandatory dependencies aren't available.
             if (!isEnabled || optionalBubbles.isEmpty) return@trace
+
+            if (Flags.syncNoteLockscreenShortcutWithAppSelection()) {
+                quickAffordanceConfig.get().setupNoteShortcutAvailabilityRefresh()
+            }
 
             initializeKeyGestureEventHandler()
             initializeOnRoleHoldersChanged()

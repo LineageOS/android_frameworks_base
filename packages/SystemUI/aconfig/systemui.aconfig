@@ -1903,6 +1903,16 @@ flag {
 }
 
 flag {
+    name: "sync_note_lockscreen_shortcut_with_app_selection"
+    namespace: "note"
+    description: "Refresh note task shortcut availability when default note app selection changes."
+    bug: "491809338"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "synchronous_can_wake_directly_to_gone"
     namespace: "systemui"
     description: "Directly check deviceUnlockedInteractor.isDeviceLocked"
