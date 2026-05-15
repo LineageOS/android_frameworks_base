@@ -678,6 +678,16 @@ flag {
 }
 
 flag {
+    name: "enable_fresh_start_on_reboot"
+    namespace: "lse_desktop_experience"
+    description: "Enables fresh start on reboot by clearing all windows and desks."
+    bug: "485804310"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_fullscreen_header_animation"
     namespace: "lse_desktop_experience"
     description: "Enable fade in and fade out animation for transient header for fullscreen."
