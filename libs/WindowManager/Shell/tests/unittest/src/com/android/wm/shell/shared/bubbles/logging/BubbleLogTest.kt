@@ -15,13 +15,19 @@
  */
 package com.android.wm.shell.shared.bubbles.logging
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.text.TextUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.wm.shell.Flags
+import com.android.wm.shell.Flags.FLAG_BUBBLES_THROW_IN_UNEXPECTED_STATE
 import com.google.common.truth.Truth.assertThat
 import java.io.PrintWriter
 import java.io.StringWriter
+import org.junit.Assert.assertThrows
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,6 +35,8 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class BubbleLogTest {
+
+    @get:Rule val flagsRule = SetFlagsRule()
 
     @Before
     fun setup() {
@@ -97,6 +105,20 @@ class BubbleLogTest {
         val loggerOutput = getDumpOutput { BubbleLog.dump(pw = it) }
         assertThat(loggerOutput).contains("Bubbles events history:")
         assertThat(getTrimmedLogLines().size).isEqualTo(3)
+    }
+
+    @EnableFlags(FLAG_BUBBLES_THROW_IN_UNEXPECTED_STATE)
+    @Test
+    fun logError_withFlagEnabled_shouldThrow() {
+        val exception =
+            assertThrows(IllegalStateException::class.java) { BubbleLog.e("some error message") }
+        assertThat(exception.message).isEqualTo("some error message")
+    }
+
+    @Test
+    fun logError_withFlagDisabled_shouldNotThrow() {
+        assertThat(Flags.bubblesThrowInUnexpectedState()).isFalse()
+        BubbleLog.e("some error message")
     }
 
     private fun getTrimmedLogLines(): List<String> {
