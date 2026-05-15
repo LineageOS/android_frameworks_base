@@ -42,6 +42,7 @@ import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.AttributionSource;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -87,6 +88,11 @@ import java.util.Objects;
 public final class ComputerControlSessionProcessor {
 
     private static final String TAG = ComputerControlSessionProcessor.class.getSimpleName();
+
+    /** Explicit target for the consent dialog to prevent PendingIntent hijacking. */
+    private static final ComponentName COMPUTER_CONTROL_CONSENT_ACTIVITY =
+            ComponentName.createRelative("com.android.virtualdevicemanager",
+                    ".RequestComputerControlAccessActivity");
 
     // TODO(b/419548594): Make this configurable.
     @VisibleForTesting
@@ -271,6 +277,7 @@ public final class ComputerControlSessionProcessor {
 
         final ResultReceiver resultReceiver = new ConsentResultReceiver(request).prepareForIpc();
         final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
+                .setComponent(COMPUTER_CONTROL_CONSENT_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(Intent.EXTRA_UID, request.ownerUid())
                 .putExtra(Intent.EXTRA_PACKAGE_NAME, request.ownerPackageName())
