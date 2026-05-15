@@ -570,6 +570,8 @@
 
     <dimen name="notifications_unseen_footer_icon_size">16dp</dimen>
 
+    <dimen name="notification_footer_button_text_size">16sp</dimen>
+
     <!-- The size of the icon shown in the shade when there are no notifications -->
     <dimen name="empty_shade_icon_size">32dp</dimen>
     <!-- The spacing between the icon and the text shown in the shade when there are no

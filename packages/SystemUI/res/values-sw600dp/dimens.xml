@@ -131,4 +131,7 @@
         name="tile_details_title_row_end"
         android:featureFlag="com.android.systemui.desktop_sizing">14dp</dimen>
     <!-- Tile Details end -->
+
+    <dimen name="notification_footer_button_text_size">13sp</dimen>
+
 </resources>
