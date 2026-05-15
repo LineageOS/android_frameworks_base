@@ -26,6 +26,7 @@ import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.util.kotlin.ComposeRoot
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module
@@ -49,6 +50,7 @@ class CoroutineDumper
 @Inject
 constructor(
     @param:Application private val applicationScope: CoroutineScope,
+    @param:ComposeRoot private val composeRootJob: Job,
     private val sceneInteractor: Lazy<SceneInteractor>,
     private val dumpManager: DumpManager,
 ) : CoreStartable {
@@ -63,10 +65,13 @@ constructor(
                 val rootJob = applicationScope.coroutineContext[Job]
                 if (rootJob != null) {
                     val count = countJobs(rootJob)
-                    println("Total number of coroutine jobs: $count")
+                    println("Total number of application scope jobs: $count")
                 } else {
                     println("No root job found on application scope.")
                 }
+
+                val composeCount = countJobs(composeRootJob)
+                println("Total number of compose coroutine jobs: $composeCount")
             }
 
             if (SceneContainerFlag.isEnabled) {

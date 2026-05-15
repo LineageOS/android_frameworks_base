@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.QsFrameTranslateModule;
 import com.android.systemui.statusbar.phone.ConfigurationForwarder;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.util.StartBinderLoggerModule;
+import com.android.systemui.util.kotlin.ComposeRoot;
 import com.android.systemui.wallpapers.dagger.WallpaperModule;
 import com.android.wm.shell.appzoomout.AppZoomOut;
 import com.android.wm.shell.back.BackAnimation;
@@ -58,6 +59,8 @@ import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles;
 
 import dagger.BindsInstance;
 import dagger.Subcomponent;
+
+import kotlinx.coroutines.Job;
 
 import java.util.Map;
 import java.util.Optional;
@@ -189,6 +192,13 @@ public interface SysUIComponent {
     @SysUISingleton
     @Main
     Executor getMainExecutor();
+
+    /**
+     * Compose root job.
+     */
+    @SysUISingleton
+    @ComposeRoot
+    Job getComposeRootJob();
 
     /**
      * Main dependency providing module.

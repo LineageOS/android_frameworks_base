@@ -38,6 +38,7 @@ import java.io.StringWriter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -56,13 +57,12 @@ class CoroutineDumperTest : SysuiTestCase() {
             val initialCount = underTest.countJobs(rootJob)
 
             // Create a small tree of jobs and keep them alive
-            val job1 = testScope.backgroundScope.launch { awaitCancellation() }
-            val job2 =
-                testScope.backgroundScope.launch {
-                    launch { awaitCancellation() }
-                    launch { awaitCancellation() }
-                    awaitCancellation()
-                }
+            testScope.backgroundScope.launch { awaitCancellation() }
+            testScope.backgroundScope.launch {
+                launch { awaitCancellation() }
+                launch { awaitCancellation() }
+                awaitCancellation()
+            }
 
             runCurrent()
 
@@ -74,7 +74,35 @@ class CoroutineDumperTest : SysuiTestCase() {
             underTest.dump(printWriter, emptyArray())
 
             val output = stringWriter.toString()
-            assertThat(output).contains("Total number of coroutine jobs: $expectedCount")
+            assertThat(output).contains("Total number of application scope jobs: $expectedCount")
+        }
+
+    @Test
+    fun dump_countsComposeJobsCorrectly() =
+        kosmos.runTest {
+            val composeRootJob = kosmos.composeRootJob
+            val initialCount = underTest.countJobs(composeRootJob)
+
+            // Create a small tree of jobs and keep them alive
+            val scope = testScope.backgroundScope + composeRootJob
+            scope.launch { awaitCancellation() }
+            scope.launch {
+                launch { awaitCancellation() }
+                launch { awaitCancellation() }
+                awaitCancellation()
+            }
+
+            runCurrent()
+
+            val expectedCount = initialCount + 4
+
+            val stringWriter = StringWriter()
+            val printWriter = PrintWriter(stringWriter)
+
+            underTest.dump(printWriter, emptyArray())
+
+            val output = stringWriter.toString()
+            assertThat(output).contains("Total number of compose coroutine jobs: $expectedCount")
         }
 
     @Test

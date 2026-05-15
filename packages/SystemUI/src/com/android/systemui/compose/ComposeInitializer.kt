@@ -17,6 +17,8 @@
 package com.android.systemui.compose
 
 import android.view.View
+import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -24,6 +26,8 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.systemui.lifecycle.ViewLifecycleOwner
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.Job
 
 /**
  * An initializer to use Compose outside of an Activity, e.g. inside a window added directly using
@@ -47,6 +51,13 @@ import com.android.systemui.lifecycle.ViewLifecycleOwner
  * ```
  */
 object ComposeInitializer {
+
+    /**
+     * This [Job] is going to be used as the root of the coroutine [Job] tree for any/all Composable
+     * hierarchies that are initialized by [ComposeInitializer].
+     */
+    var rootJob: Job? = null
+
     /** Function to be called on your window root view's [View.onAttachedToWindow] function. */
     @JvmOverloads
     fun onAttachedToWindow(root: View, useSeparateThreadUnsafe: Boolean = false) {
@@ -90,6 +101,8 @@ object ComposeInitializer {
         // hierarchy.
         root.setViewTreeLifecycleOwner(lifecycleOwner)
         root.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
+        root.compositionContext =
+            root.createLifecycleAwareWindowRecomposer(rootJob ?: EmptyCoroutineContext)
     }
 
     /** Function to be called on your window root view's [View.onDetachedFromWindow] function. */
