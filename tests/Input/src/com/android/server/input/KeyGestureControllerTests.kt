@@ -111,7 +111,7 @@ import org.mockito.kotlin.times
     com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS,
     com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX,
     com.android.server.clipboard.Flags.FLAG_TRUSTED_PASTE_KEY_EVENTS_ENABLED,
-    com.android.hardware.input.Flags.FLAG_ENABLE_NOTES_ROLE_BOOKMARKS_SHORTCUT,
+    com.android.hardware.input.Flags.FLAG_ENABLE_NOTES_ROLE_BOOKMARKS_KB_SHORTCUT,
     com.android.window.flags.Flags.FLAG_ENABLE_KEYBOARD_SHORTCUT_MOVE_FOCUSED_WINDOW_TO_DESK,
 )
 @DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
