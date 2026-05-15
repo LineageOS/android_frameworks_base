@@ -3355,6 +3355,19 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCallFavorite_lightPulseDisabled_stillFlashes() {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
             android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
     public void testBuzzBeepBlinkLocked_incomingCall_favorite_customColor() {

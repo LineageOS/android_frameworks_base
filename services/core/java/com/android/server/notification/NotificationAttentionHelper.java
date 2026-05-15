@@ -636,8 +636,9 @@ public final class NotificationAttentionHelper {
 
         // lights
         boolean canShowAnyLight = canShowAnyLightLocked(record, signals, aboveThreshold);
-        boolean canShowNotificationLight =
-                canShowAnyLight && usesNotificationLight(record);
+        boolean canShowNotificationLight = favoritesIncomingCallLights()
+                ? canShowAnyLight && mNotificationPulseEnabled && usesNotificationLight(record)
+                : canShowAnyLight && usesNotificationLight(record);
         boolean canShowPriorityNotificationLight =
                 canShowAnyLight && usesPriorityLight(record);
 
@@ -1219,9 +1220,11 @@ public final class NotificationAttentionHelper {
             return false;
         }
 
-        // user turned lights off globally
-        if (!mNotificationPulseEnabled) {
-            return false;
+        if (!favoritesIncomingCallLights()) {
+            // User turned LED lights off globally. Does not apply to incoming call lights.
+            if (!mNotificationPulseEnabled) {
+                return false;
+            }
         }
 
         // unimportant notification
