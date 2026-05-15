@@ -3653,6 +3653,23 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     @Override
+    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        super.addAllowedPeripheralApp_enforcePermission();
+        mPeripheralCustomizationController.addAllowedPeripheralApp(
+                vendorId, packageName, certificateDigest);
+    }
+
+    @Override
+    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        super.removeAllowedPeripheralApp_enforcePermission();
+        mPeripheralCustomizationController.removeAllowedPeripheralApp(
+                vendorId, packageName);
+    }
+
+    @Override
     public void resetLockedModifierState() {
         mNative.resetLockedModifierState();
     }

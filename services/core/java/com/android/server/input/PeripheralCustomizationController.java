@@ -656,4 +656,14 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         mContext.registerReceiverAsUser(
                 mReceiver, UserHandle.ALL, filter, null, BackgroundThread.getHandler());
     }
+
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        mAllowedAppsManager.addAllowedPeripheralApp(vendorId, packageName,
+                certificateDigest);
+    }
+
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        mAllowedAppsManager.removeAllowedPeripheralApp(vendorId, packageName);
+    }
 }

@@ -2101,6 +2101,37 @@ public final class InputManager {
     }
 
     /**
+     * Adds an application package to the allowed list for peripheral customization for a given
+     * vendor ID.
+     */
+    @TestApi
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        try {
+            mIm.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes an application package from the allowed list for peripheral customization for a given
+     * vendor ID.
+     */
+    @TestApi
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        try {
+            mIm.removeAllowedPeripheralApp(vendorId, packageName);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Resets locked modifier state (i.e.. Caps Lock, Num Lock, Scroll Lock state)
      */
     @TestApi

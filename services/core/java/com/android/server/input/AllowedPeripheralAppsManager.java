@@ -16,6 +16,7 @@
 
 package com.android.server.input;
 
+import android.annotation.NonNull;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.SignedPackage;
@@ -243,5 +244,23 @@ final class AllowedPeripheralAppsManager {
         Slog.d(TAG, "Package " + allowedPackageName + " is an allowed app for VID "
                 + Integer.toHexString(vendorId));
         return true;
+    }
+
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        SparseArray<SignedPackage> allowedApps = getAllowedAppsByVendorId();
+        synchronized (this) {
+            allowedApps.put(vendorId, new SignedPackage(packageName, certificateDigest));
+        }
+    }
+
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        SparseArray<SignedPackage> allowedApps = getAllowedAppsByVendorId();
+        synchronized (this) {
+            SignedPackage allowed = allowedApps.get(vendorId);
+            if (allowed != null && allowed.getPackageName().equals(packageName)) {
+                allowedApps.remove(vendorId);
+            }
+        }
     }
 }
