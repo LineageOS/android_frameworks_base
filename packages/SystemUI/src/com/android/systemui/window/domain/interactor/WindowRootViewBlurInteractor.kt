@@ -26,6 +26,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState.PRIMARY_BOUNCER
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.window.data.repository.BlurAppliedListener
@@ -62,7 +63,7 @@ constructor(
     private var shadeBlurChangedListener: ShadeBlurChangedListener? = null
 
     private var isPrimaryBouncerVisible: StateFlow<Boolean> =
-        if (Flags.bouncerUiRevamp()) {
+        if (Flags.bouncerUiRevamp() && !DepthControllerCleanupFlag.isEnabled) {
             combine(
                     keyguardInteractor.primaryBouncerShowing,
                     keyguardTransitionInteractor
@@ -80,10 +81,7 @@ constructor(
             MutableStateFlow(false)
         }
 
-    /**
-     * Invoked by the view after blur of [appliedBlurRadius] was successfully applied on the window
-     * root view.
-     */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun onBlurApplied(appliedBlurRadius: Int) {
         repository.blurAppliedListener?.accept(appliedBlurRadius)
     }
@@ -92,6 +90,7 @@ constructor(
      * Register a listener that gets invoked whenever blur is applied, clears the listener if the
      * passed in value is null
      */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun registerBlurAppliedListener(listener: BlurAppliedListener?) {
         repository.blurAppliedListener = listener
     }
@@ -103,13 +102,15 @@ constructor(
     val isBlurCurrentlySupported: StateFlow<Boolean> = repository.isBlurSupported
 
     /** Whether the blurred wallpaper is supported. This feature is disabled on desktop. */
-    val isBlurredWallpaperOnShadeSupported: Boolean get() =
-        resources.getBoolean(R.bool.config_supportBlurredWallpaper)
+    val isBlurredWallpaperOnShadeSupported: Boolean
+        get() = resources.getBoolean(R.bool.config_supportBlurredWallpaper)
 
     /** Radius of blur to be applied on the window root view. */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val blurRadiusRequestedByShade: StateFlow<Float> = repository.blurRequestedByShade.asStateFlow()
 
     /** Scale factor to apply to content underneath blurs on the window root view. */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val blurScaleRequestedByShade: StateFlow<Float> = repository.scaleRequestedByShade.asStateFlow()
 
     /**
@@ -117,7 +118,11 @@ constructor(
      *
      * This signal need not be implemented by all shade variants.
      */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val isTrackingShadeMotion: StateFlow<Boolean> = repository.trackingShadeMotion.asStateFlow()
+
+    /** Whether there is any active background blur currently. */
+    val hasBlursActive: StateFlow<Boolean> = repository.hasBlursActive.asStateFlow()
 
     /**
      * Requests blur to be applied on the window root view. It is applied only when other blurs are
@@ -129,6 +134,7 @@ constructor(
      *
      * @return whether the request for blur was processed or not.
      */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun requestBlurForShade(blurRadius: Int, blurScale: Float): Boolean {
         if (isPrimaryBouncerVisible.value) {
             return false
@@ -145,10 +151,12 @@ constructor(
         return true
     }
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun registerShadeBlurChangedListener(listener: ShadeBlurChangedListener) {
         shadeBlurChangedListener = listener
     }
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun clearShadeBlurChangedListener() {
         shadeBlurChangedListener = null
     }
@@ -157,8 +165,14 @@ constructor(
      * Set to true when shade motion is being tracked. This signal is used to make sure
      * surface-flinger is ready for expensive blur during shade expansion.
      */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun setTrackingShadeMotion(tracking: Boolean) {
         repository.trackingShadeMotion.value = tracking
+    }
+
+    /** Sets whether background blurs are currently active. */
+    fun setHasBlursActive(active: Boolean) {
+        repository.hasBlursActive.value = active
     }
 
     companion object {

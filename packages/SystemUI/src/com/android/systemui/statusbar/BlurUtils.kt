@@ -85,6 +85,7 @@ constructor(
     open fun createTransaction(): SurfaceControl.Transaction = SurfaceControl.Transaction()
 
     /** Translates a ratio from 0 to 1 to a blur radius in pixels. */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun blurRadiusOfRatio(ratio: Float): Float {
         if (ratio == 0f) {
             return 0f
@@ -96,6 +97,7 @@ constructor(
      * Translates a ratio from 0 to 1 to a blur radius in pixels for AOD. We use half of the
      * maxBlurRadius for AOD wallpaper blur.
      */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun blurRadiusOfRatioForAod(ratio: Float): Float {
         if (ratio == 0f) {
             return 0f
@@ -104,6 +106,7 @@ constructor(
     }
 
     /** Translates a blur radius in pixels to a ratio between 0 to 1. */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     fun ratioOfBlurRadius(blur: Float): Float {
         if (blur == 0f) {
             return 0f

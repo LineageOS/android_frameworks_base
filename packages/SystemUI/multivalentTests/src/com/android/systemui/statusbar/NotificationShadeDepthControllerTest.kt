@@ -25,6 +25,7 @@ import android.view.ViewRootImpl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_DEPTH_CONTROLLER_CLEANUP
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.desktop.DesktopModeRepository
@@ -79,6 +80,7 @@ import org.mockito.kotlin.atLeastOnce
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper
 @SmallTest
+@DisableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
 class NotificationShadeDepthControllerTest : SysuiTestCase() {
     private val kosmos = testKosmos()
 

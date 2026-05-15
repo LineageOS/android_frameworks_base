@@ -19,22 +19,33 @@ package com.android.systemui.scene.ui.viewmodel
 import android.os.Build
 import android.util.Log
 import android.util.MathUtils.max
+import android.view.Display
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.lerp
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.Flags.checkDesktopModeForSpacialModelAppPushback
+import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
+import com.android.systemui.desktop.domain.interactor.DesktopModeInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.display.domain.interactor.FocusedDisplayInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.ui.transitions.BlurConfig
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.android.systemui.window.logging.BlurLogger
@@ -44,7 +55,11 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import javax.inject.Named
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * View model that maps [TransitionState] to blur radius that needs to applied to the window's
@@ -56,19 +71,49 @@ class SceneTransitionBlurViewModel
 @AssistedInject
 constructor(
     @Named("ShadeWindowBlurChoreographer") val blurChoreographer: BlurChoreographer,
-    wallpaperInteractor: WallpaperInteractor,
+    private val wallpaperInteractor: WallpaperInteractor,
     communalSettingsInteractor: CommunalSettingsInteractor,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val blurConfig: BlurConfig,
-    private val shadeInteractor: ShadeInteractor,
     private val logger: BlurLogger,
     private val deviceEntryInteractor: DeviceEntryInteractor,
+    private val focusedDisplayInteractor: FocusedDisplayInteractor,
+    brightnessMirrorShowingInteractor: BrightnessMirrorShowingInteractor,
+    private val keyguardInteractor: KeyguardInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
+    private val desktopModeInteractor: DesktopModeInteractor,
+    private val shadeDisplaysInteractor: ShadeDisplaysInteractor,
 ) : HydratedActivatable(true) {
 
-    private val ignoredSceneChanges: Set<SceneKey> = setOf(Scenes.Shade, Scenes.QuickSettings)
+    private val isShadeOnDefaultDisplay: Boolean
+        get() = shadeDisplaysInteractor.displayId.value == Display.DEFAULT_DISPLAY
+
+    private val disableZoomForMode: Boolean
+        get() {
+            if (!isShadeOnDefaultDisplay) {
+                return true
+            }
+            val displayId = shadeDisplaysInteractor.displayId.value
+            return (if (checkDesktopModeForSpacialModelAppPushback()) {
+                desktopModeInteractor.isDisplayInDesktopMode(displayId)
+            } else {
+                null
+            }) ?: shadeModeInteractor.isSplitShade
+        }
+
+    private val ignoredSceneChanges: Set<SceneKey> =
+        if (DepthControllerCleanupFlag.isEnabled) {
+            emptySet()
+        } else {
+            setOf(Scenes.Shade, Scenes.QuickSettings)
+        }
     private val ignoredOverlayChanges: Set<OverlayKey> =
-        setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickActions)
+        if (DepthControllerCleanupFlag.isEnabled) {
+            setOf(Overlays.QuickActions)
+        } else {
+            setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickActions)
+        }
 
     private val isCommunalBackgroundBlurred: Boolean by
         communalSettingsInteractor.communalBackground
@@ -78,43 +123,102 @@ constructor(
     private val ambientModeSupported: Boolean by
         wallpaperInteractor.wallpaperSupportsAmbientMode.hydratedStateOf(false)
 
+    private val isBlurredWallpaperOnShadeSupported: Boolean
+        get() = windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+
+    private val isBlurCurrentlySupported: Boolean by
+        windowRootViewBlurInteractor.isBlurCurrentlySupported.hydratedStateOf()
+
+    /** Radius of the AOD doze blur, driven dynamically by the doze amount. */
+    var aodBlurRadius: Float by mutableFloatStateOf(0f)
+        private set
+
+    /** Is brightness slider on shade being used */
+    val isBrightnessMirrorShowing: Boolean by
+        brightnessMirrorShowingInteractor.isShowing.hydratedStateOf(false)
+
     override suspend fun onActivated() {
         blurChoreographer.registerOnBlurAppliedListener { blurEffect ->
-            windowRootViewBlurInteractor.onBlurApplied(blurEffect.radius.toInt())
+            if (DepthControllerCleanupFlag.isEnabled) {
+                windowRootViewBlurInteractor.setHasBlursActive(blurEffect.radius > 0f)
+            } else {
+                windowRootViewBlurInteractor.onBlurApplied(blurEffect.radius.toInt())
+            }
         }
 
-        windowRootViewBlurInteractor.registerShadeBlurChangedListener {
-            v("Applying blur requested by shade", it.radius, it.scale)
-            applyBlur(it)
+        if (DepthControllerCleanupFlag.isEnabled) {
+            coroutineScope {
+                launch {
+                    wallpaperInteractor.wallpaperSupportsAmbientMode
+                        .flatMapLatest { ambientModeEnabled ->
+                            if (ambientModeEnabled) {
+                                keyguardInteractor.dozeAmount
+                            } else {
+                                flowOf(0f)
+                            }
+                        }
+                        .collect { dozeAmount ->
+                            aodBlurRadius = blurConfig.blurRadiusOfRatioForAod(dozeAmount)
+                        }
+                }
+            }
+        } else {
+            windowRootViewBlurInteractor.registerShadeBlurChangedListener {
+                v("Applying blur requested by shade", it.radius, it.scale)
+                applyBlur(it)
+            }
         }
     }
 
     override suspend fun onDeactivated() {
         blurChoreographer.clearOnBlurAppliedListener()
-        windowRootViewBlurInteractor.clearShadeBlurChangedListener()
+        if (!DepthControllerCleanupFlag.isEnabled) {
+            windowRootViewBlurInteractor.clearShadeBlurChangedListener()
+        }
     }
 
     fun requestWindowBackgroundBlur(transitionState: TransitionState, transitionProgress: Float) {
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, transitionProgress) }
     }
 
+    /** Calculates the target blur radius and scale based on current state. */
+    fun calculateBackgroundBlur(
+        transitionState: TransitionState,
+        transitionProgress: Float,
+        isBrightnessMirrorShowing: Boolean,
+        aodBlurRadius: Float,
+    ): BlurEffect? {
+        DepthControllerCleanupFlag.isUnexpectedlyInLegacyMode()
+
+        if (!isBlurCurrentlySupported) {
+            return BlurEffect(0f, 1f)
+        }
+        if (isBrightnessMirrorShowing) {
+            return BlurEffect(0f, 1f)
+        }
+
+        val blurRadius = computeBlurRadius(transitionState, transitionProgress)
+        return blurRadius?.let {
+            val scale = computeBackgroundBlurScale(transitionState, blurRadius = it)
+
+            // blur from transition state can be zero while transitioning from lockscreen -> aod,
+            // aodBlurRadius accounts for the blur radius based on doze amount.
+            val finalBlurRadius = max(it, aodBlurRadius)
+            BlurEffect(finalBlurRadius, scale)
+        }
+    }
+
+    /** Requests the application of the calculated and animated blur effect. */
+    fun requestWindowBackgroundBlur(blurEffect: BlurEffect) {
+        enqueueOnActivatedScope { applyBlur(blurEffect) }
+    }
+
     private fun applyWindowBackgroundBlur(
         transitionState: TransitionState,
         transitionProgress: Float,
     ) {
-        val blurRadius =
-            when (transitionState) {
-                is TransitionState.Idle -> transitionState.toBlurRadius()
-                is TransitionState.Transition.ChangeScene ->
-                    transitionState.toBlurRadius(transitionProgress)
-
-                is TransitionState.Transition.ReplaceOverlay ->
-                    transitionState.toBlurRadius(transitionProgress)
-
-                is TransitionState.Transition.ShowOrHideOverlay ->
-                    transitionState.toBlurRadius(transitionProgress)
-            }
-        if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+        val blurRadius = computeBlurRadius(transitionState, transitionProgress)
+        if (isBlurCurrentlySupported) {
             val isTransitioningToShadeOrQuickSettings =
                 transitionState.isTransitioning(to = Scenes.Shade) ||
                     transitionState.isTransitioning(to = Scenes.QuickSettings)
@@ -139,11 +243,28 @@ constructor(
                     transitionState.currentScene,
                     transitionState.currentOverlays,
                     blurEffect,
-                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value,
+                    isBlurCurrentlySupported,
                 )
             }
             v("Applying blur for TransitionState change", blurRadius, scale)
             applyBlur(blurEffect)
+        }
+    }
+
+    private fun computeBlurRadius(
+        transitionState: TransitionState,
+        transitionProgress: Float,
+    ): Float? {
+        return when (transitionState) {
+            is TransitionState.Idle -> transitionState.toBlurRadius()
+            is TransitionState.Transition.ChangeScene ->
+                transitionState.toBlurRadius(transitionProgress)
+
+            is TransitionState.Transition.ReplaceOverlay ->
+                transitionState.toBlurRadius(transitionProgress)
+
+            is TransitionState.Transition.ShowOrHideOverlay ->
+                transitionState.toBlurRadius(transitionProgress)
         }
     }
 
@@ -166,8 +287,18 @@ constructor(
                         } else {
                             blurConfig.minBlurRadiusPx
                         }
-                    Scenes.QuickSettings -> blurConfig.maxBlurRadiusPx
-                    Scenes.Shade -> blurConfig.maxBlurRadiusPx
+                    Scenes.QuickSettings ->
+                        if (isBlurredWallpaperOnShadeSupported) {
+                            blurConfig.maxBlurRadiusPx
+                        } else {
+                            0f
+                        }
+                    Scenes.Shade ->
+                        if (isBlurredWallpaperOnShadeSupported) {
+                            blurConfig.maxBlurRadiusPx
+                        } else {
+                            0f
+                        }
                     Scenes.Dream -> blurConfig.minBlurRadiusPx
                     Scenes.Gone -> blurConfig.minBlurRadiusPx
                     Scenes.Occluded -> blurConfig.minBlurRadiusPx
@@ -176,7 +307,15 @@ constructor(
             }
 
             is OverlayKey -> {
-                blurConfig.maxBlurRadiusPx
+                if (this == Overlays.NotificationsShade || this == Overlays.QuickSettingsShade) {
+                    if (isBlurredWallpaperOnShadeSupported) {
+                        blurConfig.maxBlurRadiusPx
+                    } else {
+                        0f
+                    }
+                } else {
+                    blurConfig.maxBlurRadiusPx
+                }
             }
         }
     }
@@ -187,8 +326,11 @@ constructor(
         transitionProgress: Float,
     ): Float = lerp(startBlurRadius, endBlurRadius, transitionProgress)
 
-    private fun computeBackgroundBlurScale(state: TransitionState): Float {
-        return 1f -
+    private fun computeBackgroundBlurScale(
+        state: TransitionState,
+        blurRadius: Float? = null,
+    ): Float {
+        val scaleForBouncerOrCommunal =
             when {
                 state is TransitionState.Transition.ChangeScene ->
                     when {
@@ -214,15 +356,38 @@ constructor(
                         state.currentScene == Scenes.Communal -> BLUR_SCALE_COMMUNAL
                         state.currentScene == Scenes.Lockscreen &&
                             state.currentOverlays.contains(Overlays.Bouncer) -> BLUR_SCALE_BOUNCER
+
                         else -> 0f
                     }
+
                 else -> 0f
             }
+
+        val shadeScale =
+            if (DepthControllerCleanupFlag.isEnabled) {
+                if (disableZoomForMode || blurRadius == null) {
+                    0f
+                } else {
+                    blurConfig.ratioOfBlurRadius(blurRadius) * getPushbackScale()
+                }
+            } else {
+                0f
+            }
+
+        return 1f - max(scaleForBouncerOrCommunal, shadeScale)
+    }
+
+    private fun getPushbackScale(): Float {
+        return if (focusedDisplayInteractor.isHomeFocused) {
+            BLUR_SCALE_SHADE_LAUNCHER
+        } else {
+            BLUR_SCALE_SHADE_APP
+        }
     }
 
     private fun applyBlur(blurEffect: BlurEffect) {
         blurChoreographer.applyBlur(
-            if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+            if (isBlurCurrentlySupported) {
                 blurEffect
             } else {
                 BlurEffect(0f, 1f)
@@ -318,8 +483,27 @@ constructor(
     companion object {
         private const val BLUR_SCALE_COMMUNAL = 0.05f
         private const val BLUR_SCALE_BOUNCER = 0.05f
+        private const val BLUR_SCALE_SHADE_LAUNCHER = 0.05f
+        private const val BLUR_SCALE_SHADE_APP = 0.025f
         private const val TAG = "SceneTransitionBlur"
         private val isLoggable
             get() = Log.isLoggable(TAG, Log.VERBOSE) || Build.IS_ENG
     }
+}
+
+/**
+ * Translates a ratio from 0 to 1 to a blur radius in pixels for AOD. We use half of the
+ * maxBlurRadiusPx for AOD wallpaper blur.
+ */
+private fun BlurConfig.blurRadiusOfRatioForAod(ratio: Float): Float {
+    if (ratio == 0f) return 0f
+    return lerp(minBlurRadiusPx, maxBlurRadiusPx / 2, ratio)
+}
+
+/** Translates a blur radius in pixels to a ratio between 0 to 1. */
+private fun BlurConfig.ratioOfBlurRadius(blur: Float): Float {
+    if (blur == 0f) return 0f
+    val range = maxBlurRadiusPx - minBlurRadiusPx
+    if (range == 0f) return 0f
+    return (blur - minBlurRadiusPx) / range
 }

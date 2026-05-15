@@ -21,9 +21,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class NoopWindowRootViewBlurRepository @Inject constructor() : WindowRootViewBlurRepository {
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val blurRequestedByShade: MutableStateFlow<Float> = MutableStateFlow(0.0f)
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val scaleRequestedByShade: MutableStateFlow<Float> = MutableStateFlow(1.0f)
     override val isBlurSupported: StateFlow<Boolean> = MutableStateFlow(false)
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override var blurAppliedListener: BlurAppliedListener? = null
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val trackingShadeMotion: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    override val hasBlursActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
 }

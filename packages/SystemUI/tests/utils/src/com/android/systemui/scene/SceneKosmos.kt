@@ -3,11 +3,14 @@ package com.android.systemui.scene
 import android.content.res.mainResources
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
+import com.android.systemui.desktop.domain.interactor.desktopModeInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
+import com.android.systemui.display.domain.interactor.focusedDisplayInteractor
 import com.android.systemui.haptics.msdl.msdlPlayer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
@@ -37,6 +40,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
 import com.android.systemui.scene.ui.viewmodel.dualShadeEducationalTooltipsViewModelFactory
 import com.android.systemui.scene.ui.viewmodel.lockscreenNotificationsShadeViewModelFactory
 import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModelFactory
+import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
@@ -124,9 +128,14 @@ val Kosmos.sceneTransitionBlurViewModel by Fixture {
         keyguardTransitionInteractor = keyguardTransitionInteractor,
         blurConfig = blurConfig,
         blurChoreographer = fakeBlurChoreographer,
-        shadeInteractor = shadeInteractor,
         deviceEntryInteractor = deviceEntryInteractor,
         logger = blurLogger,
+        focusedDisplayInteractor = focusedDisplayInteractor,
+        brightnessMirrorShowingInteractor = brightnessMirrorShowingInteractor,
+        keyguardInteractor = keyguardInteractor,
+        shadeModeInteractor = shadeModeInteractor,
+        desktopModeInteractor = desktopModeInteractor,
+        shadeDisplaysInteractor = shadeDisplaysInteractor,
     )
 }
 
