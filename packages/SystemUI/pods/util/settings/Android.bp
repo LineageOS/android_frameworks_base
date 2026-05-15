@@ -31,7 +31,6 @@ java_library {
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
     ],
-    strict_deps: "warn", // TODO: http://b/508243185
 }
 
 java_library {
@@ -39,16 +38,16 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         "com.android.systemui.util.settings_api",
+        "kotlinx_coroutines",
         "kotlinx_coroutines_android",
     ],
-    strict_deps: "warn", // TODO: http://b/508243185
 }
 
 java_library {
     name: "com.android.systemui.util.settings_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.util.settings_api",
         "com.android.systemui.util.settings_main",
     ],
-    strict_deps: "warn", // TODO: http://b/508243185
 }
