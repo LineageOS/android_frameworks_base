@@ -26,8 +26,13 @@ class android.content.pm.SigningInfoNative keepclass
 class android.content.pm.StagedApexInfo keepclass
 class android.debug.FingerprintAndPairDevice keepclass
 class android.debug.PairDevice keepclass
+class android.hardware.input.AidlAppAction keepclass
+class android.hardware.input.AidlCustomizationAction keepclass
+class android.hardware.input.AidlCustomizationTrigger keepclass
 class android.hardware.input.AidlInputGestureData keepclass
 class android.hardware.input.AidlKeyGestureEvent keepclass
+class android.hardware.input.AidlPeripheralCustomizationData keepclass
+class android.hardware.input.AidlSystemAction keepclass
 class android.hardware.input.IInputDeviceBatteryState keepclass
 class android.hardware.input.IKeyboardBacklightState keepclass
 class android.hardware.input.VirtualGamepadConfig keepclass

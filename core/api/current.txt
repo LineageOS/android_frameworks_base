@@ -22054,8 +22054,6 @@ package android.hardware.hid {
 package android.hardware.input {
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public abstract class CustomizationAction {
-    method public abstract int getCustomizationType();
-    field public static final int CUSTOMIZATION_TYPE_SYSTEM = 1; // 0x1
   }
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public abstract class CustomizationTrigger {
@@ -22157,7 +22155,6 @@ package android.hardware.input {
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class SystemAction extends android.hardware.input.CustomizationAction {
     ctor public SystemAction(int);
-    method public int getCustomizationType();
     method public int getSystemActionType();
     field public static final int SYSTEM_ACTION_TYPE_BACK = 1; // 0x1
     field public static final int SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN = 2; // 0x2
