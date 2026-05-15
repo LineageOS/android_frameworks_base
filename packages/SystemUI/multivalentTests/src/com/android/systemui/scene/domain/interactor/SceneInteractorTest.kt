@@ -96,8 +96,6 @@ class SceneInteractorTest : SysuiTestCase() {
         kosmos.keyguardEnabledInteractor
     }
 
-    // TODO(b/356596436): Add tests for showing, hiding, and replacing overlays after we've defined
-    //  them.
     @Test
     fun allContentKeys() =
         kosmos.runTest { assertThat(underTest.allContentKeys).isEqualTo(sceneKeys + overlayKeys) }
