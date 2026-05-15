@@ -36,7 +36,7 @@ constexpr char kRobotoVariable[] = "/system/fonts/Roboto-Regular.ttf";
 
 TEST_WITH_FLAGS(MinikinSkiaTest, LazyLoading,
                 REQUIRES_FLAGS_ENABLED(ACONFIG_FLAG(com::android::text::flags,
-                                                    lazy_font_loading))) {
+                                                    lazy_font_loading2))) {
     // Create MinikinFontSkia with nullptr data.
     auto font = std::make_shared<MinikinFontSkia>(
             1234, kRobotoVariable, 0, std::vector<minikin::FontVariation>(),
