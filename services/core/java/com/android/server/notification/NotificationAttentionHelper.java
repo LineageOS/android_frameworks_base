@@ -129,6 +129,10 @@ public final class NotificationAttentionHelper {
             Intent.ACTION_MANAGED_PROFILE_AVAILABLE, new Pair<>(Intent.EXTRA_QUIET_MODE, false)
     );
 
+    static final int ALERT_BUZZ = 1;
+    static final int ALERT_BEEP = 2;
+    static final int ALERT_BLINK = 4;
+
     // Bits 1, 2, 3, 4 are already taken by: beep|buzz|blink|cooldown
     static final int MUTE_REASON_NOT_MUTED = 0;
     static final int MUTE_REASON_NOT_AUDIBLE = 1 << 5;
@@ -661,6 +665,7 @@ public final class NotificationAttentionHelper {
                 && !wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = key;
             startPriorityNotificationLight(record);
+            blink = true;
         }
 
         if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
@@ -692,7 +697,7 @@ public final class NotificationAttentionHelper {
             }
         }
         final int buzzBeepBlinkLoggingCode =
-                (buzz ? 1 : 0) | (beep ? 2 : 0) | (blink ? 4 : 0)
+                (buzz ? ALERT_BUZZ : 0) | (beep ? ALERT_BEEP : 0) | (blink ? ALERT_BLINK : 0)
                 | getPoliteBit(record) | shouldMuteReason;
         if (buzzBeepBlinkLoggingCode > 0) {
             MetricsLogger.action(record.getLogMaker()
