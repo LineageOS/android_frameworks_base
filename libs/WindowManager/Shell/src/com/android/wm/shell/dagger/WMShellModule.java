@@ -2305,7 +2305,8 @@ public abstract class WMShellModule {
             @ShellMainThread ShellExecutor mainExecutor,
             DesktopState desktopState,
             BubbleFeatureConfig bubbleFeatureConfig,
-            Optional<ContainerHierarchyDependency> containerHierarchyDependency) {
+            Optional<ContainerHierarchyDependency> containerHierarchyDependency,
+            ActivityTaskManager activityTaskManager) {
         return new DragAndDropController(
                 context,
                 shellInit,
@@ -2320,7 +2321,8 @@ public abstract class WMShellModule {
                 dragToBubbleControllerLazy,
                 mainExecutor,
                 desktopState,
-                bubbleFeatureConfig);
+                bubbleFeatureConfig,
+                activityTaskManager);
     }
 
     @WMSingleton
