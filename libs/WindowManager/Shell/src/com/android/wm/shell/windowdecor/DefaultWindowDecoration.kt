@@ -305,8 +305,12 @@ constructor(
      * To be called when exclusion region is changed to allow [relayout] to be called if necessary.
      */
     override fun onExclusionRegionChanged(exclusionRegion: Region) {
-        if (captionType == CaptionController.CaptionType.APP_HANDLE) {
-            // Avoid unnecessary relayouts for app handle. See b/383672263
+        if (
+            captionType == CaptionController.CaptionType.APP_HANDLE ||
+                (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                    captionType == CaptionController.CaptionType.NO_CAPTION)
+        ) {
+            // Avoid unnecessary relayouts for app handle and no caption cases. See b/383672263
             return
         }
         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
