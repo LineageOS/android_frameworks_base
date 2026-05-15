@@ -26,7 +26,6 @@ import com.android.internal.R
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
 import javax.inject.Inject
 
 @SysUISingleton
@@ -59,16 +58,9 @@ constructor(@ShadeDisplayAware private val context: Context) {
     }
 
     open fun getIconRes(): Drawable? {
-        if (NotificationSummarizationAllowAnimation.isEnabled)
-            return context
-                .getDrawable(
-                    com.android.systemui.res.R.drawable.generic_noti_summarization_animated
-                )
-                ?.mutate()
-        else
-            return context
-                .getDrawable(com.android.internal.R.drawable.ic_notification_summarization)
-                ?.mutate()
+        return context
+            .getDrawable(com.android.internal.R.drawable.ic_notification_summarization)
+            ?.mutate()
     }
 
     open fun getEndStateIconRes(): Drawable? {
