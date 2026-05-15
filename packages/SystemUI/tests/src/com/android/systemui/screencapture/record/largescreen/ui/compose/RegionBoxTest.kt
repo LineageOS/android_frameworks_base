@@ -38,6 +38,7 @@ class RegionBoxTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
 
     private val onCaptureClick: () -> Unit = mock()
+    private val onDismiss: () -> Unit = mock()
     private val onRegionSelected: (Rect) -> Unit = mock()
     private val onInteractionStateChanged: (Boolean) -> Unit = mock()
 
@@ -53,6 +54,7 @@ class RegionBoxTest : SysuiTestCase() {
                 buttonIcon = null,
                 onRegionSelected = onRegionSelected,
                 onCaptureClick = onCaptureClick,
+                onDismiss = onDismiss,
                 onInteractionStateChanged = onInteractionStateChanged,
             )
         }
@@ -78,6 +80,7 @@ class RegionBoxTest : SysuiTestCase() {
                 buttonIcon = null,
                 onRegionSelected = onRegionSelected,
                 onCaptureClick = onCaptureClick,
+                onDismiss = onDismiss,
                 onInteractionStateChanged = onInteractionStateChanged,
             )
         }
@@ -90,5 +93,31 @@ class RegionBoxTest : SysuiTestCase() {
             )
 
         verify(onCaptureClick).invoke()
+    }
+
+    @Test
+    fun pressingEscape_triggersClose_whenRegionExists() {
+        val initialRect = Rect(100, 100, 500, 500)
+
+        composeTestRule.setContent {
+            RegionBox(
+                initialRect = initialRect,
+                buttonText = "Capture",
+                buttonIcon = null,
+                onRegionSelected = onRegionSelected,
+                onCaptureClick = onCaptureClick,
+                onDismiss = onDismiss,
+                onInteractionStateChanged = onInteractionStateChanged,
+            )
+        }
+
+        // Simulate pressing the Escape key
+        composeTestRule
+            .onRoot()
+            .performKeyPress(
+                KeyEvent(NativeKeyEvent(NativeKeyEvent.ACTION_DOWN, NativeKeyEvent.KEYCODE_ESCAPE))
+            )
+
+        verify(onDismiss).invoke()
     }
 }
