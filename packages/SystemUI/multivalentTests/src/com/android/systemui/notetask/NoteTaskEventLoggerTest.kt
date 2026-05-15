@@ -20,9 +20,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_ACTION_CORNER
+import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED
+import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON_LOCKED
+import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_ACTION_CORNER
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_KEYGUARD_QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_STYLUS_TAIL_BUTTON
@@ -153,6 +155,23 @@ internal class NoteTaskEventLoggerTest : SysuiTestCase() {
         createNoteTaskEventLogger().logNoteTaskOpened(info)
 
         verifyNoMoreInteractions(uiEventLogger)
+    }
+
+    // endregion
+
+    // region logConsent
+    @Test
+    fun logConsentAccepted_logsCorrectEvent() {
+        createNoteTaskEventLogger().logConsentAccepted()
+
+        verify(uiEventLogger).log(NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED)
+    }
+
+    @Test
+    fun logConsentCanceled_logsCorrectEvent() {
+        createNoteTaskEventLogger().logConsentCanceled()
+
+        verify(uiEventLogger).log(NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED)
     }
 
     // endregion

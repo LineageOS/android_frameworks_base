@@ -18,24 +18,50 @@ package com.android.systemui.notetask
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
+import com.android.systemui.dagger.qualifiers.Application
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * An internal trampoline activity that enables the notes lockscreen shortcut consent and finishes.
- */
+/** Trampoline activity that sets the lockscreen notes consent and finishes. */
 class NoteTaskSetConsentActivity
 @Inject
-constructor(private val lockscreenNoteTakingAvailability: LockscreenNoteTakingAvailability) :
-    ComponentActivity() {
+constructor(
+    private val lockscreenNoteTakingAvailability: LockscreenNoteTakingAvailability,
+    private val eventLogger: NoteTaskEventLogger,
+    @Application private val applicationScope: CoroutineScope,
+) : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        lifecycleScope.launch {
-            lockscreenNoteTakingAvailability.setLockscreenNoteTakingAccepted(true)
-            finish()
+        val consentResultRaw = intent.getStringExtra(EXTRA_CONSENT_RESULT)
+        val consentResult = ConsentResult.entries.find { it.name == consentResultRaw }
+
+        if (consentResult != null) {
+            applicationScope.launch {
+                when (consentResult) {
+                    ConsentResult.ACCEPTED -> {
+                        lockscreenNoteTakingAvailability.setLockscreenNoteTakingAccepted(true)
+                        eventLogger.logConsentAccepted()
+                    }
+
+                    ConsentResult.CANCELED -> {
+                        eventLogger.logConsentCanceled()
+                    }
+                }
+            }
         }
+
+        finish()
+    }
+
+    enum class ConsentResult {
+        ACCEPTED,
+        CANCELED,
+    }
+
+    companion object {
+        const val EXTRA_CONSENT_RESULT = "extra_consent_result"
     }
 }

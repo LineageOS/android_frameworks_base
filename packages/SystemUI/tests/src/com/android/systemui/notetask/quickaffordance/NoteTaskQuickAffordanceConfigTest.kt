@@ -539,6 +539,21 @@ internal class NoteTaskQuickAffordanceConfigTest : SysuiTestCase() {
             assertThat(disabled.enablementActionIntent?.component?.className)
                 .isEqualTo(NoteTaskSetConsentActivity::class.java.name)
             assertThat(disabled.enablementActionIntent?.`package`).isEqualTo(context.packageName)
+            assertThat(
+                    disabled.enablementActionIntent?.getStringExtra(
+                        NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT
+                    )
+                )
+                .isEqualTo(NoteTaskSetConsentActivity.ConsentResult.ACCEPTED.name)
+            assertThat(disabled.enablementCancelIntent?.component?.className)
+                .isEqualTo(NoteTaskSetConsentActivity::class.java.name)
+            assertThat(disabled.enablementCancelIntent?.`package`).isEqualTo(context.packageName)
+            assertThat(
+                    disabled.enablementCancelIntent?.getStringExtra(
+                        NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT
+                    )
+                )
+                .isEqualTo(NoteTaskSetConsentActivity.ConsentResult.CANCELED.name)
             assertThat(disabled.enablementTitle)
                 .isEqualTo(context.getString(R.string.notes_lockscreen_shortcut_consent_title))
         }

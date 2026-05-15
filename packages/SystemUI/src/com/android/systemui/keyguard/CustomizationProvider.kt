@@ -292,6 +292,8 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                         .ENABLEMENT_ACTION_TEXT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                 )
             )
@@ -307,6 +309,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                             representation.enablementExplanation,
                             representation.enablementActionText,
                             representation.enablementActionIntent?.toUri(Intent.URI_INTENT_SCHEME),
+                            representation.enablementCancelIntent?.toUri(Intent.URI_INTENT_SCHEME),
                             representation.configureIntent?.toUri(Intent.URI_INTENT_SCHEME),
                         )
                     )

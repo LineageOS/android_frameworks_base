@@ -181,6 +181,8 @@ interface CustomizationProviderClient {
          * If `null`, the button should not be shown.
          */
         val enablementActionIntent: Intent? = null,
+        /** Optional [Intent] to use to start an activity when the enablement dialog is canceled. */
+        val enablementCancelIntent: Intent? = null,
         /** Optional [Intent] to use to start an activity to configure this affordance. */
         val configureIntent: Intent? = null,
     )
@@ -358,6 +360,11 @@ class CustomizationProviderClientImpl(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                                     .ENABLEMENT_ACTION_INTENT
                             )
+                        val enablementCancelIntentColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .ENABLEMENT_ACTION_CANCEL_INTENT
+                            )
                         val configureIntentColumnIndex =
                             cursor.getColumnIndex(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
@@ -376,6 +383,7 @@ class CustomizationProviderClientImpl(
                                 enablementExplanationColumnIndex == -1 ||
                                 enablementActionTextColumnIndex == -1 ||
                                 enablementActionIntentColumnIndex == -1 ||
+                                enablementCancelIntentColumnIndex == -1 ||
                                 configureIntentColumnIndex == -1 ||
                                 enablementTitleColumnIndex == -1
                         ) {
@@ -407,6 +415,17 @@ class CustomizationProviderClientImpl(
                                         cursor
                                             .getString(enablementActionIntentColumnIndex)
                                             ?.toIntent(affordanceId = affordanceId),
+                                    enablementCancelIntent =
+                                        if (
+                                            Flags
+                                                .enableLockscreenShortcutEnablementDialogCustomization()
+                                        ) {
+                                            cursor
+                                                .getString(enablementCancelIntentColumnIndex)
+                                                ?.toIntent(affordanceId = affordanceId)
+                                        } else {
+                                            null
+                                        },
                                     configureIntent =
                                         cursor
                                             .getString(configureIntentColumnIndex)

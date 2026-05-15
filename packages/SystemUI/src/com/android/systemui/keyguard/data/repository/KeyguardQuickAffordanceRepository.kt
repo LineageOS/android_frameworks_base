@@ -187,6 +187,16 @@ constructor(
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
                             )
                         },
+                    enablementCancelIntent =
+                        if (isCustomizationEnabled) {
+                            disabledPickerState?.enablementCancelIntent?.apply {
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     configureIntent =
                         defaultPickerState?.configureIntent?.apply {
                             addFlags(
