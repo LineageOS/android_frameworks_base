@@ -34,6 +34,8 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -62,6 +64,9 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -88,6 +93,7 @@ import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.thenIf
 import com.android.keyguard.PinShapeAdapter
+import com.android.systemui.Flags.focusAnythingOnBouncer
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.viewmodel.EntryToken.Digit
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
@@ -104,6 +110,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modifier = Modifier) {
+
+    if (focusAnythingOnBouncer()) {
+        DisposableEffect(Unit) { onDispose { viewModel.onPinInputFocusChanged(false) } }
+    }
+
     val hintedPinLength: Int? by viewModel.hintedPinLength.collectAsStateWithLifecycle()
     val shapeAnimations = rememberShapeAnimations(viewModel.pinShapes)
 
@@ -114,6 +125,8 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
     val pinInputWidth = dimensionResource(id = R.dimen.keyguard_password_field_width)
     val roundedShape = remember { RoundedCornerShape(16.dp) }
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_pin_area)
+    val focusRequester = remember { FocusRequester() }
+    val interactionSource = remember { MutableInteractionSource() }
     val pinInputModifier =
         modifier
             .thenIf(isPinDisplayBorderVisible) {
@@ -129,6 +142,17 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
                 isEditable = true
                 password()
             }
+            .thenIf(focusAnythingOnBouncer()) {
+                Modifier.focusRequester(focusRequester)
+                    .onFocusChanged { viewModel.onPinInputFocusChanged(it.isFocused) }
+                    .focusable(interactionSource = interactionSource)
+            }
+
+    // Set the focus, so adb can send the key events for testing and the user can type the pin using
+    // a phyiscal keyboard.
+    if (focusAnythingOnBouncer()) {
+        RequestFocus(focusRequester = focusRequester, viewModel = viewModel)
+    }
 
     // The display comes in two different flavors:
     // 1) hinting: shows a circle (◦) per expected pin input, and dot (●) per entered digit.
@@ -638,4 +662,14 @@ private fun ContentScope.rememberShapeAnimation(@DrawableRes resourceId: Int): L
     }
 
     return loadableAnimation
+}
+
+@Composable
+private fun RequestFocus(focusRequester: FocusRequester, viewModel: PinBouncerViewModel) {
+    val isPinInputFocusRequested = viewModel.isPinInputFocusRequested
+    LaunchedEffect(isPinInputFocusRequested) {
+        if (isPinInputFocusRequested) {
+            focusRequester.requestFocus()
+        }
+    }
 }

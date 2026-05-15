@@ -156,6 +156,12 @@ sealed class AuthMethodBouncerViewModel(
      */
     open fun onKeyEvent(type: KeyEventType, keyCode: Int): Boolean = false
 
+    /**
+     * Invoked when hasFocus changes for the BouncerContent, i.e. when focus enters or leaves the
+     * BouncerContent.
+     */
+    open fun onBouncerContentFocusChanged(hasFocus: Boolean) = Unit
+
     /** Perform authentication result haptics */
     private fun performAuthenticationHapticFeedback(result: AuthenticationResult) {
         if (result == AuthenticationResult.SKIPPED) return

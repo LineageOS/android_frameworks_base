@@ -198,16 +198,63 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     fun isTextFieldFocusRequested_initiallyTrue() =
         kosmos.runTest { assertThat(underTest.isTextFieldFocusRequested).isTrue() }
 
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
     @Test
-    fun isTextFieldFocusRequested_focusGained_becomesFalse() =
+    fun isTextFieldFocusRequested_focusGained_becomesFalse_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isTextFieldFocusRequested_focusLost_becomesTrue_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isTextFieldFocusRequested_focusLostWhileLockedOut_staysFalse_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            setLockout(true)
+
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isTextFieldFocusRequested_lockoutCountdownEnds_becomesTrue_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            setLockout(true)
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            setLockout(false)
+
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
+        }
+
+    @DisableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isTextFieldFocusRequested_focusGained_becomesFalse_withoutFocusAnythingOnBouncer() =
         kosmos.runTest {
             underTest.onTextFieldFocusChanged(isFocused = true)
 
             assertThat(underTest.isTextFieldFocusRequested).isFalse()
         }
 
+    @DisableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
     @Test
-    fun isTextFieldFocusRequested_focusLost_becomesTrue() =
+    fun isTextFieldFocusRequested_focusLost_becomesTrue_withoutFocusAnythingOnBouncer() =
         kosmos.runTest {
             underTest.onTextFieldFocusChanged(isFocused = true)
 
@@ -216,8 +263,9 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isTextFieldFocusRequested).isTrue()
         }
 
+    @DisableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
     @Test
-    fun isTextFieldFocusRequested_focusLostWhileLockedOut_staysFalse() =
+    fun isTextFieldFocusRequested_focusLostWhileLockedOut_staysFalse_withoutFocusAnythingOnBouncer() =
         kosmos.runTest {
             underTest.onTextFieldFocusChanged(isFocused = true)
             setLockout(true)
@@ -227,8 +275,9 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isTextFieldFocusRequested).isFalse()
         }
 
+    @DisableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
     @Test
-    fun isTextFieldFocusRequested_lockoutCountdownEnds_becomesTrue() =
+    fun isTextFieldFocusRequested_lockoutCountdownEnds_becomesTrue_withoutFocusAnythingOnBouncer() =
         kosmos.runTest {
             underTest.onTextFieldFocusChanged(isFocused = true)
             setLockout(true)
@@ -326,8 +375,44 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
                 .isEqualTo(displayId)
         }
 
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
     @Test
-    fun afterSuccessfulAuthentication_focusIsNotRequested() =
+    fun afterSuccessfulAuthentication_focusIsNotRequested_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
+            lockDeviceAndOpenPasswordBouncer()
+
+            // remove focus from text field
+            underTest.onBouncerContentFocusChanged(false)
+            runCurrent()
+
+            // focus should be requested
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
+
+            // simulate text field getting focus
+            underTest.onBouncerContentFocusChanged(true)
+            runCurrent()
+
+            // focus should not be requested anymore
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
+
+            // authenticate successfully.
+            underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
+            underTest.onAuthenticateKeyPressed()
+            runCurrent()
+
+            assertThat(authResult).isTrue()
+
+            // remove focus from text field
+            underTest.onBouncerContentFocusChanged(false)
+            runCurrent()
+            // focus should not be requested again
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
+        }
+
+    @DisableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun afterSuccessfulAuthentication_focusIsNotRequested_withoutFocusAnythingOnBouncer() =
         kosmos.runTest {
             val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
             lockDeviceAndOpenPasswordBouncer()
@@ -522,7 +607,7 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     private fun Kosmos.hideBouncer() {
         val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
         sceneInteractor.hideOverlay(Overlays.Bouncer, "reason")
-        underTest.resetTextFieldFocus()
+        underTest.onBouncerContentFocusChanged(hasFocus = false)
         runCurrent()
 
         assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)

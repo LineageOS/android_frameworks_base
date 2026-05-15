@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
+import com.android.systemui.Flags.focusAnythingOnBouncer
 import com.android.systemui.Flags.showLanguageCodeOnBouncer
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
@@ -104,12 +105,22 @@ constructor(
     /** Informs the UI whether the input method switcher button should be visible. */
     val isImeSwitcherButtonVisible: StateFlow<Boolean> = _isImeSwitcherButtonVisible.asStateFlow()
 
-    /** Whether the text field element currently has focus. */
+    /**
+     * Whether the text field element currently has focus.
+     *
+     * This is unused if the [com.android.systemui.Flags.focusAnythingOnBouncer] flag is enabled.
+     */
     private var isTextFieldFocused: Boolean by mutableStateOf(false)
+
+    /** If `true`, some element of BouncerContent currently has keyboard focus. */
+    private var bouncerContentHasFocus: Boolean by mutableStateOf(false)
 
     /** Whether the UI should request focus on the text field element. */
     val isTextFieldFocusRequested: Boolean
-        get() = isInputEnabled() && !isTextFieldFocused && !wasSuccessfullyAuthenticated
+        get() =
+            if (focusAnythingOnBouncer())
+                (isInputEnabled() && !bouncerContentHasFocus && !wasSuccessfullyAuthenticated)
+            else (isInputEnabled() && !isTextFieldFocused && !wasSuccessfullyAuthenticated)
 
     private val _isPasswordRevealed = MutableStateFlow(false)
     /** Informs the UI whether the password should be currently revealed in clear text. */
@@ -275,6 +286,10 @@ constructor(
 
     /** Notifies that the password text field has gained or lost focus. */
     fun onTextFieldFocusChanged(isFocused: Boolean) {
+        if (focusAnythingOnBouncer()) {
+            return
+        }
+
         isTextFieldFocused = isFocused
     }
 
@@ -289,7 +304,19 @@ constructor(
     }
 
     fun resetTextFieldFocus() {
+        if (focusAnythingOnBouncer()) {
+            return
+        }
+
         isTextFieldFocused = false
+    }
+
+    override fun onBouncerContentFocusChanged(hasFocus: Boolean) {
+        if (!focusAnythingOnBouncer()) {
+            return
+        }
+
+        this.bouncerContentHasFocus = hasFocus
     }
 
     @AssistedFactory
