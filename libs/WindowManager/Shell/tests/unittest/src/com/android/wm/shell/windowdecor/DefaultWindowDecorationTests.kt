@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.Region
@@ -578,19 +577,23 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         testScope.testScheduler.runCurrent()
 
         // Initially hidden
-        assertFalse((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
 
         // Swipe from top
         decoration.onSwipeFromTop()
         testScope.testScheduler.runCurrent()
 
         // Visible after swipe
-        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
 
         // Advance time by the timeout + 50ms buffer
         testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS + 50)
         testScope.testScheduler.runCurrent()
-        assertFalse((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
     }
 
     @Test
