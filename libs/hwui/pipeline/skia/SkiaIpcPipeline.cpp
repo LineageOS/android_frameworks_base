@@ -309,8 +309,8 @@ void SkiaIpcPipeline::mergeWithNextTransaction(SurfaceComposerClient::Transactio
                                                uint64_t frameNumber) {
     std::lock_guard<std::mutex> lg(mLock);
     // BLASTBufferQueue uses mLastAcquiredFrameNumber...are we off by one here?
-    if (getFrameNumber() >= frameNumber) {
-        t->apply();
+    if (getFrameNumber() > frameNumber) {
+        t->setApplyToken(mApplyToken).apply();
     } else {
         mPendingTransactions.emplace_back(frameNumber, *t);
         t->clear();
