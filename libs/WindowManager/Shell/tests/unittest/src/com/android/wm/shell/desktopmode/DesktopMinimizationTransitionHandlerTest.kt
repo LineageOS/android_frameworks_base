@@ -34,6 +34,7 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.transition.Transitions
 import org.junit.Assert.assertFalse
@@ -57,17 +58,21 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
     private val closingTaskLeash = mock<SurfaceControl>()
     private val displayController = mock<DisplayController>()
     private val taskbarIconPositionLocator = mock<ITaskbarIconPositionLocator>()
+    private val desktopModeAnimationConfig = mock<DesktopModeAnimationConfig>()
 
     private lateinit var handler: DesktopMinimizationTransitionHandler
 
     @Before
     fun setUp() {
+        whenever(desktopModeAnimationConfig.getMinimizeWindowDuration(any()))
+            .thenReturn(MINIMIZE_DURATION_MS)
         handler =
             DesktopMinimizationTransitionHandler(
                 testExecutor,
                 testExecutor,
                 displayController,
                 mock<Handler>(),
+                desktopModeAnimationConfig,
             )
         whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
     }
@@ -218,4 +223,8 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
             .setActivityType(ACTIVITY_TYPE_STANDARD)
             .setWindowingMode(windowingMode)
             .build()
+
+    private companion object {
+        const val MINIMIZE_DURATION_MS = 250L
+    }
 }

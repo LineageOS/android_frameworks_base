@@ -1637,9 +1637,10 @@ public abstract class WMShellModule {
             @ShellMainThread ShellExecutor mainExecutor,
             @ShellAnimationThread ShellExecutor animExecutor,
             DisplayController displayController,
-            @ShellAnimationThread Handler mainHandler) {
+            @ShellAnimationThread Handler mainHandler,
+            DesktopModeAnimationConfig animationConfig) {
         return new DesktopMinimizationTransitionHandler(mainExecutor, animExecutor,
-                displayController, mainHandler);
+                displayController, mainHandler, animationConfig);
     }
 
     @WMSingleton

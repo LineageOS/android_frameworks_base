@@ -22,6 +22,7 @@ import android.graphics.PointF
 import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
+import android.view.Display
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
@@ -33,6 +34,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionCallback
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -54,6 +56,7 @@ class DesktopMinimizationTransitionHandler(
     private val animExecutor: ShellExecutor,
     private val displayController: DisplayController,
     private val animHandler: Handler,
+    private val desktopModeAnimationConfig: DesktopModeAnimationConfig,
 ) : Transitions.TransitionHandler {
 
     private var iconPositionLocator: ITaskbarIconPositionLocator? = null
@@ -217,6 +220,8 @@ class DesktopMinimizationTransitionHandler(
         startAnimDelay: Duration,
         targetPosition: PointF?,
     ): Animator {
+        val displayId = change.taskInfo?.displayId ?: Display.DEFAULT_DISPLAY
+        val duration = desktopModeAnimationConfig.getMinimizeWindowDuration(displayId)
         return create(
             displayContext,
             change,
@@ -226,6 +231,7 @@ class DesktopMinimizationTransitionHandler(
             animHandler,
             startAnimDelay,
             targetPosition = targetPosition,
+            durationOverrideMs = duration,
         )
     }
 
