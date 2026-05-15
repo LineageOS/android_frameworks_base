@@ -16,6 +16,10 @@
 
 package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -226,49 +230,60 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
     val stateDescriptionText =
         stringResource(if (checked) R.string.switch_bar_on else R.string.switch_bar_off)
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier =
             Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(
+                        focusRingShape = RoundedCornerShape(8.dp),
+                        enableFocusIndication = true,
+                    )
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) { targetsViewModel.setCaptureAudio(!checked) }
+                .padding(horizontal = 8.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Switch
                     toggleableState = ToggleableState(checked)
                     stateDescription = stateDescriptionText
-                }
-                .clickable { targetsViewModel.setCaptureAudio(!checked) },
+                },
     ) {
         LoadingIcon(
-            icon =
-                loadIcon(
-                        viewModel = targetsViewModel,
-                        resId = R.drawable.ic_speaker_on,
-                        contentDescription = null,
-                    )
-                    .value,
+            icon = loadIcon(
+                viewModel = targetsViewModel,
+                resId = R.drawable.ic_speaker_on,
+                contentDescription = null
+            ).value,
             modifier = Modifier.size(24.dp).padding(2.dp),
         )
         Text(
             text = stringResource(R.string.screen_share_audio_sharing_text),
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         )
         Switch(
             checked = checked,
             onCheckedChange = null,
             modifier = Modifier.height(20.dp).width(52.dp).clearAndSetSemantics {},
-            thumbContent =
-                if (checked) {
-                    {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
-                },
+            thumbContent = if (checked) {
+                {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
         )
     }
 }
