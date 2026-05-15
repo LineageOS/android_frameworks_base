@@ -21,7 +21,7 @@ import com.android.systemui.kosmos.Kosmos
 
 val Kosmos.commandRegistry: CommandRegistry by
     Kosmos.Fixture {
-        CommandRegistry(
+        CommandRegistryImpl(
             context = applicationContext,
             // Immediately run anything that comes in
             mainExecutor = { command -> command.run() },

@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.commandline
 
+import androidx.annotation.VisibleForTesting
+
 /**
  * [CommandParser] defines the collection of tokens which can be parsed from an incoming command
  * list, and parses them into their respective containers. Supported tokens are of the following
@@ -269,7 +271,8 @@ class CommandParser {
         _subCommands.add(new)
     }
 
-    internal fun flag(longName: String, shortName: String? = null, description: String = ""): Flag {
+    @VisibleForTesting
+    fun flag(longName: String, shortName: String? = null, description: String = ""): Flag {
         checkCliNames(shortName, longName)?.let {
             throw IllegalArgumentException("Detected reused flag name ($it)")
         }
@@ -280,7 +283,8 @@ class CommandParser {
         return flag
     }
 
-    internal fun <T : Any> param(
+    @VisibleForTesting
+    fun <T : Any> param(
         longName: String,
         shortName: String? = null,
         description: String = "",
@@ -302,7 +306,8 @@ class CommandParser {
         return param
     }
 
-    internal fun <T : ParseableCommand> subCommand(command: T): OptionalSubCommand<T> {
+    @VisibleForTesting
+    fun <T : ParseableCommand> subCommand(command: T): OptionalSubCommand<T> {
         checkCliNames(null, command.name)?.let {
             throw IllegalArgumentException("Cannot re-use name for subcommand ($it)")
         }

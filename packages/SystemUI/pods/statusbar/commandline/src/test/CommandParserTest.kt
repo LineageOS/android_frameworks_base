@@ -148,6 +148,7 @@ class CommandParserTest : SysuiTestCase() {
         val cmd =
             object : ParseableCommand("test") {
                 val flag by flag("flag1")
+
                 override fun execute(pw: PrintWriter) {}
             }
 
@@ -166,6 +167,7 @@ class CommandParserTest : SysuiTestCase() {
         val cmd =
             object : ParseableCommand("test") {
                 val flag by parser.flag("flag1")
+
                 override fun execute(pw: PrintWriter) {}
             }
 
@@ -180,15 +182,7 @@ class CommandParserTest : SysuiTestCase() {
         val optionalParam by parser.param("-p", valueParser = Type.Int)
         val requiredParam by parser.require(parser.param("-p2", valueParser = Type.Boolean))
 
-        parser.parse(
-            listOf(
-                "-f",
-                "-p",
-                "123",
-                "-p2",
-                "false",
-            )
-        )
+        parser.parse(listOf("-f", "-p", "123", "-p2", "false"))
 
         assertTrue(flag)
         assertThat(optionalParam).isEqualTo(123)
@@ -201,12 +195,7 @@ class CommandParserTest : SysuiTestCase() {
         val optionalParam by parser.param("-p", valueParser = Type.Int)
         val requiredParam by parser.require(parser.param("-p2", valueParser = Type.Boolean))
 
-        parser.parse(
-            listOf(
-                "-p2",
-                "true",
-            )
-        )
+        parser.parse(listOf("-p2", "true"))
 
         assertFalse(flag)
         assertThat(optionalParam).isNull()

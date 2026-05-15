@@ -20,10 +20,10 @@ import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import org.junit.Assert.assertThrows
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.util.concurrent.Executor
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,7 +55,7 @@ class CommandRegistryTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        registry = CommandRegistry(context, inLineExecutor)
+        registry = CommandRegistryImpl(context, inLineExecutor)
     }
 
     @Test

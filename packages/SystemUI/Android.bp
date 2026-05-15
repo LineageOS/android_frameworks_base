@@ -376,7 +376,6 @@ filegroup {
         "tests/src/**/systemui/statusbar/gesture/GenericGestureDetectorTest.kt",
         "tests/src/**/systemui/statusbar/events/SystemStatusAnimationSchedulerImplTest.kt",
         "tests/src/**/systemui/statusbar/connectivity/MobileStateTest.kt",
-        "tests/src/**/systemui/statusbar/commandline/CommandParserTest.kt",
         "tests/src/**/systemui/statusbar/LockscreenShadeTransitionControllerTest.kt",
         "tests/src/**/systemui/statusbar/LightRevealScrimTest.kt",
         "tests/src/**/systemui/shade/transition/LargeScreenShadeInterpolatorImplTest.kt",
