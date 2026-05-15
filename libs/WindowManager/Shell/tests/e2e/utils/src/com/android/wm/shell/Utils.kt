@@ -140,6 +140,32 @@ object Utils {
             .waitForAndVerify()
     }
 
+    /**
+     * Checks whether the window bounds are close enough to the display size to be considered
+     * maximized.
+     *
+     * @param wmHelper the window manager state helper to get window region.
+     * @param componentMatcher the matcher for the activity component.
+     * @param threshold the threshold ratio to consider a window maximized, defaults to 0.85.
+     * @return true if the window is maximized, false otherwise.
+     */
+    fun isWindowMaximized(
+        wmHelper: WindowManagerStateHelper,
+        componentMatcher: android.tools.traces.component.IComponentNameMatcher,
+        threshold: Double = 0.85,
+    ): Boolean {
+        val windowRect = wmHelper.getWindowRegion(componentMatcher).bounds
+        val displayWidth = device.displayWidth
+        val displayHeight = device.displayHeight
+        android.util.Log.d(
+            "TestUtils",
+            "windowRect: $windowRect, display: ${displayWidth}x${displayHeight}",
+        )
+
+        return windowRect.width() > displayWidth * threshold &&
+            windowRect.height() > displayHeight * threshold
+    }
+
     /** Clears remembered bounds for all packages. */
     fun clearAllRememberedDesktopBounds() {
         try {
