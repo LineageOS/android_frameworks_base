@@ -1627,7 +1627,7 @@ public final class ProcessList extends ProcessListInternal
      * of mAppZygotes in ProcessList.
      */
     private static String makeAppZygoteName(ProcessRecord app) {
-        final boolean isNativeService = app.getHostingRecord().usesNativeAppZygote();
+        final boolean isNativeService = app.getHostingRecord().isNativeService();
         final String suffix = isNativeService ? NATIVE_ZYGOTE_SUFFIX : MANAGED_ZYGOTE_SUFFIX;
         return (app.info.processName + suffix).intern();
     }
@@ -2373,7 +2373,7 @@ public final class ProcessList extends ProcessListInternal
                 appInfo.packageName = app.getHostingRecord().getDefiningPackageName();
                 appInfo.uid = uid;
                 appZygote = newAppZygote(appInfo, app.processInfo, uid, firstUid, lastUid,
-                                          app.getHostingRecord().usesNativeAppZygote(),
+                                          app.getHostingRecord().isNativeService(),
                                           appZygoteName);
                 mAppZygotes.put(appZygoteName, uid, appZygote);
                 zygoteProcessList = new ArrayList<ProcessRecord>();

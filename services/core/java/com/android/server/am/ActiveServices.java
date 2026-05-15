@@ -6242,7 +6242,7 @@ public final class ActiveServices {
         HostingRecord hostingRecord = new HostingRecord(
                 hostingType, r.instanceName,
                 r.definingPackageName, r.definingUid, r.serviceInfo.processName,
-                getHostingRecordTriggerType(r), isPcc, r.mRecentCallingUid,
+                getHostingRecordTriggerType(r), r.mIsNativeIsolated, isPcc, r.mRecentCallingUid,
                 r.getRecentCallerProcessName());
         ProcessRecord app;
 
@@ -6320,10 +6320,15 @@ public final class ActiveServices {
                 app = r.isolationHostProc;
                 if (WebViewZygote.isMultiprocessEnabled()
                         && r.serviceInfo.packageName.equals(WebViewZygote.getPackageName())) {
-                    hostingRecord = HostingRecord.byWebviewZygote(hostingType, r.instanceName,
-                            r.definingPackageName,
-                            r.definingUid, r.serviceInfo.processName,
-                            r.mRecentCallingUid, r.getRecentCallerProcessName());
+                    // The WebView Zygote variant must match the service type: Native WebView Zygote
+                    // cannot host Java services (e.g., JS Sandbox), and Java WebView Zygote cannot
+                    // host native-only services (e.g., native-only WebView renderer).
+                    if (WebViewZygote.isNativeWebViewZygoteEnabled() == r.mIsNativeIsolated) {
+                        hostingRecord = HostingRecord.byWebviewZygote(hostingType, r.instanceName,
+                                r.definingPackageName,
+                                r.definingUid, r.serviceInfo.processName, r.mIsNativeIsolated,
+                                r.mRecentCallingUid, r.getRecentCallerProcessName());
+                    }
                 }
                 if ((r.serviceInfo.flags & ServiceInfo.FLAG_USE_APP_ZYGOTE) != 0) {
                     boolean isNativeService =

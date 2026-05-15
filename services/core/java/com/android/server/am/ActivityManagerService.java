@@ -154,6 +154,8 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.internal.util.FrameworkStatsLog.EXTRA_INTENT_KEYS_COLLECTED_ON_SERVER;
 import static com.android.internal.util.FrameworkStatsLog.INTENT_CREATOR_TOKEN_ADDED;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE;
 import static com.android.internal.util.FrameworkStatsLog.UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NEW_MUTABLE_IMPLICIT_PENDING_INTENT_RETRIEVED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_BY_RULES;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_PER_MANIFEST;
@@ -5970,6 +5972,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                         .emit();
             }
 
+            final int hostingZygoteVariant = hostingRecord.isNativeService()
+                    ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
+                    : PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+
             FrameworkStatsLog.write(
                     FrameworkStatsLog.PROCESS_START_TIME,
                     app.info.uid,
@@ -5988,7 +5994,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     hostingRecord.getCallerProcessName(),
                     hostingRecord.getHostingAuthority(),
                     hostingRecord.isProviderStable(),
-                    hostingRecord.getHostingZygote());
+                    hostingRecord.getHostingZygote(),
+                    hostingZygoteVariant);
         }
     }
 

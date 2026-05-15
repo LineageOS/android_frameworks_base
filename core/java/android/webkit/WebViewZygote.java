@@ -76,10 +76,21 @@ public class WebViewZygote {
     }
 
     /**
+     * Returns whether the Native WebView Zygote is enabled for the currently loaded WebView
+     * package.
+     * @hide
+     */
+    public static boolean isNativeWebViewZygoteEnabled() {
+        synchronized (sLock) {
+            return isNativeWebViewZygoteEnabledForPackage(sPackage);
+        }
+    }
+
+    /**
      * Returns whether the Native WebView Zygote is enabled for the given package.
      * @hide
      */
-    public static boolean isNativeWebViewZygoteEnabled(PackageInfo pkg) {
+    public static boolean isNativeWebViewZygoteEnabledForPackage(PackageInfo pkg) {
         if (!Flags.nativeWebviewZygote() || pkg == null) {
             return false;
         }
@@ -129,7 +140,7 @@ public class WebViewZygote {
             final int[] sharedAppGid = {
                     UserHandle.getSharedAppGid(UserHandle.getAppId(sPackage.applicationInfo.uid)) };
 
-            final boolean useNativeWebViewZygote = isNativeWebViewZygoteEnabled(sPackage);
+            final boolean useNativeWebViewZygote = isNativeWebViewZygoteEnabledForPackage(sPackage);
             final IZygoteProcess zygoteProcess = useNativeWebViewZygote
                     ? Process.NATIVE_ZYGOTE_PROCESS : Process.ZYGOTE_PROCESS;
             final String zygoteName = useNativeWebViewZygote
