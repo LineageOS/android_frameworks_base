@@ -490,9 +490,9 @@ class SceneTransitionLayoutStateTest {
         assertThat(cujWhenStarting[cToA]).isEqualTo(3)
     }
 
+    // Regression test for b/462237692.
     @OptIn(InternalComposeApi::class)
     @Test
-    // Regression test for b/462237692.
     fun composingStlStateOnDetachedViewDoesNotThrow() {
         lateinit var composeView: ComposeView
         var composeStlState by mutableStateOf(false)
@@ -525,8 +525,8 @@ class SceneTransitionLayoutStateTest {
         rule.waitForIdle()
     }
 
-    @Test
     // Regression test for b/467108447.
+    @Test
     fun readProgressDirectlyAfterTransitionIsStarted() = runMonotonicClockTest {
         val state =
             MutableSceneTransitionLayoutStateForTests(
@@ -538,8 +538,8 @@ class SceneTransitionLayoutStateTest {
         state.hideOverlay(OverlayA, animationScope = this)
     }
 
-    @Test
     // Regression test for the first part of b/482599730.
+    @Test
     fun exceptionThrownWhenStartingTransitionIsNotLost() {
         val errorMessage = "error message"
         val exception =

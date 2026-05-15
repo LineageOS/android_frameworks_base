@@ -18,8 +18,6 @@ package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
 import androidx.collection.ArraySet
-import androidx.collection.MutableScatterMap
-import androidx.collection.ScatterMap
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
@@ -29,11 +27,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -65,6 +61,7 @@ import com.android.compose.animation.scene.UserActionResult.ShowOverlay.HideCurr
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.Overlay
 import com.android.compose.animation.scene.content.Scene
+import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StateLogger
@@ -411,7 +408,6 @@ internal class SceneTransitionLayoutImpl(
                             )
 
                         scenes[key] = scene
-                        updateParentAboutAddedContent(key)
 
                         if (alwaysCompose) {
                             (scenesToAlwaysCompose
@@ -468,7 +464,6 @@ internal class SceneTransitionLayoutImpl(
                                 alwaysCompose,
                             )
                         overlays[key] = overlay
-                        updateParentAboutAddedContent(key)
 
                         if (alwaysCompose) {
                             (overlaysToAlwaysCompose
@@ -482,74 +477,31 @@ internal class SceneTransitionLayoutImpl(
             }
             .builder()
 
-        scenesToRemove.forEach {
-            scenes.remove(it)
-            updateParentAboutRemovedContent(it)
-        }
-        overlaysToRemove.forEach {
-            overlays.remove(it)
-            updateParentAboutRemovedContent(it)
-        }
+        scenesToRemove.forEach { scenes.remove(it) }
+        overlaysToRemove.forEach { overlays.remove(it) }
     }
 
-    private fun updateParentAboutAddedContent(key: ContentKey) {
+    internal fun syncParentWithCurrentContents() {
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.nestedStateMap
-        val childContentToChild = currentChildren[parent.inContent] ?: MutableScatterMap()
+        val parentState = parent.layoutImpl.state
+        val contentStateObj = parentState.contentState.getOrPut(parent.inContent) { ContentState() }
 
-        val newChildContentToChild =
-            MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(childContentToChild)
-                put(key, state)
-            }
+        val parentNested = contentStateObj.nestedContentToState
 
-        parent.layoutImpl.state.nestedStateMap =
-            MutableScatterMap<
-                    ContentKey,
-                    ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                >()
-                .apply {
-                    putAll(currentChildren)
-                    put(parent.inContent, newChildContentToChild)
-                }
-    }
+        parentNested.removeIf { key, value ->
+            value === state && !scenes.containsKey(key) && !overlays.containsKey(key)
+        }
 
-    private fun updateParentAboutRemovedContent(key: ContentKey) {
-        if (!Flags.redesignElementState()) return
-        if (ancestors.isEmpty()) return
-        val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.nestedStateMap
-        val childContentToChild = currentChildren[parent.inContent] ?: return
-        childContentToChild[key] ?: return
+        scenes.keys.forEach { key -> parentNested[key] = state }
+        overlays.keys.forEach { key -> parentNested[key] = state }
 
-        val newChildContentToChild =
-            MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(childContentToChild)
-                remove(key)
-            }
-
-        if (newChildContentToChild.isEmpty()) {
-            parent.layoutImpl.state.nestedStateMap =
-                MutableScatterMap<
-                        ContentKey,
-                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                    >()
-                    .apply {
-                        putAll(currentChildren)
-                        remove(parent.inContent)
-                    }
-        } else {
-            parent.layoutImpl.state.nestedStateMap =
-                MutableScatterMap<
-                        ContentKey,
-                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                    >()
-                    .apply {
-                        putAll(currentChildren)
-                        put(parent.inContent, newChildContentToChild)
-                    }
+        if (
+            contentStateObj.nestedContentToState.isEmpty() &&
+                contentStateObj.nestedElementToState.isEmpty()
+        ) {
+            parentState.contentState.remove(parent.inContent)
         }
     }
 
@@ -557,42 +509,14 @@ internal class SceneTransitionLayoutImpl(
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.nestedStateMap
-        val childContentToChild = currentChildren[parent.inContent] ?: return
-
-        val newChildContentToChild =
-            MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(childContentToChild)
-            }
-
-        val keysToRemove = mutableListOf<ContentKey>()
-        newChildContentToChild.forEach { key, value ->
-            if (value === state) {
-                keysToRemove.add(key)
-            }
-        }
-        keysToRemove.forEach { newChildContentToChild.remove(it) }
-
-        if (newChildContentToChild.isEmpty()) {
-            parent.layoutImpl.state.nestedStateMap =
-                MutableScatterMap<
-                        ContentKey,
-                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                    >()
-                    .apply {
-                        putAll(currentChildren)
-                        remove(parent.inContent)
-                    }
-        } else {
-            parent.layoutImpl.state.nestedStateMap =
-                MutableScatterMap<
-                        ContentKey,
-                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
-                    >()
-                    .apply {
-                        putAll(currentChildren)
-                        put(parent.inContent, newChildContentToChild)
-                    }
+        val parentState = parent.layoutImpl.state
+        val contentStateObj = parentState.contentState[parent.inContent] ?: return
+        contentStateObj.nestedContentToState.removeIf { _, value -> value === state }
+        if (
+            contentStateObj.nestedContentToState.isEmpty() &&
+                contentStateObj.nestedElementToState.isEmpty()
+        ) {
+            parentState.contentState.remove(parent.inContent)
         }
     }
 

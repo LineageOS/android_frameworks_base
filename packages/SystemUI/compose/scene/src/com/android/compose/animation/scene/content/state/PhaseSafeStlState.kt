@@ -17,6 +17,7 @@
 package com.android.compose.animation.scene.content.state
 
 import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutStateImpl
 
 /**
@@ -48,5 +49,13 @@ internal interface PhaseSafeStlState {
      * @param parentContent the parent content where the NestedSTL is located in
      * @param childContent one of the contents that the NestedSTL has
      */
-    fun getChildState(parentContent: ContentKey, childContent: ContentKey): PhaseSafeStlState?
+    fun getNestedState(parentContent: ContentKey, childContent: ContentKey): PhaseSafeStlState?
+
+    /**
+     * Return the child state if it exists.
+     *
+     * @param parentContent the parent content where the NestedSTL is located in
+     * @param elementKey the element that is composed in the child STL
+     */
+    fun getNestedState(parentContent: ContentKey, elementKey: ElementKey): PhaseSafeStlState?
 }

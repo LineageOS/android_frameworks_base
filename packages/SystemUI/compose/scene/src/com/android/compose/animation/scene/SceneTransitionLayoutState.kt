@@ -23,7 +23,6 @@ import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
 import androidx.collection.ArraySet
 import androidx.collection.MutableScatterMap
-import androidx.collection.ScatterMap
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -40,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastForEach
+import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import kotlinx.coroutines.CoroutineScope
@@ -395,11 +395,11 @@ fun HoistedSceneTransitionLayoutState(
  *   transition in case the first composition of a content takes a lot of time and we are going to
  *   miss that first frame.
  */
+// TODO(b/450236706): Remove this factory.
 @Deprecated(
     "Use HoistedSceneTransitionLayoutState() instead",
     replaceWith = ReplaceWith("HoistedSceneTransitionLayoutState()"),
 )
-// TODO(b/450236706): Remove this factory.
 fun MutableSceneTransitionLayoutState(
     initialScene: SceneKey,
     motionScheme: MotionScheme,
@@ -422,7 +422,8 @@ fun MutableSceneTransitionLayoutState(
             override val coroutineScope: CoroutineScope
                 get() =
                     error(
-                        "animationScope must be provided when using the deprecated MutableSceneTransitionLayoutState factory"
+                        "animationScope must be provided when using the deprecated " +
+                            "MutableSceneTransitionLayoutState factory"
                     )
 
             override var transitions: SceneTransitions = transitions
@@ -525,9 +526,11 @@ internal class MutableSceneTransitionLayoutStateImpl(
 ) : MutableSceneTransitionLayoutState, PhaseSafeStlState {
     interface UiDelegate {
         val coroutineScope: CoroutineScope
+
         // TODO(b/450236706): Make this a `val`.
         var transitions: SceneTransitions
         val motionScheme: MotionScheme
+
         // TODO(b/450236706): Make this non nullable
         val viewRootImpl: ViewRootImpl?
     }
@@ -569,30 +572,24 @@ internal class MutableSceneTransitionLayoutStateImpl(
             }
         }
 
-    /**
-     * From the perspective of the (this) parent this maps the parent content in which the NestedSTL
-     * appears in to its NestedSTL states. The NestedSTL states are organized in a map in itself,
-     * which maps the child's content to its state.
-     *
-     * So effectively to get to a child state you need to know which parent content it appears in
-     * and then know any of the content you look for in the child. e.g.: Lockscreen (parent content)
-     * contains a NestedSTL, and it has two contents: SmallClock and LargeClock. To get the nested
-     * State you query `nestedStateMap[Lockscreen][SmallClock]`. The first map value will be unique
-     * while the inner map value is not unique as it maps all child contents to the same
-     * [MutableSceneTransitionLayoutStateImpl].
-     */
-    var nestedStateMap:
-        ScatterMap<ContentKey, ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>> by
-        mutableStateOf(MutableScatterMap())
+    /** A map between the content and its state */
+    val contentState: MutableScatterMap<ContentKey, ContentState> = MutableScatterMap()
 
     override var phaseSafeTransitionStates: List<TransitionState> by
         mutableStateOf(transitionStates)
 
-    override fun getChildState(
+    override fun getNestedState(
         parentContent: ContentKey,
         childContent: ContentKey,
     ): PhaseSafeStlState? {
-        return nestedStateMap[parentContent]?.get(childContent)
+        return contentState[parentContent]?.nestedContentToState?.get(childContent)
+    }
+
+    override fun getNestedState(
+        parentContent: ContentKey,
+        elementKey: ElementKey,
+    ): PhaseSafeStlState? {
+        return contentState[parentContent]?.nestedElementToState?.get(elementKey)
     }
 
     override val idleRepresentation: TransitionState.Idle by derivedStateOf {
@@ -989,21 +986,21 @@ internal class MutableSceneTransitionLayoutStateImpl(
         sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
         sb.append(", transitionStates=$transitionStates)")
 
-        nestedStateMap.forEach { content, childContentToChild ->
+        contentState.forEach { content, state ->
             sb.appendLine()
             sb.append("  ".repeat(depth))
             sb.append("└─ In content: ${content.debugName}")
 
             val printedStates = mutableSetOf<PhaseSafeStlState>()
-            childContentToChild.forEach { _, state ->
-                if (printedStates.add(state)) {
+            state.nestedContentToState.forEach { _, childState ->
+                if (printedStates.add(childState)) {
                     sb.appendLine()
-                    state.buildStringTree(sb, depth + 2)
+                    childState.buildStringTree(sb, depth + 2)
                     sb.appendLine()
                     sb.append("  ".repeat(depth + 2))
                     sb.append("Child has content: ")
-                    childContentToChild.forEach { key, value ->
-                        if (state === value) {
+                    state.nestedContentToState.forEach { key, value ->
+                        if (childState === value) {
                             sb.append(key.debugName)
                             sb.append(", ")
                         }

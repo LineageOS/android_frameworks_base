@@ -54,6 +54,7 @@ import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.lerp
 import com.android.compose.animation.scene.Element.State
 import com.android.compose.animation.scene.content.Content
+import com.android.compose.animation.scene.content.state.ContentState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig
 import com.android.compose.animation.scene.debug.debugElement
@@ -249,6 +250,7 @@ internal class ElementNode(
         super.onAttach()
         updateElementAndContentValues()
         addNodeToContentState()
+        addElementToStlTree(key)
         log { "onAttach()" }
     }
 
@@ -296,8 +298,33 @@ internal class ElementNode(
 
         removeNodeFromContentState()
         maybePruneMaps(layoutImpl, element, stateInContent)
+        removeElementFromStlTree(key)
 
         _element = null
+    }
+
+    private fun addElementToStlTree(elementKey: ElementKey) {
+        layoutImpl.ancestors.fastForEachIndexed { index, ancestor ->
+            val nestedState =
+                layoutImpl.ancestors.getOrNull(index + 1)?.layoutImpl?.state ?: layoutImpl.state
+            val ancestorState = ancestor.layoutImpl.state
+            val contentState =
+                ancestorState.contentState.getOrPut(ancestor.inContent) { ContentState() }
+
+            contentState.addNestedElement(elementKey, nestedState)
+        }
+    }
+
+    private fun removeElementFromStlTree(elementKey: ElementKey) {
+        layoutImpl.ancestors.fastForEach { ancestor ->
+            val ancestorState = ancestor.layoutImpl.state
+            val contentState =
+                ancestorState.contentState[ancestor.inContent]
+                    ?: error(
+                        "Content ${ancestor.inContent.debugName} not found in ancestor ${ancestorState.contentState}"
+                    )
+            contentState.removeNestedElement(elementKey)
+        }
     }
 
     private fun removeNodeFromContentState() {
@@ -314,6 +341,8 @@ internal class ElementNode(
         this.currentTransitionStates = currentTransitionStates
 
         removeNodeFromContentState()
+        removeElementFromStlTree(this.key)
+        addElementToStlTree(key)
 
         val prevElement = this.element
         val prevElementState = this.stateInContent
@@ -1082,8 +1111,11 @@ private inline fun <T> setPlacementInterruptionDelta(
     // If the element is shared, also set the delta on the other content so that it is used by that
     // content if we start overscrolling it and change the content where the element is placed.
     val otherContent =
-        if (stateInContent.contents.last() == transition.fromContent) transition.toContent
-        else transition.fromContent
+        if (stateInContent.contents.last() == transition.fromContent) {
+            transition.toContent
+        } else {
+            transition.fromContent
+        }
     val otherContentState = element.stateByContent[otherContent] ?: return
     if (isSharedElementEnabled(element.key, transition)) {
         setter(otherContentState, delta)
@@ -1873,8 +1905,11 @@ private inline fun <T> interpolateSharedElement(
                                     end,
                                 )
                             }
-                        if (previewTargetValue == start) start
-                        else lerp(start, previewTargetValue, transition.previewProgress)
+                        if (previewTargetValue == start) {
+                            start
+                        } else {
+                            lerp(start, previewTargetValue, transition.previewProgress)
+                        }
                     }
                 }
 
