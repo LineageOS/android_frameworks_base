@@ -20,7 +20,9 @@ import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
+import com.android.wm.shell.desktopmode.trampolines.TrampolineLaunchTransitionObserver
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
@@ -34,6 +36,7 @@ class DesktopInOrderTransitionObserver(
     private val desktopImeHandler: Optional<DesktopImeHandler>,
     private val desktopBackNavTransitionObserver: Optional<DesktopBackNavTransitionObserver>,
     private val desktopModeLoggerTransitionObserver: DesktopModeLoggerTransitionObserver,
+    private val trampolineLaunchTransitionObserver: TrampolineLaunchTransitionObserver,
 ) : Transitions.TransitionObserver {
 
     override fun onTransitionReady(
@@ -50,13 +53,13 @@ class DesktopInOrderTransitionObserver(
         // TODO(b/367268953): Remove when DesktopTaskListener is introduced and the repository
         //  is updated from there **before** the |mWindowDecorViewModel| methods are invoked.
         //  Otherwise window decoration relayout won't run with the immersive state up to date.
-        if (!com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) {
+        if (!Flags.disableDesktopWindowingFullImmersive()) {
             desktopImmersiveController.ifPresent {
                 it.onTransitionReady(transition, info, startT, finishT)
             }
         }
 
-        if (!com.android.window.flags.Flags.enableDesktopFocusObserverPipelineFix()) {
+        if (!Flags.enableDesktopFocusObserverPipelineFix()) {
             // Update focus state first to ensure the correct state can be queried from listeners.
             // TODO(371503964): Remove this once the unified task repository is ready.
             focusTransitionObserver.updateFocusState(info)
@@ -66,6 +69,9 @@ class DesktopInOrderTransitionObserver(
         desktopImeHandler.ifPresent { it.onTransitionReady(transition, info) }
         desktopBackNavTransitionObserver.ifPresent { it.onTransitionReady(transition, info) }
         desktopModeLoggerTransitionObserver.onTransitionReady(transition, info, startT, finishT)
+        if (Flags.trampolineLaunchTaskCleanup()) {
+            trampolineLaunchTransitionObserver.onTransitionReady(info)
+        }
     }
 
     override fun onTransitionStarting(transition: IBinder) {
