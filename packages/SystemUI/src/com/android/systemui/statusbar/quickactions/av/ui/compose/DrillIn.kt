@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,8 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewModel
 
@@ -52,7 +53,7 @@ fun DrillIn(
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().testTag("drill_in_header_box")) {
             IconButton(
                 onClick = { returnToMainPage() },
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -67,9 +68,7 @@ fun DrillIn(
                 )
             }
             Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 56.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 56.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -77,6 +76,9 @@ fun DrillIn(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = Int.MAX_VALUE,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier.testTag("drill_in_title"),
                 )
                 subtitle?.let {
                     Text(
@@ -84,6 +86,9 @@ fun DrillIn(
                         style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = Int.MAX_VALUE,
+                        overflow = TextOverflow.Visible,
+                        modifier = Modifier.testTag("drill_in_subtitle"),
                     )
                 }
             }
