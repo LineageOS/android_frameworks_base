@@ -330,7 +330,10 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
                 whenever(isPrivateProfile).thenReturn(userType == PRIVATE)
             }
         whenever(userManager.getUserInfo(userId)).thenReturn(userInfo)
-        return GroupedTaskInfo.forFullscreenTasks(createTaskInfo(taskId, userId, isVisible))
+        return GroupedTaskInfo.forFullscreenTasks(
+            createTaskInfo(taskId, userId, isVisible),
+            /* taskExtras= */ null,
+        )
     }
 
     private fun createDeskTask(
@@ -339,7 +342,7 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
         isVisible: Boolean = false,
     ): GroupedTaskInfo {
         val taskInfos = taskIds.map { createTaskInfo(it, userId, isVisible) }
-        return GroupedTaskInfo.forDeskTasks(1, 0, taskInfos, emptySet())
+        return GroupedTaskInfo.forDeskTasks(1, 0, taskInfos, emptySet(), /* taskExtras= */ null)
     }
 
     private fun createTaskPair(
@@ -353,6 +356,7 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
             createTaskInfo(taskId1, userId1, isVisible),
             createTaskInfo(taskId2, userId2, isVisible),
             SplitBounds(Rect(), Rect(), taskId1, taskId2, SNAP_TO_2_50_50),
+            /* taskExtras= */ null,
         )
 
     private fun createTaskInfo(taskId: Int, userId: Int, isVisible: Boolean = false) =

@@ -68,6 +68,12 @@ public class Task {
         public long lastActiveTime;
 
         /**
+         * The last time the task was focused by the user.
+         */
+        @ViewDebug.ExportedProperty(category = "recents")
+        public long lastFocusedTime;
+
+        /**
          * The id of the task was running from which display.
          */
         @ViewDebug.ExportedProperty(category = "recents")
@@ -132,19 +138,22 @@ public class Task {
         }
 
         public TaskKey(int id, int windowingMode, @NonNull Intent intent,
-                ComponentName sourceComponent, int userId, long lastActiveTime) {
+                ComponentName sourceComponent, int userId, long lastActiveTime,
+                long lastFocusedTime) {
             this.id = id;
             this.windowingMode = windowingMode;
             this.baseIntent = intent;
             this.sourceComponent = sourceComponent;
             this.userId = userId;
             this.lastActiveTime = lastActiveTime;
+            this.lastFocusedTime = lastFocusedTime;
             this.displayId = DEFAULT_DISPLAY;
             updateHashCode();
         }
 
         public TaskKey(int id, int windowingMode, @NonNull Intent intent,
-                ComponentName sourceComponent, int userId, long lastActiveTime, int displayId,
+                ComponentName sourceComponent, int userId, long lastActiveTime,
+                long lastFocusedTime, int displayId,
                 @Nullable ComponentName baseActivity, int numActivities,
                 boolean isTopActivityNoDisplay, boolean isActivityStackTransparent,
                 @WindowConfiguration.ActivityType int topActivityType,
@@ -155,6 +164,7 @@ public class Task {
             this.sourceComponent = sourceComponent;
             this.userId = userId;
             this.lastActiveTime = lastActiveTime;
+            this.lastFocusedTime = lastFocusedTime;
             this.displayId = displayId;
             this.baseActivity = baseActivity;
             this.numActivities = numActivities;
@@ -204,7 +214,7 @@ public class Task {
         @Override
         public String toString() {
             return "id=" + id + " windowingMode=" + windowingMode + " user=" + userId
-                    + " lastActiveTime=" + lastActiveTime;
+                    + " lastActiveTime=" + lastActiveTime + " lastFocusedTime=" + lastFocusedTime;
         }
 
         private void updateHashCode() {
@@ -231,6 +241,7 @@ public class Task {
             parcel.writeTypedObject(baseIntent, flags);
             parcel.writeInt(userId);
             parcel.writeLong(lastActiveTime);
+            parcel.writeLong(lastFocusedTime);
             parcel.writeInt(displayId);
             parcel.writeTypedObject(sourceComponent, flags);
             parcel.writeTypedObject(baseActivity, flags);
@@ -247,6 +258,7 @@ public class Task {
             Intent baseIntent = parcel.readTypedObject(Intent.CREATOR);
             int userId = parcel.readInt();
             long lastActiveTime = parcel.readLong();
+            long lastFocusedTime = parcel.readLong();
             int displayId = parcel.readInt();
             ComponentName sourceComponent = parcel.readTypedObject(ComponentName.CREATOR);
             ComponentName baseActivity = parcel.readTypedObject(ComponentName.CREATOR);
@@ -256,8 +268,9 @@ public class Task {
             int topActivityType = parcel.readInt();
             boolean isTopActivityTransparent = parcel.readBoolean();
             return new TaskKey(id, windowingMode, baseIntent, sourceComponent, userId,
-                    lastActiveTime, displayId, baseActivity, numActivities, isTopActivityNoDisplay,
-                    isActivityStackTransparent, topActivityType, isTopActivityTransparent);
+                    lastActiveTime, lastFocusedTime, displayId, baseActivity, numActivities,
+                    isTopActivityNoDisplay, isActivityStackTransparent, topActivityType,
+                    isTopActivityTransparent);
         }
 
         @Override

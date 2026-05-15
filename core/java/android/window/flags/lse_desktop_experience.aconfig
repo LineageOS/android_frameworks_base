@@ -304,6 +304,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_alttab_lastfocusedtime"
+    namespace: "lse_desktop_experience"
+    description: "Enables the use of lastFocusedTime on alt-tab."
+    bug: "479335798"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_app_handle_animation"
     namespace: "lse_desktop_experience"
     description: "Enables the animation that occurs when the app handle of a task in immersive mode is shown or hidden."
