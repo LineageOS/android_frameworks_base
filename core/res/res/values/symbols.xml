@@ -6317,6 +6317,9 @@
   <!-- Whether the home screen should be shown behind freeform tasks in desktop mode. -->
   <java-symbol type="bool" name="config_showHomeBehindDesktop" />
 
+  <!-- Whether navigating home is supported only on displays with a primary home, or all displays. -->
+  <java-symbol type="bool" name="config_homeGestureOnlyOnPrimaryHome" />
+
   <!-- List of packages which should be exempt from desktop mode. -->
   <java-symbol type="array" name="config_desktopExemptPackages" />
 

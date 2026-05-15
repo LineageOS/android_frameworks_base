@@ -1397,4 +1397,9 @@ public abstract class WindowManagerInternal {
      * @param ready True if the theme is ready, false otherwise.
      */
     public abstract void setThemeReady(boolean ready);
+
+    /**
+     * Checks if the primary home should be placed on that display.
+     */
+    public abstract boolean shouldPlacePrimaryHomeOnDisplay(int displayId);
 }

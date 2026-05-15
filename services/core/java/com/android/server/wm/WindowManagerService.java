@@ -9743,6 +9743,11 @@ public class WindowManagerService extends IWindowManager.Stub
             }
             WindowManagerService.this.requestAssistScreenshotInternal(receiver, displayId);
         }
+
+        @Override
+        public boolean shouldPlacePrimaryHomeOnDisplay(int displayId) {
+            return mRoot.shouldPlacePrimaryHomeOnDisplay(displayId);
+        }
     }
 
     /** Called to inform window manager if non-Vr UI shoul be disabled or not. */
