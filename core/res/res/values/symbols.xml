@@ -6324,6 +6324,9 @@
   <!-- Whether navigating home is supported only on displays with a primary home, or all displays. -->
   <java-symbol type="bool" name="config_homeGestureOnlyOnPrimaryHome" />
 
+  <!-- Whether to enable fresh start on reboot by clearing all windows and desks. -->
+  <java-symbol type="bool" name="config_freshStartOnReboot" />
+
   <!-- List of packages which should be exempt from desktop mode. -->
   <java-symbol type="array" name="config_desktopExemptPackages" />
 

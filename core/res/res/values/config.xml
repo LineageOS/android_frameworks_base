@@ -7855,6 +7855,9 @@
     <!-- Whether navigating home is supported only on displays with a primary home, or all displays. -->
     <bool name="config_homeGestureOnlyOnPrimaryHome">true</bool>
 
+    <!-- Whether to enable fresh start on reboot by clearing all windows and desks. -->
+    <bool name="config_freshStartOnReboot">false</bool>
+
     <!-- List of packages which should be exempt from desktop mode. -->
     <string-array name="config_desktopExemptPackages" translatable="false"/>
 
