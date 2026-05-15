@@ -9126,16 +9126,26 @@ public class DevicePolicyManager {
      * the device starts an app on a virtual display and sends a video stream of the app to nearby
      * devices.
      *
+     * <p> This method can be called on the {@link DevicePolicyManager} instance,
+     * returned by {@link #getParentProfileInstance(ComponentName)}, where the caller must be
+     * a profile owner of an organization-owned device. If called on the parent instance, the
+     * policy will be applied to the personal profile as well as any associated user profiles.
+     *
      * @param policy One of the {@code NearbyStreamingPolicy} constants.
      * @throws SecurityException if caller is not a device or profile owner.
      */
     public void setNearbyAppStreamingPolicy(@NearbyStreamingPolicy int policy) {
-        throwIfParentInstance("setNearbyAppStreamingPolicy");
+        // TODO(b/440352486): Add documentation with SDK version from which this policy can be
+        //  applied to parent instances
+        if (!android.companion.virtualdevice.flags.Flags
+                .nearbyAppStreamingPolicySupportParentProfile()) {
+            throwIfParentInstance("setNearbyAppStreamingPolicy");
+        }
         if (mService == null) {
             return;
         }
         try {
-            mService.setNearbyAppStreamingPolicy(policy);
+            mService.setNearbyAppStreamingPolicy(policy, mParentInstance);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -9152,17 +9162,22 @@ public class DevicePolicyManager {
             value = android.Manifest.permission.READ_NEARBY_STREAMING_POLICY,
             conditional = true)
     public @NearbyStreamingPolicy int getNearbyAppStreamingPolicy() {
+        // TODO(b/440352486): Add documentation with SDK version from which this policy can be
+        //  applied to parent instances
         return getNearbyAppStreamingPolicy(myUserId());
     }
 
     /** @hide per-user version */
     public @NearbyStreamingPolicy int getNearbyAppStreamingPolicy(int userId) {
-        throwIfParentInstance("getNearbyAppStreamingPolicy");
+        if (!android.companion.virtualdevice.flags.Flags
+                .nearbyAppStreamingPolicySupportParentProfile()) {
+            throwIfParentInstance("getNearbyAppStreamingPolicy");
+        }
         if (mService == null) {
             return NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY;
         }
         try {
-            return mService.getNearbyAppStreamingPolicy(userId);
+            return mService.getNearbyAppStreamingPolicy(userId, mParentInstance);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
@@ -15056,6 +15071,8 @@ public class DevicePolicyManager {
      * <li>{@link #setPermittedInputMethods}</li>
      * <li>{@link #getPermittedInputMethods}</li>
      * <li>{@link #wipeData}</li>
+     * <li>{@link #setNearbyAppStreamingPolicy}</li>
+     * <li>{@link #getNearbyAppStreamingPolicy}</li>
      * </ul>
      *
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with or
