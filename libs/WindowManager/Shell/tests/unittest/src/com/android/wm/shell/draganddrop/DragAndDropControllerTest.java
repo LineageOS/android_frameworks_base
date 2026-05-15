@@ -46,9 +46,9 @@ import static org.mockito.kotlin.MatchersKt.eq;
 
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
+import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipDescription;
-import android.content.Context;
 import android.content.Intent;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
@@ -88,6 +88,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Tests for the drag and drop controller.
@@ -96,8 +97,6 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class DragAndDropControllerTest extends ShellTestCase {
 
-    @Mock
-    private Context mContext;
     @Mock
     private ShellInit mShellInit;
     @Mock
@@ -448,6 +447,55 @@ public class DragAndDropControllerTest extends ShellTestCase {
         mController.onTaskVanished(taskInfo);
 
         verify(dragLayout).updateSession(any());
+    }
+
+    @Test
+    public void testOnUnhandledDrop_noLaunchIntent_finishesFalse() {
+        DragEvent dragEvent = mock(DragEvent.class);
+        Consumer<Boolean> onFinishCallback = mock(Consumer.class);
+        when(dragEvent.getClipData()).thenReturn(null);
+
+        mController.onUnhandledDrop(dragEvent, onFinishCallback);
+
+        verify(onFinishCallback).accept(false);
+    }
+
+    @Test
+    public void testOnUnhandledDrop_withLaunchIntent_unhandledByListener_finishesFalse() {
+        DragEvent dragEvent = mock(DragEvent.class);
+        Consumer<Boolean> onFinishCallback = mock(Consumer.class);
+        PendingIntent pendingIntent = DragTestUtils.createLaunchableIntent(mContext);
+        ClipData clipData = DragTestUtils.createIntentClipData(pendingIntent);
+        when(dragEvent.getClipData()).thenReturn(clipData);
+        when(dragEvent.getClipDescription()).thenReturn(clipData.getDescription());
+        when(dragEvent.getDragFlags()).thenReturn(
+                View.DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG);
+
+        mController.addListener(mDragAndDropListener);
+        when(mDragAndDropListener.onUnhandledDrag(any(), anyInt(), any(), any())).thenReturn(false);
+
+        mController.onUnhandledDrop(dragEvent, onFinishCallback);
+
+        verify(onFinishCallback).accept(false);
+    }
+
+    @Test
+    public void testOnUnhandledDrop_withLaunchIntent_handledByListener_doesNotFinishFalse() {
+        DragEvent dragEvent = mock(DragEvent.class);
+        Consumer<Boolean> onFinishCallback = mock(Consumer.class);
+        PendingIntent pendingIntent = DragTestUtils.createLaunchableIntent(mContext);
+        ClipData clipData = DragTestUtils.createIntentClipData(pendingIntent);
+        when(dragEvent.getClipData()).thenReturn(clipData);
+        when(dragEvent.getClipDescription()).thenReturn(clipData.getDescription());
+        when(dragEvent.getDragFlags()).thenReturn(
+                View.DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG);
+
+        mController.addListener(mDragAndDropListener);
+        when(mDragAndDropListener.onUnhandledDrag(any(), anyInt(), any(), any())).thenReturn(true);
+
+        mController.onUnhandledDrop(dragEvent, onFinishCallback);
+
+        verify(onFinishCallback, never()).accept(false);
     }
 
     private ClipData createAppLaunchClipData() {
