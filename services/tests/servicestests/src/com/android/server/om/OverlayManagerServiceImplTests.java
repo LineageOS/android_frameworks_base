@@ -152,6 +152,20 @@ public class OverlayManagerServiceImplTests extends OverlayManagerServiceImplTes
     }
 
     @Test
+    public void testUpdateOverlaysForUser() throws Exception {
+        OverlayManagerServiceImpl impl = getImpl();
+        installAndAssert(target(TARGET), USER,
+                Set.of(UserPackage.of(USER, TARGET)));
+        installAndAssert(overlay(OVERLAY, TARGET), USER,
+                Set.of(UserPackage.of(USER, OVERLAY), UserPackage.of(USER, TARGET)));
+
+        Set<UserPackage> updatedPackages = impl.updateOverlaysForUser(USER);
+
+        assertNotNull(updatedPackages);
+        assertTrue(updatedPackages.contains(UserPackage.of(USER, TARGET)));
+    }
+
+    @Test
     public void testPriority() throws Exception {
         installAndAssert(overlay(OVERLAY, TARGET), USER,
                 Set.of(UserPackage.of(USER, OVERLAY), UserPackage.of(USER, TARGET)));
