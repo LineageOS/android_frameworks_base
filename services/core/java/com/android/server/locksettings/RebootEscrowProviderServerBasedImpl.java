@@ -20,6 +20,7 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.os.RemoteException;
 import android.provider.DeviceConfig;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -213,5 +214,22 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
         }
 
         return false;
+    }
+
+    @Override
+    public void dump(IndentingPrintWriter pw, @Nullable String[] args) {
+        pw.printf("TAG: %s\n", TAG);
+        pw.printf("service timeout: %ds\n", mInjector.getServiceTimeoutInSeconds());
+        pw.printf("service blob lifetime: %dms\n", mInjector.getServerBlobLifetimeInMillis());
+        var connection = mInjector.getServiceConnection();
+        pw.print("connection: ");
+        if (connection == null) {
+            pw.println("N/A");
+        } else {
+            pw.println();
+            pw.increaseIndent();
+            connection.dump(pw);
+            pw.decreaseIndent();
+        }
     }
 }

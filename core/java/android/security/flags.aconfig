@@ -286,3 +286,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "improve_ror_debugability"
+    namespace: "security"
+    description: "Improve debugability of resume-on-reboot capabilities (like dumpys support and logcat messages)."
+    bug: "511221858"
+}
