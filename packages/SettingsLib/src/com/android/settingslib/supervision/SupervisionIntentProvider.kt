@@ -18,7 +18,6 @@ package com.android.settingslib.supervision
 
 import android.app.role.RoleManager
 import android.app.supervision.SupervisionManager
-import android.app.supervision.flags.Flags
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -60,26 +59,15 @@ object SupervisionIntentProvider {
     fun getSettingsIntent(context: Context): Intent? {
         val supervisionManager =
             context.getSystemService(SupervisionManager::class.java) ?: return null
-        val (intentAction, intentPackage) =
-            if (Flags.enableSupervisionSettingsScreen()) {
-                val settingsAppPackage =
-                    if (supervisionManager.isSupervisionEnabled()) {
-                        getSettingsAppPackage(context)
-                    } else {
-                        null
-                    }
-                ACTION_SUPERVISION_SETTINGS to settingsAppPackage
-            } else {
-                val supervisionAppPackage = supervisionManager.activeSupervisionAppPackage
-                ACTION_SHOW_PARENTAL_CONTROLS to supervisionAppPackage
-            }
-
-        if (intentPackage == null) {
+        if (!supervisionManager.isSupervisionEnabled()) {
             return null
         }
+        val settingsAppPackage = getSettingsAppPackage(context)
 
         val intent =
-            Intent(intentAction).setPackage(intentPackage).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(ACTION_SUPERVISION_SETTINGS)
+                .setPackage(settingsAppPackage)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         val activities =
             context.packageManager.queryIntentActivitiesAsUser(intent, 0, context.userId)

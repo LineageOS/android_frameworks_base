@@ -56,10 +56,7 @@ final class SupervisedDeviceActionDisabledByAdminController
         if (isRestrictionEnforcedOnOtherUser()) {
             return mStringProvider.getDisabledByOtherUserSupervisionTitle();
         }
-        if (Flags.enableSupervisionSettingsScreen()) {
-            return mStringProvider.getDisabledByParentalControlsTitle();
-        }
-        return mStringProvider.getDisabledBiometricsParentConsentTitle();
+        return mStringProvider.getDisabledByParentalControlsTitle();
     }
 
     @Override
