@@ -106,3 +106,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "fix_redundant_priority_comparison"
+    description: "Remove redundant comparison step when manage vibration requests priorities"
+    bug: "498852017"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
