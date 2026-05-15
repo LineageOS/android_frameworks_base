@@ -253,6 +253,16 @@ flag {
 }
 
 flag {
+    name: "fix_pip_with_bubble_transition"
+    namespace: "multitasking"
+    description: "Fixes PiP bounds change transition when mixed with bubble changes"
+    bug: "503240052"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "consolidate_split_keyboard_shortcut_controllers"
     namespace: "multitasking"
     description: "Consolidate split desktop keyboard shortcuts handling on shell and launcher side"

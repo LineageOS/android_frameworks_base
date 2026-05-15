@@ -32,6 +32,7 @@ import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_
 import static com.android.wm.shell.transition.TransitionDispatchState.CAPTURED_CHANGE_IN_WRONG_TRANSITION;
 import static com.android.wm.shell.transition.TransitionDispatchState.CAPTURED_UNRELATED_CHANGE;
 import static com.android.wm.shell.transition.TransitionDispatchState.LOST_RELEVANT_CHANGE;
+import static com.android.wm.shell.transition.Transitions.TRANSIT_PIP_BOUNDS_CHANGE;
 import static com.android.wm.shell.transition.Transitions.transitTypeToString;
 
 import android.annotation.NonNull;
@@ -795,6 +796,28 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             }
             BubbleLog.d("TaskViewTransitions.startAnimation(): found a transition with "
                             + "Bubble switch, so leave it to the BubbleTransitions");
+            return false;
+        }
+
+        if (com.android.wm.shell.Flags.fixPipWithBubbleTransition()
+                && transitionInfo.getType() == TRANSIT_PIP_BOUNDS_CHANGE) {
+            for (int i = 0; i < transitionInfo.getChanges().size(); ++i) {
+                final TransitionInfo.Change change = transitionInfo.getChanges().get(i);
+                if (change.getTaskInfo() != null) {
+                    final TaskViewTaskController infoTv = findTaskView(change.getTaskInfo());
+                    if (infoTv != null) {
+                        BubbleLog.v(
+                                "Reparenting task %d to its TaskView in TRANSIT_PIP_BOUNDS_CHANGE",
+                                change.getTaskInfo().taskId);
+                        startTransaction.reparent(change.getLeash(), infoTv.getSurfaceControl())
+                                .setPosition(change.getLeash(), 0, 0);
+                        finishTransaction.reparent(change.getLeash(), infoTv.getSurfaceControl())
+                                .setPosition(change.getLeash(), 0, 0);
+                    }
+                }
+            }
+            BubbleLog.d("TaskViewTransitions.startAnimation(): found a PiP bounds change transition"
+                    + ", reparented TaskView tasks and leaving it to other handlers");
             return false;
         }
 
