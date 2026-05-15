@@ -556,7 +556,8 @@ public class ComputerControlSessionProcessorTest {
     @Test
     @EnableFlags(
             android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_FROM_VIRTUAL_DEVICES)
-    public void callerWithoutVisibleWindow_nonDefaultDevice_sessionNotCreated() throws Exception {
+    public void callerWithoutVisibleWindow_withValidDeviceIdAssociation_sessionCreated()
+            throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
                 .thenReturn(true);
