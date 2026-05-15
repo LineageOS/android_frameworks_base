@@ -56,7 +56,7 @@ import java.util.List;
 @Presubmit
 public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
-    private static final int CHUNK_SIZE = 512 * 1024;
+    private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
 
     private UniversalClipboardController mUniversalClipboardController;
 
@@ -70,6 +70,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 new UniversalClipboardController(
                         mMockContext,
                         USER_ID,
+                        MAX_CHUNK_SIZE,
                         mMockTaskContinuityMessenger,
                         mMockIClipboard,
                         mMockClipDataTransferManager,

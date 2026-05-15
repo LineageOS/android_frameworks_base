@@ -47,6 +47,9 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class ClipDataTransferManagerTest {
 
+    private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB
+    private static final int MAX_CHUNK_COUNT = 100;
+
     @Mock private ClipDataEncoder mClipDataEncoder;
 
     private ClipDataTransferManager mClipDataTransferManager;
@@ -54,7 +57,8 @@ public class ClipDataTransferManagerTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mClipDataTransferManager = new ClipDataTransferManager(mClipDataEncoder);
+        mClipDataTransferManager =
+                new ClipDataTransferManager(mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT);
     }
 
     @Test
@@ -67,6 +71,21 @@ public class ClipDataTransferManagerTest {
         String transferId = "transfer_id";
         assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
         assertFalse(mClipDataTransferManager.startTransfer(transferId, 1));
+    }
+
+    @Test
+    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsZero() {
+        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", 0));
+    }
+
+    @Test
+    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsNegative() {
+        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", -1));
+    }
+
+    @Test
+    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsTooLarge() {
+        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", MAX_CHUNK_COUNT + 1));
     }
 
     @Test
@@ -101,6 +120,18 @@ public class ClipDataTransferManagerTest {
         // Make sure the transfer is removed from the active transfers by starting a new transfer
         // with the same ID.
         assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+    }
+
+    @Test
+    public void testProcessChunk_tooLargeChunk_fails() {
+        String transferId = "id1";
+        mClipDataTransferManager.startTransfer(transferId, 1);
+
+        assertNull(
+                mClipDataTransferManager.processChunk(transferId, 0, new byte[MAX_CHUNK_SIZE + 1]));
+
+        // Transfer should be removed after failure
+        assertNull(mClipDataTransferManager.processChunk(transferId, 1, new byte[MAX_CHUNK_SIZE]));
     }
 
     @Test

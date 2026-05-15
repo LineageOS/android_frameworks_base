@@ -28,6 +28,10 @@ import java.util.Objects;
 
 public class UniversalClipboardControllerCache
         extends MultiUserResourceCache<UniversalClipboardController> {
+
+    private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
+    private static final int MAX_CHUNK_COUNT = 20; // 20 clips = 10 MB total size limitation
+
     private final Context mContext;
     private final ClipDataTransferManager mClipDataTransferManager;
     private final ClipDataEncoder mClipDataEncoder;
@@ -35,7 +39,8 @@ public class UniversalClipboardControllerCache
     public UniversalClipboardControllerCache(@NonNull Context context) {
         mContext = Objects.requireNonNull(context);
         mClipDataEncoder = new ClipDataEncoder();
-        mClipDataTransferManager = new ClipDataTransferManager(mClipDataEncoder);
+        mClipDataTransferManager =
+                new ClipDataTransferManager(mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT);
     }
 
     @Override
@@ -43,6 +48,7 @@ public class UniversalClipboardControllerCache
         return new UniversalClipboardController(
                 mContext,
                 userId,
+                MAX_CHUNK_SIZE,
                 new TaskContinuityMessenger(
                         userId, mContext, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD),
                 mClipDataTransferManager,

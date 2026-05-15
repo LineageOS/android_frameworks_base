@@ -17,7 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import android.companion.AssociationInfo;
-import android.companion.CompanionDeviceManager;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
@@ -46,24 +45,25 @@ import java.util.UUID;
 
 public class UniversalClipboardController extends FeatureController {
 
-    private static final int CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
-
     private final Context mContext;
 
     private final ClipDataTransferManager mClipDataTransferManager;
     private final ClipDataEncoder mClipDataEncoder;
 
     private final IClipboard mClipboard;
+    private final int mMaxChunkSize;
 
     public UniversalClipboardController(
             @NonNull Context context,
             int userId,
+            int maxChunkSize,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             @NonNull ClipDataTransferManager clipDataTransferManager,
             @NonNull ClipDataEncoder clipDataEncoder) {
         this(
                 context,
                 userId,
+                maxChunkSize,
                 Objects.requireNonNull(taskContinuityMessenger),
                 (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
                 Objects.requireNonNull(clipDataTransferManager),
@@ -74,6 +74,7 @@ public class UniversalClipboardController extends FeatureController {
     UniversalClipboardController(
             @NonNull Context context,
             int userId,
+            int maxChunkSize,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             IClipboard clipboard,
             @NonNull ClipDataTransferManager clipDataTransferManager,
@@ -83,6 +84,7 @@ public class UniversalClipboardController extends FeatureController {
         mClipDataTransferManager = Objects.requireNonNull(clipDataTransferManager);
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mClipboard = clipboard;
+        mMaxChunkSize = maxChunkSize;
     }
 
     public void sendClip(@Nullable ClipData clipData) {
@@ -106,7 +108,7 @@ public class UniversalClipboardController extends FeatureController {
         EncodedClipData encodedClipData = mClipDataEncoder.encode(clipData);
         List<byte[]> chunks;
         try {
-            chunks = Proto.toChunkedBytes(encodedClipData, CHUNK_SIZE);
+            chunks = Proto.toChunkedBytes(encodedClipData, mMaxChunkSize);
         } catch (IOException e) {
             Slog.e(getTag(), "Failed to encode clip data", e);
             return;
