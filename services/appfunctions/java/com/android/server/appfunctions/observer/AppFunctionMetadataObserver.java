@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.app.appfunctions.AppFunctionName;
 import android.app.appfunctions.AppFunctionSearchSpec;
 import android.app.appfunctions.IObserveAppFunctionChangesCallback;
+import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.AppSearchManager;
 import android.app.appsearch.observer.ObserverSpec;
 import android.content.Context;
@@ -124,7 +125,9 @@ public class AppFunctionMetadataObserver {
                                                     userCallbackRouter);
                                         }
                                     }
-                                    futureGlobalSearchSession.close();
+                                    if (ex != null || !Flags.closeObserverSessionInRouter()) {
+                                        futureGlobalSearchSession.close();
+                                    }
                                 });
     }
 
