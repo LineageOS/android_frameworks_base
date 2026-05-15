@@ -219,4 +219,24 @@ public class RestrictedSwitchPreferenceTest {
 
         assertThat(mPreference.getSummary().toString()).isEqualTo("test");
     }
+
+    @Test
+    public void setUserRestriction_notEnforced_preferenceRemainsEnabled() {
+        // Set a user restriction that is not currently enforced
+        mPreference.setUserRestriction("test_restriction");
+
+        // Verify the observable state reflects that the preference is still enabled
+        assertThat(mPreference.isEnabled()).isTrue();
+        assertThat(mPreference.isDisabledByAdmin()).isFalse();
+    }
+
+    @Test
+    public void checkRestrictionAndSetDisabled_notEnforced_preferenceRemainsEnabled() {
+        // Check a user restriction that is not currently enforced
+        mPreference.checkRestrictionAndSetDisabled("test_restriction");
+
+        // Verify the observable state reflects that the preference is still enabled
+        assertThat(mPreference.isEnabled()).isTrue();
+        assertThat(mPreference.isDisabledByAdmin()).isFalse();
+    }
 }
