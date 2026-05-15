@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import com.android.systemui.deviceentry.domain.interactor.AuthRippleInteractor.DwellRipplePhase
 import com.android.systemui.keyguard.ui.viewmodel.AuthRippleScrimViewModel
 import com.android.systemui.keyguard.ui.viewmodel.AuthRippleScrimViewModel.Companion.DWELL_FADE_OUT_DURATION_MS
@@ -81,6 +82,7 @@ private fun DwellEffect(viewModel: AuthRippleScrimViewModel, modifier: Modifier 
  */
 @Composable
 private fun UnlockRippleEffect(viewModel: AuthRippleScrimViewModel, modifier: Modifier = Modifier) {
+    val view = LocalView.current
     val isEnabled = viewModel.showUnlockRipple
     viewModel.unlockRippleConfig?.let {
         Box(
@@ -89,6 +91,7 @@ private fun UnlockRippleEffect(viewModel: AuthRippleScrimViewModel, modifier: Mo
                 .rippleCircleEffect(
                     shaderConfig = it,
                     isEnabled = isEnabled,
+                    onAnimationStarted = { viewModel.startShowingUnlockRipple(view) },
                     onAnimationFinished = { viewModel.finishShowingUnlockRipple() },
                 )
         )
