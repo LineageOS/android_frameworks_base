@@ -16,13 +16,14 @@
 
 package com.android.systemui.notifications.stack.emptyshade.ui.viewmodel
 
+import com.android.systemui.animation.Expandable
 import com.android.systemui.notifications.stack.emptyshade.ui.model.IconMessageModel
 
 /** Interface for the empty shade ViewModel. */
 interface EmptyShadeViewModel {
     val uiState: IconMessageModel
 
-    fun onEmptyShadeClicked()
+    fun onEmptyShadeClicked(target: Expandable)
 
     interface Factory {
         fun create(): EmptyShadeViewModel

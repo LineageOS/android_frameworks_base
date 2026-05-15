@@ -22,6 +22,7 @@ import android.icu.text.MessageFormat
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.systemui.Dumpable
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.dagger.qualifiers.Background
@@ -90,7 +91,7 @@ constructor(
             .flowOn(bgDispatcher)
             .hydratedStateOf(initialValue = SettingsIntent.forNotificationSettings())
 
-    override fun onEmptyShadeClicked() {
+    override fun onEmptyShadeClicked(target: Expandable) {
         // TODO(b/512047270): implement the activity launch animation started from a Composable
         val intent = onClick.targetIntent.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         context.startActivity(intent)
