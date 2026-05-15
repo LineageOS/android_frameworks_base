@@ -1828,7 +1828,8 @@ public final class SystemServiceRegistry {
                             throws ServiceNotFoundException {
                         IBinder b =
                                 ServiceManager.getServiceOrThrow(Context.KEYCHAIN_SERVICE);
-                        return new KeyChainManager(IKeyChainManager.Stub.asInterface(b));
+                        return new KeyChainManager(ctx.getOuterContext(),
+                                IKeyChainManager.Stub.asInterface(b));
                     }
                 });
 
