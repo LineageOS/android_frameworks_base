@@ -219,6 +219,12 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
         super.onAttachedToHierarchy(preferenceManager);
     }
 
+    public void setUserRestriction(@Nullable String userRestriction) {
+        if (mHelper.setUserRestriction(userRestriction)) {
+            notifyChanged();
+        }
+    }
+
     public void checkRestrictionAndSetDisabled(String userRestriction) {
         mHelper.checkRestrictionAndSetDisabled(userRestriction, UserHandle.myUserId());
     }
