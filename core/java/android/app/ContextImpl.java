@@ -1356,8 +1356,11 @@ class ContextImpl extends Context {
     }
 
     private Bundle applyLaunchDisplayIfNeeded(@Nullable Bundle options) {
-        if (!isAssociatedWithDisplay()) {
-            // return if this Context has no associated display.
+        if (mDisplay == null) {
+            // Early return if this Context has no display set.
+            // Note that do not use #isAssociatedWithDisplay here because it returns true for
+            // System Context and Display.DEFAULT_DISPLAY still returns when calling
+            // #getAssociatedDisplayId, even the Context has no display set.
             return options;
         }
 

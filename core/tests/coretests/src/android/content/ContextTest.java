@@ -38,12 +38,14 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.app.Activity;
 import android.app.ActivityThread;
 import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.ImageReader;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
@@ -288,6 +290,47 @@ public class ContextTest {
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         assertEquals(testContext.getDeviceId(), DEVICE_ID_DEFAULT);
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = Context.class)
+    public void testStartActivity_systemContext_doesNotForceDefaultDisplay() throws Exception {
+        final Context systemContext =
+                ActivityThread.currentActivityThread().getSystemContext();
+
+        // Mock Instrumentation
+        android.app.Instrumentation mockInstrumentation = mock(android.app.Instrumentation.class);
+        ActivityThread activityThread = ActivityThread.currentActivityThread();
+        android.app.Instrumentation originalInstrumentation = activityThread.getInstrumentation();
+
+        // Use reflection to set mock instrumentation
+        java.lang.reflect.Field field = ActivityThread.class.getDeclaredField("mInstrumentation");
+        field.setAccessible(true);
+        field.set(activityThread, mockInstrumentation);
+
+        try {
+            Intent intent = new Intent();
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // Required for SystemContext
+            systemContext.startActivity(intent);
+
+            org.mockito.ArgumentCaptor<Bundle> bundleCaptor = org.mockito.ArgumentCaptor.forClass(
+                    Bundle.class);
+            verify(mockInstrumentation).execStartActivity(
+                    any(), any(), any(), (Activity) org.mockito.ArgumentMatchers.isNull(), any(),
+                    anyInt(), bundleCaptor.capture());
+
+            Bundle capturedBundle = bundleCaptor.getValue();
+            if (capturedBundle != null) {
+                android.app.ActivityOptions options = android.app.ActivityOptions.fromBundle(
+                        capturedBundle);
+                // Verify that launch display ID is not forced to DEFAULT_DISPLAY (0)
+                assertThat(options.getLaunchDisplayId()).isEqualTo(
+                        android.view.Display.INVALID_DISPLAY);
+            }
+        } finally {
+            // Restore original instrumentation
+            field.set(activityThread, originalInstrumentation);
+        }
     }
 
     private Context createUiContext() {
