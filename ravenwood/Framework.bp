@@ -170,70 +170,75 @@ java_import {
 }
 
 ///////////////////////
-// framework-updatable
+// framework-modules
 ///////////////////////
 
+// This library should contain all classes in bootclasspath that is NOT included in
+// framework-minus-apex, which includes all framework modules (updatable + non-updatable)
+// and core platform APIs (ART + i18 + conscrypt).
 java_library {
-    name: "framework-updatable-for-host",
-    visibility: ["//visibility:private"],
+    name: "framework-modules-for-host",
     installable: false,
     static_libs: [
+        // This includes all framework modules + libart
+        "all-modules-for-host",
+        // i18n
         "core-icu4j-for-host",
-        "framework-configinfrastructure.impl",
-        "framework-statsd.impl",
-        "framework-graphics.impl",
+        // TODO: Add conscrypt. Ignore for now since we don't need it yet
+        // "conscrypt-for-host",
     ],
+    visibility: ["//frameworks/base/ravenwood"],
 }
 
-framework_updatable_options = ravenwood_common_options +
-    "--debug-log $(location hoststubgen_framework-updatable.log) " +
-    "--in-jar $(location :framework-updatable-for-host) " +
+framework_modules_options = ravenwood_common_options +
+    "--debug-log $(location hoststubgen_framework-modules.log) " +
+    "--in-jar $(location :framework-modules-for-host) " +
     "--policy-override-file $(location :icu-ravenwood-policies) " +
     "--policy-override-file $(location :framework-configinfrastructure-ravenwood-policies) " +
     "--policy-override-file $(location :framework-statsd-ravenwood-policies) " +
     "--policy-override-file $(location :framework-graphics-ravenwood-policies) "
 
 genrule_defaults {
-    name: "framework-updatable.ravenwood_defaults",
+    name: "framework-modules.ravenwood_defaults",
     defaults: ["ravenwood_hsg_defaults"],
     srcs: [
-        ":framework-updatable-for-host",
+        ":framework-modules-for-host",
         ":icu-ravenwood-policies",
         ":framework-configinfrastructure-ravenwood-policies",
         ":framework-statsd-ravenwood-policies",
         ":framework-graphics-ravenwood-policies",
     ],
-    out: ["hoststubgen_framework-updatable.log"],
+    out: ["hoststubgen_framework-modules.log"],
 }
 
 java_genrule {
-    name: "framework-updatable.ravenwood-base",
-    defaults: ["framework-updatable.ravenwood_defaults"],
+    name: "framework-modules.ravenwood-base",
+    defaults: ["framework-modules.ravenwood_defaults"],
     tools: ["hoststubgen"],
     cmd: "$(location hoststubgen) " +
-        framework_updatable_options +
+        framework_modules_options +
         "--out-jar $(location ravenwood.jar) ",
     out: ["ravenwood.jar"],
 }
 
 java_genrule {
-    name: "framework-updatable.ravenwood-stats",
-    defaults: ["framework-updatable.ravenwood_defaults"],
+    name: "framework-modules.ravenwood-stats",
+    defaults: ["framework-modules.ravenwood_defaults"],
     tools: ["ravenhelper"],
     cmd: "$(location ravenhelper) stats " +
-        framework_updatable_options +
-        "--supported-api-list-file $(location hoststubgen_framework-updatable_apis.csv) " +
-        "--gen-keep-all-file $(location hoststubgen_framework-updatable_keep_all.txt) " +
-        "--gen-input-dump-file $(location hoststubgen_framework-updatable_dump.txt) ",
+        framework_modules_options +
+        "--supported-api-list-file $(location hoststubgen_framework-modules_apis.csv) " +
+        "--gen-keep-all-file $(location hoststubgen_framework-modules_keep_all.txt) " +
+        "--gen-input-dump-file $(location hoststubgen_framework-modules_dump.txt) ",
     out: [
-        "hoststubgen_framework-updatable_keep_all.txt",
-        "hoststubgen_framework-updatable_dump.txt",
-        "hoststubgen_framework-updatable_apis.csv",
+        "hoststubgen_framework-modules_keep_all.txt",
+        "hoststubgen_framework-modules_dump.txt",
+        "hoststubgen_framework-modules_apis.csv",
     ],
 }
 
 java_import {
-    name: "framework-updatable.ravenwood",
+    name: "framework-modules.ravenwood",
     defaults: ["ravenwood-internal-only-visibility-java"],
-    jars: [":framework-updatable.ravenwood-base{ravenwood.jar}"],
+    jars: [":framework-modules.ravenwood-base{ravenwood.jar}"],
 }

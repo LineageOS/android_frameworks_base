@@ -19,27 +19,10 @@ ext.jar
 services.core.ravenwood-jarjar.jar
 
 # Mainline modules
-framework-updatable.ravenwood.jar
+framework-modules.ravenwood.jar
 
 # ICU data
 icu4j-icudata-jarjar.jar
 icu4j-icutzdata-jarjar.jar
-
-# Below are the API stubs from Mainline modules.
-
-# System API stubs (== without proper method bodies) including
-# @SystemApi(MODULE_LIBRARIES), from all updatable mainline modules.
-# This doesn't contain the ART/libcore module and non-updatable
-# modules, which we pick from all-updatable-modules-system-stubs.
-# This allows mocking such APIs.
-framework-updatable-stubs-module_libs_api.jar
-
-# Fallback from all-updatable-modules-system-stubs. This contains
-# System API stubs from all mainline modules, including ART/libcore
-# non-updatable modules.
-# This however does _not_ contain @SystemApi(MODULE_LIBRARIES) APIs.
-# So if these modules contain such APIs, we still don't have them
-# on Ravenwood.
-all-modules-system-stubs.jar
 
 {TEST_JARS}
