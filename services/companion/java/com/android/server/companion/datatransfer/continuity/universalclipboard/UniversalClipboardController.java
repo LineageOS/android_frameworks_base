@@ -22,12 +22,10 @@ import android.content.ClipDescription;
 import android.content.Context;
 import android.content.IClipboard;
 import android.os.Binder;
-import android.os.ServiceManager;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
@@ -54,24 +52,6 @@ public class UniversalClipboardController extends FeatureController {
     private final int mMaxChunkSize;
 
     public UniversalClipboardController(
-            @NonNull Context context,
-            int userId,
-            int maxChunkSize,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            @NonNull ClipDataTransferManager clipDataTransferManager,
-            @NonNull ClipDataEncoder clipDataEncoder) {
-        this(
-                context,
-                userId,
-                maxChunkSize,
-                Objects.requireNonNull(taskContinuityMessenger),
-                (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
-                Objects.requireNonNull(clipDataTransferManager),
-                Objects.requireNonNull(clipDataEncoder));
-    }
-
-    @VisibleForTesting
-    UniversalClipboardController(
             @NonNull Context context,
             int userId,
             int maxChunkSize,

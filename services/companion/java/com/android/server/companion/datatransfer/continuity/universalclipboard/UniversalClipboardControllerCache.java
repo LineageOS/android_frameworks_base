@@ -19,6 +19,8 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard;
 import android.annotation.NonNull;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
+import android.content.IClipboard;
+import android.os.ServiceManager;
 
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
@@ -51,6 +53,7 @@ public class UniversalClipboardControllerCache
                 MAX_CHUNK_SIZE,
                 new TaskContinuityMessenger(
                         userId, mContext, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD),
+                (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
                 mClipDataTransferManager,
                 mClipDataEncoder);
     }
