@@ -76,13 +76,13 @@ class UserData {
     }
 
     void forAllPackages(@NonNull Consumer<PackageData> consumer) {
-        mPackageDataLock.readLock().lock();
+        mPackageDataLock.writeLock().lock();
         try {
             for (PackageData packageData : mPackageDataMap.values()) {
                 consumer.accept(packageData);
             }
         } finally {
-            mPackageDataLock.readLock().unlock();
+            mPackageDataLock.writeLock().unlock();
         }
     }
 
