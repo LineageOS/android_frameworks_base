@@ -376,6 +376,16 @@ flag {
 }
 
 flag {
+    name: "remove_set_process_important"
+    namespace: "backstage_power"
+    description: "Disable the ActivityManagerService setProcessImportant as it is not supported anymore."
+    bug: "509759732"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_hidden_api_sampling_rate"
     namespace: "system_performance"
     description: "Guard hidden API sampling rate updates to only occur when the specific properties change."
