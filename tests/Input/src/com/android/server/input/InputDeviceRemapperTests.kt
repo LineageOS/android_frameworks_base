@@ -42,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnitRunner
@@ -815,8 +816,7 @@ class InputDeviceRemapperTests {
         verify(native).setKeyRemappingForDevice(eq(deviceId), eq(intArrayOf()), eq(intArrayOf()))
         verify(native)
             .setKeyToAxisRemappingForDevice(eq(deviceId), eq(intArrayOf()), eq(intArrayOf()))
-        verify(native)
-            .setAxisRemappingForDevice(eq(deviceId), eq(intArrayOf()), eq(intArrayOf()))
+        verify(native).setAxisRemappingForDevice(eq(deviceId), eq(intArrayOf()), eq(intArrayOf()))
 
         // Switch back to the user with remapping
         inputDeviceRemapper.setCurrentUserId(USER_ID)
@@ -1198,6 +1198,301 @@ class InputDeviceRemapperTests {
             recreatedInputDeviceRemapper.getAxisRemappings(USER_ID, device.identifier),
             anEmptyMap(),
         )
+    }
+
+    @Test
+    fun testSetPeripheralRemapKey_addNewRemapping() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+        reset(native)
+
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+
+        verify(native)
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_A)),
+                eq(intArrayOf(KeyEvent.KEYCODE_B)),
+            )
+    }
+
+    @Test
+    fun testRemapPeripheralKey_updateExistingRemapping() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+        reset(native)
+
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_C,
+        )
+
+        verify(native)
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_A)),
+                eq(intArrayOf(KeyEvent.KEYCODE_C)),
+            )
+    }
+
+    @Test
+    fun testRemapPeripheralKey_sameKeyCodes_removesRemapping() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+        reset(native)
+
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_A,
+        )
+
+        verify(native).setKeyRemappingForDevice(eq(device.id), eq(intArrayOf()), eq(intArrayOf()))
+    }
+
+    @Test
+    fun testRemovePeripheralKeyRemapping_removesExisting() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_C,
+            KeyEvent.KEYCODE_D,
+        )
+        reset(native)
+
+        inputDeviceRemapper.removePeripheralKeyRemapping(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+        )
+
+        verify(native)
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_C)),
+                eq(intArrayOf(KeyEvent.KEYCODE_D)),
+            )
+    }
+
+    @Test
+    fun testClearAllPeripheralKeyRemappings_clearsAllForDevice() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_C,
+            KeyEvent.KEYCODE_D,
+        )
+        reset(native)
+
+        inputDeviceRemapper.clearAllPeripheralKeyRemappings(USER_ID, device.identifier)
+
+        verify(native).setKeyRemappingForDevice(eq(device.id), eq(intArrayOf()), eq(intArrayOf()))
+    }
+
+    @Test
+    fun testPeripheralRemapping_overridesStandardRemapping() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+
+        inputDeviceRemapper.remapKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_B,
+        )
+
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_C,
+        )
+        reset(native)
+        inputDeviceRemapper.onInputDeviceChanged(device.id)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(native)
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_A)),
+                eq(intArrayOf(KeyEvent.KEYCODE_C)),
+            )
+    }
+
+    @Test
+    fun testPeripheralMappingPersists_afterNormalMappingRemoved() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+
+        inputDeviceRemapper.remapKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F1,
+            KeyEvent.KEYCODE_VOLUME_UP,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F1,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        )
+
+        inputDeviceRemapper.removeKeyRemapping(USER_ID, device.identifier, KeyEvent.KEYCODE_F1)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(native, atLeastOnce())
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_F1)),
+                eq(intArrayOf(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)),
+            )
+    }
+
+    @Test
+    fun testNormalMappingApplies_afterPeripheralMappingRemoved() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+
+        inputDeviceRemapper.remapKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F2,
+            KeyEvent.KEYCODE_BACK,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F2,
+            KeyEvent.KEYCODE_VOLUME_MUTE,
+        )
+
+        inputDeviceRemapper.removePeripheralKeyRemapping(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F2,
+        )
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(native, atLeastOnce())
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_F2)),
+                eq(intArrayOf(KeyEvent.KEYCODE_BACK)),
+            )
+    }
+
+    @Test
+    fun testPeripheralMappingPersists_afterAllNormalMappingsCleared() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+
+        inputDeviceRemapper.remapKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F1,
+            KeyEvent.KEYCODE_HOME,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F2,
+            KeyEvent.KEYCODE_BRIGHTNESS_UP,
+        )
+
+        inputDeviceRemapper.clearAllKeyRemappings(USER_ID, device.identifier)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(native, atLeastOnce())
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_F2)),
+                eq(intArrayOf(KeyEvent.KEYCODE_BRIGHTNESS_UP)),
+            )
+    }
+
+    @Test
+    fun testNormalMappingPersists_afterAllPeripheralMappingsCleared() {
+        val inputDeviceRemapper = setupControllerRemapper()
+        val device = createDevice(1, 123, 456, InputDevice.SOURCE_KEYBOARD)
+        addInputDevice(device.id, device.descriptor, device)
+        inputDeviceRemapper.onInputDeviceAdded(device.id)
+
+        inputDeviceRemapper.remapKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F1,
+            KeyEvent.KEYCODE_SEARCH,
+        )
+        inputDeviceRemapper.remapPeripheralKey(
+            USER_ID,
+            device.identifier,
+            KeyEvent.KEYCODE_F2,
+            KeyEvent.KEYCODE_CALCULATOR,
+        )
+
+        inputDeviceRemapper.clearAllPeripheralKeyRemappings(USER_ID, device.identifier)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(native, atLeastOnce())
+            .setKeyRemappingForDevice(
+                eq(device.id),
+                eq(intArrayOf(KeyEvent.KEYCODE_F1)),
+                eq(intArrayOf(KeyEvent.KEYCODE_SEARCH)),
+            )
     }
 
     private fun addInputDevice(deviceId: Int, descriptor: String, device: InputDevice) {

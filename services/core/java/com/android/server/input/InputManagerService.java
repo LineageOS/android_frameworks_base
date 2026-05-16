@@ -558,8 +558,9 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         PeripheralCustomizationController getPeripheralCustomizationController(
-                InputDeviceRemapper inputDeviceRemapper) {
-            return new PeripheralCustomizationController(mContext, inputDeviceRemapper);
+                InputDeviceRemapper inputDeviceRemapper, InputDataStore inputDataStore) {
+            return new PeripheralCustomizationController(mContext, inputDeviceRemapper, mIoLooper,
+                    inputDataStore);
         }
     }
 
@@ -602,7 +603,7 @@ public class InputManagerService extends IInputManager.Stub
         mInputDeviceRemapper = new InputDeviceRemapper(mContext, mNative, injector.getLooper(),
                 injector.getIoLooper(), mInputDataStore);
         mPeripheralCustomizationController = injector
-                .getPeripheralCustomizationController(mInputDeviceRemapper);
+                .getPeripheralCustomizationController(mInputDeviceRemapper, mInputDataStore);
         mKeyboardGlyphManager = new KeyboardGlyphManager(mContext, injector.getLooper());
         mPointerIconCache = new PointerIconCache(mContext, mNative);
 
@@ -3703,6 +3704,13 @@ public class InputManagerService extends IInputManager.Stub
         return new PointF(p[0], p[1]);
     }
 
+    private void onUserUnlocked(@UserIdInt int userId) {
+        if (DEBUG) {
+            Slog.d(TAG, "onUserUnlocking userId=" + userId);
+        }
+        mPeripheralCustomizationController.onUserUnlocked(userId);
+    }
+
     private void onUserSwitching(@NonNull SystemService.TargetUser from,
             @NonNull SystemService.TargetUser to) {
         if (DEBUG) {
@@ -4170,6 +4178,11 @@ public class InputManagerService extends IInputManager.Stub
         @Override
         public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
             mService.onUserSwitching(from, to);
+        }
+
+        @Override
+        public void onUserUnlocked(@NonNull TargetUser user) {
+            mService.onUserUnlocked(user.getUserIdentifier());
         }
 
         public InputManagerService getService() {

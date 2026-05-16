@@ -1,0 +1,161 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.input.data
+
+import android.hardware.input.CustomizationAction
+import android.hardware.input.CustomizationTrigger
+import android.hardware.input.KeyCustomizationTrigger
+import android.hardware.input.SystemAction
+import android.platform.test.annotations.Presubmit
+import android.util.Xml
+import android.view.KeyEvent
+import com.android.modules.utils.TypedXmlPullParser
+import com.android.modules.utils.TypedXmlSerializer
+import com.google.common.truth.Truth.assertThat
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import org.hamcrest.MatcherAssert
+import org.hamcrest.Matchers.equalToIgnoringWhiteSpace
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Tests for {@link PeripheralCustomizationPersistedData}.
+ *
+ * Build/Install/Run: atest InputTests:PeripheralCustomizationPersistedDataTest
+ */
+@Presubmit
+class PeripheralCustomizationPersistedDataTest {
+
+    private lateinit var persistedData: PeripheralCustomizationPersistedData
+
+    private companion object {
+        const val TEST_VENDOR_ID = 0x1234
+        const val TEST_PRODUCT_ID = 0xabcd
+    }
+
+    @Before
+    fun setUp() {
+        persistedData = PeripheralCustomizationPersistedData(TEST_VENDOR_ID, TEST_PRODUCT_ID)
+    }
+
+    @Test
+    fun writeListToXml_writesCorrectXml() {
+        val record =
+            PeripheralCustomizationRecord(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                mapOf<CustomizationTrigger, CustomizationAction>(
+                    KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                    KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                ),
+            )
+
+        val outputStream = ByteArrayOutputStream()
+        val serializer: TypedXmlSerializer = Xml.newFastSerializer()
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name())
+
+        persistedData.writeListToXml(serializer, listOf(record))
+
+        val xmlString = outputStream.toString(StandardCharsets.UTF_8.name())
+
+        val expectedXml =
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <peripheral-device-customizations>
+                <version>1</version>
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
+                    </customization>
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F2}" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN}" />
+                    </customization>
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+
+        MatcherAssert.assertThat(xmlString, equalToIgnoringWhiteSpace(expectedXml))
+    }
+
+    @Test
+    fun readListFromXml_readsCorrectXml() {
+        val xmlString =
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <peripheral-device-customizations>
+                <version>1</version>
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
+                    </customization>
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+
+        val inputStream = ByteArrayInputStream(xmlString.toByteArray(StandardCharsets.UTF_8))
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name())
+
+        val result = persistedData.readListFromXml(parser)
+
+        assertEquals(1, result.size)
+        val record = result[0]
+        assertEquals(TEST_VENDOR_ID, record.vendorId())
+        assertEquals(TEST_PRODUCT_ID, record.productId())
+
+        assertThat(record.keyRemappingMap())
+            .containsExactly(
+                KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1),
+                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+            )
+    }
+
+    @Test
+    fun testFileName_isCorrect() {
+        val expectedName = "vendor_1234_product_abcd_peripheral_customization"
+        assertEquals(expectedName, persistedData.fileName)
+    }
+
+    @Test
+    fun readListFromXml_handlesEmptyFile() {
+        val xmlString =
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <peripheral-device-customizations>
+                <version>1</version>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+
+        val inputStream = ByteArrayInputStream(xmlString.toByteArray(StandardCharsets.UTF_8))
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name())
+
+        val result = persistedData.readListFromXml(parser)
+        assertEquals(0, result.size)
+    }
+}

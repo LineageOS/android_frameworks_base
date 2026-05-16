@@ -21,17 +21,27 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.hardware.input.AppLaunchData
+import android.hardware.input.CustomizationAction
+import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputGestureData
+import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
+import android.hardware.input.SystemAction
 import android.platform.test.annotations.Presubmit
+import android.util.ArrayMap
+import android.util.Xml
 import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
+import com.android.modules.utils.TypedXmlPullParser
+import com.android.modules.utils.TypedXmlSerializer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.StringReader
 import java.nio.charset.StandardCharsets
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito
@@ -67,6 +77,18 @@ class InputDataStoreTests {
         val outputStream = ByteArrayOutputStream()
         inputDataStore.writeData(outputStream, true, inputGestures, InputGestureData::class.java)
         return outputStream.toString(StandardCharsets.UTF_8).trimIndent()
+    }
+
+    private fun createPeripheralCustomizationRecord(
+        vendorId: Int,
+        productId: Int,
+    ): PeripheralCustomizationRecord {
+        val keyRemappingMap = ArrayMap<CustomizationTrigger, CustomizationAction>()
+        keyRemappingMap[KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)] =
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP)
+        keyRemappingMap[KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)] =
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        return PeripheralCustomizationRecord(vendorId, productId, keyRemappingMap)
     }
 
     @Test
@@ -235,7 +257,8 @@ class InputDataStoreTests {
                         <touchpad_trigger touchpad_gesture_type="1" />
                     </input_gesture>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val validInputGestures =
             listOf(
@@ -286,7 +309,8 @@ class InputDataStoreTests {
                         <touchpad_trigger touchpad_gesture_type="1" />
                     </input_gesture>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val validInputGestures =
             listOf(
@@ -329,7 +353,8 @@ class InputDataStoreTests {
                         <touchpad_trigger touchpad_gesture_type="1" />
                     </input_gesture>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val validInputGestures =
             listOf(
@@ -375,7 +400,8 @@ class InputDataStoreTests {
                         <invalid_trigger_name touchpad_gesture_type="1" />
                     </input_gesture>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val validInputGestures =
             listOf(
@@ -419,7 +445,8 @@ class InputDataStoreTests {
                         <touchpad_trigger touchpad_gesture_type="9999" />
                     </input_gesture>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val validInputGestures =
             listOf(
@@ -454,7 +481,8 @@ class InputDataStoreTests {
             <root>
                 <input_gesture_list>
                 </input_gesture_list>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val inputStream = ByteArrayInputStream(xmlData.toByteArray(Charsets.UTF_8))
         assertEquals(
@@ -471,7 +499,8 @@ class InputDataStoreTests {
             <root>
                 <invalid_tag_name>
                 </invalid_tag_name>
-            </root>"""
+            </root>
+            """
                 .trimIndent()
         val inputStream = ByteArrayInputStream(xmlData.toByteArray(Charsets.UTF_8))
         assertEquals(
@@ -488,14 +517,14 @@ class InputDataStoreTests {
                     InputDeviceIdentifier("descriptor1", 1, 2),
                     /* buttonRemappingMap= */ mapOf(10 to 20, 11 to 21),
                     /* buttonToAxisRemappingMap= */ mapOf(30 to 40),
-                    /* axisRemappingMap= */ mapOf(50 to 60, 51 to 61)
+                    /* axisRemappingMap= */ mapOf(50 to 60, 51 to 61),
                 ),
                 InputDeviceRemappingData(
                     InputDeviceIdentifier("descriptor2", 3, 4),
                     /* buttonRemappingMap= */ emptyMap(),
                     /* buttonToAxisRemappingMap= */ mapOf(70 to 80, 55 to 17),
-                    /* axisRemappingMap= */ emptyMap()
-                )
+                    /* axisRemappingMap= */ emptyMap(),
+                ),
             )
 
         inputDataStore.saveData(USER_ID, remappings, InputDeviceRemappingData::class.java)
@@ -504,5 +533,66 @@ class InputDataStoreTests {
             inputDataStore.loadData(USER_ID, InputDeviceRemappingData::class.java)
 
         assertEquals(loadedRemappings, remappings)
+    }
+
+    @Test
+    fun saveAndLoadData_withPersistedDataInstance() {
+        val vendorId = 0x1234
+        val productId = 0x5678
+        val record = createPeripheralCustomizationRecord(vendorId, productId)
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+        inputDataStore.saveData(USER_ID, listOf(record), persistedData)
+
+        val loadedData = inputDataStore.loadData(USER_ID, persistedData)
+        assertEquals(1, loadedData.size)
+        assertEquals(record, loadedData[0])
+    }
+
+    @Test
+    fun peripheralCustomizationPersistedData_writeListToXml() {
+        val vendorId = 0xabcd
+        val productId = 0xef01
+        val record = createPeripheralCustomizationRecord(vendorId, productId)
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+
+        val outputStream = ByteArrayOutputStream()
+        val serializer: TypedXmlSerializer = Xml.newFastSerializer()
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name())
+        persistedData.writeListToXml(serializer, listOf(record))
+        serializer.flush()
+
+        val actualXml = outputStream.toString(StandardCharsets.UTF_8.name())
+        assertTrue(actualXml.contains("keycode=\"${KeyEvent.KEYCODE_F1}\""))
+        assertTrue(actualXml.contains("keycode=\"${KeyEvent.KEYCODE_F2}\""))
+        assertTrue(actualXml.contains("type=\"${SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP}\""))
+    }
+
+    @Test
+    fun peripheralCustomizationPersistedData_readListFromXml() {
+        val vendorId = 0xabcd
+        val productId = 0xef01
+        val xmlData =
+            """
+            <peripheral-device-customizations>
+              <version>1</version>
+              <peripheral vendorId="$vendorId" productId="$productId">
+                <customization>
+                    <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                    <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP}" />
+                </customization>
+              </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(StringReader(xmlData))
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+        val loadedData = persistedData.readListFromXml(parser)
+
+        assertEquals(1, loadedData.size)
+        val mapping = loadedData[0].keyRemappingMap()
+        val trigger = mapping.keys.first() as KeyCustomizationTrigger
+        assertEquals(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1, trigger.keyCode)
     }
 }

@@ -1,0 +1,228 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.input.data;
+
+import android.annotation.NonNull;
+import android.hardware.input.CustomizationAction;
+import android.hardware.input.CustomizationTrigger;
+import android.hardware.input.KeyCustomizationTrigger;
+import android.hardware.input.SystemAction;
+import android.util.ArrayMap;
+import android.util.Slog;
+
+import com.android.modules.utils.TypedXmlPullParser;
+import com.android.modules.utils.TypedXmlSerializer;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@link PersistedData} implementation for PeripheralCustomizationRecord,
+ * designed to be used with device-specific XML files.
+ *
+ * @hide
+ */
+public final class PeripheralCustomizationPersistedData
+        extends PersistedData<PeripheralCustomizationRecord> {
+
+    private static final String TAG = "PeripheralCustomizationPersistedData";
+
+    /** Root tag for a single device's customization in its own file. */
+    private static final String TAG_ROOT = "peripheral-device-customizations";
+    private static final String TAG_VERSION = "version";
+    private static final String TAG_PERIPHERAL = "peripheral";
+    private static final String TAG_CUSTOMIZATION = "customization";
+    private static final String TAG_KEY_TRIGGER = "key-trigger";
+    private static final String TAG_SYSTEM_ACTION = "system-action";
+
+    private static final String ATTR_VENDOR_ID = "vendorId";
+    private static final String ATTR_PRODUCT_ID = "productId";
+    private static final String ATTR_KEYCODE = "keycode";
+    private static final String ATTR_TYPE = "type";
+
+    private static final int CURRENT_VERSION = 1;
+
+    public PeripheralCustomizationPersistedData(int vendorId, int productId) {
+        super(String.format("vendor_%04x_product_%04x_peripheral_customization",
+                vendorId, productId));
+    }
+
+    @Override
+    @NonNull
+    public List<PeripheralCustomizationRecord> readListFromXml(@NonNull TypedXmlPullParser parser)
+            throws XmlPullParserException, IOException {
+        List<PeripheralCustomizationRecord> result = new ArrayList<>();
+
+        int type;
+        while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
+            if (type != XmlPullParser.START_TAG) {
+                continue;
+            }
+
+            switch (parser.getName()) {
+                case TAG_PERIPHERAL -> {
+                    int vendorId = parser.getAttributeInt(null, ATTR_VENDOR_ID);
+                    int productId = parser.getAttributeInt(null, ATTR_PRODUCT_ID);
+
+                    Map<CustomizationTrigger, CustomizationAction> remappingMap =
+                            readPeripheralRecord(parser);
+                    result.add(new PeripheralCustomizationRecord(vendorId, productId,
+                            remappingMap));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static Map<CustomizationTrigger, CustomizationAction> readPeripheralRecord(
+            TypedXmlPullParser parser) throws XmlPullParserException, IOException {
+        Map<CustomizationTrigger, CustomizationAction> remappingMap = new ArrayMap<>();
+        final int outerDepth = parser.getDepth();
+        int type;
+        while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
+                && (type != XmlPullParser.END_TAG || parser.getDepth() > outerDepth)) {
+            if (type != XmlPullParser.START_TAG) {
+                continue;
+            }
+
+            if (TAG_CUSTOMIZATION.equals(parser.getName())) {
+                readCustomization(parser, remappingMap);
+            }
+        }
+        return remappingMap;
+    }
+
+    private static void readCustomization(TypedXmlPullParser parser,
+            Map<CustomizationTrigger, CustomizationAction> remappingMap)
+            throws XmlPullParserException, IOException {
+        final int outerDepth = parser.getDepth();
+        int type;
+        CustomizationTrigger trigger = null;
+        CustomizationAction action = null;
+
+        while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
+                && (type != XmlPullParser.END_TAG || parser.getDepth() > outerDepth)) {
+            if (type != XmlPullParser.START_TAG) {
+                continue;
+            }
+
+            switch (parser.getName()) {
+                case TAG_KEY_TRIGGER -> {
+                    if (trigger != null) {
+                        Slog.w(TAG, "Found multiple triggers in a single customization block. "
+                                + "Overwriting previous trigger.");
+                    }
+                    int keycode = parser.getAttributeInt(null, ATTR_KEYCODE);
+                    trigger = new KeyCustomizationTrigger(keycode);
+                }
+                case TAG_SYSTEM_ACTION -> {
+                    if (action != null) {
+                        Slog.w(TAG, "Found multiple actions in a single customization block. "
+                                + "Overwriting previous action.");
+                    }
+                    int actionType = parser.getAttributeInt(null, ATTR_TYPE);
+                    action = new SystemAction(actionType);
+                }
+            }
+        }
+
+        if (trigger != null && action != null) {
+            remappingMap.put(trigger, action);
+        } else {
+            Slog.w(TAG, "Incomplete customization mapping found. trigger=" + trigger
+                    + ", action=" + action);
+        }
+    }
+
+    @Override
+    public void writeListToXml(@NonNull TypedXmlSerializer serializer,
+            @NonNull List<PeripheralCustomizationRecord> customizationDataList) throws IOException {
+        serializer.startDocument(null, true);
+        if (customizationDataList.isEmpty()) {
+            serializer.endDocument();
+            return;
+        }
+
+        if (customizationDataList.size() > 1) {
+            Slog.wtf(TAG, "Expected at most one PeripheralCustomizationRecord item "
+                    + "for a device-specific file");
+        }
+
+        serializer.startTag(null, TAG_ROOT);
+        serializer.startTag(null, TAG_VERSION);
+        serializer.text(String.valueOf(CURRENT_VERSION));
+        serializer.endTag(null, TAG_VERSION);
+
+        writeDeviceCustomizationToXml(serializer, customizationDataList);
+        serializer.endTag(null, TAG_ROOT);
+        serializer.endDocument();
+    }
+
+    private static void writeDeviceCustomizationToXml(TypedXmlSerializer serializer,
+             List<PeripheralCustomizationRecord> dataList) throws IOException {
+        for (PeripheralCustomizationRecord data : dataList) {
+            serializer.startTag(null, TAG_PERIPHERAL);
+            serializer.attributeInt(null, ATTR_VENDOR_ID, data.vendorId());
+            serializer.attributeInt(null, ATTR_PRODUCT_ID, data.productId());
+
+            if (data.keyRemappingMap() != null) {
+                for (Map.Entry<CustomizationTrigger, CustomizationAction> entry :
+                        data.keyRemappingMap().entrySet()) {
+                    serializer.startTag(null, TAG_CUSTOMIZATION);
+
+                    CustomizationTrigger trigger = entry.getKey();
+                    switch (trigger) {
+                        case KeyCustomizationTrigger keyTrigger -> {
+                            serializer.startTag(null, TAG_KEY_TRIGGER);
+                            serializer.attributeInt(null, ATTR_KEYCODE,
+                                    keyTrigger.getKeyCode());
+                            serializer.endTag(null, TAG_KEY_TRIGGER);
+                        }
+                        default -> throw new IllegalArgumentException(
+                                "Unexpected trigger type: " + trigger.getClass().getName());
+                    }
+
+                    CustomizationAction action = entry.getValue();
+                    switch (action) {
+                        case SystemAction sa -> {
+                            serializer.startTag(null, TAG_SYSTEM_ACTION);
+                            serializer.attributeInt(null, ATTR_TYPE,
+                                    sa.getSystemActionType());
+                            serializer.endTag(null, TAG_SYSTEM_ACTION);
+                        }
+                        default -> throw new IllegalArgumentException(
+                                "Unexpected action type: " + action.getClass().getSimpleName());
+                    }
+
+                    serializer.endTag(null, TAG_CUSTOMIZATION);
+                }
+            }
+            serializer.endTag(null, TAG_PERIPHERAL);
+        }
+    }
+
+    @Override
+    public StorageType getStorageType() {
+        return StorageType.CREDENTIAL_ENCRYPTED;
+    }
+}
