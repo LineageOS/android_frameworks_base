@@ -522,10 +522,8 @@ private fun ContentScope.SingleShade(
                     viewModel = notificationsPlaceholderViewModel,
                     notificationRulesParentViewModel = notificationRulesParentViewModel,
                     jankMonitor = jankMonitor,
-                    shouldPunchHoleBehindScrim = true,
                     shouldContentFillMaxSize = true,
                     shouldScrimBackgroundFillMaxHeight = true,
-                    isTransparencyEnabled = viewModel.isTransparencyEnabled,
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = navBarHeight,
                     contentScrollState = scrollState,
@@ -788,9 +786,7 @@ private fun ContentScope.SplitShade(
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = { notificationStackPadding },
                     shouldFillMaxHeight = true,
-                    shouldPunchHoleBehindScrim = false,
                     useVerticalOverscrollEffect = false,
-                    isTransparencyEnabled = viewModel.isTransparencyEnabled,
                     onEmptySpaceClick = onEmptySpaceClick,
                     modifier =
                         Modifier.weight(weight = 1f)
