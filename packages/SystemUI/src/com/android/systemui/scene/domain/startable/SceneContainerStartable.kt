@@ -916,14 +916,16 @@ constructor(
     private fun handleUnocclude(backScene: SceneKey?, isAwake: Boolean) {
         val currentScene = sceneInteractor.currentScene.value
         val currentOverlays = sceneInteractor.currentOverlays.value
-        val isDeviceEntered = deviceEntryInteractor.isDeviceEntered.value
+        val isDeviceEnteredAndUnlocked =
+            deviceEntryInteractor.isDeviceEntered.value &&
+                deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked
         val isDream = currentScene == Scenes.Dream
         val isOccluded = currentScene == Scenes.Occluded
 
         if (isDream || isOccluded) {
             val targetScene =
                 when {
-                    isDeviceEntered -> Scenes.Gone
+                    isDeviceEnteredAndUnlocked -> Scenes.Gone
                     backScene == Scenes.Communal -> Scenes.Communal
                     else -> Scenes.Lockscreen
                 }
@@ -932,7 +934,7 @@ constructor(
             val hideOverlays =
                 if (instantlySnapScenes) {
                     HideOverlayCommand.HideNone
-                } else if (isDream && !isDeviceEntered) {
+                } else if (isDream && !isDeviceEnteredAndUnlocked) {
                     HideOverlayCommand.HideNone
                 } else {
                     HideOverlayCommand.HideAll
@@ -944,7 +946,11 @@ constructor(
                 instantlySnapScenes = instantlySnapScenes,
                 hideOverlays = hideOverlays,
                 keyguardState =
-                    if (!isDeviceEntered) getKeyguardStateForWakefulness(isAwake) else null,
+                    if (!isDeviceEnteredAndUnlocked) {
+                        getKeyguardStateForWakefulness(isAwake)
+                    } else {
+                        null
+                    },
             )
         }
 
