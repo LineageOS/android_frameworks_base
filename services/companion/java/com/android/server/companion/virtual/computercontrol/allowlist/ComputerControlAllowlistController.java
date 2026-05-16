@@ -34,12 +34,14 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
+import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Process;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.os.allowlist.AllowlistManager;
 import android.provider.DeviceConfig;
 import android.util.Slog;
@@ -222,16 +224,26 @@ public final class ComputerControlAllowlistController implements
             final long token = Binder.clearCallingIdentity();
             try {
                 RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-                if (roleManager == null
-                        || !roleManager
-                                .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, ownerUser)
-                                .contains(packageName)) {
-                    Slog.i(
-                            TAG,
-                            "isPackageAllowedToCreateSession: Calling application "
-                                    + packageName
-                                    + " is not the ASSISTANT role holder");
-                    return false;
+                UserManager userManager = mContext.getSystemService(UserManager.class);
+                UserHandle userToCheck = ownerUser;
+                if (roleManager != null && userManager != null) {
+                    // If the calling user is a profile (Work Profile, Clone Profile, Private
+                    // Space), check the Assistant role holder on the parent user instead.
+                    UserInfo parentInfo = userManager.getProfileParent(ownerUser.getIdentifier());
+                    if (parentInfo != null) {
+                        userToCheck = UserHandle.of(parentInfo.id);
+                    }
+                    if (!roleManager
+                            .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
+                            .contains(packageName)) {
+                        Slog.i(
+                                TAG,
+                                "isPackageAllowedToCreateSession: Calling application "
+                                        + packageName
+                                        + " is not the ASSISTANT role holder for user "
+                                        + userToCheck.getIdentifier());
+                        return false;
+                    }
                 }
             } finally {
                 Binder.restoreCallingIdentity(token);
