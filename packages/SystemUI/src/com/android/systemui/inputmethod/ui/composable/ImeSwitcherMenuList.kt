@@ -16,12 +16,12 @@
 
 package com.android.systemui.inputmethod.ui.composable
 
-import android.view.inputmethod.Flags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -90,13 +91,9 @@ fun ImeSwitcherMenuList(
         }
     }
 
-    val specs: LayoutSpecs =
-        if (useLargeScreenLayout) LayoutSpecsDefaults.largeScreen() else LayoutSpecsDefaults.base()
     // TODO(b/308488505): Add scroll indicators to the LazyColumn once implemented.
-    if (
-        (Flags.imeSwitcherMenuSystemuiStyleUpdate() && !useLargeScreenLayout) ||
-            (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop() && useLargeScreenLayout)
-    ) {
+    if (useLargeScreenLayout) {
+        val specs: LayoutSpecs = LayoutSpecsDefaults.largeScreen()
         LazyColumn(
             state = listState,
             modifier = Modifier.heightIn(max = 373.dp),
@@ -122,7 +119,6 @@ fun ImeSwitcherMenuList(
                     index == viewModel.selectedIndex.intValue,
                     viewModel,
                     dismissAction,
-                    specs,
                 )
             }
         }
@@ -136,7 +132,6 @@ fun ImeSwitcherMenuList(
  * @param isSelected whether this is the currently selected item in the list.
  * @param viewModel the view model to get the data from.
  * @param dismissAction the action to invoke when the UI should be dismissed.
- * @param specs the layout specs to use.
  */
 @Composable
 private fun ImeSwitcherMenuListItem(
@@ -144,7 +139,6 @@ private fun ImeSwitcherMenuListItem(
     isSelected: Boolean,
     viewModel: ImeSwitcherMenuViewModel,
     dismissAction: () -> Unit,
-    specs: LayoutSpecs,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (item.hasDivider) {
@@ -201,9 +195,6 @@ private fun ImeSwitcherMenuListItem(
                     .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (specs.showSubtypeIconOrShortLabel) {
-                SubtypeIconOrShortLabel(item, selectedColor, specs)
-            }
             Column(modifier = Modifier.weight(1f)) {
                 val text = if (item.subtypeName.isNullOrEmpty()) item.imeName else item.subtypeName
                 Text(
@@ -252,21 +243,41 @@ private fun SubtypeIconOrShortLabel(
     color: Color,
     specs: LayoutSpecs,
 ) {
-    val modifier = Modifier.padding(specs.iconOrShortLabelPadding).size(specs.iconOrShortLabelSize)
-    if (item.subtypeIcon != null) {
-        SysuiIconComposable(
-            icon = item.subtypeIcon,
-            modifier = modifier.testTag("SubtypeIcon"),
-            tint = color,
-        )
-    } else if (!item.subtypeShortLabel.isNullOrEmpty()) {
-        Text(
-            text = item.subtypeShortLabel.toString(),
-            modifier = modifier.wrapContentHeight(Alignment.CenterVertically),
-            style = MaterialTheme.typography.labelSmallEmphasized,
-            color = color,
-            textAlign = TextAlign.Center,
-        )
+    Box(
+        modifier = Modifier.padding(specs.iconOrShortLabelPadding),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val modifier = Modifier.size(specs.iconOrShortLabelSize)
+        if (item.subtypeIcon != null) {
+            SysuiIconComposable(
+                icon = item.subtypeIcon,
+                modifier = modifier.testTag("SubtypeIcon"),
+                tint = color,
+            )
+        } else {
+            item.subtypeShortLabel?.let { text ->
+                Text(
+                    text = text.toString(),
+                    modifier = modifier.wrapContentHeight(Alignment.CenterVertically),
+                    style =
+                        MaterialTheme.typography.labelSmallEmphasized.copy(
+                            fontSize =
+                                with(LocalDensity.current) {
+                                    when (text.length) {
+                                        1 -> 11.dp.toSp()
+                                        2 -> 11.dp.toSp()
+                                        3 -> 9.dp.toSp()
+                                        else -> 8.dp.toSp()
+                                    }
+                                }
+                        ),
+                    color = color,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
 
@@ -487,22 +498,22 @@ private object LayoutSpecsDefaults {
     fun largeScreen() =
         base()
             .copy(
-            titleColor = MaterialTheme.colorScheme.onSurface,
-            titleRowHeight = 50.dp,
-            titleRowPadding =
-                PaddingValues(start = 30.dp, top = 0.dp, end = 30.dp, bottom = 2.dp),
-            itemRowHeight = 52.dp,
-            itemRowSelectedHeight = 52.dp,
-            itemRowPadding = PaddingValues(horizontal = 14.dp),
-            itemPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            itemTitleStyle = MaterialTheme.typography.titleSmallEmphasized,
-            itemSubtitleStyle = MaterialTheme.typography.labelMedium,
-            showSubtypeIconOrShortLabel = true,
-            showSelectedIcon = false,
-            itemBackgroundColor = AndroidColorScheme(LocalContext.current).surfaceEffect1,
-            itemSelectedBackgroundColor = MaterialTheme.colorScheme.primary,
-            itemSelectedTitleColor = MaterialTheme.colorScheme.onPrimary,
-            itemSelectedSubtitleColor = MaterialTheme.colorScheme.onPrimary,
-            hasConnectedButtonsStyle = false,
-        )
+                titleColor = MaterialTheme.colorScheme.onSurface,
+                titleRowHeight = 50.dp,
+                titleRowPadding =
+                    PaddingValues(start = 30.dp, top = 0.dp, end = 30.dp, bottom = 2.dp),
+                itemRowHeight = 52.dp,
+                itemRowSelectedHeight = 52.dp,
+                itemRowPadding = PaddingValues(horizontal = 14.dp),
+                itemPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                itemTitleStyle = MaterialTheme.typography.titleSmallEmphasized,
+                itemSubtitleStyle = MaterialTheme.typography.labelMedium,
+                showSubtypeIconOrShortLabel = true,
+                showSelectedIcon = false,
+                itemBackgroundColor = AndroidColorScheme(LocalContext.current).surfaceEffect1,
+                itemSelectedBackgroundColor = MaterialTheme.colorScheme.primary,
+                itemSelectedTitleColor = MaterialTheme.colorScheme.onPrimary,
+                itemSelectedSubtitleColor = MaterialTheme.colorScheme.onPrimary,
+                hasConnectedButtonsStyle = false,
+            )
 }
