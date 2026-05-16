@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel
 
-import android.content.Context
-import android.content.Intent
 import android.icu.text.MessageFormat
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.coroutines.coroutineScopeTraced
@@ -31,8 +29,8 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.stack.emptyshade.ui.model.IconMessageModel
 import com.android.systemui.notifications.stack.emptyshade.ui.viewmodel.EmptyShadeViewModel
 import com.android.systemui.res.R
-import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
+import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.NotificationActivityStarter.SettingsIntent
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
@@ -53,9 +51,9 @@ import kotlinx.coroutines.flow.flowOn
 class EmptyShadeViewModelImpl
 @AssistedInject
 constructor(
-    @ShadeDisplayAware private val context: Context,
     private val zenModeInteractor: ZenModeInteractor,
     private val seenNotificationsInteractor: SeenNotificationsInteractor,
+    private val notificationActivityStarter: NotificationActivityStarter,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
     @Background private val bgDispatcher: CoroutineDispatcher,
     private val dumpManager: DumpManager,
@@ -92,9 +90,7 @@ constructor(
             .hydratedStateOf(initialValue = SettingsIntent.forNotificationSettings())
 
     override fun onEmptyShadeClicked(target: Expandable) {
-        // TODO(b/512047270): implement the activity launch animation started from a Composable
-        val intent = onClick.targetIntent.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        context.startActivity(intent)
+        notificationActivityStarter.startSettingsIntent(target, onClick)
     }
 
     private fun getMessageFlow(): Flow<IconMessageModel> =
