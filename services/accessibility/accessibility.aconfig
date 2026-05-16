@@ -139,6 +139,16 @@ flag {
 }
 
 flag {
+    name: "fix_motion_event_recycling_race"
+    namespace: "accessibility"
+    description: "Fixes a race condition where MotionEvents are recycled while still being dispatched to listeners in GestureMatcher."
+    bug: "513313895"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_stuck_pointers_on_reconfig"
     namespace: "accessibility"
     description: "Avoid dropping input events when device context clears mid-stream, preventing stuck pointers."

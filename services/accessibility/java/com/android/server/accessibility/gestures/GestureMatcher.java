@@ -25,6 +25,8 @@ import android.util.Slog;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
+import com.android.server.accessibility.Flags;
+
 /**
  * This class describes a common base for gesture matchers. A gesture matcher checks a series of
  * motion events against a single gesture. Coordinating the individual gesture matchers is done by
@@ -369,8 +371,22 @@ public abstract class GestureMatcher {
                                 + ": executing delayed transition to "
                                 + getStateSymbolicName(mTargetState));
             }
-            setState(mTargetState, mEvent, mRawEvent, mPolicyFlags);
-            recycleEvent();
+            if (Flags.fixMotionEventRecyclingRace()) {
+                // Use event copies for dispatch so that listeners stay safe even if the original
+                // events are recycled while the dispatch is happening.
+                final MotionEvent eventForDispatch = MotionEvent.obtain(mEvent);
+                final MotionEvent rawEventForDispatch = MotionEvent.obtain(mRawEvent);
+                try {
+                    setState(mTargetState, eventForDispatch, rawEventForDispatch, mPolicyFlags);
+                } finally {
+                    eventForDispatch.recycle();
+                    rawEventForDispatch.recycle();
+                    recycleEvent();
+                }
+            } else {
+                setState(mTargetState, mEvent, mRawEvent, mPolicyFlags);
+                recycleEvent();
+            }
         }
 
         private void recycleEvent() {
