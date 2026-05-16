@@ -146,6 +146,7 @@ import com.android.systemui.topui.topUiController
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
+import com.android.systemui.util.animation.data.repository.fakeAnimationStatusRepository
 import com.android.systemui.util.kotlin.javaAdapter
 import com.android.systemui.util.settings.fakeGlobalSettings
 import com.android.systemui.util.time.systemClock
@@ -305,6 +306,7 @@ class KosmosJavaAdapter() {
     val dialogTransitionAnimator by lazy { kosmos.dialogTransitionAnimator }
     val systemUIDialogDotFactory by lazy { kosmos.systemUIDialogDotFactory }
     val dumpManager by lazy { kosmos.realDumpManager }
+    val fakeAnimationStatusRepository by lazy { kosmos.fakeAnimationStatusRepository }
 
     /** Use if you need a unique or mutate-able row */
     fun createRow(): ExpandableNotificationRow {

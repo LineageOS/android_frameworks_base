@@ -94,6 +94,7 @@ import com.android.systemui.statusbar.policy.SmartReplyInflaterImpl
 import com.android.systemui.statusbar.policy.SmartReplyStateInflaterImpl
 import com.android.systemui.statusbar.policy.dagger.RemoteInputViewSubcomponent
 import com.android.systemui.util.Assert.runWithCurrentThreadAsMainThread
+import com.android.systemui.util.animation.data.repository.animationStatusRepository
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.time.fakeSystemClock
 import java.util.concurrent.CountDownLatch
@@ -136,6 +137,7 @@ class ExpandableNotificationRowBuilder(
     private val mFakeSystemClock = kosmos.fakeSystemClock
     private val mMainExecutor = FakeExecutor(mFakeSystemClock)
     private val mHeadsUpStyleProvider: HeadsUpStyleProvider
+    private val animationStatusRepository = kosmos.animationStatusRepository
 
     init {
         featureFlags.setDefault(Flags.BIGPICTURE_NOTIFICATION_LAZY_LOADING)
@@ -278,13 +280,12 @@ class ExpandableNotificationRowBuilder(
     ): ExpandableNotificationRow {
         val children = ArrayList<NotificationEntry>()
         for (i in 0..<childCount) {
-            val childEntry =
-                kosmos.buildNotificationEntry {
-                    Notification.Builder(context, "channel")
-                        .setSmallIcon(R.drawable.ic_person)
-                        .setGroup("group")
-                    channel?.let { setChannel(channel) }
-                }
+            val childEntry = kosmos.buildNotificationEntry {
+                Notification.Builder(context, "channel")
+                    .setSmallIcon(R.drawable.ic_person)
+                    .setGroup("group")
+                channel?.let { setChannel(channel) }
+            }
             childEntry.row = createRow(childEntry)
             children.add(childEntry)
         }
@@ -475,6 +476,7 @@ class ExpandableNotificationRowBuilder(
             Mockito.mock(BundleInteractionLogger::class.java, STUB_ONLY),
             Mockito.mock(NotificationActivityStarter::class.java, STUB_ONLY),
             kosmos.animatedNotificationBackgroundProvider,
+            animationStatusRepository,
         )
         row.setAboveShelfChangedListener {}
         return row

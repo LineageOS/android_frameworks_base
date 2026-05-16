@@ -145,6 +145,7 @@ import com.android.systemui.statusbar.policy.SmartReplyConstants;
 import com.android.systemui.statusbar.policy.dagger.RemoteInputViewSubcomponent;
 import com.android.systemui.util.Compile;
 import com.android.systemui.util.ListenerSet;
+import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
 import com.android.wm.shell.shared.animation.PhysicsAnimator;
 
 import java.io.PrintWriter;
@@ -378,6 +379,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Nullable private AnimatedNotificationBackground mAnimatedNotificationBackground = null;
     @Nullable
     private AnimatedNotificationBackground.AppearAnimationParams mAnimatedBackgroundParams = null;
+
+    private AnimationStatusRepository mAnimationStatusRepository;
 
     /** It is added for unit testing purpose. Please do not use it for other purposes. */
     @VisibleForTesting
@@ -2291,8 +2294,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             NotificationRebindingTracker notificationRebindingTracker,
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
-            Optional<AnimatedNotificationBackgroundProvider>
-                    animatedNotificationBackgroundProvider) {
+            Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
+            AnimationStatusRepository animationStatusRepository) {
         mEntryAdapter = entryAdapter;
         mIsBundle = entryAdapter instanceof BundleEntryAdapter;
         if (isBundle()) {
@@ -2345,6 +2348,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mDismissibilityProvider = dismissibilityProvider;
         mBundleInteractionLogger = bundleInteractionLogger;
         mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
+        mAnimationStatusRepository = animationStatusRepository;
         // Haptics are handled in the ExpandableNotificationRowController
         setHapticFeedbackEnabled(false);
     }
@@ -3800,15 +3804,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                         && mIsAppearing
                         && mAnimatedBackgroundParams != null;
         if (appearingWithAnimatedBackground) {
+            Boolean animationEnabled = mAnimationStatusRepository.areAnimationsEnabledCurrently();
+
             long currentTime = getAppearAnimationTimeMs();
             float appearFraction =
-                    (float) currentTime / mAnimatedBackgroundParams.getTotalDurationMs();
+                    animationEnabled
+                            ? (float) currentTime / mAnimatedBackgroundParams.getTotalDurationMs()
+                            : 1f;
 
-            float heightFraction = getAppearAnimationFraction();
+            float heightFraction = animationEnabled ? getAppearAnimationFraction() : 1f;
             float widthFraction =
-                    mAnimatedBackgroundParams
-                            .getWidthInterpolator()
-                            .getInterpolation(appearFraction);
+                    animationEnabled
+                            ? mAnimatedBackgroundParams
+                                    .getWidthInterpolator()
+                                    .getInterpolation(appearFraction)
+                            : 1f;
 
             int halfWidth = fullWidth / 2;
 
@@ -3967,6 +3977,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
             if (wasAppearing) {
                 onAnimatedBackgroundAppearAnimationChange(false);
+            } else {
+                resetAllContentAlphas();
+                scaleContentForAnimatedBackground(1.0f);
             }
         }
         if (wasAppearing) {
