@@ -409,3 +409,13 @@ flag {
     description: "Adds a new service to log multiuser compliance events."
     bug: "414326600"
 }
+
+flag {
+    name: "show_bugreport_on_system_user"
+    namespace: "multiuser"
+    description: "Allows displaying the bug report button for the system user."
+    bug: "510377070"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

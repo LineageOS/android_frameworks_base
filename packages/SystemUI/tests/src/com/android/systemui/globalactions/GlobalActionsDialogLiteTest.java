@@ -47,6 +47,8 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.Settings;
@@ -532,7 +534,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         // Set guest user.
         UserInfo mockUser = mock(UserInfo.class);
         when(mockUser.isGuest()).thenReturn(true);
-        when(mUserTracker.getUserInfo()).thenReturn(mockUser);
+        mockUserInfo(mockUser);
 
         // Enable logout.
         StateFlow<Boolean> mockLogoutEnabledFlow =
@@ -564,7 +566,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         // Set non-guest user.
         UserInfo mockUser = mock(UserInfo.class);
         when(mockUser.isGuest()).thenReturn(false);
-        when(mUserTracker.getUserInfo()).thenReturn(mockUser);
+        mockUserInfo(mockUser);
 
         // Enable logout.
         StateFlow<Boolean> mockLogoutEnabledFlow =
@@ -647,7 +649,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         ));
         // make sure lockdown action will NOT be shown (state != NOT_REQUIRED)
         // but keep method secure so it doesn't return false early.
-        when(mUserTracker.getUserInfo()).thenReturn(mockCurrentUser(0));
+        mockUserInfo(mockCurrentUser(0));
         when(mKeyguardStateController.isMethodSecure()).thenReturn(true);
         when(mLockPatternUtils.getStrongAuthForUser(anyInt()))
                 .thenReturn(
@@ -695,7 +697,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                         GlobalActionType.RESTART));
         // make sure lockdown action would normally NOT be shown (state != NOT_REQUIRED)
         // but keep method secure so it doesn't return false early.
-        when(mUserTracker.getUserInfo()).thenReturn(mockCurrentUser(0));
+        mockUserInfo(mockCurrentUser(0));
         when(mKeyguardStateController.isMethodSecure()).thenReturn(true);
         when(mLockPatternUtils.getStrongAuthForUser(anyInt()))
                 .thenReturn(
@@ -846,7 +848,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 .when(mResources).getStringArray(R.array.config_globalActionsList);
         setMaxShownPowerItems(1);
         mRepository.setPossibleGlobalActions(List.of(GlobalActionType.FEEDBACK));
-        when(mUserTracker.getUserId()).thenReturn(0);
+        mockUserId(0);
 
         ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
@@ -901,7 +903,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 .when(mResources).getStringArray(R.array.config_globalActionsList);
         setMaxShownPowerItems(1);
         mRepository.setPossibleGlobalActions(List.of(GlobalActionType.FEEDBACK));
-        when(mUserTracker.getUserId()).thenReturn(0);
+        mockUserId(0);
 
         when(mPackageManager.queryBroadcastReceiversAsUser(
                 any(Intent.class),
@@ -944,7 +946,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 .when(mResources).getStringArray(R.array.config_globalActionsList);
         setMaxShownPowerItems(1);
         mRepository.setPossibleGlobalActions(List.of(GlobalActionType.FEEDBACK));
-        when(mUserTracker.getUserId()).thenReturn(0);
+        mockUserId(0);
 
         ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
@@ -1032,10 +1034,9 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     public void testBugreportAction_whenDebugMode_shouldOfferBugreportButtonBeforeProvisioning() {
         UserInfo currentUser = mockCurrentUser(FLAG_ADMIN);
 
-        when(mUserTracker.getUserInfo()).thenReturn(currentUser);
-        when(mUserTracker.getUserId()).thenReturn(currentUser.id);
-        mSecureSettings.putIntForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1,
-                currentUser.id);
+        mockUserInfo(currentUser);
+        mockUserId(currentUser.id);
+        putSettingsForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1, currentUser.id);
 
         GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
         GlobalActionsDialogLite.BugReportAction bugReportAction =
@@ -1047,9 +1048,38 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     public void testBugreportAction_whenUserIsNotAdmin_noBugReportActionBeforeProvisioning() {
         UserInfo currentUser = mockCurrentUser(0);
 
-        when(mUserTracker.getUserInfo()).thenReturn(currentUser);
-        mSecureSettings.putIntForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1,
-                currentUser.id);
+        mockUserInfo(currentUser);
+        putSettingsForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1, currentUser.id);
+
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        GlobalActionsDialogLite.BugReportAction bugReportAction =
+                globalActionsDialogLite.new BugReportAction();
+        assertThat(bugReportAction.showBeforeProvisioning()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SHOW_BUGREPORT_ON_SYSTEM_USER)
+    public void testBugreportAction_whenSystemUserAndFlagOn_showsBugReportBeforeProvisioning() {
+        UserInfo currentUser = new UserInfo(UserHandle.USER_SYSTEM, "System User", 0 /* flags= */);
+
+        mockUserInfo(currentUser);
+        mockUserId(currentUser.id);
+        putSettingsForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1, currentUser.id);
+
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        GlobalActionsDialogLite.BugReportAction bugReportAction =
+                globalActionsDialogLite.new BugReportAction();
+        assertThat(bugReportAction.showBeforeProvisioning()).isTrue();
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_SHOW_BUGREPORT_ON_SYSTEM_USER)
+    public void testBugreportAction_whenSystemUserAndFlagOff_noBugReportBeforeProvisioning() {
+        UserInfo currentUser = new UserInfo(UserHandle.USER_SYSTEM, "System User", 0 /* flags= */);
+
+        mockUserInfo(currentUser);
+        mockUserId(currentUser.id);
+        putSettingsForUser(Settings.Secure.BUGREPORT_IN_POWER_MENU, 1, currentUser.id);
 
         GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
         GlobalActionsDialogLite.BugReportAction bugReportAction =
@@ -1875,6 +1905,18 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         return new UserInfo(10, "A User", flags);
     }
 
+    private void mockUserId(int userId) {
+        when(mUserTracker.getUserId()).thenReturn(userId);
+    }
+
+    private void mockUserInfo(UserInfo userInfo) {
+        when(mUserTracker.getUserInfo()).thenReturn(userInfo);
+    }
+
+    private void putSettingsForUser(String key, int value, int userId) {
+        mSecureSettings.putIntForUser(key, value, userId);
+    }
+
     /**
      * Sets the value of {@link GlobalActionsDialogLite#getMaxShownPowerItems} by setting up the
      * {@link #mResources}.
@@ -1895,7 +1937,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
      * @param enabled whether the Lockdown option should be displayed.
      */
     private void setShouldDisplayLockdown(boolean enabled) {
-        when(mUserTracker.getUserInfo()).thenReturn(mockCurrentUser(0));
+        mockUserInfo(mockCurrentUser(0));
         when(mKeyguardStateController.isMethodSecure()).thenReturn(enabled);
         final int state = enabled
                 ? LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED
