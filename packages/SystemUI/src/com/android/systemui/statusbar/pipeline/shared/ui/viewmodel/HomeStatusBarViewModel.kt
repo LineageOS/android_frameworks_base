@@ -291,7 +291,7 @@ constructor(
     desktopInteractor: DesktopInteractor,
     darkIconInteractor: DarkIconInteractor,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
-    keyguardInteractor: KeyguardInteractor,
+    private val keyguardInteractor: KeyguardInteractor,
     statusBarNotificationIconsInteractor: StatusBarNotificationIconsInteractor,
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     override val operatorNameViewModel: StatusBarOperatorNameViewModel,
@@ -516,6 +516,9 @@ constructor(
     }
 
     override fun onStatusBarLongPressed() {
+        if (keyguardInteractor.primaryBouncerShowing.value) {
+            return
+        }
         shadeInteractor.expandNotificationsShade(
             loggingReason = "HomeStatusBarViewModel.onStatusBarLongPressed"
         )
