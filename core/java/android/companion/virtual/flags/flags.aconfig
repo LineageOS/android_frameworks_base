@@ -179,15 +179,6 @@ flag {
     is_exported: true
 }
 
-flag {
-    name: "computer_control_per_app_consent"
-    namespace: "virtual_devices"
-    description: "Change consent flow for computer control to a per app model"
-    bug: "483624078"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     name: "computer_control_per_app_consent_v2"

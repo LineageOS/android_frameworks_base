@@ -9581,8 +9581,7 @@
     <!-- Allows an application to manage computer control consent.
      @hide -->
     <permission android:name="android.permission.MANAGE_COMPUTER_CONTROL_CONSENT"
-        android:protectionLevel="signature"
-        android:featureFlag="android.companion.virtualdevice.flags.computer_control_per_app_consent"/>
+        android:protectionLevel="signature" />
 
     <!-- @SystemApi Must be required by a safety source to send an update using the
              {@link android.safetycenter.SafetyCenterManager}.

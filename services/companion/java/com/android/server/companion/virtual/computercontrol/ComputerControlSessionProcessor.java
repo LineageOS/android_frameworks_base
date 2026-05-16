@@ -29,7 +29,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.Activity;
-import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
@@ -98,7 +97,6 @@ public final class ComputerControlSessionProcessor {
 
     private final Context mContext;
     private final KeyguardManager mKeyguardManager;
-    private final AppOpsManager mAppOpsManager;
     private final PackageManager mPackageManager;
     private final UserManager mUserManager;
     private final DevicePolicyManager mDevicePolicyManager;
@@ -161,7 +159,6 @@ public final class ComputerControlSessionProcessor {
         mVirtualDeviceFactory = virtualDeviceFactory;
         mPendingIntentFactory = pendingIntentFactory;
         mKeyguardManager = context.getSystemService(KeyguardManager.class);
-        mAppOpsManager = context.getSystemService(AppOpsManager.class);
         mPackageManager = context.getPackageManager();
         mUserManager = context.getSystemService(UserManager.class);
         mDevicePolicyManager = context.getSystemService(DevicePolicyManager.class);
@@ -244,33 +241,20 @@ public final class ComputerControlSessionProcessor {
         }
         validateRequest(request);
         startHandlerThreadIfNeeded();
+
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();
-        if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
-                final String packageName = request.params().getTargetPackageNames().get(i);
-                int consentState = mConsentController.getUserConsent(
-                        request.ownerUid(), request.ownerPackageName(), packageName);
-                if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
-                    Slog.w(TAG, "Target app " + packageName + " is in NOT_ALLOWED state for "
-                            + request.ownerPackageName());
-                    dispatchSessionCreationFailed(request,
-                            ComputerControlSession.ERROR_PERMISSION_DENIED);
-                    return;
-                } else if (consentState == ComputerControlConsentManager.DEFAULT) {
-                    targetPackagesForConsentRequest.add(packageName);
-                }
-            }
-        } else {
-            final int opResult = mAppOpsManager.noteOpNoThrow(
-                    AppOpsManager.OP_COMPUTER_CONTROL, request.attributionSource(),
-                    "create session");
-            if (opResult == AppOpsManager.MODE_IGNORED || opResult == AppOpsManager.MODE_ERRORED) {
-                Slog.w(TAG, "No permission to request computer control session: " + request.name());
+        for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
+            final String packageName = request.params().getTargetPackageNames().get(i);
+            int consentState = mConsentController.getUserConsent(
+                    request.ownerUid(), request.ownerPackageName(), packageName);
+            if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+                Slog.w(TAG, "Target app " + packageName + " is in NOT_ALLOWED state for "
+                        + request.ownerPackageName());
                 dispatchSessionCreationFailed(request,
                         ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return;
-            } else if (opResult != AppOpsManager.MODE_ALLOWED) {
-                targetPackagesForConsentRequest.addAll(request.params().getTargetPackageNames());
+            } else if (consentState == ComputerControlConsentManager.DEFAULT) {
+                targetPackagesForConsentRequest.add(packageName);
             }
         }
         if (targetPackagesForConsentRequest.isEmpty()) {

@@ -62,22 +62,16 @@ public class RequestComputerControlAccessActivity extends FragmentActivity {
             return;
         }
 
-        if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            String[] targetPackageNames = getIntent().getStringArrayExtra(Intent.EXTRA_PACKAGES);
-            if (targetPackageNames == null || targetPackageNames.length == 0) {
-                mResultReceiver.send(Activity.RESULT_CANCELED, null);
-                finish();
-                return;
-            }
+        String[] targetPackageNames = getIntent().getStringArrayExtra(Intent.EXTRA_PACKAGES);
+        if (targetPackageNames == null || targetPackageNames.length == 0) {
+            mResultReceiver.send(Activity.RESULT_CANCELED, null);
+            finish();
+            return;
+        }
 
-            if (savedInstanceState == null) {
-                mRemainingTargets.addAll(Arrays.asList(targetPackageNames));
-                showNextTargetAppConsentDialog();
-            }
-        } else {
-            if (savedInstanceState == null) {
-                showGlobalConsentDialog();
-            }
+        if (savedInstanceState == null) {
+            mRemainingTargets.addAll(Arrays.asList(targetPackageNames));
+            showNextTargetAppConsentDialog();
         }
     }
 
@@ -103,20 +97,6 @@ public class RequestComputerControlAccessActivity extends FragmentActivity {
 
         var fragment = RequestComputerControlAccessFragment.newInstance(mAgentUid,
                 mAgentPackageName, nextTarget, fragmentReceiver);
-        fragment.show(getSupportFragmentManager(), TAG);
-    }
-
-    private void showGlobalConsentDialog() {
-        ResultReceiver fragmentReceiver = new ResultReceiver(new Handler(Looper.getMainLooper())) {
-            @Override
-            protected void onReceiveResult(int resultCode, Bundle resultData) {
-                mResultReceiver.send(resultCode, null);
-                finish();
-            }
-        };
-
-        var fragment = RequestComputerControlAccessFragment.newInstance(
-                mAgentUid, mAgentPackageName, null, fragmentReceiver);
         fragment.show(getSupportFragmentManager(), TAG);
     }
 }

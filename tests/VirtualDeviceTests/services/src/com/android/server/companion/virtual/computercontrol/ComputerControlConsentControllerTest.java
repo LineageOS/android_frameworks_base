@@ -30,17 +30,13 @@ import static org.mockito.Mockito.when;
 
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.SystemClock;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 import android.util.SparseArray;
 
@@ -53,7 +49,6 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -76,9 +71,6 @@ public class ComputerControlConsentControllerTest {
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
     private ComputerControlConsentController.ConsentRevocationListener mConsentRevocationListener;
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private AutoCloseable mMockitoSession;
     private ComputerControlConsentController mConsentController;
@@ -107,14 +99,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void getUserConsent_perAppConsentDisabled_returnsAllowed() {
-        assertEquals(ComputerControlConsentManager.ALLOWED,
-                mConsentController.getUserConsent(Process.myUid(), "com.agent", "com.target"));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void getUserConsent_perAppConsentEnabled_returnsAllowedIfAdded() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -130,7 +114,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void getUserConsent_notAllowed_returnsNotAllowed() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -144,7 +127,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void getUserConsent_testAgent_returnsAllowed()
             throws Exception {
         int agentUid = Process.myUid();
@@ -169,7 +151,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void getUserConsents_returnsCorrectMap() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -188,7 +169,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void setUserConsent_notAllowed_triggersCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -205,7 +185,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void setUserConsent_default_doesNotTriggerCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -222,7 +201,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void clearAllUserConsents_clearsListAndTriggersCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -238,7 +216,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void initialize_loadsPersistedAutomatableList() {
         int agentUid = 12345;
         String agentPkg = "com.agent";
@@ -262,7 +239,6 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void setUserConsent_persistsData() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
