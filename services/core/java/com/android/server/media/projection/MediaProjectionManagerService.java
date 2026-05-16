@@ -743,17 +743,6 @@ public final class MediaProjectionManagerService extends SystemService
                 Slog.e(TAG, "Failed to notify IAppContentProjectionCallback", e);
             }
         }
-        synchronized (mLock) {
-            if (mProjectionGrant != null && mProjectionGrant.uid == uid
-                    && Objects.equals(mProjectionGrant.packageName, packageName)) {
-                mProjectionGrant.setAppContentCallback(callback);
-                // Explicitly log App Content target; unlike Display/Task, it may not trigger
-                // standard windowing/bounds events that record the target type.
-                mMediaProjectionMetricsLogger.logTargetChanged(uid,
-                        ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
-                return mProjectionGrant;
-            }
-        }
         MediaProjection projection = createProjectionInternal(uid, packageName,
                 MediaProjectionManager.TYPE_APP_CONTENT, false, DEFAULT_DISPLAY);
         projection.setAppContentCallback(callback);

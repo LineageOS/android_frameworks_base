@@ -1562,6 +1562,31 @@ public class MediaProjectionManagerServiceTest {
         verify(mMediaProjectionMetricsLogger)
                 .logTargetChanged(UID, TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
     }
+
+    @Test
+    public void createProjectionForAppContent_samePackage_preemptsPrevious() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+
+        // Start the first projection
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(mock(IBinder.class));
+        IMediaProjection projection1 = createAppContentProjection(session1, callback1);
+        FakeIMediaProjectionCallback systemCallback1 = new FakeIMediaProjectionCallback();
+        projection1.start(systemCallback1);
+
+        // Start the second projection for the same package
+        IAppContentProjectionCallback callback2 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session2 = mock(IAppContentProjectionSession.class);
+        when(callback2.asBinder()).thenReturn(mock(IBinder.class));
+        IMediaProjection projection2 = createAppContentProjection(session2, callback2);
+        projection2.start(new FakeIMediaProjectionCallback());
+
+        // Verify the first projection was preempted at the system level
+        assertThat(systemCallback1.mLatch.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+    }
+
     private IMediaProjection createAppContentProjection(
             IAppContentProjectionSession session, IAppContentProjectionCallback callback)
             throws NameNotFoundException {
