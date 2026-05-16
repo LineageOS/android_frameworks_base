@@ -26,6 +26,7 @@ import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.ResultReceiver;
 import android.text.Html;
@@ -60,10 +61,12 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
     private ResultReceiver mResultReceiver;
 
     private CharSequence mAgentAppLabel;
+    private Drawable mAgentAppIcon;
     private int mAgentUid;
 
     private String mTargetPackageName;
     private CharSequence mTargetAppLabel;
+    private Drawable mTargetAppIcon;
 
 
     static RequestComputerControlAccessFragment newInstance(int agentUid,
@@ -97,6 +100,7 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
             final ApplicationInfo agentAppInfo = packageManager.getApplicationInfo(
                     mAgentPackageName, PackageManager.ApplicationInfoFlags.of(0));
             mAgentAppLabel = packageManager.getApplicationLabel(agentAppInfo);
+            mAgentAppIcon = packageManager.getApplicationIcon(agentAppInfo);
         } catch (PackageManager.NameNotFoundException e) {
             Log.e(TAG, "Failed to open consent dialog because agent package was not found", e);
             sendResult(Activity.RESULT_CANCELED);
@@ -106,6 +110,7 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
             final ApplicationInfo targetAppInfo = packageManager.getApplicationInfo(
                     mTargetPackageName, PackageManager.ApplicationInfoFlags.of(0));
             mTargetAppLabel = packageManager.getApplicationLabel(targetAppInfo);
+            mTargetAppIcon = packageManager.getApplicationIcon(targetAppInfo);
         } catch (PackageManager.NameNotFoundException e) {
             Log.e(TAG, "Failed to open consent dialog because target package was not found", e);
             sendResult(Activity.RESULT_CANCELED);
@@ -134,7 +139,21 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
         descriptionView.setText(description);
 
         ImageView iconView = view.findViewById(R.id.agent_icon);
-        iconView.setImageResource(R.drawable.ic_automation);
+        View doubleIconContainer = view.findViewById(R.id.double_icon_container);
+        if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsentV2()) {
+            iconView.setVisibility(View.GONE);
+            doubleIconContainer.setVisibility(View.VISIBLE);
+
+            ImageView doubleIconAgent = view.findViewById(R.id.double_icon_agent);
+            ImageView doubleIconTarget = view.findViewById(R.id.double_icon_target);
+
+            doubleIconAgent.setImageDrawable(mAgentAppIcon);
+            doubleIconTarget.setImageDrawable(mTargetAppIcon);
+        } else {
+            iconView.setVisibility(View.VISIBLE);
+            doubleIconContainer.setVisibility(View.GONE);
+            iconView.setImageResource(R.drawable.ic_automation);
+        }
 
         Dialog dialog = new Dialog(activity);
         dialog.setContentView(view);

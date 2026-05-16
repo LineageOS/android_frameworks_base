@@ -23,6 +23,7 @@
         <ImageView
             android:id="@+id/agent_icon"
             style="@style/AutomatedAppLaunchWarningDialogAgentIcon" />
+        <include layout="@layout/double_app_icon" />
         <TextView
             android:id="@+id/title"
             android:text="@string/automated_app_launch_warning_dialog_title"
@@ -31,6 +32,10 @@
             android:id="@+id/description"
             android:text="@string/automated_app_launch_warning_dialog_description"
             style="@style/AutomatedAppLaunchWarningDialogDescription" />
+        <Button
+            android:id="@+id/open_button"
+            android:text="@string/automated_app_launch_warning_dialog_view_progress"
+            style="@style/AutomatedAppLaunchWarningDialogOpenButton" />
         <Button
             android:id="@+id/wait_button"
             android:text="@string/automated_app_launch_warning_dialog_wait"

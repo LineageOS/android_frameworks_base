@@ -71,20 +71,15 @@ public class AutomatedAppLaunchWarningActivity extends FragmentActivity {
 
         if (!validateAutomatedAppLaunchWarningIntent(intent)) {
             Log.i(TAG, "Skip warning, automation is no longer active");
-            BaseAutomatedAppLaunchFragment.startIntentSender(this, target);
+            AutomatedAppLaunchWarningFragment.startIntentSender(this, target);
             finish();
             return;
         }
 
-        if (isBlocked && previewIntent != null) {
-            var fragment = AutomatedAppLaunchActionNeededFragment.newInstance(
-                    automatingPackageName, previewIntent, resultReceiver, target);
-            getSupportFragmentManager().beginTransaction().add(fragment, null).commit();
-        } else {
-            var fragment = AutomatedAppLaunchWarningActivityFragment.newInstance(
-                    targetPackageName, target, automatingPackageName, resultReceiver);
-            getSupportFragmentManager().beginTransaction().add(fragment, null).commit();
-        }
+        var fragment = AutomatedAppLaunchWarningFragment.newInstance(
+                automatingPackageName, targetPackageName, previewIntent, isBlocked, resultReceiver,
+                target);
+        getSupportFragmentManager().beginTransaction().add(fragment, null).commit();
     }
 
     @Override
@@ -96,7 +91,7 @@ public class AutomatedAppLaunchWarningActivity extends FragmentActivity {
             Log.i(TAG, "Skip warning, automation is no longer active");
             IntentSender target =
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, IntentSender.class);
-            BaseAutomatedAppLaunchFragment.startIntentSender(this, target);
+            AutomatedAppLaunchWarningFragment.startIntentSender(this, target);
             finish();
         }
     }

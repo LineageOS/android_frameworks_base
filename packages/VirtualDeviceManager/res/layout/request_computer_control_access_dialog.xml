@@ -23,6 +23,8 @@
         <ImageView
             android:id="@+id/agent_icon"
             style="@style/RequestComputerControlAccessDialogAgentIcon" />
+
+        <include layout="@layout/double_app_icon" />
         <TextView
             android:id="@+id/title"
             android:text="@string/request_computer_control_access_dialog_title"

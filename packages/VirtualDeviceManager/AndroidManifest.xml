@@ -16,6 +16,7 @@
 
         <activity
             android:name=".RequestComputerControlAccessActivity"
+            android:permission="android.permission.MANAGE_COMPUTER_CONTROL_CONSENT"
             android:theme="@style/Theme.RequestComputerControlAccessActivity.FilterTouches"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -28,6 +29,7 @@
 
         <activity
             android:name=".AutomatedAppLaunchWarningActivity"
+            android:permission="android.permission.MANAGE_COMPUTER_CONTROL_CONSENT"
             android:theme="@style/Theme.AutomatedAppLaunchWarningActivity.FilterTouches"
             android:excludeFromRecents="true"
             android:exported="true"
