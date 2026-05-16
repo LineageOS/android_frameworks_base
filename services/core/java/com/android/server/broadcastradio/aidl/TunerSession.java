@@ -26,6 +26,8 @@ import android.hardware.radio.ProgramList;
 import android.hardware.radio.ProgramSelector;
 import android.hardware.radio.RadioManager;
 import android.os.Binder;
+import android.os.DeadObjectException;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -40,7 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-final class TunerSession extends ITuner.Stub {
+final class TunerSession extends ITuner.Stub implements IBinder.DeathRecipient {
     private static final String TAG = "BcRadioAidlSrv.session";
     private static final int TUNER_EVENT_LOGGER_QUEUE_SIZE = 25;
 
@@ -75,6 +77,14 @@ final class TunerSession extends ITuner.Stub {
         mUserId = mUserController.getCallingUserId();
         mUid = Binder.getCallingUid();
         mLogger = new RadioEventLogger(TAG, TUNER_EVENT_LOGGER_QUEUE_SIZE);
+        IBinder binder = mCallback.asBinder();
+        if (binder != null) {
+            try {
+                binder.linkToDeath(this, 0);
+            } catch (RemoteException ex) {
+                Slogf.w(TAG, "Client already dead");
+            }
+        }
     }
 
     @Override
@@ -103,6 +113,14 @@ final class TunerSession extends ITuner.Stub {
             }
             mIsClosed = true;
         }
+        IBinder binder = mCallback.asBinder();
+        if (binder != null) {
+            try {
+                binder.unlinkToDeath(this, 0);
+            } catch (java.util.NoSuchElementException ex) {
+                // already unlinked
+            }
+        }
         if (error != null) {
             try {
                 mCallback.onError(error);
@@ -111,6 +129,12 @@ final class TunerSession extends ITuner.Stub {
             }
         }
         mModule.onTunerSessionClosed(this);
+    }
+
+    @Override
+    public void binderDied() {
+        Slogf.w(TAG, "Client died; removing TunerSession");
+        close();
     }
 
     @Override
@@ -338,6 +362,9 @@ final class TunerSession extends ITuner.Stub {
                 } else {
                     mCallback.onProgramListUpdated(chunks.get(i));
                 }
+            } catch (DeadObjectException ex) {
+                Slogf.w(TAG, "Client died during onProgramListUpdated; "
+                        + "waiting for death recipient to close session");
             } catch (RemoteException ex) {
                 Slogf.w(TAG, ex, "mCallback.onProgramListUpdated() failed");
             }
