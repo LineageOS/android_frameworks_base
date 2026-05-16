@@ -29,6 +29,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.SurfaceControl;
@@ -181,64 +182,106 @@ public class SurfaceFlingerPerfTest {
         return sc;
     }
 
-    private SimpleperfSession.Stats executeAndCalculateStats(
+    static class PerfTestResult {
+        final SimpleperfSession.Stats mStats;
+        final ArrayMap<Integer, JankTrackerSession.Result> mJankResultsPerRun;
+        final double mAvgMissedFrames;
+        final double mAvgWeightedJankPerSec;
+        final double mAvgTotalFrames;
+
+        PerfTestResult(SimpleperfSession.Stats stats,
+                ArrayMap<Integer, JankTrackerSession.Result> jankResultsPerRun) {
+            mStats = stats;
+            mJankResultsPerRun = jankResultsPerRun;
+
+            mAvgMissedFrames = stats.mRuns.stream()
+                    .mapToDouble(r -> jankResultsPerRun.get(r.mRunIndex).mMissedFrames)
+                    .average()
+                    .orElse(0.0);
+
+            mAvgWeightedJankPerSec = stats.mRuns.stream()
+                    .mapToDouble(r -> jankResultsPerRun.get(r.mRunIndex).mWeightedJankPerSec)
+                    .average()
+                    .orElse(0.0);
+
+            mAvgTotalFrames = stats.mRuns.stream()
+                    .mapToDouble(r -> jankResultsPerRun.get(r.mRunIndex).mTotalFrames)
+                    .average()
+                    .orElse(0.0);
+        }
+    }
+
+    private PerfTestResult executeAndCalculateStats(
             LongConsumer testLogic, int iterations, String testName)
             throws Exception {
-        List<SimpleperfSession.RunData> runDataList = new ArrayList<>();
+        List<SimpleperfSession.Result> runDataList = new ArrayList<>();
+        ArrayMap<Integer, JankTrackerSession.Result> jankResultsMap = new ArrayMap<>();
         UiDevice uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
         String sfPid = mSimpleperfHelper.getPID("surfaceflinger");
-
-
-        AtomicBoolean stopFlag = new AtomicBoolean(false);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            final Choreographer.VsyncCallback[] callbackHolder = new Choreographer.VsyncCallback[1];
-            callbackHolder[0] = data -> {
-                if (stopFlag.get()) {
-                    return;
-                }
-                long vsyncId = data.getPreferredFrameTimeline().getVsyncId();
-                testLogic.accept(vsyncId);
-                Choreographer.getInstance().postVsyncCallback(callbackHolder[0]);
-            };
-            Choreographer.getInstance().postVsyncCallback(callbackHolder[0]);
-        });
-
+        JankTrackerSession jankTrackerSession = new JankTrackerSession(mSurfaceControls);
         if (!mCapturePerfettoPerRun) {
             try (PerfettoSession perfettoSession = new PerfettoSession(
-                    uiDevice, testName, 0, OUTPUT_DIR, mProfilingDurationMs)) {
+                    uiDevice, testName, -1, OUTPUT_DIR, mProfilingDurationMs)) {
                 // Do nothing - the PerfettoSession will run for the duration specified
 
             }
         }
 
-        for (int i = 0; i < iterations; i++) {
-            SimpleperfSession session = new SimpleperfSession(
-                    uiDevice, sfPid, i + 1, testName, OUTPUT_DIR);
-            PerfettoSession perfettoSession = mCapturePerfettoPerRun
-                    ? new PerfettoSession(
-                            uiDevice, testName, i + 1, OUTPUT_DIR, mProfilingDurationMs)
-                    : null;
-            try (SimpleperfSession s = session; PerfettoSession p = perfettoSession) {
-                Thread.sleep(mProfilingDurationMs);
+        class Workload implements Choreographer.VsyncCallback {
+            private final AtomicBoolean mIsActive = new AtomicBoolean(true);
+            public void stop() {
+                mIsActive.set(false);
             }
 
-            Double instructionCount = session.getInstructionCounts();
-            if (instructionCount != null) {
-                runDataList.add(new SimpleperfSession.RunData(
-                        instructionCount / ONE_MILLION, i + 1));
+            @Override
+            public void onVsync(Choreographer.FrameData data) {
+                if (!mIsActive.get()) {
+                    return;
+                }
+                long vsyncId = data.getPreferredFrameTimeline().getVsyncId();
+                jankTrackerSession.recordVsyncId(vsyncId);
+                testLogic.accept(vsyncId);
+                Choreographer.getInstance().postVsyncCallback(this);
             }
         }
 
-        stopFlag.set(true);
-        return SimpleperfSession.Stats.calculateStats(runDataList, testName);
+        Workload workload = new Workload();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            Choreographer.getInstance().postVsyncCallback(workload);
+        });
+
+        for (int i = 0; i < iterations; i++) {
+            jankTrackerSession.reset();
+            SimpleperfSession simplePerfSession = new SimpleperfSession(
+                    uiDevice, sfPid, i, testName, OUTPUT_DIR);
+            PerfettoSession perfettoSession = mCapturePerfettoPerRun
+                    ? new PerfettoSession(
+                            uiDevice, testName, i, OUTPUT_DIR, mProfilingDurationMs)
+                    : null;
+
+            try (SimpleperfSession s = simplePerfSession; PerfettoSession p = perfettoSession) {
+                Thread.sleep(mProfilingDurationMs);
+            }
+            simplePerfSession.getResult().ifPresent(runDataList::add);
+            jankResultsMap.put(i, jankTrackerSession.flushAndWaitForResult());
+        }
+        workload.stop();
+        jankTrackerSession.close();
+
+        SimpleperfSession.Stats stats =
+                SimpleperfSession.Stats.calculateStats(runDataList, testName);
+        return new PerfTestResult(stats, jankResultsMap);
     }
 
     private void runPerfTest(String testName, LongConsumer testLogic) throws Exception {
-        SimpleperfSession.Stats stats = executeAndCalculateStats(testLogic, mIterations, testName);
+        PerfTestResult result = executeAndCalculateStats(testLogic, mIterations, testName);
+        SimpleperfSession.Stats stats = result.mStats;
 
         String resultMessage = String.format(java.util.Locale.US,
-                "%s - Result: %.2f MIPS +/- %.2f MIPS (CV: %.2f%%)",
-                testName, stats.mMean, stats.mStdDev, stats.mCv * 100);
+                "%s - Result: %.2f MIPS +/- %.2f MIPS (CV: %.2f%%)\n"
+                + "  Avg Missed Frames: %.2f, Avg Weighted Jank/s: %.2f, Avg Total Frames: %.2f",
+                testName, stats.mMean, stats.mStdDev, stats.mCv * 100,
+                result.mAvgMissedFrames, result.mAvgWeightedJankPerSec, result.mAvgTotalFrames);
         Log.i(TAG, resultMessage);
 
         Bundle status = new Bundle();
@@ -246,6 +289,9 @@ public class SurfaceFlingerPerfTest {
         status.putDouble(testName + "_mips", stats.mMean);
         status.putDouble(testName + "_variance", stats.mVariance);
         status.putDouble(testName + "_stddev", stats.mStdDev);
+        status.putDouble(testName + "_avg_missed_frames", result.mAvgMissedFrames);
+        status.putDouble(testName + "_avg_weighted_jank_per_sec", result.mAvgWeightedJankPerSec);
+        status.putDouble(testName + "_avg_total_frames", result.mAvgTotalFrames);
 
         InstrumentationRegistry.getInstrumentation().sendStatus(Activity.RESULT_OK, status);
 

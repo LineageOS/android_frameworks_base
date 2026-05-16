@@ -24,6 +24,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -125,15 +126,23 @@ public class SimpleperfSession implements AutoCloseable {
         mStatThread.join();
     }
 
-    /**
-     * Get the total instruction counts from the simpleperf stat output.
-     */
     public Double getInstructionCounts() throws IOException {
         String output = mUiDevice.executeShellCommand("cat " + mStatOutputFile);
         Log.d(TAG, "Simpleperf stat output for " + mTestName + " run " + mRunIndex
                 + ":\n" + output);
         Double result = parseSimpleperfOutput(output);
         return result;
+    }
+
+    /**
+     * Get the simpleperf session result.
+     */
+    public Optional<Result> getResult() throws IOException {
+        Double instructionCount = getInstructionCounts();
+        if (instructionCount == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new Result(instructionCount / 1_000_000.0, mRunIndex));
     }
 
     private static Double parseSimpleperfOutput(String output) {
@@ -166,10 +175,10 @@ public class SimpleperfSession implements AutoCloseable {
         return null;
     }
 
-    public static class RunData {
+    public static class Result {
         public final double mValue;
         public final int mRunIndex;
-        public RunData(double value, int runIndex) {
+        public Result(double value, int runIndex) {
             mValue = value;
             mRunIndex = runIndex;
         }
@@ -182,32 +191,35 @@ public class SimpleperfSession implements AutoCloseable {
         public final double mVariance;
         public final int mHighestRun;
         public final int mLowestRun;
+        public final List<Result> mRuns;
 
         public Stats(double mean, double stdDev, double cv, double variance,
-                int highestRun, int lowestRun) {
+                int highestRun, int lowestRun, List<Result> runs) {
             this.mMean = mean;
             this.mStdDev = stdDev;
             this.mCv = cv;
             this.mVariance = variance;
             this.mHighestRun = highestRun;
             this.mLowestRun = lowestRun;
+            this.mRuns = runs;
         }
 
         /**
          * Calculate stats for the run.
          */
-        public static Stats calculateStats(List<RunData> values, String name) {
-            removeOutliers(values, name);
-            double mean = getMean(values);
-            double stdDev = getStdDev(values, mean);
-            double variance = getVariance(values, mean);
-            double cv = getCoefficientOfVariation(values, mean);
+        public static Stats calculateStats(List<Result> values, String name) {
+            List<Result> runs = new java.util.ArrayList<>(values);
+            removeOutliers(runs, name);
+            double mean = getMean(runs);
+            double stdDev = getStdDev(runs, mean);
+            double variance = getVariance(runs, mean);
+            double cv = getCoefficientOfVariation(runs, mean);
 
             int highestRun = -1;
             int lowestRun = -1;
             double highest = Double.MIN_VALUE;
             double lowest = Double.MAX_VALUE;
-            for (RunData data : values) {
+            for (Result data : runs) {
                 if (data.mValue > highest) {
                     highest = data.mValue;
                     highestRun = data.mRunIndex;
@@ -217,10 +229,10 @@ public class SimpleperfSession implements AutoCloseable {
                     lowestRun = data.mRunIndex;
                 }
             }
-            return new Stats(mean, stdDev, cv, variance, highestRun, lowestRun);
+            return new Stats(mean, stdDev, cv, variance, highestRun, lowestRun, runs);
         }
 
-        private static void removeOutliers(List<RunData> results, String testName) {
+        private static void removeOutliers(List<Result> results, String testName) {
             if (results.size() < 4) return;
 
             results.sort((a, b) -> Double.compare(a.mValue, b.mValue));
@@ -240,27 +252,27 @@ public class SimpleperfSession implements AutoCloseable {
             });
         }
 
-        private static double getMean(List<RunData> results) {
+        private static double getMean(List<Result> results) {
             double sum = 0;
-            for (RunData val : results) {
+            for (Result val : results) {
                 sum += val.mValue;
             }
             return sum / results.size();
         }
 
-        private static double getVariance(List<RunData> results, double mean) {
+        private static double getVariance(List<Result> results, double mean) {
             double sumSquaredDiffs = 0;
-            for (RunData val : results) {
+            for (Result val : results) {
                 sumSquaredDiffs += Math.pow(val.mValue - mean, 2);
             }
             return sumSquaredDiffs / results.size();
         }
 
-        private static double getStdDev(List<RunData> results, double mean) {
+        private static double getStdDev(List<Result> results, double mean) {
             return Math.sqrt(getVariance(results, mean));
         }
 
-        private static double getCoefficientOfVariation(List<RunData> results, double mean) {
+        private static double getCoefficientOfVariation(List<Result> results, double mean) {
             return getStdDev(results, mean) / mean;
         }
     }

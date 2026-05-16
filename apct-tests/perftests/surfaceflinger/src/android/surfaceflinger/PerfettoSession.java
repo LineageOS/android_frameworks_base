@@ -139,7 +139,7 @@ public class PerfettoSession implements AutoCloseable {
     public PerfettoSession(final UiDevice uiDevice, final String testName, final int runIndex,
             final String outputDir, final long durationMs) {
         mUiDevice = uiDevice;
-        final String nameWithRun = testName + (runIndex > 0 ? "_run_" + runIndex : "");
+        final String nameWithRun = testName + (runIndex >= 0 ? "_run_" + runIndex : "");
         mOutputFile = outputDir + "/perfetto_" + nameWithRun + ".trace";
         mTempOutputFile = "/data/misc/perfetto-traces/perfetto_" + nameWithRun + ".trace";
 
