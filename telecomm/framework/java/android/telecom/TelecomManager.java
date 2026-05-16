@@ -1207,6 +1207,8 @@ public class TelecomManager {
 
     private final ITelecomService mTelecomServiceOverride;
 
+    private final Boolean mIsTelephonyCallingSupported;
+
     /** @hide **/
     private final ClientTransactionalServiceRepository mTransactionalServiceRepository =
             new ClientTransactionalServiceRepository();
@@ -1296,6 +1298,8 @@ public class TelecomManager {
             mContext = context;
         }
         mTelecomServiceOverride = telecomServiceImpl;
+        mIsTelephonyCallingSupported = mContext.getPackageManager().hasSystemFeature(
+                        PackageManager.FEATURE_TELEPHONY_CALLING);
     }
 
     /**
@@ -2387,6 +2391,9 @@ public class TelecomManager {
     @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public @TtyMode int getCurrentTtyMode() {
         if (android.telecom.flags.Flags.moveGetTtyModeToTelephonyManager()) {
+            if (!mIsTelephonyCallingSupported) {
+                return TelephonyManager.TTY_MODE_OFF;
+            }
             TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
             if (tm != null) {
                 return tm.getCurrentTtyMode();
