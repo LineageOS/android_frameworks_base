@@ -2647,15 +2647,34 @@ class DesktopTasksController(
                     remoteTransitionHandler.setTransition(it)
                 }
             } else {
-                exitDesktopTaskTransitionHandler.startTransition(
-                    transitionSource,
-                    wct,
-                    position,
-                    mOnAnimationFinishedCallback,
-                    // Pass callback to synchronize visual indicator release/hide with the start
-                    // of the custom exit animation to prevent visual flashing
-                    { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
-                )
+                // If a task is not a desktop task, then use a slide animation to move to it.
+                // Otherwise expand the existing desktop task.
+                val repository = userRepositories.getProfile(task.userId)
+                if (
+                    Flags.enableAltTabDeskSwitchAnimationsInShell() &&
+                        !repository.isActiveTask(task.taskId)
+                ) {
+                    val moveToFullscreenTransition =
+                        transitions.startTransition(
+                            TRANSIT_TO_FRONT,
+                            wct,
+                            desktopMixedTransitionHandler,
+                        )
+                    desktopMixedTransitionHandler.addPendingMixedTransition(
+                        PendingMixedTransition.SlideFromDeskToFullscreen(moveToFullscreenTransition)
+                    )
+                    moveToFullscreenTransition
+                } else {
+                    exitDesktopTaskTransitionHandler.startTransition(
+                        transitionSource,
+                        wct,
+                        position,
+                        mOnAnimationFinishedCallback,
+                        // Pass callback to synchronize visual indicator release/hide with the start
+                        // of the custom exit animation to prevent visual flashing
+                        { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
+                    )
+                }
             }
         deactivationRunnable?.invoke(transition)
     }

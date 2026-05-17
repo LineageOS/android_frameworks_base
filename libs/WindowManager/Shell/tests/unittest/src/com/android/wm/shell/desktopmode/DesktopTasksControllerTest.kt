@@ -2720,6 +2720,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
+    @DisableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_deskActive_cleansUpSourceDisplay() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
         taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
@@ -2737,6 +2738,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
+    @DisableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_noDeskActive_cleansUpSourceDisplay() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
         taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
@@ -2750,6 +2752,64 @@ class DesktopTasksControllerTest : ShellTestCase() {
         // where the task originated from.
         wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
         wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
+        Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
+    )
+    fun moveToFullscreen_fullscreenNonRunningTask_deskActive_cleansUpSourceDisplay_slideAnim() {
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
+        taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = 9)
+        val task = setUpFullscreenTask(displayId = INVALID_TASK_ID, background = true)
+
+        controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
+
+        val wct =
+            getLatestWct(
+                type = TRANSIT_TO_FRONT,
+                handlerClass = DesktopMixedTransitionHandler::class.java,
+            )
+        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
+        // where the task originated from.
+        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
+        wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        assertThat(captor.firstValue)
+            .isInstanceOf(PendingMixedTransition.SlideFromDeskToFullscreen::class.java)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
+        Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
+    )
+    fun moveToFullscreen_fullscreenNonRunningTask_noDeskActive_cleansUpSourceDisplay_slideAnim() {
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
+        taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
+        taskRepository.setDeskInactive(deskId = 9)
+        val task = setUpFullscreenTask(displayId = INVALID_TASK_ID, background = true)
+
+        controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
+
+        val wct =
+            getLatestWct(
+                type = TRANSIT_TO_FRONT,
+                handlerClass = DesktopMixedTransitionHandler::class.java,
+            )
+        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
+        // where the task originated from.
+        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
+        wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        assertThat(captor.firstValue)
+            .isInstanceOf(PendingMixedTransition.SlideFromDeskToFullscreen::class.java)
     }
 
     @Test
@@ -2838,6 +2898,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(snapEventHandler, never()).removeTaskIfTiled(anyInt(), anyInt())
         verify(transitions, never()).startTransition(anyInt(), any(), any())
         verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun moveToFullscreen_nonActiveTask_addsSlideFromDeskToFullscreenTransition() {
+        val task = setUpFullscreenTask()
+        val transition = Binder()
+        whenever(
+                transitions.startTransition(
+                    eq(TRANSIT_TO_FRONT),
+                    any(),
+                    eq(desktopMixedTransitionHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        assertThat(captor.firstValue)
+            .isInstanceOf(PendingMixedTransition.SlideFromDeskToFullscreen::class.java)
     }
 
     @Test
@@ -4854,7 +4936,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
-        doReturn(true).whenever(desktopModeCompatPolicy)
+        doReturn(true)
+            .whenever(desktopModeCompatPolicy)
             .isPackageLaunchInFullscreen(fullscreenTask.topActivityInfo)
 
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
