@@ -2,12 +2,14 @@ package com.android.systemui.statusbar.notification.stack
 
 import android.annotation.DimenRes
 import android.content.pm.PackageManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
 import com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress
+import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ShadeInterpolation.getContentAlpha
 import com.android.systemui.dump.DumpManager
@@ -26,6 +28,8 @@ import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.notification.RoundableState
 import com.android.systemui.statusbar.notification.collection.EntryAdapter
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.ShowIconInEmptyShade
+import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeView
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView.FooterViewState
@@ -33,6 +37,8 @@ import com.android.systemui.statusbar.notification.headsup.AvalancheController
 import com.android.systemui.statusbar.notification.headsup.HeadsUpAnimator
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
+import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import com.android.systemui.statusbar.ui.fakeSystemBarUtilsProxy
@@ -76,10 +82,17 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val mStatusBarKeyguardViewManager = mock<StatusBarKeyguardViewManager>()
     private val notificationShelf = mock<NotificationShelf>()
     private val headsUpRepository = mock<HeadsUpRepository>()
-    private val emptyShadeView =
-        EmptyShadeView(context, /* attrs= */ null).apply {
-            layout(/* l= */ 0, /* t= */ 0, /* r= */ 100, /* b= */ 100)
+    private val emptyShadeView: StackScrollerDecorView by lazy {
+        if (ShowIconInEmptyShade.isEnabled) {
+            EmptyShadeIconView(context, /* attrs= */ null).apply {
+                layout(/* l= */ 0, /* t= */ 0, /* r= */ 100, /* b= */ 100)
+            }
+        } else {
+            EmptyShadeView(context, /* attrs= */ null).apply {
+                layout(/* l= */ 0, /* t= */ 0, /* r= */ 100, /* b= */ 100)
+            }
         }
+    }
     private val footerView = FooterView(context, /* attrs= */ null)
 
     private val ambientState =
@@ -121,7 +134,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf().andSceneContainer()
+            return FlagsParameterization.allCombinationsOf(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
+                .andSceneContainer()
         }
     }
 
@@ -913,6 +927,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
+    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun resetViewStates_emptyShadeView_isCenteredVertically_withSceneContainer() {
         stackScrollAlgorithm.initView(context)
         hostView.removeAllViews()
@@ -933,6 +948,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
+    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun resetViewStates_emptyShadeView_isCenteredVertically() {
         stackScrollAlgorithm.initView(context)
         hostView.removeAllViews()
@@ -1057,6 +1073,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    // Compose EmptyShade needs SceneContainer. With SceneContainer off this test is still needed.
+    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun resetViewStates_isOnKeyguard_emptyShadeViewBecomesTransparent() {
         ambientState.setStatusBarState(StatusBarState.KEYGUARD)
         ambientState.fractionToShade = 0.25f
@@ -1072,6 +1090,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
+    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun resetViewStates_shadeCollapsed_emptyShadeViewBecomesTransparent() {
         ambientState.expansionFraction = 0f
         stackScrollAlgorithm.initView(context)
@@ -1084,6 +1103,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    // Compose EmptyShade needs SceneContainer. With SceneContainer off this test is still needed.
+    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun resetViewStates_isOnKeyguard_emptyShadeViewBecomesOpaque() {
         ambientState.setStatusBarState(StatusBarState.KEYGUARD)
         ambientState.fractionToShade = 0.25f
@@ -2140,7 +2161,9 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         hostView.removeAllViews()
         hostView.addView(notificationRow)
-        hostView.addView(emptyShadeView)
+        if (!EmptyShadeInCompose.isEnabled) {
+            hostView.addView(emptyShadeView)
+        }
 
         // Stack only has room for notification row (no room for EmptyShadeView)
         ambientState.stackEndHeight = notificationHeight.toFloat()
@@ -2156,10 +2179,12 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         // RUN algorithm
         stackScrollAlgorithm.resetViewStates(ambientState, 0)
 
-        // VERIFY EmptyShadeView is not in shelf
-        val stateCaptor = argumentCaptor<StackScrollAlgorithm.StackScrollAlgorithmState>()
-        verify(notificationShelf).updateState(stateCaptor.capture(), eq(ambientState))
-        assertThat(stateCaptor.firstValue.firstViewInShelf).isNull()
+        if (!EmptyShadeInCompose.isEnabled) {
+            // VERIFY EmptyShadeView is not in shelf
+            val stateCaptor = argumentCaptor<StackScrollAlgorithm.StackScrollAlgorithmState>()
+            verify(notificationShelf).updateState(stateCaptor.capture(), eq(ambientState))
+            assertThat(stateCaptor.firstValue.firstViewInShelf).isNull()
+        }
     }
 
     private fun createHunViewMock(
