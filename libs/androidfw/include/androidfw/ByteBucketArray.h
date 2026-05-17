@@ -36,6 +36,21 @@ class ByteBucketArray {
     memset(buckets_, 0, sizeof(buckets_));
   }
 
+  ByteBucketArray(ByteBucketArray&& other) noexcept {
+    memcpy(buckets_, other.buckets_, sizeof(buckets_));
+    memset(other.buckets_, 0, sizeof(other.buckets_));
+  }
+
+  ByteBucketArray& operator=(ByteBucketArray&& other) noexcept {
+    deleteBuckets();
+    memcpy(buckets_, other.buckets_, sizeof(buckets_));
+    memset(other.buckets_, 0, sizeof(other.buckets_));
+    return *this;
+  }
+
+  ByteBucketArray(const ByteBucketArray&) = delete;
+  ByteBucketArray& operator=(const ByteBucketArray&) = delete;
+
   ~ByteBucketArray() {
     deleteBuckets();
   }
