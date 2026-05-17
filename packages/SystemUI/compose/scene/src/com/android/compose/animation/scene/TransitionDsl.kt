@@ -295,8 +295,7 @@ interface ElementContentPicker {
  */
 interface StaticElementContentPicker : ElementContentPicker {
     /** The exhaustive lists of contents that contain this element locally. */
-    // TODO(b/507386095): Make this an ImmutableArraySet
-    val contents: Set<ContentKey>
+    val contents: ImmutableArraySet<ContentKey>
 
     /** The exhaustive list of contents that contain this element within a nested STL. */
     val nestedInContents: ImmutableArraySet<ContentKey>
@@ -342,9 +341,14 @@ object LowestZIndexContentPicker : ElementContentPicker {
      * Return a [StaticElementContentPicker] that behaves like [LowestZIndexContentPicker] and can
      * be used by [MovableElement].
      */
-    operator fun invoke(contents: Set<ContentKey>): StaticElementContentPicker {
+    operator fun invoke(
+        contents: ImmutableArraySet<ContentKey>,
+        nestedInContents: ImmutableArraySet<ContentKey> = emptyImmutableArraySet(),
+    ): StaticElementContentPicker {
         return object : StaticElementContentPicker {
-            override val contents: Set<ContentKey> = contents
+            override val contents = contents
+
+            override val nestedInContents = nestedInContents
 
             override fun contentDuringTransition(
                 element: ElementKey,
@@ -385,10 +389,15 @@ object LowestZIndexContentPicker : ElementContentPicker {
  * - does not contain contents in which the element won't be composed.
  * - contains all contents in which the element will be composed.
  *
+ * If the MovableElement is part of a nestedSTL you also need to pass all parent contents
+ * (transitively) to [nestedInContents] similar to [contents].
+ *
  * @see DefaultElementContentPicker
  */
-class MovableElementContentPicker(override val contents: Set<ContentKey>) :
-    StaticElementContentPicker {
+class MovableElementContentPicker(
+    override val contents: ImmutableArraySet<ContentKey>,
+    override val nestedInContents: ImmutableArraySet<ContentKey> = emptyImmutableArraySet(),
+) : StaticElementContentPicker {
     override fun contentDuringTransition(
         element: ElementKey,
         transition: TransitionState.Transition,
@@ -424,10 +433,18 @@ val DefaultElementContentPicker = HighestZIndexContentPicker
  * therefore make sure that [contents]:
  * - does not contain contents in which the element won't be composed.
  * - contains all contents in which the element will be composed.
+ *
+ * If the MovableElement is part of a nestedSTL you also need to pass all parent contents
+ * (transitively) to [nestedInContents] similar to [contents].
  */
-fun DefaultElementContentPicker(contents: Set<ContentKey>): StaticElementContentPicker {
+fun DefaultElementContentPicker(
+    contents: ImmutableArraySet<ContentKey>,
+    nestedInContents: ImmutableArraySet<ContentKey> = emptyImmutableArraySet(),
+): StaticElementContentPicker {
     return object : StaticElementContentPicker {
-        override val contents: Set<ContentKey> = contents
+        override val contents = contents
+
+        override val nestedInContents = nestedInContents
 
         override fun contentDuringTransition(
             element: ElementKey,

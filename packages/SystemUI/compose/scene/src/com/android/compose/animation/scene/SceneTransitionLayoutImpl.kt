@@ -17,7 +17,6 @@
 package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
-import androidx.collection.ArraySet
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
@@ -475,27 +474,31 @@ internal class SceneTransitionLayoutImpl(
 
         scenesToRemove.forEach { scenes.remove(it) }
         overlaysToRemove.forEach { overlays.remove(it) }
+
+        syncParentWithCurrentContents()
     }
 
-    internal fun syncParentWithCurrentContents() {
+    private fun syncParentWithCurrentContents() {
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
         val parentState = parent.layoutImpl.state
-        val contentStateObj = parentState.contentState.getOrPut(parent.inContent) { ContentState() }
+        val contentState = parentState.contentState.getOrPut(parent.inContent) { ContentState() }
 
-        val parentNested = contentStateObj.nestedContentToState
+        val parentNested = contentState.nestedContentToState
 
-        parentNested.removeIf { key, value ->
-            value === state && !scenes.containsKey(key) && !overlays.containsKey(key)
+        parentNested.entries.removeAll { entry ->
+            entry.value === state &&
+                !scenes.containsKey(entry.key) &&
+                !overlays.containsKey(entry.key)
         }
 
         scenes.keys.forEach { key -> parentNested[key] = state }
         overlays.keys.forEach { key -> parentNested[key] = state }
 
         if (
-            contentStateObj.nestedContentToState.isEmpty() &&
-                contentStateObj.nestedElementToState.isEmpty()
+            contentState.nestedContentToState.isEmpty() &&
+                contentState.nestedElementToState.isEmpty()
         ) {
             parentState.contentState.remove(parent.inContent)
         }
@@ -506,11 +509,11 @@ internal class SceneTransitionLayoutImpl(
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
         val parentState = parent.layoutImpl.state
-        val contentStateObj = parentState.contentState[parent.inContent] ?: return
-        contentStateObj.nestedContentToState.removeIf { _, value -> value === state }
+        val contentState = parentState.contentState[parent.inContent] ?: return
+        contentState.nestedContentToState.entries.removeAll { entry -> entry.value === state }
         if (
-            contentStateObj.nestedContentToState.isEmpty() &&
-                contentStateObj.nestedElementToState.isEmpty()
+            contentState.nestedContentToState.isEmpty() &&
+                contentState.nestedElementToState.isEmpty()
         ) {
             parentState.contentState.remove(parent.inContent)
         }
@@ -778,7 +781,7 @@ internal class SceneTransitionLayoutImpl(
 
         when (hide) {
             HideCurrentOverlays.None -> {}
-            HideCurrentOverlays.All -> ArraySet(state.currentOverlays).fastForEach { maybeHide(it) }
+            HideCurrentOverlays.All -> state.currentOverlays.fastForEach { maybeHide(it) }
             is HideCurrentOverlays.Some -> hide.overlays.forEach { maybeHide(it) }
         }
     }

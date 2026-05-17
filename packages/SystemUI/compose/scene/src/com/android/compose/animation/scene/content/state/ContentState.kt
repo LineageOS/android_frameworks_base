@@ -17,6 +17,7 @@
 package com.android.compose.animation.scene.content.state
 
 import androidx.collection.MutableScatterMap
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutStateImpl
@@ -29,8 +30,8 @@ internal class ContentState {
      * Note: this is NOT TRANSITIVE, so contents of nested-nestedSTLs will not point to the layer in
      * between.
      */
-    val nestedContentToState: MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl> =
-        MutableScatterMap()
+    val nestedContentToState: SnapshotStateMap<ContentKey, MutableSceneTransitionLayoutStateImpl> =
+        SnapshotStateMap()
 
     /**
      * A map between the child's elements to its state.

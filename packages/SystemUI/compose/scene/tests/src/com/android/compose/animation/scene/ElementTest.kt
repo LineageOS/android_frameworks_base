@@ -82,6 +82,7 @@ import com.android.compose.animation.scene.transformation.CustomSharedPropertyTr
 import com.android.compose.animation.scene.transformation.InterpolatedSharedPropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.test.assertSizeIsEqualTo
@@ -2096,7 +2097,7 @@ class ElementTest {
     @Test
     fun elementComposableShouldPropagateMinConstraints() {
         val contentTestTag = "content"
-        val movable = MovableElementKey("movable", contents = setOf(SceneA))
+        val movable = MovableElementKey("movable", contents = immutableArraySetOf(SceneA))
         rule.setContent {
             TestContentScope(currentScene = SceneA) {
                 Column {

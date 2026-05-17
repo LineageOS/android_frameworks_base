@@ -16,37 +16,15 @@
 
 package com.android.compose.animation.scene.util
 
-import androidx.collection.ArraySet
-
-/** Iterates through the [ArraySet] without allocating an iterator object. */
-internal inline fun <T> ArraySet<T>.fastForEach(action: (T) -> Unit) {
+/** Iterates through the [ImmutableArraySet] without allocating an iterator object. */
+inline fun <T> ImmutableArraySet<T>.fastForEach(action: (T) -> Unit) {
     for (i in 0 until size) {
         action(valueAt(i))
     }
 }
 
-/** Iterates through the [ArraySet] without allocating an iterator object. */
-internal inline fun <T> ImmutableArraySet<T>.fastForEach(action: (T) -> Unit) {
-    for (i in 0 until size) {
-        action(valueAt(i))
-    }
-}
-
-/**
- * Returns `true` if at least one element matches the given [predicate]. Does not allocate an
- * iterator object.
- */
-internal inline fun <T> ArraySet<T>.fastAny(predicate: (T) -> Boolean): Boolean {
-    for (i in 0 until size) {
-        if (predicate(valueAt(i))) return true
-    }
+/** Iterates through the [ImmutableArraySet] without allocating an iterator object. */
+inline fun <T> ImmutableArraySet<T>.fastAny(predicate: (T) -> Boolean): Boolean {
+    fastForEach { if (predicate(it)) return true }
     return false
-}
-
-/** Returns an [ArraySet] instance containing the distinct elements of this collection. */
-internal fun <T> Collection<T>.toArraySet(): ArraySet<T> {
-    if (this is ArraySet) return this
-    val set = ArraySet<T>()
-    set.addAll(this)
-    return set
 }

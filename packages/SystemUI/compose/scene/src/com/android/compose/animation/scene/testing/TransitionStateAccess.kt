@@ -19,7 +19,7 @@ package com.android.compose.animation.scene.testing
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.animation.scene.util.toArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 
 @VisibleForTestingStlApi
 fun TransitionState.Transition.setCurrentSceneWhenTransitionStarted(value: SceneKey) {
@@ -28,5 +28,5 @@ fun TransitionState.Transition.setCurrentSceneWhenTransitionStarted(value: Scene
 
 @VisibleForTestingStlApi
 fun TransitionState.Transition.setCurrentOverlaysWhenTransitionStarted(value: Set<OverlayKey>) {
-    currentOverlaysWhenTransitionStarted = value.toArraySet()
+    currentOverlaysWhenTransitionStarted = immutableArraySetOf(value)
 }

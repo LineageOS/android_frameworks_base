@@ -46,6 +46,7 @@ import com.android.compose.animation.scene.TestScenes.SceneD
 import com.android.compose.animation.scene.TestScenes.SceneE
 import com.android.compose.animation.scene.TestScenes.SceneF
 import com.android.compose.animation.scene.TestScenes.SceneG
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
@@ -182,7 +183,7 @@ class AnimatedSharedAsStateTest {
         var lastValueInFrom = fromValues
         var lastValueInTo = toValues
 
-        val key = MovableElementKey("Foo", contents = setOf(SceneA, SceneB))
+        val key = MovableElementKey("Foo", contents = immutableArraySetOf(SceneA, SceneB))
 
         rule.testTransition(
             fromSceneContent = {
@@ -626,8 +627,8 @@ class AnimatedSharedAsStateTest {
         assertThat(targetValues[SceneF]?.value).isEqualTo(null) // not composed
     }
 
-    @Test
     // Regression test for b/432799675.
+    @Test
     fun animatedSharedValueInGraphicsLayer() {
         val lastGraphicsLayerRotationPerContent = mutableMapOf<ContentKey, Float>()
 

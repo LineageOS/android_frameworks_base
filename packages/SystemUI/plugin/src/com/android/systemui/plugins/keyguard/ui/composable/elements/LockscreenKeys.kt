@@ -24,6 +24,7 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.StaticElementContentPicker
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 
 /** Keys for scenes and overlays that our movable elements may appear in */
 object LockscreenMovableParentKeys {
@@ -71,8 +72,8 @@ object LockscreenElementKeys {
         // same picker for all elements. Each element should have its own picker, with the exact set
         // of scenes in which the element *is* composed.
         object : StaticElementContentPicker {
-            override val contents: Set<ContentKey> =
-                setOf(
+            override val contents =
+                immutableArraySetOf(
                     LockscreenMovableParentKeys.Lockscreen,
                     LockscreenMovableParentKeys.NotificationsShade,
                     LockscreenMovableParentKeys.UpperRegion.NarrowLayout.LargeClock,
