@@ -16,7 +16,7 @@
   -->
 
 <resources>
-    <dimen name="shade_panel_width">412dp</dimen>
+    <dimen name="overlay_panel_width">412dp</dimen>
 
-    <dimen name="shade_panel_margin_horizontal">24dp</dimen>
+    <dimen name="overlay_panel_margin_horizontal">24dp</dimen>
 </resources>

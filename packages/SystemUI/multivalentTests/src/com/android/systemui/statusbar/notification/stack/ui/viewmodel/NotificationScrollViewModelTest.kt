@@ -939,7 +939,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun scrimClippingRadius_singleShade() =
         kosmos.runTest {
             val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_shade_panel_shape_radius, 50)
+            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
             overrideResource(R.dimen.notification_scrim_corner_radius, 30)
             fakeConfigurationController.notifyDensityOrFontScaleChanged()
 
@@ -952,7 +952,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun scrimClippingRadius_splitShade() =
         kosmos.runTest {
             val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_shade_panel_shape_radius, 50)
+            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
             overrideResource(R.dimen.notification_scrim_corner_radius, 30)
             fakeConfigurationController.notifyDensityOrFontScaleChanged()
 
@@ -965,7 +965,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun scrimClippingRadius_dualShade() =
         kosmos.runTest {
             val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_shade_panel_shape_radius, 50)
+            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
             overrideResource(R.dimen.notification_scrim_corner_radius, 30)
             fakeConfigurationController.notifyDensityOrFontScaleChanged()
 

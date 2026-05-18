@@ -116,8 +116,8 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
+import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
-import com.android.systemui.shade.ui.composable.OverlayShade
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayPrivacyChip
@@ -214,7 +214,7 @@ constructor(
                     .blur("QS-Overlay") { animatedBlurRadiusPx }
                     .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
         ) {
-            OverlayShade(
+            OverlayPanel(
                 panelElement = QuickSettingsShade.Elements.Panel,
                 alignmentOnWideScreens = Alignment.End,
                 statusBarHeightPx = contentViewModel.statusBarHeightPx,
@@ -442,7 +442,7 @@ private fun ContentScope.QuickSettingsLayout(
                                 ContainerColors(
                                     idleColor = Color.Transparent,
                                     mirrorColor =
-                                        OverlayShade.Colors.panelBackground(isTransparencyEnabled),
+                                        OverlayPanel.Colors.panelBackground(isTransparencyEnabled),
                                 ),
                             modifier = Modifier.fillMaxWidth(),
                             dimensions = QuickSettingsShade.Dimensions.brightnessSliderDimensions,

@@ -495,7 +495,7 @@ constructor(
             .flatMapLatest { shadeMode ->
                 configuration.getDimensionPixelOffset(
                     if (shadeMode is ShadeMode.Dual) {
-                        R.dimen.overlay_shade_panel_shape_radius
+                        R.dimen.overlay_panel_shape_radius
                     } else {
                         R.dimen.notification_scrim_corner_radius
                     }

@@ -16,16 +16,16 @@
   -->
 
 <resources>
-    <!-- The maximum width of the shade overlay panel (both notifications and quick settings). -->
-    <dimen name="shade_panel_width">600dp</dimen>
+    <!-- The maximum width of the overlay panels (e.g. notifications and quick settings). -->
+    <dimen name="overlay_panel_width">600dp</dimen>
 
     <!--
-    The horizontal distance between the shade overlay panel (both notifications and quick settings)
-    and the edge of the screen. This is zero only on Compact screens (< w600dp).
+    The horizontal distance between the overlay panels (e.g. notifications, quick settings) and the
+    edge of the screen. This is zero only on Compact screens (< w600dp).
     -->
-    <dimen name="shade_panel_margin_horizontal">0dp</dimen>
+    <dimen name="overlay_panel_margin_horizontal">0dp</dimen>
 
-    <dimen name="overlay_shade_panel_shape_radius">46dp</dimen>
+    <dimen name="overlay_panel_shape_radius">46dp</dimen>
 
     <!-- QS shade overlay common tiles -->
     <dimen name="common_tile_default_active_icon_corner_radius">16dp</dimen>

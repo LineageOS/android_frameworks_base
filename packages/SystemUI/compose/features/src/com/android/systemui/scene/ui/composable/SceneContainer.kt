@@ -71,7 +71,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
-import com.android.systemui.shade.ui.composable.OverlayShade
 import kotlinx.coroutines.CoroutineScope
 import platform.test.motion.compose.values.isRunningMotionTest
 
@@ -155,7 +154,7 @@ private fun InternalSceneContainer(
 
     val hapticFeedback = LocalHapticFeedback.current
     val isFullWidthShade = LocalSceneContainerPreloadedResources.current.isFullWidthShade
-    val shadeExpansionMotion = OverlayShade.rememberShadeExpansionMotion(isFullWidthShade)
+    val shadeExpansionMotion = OverlayPanel.rememberPanelExpansionMotion(isFullWidthShade)
     val animateQsTilesViewModel =
         rememberViewModel(traceName = "SceneContainer.animateQsTilesViewModel") {
             viewModel.animateQsTilesViewModelFactory.create()

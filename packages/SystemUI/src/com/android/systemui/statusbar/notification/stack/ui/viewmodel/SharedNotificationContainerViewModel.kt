@@ -310,7 +310,7 @@ constructor(
                         val marginHorizontal =
                             getDimensionPixelSize(
                                 if (shadeMode is Dual) {
-                                    R.dimen.shade_panel_margin_horizontal
+                                    R.dimen.overlay_panel_margin_horizontal
                                 } else {
                                     R.dimen.notification_panel_margin_horizontal
                                 }
@@ -344,7 +344,7 @@ constructor(
 
                         val maxWidth =
                             if (shadeMode is Dual) {
-                                getDimensionPixelSize(R.dimen.shade_panel_width)
+                                getDimensionPixelSize(R.dimen.overlay_panel_width)
                             } else {
                                 Int.MAX_VALUE
                             }

@@ -107,6 +107,7 @@ import com.android.systemui.privacy.ui.view.ComposeOngoingPrivacyChip
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.ui.composable.ShadeHeader.Values.ClockScale
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.phone.StatusBarLocation
@@ -383,7 +384,7 @@ fun ContentScope.OverlayShadeHeader(
         maxOf(
             LocalScreenCornerRadius.current / 2f,
             Shade.Dimensions.HorizontalPadding,
-            OverlayShade.Dimensions.PanelPaddingHorizontal,
+            OverlayPanel.Dimensions.PanelPaddingHorizontal,
         )
 
     // This layout assumes it is globally positioned at (0, 0) and is the same width as the screen.

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.shade.ui.composable
+package com.android.systemui.scene.ui.composable
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
@@ -55,16 +55,16 @@ import com.android.mechanics.behavior.verticalExpandContainerBackground
 import com.android.mechanics.compose.modifier.motionDriver
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
-import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
+import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions
+import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
-import com.android.systemui.shade.ui.composable.OverlayShade.Colors
-import com.android.systemui.shade.ui.composable.OverlayShade.Dimensions
-import com.android.systemui.shade.ui.composable.OverlayShade.rememberShadeExpansionMotion
+import com.android.systemui.shade.ui.composable.OverlayScrim
 import kotlin.math.min
 
-/** Renders a lightweight shade UI container, as an overlay. */
+/** Renders a lightweight, vertically-expandable UI container, as an overlay. */
 @Composable
-fun ContentScope.OverlayShade(
+fun ContentScope.OverlayPanel(
     panelElement: ElementKey,
     alignmentOnWideScreens: Alignment.Horizontal,
     statusBarHeightPx: Int,
@@ -79,19 +79,18 @@ fun ContentScope.OverlayShade(
     content: @Composable () -> Unit,
 ) {
     val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
-    val panelSpec = rememberShadeExpansionMotion(isFullWidth)
-    val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
     val panelAlignment =
         when {
             isFullWidth -> Alignment.TopCenter
             alignmentOnWideScreens == Alignment.End -> Alignment.TopEnd
             else -> Alignment.TopStart
         }
+    val panelSpec = rememberPanelExpansionMotion(isFullWidth)
+    val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
 
     Box(modifier) {
         OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
 
-        val radius = OverlayShade.Dimensions.PanelCornerRadius
         Box(
             modifier =
                 Modifier.fillMaxSize()
@@ -105,12 +104,15 @@ fun ContentScope.OverlayShade(
                     Modifier.overscroll(verticalOverscrollEffect)
                         .element(panelElement)
                         .thenIf(addShadow) {
-                            Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(radius))
+                            Modifier.shadow(
+                                elevation = 6.dp,
+                                shape = RoundedCornerShape(panelSpec.radius),
+                            )
                         }
                         .thenIf(TileRevealFlag.isEnabled) {
                             Modifier.motionDriver(
-                                contentScope = this@OverlayShade,
-                                label = "OverlayShade",
+                                contentScope = this@OverlayPanel,
+                                label = "OverlayPanel",
                             )
                         }
                         .width(Dimensions.PanelWidth)
@@ -120,11 +122,10 @@ fun ContentScope.OverlayShade(
                             val bounds = coordinates.boundsInWindow()
                             val isTopRounded = panelSpec.isFloating
                             val bottomCornerRadius: Float =
-                                if (isTopRounded) {
-                                    min(panelCornerRadiusPx, bounds.height / 2)
-                                } else {
-                                    min(panelCornerRadiusPx, bounds.height)
-                                }
+                                min(
+                                    panelCornerRadiusPx,
+                                    if (isTopRounded) bounds.height / 2 else bounds.height,
+                                )
                             val topCornerRadius = if (isTopRounded) bottomCornerRadius else 0f
                             onBackgroundPlaced(bounds, topCornerRadius, bottomCornerRadius)
                         },
@@ -202,7 +203,7 @@ private fun Modifier.panelContainerPadding(
     if (isFullWidthPanel) {
         return this
     }
-    // On wide screens, the shade panel width is limited to half the screen width.
+    // On wide screens, the overlay panel width is limited to half the screen width.
     val halfScreenWidth = getHalfScreenWidth()
     val (startPadding, endPadding) =
         when (alignment) {
@@ -224,7 +225,7 @@ private fun Modifier.panelContainerPadding(
     )
 }
 
-object OverlayShade {
+object OverlayPanel {
     object Colors {
         @Composable
         @ReadOnlyComposable
@@ -243,19 +244,19 @@ object OverlayShade {
         val PanelCornerRadius: Dp
             @Composable
             @ReadOnlyComposable
-            get() = dimensionResource(R.dimen.overlay_shade_panel_shape_radius)
+            get() = dimensionResource(R.dimen.overlay_panel_shape_radius)
 
         val PanelPaddingHorizontal: Dp
             @Composable
             @ReadOnlyComposable
-            get() = dimensionResource(R.dimen.shade_panel_margin_horizontal)
+            get() = dimensionResource(R.dimen.overlay_panel_margin_horizontal)
 
         val PanelWidth: Dp
-            @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.shade_panel_width)
+            @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.overlay_panel_width)
     }
 
     @Composable
-    fun rememberShadeExpansionMotion(isFullWidth: Boolean): VerticalExpandContainerSpec {
+    fun rememberPanelExpansionMotion(isFullWidth: Boolean): VerticalExpandContainerSpec {
         val radius = Dimensions.PanelCornerRadius
         return remember(radius, isFullWidth) {
             VerticalExpandContainerSpec(isFloating = !isFullWidth, radius = radius)

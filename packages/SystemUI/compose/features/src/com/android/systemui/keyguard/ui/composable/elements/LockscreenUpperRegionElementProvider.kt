@@ -127,7 +127,7 @@ constructor(
             val bottomPadding =
                 dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
             val notificationWidth =
-                dimensionResource(R.dimen.shade_panel_width) -
+                dimensionResource(R.dimen.overlay_panel_width) -
                     (dimensionResource(R.dimen.overlay_qs_layout_horizontal_padding) * 2)
             val widthModifier =
                 if (viewModel.shadeMode == ShadeMode.Dual) {
