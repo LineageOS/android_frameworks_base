@@ -38,6 +38,11 @@ public class AppWidgetConfigActivityProxy extends Activity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        if (savedInstanceState != null) {
+            // Already started the activity, keep waiting for the result.
+            return;
+        }
+
         setResult(RESULT_CANCELED);
         Intent intent = getIntent();
         Intent target = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
