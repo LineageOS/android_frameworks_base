@@ -35,9 +35,11 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
@@ -649,6 +651,10 @@ public class BannerMessagePreferenceTest {
         mHolder = spy(PreferenceViewHolder.createInstanceForTests(mRootView));
         doReturn(mMockBackgroundView).when(mHolder).findViewById(R.id.banner_background);
         doReturn(mMockCardBackground).when(mMockBackgroundView).getBackground();
+        doReturn(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT))
+                .when(mMockBackgroundView).getLayoutParams();
     }
 
     @Implements(SettingsThemeHelper.class)
