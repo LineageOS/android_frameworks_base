@@ -637,11 +637,15 @@
     <string name="issuerecord_background_processing_label">Processing issue recording</string>
     <!-- Description of the screen recording notification channel [CHAR LIMIT=NONE]-->
     <string name="issuerecord_channel_description">Ongoing notification for an issue collection session</string>
+    <!-- Name for the notification channel used for all issue recording notifications [CHAR LIMIT=40]-->
+    <string name="issuerecord_channel_name">Issue Recording</string>
 
     <!-- Notification text displayed when we are recording the screen [CHAR LIMIT=100]-->
     <string name="issuerecord_ongoing_screen_only">Recording issue</string>
     <!-- Label for notification action to share issue recording [CHAR LIMIT=35] -->
     <string name="issuerecord_share_label">Share</string>
+    <!-- Label for notification action to stop the issue recording [CHAR LIMIT=35] -->
+    <string name="issuerecord_stop_label">Stop</string>
     <!-- A toast message shown after successfully canceling a issue recording [CHAR LIMIT=NONE] -->
     <!-- Notification text shown after saving a issue recording [CHAR LIMIT=100] -->
     <string name="issuerecord_save_title">Issue recording saved</string>
@@ -651,6 +655,10 @@
     <string name="issuerecord_save_error">Error saving issue recording</string>
     <!-- A toast message shown when the issue recording cannot be started due to a generic error [CHAR LIMIT=NONE] -->
     <string name="issuerecord_start_error">Error starting issue recording</string>
+    <!-- Title of the ongoing notification shown when only a system trace is being recorded for issue recording [CHAR LIMIT=40]-->
+    <string name="issuerecord_trace_only_title">Recording System Trace</string>
+    <!-- Text of the ongoing notification shown when only a system trace is being recorded, indicating issue recording is active. [CHAR LIMIT=100]-->
+    <string name="issuerecord_trace_only_text">Issue recording in progress</string>
 
     <!-- Cling help message title when hiding the navigation bar entering immersive mode [CHAR LIMIT=none] -->
     <string name="immersive_cling_title">Viewing full screen</string>
