@@ -200,7 +200,6 @@ public class IPCVriActivity extends Activity {
         // 6. SurfaceView Section
         addLabel(content, "SurfaceView:");
         final SurfaceView sv = new SurfaceView(this);
-        sv.setZOrderOnTop(true);
         sv.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
