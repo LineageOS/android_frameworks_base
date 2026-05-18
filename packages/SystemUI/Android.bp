@@ -672,6 +672,7 @@ android_library {
         "com.android.systemui.util.settings_api",
         "com.android.systemui.util.time_api",
         "com.android.systemui.util.time_dagger",
+        "com.android.tunable",
         "com.google.android.material_material",
         "com.google.android.material_material-nodeps",
         "com_android_server_accessibility_flags_lib",

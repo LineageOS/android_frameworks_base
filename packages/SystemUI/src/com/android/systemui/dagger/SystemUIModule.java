@@ -171,6 +171,7 @@ import com.android.systemui.temporarydisplay.dagger.TemporaryDisplayModule;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.topui.TopUiModule;
 import com.android.systemui.touchpad.TouchpadModule;
+import com.android.systemui.tunable.TunableModule;
 import com.android.systemui.tuner.dagger.TunerModule;
 import com.android.systemui.uimode.data.UiModeModule;
 import com.android.systemui.usb.UsbModule;
@@ -307,6 +308,7 @@ import javax.inject.Named;
         ShadeDisplayAwareModule.class,
         TopUiModule.class,
         TouchpadModule.class,
+        TunableModule.class,
         TunerModule.class,
         UsbModule.class,
         UiModeModule.class,
