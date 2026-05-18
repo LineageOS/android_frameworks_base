@@ -84,7 +84,9 @@ internal fun elementState(
     val rootState = layoutImpl.getPhaseSafeRootState()
     val trace = initTrace(element.key, rootState)
     val state = elementState(rootState, element, trace)
-    if (logElementsVerbose() && trace != null) log(element.key) { "$trace\npicked: $state" }
+    if (logElementsVerbose() && trace != null) {
+        log(element.key) { "${trace}Picked Transition: $state" }
+    }
     return state
 }
 
