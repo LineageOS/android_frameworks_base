@@ -44,7 +44,7 @@ flag {
     name: "raise_notification_importance"
     namespace: "printing"
     description: "Raise the importance of print job notifications."
-    bug: "510055895"
+    bug: "512242133"
     metadata {
       purpose: PURPOSE_BUGFIX
     }
