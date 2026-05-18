@@ -17,8 +17,16 @@
 package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.log.core.FakeLogBuffer
 import com.android.systemui.qs.panels.data.repository.defaultQsShadeComponentsRepository
 
-val Kosmos.qsShadeComponentsInteractor: QsShadeComponentsInteractor
-    get() =
-        QsShadeComponentsInteractorImpl(defaultQsShadeComponentsRepository, qsPreferencesInteractor)
+val Kosmos.qsShadeComponentsInteractor: QsShadeComponentsInteractor by
+    Kosmos.Fixture {
+        QsShadeComponentsInteractorImpl(
+            defaultQsShadeComponentsRepository,
+            qsPreferencesInteractor,
+            FakeLogBuffer.Factory.create(),
+            backgroundScope,
+        )
+    }

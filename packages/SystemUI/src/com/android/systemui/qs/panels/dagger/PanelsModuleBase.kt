@@ -63,6 +63,7 @@ interface PanelsModuleBase {
     @Binds fun bindIconTilesViewModel(impl: IconTilesViewModelImpl): IconTilesViewModel
 
     @Binds
+    @SysUISingleton
     fun bindQsShadeComponentsInteractor(
         impl: QsShadeComponentsInteractorImpl
     ): QsShadeComponentsInteractor

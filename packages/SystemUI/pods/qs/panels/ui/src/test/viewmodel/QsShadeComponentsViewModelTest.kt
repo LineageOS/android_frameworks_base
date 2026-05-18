@@ -21,7 +21,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -36,7 +36,6 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -44,21 +43,6 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class QsShadeComponentsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.sharedQsShadeComponentsInteractor by
-        Kosmos.Fixture { qsShadeComponentsInteractor }
-
-    @Before
-    fun setUp() =
-        kosmos.run {
-            qsShadeComponentsViewModelFactory =
-                object : QsShadeComponentsViewModel.Factory {
-                    override fun create(isDualShade: Boolean): QsShadeComponentsViewModel =
-                        QsShadeComponentsViewModelImpl(
-                            sharedQsShadeComponentsInteractor,
-                            isDualShade,
-                        )
-                }
-        }
 
     @Test
     @DisableFlags(QsLayoutMode.FLAG_NAME)
@@ -66,7 +50,6 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val viewModelSingle = qsShadeComponentsViewModelFactory.create(isDualShade = false)
             val viewModelDual = qsShadeComponentsViewModelFactory.create(isDualShade = true)
-            (sharedQsShadeComponentsInteractor as Activatable).activateIn(testScope)
 
             assertThat(viewModelSingle.qsShadeComponents)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
@@ -82,7 +65,7 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
             (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
-            sharedQsShadeComponentsInteractor.setQsDualShadeComponents(components)
+            qsShadeComponentsInteractor.setQsDualShadeComponents(components)
 
             assertThat(underTest.qsShadeComponents).isEqualTo(components)
         }
@@ -95,7 +78,7 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
             (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
-            sharedQsShadeComponentsInteractor.setQsSingleShadeComponents(components)
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(components)
 
             assertThat(underTest.qsShadeComponents).isEqualTo(components)
         }
@@ -110,8 +93,8 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             underTest.setQsShadeComponents(components)
 
-            assertThat(sharedQsShadeComponentsInteractor.qsDualShadeComponents)
-                .isEqualTo(components)
+            val latest by collectLastValue(qsShadeComponentsInteractor.qsDualShadeComponents)
+            assertThat(latest).isEqualTo(components)
         }
 
     @Test
@@ -124,7 +107,7 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             underTest.setQsShadeComponents(components)
 
-            assertThat(sharedQsShadeComponentsInteractor.qsSingleShadeComponents)
-                .isEqualTo(components)
+            val latest by collectLastValue(qsShadeComponentsInteractor.qsSingleShadeComponents)
+            assertThat(latest).isEqualTo(components)
         }
 }

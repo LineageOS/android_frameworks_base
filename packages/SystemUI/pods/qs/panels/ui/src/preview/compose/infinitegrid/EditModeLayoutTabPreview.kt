@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
@@ -46,7 +47,11 @@ private fun EditLayoutTabPreview() {
 @Composable
 fun EditLayoutTabScreen(
     viewModel: EditModeLayoutTabViewModelImpl = remember {
-        EditModeLayoutTabViewModelImpl(fakeShadeComponentsViewModelFactory, isDualShade = false)
+        EditModeLayoutTabViewModelImpl(
+            fakeShadeComponentsViewModelFactory,
+            UiEventLoggerFake(),
+            isDualShade = false,
+        )
     },
     brightness: @Composable () -> Unit = { Brightness() },
     tilesGrid: @Composable () -> Unit = { TilesGrid() },

@@ -19,9 +19,11 @@ package com.android.systemui.qs.panels.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.ui.metrics.QSLayoutEvent
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel.DragState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -31,6 +33,7 @@ class EditModeLayoutTabViewModelImpl
 @AssistedInject
 constructor(
     shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
+    private val uiEventLogger: UiEventLogger,
     @Assisted private val isDualShade: Boolean,
 ) : HydratedActivatable(), EditModeLayoutTabViewModel {
     private val shadeComponentsViewModel: QsShadeComponentsViewModel =
@@ -62,12 +65,19 @@ constructor(
     override fun onMove(source: QsShadeComponent, target: QsShadeComponent?) {
         if (target == null || source == target) return
 
+        val targetIndex = components.elements.indexOf(target)
         val newOrdering =
             components.elements.toMutableList().apply {
-                val targetIndex = indexOf(target)
                 remove(source)
                 add(targetIndex, source)
             }
+
+        uiEventLogger.logWithPosition(
+            QSLayoutEvent.QS_LAYOUT_COMPONENT_MOVED,
+            0,
+            source.name,
+            targetIndex,
+        )
 
         shadeComponentsViewModel.setQsShadeComponents(QsShadeComponentOrdering(newOrdering))
     }

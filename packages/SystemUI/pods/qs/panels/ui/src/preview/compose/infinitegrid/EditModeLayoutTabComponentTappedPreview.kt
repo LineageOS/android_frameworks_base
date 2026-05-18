@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
+import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Brightness
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
@@ -43,9 +44,12 @@ fun EditLayoutTabComponentTappedScreen(
 ) {
     // Drag brightness down over the tiles, they should swap places
     val viewmodel = remember {
-        EditModeLayoutTabViewModelImpl(fakeShadeComponentsViewModelFactory, false).apply {
-            onComponentDoubleTap(QsShadeComponent.TILES_GRID)
-        }
+        EditModeLayoutTabViewModelImpl(
+                fakeShadeComponentsViewModelFactory,
+                UiEventLoggerFake(),
+                false,
+            )
+            .apply { onComponentDoubleTap(QsShadeComponent.TILES_GRID) }
     }
     EditLayoutTabScreen(viewmodel, brightness, tilesGrid, media)
 }
