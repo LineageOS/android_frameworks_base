@@ -30,7 +30,6 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -145,8 +144,8 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                     }
                 };
 
-        final List<PublishedContextHintWrapper> hints =
-                PublishedContextHintWrapper.wrapList(inputHints);
+        final List<ContextHintWrapper> hints = ContextHintWrapper.wrapList(
+                PublishedContextHint.unwrapList(inputHints));
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
