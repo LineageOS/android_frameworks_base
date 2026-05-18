@@ -490,7 +490,7 @@ private fun addStartSideComposable(
                     // isClockVisible is a hydrated state instead of a Flow.
                     val isClockVisible by
                         statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
-                            initialValue = VisibilityModel(View.INVISIBLE, false)
+                            initialValue = VisibilityModel(View.VISIBLE, false)
                         )
 
                     clockView.visibility = View.GONE

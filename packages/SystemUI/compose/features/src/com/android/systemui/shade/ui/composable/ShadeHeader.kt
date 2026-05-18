@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.core.Animatable
@@ -94,6 +95,8 @@ import com.android.compose.animation.scene.animateElementFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.groupedPrivacyChip
+import com.android.systemui.clock.ClockModernizationShadeHeader
+import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.common.ui.compose.byLayoutId
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -121,7 +124,6 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsVi
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModelKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.composeWrapper
-import com.android.systemui.statusbar.policy.Clock
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIconsLegacy
@@ -215,6 +217,7 @@ fun ContentScope.CollapsedShadeHeader(
                         .layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
                 Clock(
+                    viewModel = viewModel,
                     onClick = viewModel::onClockClicked,
                     textColor = textColor,
                     modifier =
@@ -332,6 +335,7 @@ fun ContentScope.ExpandedShadeHeader(
                     }
                 }
                 Clock(
+                    viewModel = viewModel,
                     onClick = viewModel::onClockClicked,
                     scale = 2.57f,
                     textColor = textColor,
@@ -417,7 +421,10 @@ fun ContentScope.OverlayShadeHeader(
                         ),
                 ) {
                     if (showClock) {
-                        Clock(textColor = notificationsHighlight.foregroundColor)
+                        Clock(
+                            viewModel = viewModel,
+                            textColor = notificationsHighlight.foregroundColor,
+                        )
                     }
                     VariableDayDate(
                         longerDateText = viewModel.longerDateText,
@@ -594,6 +601,7 @@ object ShadeHeaderMotionTestKeys {
 
 @Composable
 private fun ContentScope.Clock(
+    viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     scale: Float = 1f,
@@ -601,6 +609,7 @@ private fun ContentScope.Clock(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val view = LocalView.current
+    val isTransitioning = layoutState.transitionState is TransitionState.Transition
 
     ElementWithValues(
         key = ShadeHeader.Elements.Clock,
@@ -612,68 +621,76 @@ private fun ContentScope.Clock(
             },
     ) {
         val animatedScale by animateElementFloatAsState(scale, ClockScale, canOverflow = false)
+        val clockModifier: Modifier =
+            modifier
+                .wrapContentWidth(unbounded = true)
+                .graphicsLayer {
+                    scaleX = animatedScale
+                    scaleY = animatedScale
+                    transformOrigin =
+                        TransformOrigin(
+                            when (layoutDirection) {
+                                LayoutDirection.Ltr -> 0f
+                                LayoutDirection.Rtl -> 1f
+                            },
+                            0.5f,
+                        )
+                }
+                .thenIf(!isTransitioning && onClick != null) {
+                    Modifier.clickable {
+                        if (onClick != null) {
+                            onClickWithSound(view, "clock", onClick)
+                        }
+                    }
+                }
 
         content {
-            AndroidView(
-                factory = { context ->
-                    Clock(
-                            ContextThemeWrapper(
-                                context,
-                                R.style.Theme_SystemUI_QuickSettings_Header,
-                            ),
-                            null,
-                        )
-                        .apply {
-                            isSingleLine = true
-                            textDirection = View.TEXT_DIRECTION_LOCALE
-                            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                            if (onClick != null) {
-                                isClickable = true
-                                isFocusable = true
-                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                                setOnClickListener { onClickWithSound(it, "clock", onClick) }
-                                accessibilityDelegate =
-                                    object : View.AccessibilityDelegate() {
-                                        override fun onInitializeAccessibilityNodeInfo(
-                                            host: View,
-                                            info: AccessibilityNodeInfo,
-                                        ) {
-                                            super.onInitializeAccessibilityNodeInfo(host, info)
-                                            info.className = android.widget.Button::class.java.name
-                                            info.isClickable = true
-                                            info.isFocusable = true
+            if (!ClockModernizationShadeHeader.isEnabled) {
+                AndroidView(
+                    factory = { context ->
+                        com.android.systemui.statusbar.policy
+                            .Clock(
+                                ContextThemeWrapper(
+                                    context,
+                                    R.style.Theme_SystemUI_QuickSettings_Header,
+                                ),
+                                null,
+                            )
+                            .apply {
+                                isSingleLine = true
+                                textDirection = View.TEXT_DIRECTION_LOCALE
+                                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                                if (!isTransitioning && onClick != null) {
+                                    isClickable = true
+                                    isFocusable = true
+                                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                                    setOnClickListener { onClickWithSound(it, "clock", onClick) }
+                                    accessibilityDelegate =
+                                        object : View.AccessibilityDelegate() {
+                                            override fun onInitializeAccessibilityNodeInfo(
+                                                host: View,
+                                                info: AccessibilityNodeInfo,
+                                            ) {
+                                                super.onInitializeAccessibilityNodeInfo(host, info)
+                                                info.className = Button::class.java.name
+                                                info.isClickable = true
+                                                info.isFocusable = true
+                                            }
                                         }
-                                    }
-                            }
-                        }
-                        .also { it.setShouldApplyPadding(false) }
-                },
-                update = { view -> textColor?.let { view.setTextColor(it.toArgb()) } },
-                modifier =
-                    modifier
-                        .wrapContentWidth(unbounded = true)
-                        // use graphicsLayer instead of Modifier.scale to anchor transform to the
-                        // (start, top) corner
-                        .graphicsLayer {
-                            scaleX = animatedScale
-                            scaleY = animatedScale
-                            transformOrigin =
-                                TransformOrigin(
-                                    when (layoutDirection) {
-                                        LayoutDirection.Ltr -> 0f
-                                        LayoutDirection.Rtl -> 1f
-                                    },
-                                    0.5f,
-                                )
-                        }
-                        .thenIf(onClick != null) {
-                            Modifier.clickable {
-                                if (onClick != null) {
-                                    onClickWithSound(view, "clock", onClick)
                                 }
                             }
-                        },
-            )
+                            .also { it.setShouldApplyPadding(false) }
+                    },
+                    update = { view -> textColor?.let { view.setTextColor(it.toArgb()) } },
+                    modifier = clockModifier,
+                )
+            } else {
+                Clock(
+                    clockViewModel = viewModel.clockViewModel,
+                    textColor = textColor ?: Color.Unspecified,
+                    modifier = clockModifier,
+                )
+            }
         }
     }
 }
