@@ -26,8 +26,8 @@ import android.util.Slog;
 import java.io.File;
 
 /**
- * Represents a remote allowlist/denylist, automatically handles persistence of valid snapshots
- * from DeviceConfig.
+ * Represents a remote allowlist/denylist from DeviceConfig, automatically handles persistence of
+ * valid snapshots.
  */
 final class DeviceConfigRemoteList extends SignedPackageList {
     private static final String TAG = "ComputerControlDeviceConfigRemoteList";
