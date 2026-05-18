@@ -22,8 +22,11 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: [
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "com_android_systemui_flags_lib",
     ],
     libs: [
+        "SystemUI-compile-constants",
         "androidx.annotation_annotation",
         "androidx.lifecycle_lifecycle-common",
         "androidx.lifecycle_lifecycle-runtime",

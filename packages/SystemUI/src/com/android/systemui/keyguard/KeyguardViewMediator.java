@@ -1876,7 +1876,15 @@ public class KeyguardViewMediator implements CoreStartable,
             adjustStatusBarLocked();
             mDreamOverlayStateController.addCallback(mDreamOverlayStateCallback);
 
-            mHandler.obtainMessage(BOOT_INTERACTOR).sendToTarget();
+            // When Flexiglass is enabled, execute handleBootInteractor() directly on the
+            // main thread during onSystemReady. This ensures KeyguardTransitionBootInteractor
+            // seeds KTF synchronously before SceneContainer attaches to the window manager
+            // and snaps KTF to UNDEFINED.
+            if (SceneContainerFlag.isEnabled()) {
+                handleBootInteractor();
+            } else {
+                mHandler.obtainMessage(BOOT_INTERACTOR).sendToTarget();
+            }
 
             final DreamViewModel dreamViewModel = mDreamViewModel.get();
             final CommunalTransitionViewModel communalViewModel =
