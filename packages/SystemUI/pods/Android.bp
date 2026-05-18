@@ -112,6 +112,7 @@ filegroup {
         ":com.android.systemui.agenticon.ui_fixtureFiles",
         ":com.android.systemui.agenticon_fixtureFiles",
         ":com.android.systemui.brightness_fixtureFiles",
+        ":com.android.systemui.demomode_fixtureFiles",
         ":com.android.systemui.dump_fixtureFiles",
         ":com.android.systemui.headline.ui_fixtureFiles",
         ":com.android.systemui.notifications.content.icon_fixtureFiles",

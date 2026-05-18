@@ -27,6 +27,8 @@ import com.android.systemui.kosmos.Kosmos
 val Kosmos.demoModeInteractor: DemoModeInteractor by
     Kosmos.Fixture { DemoModeInteractorImpl(demoModeController = demoModeController) }
 
+val Kosmos.fakeDemoModeInteractor by Kosmos.Fixture { FakeDemoModeInteractor() }
+
 fun Kosmos.enterDemoMode() {
     sendDemoCommand(DemoMode.COMMAND_ENTER)
 }
