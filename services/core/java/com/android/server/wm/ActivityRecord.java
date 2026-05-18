@@ -5312,7 +5312,6 @@ final class ActivityRecord extends WindowToken {
      */
     private void applyOptionsAnimation(ActivityOptions pendingOptions, Intent intent) {
         final int animationType = pendingOptions.getAnimationType();
-        final DisplayContent displayContent = getDisplayContent();
         AnimationOptions options = null;
         IRemoteCallback startCallback = null;
         IRemoteCallback finishCallback = null;
