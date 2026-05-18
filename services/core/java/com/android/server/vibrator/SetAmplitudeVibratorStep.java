@@ -36,11 +36,13 @@ import java.util.List;
  */
 final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
 
-    SetAmplitudeVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        // This step has a fixed startTime coming from the timings of the waveform it's playing.
-        super(conductor, startTime, vibrator, effect, index, pendingVibratorOffDeadline);
+    SetAmplitudeVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        // This step handles active segments in a waveform sequence.
+        // It has a fixed startTime coming from the timings of the waveform it's playing.
+        super(conductor, scheduledStartTime, intendedStartTime, vibrator, effect, index,
+                repeatIteration, pendingVibratorOffDeadline);
     }
 
     @NonNull
@@ -51,12 +53,12 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
         if (!(segment instanceof StepSegment stepSegment)) {
             Slog.w(VibrationThread.TAG,
                     "Ignoring wrong segment for a SetAmplitudeVibratorStep: " + segment);
-            return skipStep(startTime);
+            return skipStep(getStartTime());
         }
 
         try {
             long now = conductor.clock.uptimeMillis();
-            long latency = now - startTime;
+            long latency = now - getStartTime();
             if (VibrationThread.DEBUG) {
                 Slog.d(VibrationThread.TAG,
                         "Running amplitude step with " + latency + "ms latency.");
@@ -91,15 +93,15 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
         changeAmplitude(amplitudeToRestore);
 
         // Return this same step to be played at the correct time.
-        return List.of(new SetAmplitudeVibratorStep(conductor, startTime, vibrator,
-                effect, segmentIndex, mPendingVibratorOffDeadline));
+        return List.of(new SetAmplitudeVibratorStep(conductor, getStartTime(), mIntendedStartTime,
+                vibrator, effect, segmentIndex, repeatIteration, mPendingVibratorOffDeadline));
     }
 
     private List<Step> playStep(StepSegment stepSegment) {
         float amplitude = stepSegment.getAmplitude();
 
         // This step has non-zero amplitude, so make sure the vibrator is ON.
-        if (startTime >= mPendingVibratorOffDeadline || mVibratorCompleteCallbackReceived) {
+        if (getStartTime() >= mPendingVibratorOffDeadline || mVibratorCompleteCallbackReceived) {
             // Vibrator is OFF, either because the previous on() duration has expired
             // or because a completion callback was received.
             // Turn vibrator back on for the duration of the next waveform sequence
@@ -113,7 +115,7 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
         changeAmplitude(amplitude);
 
         return nextSteps(
-                startTime + stepSegment.getDuration(),
+                getStartTime() + stepSegment.getDuration(),
                 /* segmentsPlayed= */ 1,
                 /* isWaveformAlreadyOn= */ true);
     }

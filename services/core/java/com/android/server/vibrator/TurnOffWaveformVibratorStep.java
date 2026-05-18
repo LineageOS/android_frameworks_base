@@ -39,10 +39,14 @@ final class TurnOffWaveformVibratorStep extends AbstractComposedVibratorStep {
      */
     public final boolean isWaveformAlreadyOn;
 
-    TurnOffWaveformVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline, boolean isWaveformAlreadyOn) {
-        super(conductor, startTime, vibrator, effect, index, pendingVibratorOffDeadline);
+    TurnOffWaveformVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline,
+            boolean isWaveformAlreadyOn) {
+        // This step handles silent segments in a waveform sequence.
+        // It has a fixed startTime coming from the timings of the waveform it's playing.
+        super(conductor, scheduledStartTime, intendedStartTime, vibrator, effect, index,
+                repeatIteration, pendingVibratorOffDeadline);
         this.isWaveformAlreadyOn = isWaveformAlreadyOn;
     }
 
@@ -55,7 +59,7 @@ final class TurnOffWaveformVibratorStep extends AbstractComposedVibratorStep {
             if (!(segment instanceof StepSegment stepSegment)) {
                 Slog.w(VibrationThread.TAG,
                         "Ignoring wrong segment for a TurnOffWaveformVibratorStep: " + segment);
-                return skipStep(startTime);
+                return skipStep(getStartTime());
             }
 
             if (isWaveformAlreadyOn) {
@@ -63,8 +67,8 @@ final class TurnOffWaveformVibratorStep extends AbstractComposedVibratorStep {
                 stopVibrating();
             }
 
-            long nextStartTime = startTime + stepSegment.getDuration();
-            return nextSteps(nextStartTime, /* segmentsPlayed= */ 1,
+            long nextScheduledStartTime = getStartTime() + stepSegment.getDuration();
+            return nextSteps(nextScheduledStartTime, /* segmentsPlayed= */ 1,
                     /* isWaveformAlreadyOn= */ false);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);

@@ -35,40 +35,34 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
 
     public final VibrationEffect.Composed effect;
     public final int segmentIndex;
+    public final int repeatIteration;
 
-    /**
-     * @param conductor          The {@link VibrationStepConductor} for these steps.
-     * @param startTime          The time to schedule this step in the conductor.
-     * @param vibrator           The vibrator that is playing the effect.
-     * @param effect             The effect being played in this step.
-     * @param index              The index of the next segment to be played by this step
-     * @param pendingVibratorOffDeadline The time the vibrator is expected to complete any
-     *                           previous vibration and turn off. This is used to allow this step to
-     *                           be triggered when the completion callback is received, and can
-     *                           be used to play effects back-to-back.
-     */
-    AbstractComposedVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        super(conductor, startTime, vibrator, pendingVibratorOffDeadline);
+    AbstractComposedVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, scheduledStartTime, intendedStartTime, vibrator,
+                pendingVibratorOffDeadline);
         this.effect = effect;
         this.segmentIndex = index;
+        this.repeatIteration = repeatIteration;
     }
 
     /**
-     * Return the {@link VibrationStepConductor#nextVibrateStep} to start right away, skipping the
-     * current segment from the effect.
+     * Return next steps for skipping the current segment.
+     *
+     * <p>The next segment will be scheduled to start at the time this segment was scheduled to.
      */
     protected List<Step> skipStep() {
-        return skipStep(conductor.clock.uptimeMillis());
+        return skipStep(getStartTime());
     }
 
     /**
      * Return the {@link VibrationStepConductor#nextVibrateStep} to start at given time, skipping
      * the current segment from the effect.
      */
-    protected List<Step> skipStep(long nextStartTime) {
-        return nextSteps(nextStartTime, /* segmentsPlayed= */ 1, /* isWaveformAlreadyOn= */ false);
+    protected List<Step> skipStep(long nextScheduledStartTime) {
+        return nextSteps(nextScheduledStartTime, /* segmentsPlayed= */ 1,
+                /* isWaveformAlreadyOn= */ false);
     }
 
     /**
@@ -83,8 +77,8 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
         if (mVibratorOnResult > 0) {
             // Vibrator was turned on by this step, with mVibratorOnResult as the duration.
             // Schedule next steps for right after the vibration finishes.
-            long nextStartTime = conductor.clock.uptimeMillis() + mVibratorOnResult;
-            return nextSteps(nextStartTime, segmentsPlayed);
+            long nextScheduledStartTime = conductor.clock.uptimeMillis() + mVibratorOnResult;
+            return nextSteps(nextScheduledStartTime, segmentsPlayed);
         } else {
             // Step unsupported or failed, cancel the vibration on this vibrator.
             return cancelStep();
@@ -98,8 +92,8 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
      * <p>This should be used when the vibrator on/off state is not responsible for the step
      * execution timing, e.g. while playing the vibrator amplitudes.
      */
-    protected List<Step> nextSteps(long nextStartTime, int segmentsPlayed) {
-        return nextSteps(nextStartTime, segmentsPlayed, /* isWaveformAlreadyOn= */ false);
+    protected List<Step> nextSteps(long nextScheduledStartTime, int segmentsPlayed) {
+        return nextSteps(nextScheduledStartTime, segmentsPlayed, /* isWaveformAlreadyOn= */ false);
     }
 
     /**
@@ -113,20 +107,28 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
      *                               from the current step and can potentially skip re-activating
      *                               the vibrator.
      */
-    protected List<Step> nextSteps(long nextStartTime, int segmentsPlayed,
+    protected List<Step> nextSteps(long nextScheduledStartTime, int segmentsPlayed,
             boolean isWaveformAlreadyOn) {
         int nextSegmentIndex = segmentIndex + segmentsPlayed;
+        int nextRepeatIteration = repeatIteration;
         int effectSize = effect.getSegments().size();
         int repeatIndex = effect.getRepeatIndex();
         if (nextSegmentIndex >= effectSize && repeatIndex >= 0) {
             // Count the loops that were played.
             int loopSize = effectSize - repeatIndex;
             int loopSegmentsPlayed = nextSegmentIndex - repeatIndex;
-            getVibration().stats.reportRepetition(loopSegmentsPlayed / loopSize);
+            // Calculate how many full loops were completed since the repeat index.
+            int iterationIncrement = loopSegmentsPlayed / loopSize;
+            getVibration().stats.reportRepetition(iterationIncrement);
+
+            // Wrap the segment index back into the repeating part of the effect and update
+            // repeatIteration.
             nextSegmentIndex = repeatIndex + ((nextSegmentIndex - effectSize) % loopSize);
+            nextRepeatIteration += iterationIncrement;
         }
-        Step nextStep = conductor.nextVibrateStep(nextStartTime, vibrator, effect,
-                nextSegmentIndex, mPendingVibratorOffDeadline, isWaveformAlreadyOn);
+        Step nextStep = conductor.nextVibrateStep(nextScheduledStartTime, vibrator, effect,
+                nextSegmentIndex, nextRepeatIteration, mPendingVibratorOffDeadline,
+                isWaveformAlreadyOn);
         return List.of(nextStep);
     }
 
@@ -165,10 +167,19 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
         int repeatIndex = effect.getRepeatIndex();
         int i = startIndex;
         long onDuration = 0;
+        long nextExpectedStartTime = segments.get(startIndex).getStartTimeMillis();
         while (i < segmentCount) {
             VibrationEffectSegment segment = segments.get(i);
             if (!(segment instanceof StepSegment step) || step.getAmplitude() == 0) {
                 break;
+            }
+            if (nextExpectedStartTime >= 0 && conductor.isTimelineAnchored) {
+                if (segment.getStartTimeMillis() != nextExpectedStartTime) {
+                    // There is a gap between step segments, stop here. If there is no gap, the
+                    // waveform is considered to be continuous, and we will keep going.
+                    break;
+                }
+                nextExpectedStartTime += segment.getDuration();
             }
             onDuration += segment.getDuration();
             i++;

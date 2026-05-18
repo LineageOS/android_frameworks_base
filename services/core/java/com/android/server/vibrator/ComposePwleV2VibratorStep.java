@@ -36,13 +36,12 @@ import java.util.List;
  */
 final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
 
-    ComposePwleV2VibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        // This step should wait for the last vibration to finish (with the timeout) and for the
-        // intended step start time (to respect the effect delays).
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline), vibrator, effect,
-                index, pendingVibratorOffDeadline);
+    ComposePwleV2VibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, effect, index, repeatIteration,
+                pendingVibratorOffDeadline);
     }
 
     @NonNull
@@ -102,7 +101,9 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
                 }
             }
             VibrationEffectSegment segment = effect.getSegments().get(i);
-            if (segment instanceof PwleSegment pwleSegment) {
+            if (segment instanceof PwleSegment pwleSegment
+                    && (!conductor.isTimelineAnchored
+                            || (i == startIndex || segment.getStartTimeMillis() < 0))) {
                 if (pwlePoints.isEmpty()) {
                     // The initial state is defined by the starting amplitude and frequency of the
                     // first PwleSegment. The time parameter is set to zero to indicate this is
@@ -119,11 +120,14 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
                     bestBreakPosition = pwlePoints.size(); // Break after this pwle ends.
                 }
             } else {
-                // First non-pwle segment, stop collecting pwles.
+                // First non-pwle segment or another timeline anchored segment after the start, stop
+                // collecting pwles.
                 break;
             }
         }
 
+        // TODO(b/469962388): when a timeline-anchored vibration is split, the second part should be
+        // anchored to an absolute time to maintain synchronization.
         return pwlePoints.size() > limit
                 // Remove excessive segments, using the best breaking position recorded.
                 ? pwlePoints.subList(0, bestBreakPosition)

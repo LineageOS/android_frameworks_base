@@ -52,6 +52,8 @@ final class StartCombinedVibrationStep extends Step {
         this.vibration = vibration;
     }
 
+    // The longest duration of all vibrators to play the combined vibration, including the gap
+    // between events, if any. The value is used for logging only.
     @Override
     public long getVibratorOnDuration() {
         return mVibratorsOnMaxDuration;
@@ -71,11 +73,13 @@ final class StartCombinedVibrationStep extends Step {
             }
 
             mVibratorsOnMaxDuration = startVibrating(effectMapping, nextSteps);
+            // This will log the vibrator on start time even if there is no vibration to play
+            // currently.
             conductor.vibratorManagerHooks.noteVibratorOn(
                     conductor.getVibration().callerInfo.uid, mVibratorsOnMaxDuration);
         } finally {
             if (mVibratorsOnMaxDuration > 0) {
-                // It least one vibrator was started then add a finish step to wait for all
+                // If at least one vibrator was started then add a finish step to wait for all
                 // active vibrators to finish their individual steps before finishing.
                 nextSteps.add(new FinishCombinedVibrationStep(conductor));
             }
@@ -124,20 +128,71 @@ final class StartCombinedVibrationStep extends Step {
             // No effect was mapped to any available vibrator.
             return 0;
         }
-
+        long now = conductor.clock.uptimeMillis();
         AbstractVibratorStep[] steps = new AbstractVibratorStep[vibratorCount];
-        long vibrationStartTime = conductor.clock.uptimeMillis();
         for (int i = 0; i < vibratorCount; i++) {
-            steps[i] = conductor.nextVibrateStep(vibrationStartTime,
-                    conductor.getVibrators().get(effectMapping.vibratorIdAt(i)),
-                    effectMapping.effectAt(i));
+            steps[i] =
+                    conductor.vibrationStartStep(
+                            conductor.getVibrators().get(effectMapping.vibratorIdAt(i)),
+                            effectMapping.effectAt(i));
         }
 
         if (steps.length == 1) {
+            if (steps[0] == null) {
+                return -1;
+            }
+            VibrationEffect effect = effectMapping.effectAt(0);
+            if (steps[0].getStartTime() > now && conductor.isTimelineAnchored) {
+                nextSteps.add(steps[0]);
+                return getVibrationDuration(effect);
+            }
             // No need to prepare and trigger sync effects on a single vibrator.
-            return startVibrating(steps[0], effectMapping.effectAt(0), nextSteps);
+            return startVibratingOnSingleVibrator(steps[0], effect, nextSteps);
         }
 
+        if (conductor.isTimelineAnchored) {
+            // Timeline anchored vibrations are played individually at their scheduled times.
+            return startTimelineVibrating(now, effectMapping, steps, nextSteps);
+        }
+
+        return startSyncedVibrating(effectMapping, steps, nextSteps);
+    }
+
+    private long startTimelineVibrating(long now, DeviceEffectMap effectMapping,
+            AbstractVibratorStep[] steps, List<Step> nextSteps) {
+        int vibratorCount = effectMapping.size();
+        long maxDuration = 0;
+        boolean hasFailed = false;
+
+        for (int i = 0; i < vibratorCount; i++) {
+            VibrationEffect effect = effectMapping.effectAt(i);
+            long duration = 0;
+            if (steps[i] != null && steps[i].getStartTime() > now) {
+                nextSteps.add(steps[i]);
+                duration = getVibrationDuration(effect);
+            } else {
+                duration = startVibratingOnSingleVibrator(steps[i], effect, nextSteps);
+                if (duration < 0) {
+                    hasFailed = true;
+                    break;
+                }
+            }
+            maxDuration = Math.max(maxDuration, duration);
+        }
+
+        if (hasFailed) {
+            for (int i = nextSteps.size() - 1; i >= 0; i--) {
+                nextSteps.remove(i).cancelImmediately();
+            }
+            return -1;
+        }
+
+        return maxDuration;
+    }
+
+    private long startSyncedVibrating(DeviceEffectMap effectMapping,
+            AbstractVibratorStep[] steps, List<Step> nextSteps) {
+        int vibratorCount = effectMapping.size();
         // This synchronization of vibrators should be executed one at a time, even if we are
         // vibrating different sets of vibrators in parallel. The manager can only prepareSynced
         // one set of vibrators at a time.
@@ -151,42 +206,48 @@ final class StartCombinedVibrationStep extends Step {
         boolean hasFailed = false;
         long maxDuration = 0;
 
-        for (int i = 0; i < vibratorCount; i++) {
-            long duration = startVibrating(steps[i], effectMapping.effectAt(i), nextSteps);
-            if (duration < 0) {
-                // One vibrator has failed, fail this entire sync attempt.
-                hasFailed = true;
-                break;
+        try {
+            for (int i = 0; i < vibratorCount; i++) {
+                long duration = startVibratingOnSingleVibrator(
+                        steps[i], effectMapping.effectAt(i), nextSteps);
+                if (duration < 0) {
+                    // One vibrator has failed, fail this entire sync attempt.
+                    hasFailed = true;
+                    break;
+                }
+                maxDuration = Math.max(maxDuration, duration);
             }
-            maxDuration = Math.max(maxDuration, duration);
-        }
 
-        // Check if sync was prepared and if any step was accepted by a vibrator,
-        // otherwise there is nothing to trigger here.
-        if (hasPrepared && !hasFailed && maxDuration > 0) {
-            hasTriggered = conductor.vibratorManagerHooks.triggerSyncedVibration(
-                    getVibration().id);
-        }
+            // Check if sync was prepared and if any step was accepted by a vibrator,
+            // otherwise there is nothing to trigger here.
+            if (hasPrepared && !hasFailed && maxDuration > 0) {
+                hasTriggered = conductor.vibratorManagerHooks.triggerSyncedVibration(
+                        getVibration().id);
+            }
 
-        if (hasFailed) {
-            // Something failed, possibly after other vibrators were activated.
-            // Cancel and remove every pending step from output list.
-            for (int i = nextSteps.size() - 1; i >= 0; i--) {
-                nextSteps.remove(i).cancelImmediately();
+            if (hasFailed) {
+                // Something failed, possibly after other vibrators were activated.
+                // Cancel and remove every pending step from output list.
+                for (int i = nextSteps.size() - 1; i >= 0; i--) {
+                    nextSteps.remove(i).cancelImmediately();
+                }
+                return -1;
+            }
+
+            return maxDuration;
+        } finally {
+            if (hasPrepared && !hasTriggered) {
+                // Trigger has failed or was skipped, so abort the synced vibration.
+                conductor.vibratorManagerHooks.cancelSyncedVibration();
             }
         }
-
-        // Cancel the preparation if trigger failed or all
-        if (hasPrepared && !hasTriggered) {
-            // Trigger has failed or was skipped, so abort the synced vibration.
-            conductor.vibratorManagerHooks.cancelSyncedVibration();
-        }
-
-        return hasFailed ? -1 : maxDuration;
     }
 
-    private long startVibrating(@Nullable AbstractVibratorStep step, VibrationEffect effect,
-            List<Step> nextSteps) {
+    // Returns the longest estimated duration for the entire effect, or a negative value if the
+    // step failed. The returned value is the general vibration on duration, including the gap
+    // between events, if any, and this value is used for logging only.
+    private long startVibratingOnSingleVibrator(
+            @Nullable AbstractVibratorStep step, VibrationEffect effect, List<Step> nextSteps) {
         if (step == null) {
             // Failed to create a step for VibrationEffect.
             return -1;
@@ -197,8 +258,25 @@ final class StartCombinedVibrationStep extends Step {
             // Step failed, so return negative duration to propagate failure.
             return stepDuration;
         }
+
+        if (conductor.isTimelineAnchored) {
+            // Timeline anchored vibration contains >1 events, so we use the estimated
+            // duration of the entire effect as the duration for this vibration, instead of
+            // the duration of a single step.
+            return getVibrationDuration(effect);
+        }
+
         // Return the longest estimation for the entire effect.
         return Math.max(stepDuration, effect.getDuration());
+    }
+
+    private long getVibrationDuration(VibrationEffect effect) {
+        if (effect instanceof VibrationEffect.Composed composed
+                && effect.isTimelineAnchored()
+                && composed.getRepeatIndex() < 0) {
+            return composed.getEstimatedDuration();
+        }
+        return effect.getDuration();
     }
 
     /**
