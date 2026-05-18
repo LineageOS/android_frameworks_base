@@ -86,6 +86,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -1298,6 +1299,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         private boolean mVisible = true;
         private String mRequiredDisplayCategory;
         private ActivityOptions mActivityOpts;
+        private PersistableBundle mPersistentState;
 
         ActivityBuilder(ActivityTaskManagerService service) {
             mService = service;
@@ -1450,6 +1452,11 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             return this;
         }
 
+        ActivityBuilder setPersistentState(PersistableBundle state) {
+            mPersistentState = state;
+            return this;
+        }
+
         ActivityBuilder setRequiredDisplayCategory(String requiredDisplayCategory) {
             mRequiredDisplayCategory = requiredDisplayCategory;
             return this;
@@ -1534,6 +1541,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                     .setIntent(intent)
                     .setActivityInfo(aInfo)
                     .setActivityOptions(options)
+                    .setPersistentState(mPersistentState)
                     .build();
 
             spyOn(activity);

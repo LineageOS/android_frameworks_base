@@ -9949,7 +9949,8 @@ final class ActivityRecord extends WindowToken {
             return this;
         }
 
-        private Builder setPersistentState(PersistableBundle persistentState) {
+        @VisibleForTesting
+        Builder setPersistentState(PersistableBundle persistentState) {
             mPersistentState = persistentState;
             return this;
         }
