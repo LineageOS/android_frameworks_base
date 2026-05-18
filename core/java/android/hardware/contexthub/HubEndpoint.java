@@ -302,8 +302,20 @@ public class HubEndpoint {
             long nativeHandle,
             long dataFlowHubId,
             int dataFlowId,
-            int elementCount,
-            boolean allOrNothing);
+            int elementCount);
+
+    /**
+     * @param nativeHandle The native handle created in native_init.
+     * @param dataFlowHubId The id of the hub that hosts the data flow.
+     * @param dataFlowId The data flow ID, scoped to dataFlowHubId.
+     * @param ceiling The maximum number of elements to count.
+     * @return The number of readable elements up to the ceiling.
+     */
+    private native int native_variableDataSinkGetCount(
+            long nativeHandle,
+            long dataFlowHubId,
+            int dataFlowId,
+            int ceiling);
 
     /**
      * @param nativeHandle The native handle created in native_init.
@@ -329,7 +341,8 @@ public class HubEndpoint {
      * @param nativeHandle The native handle created in native_init.
      * @param dataFlowHubId The id of the hub that hosts the data flow.
      * @param dataFlowId The data flow ID, scoped to dataFlowHubId.
-     * @return The size of the contents in the queue in bytes.
+     * @return The size of the contents in the queue in elements or bytes for fixed-size or
+     * variable-size elements respectively.
      */
     private native int native_sinkSize(long nativeHandle, long dataFlowHubId, int dataFlowId);
 
@@ -1611,15 +1624,60 @@ public class HubEndpoint {
      * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      */
 
+    /**
+     * Reads data from the sink end of a data flow.
+     *
+     * @param context Ids associated with the sink.
+     * @param config The configuration of elements in the data flow.
+     * @param elementCount The number of elements to attempt to read.
+     * @param allOrNothing If true, elements will only be popped if at least {@code elementCount}
+     * elements are available for reading.
+     * @return The element(s) read if at least one element is read, otherwise null.
+     * @throws IllegalArgumentException if {@code elementCount} is less than 1.
+     * @throws IllegalStateException if {@code this} is not registered with the {@code
+     * ContextHubService}
+     */
     /** @hide */
-    @NonNull
-    byte[] sinkRequestData(DataFlowSinkContext context, int elementCount, boolean allOrNothing) {
+    @Nullable
+    DataFlowData sinkRequestData(
+            @NonNull DataFlowSinkContext context,
+            @NonNull DataFlowDataConfig config,
+            int elementCount,
+            boolean allOrNothing) {
+        if (elementCount < 1) {
+            throw new IllegalArgumentException("Requested non-positive element count.");
+        }
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
                 throw new IllegalStateException("Endpoint is not registered.");
             }
-            return native_sinkRequestData(
-                    mNativeHandle, context.id.hubId, context.id.id, elementCount, allOrNothing);
+            if (config.getFormat() == DataFlowDataConfig.FORMAT_FIXED_SIZE) {
+                int availableElements =
+                        native_sinkSize(mNativeHandle, context.id.hubId, context.id.id);
+                if (availableElements == 0 || (allOrNothing && availableElements < elementCount)) {
+                    return null;
+                }
+                int elementsToPop = Math.min(availableElements, elementCount);
+                byte[] buffer = native_sinkRequestData(
+                        mNativeHandle, context.id.hubId, context.id.id, elementsToPop);
+                return buffer == null ? null : new DataFlowData(ByteBuffer.wrap(buffer), config);
+            } else {
+                int elementsToPop = native_variableDataSinkGetCount(
+                        mNativeHandle, context.id.hubId, context.id.id, elementCount);
+                if (elementsToPop == 0 || (allOrNothing && elementsToPop < elementCount)) {
+                    return null;
+                }
+                List<ByteBuffer> buffers = new ArrayList<>(elementsToPop);
+                for (int i = 0; i < elementsToPop; i++) {
+                    byte[] buffer = native_sinkRequestData(
+                            mNativeHandle, context.id.hubId, context.id.id, 1);
+                    if (buffer == null) {
+                        break;
+                    }
+                    buffers.add(ByteBuffer.wrap(buffer));
+                }
+                return buffers.isEmpty() ? null : new DataFlowData(buffers, config);
+            }
         }
     }
 
