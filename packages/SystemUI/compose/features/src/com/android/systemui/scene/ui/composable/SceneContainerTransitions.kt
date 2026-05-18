@@ -14,6 +14,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.TransitionKeys.ClickTriggeredTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShadeTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.SystemCommunalTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
@@ -437,6 +438,24 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             // Overlay transitions
 
             to(Overlays.QuickActions) { toQuickActionsTransition() }
+
+            to(Overlays.QuickActions, key = ClickTriggeredTransition) { toQuickActionsTransition() }
+            to(Overlays.QuickSettingsShade, key = ClickTriggeredTransition) {
+                toQuickSettingsShadeTransition()
+            }
+            to(Overlays.NotificationsShade, key = ClickTriggeredTransition) {
+                toNotificationsShadeTransition()
+            }
+
+            from(Overlays.QuickActions, key = ClickTriggeredTransition) {
+                toQuickActionsTransition()
+            }
+            from(Overlays.QuickSettingsShade, key = ClickTriggeredTransition) {
+                toQuickSettingsShadeTransition()
+            }
+            from(Overlays.NotificationsShade, key = ClickTriggeredTransition) {
+                toNotificationsShadeTransition()
+            }
 
             sharedBouncerTransitions(toBouncerTransitionViewModel = toBouncerTransitionViewModel)
             from(Scenes.Dream, to = Overlays.Bouncer) {
