@@ -25,7 +25,6 @@ import android.app.Activity;
 import android.app.AppInteractionAttribution;
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.companion.DeviceId;
 import android.companion.virtual.computercontrol.InteractiveMirror;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1050,7 +1049,6 @@ public final class ComputerControlSession implements AutoCloseable {
         @NonNull private final List<String> mTargetPackageNames;
         @Nullable private final PendingIntent mPreviewIntent;
         @Nullable private final AppInteractionAttribution mAppInteractionAttribution;
-        @Nullable private final DeviceId mCompanionDeviceId;
         @Nullable private final NotificationParams mNotificationParams;
 
         private Params(
@@ -1059,14 +1057,12 @@ public final class ComputerControlSession implements AutoCloseable {
                 @NonNull List<String> targetPackageNames,
                 @Nullable PendingIntent previewIntent,
                 @Nullable AppInteractionAttribution appInteractionAttribution,
-                @Nullable DeviceId companionDeviceId,
                 @Nullable NotificationParams notificationParams) {
             mContext = context;
             mName = name;
             mTargetPackageNames = targetPackageNames;
             mPreviewIntent = previewIntent;
             mAppInteractionAttribution = appInteractionAttribution;
-            mCompanionDeviceId = companionDeviceId;
             mNotificationParams = notificationParams;
         }
 
@@ -1120,14 +1116,6 @@ public final class ComputerControlSession implements AutoCloseable {
             return mAppInteractionAttribution;
         }
 
-        /**
-         * Returns the companion device id of the device that is controlling this session.
-         */
-        @Nullable
-        public DeviceId getCompanionDeviceId() {
-            return mCompanionDeviceId;
-        }
-
         /*
          * Returns the notification parameters for this session.
          */
@@ -1145,7 +1133,6 @@ public final class ComputerControlSession implements AutoCloseable {
             private List<String> mTargetPackageNames = Collections.emptyList();
             private PendingIntent mPreviewIntent;
             private AppInteractionAttribution mAppInteractionAttribution;
-            private DeviceId mCompanionDeviceId;
             private NotificationParams mNotificationParams;
 
             /**
@@ -1201,15 +1188,6 @@ public final class ComputerControlSession implements AutoCloseable {
             }
 
             /**
-             * Sets the companion device id of the device that is controlling this session.
-             */
-            @NonNull
-            public Builder setCompanionDeviceId(@Nullable DeviceId companionDeviceId) {
-                mCompanionDeviceId = companionDeviceId;
-                return this;
-            }
-
-            /**
              * Sets the notification parameters for this session.
              *
              * <p>The notification gets posted when the session is created, and canceled when the
@@ -1241,7 +1219,6 @@ public final class ComputerControlSession implements AutoCloseable {
                         mTargetPackageNames,
                         mPreviewIntent,
                         mAppInteractionAttribution,
-                        mCompanionDeviceId,
                         mNotificationParams);
             }
         }

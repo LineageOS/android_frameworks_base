@@ -20,7 +20,6 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.RequiresPermission;
 import android.app.role.RoleManager;
-import android.companion.virtual.CompanionDeviceId;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.content.Context;
@@ -150,11 +149,6 @@ public class ComputerControlExtensions {
         Objects.requireNonNull(executor, "Missing Executor");
         Objects.requireNonNull(callback, "Missing ComputerControlSession.Callback");
 
-        CompanionDeviceId companionDeviceId = null;
-        if (params.getCompanionDeviceId() != null) {
-            companionDeviceId = new CompanionDeviceId(params.getCompanionDeviceId());
-        }
-
         ComputerControlSession.NotificationParams notificationParams =
                 params.getNotificationParams();
         ComputerControlSessionParams.NotificationParams systemNotificationParams =
@@ -171,7 +165,6 @@ public class ComputerControlExtensions {
                         .setTargetPackageNames(params.getTargetPackageNames())
                         .setPreviewIntent(params.getPreviewIntent())
                         .setAppInteractionAttribution(params.getAppInteractionAttribution())
-                        .setCompanionDeviceId(companionDeviceId)
                         .setNotificationParams(systemNotificationParams)
                         .build();
 

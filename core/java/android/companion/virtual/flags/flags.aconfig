@@ -209,16 +209,6 @@ flag {
 }
 
 flag {
-    name: "computer_control_cross_device"
-    namespace: "virtual_devices"
-    description: "Enables support for cross-device ComputerControl"
-    bug: "493529664"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "computer_control_allowlist_from_allowlist_manager"
     namespace: "virtual_devices"
     description: "Switch computer control allowlists to AllowlistManager"

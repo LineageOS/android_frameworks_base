@@ -21,7 +21,6 @@ import android.annotation.Nullable;
 import android.app.AppInteractionAttribution;
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.companion.virtual.CompanionDeviceId;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -45,7 +44,6 @@ public final class ComputerControlSessionParams implements Parcelable {
     private final List<String> mTargetPackageNames;
     private final PendingIntent mPreviewIntent;
     private final AppInteractionAttribution mAppInteractionAttribution;
-    private final CompanionDeviceId mCompanionDeviceId;
     @Nullable
     private final NotificationParams mNotificationParams;
 
@@ -55,14 +53,12 @@ public final class ComputerControlSessionParams implements Parcelable {
             @NonNull List<String> targetPackageNames,
             @Nullable PendingIntent previewIntent,
             @Nullable AppInteractionAttribution appInteractionAttribution,
-            @Nullable CompanionDeviceId companionDeviceId,
             @Nullable NotificationParams notificationParams) {
         mName = name;
         mTargetComputerControlVersion = targetComputerControlVersion;
         mTargetPackageNames = targetPackageNames;
         mPreviewIntent = previewIntent;
         mAppInteractionAttribution = appInteractionAttribution;
-        mCompanionDeviceId = companionDeviceId;
         mNotificationParams = notificationParams;
     }
 
@@ -73,7 +69,6 @@ public final class ComputerControlSessionParams implements Parcelable {
         mPreviewIntent = parcel.readTypedObject(PendingIntent.CREATOR);
         mAppInteractionAttribution = parcel.readTypedObject(AppInteractionAttribution.CREATOR);
         mTargetComputerControlVersion = parcel.readInt();
-        mCompanionDeviceId = parcel.readTypedObject(CompanionDeviceId.CREATOR);
         mNotificationParams = parcel.readTypedObject(NotificationParams.CREATOR);
     }
 
@@ -111,14 +106,6 @@ public final class ComputerControlSessionParams implements Parcelable {
         return mAppInteractionAttribution;
     }
 
-    /**
-     * Returns the companion device id of the device that is controlling this session.
-     */
-    @Nullable
-    public CompanionDeviceId getCompanionDeviceId() {
-        return mCompanionDeviceId;
-    }
-
     /** Returns the notification parameters for this session. */
     @Nullable
     public NotificationParams getNotificationParams() {
@@ -137,7 +124,6 @@ public final class ComputerControlSessionParams implements Parcelable {
         dest.writeTypedObject(mPreviewIntent, flags);
         dest.writeTypedObject(mAppInteractionAttribution, flags);
         dest.writeInt(mTargetComputerControlVersion);
-        dest.writeTypedObject(mCompanionDeviceId, flags);
         dest.writeTypedObject(mNotificationParams, flags);
     }
 
@@ -164,7 +150,6 @@ public final class ComputerControlSessionParams implements Parcelable {
         private List<String> mTargetPackageNames;
         private PendingIntent mPreviewIntent;
         private AppInteractionAttribution mAppInteractionAttribution;
-        private CompanionDeviceId mCompanionDeviceId = null;
         private NotificationParams mNotificationParams = null;
 
         /**
@@ -223,18 +208,6 @@ public final class ComputerControlSessionParams implements Parcelable {
         public Builder setAppInteractionAttribution(
                 @Nullable AppInteractionAttribution appInteractionAttribution) {
             mAppInteractionAttribution = appInteractionAttribution;
-            return this;
-        }
-
-        /**
-         * Sets the companion device id of the device that is controlling this session.
-         *
-         * @param companionDeviceId The companion device id.
-         * @return This builder.
-         */
-        @NonNull
-        public Builder setCompanionDeviceId(@Nullable CompanionDeviceId companionDeviceId) {
-            mCompanionDeviceId = companionDeviceId;
             return this;
         }
 
@@ -307,21 +280,12 @@ public final class ComputerControlSessionParams implements Parcelable {
                 }
             }
 
-            if (mCompanionDeviceId != null
-                    && mTargetComputerControlVersion
-                    < MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
-                throw new IllegalArgumentException(
-                        "companionDeviceId can only be used with targetComputerControlVersion "
-                                + MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 + " or above");
-            }
-
             return new ComputerControlSessionParams(
                     mName,
                     mTargetComputerControlVersion,
                     mTargetPackageNames,
                     mPreviewIntent,
                     mAppInteractionAttribution,
-                    mCompanionDeviceId,
                     mNotificationParams);
         }
     }
