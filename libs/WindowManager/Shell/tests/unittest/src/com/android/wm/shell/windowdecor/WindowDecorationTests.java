@@ -63,6 +63,8 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.LocaleList;
 import android.os.Looper;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.UsesFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.util.DisplayMetrics;
@@ -270,12 +272,18 @@ public class WindowDecorationTests extends ShellTestCase {
         assertNull(mRelayoutResult.mRootView);
     }
 
+    // Disabled with flag because this test asserts the window is NOT focusable.
+    // See testUpdateView_keyboardNavigationEnabled_focusFlagsSet for flag-enabled behavior.
     @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
     public void testLayoutResultCalculation_visibleFocusedTask_inSyncWithTransition() {
         testLayoutResultCalculation_visibleFocusedTask(/* inSyncWithTransition= */ true);
     }
 
+    // Disabled with flag because this test asserts the window is NOT focusable.
+    // See testUpdateView_keyboardNavigationEnabled_focusFlagsSet for flag-enabled behavior.
     @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
     public void testLayoutResultCalculation_visibleFocusedTask_NotInSyncWithTransition() {
         testLayoutResultCalculation_visibleFocusedTask(/* inSyncWithTransition= */ false);
     }
@@ -369,6 +377,40 @@ public class WindowDecorationTests extends ShellTestCase {
 
         assertEquals(300, mRelayoutResult.mWidth);
         assertEquals(100, mRelayoutResult.mHeight);
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void testUpdateView_keyboardNavigationEnabled_focusFlagsSet() {
+        final Display defaultDisplay = mock(Display.class);
+        doReturn(defaultDisplay).when(mMockDisplayController)
+                .getDisplay(Display.DEFAULT_DISPLAY);
+
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setDisplayId(Display.DEFAULT_DISPLAY)
+                .setBounds(TASK_BOUNDS)
+                .setPositionInParent(TASK_POSITION_IN_PARENT.x, TASK_POSITION_IN_PARENT.y)
+                .setVisible(true)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        // Density is 2. Shadow radius is 10px. Caption height is 64px.
+        taskInfo.configuration.densityDpi = DisplayMetrics.DENSITY_DEFAULT * 2;
+        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
+        mRelayoutParams.mIsCaptionVisible = true;
+
+        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
+
+        // Verify that FLAG_NOT_FOCUSABLE is removed
+        verify(mMockWindowDecorViewHost).updateView(
+                any(),
+                same(mMockView),
+                argThat(lp -> lp.height == 64
+                        && lp.width == 300
+                        && (lp.flags & LayoutParams.FLAG_NOT_FOCUSABLE) == 0),
+                eq(taskInfo.configuration),
+                any(),
+                eq(null) /* onDrawTransaction */,
+                eq(null) /* onDrawCallback */);
     }
 
     @Test

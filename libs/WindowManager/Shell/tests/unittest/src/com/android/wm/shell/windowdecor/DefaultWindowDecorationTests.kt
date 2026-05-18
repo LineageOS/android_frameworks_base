@@ -711,6 +711,34 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         assertFalse(relayoutParams.isCaptionVisible)
     }
 
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun getRelayoutParams_globalKeyboardNavigationEnabled_setsSkipFocusFlags() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        val expectedFlags =
+            WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH or
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+        assertEquals(expectedFlags, relayoutParams.inputFeatures and expectedFlags)
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun getRelayoutParams_globalKeyboardNavigationDisabled_doesNotSetSkipFocusFlags() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        val expectedFlags =
+            WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH or
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+        assertEquals(0, relayoutParams.inputFeatures and expectedFlags)
+    }
+
     private fun setUpWindowDecoration(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },

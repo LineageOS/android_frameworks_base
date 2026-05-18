@@ -16,14 +16,15 @@
 
 package com.android.server.wm;
 
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR;
+
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
 import android.os.IBinder;
 import android.view.WindowManager;
-
-import com.android.server.LocalServices;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
     private final WindowManagerService mWmService;
     private InputManager mInputManager;
     private WindowState mLastFocusedAppWindow;
+    private InputTarget mCurrentFocusedInputTarget;
 
     public FocusCycler(Context context, WindowManagerService wmService) {
         mContext = context;
@@ -59,8 +61,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
         mInputManager.registerKeyGestureEventHandler(supportedGestures,
                 this::handleKeyGestureEvent);
 
-        LocalServices.getService(WindowManagerInternal.class)
-                .registerWindowFocusChangeListener(this);
+        mWmService.addWindowFocusChangeListener(this);
     }
 
     @Override
@@ -90,6 +91,10 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 }
             }
         }
+    }
+
+    void onFocusedInputTargetChanged(@Nullable InputTarget newTarget) {
+        mCurrentFocusedInputTarget = newTarget;
     }
 
     private void handleKeyGestureEvent(KeyGestureEvent event, IBinder focusedToken) {
@@ -138,25 +143,39 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 }
             }, true /* traverseTopToBottom */);
 
-            final List<WindowState> targets = new ArrayList<>();
+            final List<InputTarget> targets = new ArrayList<>();
             if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
             if (taskBar[0] != null) targets.add(taskBar[0]);
             if (statusBar[0] != null) targets.add(statusBar[0]);
 
             WindowState appTarget = lastFocusedAppFound[0] ? mLastFocusedAppWindow : topApp[0];
+            EmbeddedWindowController.EmbeddedWindow captionBar = null;
             if (appTarget != null) {
                 targets.add(appTarget);
+                Task task = appTarget.getTask();
+                if (task != null) {
+                    List<EmbeddedWindowController.EmbeddedWindow> attachedWindows =
+                            mWmService.mEmbeddedWindowController.getAttachedWindows(task);
+                    for (int i = 0; i < attachedWindows.size(); i++) {
+                        EmbeddedWindowController.EmbeddedWindow ew = attachedWindows.get(i);
+                        if (ew.mWindowType == TYPE_APPLICATION_CAPTION_BAR) {
+                            captionBar = ew;
+                            targets.add(captionBar);
+                            break;
+                        }
+                    }
+                }
             }
 
             if (targets.isEmpty()) {
                 return;
             }
 
-            final WindowState currentFocus = dc.mCurrentFocus;
+            final InputTarget currentFocus = mCurrentFocusedInputTarget;
             int currentIndex = -1;
+
             for (int i = 0; i < targets.size(); i++) {
-                final WindowState target = targets.get(i);
-                if (target == currentFocus) {
+                if (targets.get(i) == currentFocus) {
                     currentIndex = i;
                     break;
                 }
@@ -169,12 +188,12 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 nextIndex = (currentIndex + 1) % targets.size();
             }
 
-            final WindowState targetFocus = targets.get(nextIndex);
+            final InputTarget nextTarget = targets.get(nextIndex);
 
-            if (targetFocus != null) {
-                dc.setFocusedWindowLocked(targetFocus, WindowManagerService.UPDATE_FOCUS_NORMAL,
-                        true /* updateInputWindows */, null);
+            if (captionBar != null && currentFocus == captionBar) {
+                currentFocus.grantFocus(false);
             }
+            nextTarget.grantFocus(true);
         }
     }
 }

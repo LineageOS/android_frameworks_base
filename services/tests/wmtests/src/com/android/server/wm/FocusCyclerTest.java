@@ -21,9 +21,13 @@ import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 import android.platform.test.annotations.Presubmit;
 import android.view.WindowManager;
@@ -87,11 +91,13 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertTrue(appWin.canReceiveKeys());
 
         mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
 
         List<WindowState> visited = new ArrayList<>();
         WindowState current = appWin;
 
         for (int i = 0; i < 3; i++) {
+            mFocusCycler.onFocusedInputTargetChanged(current);
             mDisplayContent.mCurrentFocus = current;
             mFocusCycler.cycleGlobalFocus();
             WindowState target = mDisplayContent.mCurrentFocus;
@@ -147,6 +153,7 @@ public class FocusCyclerTest extends WindowTestsBase {
 
         // Set current focus to StatusBar, so next should be App.
         mDisplayContent.mCurrentFocus = statusBar;
+        mFocusCycler.onFocusedInputTargetChanged(statusBar);
 
         mFocusCycler.cycleGlobalFocus();
 
@@ -187,11 +194,13 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertTrue(taskBar.canReceiveKeys());
 
         mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
 
         List<WindowState> visited = new ArrayList<>();
         WindowState current = appWin;
 
         for (int i = 0; i < 4; i++) {
+            mFocusCycler.onFocusedInputTargetChanged(current);
             mDisplayContent.mCurrentFocus = current;
             mFocusCycler.cycleGlobalFocus();
             WindowState target = mDisplayContent.mCurrentFocus;
@@ -205,5 +214,50 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertEquals(taskBar, visited.get(1));
         assertEquals(statusBar, visited.get(2));
         assertEquals(appWin, visited.get(3));
+    }
+
+    @Test
+    public void testCycleGlobalFocus_includesEmbeddedWindowHostInCycle() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin1 = newWindowBuilder("appWin1", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin2 = newWindowBuilder("appWin2", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        appWin1.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin1);
+
+        appWin2.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin2);
+
+        // Mock the embedded window to simulate an embedded window gaining focus
+        final android.os.IBinder embeddedToken = new android.os.Binder();
+        EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                mock(EmbeddedWindowController.EmbeddedWindow.class);
+        embeddedWindow.mHostWindowState = appWin2;
+
+        // Spy on the EmbeddedWindowController to return our mocked embedded window
+        spyOn(mWm.mEmbeddedWindowController);
+        doReturn(embeddedWindow).when(mWm.mEmbeddedWindowController)
+                .getByWindowToken(embeddedToken);
+
+        // Simulate the embedded window getting focus
+        mFocusCycler.focusChanged(embeddedToken);
+
+        // Set current focus to StatusBar, so next should be App.
+        mDisplayContent.mCurrentFocus = statusBar;
+        mFocusCycler.onFocusedInputTargetChanged(statusBar);
+
+        mFocusCycler.cycleGlobalFocus();
+
+        // Verify focus cycles to the host application window of the embedded window
+        assertEquals(appWin2, mDisplayContent.mCurrentFocus);
     }
 }

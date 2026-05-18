@@ -534,6 +534,12 @@ constructor(
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
         val isInsetSource = (isAppHeader && !inFullImmersive) || isPinnedLayer || isBottomSplit
         var inputFeatures = 0
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            inputFeatures =
+                inputFeatures or
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH or
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+        }
         var insetSourceFlags = 0
         var shouldSetAppBounds = false
         if (isAppHeader || isPinnedLayer) {

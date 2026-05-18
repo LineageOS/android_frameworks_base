@@ -1761,6 +1761,18 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     @Override
+    public void grantFocus(boolean focus) {
+        if (focus) {
+            final DisplayContent dc = getDisplayContent();
+            if (dc != null) {
+                dc.setFocusedWindowLocked(
+                        this, WindowManagerService.UPDATE_FOCUS_NORMAL, true, null);
+            }
+        }
+        // Do nothing if focus is false, as moving focus elsewhere will handle it.
+    }
+
+    @Override
     public IBinder getWindowToken() {
         return mClient.asBinder();
     }

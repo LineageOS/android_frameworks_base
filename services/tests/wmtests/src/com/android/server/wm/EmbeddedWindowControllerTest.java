@@ -28,6 +28,8 @@ import android.window.InputTransferToken;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.List;
+
 /**
  * Tests for the {@link EmbeddedWindowController} class.
  *
@@ -58,5 +60,26 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
 
         task.removeImmediately();
         assertNull(embeddedWindow.getAttachedToTask());
+    }
+
+    @Test
+    public void testGetAttachedWindows() {
+        final Task task = createTask(mDefaultDisplay);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        embeddedWindow.setAttachedToWindowContainer(
+                task.getOrCreateRemoteToken().toWindowContainerToken());
+
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+
+        List<EmbeddedWindowController.EmbeddedWindow> attachedWindows =
+                mWm.mEmbeddedWindowController.getAttachedWindows(task);
+        assertEquals(1, attachedWindows.size());
+        assertEquals(embeddedWindow, attachedWindows.get(0));
     }
 }
