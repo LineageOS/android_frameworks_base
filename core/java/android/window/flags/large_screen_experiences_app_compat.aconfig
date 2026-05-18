@@ -32,6 +32,16 @@ flag {
 }
 
 flag {
+  name: "app_compat_properties_caching"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Cache app compat properties to improve WindowManager tracing performance."
+  bug: "426448544"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "camera_compat_landscape_camera_support"
     namespace: "large_screen_experiences_app_compat"
     description: "Whether to support landscape cameras in camera compat."
