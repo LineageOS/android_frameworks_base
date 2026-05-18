@@ -728,6 +728,8 @@ applications that come with the platform
         <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
         <!-- Permission required for CTS test - CtsAttentionServiceDeviceTestCases -->
         <permission name="android.permission.ACCESS_ATTENTION_LISTENER" />
+        <!-- Permission required for CTS test - PowerManagerTest -->
+        <permission name="android.permission.ACQUIRE_SLEEP_LOCK" />
     </privapp-permissions>
 
     <privapp-permissions package="com.android.soundpicker">
