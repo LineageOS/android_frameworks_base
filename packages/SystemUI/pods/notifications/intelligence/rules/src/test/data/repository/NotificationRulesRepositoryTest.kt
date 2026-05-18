@@ -26,8 +26,6 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import android.app.notificationManager
 import android.graphics.drawable.Icon
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,9 +35,8 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
-import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
@@ -94,9 +91,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
-    @DisableFlags(NotificationRulesUi.FLAG_NAME)
-    fun createDraftRuleFromFreeformText_rulesUiFlagOff_logsWtf() =
+    @DisableNotificationRulesUi
+    fun createDraftRuleFromFreeformText_flagOff_logsWtf() =
         kosmos.runTest {
             assertLogsWtf {
                 runBlocking {
@@ -110,7 +106,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableNotificationRulesUi
-    fun createDraftRuleFromFreeformText_bothFlagsOn_isNewAndHasAction() =
+    fun createDraftRuleFromFreeformText_isNewAndHasAction() =
         kosmos.runTest {
             val result =
                 underTest.createDraftRuleFromFreeformText(
@@ -125,8 +121,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME, NotificationRulesUi.FLAG_NAME)
-    fun fetchInitialRules_bothFlagsOff_isEmpty() =
+    @DisableNotificationRulesUi
+    fun fetchInitialRules_flagOff_isEmpty() =
         kosmos.runTest {
             val rule = createRule(id = 23)
             putRulesIntoNotificationManager(listOf(rule))
@@ -135,38 +131,6 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             val result = underTest.rules
 
             assertThat(result).isEmpty()
-        }
-
-    @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
-    @DisableFlags(NotificationRulesUi.FLAG_NAME)
-    fun fetchInitialRules_onlyNmContextualDisplayFlagOn_onlyHasSystemRules() =
-        kosmos.runTest {
-            val customRule = createRule(id = 23)
-            val systemRule = createRule(id = NotificationRule.RESERVED_ID_PROMOTED)
-            putRulesIntoNotificationManager(listOf(customRule, systemRule))
-
-            underTest.start()
-            val result = underTest.rules
-
-            assertThat(result).hasSize(1)
-            assertThat(result[0].id).isEqualTo(NotificationRule.RESERVED_ID_PROMOTED)
-        }
-
-    @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME, NotificationRulesUi.FLAG_NAME)
-    fun fetchInitialRules_bothFlagsOn_hasBothSystemAndCustomRules() =
-        kosmos.runTest {
-            val customRule = createRule(id = 23)
-            val systemRule = createRule(id = NotificationRule.RESERVED_ID_PROMOTED)
-            putRulesIntoNotificationManager(listOf(customRule, systemRule))
-
-            underTest.start()
-            val result = underTest.rules
-
-            assertThat(result).hasSize(2)
-            assertThat(result[0].id).isEqualTo(23)
-            assertThat(result[1].id).isEqualTo(NotificationRule.RESERVED_ID_PROMOTED)
         }
 
     @Test
@@ -1014,9 +978,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
-    @DisableFlags(NotificationRulesUi.FLAG_NAME)
-    fun saveRule_newRule_uiFlagDisabled_logsWtf() =
+    @DisableNotificationRulesUi
+    fun saveRule_flagDisabled_logsWtf() =
         kosmos.runTest {
             underTest.start()
 
@@ -1027,34 +990,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
-    @DisableFlags(NotificationRulesUi.FLAG_NAME)
-    fun saveRule_preExistingRule_uiFlagDisabled_stillUpdatesSystemRule() =
-        kosmos.runTest {
-            putRulesIntoNotificationManager(
-                listOf(createRule(id = NotificationRule.RESERVED_ID_PRIORITY_CONVERSATIONS))
-            )
-            underTest.start()
-
-            val draftRule =
-                DraftRuleModel.PreExisting(
-                    id = NotificationRule.RESERVED_ID_PRIORITY_CONVERSATIONS,
-                    action = ActionModel.Silence,
-                    filter = DraftFilterModel(),
-                )
-
-            val result = underTest.saveRule(draftRule)
-
-            assertThat(result).isTrue()
-            assertThat(underTest.rules).hasSize(1)
-            assertThat(underTest.rules[0].id)
-                .isEqualTo(NotificationRule.RESERVED_ID_PRIORITY_CONVERSATIONS)
-            assertThat(underTest.rules[0].action).isEqualTo(ActionModel.Silence)
-        }
-
-    @Test
     @EnableNotificationRulesUi
-    fun saveRule_newRule_uiFlagEnabled_savesAndAddsToList() =
+    fun saveRule_newRule_savesAndAddsToList() =
         kosmos.runTest {
             underTest.start()
 
@@ -1665,9 +1602,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
-    @DisableFlags(NotificationRulesUi.FLAG_NAME)
-    fun deleteRule_uiFlagDisabled_logsWtf() =
+    @DisableNotificationRulesUi
+    fun deleteRule_flagDisabled_logsWtf() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 100)))
             underTest.start()
