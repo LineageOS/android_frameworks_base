@@ -7852,6 +7852,9 @@
     <!-- Whether the home screen should be shown behind freeform tasks in desktop mode. -->
     <bool name="config_showHomeBehindDesktop">false</bool>
 
+    <!-- Whether navigating home is supported only on displays with a primary home, or all displays. -->
+    <bool name="config_homeGestureOnlyOnPrimaryHome">true</bool>
+
     <!-- List of packages which should be exempt from desktop mode. -->
     <string-array name="config_desktopExemptPackages" translatable="false"/>
 
