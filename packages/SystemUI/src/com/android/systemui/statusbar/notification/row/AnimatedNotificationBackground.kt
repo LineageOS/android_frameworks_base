@@ -89,6 +89,12 @@ constructor(
     /** Sets radii for the background panel's corners. */
     open fun setRadii(top: Float, bottom: Float) {}
 
+    /** Reset the background's colors based on the current color state/theme. */
+    open fun resetColors() {}
+
+    /** Reset the background to its initial state. */
+    open fun reset() {}
+
     data class AppearAnimationParams(
         /* total animation duration in milliseconds */
         val totalDurationMs: Long,
