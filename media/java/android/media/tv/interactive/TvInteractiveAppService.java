@@ -355,6 +355,39 @@ public abstract class TvInteractiveAppService extends Service {
             public void sendAppLinkCommand(Bundle command) {
                 onAppLinkCommand(command);
             }
+
+            @Override
+            public void searchOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    Bundle extra) {
+                onSearchOperatorApp(opAppInfo, method, extra);
+            }
+
+            @Override
+            public void cancelOngoingOperatorAppPackageOperation(OperatorAppServiceInfo opAppInfo) {
+                onCancelOngoingOperatorAppPackageOperation(opAppInfo);
+            }
+
+            @Override
+            public void updateOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    Bundle extra) {
+                onUpdateOperatorApp(opAppInfo, method, extra);
+            }
+
+            @Override
+            public void installOperatorApp(OperatorAppServiceInfo opAppInfo) {
+                onInstallOperatorApp(opAppInfo);
+            }
+
+            @Override
+            public void uninstallOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    String launchLocation) {
+                onUninstallOperatorApp(opAppInfo, method, launchLocation);
+            }
+
+            @Override
+            public void requestOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo) {
+                onRequestOperatorAppPackageStatus(opAppInfo);
+            }
         };
         return tvIAppServiceBinder;
     }
@@ -379,6 +412,93 @@ public abstract class TvInteractiveAppService extends Service {
     public void onAppLinkCommand(@NonNull Bundle command) {
     }
 
+    /**
+     * Notifies the system that the Operator App package status has changed.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param status    The package status.
+     * @param extra     The extra information.
+     * @hide
+     */
+    public final void notifyOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppPackageStatus int status, @Nullable Bundle extra) {
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = opAppInfo;
+        args.arg2 = status;
+        args.arg3 = extra;
+        mServiceHandler
+                .obtainMessage(ServiceHandler.DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS, args)
+                .sendToTarget();
+    }
+
+    /**
+     * Called when Operator App search is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param method    The search method.
+     * @param extra     The extra information.
+     * @hide
+     */
+    public void onSearchOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
+            @Nullable Bundle extra) {
+    }
+
+    /**
+     * Called when an ongoing Operator App package operation cancellation is
+     * requested.
+     * supported operations: search/install/update
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @hide
+     */
+    public void onCancelOngoingOperatorAppPackageOperation(
+            @NonNull OperatorAppServiceInfo opAppInfo) {
+    }
+
+    /**
+     * Called when Operator App update is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param method    The search method.
+     * @param extra     The extra information.
+     * @hide
+     */
+    public void onUpdateOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
+            @Nullable Bundle extra) {
+    }
+
+    /**
+     * Called when Operator App installation is requested.
+     *
+     * @param opAppInfo The Operator App information to install.
+     * @hide
+     */
+    public void onInstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
+    }
+
+    /**
+     * Called when Operator App uninstallation is requested.
+     *
+     * @param opAppInfo      The information of the Operator App service.
+     * @param method         The uninstall method.
+     * @param launchLocation The launch location.
+     * @hide
+     */
+    public void onUninstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppUninstallMethod int method,
+            @NonNull String launchLocation) {
+    }
+
+    /**
+     * Called when Operator App package status is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @hide
+     */
+    public void onRequestOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo) {
+    }
 
     /**
      * Returns a concrete implementation of {@link Session}.
@@ -1177,6 +1297,48 @@ public abstract class TvInteractiveAppService extends Service {
          * @hide
          */
         public void onRequestWebServiceClients() {
+        }
+
+        /**
+         * Called when Operator App start is requested.
+         *
+         * @param opAppInfo       The information of the Operator App service.
+         * @param startupLocation The startup location.
+         * @param launchLocation  The launch location.
+         * @param extra           The extra information.
+         * @hide
+         */
+        public void onStartOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+                @NonNull String startupLocation, @NonNull String launchLocation,
+                @Nullable Bundle extra) {
+        }
+
+        /**
+         * Called when Operator App stop is requested.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @hide
+         */
+        public void onStopOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
+        }
+
+        /**
+         * Called when Operator App state switch is requested.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param state     The app state.
+         * @hide
+         */
+        public void onSwitchOperatorAppState(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppState int state) {
+        }
+
+        /**
+         * Called when Operator App supported status is requested.
+         *
+         * @hide
+         */
+        public void onRequestOperatorAppSupportedStatus() {
         }
 
         /**
@@ -2139,6 +2301,27 @@ public abstract class TvInteractiveAppService extends Service {
             onRequestWebServiceClients();
         }
 
+        void requestOperatorAppSupportedStatus() {
+            onRequestOperatorAppSupportedStatus();
+        }
+
+        void selectInteractiveAppStreamingTrack(int type, String trackId) {
+            onSelectInteractiveAppStreamingTrack(type, trackId);
+        }
+
+        void startOperatorApp(OperatorAppServiceInfo opAppInfo, String startupLocation,
+                String launchLocation, Bundle extra) {
+            onStartOperatorApp(opAppInfo, startupLocation, launchLocation, extra);
+        }
+
+        void stopOperatorApp(OperatorAppServiceInfo opAppInfo) {
+            onStopOperatorApp(opAppInfo);
+        }
+
+        void switchOperatorAppState(OperatorAppServiceInfo opAppInfo, int state) {
+            onSwitchOperatorAppState(opAppInfo, state);
+        }
+
         /**
          * Sends the list of Web Service Clients to the application.
          * @param clients the list of Web Service Clients.
@@ -2527,6 +2710,167 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Notifies when key set is changed.
+         *
+         * @param value     The key set value.
+         * @param otherKeys The other keys.
+         * @hide
+         */
+        public void notifyKeySetChanged(int value, @NonNull int[] otherKeys) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyKeySetChanged (value=" + value + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onKeySetChanged(value, otherKeys);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyKeySetChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when UI elements are replaced.
+         *
+         * @param elements The UI elements to be replaced.
+         * @hide
+         */
+        public void notifyReplaceUiElements(@NonNull int[] elements) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyReplaceUiElements");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onReplaceUiElements(elements);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyReplaceUiElements", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App supported status is changed.
+         *
+         * @param supported {@code true} if Operator App is supported.
+         * @hide
+         */
+        public void notifyOperatorAppSupportedStatus(boolean supported) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppSupportedStatus (supported="
+                                    + supported + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppSupportedStatus(supported);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppSupportedStatus", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App update request is received.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param immediate {@code true} if the update is immediate.
+         * @hide
+         */
+        public void notifyOperatorAppUpdateRequest(@NonNull OperatorAppServiceInfo opAppInfo,
+                boolean immediate) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppUpdateRequest (opAppInfo=" + opAppInfo
+                                    + ", immediate=" + immediate + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppUpdateRequest(opAppInfo, immediate);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppUpdateRequest", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App status is changed.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param status    The app status.
+         * @param extra     The extra information.
+         * @hide
+         */
+        public void notifyOperatorAppStatusChanged(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppStatus int status,
+                @Nullable Bundle extra) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppStatusChanged (status=" + status + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppStatusChanged(opAppInfo, status, extra);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppStatusChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App state is changed.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param state     The app state.
+         * @hide
+         */
+        public void notifyOperatorAppStateChanged(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppState int state) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppStateChanged (state=" + state + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppStateChanged(opAppInfo, state);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppStateChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
          * Notify when there is a change with app metadata of an interactive app.
          *
          * <p> This is used for AppCatUI feature defined in ABNT NBR 15606-2:2023 Section 9.3.2.
@@ -2873,6 +3217,7 @@ public abstract class TvInteractiveAppService extends Service {
         private static final int DO_CREATE_SESSION = 1;
         private static final int DO_NOTIFY_SESSION_CREATED = 2;
         private static final int DO_NOTIFY_RTE_STATE_CHANGED = 3;
+        private static final int DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS = 4;
 
         private void broadcastRteStateChanged(int type, int state, int error) {
             int n = mCallbacks.beginBroadcast();
@@ -2884,6 +3229,23 @@ public abstract class TvInteractiveAppService extends Service {
                 }
             }
             mCallbacks.finishBroadcast();
+        }
+
+        private void broadcastOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo,
+                int status, Bundle extra) {
+            int n = mCallbacks.beginBroadcast();
+            try {
+                for (int i = 0; i < n; i++) {
+                    try {
+                        mCallbacks.getBroadcastItem(i).onOperatorAppPackageStatus(opAppInfo, status,
+                                extra);
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppPackageStatus", e);
+                    }
+                }
+            } finally {
+                mCallbacks.finishBroadcast();
+            }
         }
 
         @Override
@@ -2947,6 +3309,14 @@ public abstract class TvInteractiveAppService extends Service {
                     int state = (int) args.arg2;
                     int error = (int) args.arg3;
                     broadcastRteStateChanged(type, state, error);
+                    return;
+                }
+                case DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS: {
+                    SomeArgs args = (SomeArgs) msg.obj;
+                    OperatorAppServiceInfo opAppInfo = (OperatorAppServiceInfo) args.arg1;
+                    int status = (int) args.arg2;
+                    Bundle extra = (Bundle) args.arg3;
+                    broadcastOperatorAppPackageStatus(opAppInfo, status, extra);
                     return;
                 }
                 default: {

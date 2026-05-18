@@ -17,14 +17,14 @@
 package android.media.tv.interactive;
 
 import android.graphics.Rect;
-import android.media.tv.BroadcastInfoResponse;
-import android.net.Uri;
-import android.media.tv.AdBuffer;
 import android.media.PlaybackParams;
+import android.media.tv.AdBuffer;
 import android.media.tv.AdResponse;
 import android.media.tv.BroadcastInfoResponse;
-import android.media.tv.TvTrackInfo;
 import android.media.tv.TvRecordingInfo;
+import android.media.tv.TvTrackInfo;
+import android.media.tv.interactive.OperatorAppServiceInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Surface;
 
@@ -94,6 +94,11 @@ oneway interface ITvInteractiveAppSession {
     void removeMediaView();
 
     void selectInteractiveAppStreamingTrack(int type, in String trackId);
+    void startOperatorApp(in OperatorAppServiceInfo opAppInfo, in String startupLocation,
+            in String launchLocation, in Bundle extra);
+    void stopOperatorApp(in OperatorAppServiceInfo opAppInfo);
+    void switchOperatorAppState(in OperatorAppServiceInfo opAppInfo, int state);
+    void requestOperatorAppSupportedStatus();
 
     void requestWebServiceClients();
     void updateWebServiceClientState(int handle, int state);

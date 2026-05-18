@@ -22,6 +22,7 @@ import android.media.tv.AdRequest;
 import android.media.tv.BroadcastInfoRequest;
 import android.media.tv.TvRecordingInfo;
 import android.media.tv.TvTrackInfo;
+import android.media.tv.interactive.OperatorAppServiceInfo;
 import android.media.tv.interactive.WebServiceClientInfo;
 import android.media.tv.interactive.TvInteractiveAppInfo;
 import android.net.Uri;
@@ -75,10 +76,19 @@ oneway interface ITvInteractiveAppClient {
     void onInteractiveAppStreamingTracksChanged(in List<TvTrackInfo> tracks, int seq);
     void onInteractiveAppStreamingTrackSelected(int type, in String trackId, int seq);
     void onStreamingPlaybackStatusChanged(int status, int seq);
+
+    void onKeySetChanged(int value, in int[] otherKeys, int seq);
+    void onReplaceUiElements(in int[] elements, int seq);
+
     void onRequestParentalControlApproval(int requestId, boolean challengeUser, in Bundle keyValues,
             int seq);
     void onCancelParentalControlApproval(int seq);
     void onRequestVerifyParentalControlPin(int requestId, in String pcPin, int seq);
     void onRequestParentalControlPinLength(int seq);
     void onSetParentalControlPin(in String oldPcPin, in String newPcPin, int seq);
+
+    void onOperatorAppSupportedStatus(boolean supported, int seq);
+    void onOperatorAppUpdateRequest(in OperatorAppServiceInfo opAppInfo, boolean immediate, int seq);
+    void onOperatorAppStatusChanged(in OperatorAppServiceInfo opAppInfo, int status, in Bundle extra, int seq);
+    void onOperatorAppStateChanged(in OperatorAppServiceInfo opAppInfo, int state, int seq);
 }

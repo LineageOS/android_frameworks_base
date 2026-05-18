@@ -1380,6 +1380,71 @@ public class TvInteractiveAppView extends ViewGroup {
     }
 
     /**
+     * Requests the supported status of Operator App.
+     * @hide
+     */
+    public void requestOperatorAppSupportedStatus() {
+        if (DEBUG) {
+            Log.d(TAG, "requestOperatorAppSupportedStatus");
+        }
+        if (mSession != null) {
+            mSession.requestOperatorAppSupportedStatus();
+        }
+    }
+
+    /**
+     * Starts Operator App.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param startupLocation The startup location.
+     * @param launchLocation The launch location.
+     * @param extra The extra information.
+     * @hide
+     */
+    public void startOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @NonNull String startupLocation, @NonNull String launchLocation,
+            @Nullable Bundle extra) {
+        if (DEBUG) {
+            Log.d(TAG, "startOperatorApp");
+        }
+        if (mSession != null) {
+            mSession.startOperatorApp(opAppInfo, startupLocation, launchLocation, extra);
+        }
+    }
+
+    /**
+     * Stops Operator App.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @hide
+     */
+    public void stopOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
+        if (DEBUG) {
+            Log.d(TAG, "stopOperatorApp");
+        }
+        if (mSession != null) {
+            mSession.stopOperatorApp(opAppInfo);
+        }
+    }
+
+    /**
+     * Switches Operator App state.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param state The app state.
+     * @hide
+     */
+    public void switchOperatorAppState(@NonNull OperatorAppServiceInfo opAppInfo,
+                    @OperatorAppServiceInfo.OperatorAppState int state) {
+        if (DEBUG) {
+            Log.d(TAG, "switchOperatorAppState");
+        }
+        if (mSession != null) {
+            mSession.switchOperatorAppState(opAppInfo, state);
+        }
+    }
+
+    /**
      * Callback used to receive various status updates on the {@link TvInteractiveAppView}.
      */
     public abstract static class TvInteractiveAppCallback {
@@ -1652,7 +1717,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
         /**
          * This is called when
-         * {@link TvInteractiveAppService.Session#requestScheduleRecording(String, String, Uri, Uri, Bundle)}
+         * {@link TvInteractiveAppService.Session#requestScheduleRecording(String, String,
+         * Uri, Uri, Bundle)}
          * is called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
@@ -1679,7 +1745,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
         /**
          * This is called when
-         * {@link TvInteractiveAppService.Session#requestScheduleRecording(String, String, Uri, long, long, int, Bundle)}
+         * {@link TvInteractiveAppService.Session#requestScheduleRecording(String, String,
+         * Uri, long, long, int, Bundle)}
          * is called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
@@ -1724,7 +1791,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
         /**
          * This is called when
-         * {@link TvInteractiveAppService.Session#requestSigning(String, String, String, int, byte[])}
+         * {@link TvInteractiveAppService.Session#requestSigning(String, String, String,
+         * int, byte[])}
          * is called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
@@ -1845,6 +1913,78 @@ public class TvInteractiveAppView extends ViewGroup {
          */
         public void onStreamingPlaybackStatusChanged(@NonNull String iAppServiceId,
                 @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
+        }
+    }
+
+    /**
+     * Callback for Operator App events.
+     * @hide
+     */
+    public abstract static class OperatorAppCallback extends TvInteractiveAppCallback {
+        /**
+         * This is called when Operator App supported status is received.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param supported {@code true} if Operator App is supported.
+         */
+        public void onOperatorAppSupportedStatus(@NonNull String iAppServiceId, boolean supported) {
+        }
+
+        /**
+         * This is called when Operator App update request is received.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param opAppInfo The information of the Operator App service.
+         * @param immediate {@code true} if the update is immediate.
+         */
+        public void onOperatorAppUpdateRequest(@NonNull String iAppServiceId,
+                @NonNull OperatorAppServiceInfo opAppInfo, boolean immediate) {
+        }
+
+        /**
+         * This is called when key set is changed.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param value The key set value.
+         * @param otherKeys The other keys.
+         */
+        public void onKeySetChanged(@NonNull String iAppServiceId, int value,
+                @NonNull int[] otherKeys) {
+        }
+
+        /**
+         * This is called when UI elements are replaced.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param elements The UI elements to be replaced.
+         */
+        public void onReplaceUiElements(@NonNull String iAppServiceId, @NonNull int[] elements) {
+        }
+
+        /**
+         * This is called when Operator App status is changed.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param opAppInfo The information of the Operator App service.
+         * @param status The app status.
+         * @param extra The extra information.
+         */
+        public void onOperatorAppStatusChanged(@NonNull String iAppServiceId,
+                @NonNull OperatorAppServiceInfo opAppInfo,
+                        @OperatorAppServiceInfo.OperatorAppStatus int status,
+                @Nullable Bundle extra) {
+        }
+
+        /**
+         * This is called when Operator App state is changed.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param opAppInfo The information of the Operator App service.
+         * @param state The app state.
+         */
+        public void onOperatorAppStateChanged(@NonNull String iAppServiceId,
+                @NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppState int state) {
         }
     }
 
@@ -2626,6 +2766,171 @@ public class TvInteractiveAppView extends ViewGroup {
                         synchronized (mCallbackLock) {
                             if (mCallback != null) {
                                 mCallback.onStreamingPlaybackStatusChanged(mIAppServiceId, status);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onKeySetChanged(Session session, int value, int[] otherKeys) {
+            if (DEBUG) {
+                Log.d(TAG, "onKeySetChanged");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onKeySetChanged - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onKeySetChanged(
+                                            mIAppServiceId, value, otherKeys);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onReplaceUiElements(Session session, int[] elements) {
+            if (DEBUG) {
+                Log.d(TAG, "onReplaceUiElements");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onReplaceUiElements - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onReplaceUiElements(
+                                            mIAppServiceId, elements);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onOperatorAppSupportedStatus(Session session, boolean supported) {
+            if (DEBUG) {
+                Log.d(TAG, "onOperatorAppSupportedStatus");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onOperatorAppSupportedStatus - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onOperatorAppSupportedStatus(
+                                            mIAppServiceId, supported);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onOperatorAppUpdateRequest(Session session, OperatorAppServiceInfo opAppInfo,
+                boolean immediate) {
+            if (DEBUG) {
+                Log.d(TAG, "onOperatorAppUpdateRequest");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onOperatorAppUpdateRequest - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onOperatorAppUpdateRequest(
+                                            mIAppServiceId, opAppInfo, immediate);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onOperatorAppStatusChanged(Session session, OperatorAppServiceInfo opAppInfo,
+                int status, Bundle extra) {
+            if (DEBUG) {
+                Log.d(TAG, "onOperatorAppStatusChanged");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onOperatorAppStatusChanged - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onOperatorAppStatusChanged(
+                                            mIAppServiceId, opAppInfo, status, extra);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onOperatorAppStateChanged(Session session, OperatorAppServiceInfo opAppInfo,
+                int state) {
+            if (DEBUG) {
+                Log.d(TAG, "onOperatorAppStateChanged");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onOperatorAppStateChanged - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                if (mCallback instanceof OperatorAppCallback) {
+                                    ((OperatorAppCallback) mCallback).onOperatorAppStateChanged(
+                                            mIAppServiceId, opAppInfo, state);
+                                } else {
+                                    Log.e(TAG, "mCallback is not OperatorAppCallback");
+                                }
                             }
                         }
                     });

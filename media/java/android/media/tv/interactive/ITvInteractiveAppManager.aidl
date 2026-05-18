@@ -25,6 +25,7 @@ import android.media.tv.TvRecordingInfo;
 import android.media.tv.interactive.AppLinkInfo;
 import android.media.tv.interactive.ITvInteractiveAppClient;
 import android.media.tv.interactive.ITvInteractiveAppManagerCallback;
+import android.media.tv.interactive.OperatorAppServiceInfo;
 import android.media.tv.interactive.TvInteractiveAppServiceInfo;
 import android.media.PlaybackParams;
 import android.net.Uri;
@@ -121,9 +122,28 @@ interface ITvInteractiveAppManager {
             int userId);
     void relayoutMediaView(in IBinder sessionToken, in Rect frame, int userId);
     void removeMediaView(in IBinder sessionToken, int userId);
-
     void selectInteractiveAppStreamingTrack(in IBinder sessionToken, int type, in String trackId,
             int userId);
+
+    void searchOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo, int method,
+            in Bundle extra, int userId);
+    void updateOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int method, in Bundle extra, int userId);
+    void installOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int userId);
+    void uninstallOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int method, in String launchLocation, int userId);
+    void requestOperatorAppPackageStatus(in String iAppServiceId,
+            in OperatorAppServiceInfo opAppInfo, int userId);
+    void cancelOngoingOperatorAppPackageOperation(in String iAppServiceId,
+            in OperatorAppServiceInfo opAppInfo, int userId);
+
+    void requestOperatorAppSupportedStatus(in IBinder sessionToken, int userId);
+    void startOperatorApp(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo,
+            in String startupLocation, in String launchLocation, in Bundle extra, int userId);
+    void stopOperatorApp(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo, int userId);
+    void switchOperatorAppState(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo,
+            int state, int userId);
 
     void registerCallback(in ITvInteractiveAppManagerCallback callback, int userId);
     void unregisterCallback(in ITvInteractiveAppManagerCallback callback, int userId);

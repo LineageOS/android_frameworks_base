@@ -19,6 +19,7 @@ package android.media.tv.interactive;
 import android.media.tv.interactive.AppLinkInfo;
 import android.media.tv.interactive.ITvInteractiveAppServiceCallback;
 import android.media.tv.interactive.ITvInteractiveAppSessionCallback;
+import android.media.tv.interactive.OperatorAppServiceInfo;
 import android.os.Bundle;
 import android.view.InputChannel;
 
@@ -35,4 +36,10 @@ oneway interface ITvInteractiveAppService {
     void registerAppLinkInfo(in AppLinkInfo info);
     void unregisterAppLinkInfo(in AppLinkInfo info);
     void sendAppLinkCommand(in Bundle command);
+    void searchOperatorApp(in OperatorAppServiceInfo opAppInfo, int method, in Bundle extra);
+    void cancelOngoingOperatorAppPackageOperation(in OperatorAppServiceInfo opAppInfo);
+    void updateOperatorApp(in OperatorAppServiceInfo opAppInfo, int method, in Bundle extra);
+    void installOperatorApp(in OperatorAppServiceInfo opAppInfo);
+    void uninstallOperatorApp(in OperatorAppServiceInfo opAppInfo, int method, in String launchLocation);
+    void requestOperatorAppPackageStatus(in OperatorAppServiceInfo opAppInfo);
 }
