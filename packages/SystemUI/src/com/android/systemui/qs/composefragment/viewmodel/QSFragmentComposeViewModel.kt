@@ -238,9 +238,8 @@ constructor(
             QSExpansionState(1f)
         } else {
             QSExpansionState(
-                if (isStackScrollerOverscrolling) {
-                    0f
-                } else {
+                if (isStackScrollerOverscrolling) 0f
+                else
                     qsExpansion.coerceIn(
                         // Only apply early expansion if we are not collapsing QQS, measured by
                         // panelExpansionFraction and squishinessFraction
@@ -256,7 +255,6 @@ constructor(
                             },
                         maximumValue = 1f,
                     )
-                }
             )
         }
     }
@@ -342,8 +340,11 @@ constructor(
     val animateTilesExpansion: Boolean
         get() = inFirstPage && !mediaSuddenlyAppearingInLandscape
 
-    val isEditing: Boolean
-        get() = containerViewModel.editModeViewModel.isEditing
+    val isEditing by
+        hydrator.hydratedStateOf(
+            traceName = "isEditing",
+            source = containerViewModel.editModeViewModel.isEditing,
+        )
 
     /** True if we are not in an expansion (from Gone to QQS/QS) animation. */
     val isNotTransitioning by derivedStateOf {
@@ -563,7 +564,7 @@ constructor(
                 println("isPanelExpanded", isPanelExpanded)
                 println("isQSVisibleAndAnyShadeExpanded", isQsVisibleAndAnyShadeExpanded)
                 println("isQSEnabled", isQsEnabled)
-                println("isCustomizing", isEditing)
+                println("isCustomizing", containerViewModel.editModeViewModel.isEditing.value)
                 println("inFirstPage", inFirstPage)
                 println("isBrightnessSliderVisible", containerViewModel.isBrightnessSliderVisible)
             }

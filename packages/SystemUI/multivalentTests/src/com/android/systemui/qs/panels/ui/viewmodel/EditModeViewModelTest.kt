@@ -67,6 +67,7 @@ import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,13 +134,15 @@ class EditModeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun isEditing() =
         kosmos.runTest {
-            assertThat(underTest.isEditing).isFalse()
+            val isEditing by collectLastValue(underTest.isEditing)
+
+            assertThat(isEditing).isFalse()
 
             underTest.startEditing()
-            assertThat(underTest.isEditing).isTrue()
+            assertThat(isEditing).isTrue()
 
             underTest.stopEditing()
-            assertThat(underTest.isEditing).isFalse()
+            assertThat(isEditing).isFalse()
         }
 
     @Test

@@ -57,15 +57,14 @@ constructor(
 
     val isBrightnessSliderVisible by
         shadeDisplayTypeRepository.displayType
-            // The shade could be on an external display: in that case the slider shouldn't be
-            // visible.
+            // The shade could be on an external display: in that case the slider shouldn't
+            // be visible.
             .map { it == Display.TYPE_INTERNAL }
             .hydratedStateOf(
                 initialValue = shadeDisplayTypeRepository.displayType.value == Display.TYPE_INTERNAL
             )
 
-    val isEditing: Boolean
-        get() = editModeViewModel.isEditing
+    val isEditing by editModeViewModel.isEditing.hydratedStateOf()
 
     val brightnessSliderViewModel =
         brightnessSliderViewModelFactory.create(supportsBrightnessMirroring)

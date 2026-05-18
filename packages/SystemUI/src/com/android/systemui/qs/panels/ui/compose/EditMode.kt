@@ -19,10 +19,10 @@ package com.android.systemui.qs.panels.ui.compose
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
 
 @Composable
@@ -32,7 +32,7 @@ fun EditMode(viewModel: EditModeViewModel, modifier: Modifier = Modifier) {
 
     BackHandler { viewModel.stopEditing() }
 
-    DisposableEffectWithLifecycle(Unit) { onDispose { viewModel.stopEditing() } }
+    DisposableEffect(Unit) { onDispose { viewModel.stopEditing() } }
 
     Column(modifier) {
         gridLayout.EditTileGrid(
