@@ -51,5 +51,9 @@
 
     <!-- If true, show multiuser switcher by default unless the user specifically disables it. -->
     <bool name="config_showUserSwitcherByDefault">true</bool>
+
+    <!-- Default placement of the external display relative to the internal display.
+         2 = Right -->
+    <integer name="config_defaultExternalDisplayPosition">2</integer>
 </resources>
 

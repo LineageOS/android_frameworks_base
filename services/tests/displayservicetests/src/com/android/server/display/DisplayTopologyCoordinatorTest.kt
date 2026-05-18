@@ -63,6 +63,8 @@ class DisplayTopologyCoordinatorTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
+    private var defaultPosition = POSITION_RIGHT
+
     @Before
     fun setUp() {
         displayInfos = (1..10).map { i ->
@@ -93,6 +95,7 @@ class DisplayTopologyCoordinatorTest {
         whenever(mockTopology.copy()).thenReturn(mockTopologyCopy)
         whenever(mockTopologyCopy.graph).thenReturn(mockTopologyGraph)
         coordinator = DisplayTopologyCoordinator(injector, mockIsExtendedDisplayAllowed,
+            { defaultPosition },
             mockShouldIncludeDefaultDisplayInTopology, mockTopologyChangedCallback,
             topologyChangeExecutor, DisplayManagerService.SyncRoot(), mockTopologySavedCallback,
             mockFlags, displayInfos::get)
@@ -689,5 +692,36 @@ class DisplayTopologyCoordinatorTest {
         assertThrows(IllegalArgumentException::class.java) {
             coordinator.topology = newTopology
         }
+    }
+
+    @Test
+    fun testDynamicDefaultPosition() {
+        // Verify setDefaultPosition is called during constructor initialization (in setUp)
+        verify(mockTopology).setDefaultPosition(POSITION_RIGHT)
+
+        // Change default position value in our setUp supplier dynamically to top
+        defaultPosition = DisplayTopology.POSITION_TOP
+
+        // Verify setTopology() explicitly calls setDefaultPosition with the updated position
+        // (POSITION_TOP)
+        val newTopology = mock<DisplayTopology>()
+        val newTopologyCopy = mock<DisplayTopology>()
+        whenever(newTopology.copy()).thenReturn(newTopologyCopy)
+        whenever(newTopologyCopy.graph).thenReturn(mockTopologyGraph)
+
+        coordinator.setTopology(newTopology)
+        verify(newTopology).setDefaultPosition(DisplayTopology.POSITION_TOP)
+
+        // Change default position value dynamically to LEFT
+        defaultPosition = DisplayTopology.POSITION_LEFT
+
+        val displayInfo = displayInfos[0]
+        whenever(mockIsExtendedDisplayAllowed()).thenReturn(true)
+        coordinator.onDisplayAdded(displayInfo)
+
+        // Verify that newTopology.setDefaultPosition was called with the new position
+        // (POSITION_LEFT) (cumulative count: 1 time for this position, while POSITION_RIGHT was
+        // called once in constructor)
+        verify(newTopology).setDefaultPosition(DisplayTopology.POSITION_LEFT)
     }
 }

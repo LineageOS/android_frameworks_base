@@ -27,11 +27,18 @@ import android.util.SparseIntArray
 import android.view.Display
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.Before
 import androidx.core.util.size
 import org.junit.Assert.assertThrows
 
 class DisplayTopologyTest {
-    private var topology = DisplayTopology()
+    private lateinit var topology: DisplayTopology
+
+    @Before
+    fun setUp() {
+        topology = DisplayTopology()
+        topology.setDefaultPosition(POSITION_TOP)
+    }
 
     @Test
     fun addOneDisplay() {

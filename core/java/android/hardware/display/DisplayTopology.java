@@ -125,10 +125,20 @@ public final class DisplayTopology implements Parcelable {
      */
     private int mPrimaryDisplayId = Display.INVALID_DISPLAY;
 
+    private @Position int mDefaultPositionOfSecondDisplay = POSITION_TOP;
+
     /**
      * @hide
      */
     public DisplayTopology() {}
+
+    /**
+     * Set the default position of the external display.
+     * @hide
+     */
+    public void setDefaultPosition(@Position int defaultPosition) {
+        mDefaultPositionOfSecondDisplay = defaultPosition;
+    }
 
     /**
      * @hide
@@ -147,11 +157,17 @@ public final class DisplayTopology implements Parcelable {
         mPrimaryDisplayId = primaryDisplayId;
     }
 
+    private DisplayTopology(@Nullable TreeNode root, int primaryDisplayId,
+            @Position int defaultPosition) {
+        this(root, primaryDisplayId);
+        mDefaultPositionOfSecondDisplay = defaultPosition;
+    }
+
     /**
      * @hide
      */
     public DisplayTopology(Parcel source) {
-        this(source.readTypedObject(TreeNode.CREATOR), source.readInt());
+        this(source.readTypedObject(TreeNode.CREATOR), source.readInt(), source.readInt());
     }
 
     /**
@@ -204,11 +220,20 @@ public final class DisplayTopology implements Parcelable {
                     /* offset= */ 0);
             mPrimaryDisplayId = displayId;
         } else if (mRoot.mChildren.isEmpty()) {
-            // This is the 2nd display. Align the middles of the top and bottom edges.
-            float width = pxToDp(logicalWidth, logicalDensity);
-            float offset = mRoot.getWidth() / 2 - width / 2;
+            // This is the 2nd display. Align the middles of the top and bottom edges,
+            // or the left and right edges, depending on the default position.
+            float offset;
+            if (mDefaultPositionOfSecondDisplay == POSITION_TOP
+                    || mDefaultPositionOfSecondDisplay == POSITION_BOTTOM) {
+                float width = pxToDp(logicalWidth, logicalDensity);
+                offset = mRoot.getWidth() / 2 - width / 2;
+            } else {
+                float height = pxToDp(logicalHeight, logicalDensity);
+                offset = mRoot.getHeight() / 2 - height / 2;
+            }
             TreeNode display = new TreeNode(
-                    displayId, logicalWidth, logicalHeight, logicalDensity, POSITION_TOP, offset);
+                    displayId, logicalWidth, logicalHeight, logicalDensity,
+                    mDefaultPositionOfSecondDisplay, offset);
             mRoot.mChildren.add(display);
         } else {
             TreeNode rightMostDisplay = findRightMostDisplay(mRoot, mRoot.getWidth()).first;
@@ -567,7 +592,8 @@ public final class DisplayTopology implements Parcelable {
      */
     public DisplayTopology copy() {
         TreeNode rootCopy = mRoot == null ? null : mRoot.copy();
-        return new DisplayTopology(rootCopy, mPrimaryDisplayId);
+        return new DisplayTopology(
+                rootCopy, mPrimaryDisplayId, mDefaultPositionOfSecondDisplay);
     }
 
     /**
@@ -594,6 +620,7 @@ public final class DisplayTopology implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mRoot, flags);
         dest.writeInt(mPrimaryDisplayId);
+        dest.writeInt(mDefaultPositionOfSecondDisplay);
     }
 
     /**
