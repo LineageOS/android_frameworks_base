@@ -31,6 +31,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -49,6 +51,7 @@ import android.content.ClipDescription;
 import android.content.Context;
 import android.content.Intent;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.Display;
 import android.view.DragEvent;
@@ -338,6 +341,113 @@ public class DragAndDropControllerTest extends ShellTestCase {
         verify(mDragAndDropListener, times(1)).onDragEnded();
 
         verifyNoInteractions(dragLayout);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DRAG_OUT_OF_BUBBLE)
+    public void testOnDragStarted_dataDrag_flagDisabled_returnsFalse() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createDataClipData();
+        final DragEvent event = mock(DragEvent.class);
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), mock(DragLayout.class));
+
+        assertFalse(mController.onDrag(view, event));
+    }
+
+    @Test
+    public void testOnDragStarted_isDesktopDrag_returnsFalse() {
+        mDesktopState.setCanEnterDesktopMode(true);
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), mock(DragLayout.class));
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.configuration.windowConfiguration.setWindowingMode(
+                android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM);
+        taskInfo.isVisible = true;
+        when(mActivityTaskManager.getTasks(anyInt(), anyBoolean()))
+                .thenReturn(java.util.Collections.singletonList(taskInfo));
+
+        assertFalse(mController.onDrag(view, event));
+    }
+
+    @Test
+    public void testOnDragStarted_duringActiveDrag_returnsFalse() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), mock(DragLayout.class));
+
+        // First drag start succeeds
+        assertTrue(mController.onDrag(view, event));
+
+        // Second drag start during active drag fails
+        assertFalse(mController.onDrag(view, event));
+    }
+
+    @Test
+    public void testOnTaskVanished_baseIntentNull_doesNothing() {
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = null;
+        mController.onTaskVanished(taskInfo);
+
+        verifyNoInteractions(dragLayout);
+    }
+
+    @Test
+    public void testOnTaskVanished_notHandlingDrag_doesNothing() {
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = new Intent();
+        mController.onTaskVanished(taskInfo);
+
+        verifyNoInteractions(dragLayout);
+    }
+
+    @Test
+    public void testOnTaskVanished_handlingDrag_updatesSession() {
+        final View view = setupViewWithDisplay(DEFAULT_DISPLAY);
+        final ClipData clipData = createAppLaunchClipData();
+        final DragEvent event = mock(DragEvent.class);
+        doReturn(ACTION_DRAG_STARTED).when(event).getAction();
+        doReturn(clipData).when(event).getClipData();
+        doReturn(clipData.getDescription()).when(event).getClipDescription();
+
+        final DragLayout dragLayout = mock(DragLayout.class);
+        mController.addDisplayDropTarget(0, mContext, mock(WindowManager.class),
+                mock(FrameLayout.class), dragLayout);
+
+        mController.onDrag(view, event);
+
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.baseIntent = new Intent();
+        taskInfo.taskId = 123;
+        mController.onTaskVanished(taskInfo);
+
+        verify(dragLayout).updateSession(any());
     }
 
     private ClipData createAppLaunchClipData() {
