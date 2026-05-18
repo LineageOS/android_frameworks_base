@@ -755,7 +755,7 @@ class TestPhoneWindowManager {
 
     void assertDreamStopped() {
         mTestLooper.dispatchAll();
-        verify(mDreamManagerInternal).stopDream(eq(false), anyString());
+        verify(mDreamManagerInternal).stopDream(eq(false), anyInt());
     }
 
     void assertPowerSleep() {

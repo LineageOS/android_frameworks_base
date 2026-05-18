@@ -33,6 +33,9 @@ import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.wakefulnessToString;
 import static android.service.dreams.Flags.dreamsV2;
 import static android.service.dreams.Flags.napWhenDreamEnabled;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.internal.util.LatencyTracker.ACTION_TURN_ON_SCREEN;
@@ -3842,9 +3845,9 @@ public final class PowerManagerService extends SystemService
                     powerGroup.setDreamManagerAttemptedDozingLocked(true);
                 }
                 mDreamManager.stopDream(/* immediate= */ false,
-                        "power manager request before starting dream" /*reason*/);
+                        DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP);
                 mDreamManager.startDream(wakefulness == WAKEFULNESS_DOZING,
-                        "power manager request" /*reason*/);
+                        DREAM_START_REASON_POWER_MANAGER_REQUESTED);
             }
             isDreaming = mDreamManager.isDreaming();
         } else {
@@ -3927,7 +3930,8 @@ public final class PowerManagerService extends SystemService
 
         // Stop dream.
         if (isDreaming && mDreamManager != null) {
-            mDreamManager.stopDream(/* immediate= */ false, "power manager request" /*reason*/);
+            mDreamManager.stopDream(/* immediate= */ false,
+                    DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
         }
     }
 

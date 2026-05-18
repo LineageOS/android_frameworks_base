@@ -21,6 +21,9 @@ import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -229,7 +232,7 @@ public class DreamManagerServiceTest {
      * Starts dreaming and returns the dream token.
      */
     private Binder startDream(DreamManagerService service) {
-        service.startDreamInternal(/*doze=*/ true, "testing");
+        service.startDreamInternal(/*doze=*/ true, DREAM_START_REASON_TEST_REQUESTED);
 
         ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
         verify(mWakeLockMock).wrap(runnableCaptor.capture());
@@ -245,7 +248,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        any());
+                        anyInt());
         return dreamTokenCaptor.getValue();
     }
 
@@ -377,7 +380,7 @@ public class DreamManagerServiceTest {
         service.startDozingInternal(dreamToken, 0, 0, 0f, false);
 
         // Stop dreaming.
-        service.stopDreamInternal(true, "testing");
+        service.stopDreamInternal(true, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
 
         // wakeUp is sent.
         verify(mPowerManagerMock)
@@ -586,7 +589,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
         sendBatteryChangeEvent();
-        service.startDreamInternal(false, "testing");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
 
         ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
         verify(mWakeLockMock).wrap(runnableCaptor.capture());
@@ -603,7 +606,7 @@ public class DreamManagerServiceTest {
                 anyInt(),
                 any(PowerManager.WakeLock.class),
                 any(),
-                anyString());
+                anyInt());
         assertThat(componentNameCaptor.getValue()).isEqualTo(resolvedDream);
     }
 
@@ -650,7 +653,7 @@ public class DreamManagerServiceTest {
         sendBatteryChangeEvent();
 
         // Start a dream, which should now be the user-configured dream.
-        service.startDreamInternal(false, "testing");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
 
         ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
         verify(mWakeLockMock).wrap(runnableCaptor.capture());
@@ -666,7 +669,7 @@ public class DreamManagerServiceTest {
                 anyInt(),
                 any(PowerManager.WakeLock.class),
                 any(),
-                anyString());
+                anyInt());
 
         assertThat(componentNameCaptor.getValue()).isEqualTo(userDream);
     }
@@ -684,7 +687,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
         sendBatteryChangeEvent();
-        service.startDreamInternal(false, "testing");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
 
         // Verify that no dream is started.
         verify(mDreamControllerMock, never()).startDream(
@@ -695,7 +698,7 @@ public class DreamManagerServiceTest {
                 anyInt(),
                 any(PowerManager.WakeLock.class),
                 any(),
-                anyString());
+                anyInt());
     }
 
     @Test
@@ -998,7 +1001,7 @@ public class DreamManagerServiceTest {
                 .thenReturn(dreamA);
 
         // Start dream A
-        service.startDreamInternal(false, "test_start");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
         mTestLooper.dispatchAll();
         verify(mDreamControllerMock)
                 .startDream(
@@ -1009,7 +1012,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        eq("test_start"));
+                        eq(DREAM_START_REASON_TEST_REQUESTED));
         clearInvocations(mDreamControllerMock);
 
         // 2. Act: Trigger a playlist update where "Dream B" becomes the active dream
@@ -1034,7 +1037,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        eq("playlist changed") // Verify the reason string
+                        eq(DREAM_START_REASON_PLAYLIST_CHANGED) // Verify the reason
                         );
     }
 
@@ -1052,7 +1055,7 @@ public class DreamManagerServiceTest {
                 .thenReturn(dreamA);
 
         // Start dozing (startDream with doze=true)
-        service.startDreamInternal(true, "test_start_doze");
+        service.startDreamInternal(true, DREAM_START_REASON_TEST_REQUESTED);
         mTestLooper.dispatchAll();
         verify(mDreamControllerMock)
                 .startDream(
@@ -1063,7 +1066,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        eq("test_start_doze"));
+                        eq(DREAM_START_REASON_TEST_REQUESTED));
         clearInvocations(mDreamControllerMock);
 
         // 2. Act: Trigger a playlist update where "Dream B" becomes the active dream
@@ -1087,7 +1090,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        anyString());
+                        anyInt());
     }
 
     @Test
@@ -1102,7 +1105,7 @@ public class DreamManagerServiceTest {
         when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any()))
                 .thenReturn(dreamA);
 
-        service.startDreamInternal(false, "test_start");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
         mTestLooper.dispatchAll();
         verify(mDreamControllerMock)
                 .startDream(
@@ -1113,7 +1116,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        eq("test_start"));
+                        eq(DREAM_START_REASON_TEST_REQUESTED));
         clearInvocations(mDreamControllerMock);
 
         // 2. Act: Trigger a playlist update where "Dream A" is STILL the active dream
@@ -1135,7 +1138,7 @@ public class DreamManagerServiceTest {
                         anyInt(),
                         any(),
                         any(),
-                        anyString());
+                        anyInt());
     }
 
     private IDreamManagerListener registerListener(DreamManagerService service) {
@@ -1300,7 +1303,7 @@ public class DreamManagerServiceTest {
         service.setDevicePosturedInternal(true, angle);
 
         // Start dream.
-        service.startDreamInternal(false, "testing");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
         mTestLooper.dispatchAll();
 
         // Verify angle is reported.
@@ -1342,7 +1345,7 @@ public class DreamManagerServiceTest {
         startDream(service);
 
         // Stop dream.
-        service.stopDreamInternal(true, "testing");
+        service.stopDreamInternal(true, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
         mTestLooper.dispatchAll();
 
         // Verify angle is reported on stop.
@@ -1390,7 +1393,7 @@ public class DreamManagerServiceTest {
         service.setDevicePosturedInternal(false, 10);
 
         // 3. Start dream (e.g., due to charging).
-        service.startDreamInternal(false, "testing");
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
         mTestLooper.dispatchAll();
 
         // Verify INVALID_ANGLE (-1) is reported, NOT the stale angle (45) or the new non-postured

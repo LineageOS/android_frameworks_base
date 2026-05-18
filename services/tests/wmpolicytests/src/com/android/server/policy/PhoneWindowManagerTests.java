@@ -451,8 +451,8 @@ public class PhoneWindowManagerTests {
         mPhoneWindowManager.powerPress(eventTime, 1, 0);
 
         // Dream is stopped.
-        verify(mDreamManagerInternal)
-                .stopDream(false /*immediate*/, "short press power" /*reason*/);
+        verify(mDreamManagerInternal).stopDream(eq(false),
+                eq(DreamManagerInternal.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS));
     }
 
     @Test

@@ -491,11 +491,11 @@ public class PowerManagerServiceTest {
         doAnswer(inv -> {
             when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
             return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
         doAnswer(inv -> {
             when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
             return null;
-        }).when(mDreamManagerInternalMock).stopDream(anyBoolean(), anyString());
+        }).when(mDreamManagerInternalMock).stopDream(anyBoolean(), anyInt());
     }
 
     private static DisplayInfo createDisplayInfo(int displayId, int displayGroupId) {
@@ -1920,7 +1920,7 @@ public class PowerManagerServiceTest {
         doAnswer(inv -> {
             when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
             return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
         mService.getBinderServiceInstance().goToSleep(mClock.now(),
                 PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0);
         advanceTime(1000);
@@ -3688,7 +3688,7 @@ public class PowerManagerServiceTest {
         forceDozing();
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
     }
 
     @Test
@@ -3725,7 +3725,7 @@ public class PowerManagerServiceTest {
 
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
     }
 
     @Test
@@ -3789,8 +3789,8 @@ public class PowerManagerServiceTest {
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
                 WAKEFULNESS_DOZING);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
-        verify(mDreamManagerInternalMock).stopDream(anyBoolean(), anyString());
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).stopDream(anyBoolean(), anyInt());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
 
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
         advanceTime(500);
@@ -3802,8 +3802,8 @@ public class PowerManagerServiceTest {
                 WAKEFULNESS_DOZING);
 
         // Make sure there were no additional calls to stopDream or startDream
-        verify(mDreamManagerInternalMock, atMost(1)).stopDream(anyBoolean(), anyString());
-        verify(mDreamManagerInternalMock, atMost(1)).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock, atMost(1)).stopDream(anyBoolean(), anyInt());
+        verify(mDreamManagerInternalMock, atMost(1)).startDream(eq(true), anyInt());
     }
 
     @Test
