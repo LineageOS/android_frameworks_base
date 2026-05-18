@@ -25,6 +25,7 @@ import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_R
 import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.SIDE_UNIFIED;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -307,6 +308,39 @@ public class AmbientVolumeUiControllerTest {
         mController.refresh();
 
         verify(mAmbientLayout).setControlExpanded(true);
+    }
+
+    @Test
+    public void refresh_invalidRange_sliderDisabled() {
+        when(mVolumeController.getAmbientMin(mDevice)).thenReturn(0);
+        when(mVolumeController.getAmbientMax(mDevice)).thenReturn(0);
+
+        mController.refresh();
+
+        verify(mAmbientLayout, never()).setSliderRange(eq(SIDE_LEFT), anyInt(), anyInt());
+        verify(mAmbientLayout).setSliderEnabled(SIDE_LEFT, false);
+    }
+
+    @Test
+    public void refresh_deviceDisconnected_sliderDisabled() {
+        when(mDevice.isConnected()).thenReturn(false);
+
+        mController.refresh();
+
+        verify(mAmbientLayout).setSliderEnabled(SIDE_LEFT, false);
+    }
+
+    @Test
+    public void refresh_oneDeviceInvalid_unifiedSliderMatchesValidDevice() {
+        when(mVolumeController.getAmbientMin(mDevice)).thenReturn(0);
+        when(mVolumeController.getAmbientMax(mDevice)).thenReturn(100);
+        when(mVolumeController.getAmbientMin(mMemberDevice)).thenReturn(0);
+        when(mVolumeController.getAmbientMax(mMemberDevice)).thenReturn(0);
+
+        mController.refresh();
+
+        verify(mAmbientLayout).setSliderRange(SIDE_UNIFIED, 0, 100);
+        verify(mAmbientLayout).setSliderEnabled(SIDE_UNIFIED, true);
     }
 
     private void prepareDevice(boolean hasMember) {
