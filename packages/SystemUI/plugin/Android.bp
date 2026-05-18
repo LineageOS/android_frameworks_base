@@ -56,7 +56,6 @@ java_library {
         "SystemUILogLib",
         "androidx-constraintlayout_constraintlayout",
         "androidx.annotation_annotation",
-        "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "monet",
