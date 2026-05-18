@@ -659,6 +659,7 @@ public abstract class WMShellModule {
             Optional<DisplayDisconnectTransitionHandler> displayDisconnectHandler,
             BubbleTransitions bubbleTransitions,
             BubbleHelper bubbleHelper,
+            BubbleFeatureConfig bubbleFeatureConfig,
             Transitions transitions) {
         return new DefaultMixedHandler(
                 shellInit,
@@ -676,7 +677,8 @@ public abstract class WMShellModule {
                 activityEmbeddingController,
                 displayDisconnectHandler,
                 bubbleTransitions,
-                bubbleHelper);
+                bubbleHelper,
+                bubbleFeatureConfig);
     }
 
     @WMSingleton
