@@ -353,7 +353,7 @@ constructor(
             launch {
                 synchronizeQsState(
                     sceneState,
-                    viewModel.containerViewModel.editModeViewModel.isEditingFlow,
+                    viewModel.containerViewModel.editModeViewModel.isEditing,
                     snapshotFlow { viewModel.expansionState }.map { it.progress },
                 )
             }
@@ -647,7 +647,7 @@ constructor(
                 launch {
                     setListenerJob(
                         heightListener,
-                        viewModel.containerViewModel.editModeViewModel.isEditingFlow,
+                        viewModel.containerViewModel.editModeViewModel.isEditing,
                     ) {
                         onQsHeightChanged()
                     }
@@ -655,7 +655,7 @@ constructor(
                 launch {
                     setListenerJob(
                         qsContainerController,
-                        viewModel.containerViewModel.editModeViewModel.isEditingFlow,
+                        viewModel.containerViewModel.editModeViewModel.isEditing,
                     ) {
                         setCustomizerShowing(it, EDIT_MODE_TIME_MILLIS.toLong())
                     }
