@@ -181,6 +181,7 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         // Filter out non-leaf tasks. Freeform/fullscreen don't nest tasks, but split-screen
         // does, so this prevents adding duplicate captions in that scenario.
         if (change.getParent() != null
+                && info.getChange(change.getParent()) != null
                 && info.getChange(change.getParent()).getTaskInfo() != null) {
             // This logic relies on 2 assumptions: 1 is that child tasks will be visited before
             // parents (due to how z-order works). 2 is that no non-tasks are interleaved
