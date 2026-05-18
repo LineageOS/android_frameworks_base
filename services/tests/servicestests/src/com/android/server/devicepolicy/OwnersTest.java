@@ -88,6 +88,7 @@ public class OwnersTest extends DpmTestBase {
         owners.load();
 
         assertThat(owners.hasDeviceOwner()).isTrue();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isTrue();
 
         assertThat(owners.getProfileOwnerKeys()).hasSize(0);
         assertThat(owners.getDeviceOwnerComponent())
@@ -99,6 +100,10 @@ public class OwnersTest extends DpmTestBase {
         assertWithMessage("Device owner data in DeviceStateCache wasn't populated")
                 .that(mDeviceStateCache.isUserOrganizationManaged(owners.getDeviceOwnerUserId()))
                 .isTrue();
+
+        owners.clearDeviceOwner();
+        assertThat(owners.hasDeviceOwner()).isFalse();
+        assertThat(mDeviceStateCache.isDeviceManaged()).isFalse();
     }
 
     @Test
