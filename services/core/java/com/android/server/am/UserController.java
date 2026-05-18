@@ -4706,10 +4706,6 @@ class UserController implements Handler.Callback {
             mService.mAtmInternal.removeUser(userId);
         }
 
-        protected boolean taskSupervisorSwitchUser(@UserIdInt int userId, UserState uss) {
-            return mService.mAtmInternal.switchUser(userId, uss);
-        }
-
         protected void taskSupervisorResumeFocusedStackTopActivity() {
             mService.mAtmInternal.resumeTopActivities(false /* scheduleIdle */);
         }
