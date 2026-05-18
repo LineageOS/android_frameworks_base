@@ -46,6 +46,7 @@ import android.app.Notification;
 import kotlinx.coroutines.flow.StateFlow;
 import android.app.NotificationChannel;
 import android.content.Context;
+import android.graphics.Rect;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
@@ -1427,57 +1428,6 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void onAppearAnimationCancel_shouldRestoreClipping() throws Exception {
-        mKosmos.setAnimatedNotificationBackgroundProvider(
-                mAnimatedNotificationBackgroundProvider);
-        final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAnimatedBackgroundEnabled(true);
-
-        row.performAddAnimation(0, 1000, false);
-        waitForIdleSync();
-
-        row.cancelAppearDrawing();
-        waitForIdleSync();
-
-        verify(row).setClipToActualHeight(eq(true));
-        verify(row).setClipToOutline(anyBoolean());
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void onAppearAnimationFinish_shouldRestoreClipping() throws Exception {
-        mKosmos.setAnimatedNotificationBackgroundProvider(
-                mAnimatedNotificationBackgroundProvider);
-        final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAnimatedBackgroundEnabled(true);
-
-        row.performAddAnimation(0, 1000, false);
-        waitForIdleSync();
-
-        row.onAppearAnimationFinished(true /* wasAppearing */, false /* cancelled */);
-        waitForIdleSync();
-
-        verify(row).setClipToActualHeight(eq(true));
-        verify(row).setClipToOutline(anyBoolean());
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void onAppearAnimationSkip_shouldRestoreClipping() throws Exception {
-        mKosmos.setAnimatedNotificationBackgroundProvider(
-                mAnimatedNotificationBackgroundProvider);
-        final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAnimatedBackgroundEnabled(true);
-
-        row.onAppearAnimationSkipped(true /* isAppear */);
-        waitForIdleSync();
-
-        verify(row).setClipToActualHeight(eq(true));
-        verify(row).setClipToOutline(anyBoolean());
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
     public void setActualHeight_propagatesToAnimatedBackground() throws Exception {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
@@ -1542,6 +1492,39 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         verify(mAnimatedNotificationBackground)
                 .onAppearAnimationUpdate(eq(1f), eq(0), eq(0), eq(fullWidth), eq(fullHeight));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void usingAnimatedBackground_clippingValuesAreCorrect() throws Exception {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        com.android.systemui.res.R.bool.config_clipNotificationsToOutline, true);
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(row.getClipBounds()).isNull();
+        assertThat(row.getClipToOutline()).isFalse();
+        assertThat(row.getClipToPadding()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void noLongerUsingAnimatedBackground_clippingValuesAreCorrect() throws Exception {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        com.android.systemui.res.R.bool.config_clipNotificationsToOutline, true);
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(false);
+
+        assertThat(row.getClipBounds()).isNotNull();
+        assertThat(row.getClipToOutline()).isTrue();
+        assertThat(row.getClipToPadding()).isTrue();
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,

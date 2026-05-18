@@ -327,7 +327,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private boolean mContainsAccessibilityFocus;
     private boolean mContainsFocus;
     private boolean mIsDismissButtonVisibleFromHover;
-    private boolean mKeepClippingDisabled;
+    private boolean mForceUnclippedBackground;
     private boolean mIsAppearing = false;
 
     private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
@@ -591,6 +591,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     mAnimatedNotificationBackground.getAppearAnimationParams();
         }
 
+        updateBackgroundClippingBehavior();
         // Make sure background visibility (for other backgrounds) is reevaluated.
         updateBackground();
     }
@@ -2498,15 +2499,16 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             l.setOnFocusChangeListener(focusListener);
         }
         mGutsStub = findViewById(R.id.notification_guts_stub);
-        mGutsStub.setOnInflateListener((stub, inflated) -> {
-            mGuts = (NotificationGuts) inflated;
-            mGuts.setClipTopAmount(getClipTopAmount());
-            mGuts.setClipBottomAmount(getClipBottomAmount());
-            mGuts.setTopOverlap(mTopOverlap);
-            mGuts.setBottomOverlap(mBottomOverlap);
-            mGuts.setActualHeight(getActualHeight());
-            mGutsStub = null;
-        });
+        mGutsStub.setOnInflateListener(
+                (stub, inflated) -> {
+                    mGuts = (NotificationGuts) inflated;
+                    mGuts.setClipTopAmount(getClipTopAmount());
+                    mGuts.setClipBottomAmount(getClipBottomAmount());
+                    mGuts.setTopOverlap(mTopOverlap);
+                    mGuts.setBottomOverlap(mBottomOverlap);
+                    mGuts.setActualHeight(getActualHeight());
+                    mGutsStub = null;
+                });
         mChildrenContainerStub = findViewById(R.id.child_container_stub);
         mChildrenContainerStub.setOnInflateListener((stub, inflated) -> {
             mChildrenContainer = (NotificationChildrenContainer) inflated;
@@ -3130,7 +3132,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setClipToActualHeight(boolean clipToActualHeight) {
-        if (mAnimatedNotificationBackground != null && mKeepClippingDisabled) {
+        if (mAnimatedNotificationBackground != null || mForceUnclippedBackground) {
             clipToActualHeight = false;
         }
         super.setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
@@ -3934,24 +3936,23 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mIsAppearing = isAppear;
         mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
         if (isAppear && mAnimatedNotificationBackground != null) {
-            onAnimatedBackgroundAppearAnimationChange(true);
+            mForceUnclippedBackground = true;
             mAnimatedNotificationBackground.onAppearAnimationStart(
                     getWidth(), getIntrinsicHeight(), clipSide);
         }
         super.onAppearAnimationStarted(isAppear, clipSide);
     }
 
-    private void onAnimatedBackgroundAppearAnimationChange(boolean animationOn) {
-        mKeepClippingDisabled = animationOn;
-        if (animationOn) {
-            // Animated background is enabled and we need to disable all clipping temporarily
-            setClipToActualHeight(false);
-            setClipToOutline(false);
-        } else {
-            // Regular behavior
-            setClipToActualHeight(true);
-            setClipToOutline(getResources().getBoolean(R.bool.config_clipNotificationsToOutline));
-        }
+    private void updateBackgroundClippingBehavior() {
+        boolean clipBackground =
+                mAnimatedNotificationBackground == null && !mForceUnclippedBackground;
+
+        setClipToActualHeight(clipBackground);
+        setClipToPadding(clipBackground);
+        setClipToOutline(
+                clipBackground
+                        ? getResources().getBoolean(R.bool.config_clipNotificationsToOutline)
+                        : false);
     }
 
     @Override
@@ -3959,7 +3960,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mLogger.logAppearAnimationSkipped(mLoggingKey,  /* isAppear = */ isAppear);
         super.onAppearAnimationSkipped(isAppear);
         if (isAppear && mAnimatedNotificationBackground != null) {
-            onAnimatedBackgroundAppearAnimationChange(false);
+            mForceUnclippedBackground = false;
             mAnimatedNotificationBackground.onAppearAnimationSkipped();
         }
     }
@@ -3976,7 +3977,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mAnimatedNotificationBackground != null) {
             mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
             if (wasAppearing) {
-                onAnimatedBackgroundAppearAnimationChange(false);
+                mForceUnclippedBackground = false;
             } else {
                 resetAllContentAlphas();
                 scaleContentForAnimatedBackground(1.0f);
@@ -4001,7 +4002,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mLogger.logCancelAppearDrawing(mLoggingKey, isDrawingAppearAnimation());
         super.cancelAppearDrawing();
         if (mAnimatedNotificationBackground != null) {
-            onAnimatedBackgroundAppearAnimationChange(false);
+            mForceUnclippedBackground = false;
         }
     }
 
