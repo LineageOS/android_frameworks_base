@@ -51,6 +51,7 @@ import android.view.SurfaceControl;
 import android.view.ViewConfiguration;
 import android.window.ScreenCaptureInternal;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 
@@ -141,34 +142,18 @@ public final class AccessibilityInteractionClient
 
     private final AccessibilityManager mAccessibilityManager;
 
-    private volatile int mInteractionId = -1;
-    private volatile int mCallingUid = Process.INVALID_UID;
-    // call stack for IAccessibilityInteractionConnectionCallback APIs. These callback APIs are
-    // shared by multiple requests APIs in IAccessibilityServiceConnection. To correctly log the
-    // request API which triggers the callback, we log trace entries for callback after the
-    // request API thread waiting for the callback returns. To log the correct callback stack in
-    // the request API thread, we save the callback stack in this member variables.
-    private List<StackTraceElement> mCallStackOfCallback;
-
-    private AccessibilityNodeInfo mFindAccessibilityNodeInfoResult;
-
-    private List<AccessibilityNodeInfo> mFindAccessibilityNodeInfosResult;
-
-    private boolean mPerformAccessibilityActionResult;
-
     // SparseArray of interaction ID -> screenshot executor+callback.
     private final SparseArray<Pair<Executor, AccessibilityService.TakeScreenshotCallback>>
             mTakeScreenshotOfWindowCallbacks = new SparseArray<>();
-
-    // SparseArray of interaction ID -> overlay executor+callback.
-    private final SparseArray<Pair<Executor, IntConsumer>> mAttachAccessibilityOverlayCallbacks =
-            new SparseArray<>();
     private Message mSameThreadMessage;
-
-    private int mInteractionIdWaitingForPrefetchResult = -1;
-    private int mConnectionIdWaitingForPrefetchResult;
-    private String[] mPackageNamesForNextPrefetchResult;
     private Handler mMainHandler = new Handler(Looper.getMainLooper());
+
+    // SparseArray of interaction ID -> status and result state for interaction.
+    @GuardedBy("mInstanceLock")
+    private final SparseArray<InteractionState> mActiveInteractions = new SparseArray<>();
+    // Interaction stored to wait for prefetch results.
+    @GuardedBy("mInstanceLock")
+    private InteractionState mPrefetchInteraction = null;
 
     /**
      * @return The client for the current thread.
@@ -401,6 +386,8 @@ public final class AccessibilityInteractionClient
      */
     public AccessibilityWindowInfo getWindow(int connectionId, int accessibilityWindowId,
             boolean bypassCache) {
+        final String loggingMethod = "getWindow";
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
@@ -414,7 +401,7 @@ public final class AccessibilityInteractionClient
                                 Log.i(LOG_TAG, "Window cache hit");
                             }
                             if (shouldTraceClient()) {
-                                logTraceClient(connection, "getWindow cache",
+                                logTraceClient(connection, loggingMethod + " cache",
                                         "connectionId=" + connectionId + ";accessibilityWindowId="
                                                 + accessibilityWindowId + ";bypassCache=false");
                             }
@@ -437,7 +424,7 @@ public final class AccessibilityInteractionClient
                     Binder.restoreCallingIdentity(identityToken);
                 }
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "getWindow", "connectionId=" + connectionId
+                    logTraceClient(connection, loggingMethod, "connectionId=" + connectionId
                             + ";accessibilityWindowId=" + accessibilityWindowId + ";bypassCache="
                             + bypassCache);
                 }
@@ -488,6 +475,8 @@ public final class AccessibilityInteractionClient
      *         The key of SparseArray is display ID.
      */
     public SparseArray<List<AccessibilityWindowInfo>> getWindowsOnAllDisplays(int connectionId) {
+        final String loggingMethod = "getWindowsOnAllDisplays";
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
@@ -501,7 +490,8 @@ public final class AccessibilityInteractionClient
                         }
                         if (shouldTraceClient()) {
                             logTraceClient(
-                                    connection, "getWindows cache", "connectionId=" + connectionId);
+                                    connection, loggingMethod + " cache",
+                                    "connectionId=" + connectionId);
                         }
                         return windows;
                     }
@@ -523,7 +513,7 @@ public final class AccessibilityInteractionClient
                     Binder.restoreCallingIdentity(identityToken);
                 }
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "getWindows", "connectionId=" + connectionId);
+                    logTraceClient(connection, loggingMethod, "connectionId=" + connectionId);
                 }
                 if (windows != null) {
                     if (cache != null) {
@@ -604,6 +594,9 @@ public final class AccessibilityInteractionClient
     public @Nullable AccessibilityNodeInfo findAccessibilityNodeInfoByAccessibilityId(
             int connectionId, int accessibilityWindowId, long accessibilityNodeId,
             boolean bypassCache, int prefetchFlags, Bundle arguments) {
+        final String loggingMethod = "findAccessibilityNodeInfoByAccessibilityId";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
@@ -619,7 +612,7 @@ public final class AccessibilityInteractionClient
                             }
                             if (shouldTraceClient()) {
                                 logTraceClient(connection,
-                                        "findAccessibilityNodeInfoByAccessibilityId cache",
+                                        loggingMethod + " cache",
                                         "connectionId=" + connectionId + ";accessibilityWindowId="
                                                 + accessibilityWindowId + ";accessibilityNodeId="
                                                 + accessibilityNodeId + ";bypassCache="
@@ -656,10 +649,10 @@ public final class AccessibilityInteractionClient
                     throw new IllegalArgumentException("There can be no more than one descendant"
                             + " prefetching strategy");
                 }
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, bypassCache);
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "findAccessibilityNodeInfoByAccessibilityId",
-                            "InteractionId:" + interactionId + "connectionId=" + connectionId
+                    logTraceClient(connection, loggingMethod,
+                            "InteractionId:" + state.mInteractionId + "connectionId=" + connectionId
                             + ";accessibilityWindowId=" + accessibilityWindowId
                             + ";accessibilityNodeId=" + accessibilityNodeId + ";bypassCache="
                             + bypassCache + ";prefetchFlags=" + prefetchFlags + ";arguments="
@@ -669,47 +662,25 @@ public final class AccessibilityInteractionClient
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
                     packageNames = connection.findAccessibilityNodeInfoByAccessibilityId(
-                            accessibilityWindowId, accessibilityNodeId, interactionId, this,
-                            prefetchFlags, Thread.currentThread().getId(), arguments);
+                            accessibilityWindowId, accessibilityNodeId, state.mInteractionId,
+                            this, prefetchFlags, Thread.currentThread().getId(), arguments);
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
                 if (packageNames != null) {
+                    state.configureForFindAccessibilityNodeInfoResult(packageNames);
+
                     if ((prefetchFlags
                             & AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE) != 0) {
                         List<AccessibilityNodeInfo> infos =
-                                getFindAccessibilityNodeInfosResultAndClear(
-                                interactionId);
-                        if (shouldTraceCallback()) {
-                            logTraceCallback(connection,
-                                    "findAccessibilityNodeInfoByAccessibilityId",
-                                    "InteractionId:" + interactionId + ";connectionId="
-                                            + connectionId + ";Result: " + infos);
-                        }
-                        finalizeAndCacheAccessibilityNodeInfos(infos, connectionId,
-                                bypassCache, packageNames);
+                                getFindAccessibilityNodeInfosResultAndClear(state);
                         if (infos != null && !infos.isEmpty()) {
                             return infos.get(0);
                         }
                     } else {
-                        AccessibilityNodeInfo info =
-                                getFindAccessibilityNodeInfoResultAndClear(interactionId);
-                        if (shouldTraceCallback()) {
-                            logTraceCallback(connection,
-                                    "findAccessibilityNodeInfoByAccessibilityId",
-                                    "InteractionId:" + interactionId + ";connectionId="
-                                            + connectionId + ";Result: " + info);
-                        }
-                        if ((prefetchFlags & FLAG_PREFETCH_MASK) != 0
-                                && info != null) {
-                            setInteractionWaitingForPrefetchResult(interactionId, connectionId,
-                                    packageNames);
-                        }
-                        finalizeAndCacheAccessibilityNodeInfo(info, connectionId,
-                                bypassCache, packageNames);
-                        return info;
+                        boolean shouldPrefetch = (prefetchFlags & FLAG_PREFETCH_MASK) != 0;
+                        return getFindAccessibilityNodeInfoResultAndClear(state, shouldPrefetch);
                     }
-
                 }
             } else {
                 if (DEBUG) {
@@ -719,17 +690,10 @@ public final class AccessibilityInteractionClient
         } catch (RemoteException re) {
             Log.e(LOG_TAG, "Error while calling remote"
                     + " findAccessibilityNodeInfoByAccessibilityId", re);
+        } finally {
+            clearInteraction(state);
         }
         return null;
-    }
-
-    private void setInteractionWaitingForPrefetchResult(int interactionId, int connectionId,
-            String[] packageNames) {
-        synchronized (mInstanceLock) {
-            mInteractionIdWaitingForPrefetchResult = interactionId;
-            mConnectionIdWaitingForPrefetchResult = connectionId;
-            mPackageNamesForNextPrefetchResult = packageNames;
-        }
     }
 
     private static String idToString(int accessibilityWindowId, long accessibilityNodeId) {
@@ -755,41 +719,34 @@ public final class AccessibilityInteractionClient
      */
     public List<AccessibilityNodeInfo> findAccessibilityNodeInfosByViewId(int connectionId,
             int accessibilityWindowId, long accessibilityNodeId, String viewId) {
+        final String loggingMethod = "findAccessibilityNodeInfosByViewId";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, false);
                 final String[] packageNames;
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
                     if (shouldTraceClient()) {
-                        logTraceClient(connection, "findAccessibilityNodeInfosByViewId",
-                                "InteractionId=" + interactionId + ";connectionId=" + connectionId
-                                + ";accessibilityWindowId=" + accessibilityWindowId
+                        logTraceClient(connection, loggingMethod,
+                                "InteractionId=" + state.mInteractionId + ";connectionId="
+                                + connectionId + ";accessibilityWindowId=" + accessibilityWindowId
                                 + ";accessibilityNodeId=" + accessibilityNodeId + ";viewId="
                                 + viewId);
                     }
 
                     packageNames = connection.findAccessibilityNodeInfosByViewId(
-                            accessibilityWindowId, accessibilityNodeId, viewId, interactionId, this,
-                            Thread.currentThread().getId());
+                            accessibilityWindowId, accessibilityNodeId, viewId,
+                            state.mInteractionId, this, Thread.currentThread().getId());
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
 
                 if (packageNames != null) {
-                    List<AccessibilityNodeInfo> infos = getFindAccessibilityNodeInfosResultAndClear(
-                            interactionId);
-                    if (shouldTraceCallback()) {
-                        logTraceCallback(connection, "findAccessibilityNodeInfosByViewId",
-                                "InteractionId=" + interactionId + ";connectionId=" + connectionId
-                                + ":Result: " + infos);
-                    }
-                    if (infos != null) {
-                        finalizeAndCacheAccessibilityNodeInfos(infos, connectionId,
-                                false, packageNames);
-                        return infos;
-                    }
+                    state.configureForFindAccessibilityNodeInfoResult(packageNames);
+                    return getFindAccessibilityNodeInfosResultAndClear(state);
                 }
             } else {
                 if (DEBUG) {
@@ -799,6 +756,8 @@ public final class AccessibilityInteractionClient
         } catch (RemoteException re) {
             Log.w(LOG_TAG, "Error while calling remote"
                     + " findAccessibilityNodeInfoByViewIdInActiveWindow", re);
+        } finally {
+            clearInteraction(state);
         }
         return Collections.emptyList();
     }
@@ -814,6 +773,8 @@ public final class AccessibilityInteractionClient
     public void takeScreenshotOfWindow(int connectionId, int accessibilityWindowId,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull AccessibilityService.TakeScreenshotCallback callback) {
+        InteractionState state = null;
+
         synchronized (mInstanceLock) {
             try {
                 IAccessibilityServiceConnection connection = getConnection(connectionId);
@@ -824,9 +785,10 @@ public final class AccessibilityInteractionClient
                 }
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
-                    final int interactionId = mInteractionIdCounter.getAndIncrement();
-                    mTakeScreenshotOfWindowCallbacks.put(interactionId,
-                            Pair.create(executor, callback));
+                    state = startNewInteraction(connectionId, connection,
+                            "takeScreenshotOfWindow", false);
+                    final int interactionId = state.mInteractionId;
+                    state.mTakeScreenshotCallback = Pair.create(executor, callback);
                     // Create a ScreenCaptureListener to receive the screenshot directly from
                     // SurfaceFlinger instead of requiring an extra IPC from the app:
                     //   A11yService -> App -> SurfaceFlinger -> A11yService
@@ -842,22 +804,18 @@ public final class AccessibilityInteractionClient
                                             sendWindowScreenshotSuccess(screenshot, interactionId);
                                         }
                                     });
-                    connection.takeScreenshotOfWindow(accessibilityWindowId, interactionId,
-                            listener, this);
+                    connection.takeScreenshotOfWindow(
+                            accessibilityWindowId, interactionId, listener, this);
                     mMainHandler.postDelayed(() -> {
-                        synchronized (mInstanceLock) {
-                            // Notify failure if we still haven't sent a response after timeout.
-                            if (mTakeScreenshotOfWindowCallbacks.contains(interactionId)) {
-                                sendTakeScreenshotOfWindowError(
-                                        AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR,
-                                        interactionId);
-                            }
-                        }
+                        sendTakeScreenshotOfWindowError(
+                                AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR,
+                                interactionId);
                     }, TIMEOUT_INTERACTION_MILLIS);
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
             } catch (RemoteException re) {
+                clearInteraction(state);
                 executor.execute(() -> callback.onFailure(
                         AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR));
             }
@@ -883,39 +841,32 @@ public final class AccessibilityInteractionClient
      */
     public List<AccessibilityNodeInfo> findAccessibilityNodeInfosByText(int connectionId,
             int accessibilityWindowId, long accessibilityNodeId, String text) {
+        final String loggingMethod = "findAccessibilityNodeInfosByText";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, false);
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "findAccessibilityNodeInfosByText",
-                            "InteractionId:" + interactionId + "connectionId=" + connectionId
-                            + ";accessibilityWindowId=" + accessibilityWindowId
+                    logTraceClient(connection, loggingMethod,
+                            "InteractionId:" + state.mInteractionId + "connectionId="
+                            + connectionId + ";accessibilityWindowId=" + accessibilityWindowId
                             + ";accessibilityNodeId=" + accessibilityNodeId + ";text=" + text);
                 }
                 final String[] packageNames;
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
                     packageNames = connection.findAccessibilityNodeInfosByText(
-                            accessibilityWindowId, accessibilityNodeId, text, interactionId, this,
-                            Thread.currentThread().getId());
+                            accessibilityWindowId, accessibilityNodeId, text, state.mInteractionId,
+                            this, Thread.currentThread().getId());
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
 
                 if (packageNames != null) {
-                    List<AccessibilityNodeInfo> infos = getFindAccessibilityNodeInfosResultAndClear(
-                            interactionId);
-                    if (shouldTraceCallback()) {
-                        logTraceCallback(connection, "findAccessibilityNodeInfosByText",
-                                "InteractionId=" + interactionId + ";connectionId=" + connectionId
-                                + ";Result: " + infos);
-                    }
-                    if (infos != null) {
-                        finalizeAndCacheAccessibilityNodeInfos(infos, connectionId,
-                                false, packageNames);
-                        return infos;
-                    }
+                    state.configureForFindAccessibilityNodeInfoResult(packageNames);
+                    return getFindAccessibilityNodeInfosResultAndClear(state);
                 }
             } else {
                 if (DEBUG) {
@@ -925,6 +876,8 @@ public final class AccessibilityInteractionClient
         } catch (RemoteException re) {
             Log.w(LOG_TAG, "Error while calling remote"
                     + " findAccessibilityNodeInfosByViewText", re);
+        } finally {
+            clearInteraction(state);
         }
         return Collections.emptyList();
     }
@@ -948,6 +901,9 @@ public final class AccessibilityInteractionClient
     @SuppressLint("LongLogTag")
     public AccessibilityNodeInfo findFocus(int connectionId, int accessibilityWindowId,
             long accessibilityNodeId, int focusType) {
+        final String loggingMethod = "findFocus";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
@@ -972,11 +928,11 @@ public final class AccessibilityInteractionClient
                         Log.w(LOG_TAG, "Cache is null for connection id: " + connectionId);
                     }
                 }
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, false);
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "findFocus",
-                            "InteractionId:" + interactionId + "connectionId=" + connectionId
-                            + ";accessibilityWindowId=" + accessibilityWindowId
+                    logTraceClient(connection, loggingMethod,
+                            "InteractionId:" + state.mInteractionId + "connectionId="
+                            + connectionId + ";accessibilityWindowId=" + accessibilityWindowId
                             + ";accessibilityNodeId=" + accessibilityNodeId + ";focusType="
                             + focusType);
                 }
@@ -984,21 +940,15 @@ public final class AccessibilityInteractionClient
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
                     packageNames = connection.findFocus(accessibilityWindowId,
-                            accessibilityNodeId, focusType, interactionId, this,
+                            accessibilityNodeId, focusType, state.mInteractionId, this,
                             Thread.currentThread().getId());
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
 
                 if (packageNames != null) {
-                    AccessibilityNodeInfo info = getFindAccessibilityNodeInfoResultAndClear(
-                            interactionId);
-                    if (shouldTraceCallback()) {
-                        logTraceCallback(connection, "findFocus", "InteractionId=" + interactionId
-                                + ";connectionId=" + connectionId + ";Result:" + info);
-                    }
-                    finalizeAndCacheAccessibilityNodeInfo(info, connectionId, false, packageNames);
-                    return info;
+                    state.configureForFindAccessibilityNodeInfoResult(packageNames);
+                    return getFindAccessibilityNodeInfoResultAndClear(state, false);
                 }
             } else {
                 if (DEBUG) {
@@ -1007,6 +957,8 @@ public final class AccessibilityInteractionClient
             }
         } catch (RemoteException re) {
             Log.w(LOG_TAG, "Error while calling remote findFocus", re);
+        } finally {
+            clearInteraction(state);
         }
         return null;
     }
@@ -1029,14 +981,17 @@ public final class AccessibilityInteractionClient
      */
     public AccessibilityNodeInfo focusSearch(int connectionId, int accessibilityWindowId,
             long accessibilityNodeId, int direction) {
+        final String loggingMethod = "focusSearch";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, false);
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "focusSearch",
-                            "InteractionId:" + interactionId + "connectionId=" + connectionId
-                            + ";accessibilityWindowId=" + accessibilityWindowId
+                    logTraceClient(connection, loggingMethod,
+                            "InteractionId:" + state.mInteractionId + "connectionId="
+                            + connectionId + ";accessibilityWindowId=" + accessibilityWindowId
                             + ";accessibilityNodeId=" + accessibilityNodeId + ";direction="
                             + direction);
                 }
@@ -1044,21 +999,15 @@ public final class AccessibilityInteractionClient
                 final long identityToken = Binder.clearCallingIdentity();
                 try {
                     packageNames = connection.focusSearch(accessibilityWindowId,
-                            accessibilityNodeId, direction, interactionId, this,
+                            accessibilityNodeId, direction, state.mInteractionId, this,
                             Thread.currentThread().getId());
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
 
                 if (packageNames != null) {
-                    AccessibilityNodeInfo info = getFindAccessibilityNodeInfoResultAndClear(
-                            interactionId);
-                    finalizeAndCacheAccessibilityNodeInfo(info, connectionId, false, packageNames);
-                    if (shouldTraceCallback()) {
-                        logTraceCallback(connection, "focusSearch", "InteractionId=" + interactionId
-                                + ";connectionId=" + connectionId + ";Result:" + info);
-                    }
-                    return info;
+                    state.configureForFindAccessibilityNodeInfoResult(packageNames);
+                    return getFindAccessibilityNodeInfoResultAndClear(state, false);
                 }
             } else {
                 if (DEBUG) {
@@ -1067,6 +1016,8 @@ public final class AccessibilityInteractionClient
             }
         } catch (RemoteException re) {
             Log.w(LOG_TAG, "Error while calling remote accessibilityFocusSearch", re);
+        } finally {
+            clearInteraction(state);
         }
         return null;
     }
@@ -1088,14 +1039,17 @@ public final class AccessibilityInteractionClient
      */
     public boolean performAccessibilityAction(int connectionId, int accessibilityWindowId,
             long accessibilityNodeId, int action, Bundle arguments) {
+        final String loggingMethod = "performAccessibilityAction";
+        InteractionState state = null;
+
         try {
             IAccessibilityServiceConnection connection = getConnection(connectionId);
             if (connection != null) {
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
+                state = startNewInteraction(connectionId, connection, loggingMethod, false);
                 if (shouldTraceClient()) {
-                    logTraceClient(connection, "performAccessibilityAction",
-                            "InteractionId:" + interactionId + "connectionId=" + connectionId
-                            + ";accessibilityWindowId=" + accessibilityWindowId
+                    logTraceClient(connection, loggingMethod,
+                            "InteractionId:" + state.mInteractionId + "connectionId="
+                            + connectionId + ";accessibilityWindowId=" + accessibilityWindowId
                             + ";accessibilityNodeId=" + accessibilityNodeId + ";action=" + action
                             + ";arguments=" + arguments);
                 }
@@ -1104,20 +1058,13 @@ public final class AccessibilityInteractionClient
                 try {
                     success = connection.performAccessibilityAction(
                             accessibilityWindowId, accessibilityNodeId, action, arguments,
-                            interactionId, this, Thread.currentThread().getId());
+                            state.mInteractionId, this, Thread.currentThread().getId());
                 } finally {
                     Binder.restoreCallingIdentity(identityToken);
                 }
 
                 if (success) {
-                    final boolean result =
-                            getPerformAccessibilityActionResultAndClear(interactionId);
-                    if (shouldTraceCallback()) {
-                        logTraceCallback(connection, "performAccessibilityAction",
-                                "InteractionId=" + interactionId + ";connectionId=" + connectionId
-                                + ";Result: " + result);
-                    }
-                    return result;
+                    return getPerformAccessibilityActionResultAndClear(state);
                 }
             } else {
                 if (DEBUG) {
@@ -1126,6 +1073,8 @@ public final class AccessibilityInteractionClient
             }
         } catch (RemoteException re) {
             Log.w(LOG_TAG, "Error while calling remote performAccessibilityAction", re);
+        } finally {
+            clearInteraction(state);
         }
         return false;
     }
@@ -1173,18 +1122,46 @@ public final class AccessibilityInteractionClient
     }
 
     /**
-     * Gets the the result of an async request that returns an {@link AccessibilityNodeInfo}.
+     * Gets the result of an async request that returns an {@link AccessibilityNodeInfo}.
      *
-     * @param interactionId The interaction id to match the result with the request.
+     * @param state The interaction state of the request, to match with the results.
+     * @param setUpForPrefetchResult Whether the interaction state should be used
+     *                               to wait for incoming prefetch results.
      * @return The result {@link AccessibilityNodeInfo}.
      */
-    private AccessibilityNodeInfo getFindAccessibilityNodeInfoResultAndClear(int interactionId) {
+    private AccessibilityNodeInfo getFindAccessibilityNodeInfoResultAndClear(
+            InteractionState state, boolean setUpForPrefetchResult) {
+        AccessibilityNodeInfo result;
+        boolean hasPrefetchResults = false;
         synchronized (mInstanceLock) {
-            final boolean success = waitForResultTimedLocked(interactionId);
-            AccessibilityNodeInfo result = success ? mFindAccessibilityNodeInfoResult : null;
-            clearResultLocked();
-            return result;
+            final boolean success = waitForResultTimedLocked(state.mInteractionId);
+            result = success ? state.mFindA11yNodeInfoResult : null;
+
+            // Consider prefetch results for this interaction
+            // only if the current prefetch interaction is older (or there is none).
+            if (setUpForPrefetchResult
+                    && isCurrentPrefetchInteractionOlderLocked(state.mInteractionId)) {
+                if (state.mPrefetchResult != null && !state.mPrefetchResult.isEmpty()) {
+                    // It's possible for prefetch results to arrive while we were waiting.
+                    // If so, we'll process them later on in this function.
+                    hasPrefetchResults = true;
+                } else if (result != null) {
+                    // Otherwise, store this state to be referenced later
+                    mPrefetchInteraction = state;
+                }
+            }
         }
+
+        if (shouldTraceCallback()) {
+            logTraceCallback(state, String.valueOf(result));
+        }
+
+        finalizeAndCacheAccessibilityNodeInfo(
+                result, state.mConnectionId, state.mBypassCache, state.mPackageNames);
+        if (hasPrefetchResults) {
+            processPrefetchAccessibilityNodeInfoResult(state);
+        }
+        return result;
     }
 
     /**
@@ -1195,11 +1172,12 @@ public final class AccessibilityInteractionClient
     public void setFindAccessibilityNodeInfoResult(AccessibilityNodeInfo info,
                 int interactionId) {
         synchronized (mInstanceLock) {
-            if (interactionId > mInteractionId) {
-                mFindAccessibilityNodeInfoResult = info;
-                mInteractionId = interactionId;
-                mCallingUid = Binder.getCallingUid();
-                mCallStackOfCallback = new ArrayList<StackTraceElement>(
+            InteractionState state = mActiveInteractions.get(interactionId);
+            if (state != null) {
+                state.mFindA11yNodeInfoResult = info;
+                state.mIsCompleted = true;
+                state.mCallingUid = Binder.getCallingUid();
+                state.mCallStackOfCallback = new ArrayList<>(
                         Arrays.asList(Thread.currentThread().getStackTrace()));
             }
             mInstanceLock.notifyAll();
@@ -1207,27 +1185,32 @@ public final class AccessibilityInteractionClient
     }
 
     /**
-     * Gets the the result of an async request that returns {@link AccessibilityNodeInfo}s.
+     * Gets the result of an async request that returns {@link AccessibilityNodeInfo}s.
      *
-     * @param interactionId The interaction id to match the result with the request.
+     * @param state The interaction state of the request, to match with the results.
      * @return The result {@link AccessibilityNodeInfo}s.
      */
     private List<AccessibilityNodeInfo> getFindAccessibilityNodeInfosResultAndClear(
-                int interactionId) {
+            InteractionState state) {
+        List<AccessibilityNodeInfo> result = Collections.emptyList();
         synchronized (mInstanceLock) {
-            final boolean success = waitForResultTimedLocked(interactionId);
-            final List<AccessibilityNodeInfo> result;
+            final boolean success = waitForResultTimedLocked(state.mInteractionId);
             if (success) {
-                result = mFindAccessibilityNodeInfosResult;
-            } else {
-                result = Collections.emptyList();
+                result = state.mFindA11yNodeInfosResult;
             }
-            clearResultLocked();
-            if (Build.IS_DEBUGGABLE && CHECK_INTEGRITY) {
-                checkFindAccessibilityNodeInfoResultIntegrity(result);
-            }
-            return result;
         }
+
+        if (shouldTraceCallback()) {
+            logTraceCallback(state, result.toString());
+        }
+
+        if (Build.IS_DEBUGGABLE && CHECK_INTEGRITY) {
+            checkFindAccessibilityNodeInfoResultIntegrity(result);
+        }
+
+        finalizeAndCacheAccessibilityNodeInfos(result, state.mConnectionId,
+                state.mBypassCache, state.mPackageNames);
+        return result;
     }
 
     /**
@@ -1238,22 +1221,23 @@ public final class AccessibilityInteractionClient
     public void setFindAccessibilityNodeInfosResult(List<AccessibilityNodeInfo> infos,
                 int interactionId) {
         synchronized (mInstanceLock) {
-            if (interactionId > mInteractionId) {
+            InteractionState state = mActiveInteractions.get(interactionId);
+            if (state != null) {
                 if (infos != null) {
                     // If the call is not an IPC, i.e. it is made from the same process, we need to
                     // instantiate new result list to avoid passing internal instances to clients.
                     final boolean isIpcCall = (Binder.getCallingPid() != Process.myPid());
                     if (!isIpcCall) {
-                        mFindAccessibilityNodeInfosResult = new ArrayList<>(infos);
+                        state.mFindA11yNodeInfosResult = new ArrayList<>(infos);
                     } else {
-                        mFindAccessibilityNodeInfosResult = infos;
+                        state.mFindA11yNodeInfosResult = infos;
                     }
                 } else {
-                    mFindAccessibilityNodeInfosResult = Collections.emptyList();
+                    state.mFindA11yNodeInfosResult = Collections.emptyList();
                 }
-                mInteractionId = interactionId;
-                mCallingUid = Binder.getCallingUid();
-                mCallStackOfCallback = new ArrayList<StackTraceElement>(
+                state.mIsCompleted = true;
+                state.mCallingUid = Binder.getCallingUid();
+                state.mCallStackOfCallback = new ArrayList<StackTraceElement>(
                     Arrays.asList(Thread.currentThread().getStackTrace()));
             }
             mInstanceLock.notifyAll();
@@ -1267,63 +1251,75 @@ public final class AccessibilityInteractionClient
     @RequiresNoPermission
     public void setPrefetchAccessibilityNodeInfoResult(@NonNull List<AccessibilityNodeInfo> infos,
                                                        int interactionId) {
-        int interactionIdWaitingForPrefetchResultCopy = -1;
-        int connectionIdWaitingForPrefetchResultCopy = -1;
-        String[] packageNamesForNextPrefetchResultCopy = null;
-
         if (infos.isEmpty()) {
             return;
         }
 
         synchronized (mInstanceLock) {
-            if (mInteractionIdWaitingForPrefetchResult == interactionId) {
-                interactionIdWaitingForPrefetchResultCopy = mInteractionIdWaitingForPrefetchResult;
-                connectionIdWaitingForPrefetchResultCopy =
-                        mConnectionIdWaitingForPrefetchResult;
-                if (mPackageNamesForNextPrefetchResult != null) {
-                    packageNamesForNextPrefetchResultCopy =
-                            new String[mPackageNamesForNextPrefetchResult.length];
-                    for (int i = 0; i < mPackageNamesForNextPrefetchResult.length; i++) {
-                        packageNamesForNextPrefetchResultCopy[i] =
-                                mPackageNamesForNextPrefetchResult[i];
-                    }
+            if (mPrefetchInteraction != null
+                    && mPrefetchInteraction.mInteractionId == interactionId) {
+                // We can process the results now!
+                InteractionState prefetchState = mPrefetchInteraction;
+                prefetchState.mPrefetchResult = infos;
+                processPrefetchAccessibilityNodeInfoResult(prefetchState);
+                mPrefetchInteraction = null;
+            } else {
+                // The results came early.
+                // Store them in the corresponding active interaction if possible.
+                // When that interaction's results are processed,
+                // the prefetch results will also be processed
+                // (but only if the interaction was expecting prefetch results).
+                InteractionState state = mActiveInteractions.get(interactionId);
+                if (state != null) {
+                    state.mPrefetchResult = List.copyOf(infos);
+                } else if (DEBUG) {
+                    // If there's no active interaction corresponding to the id,
+                    // then the prefetch results are truly lost.
+                    Log.w(LOG_TAG, "Prefetching for interaction with id " + interactionId
+                            + " dropped " + infos.size() + " nodes");
                 }
             }
         }
+    }
 
-        if (interactionIdWaitingForPrefetchResultCopy == interactionId) {
-            finalizeAndCacheAccessibilityNodeInfos(
-                    infos, connectionIdWaitingForPrefetchResultCopy, false,
-                    packageNamesForNextPrefetchResultCopy);
-            if (shouldTraceCallback()) {
-                logTrace(getConnection(connectionIdWaitingForPrefetchResultCopy),
-                        "setPrefetchAccessibilityNodeInfoResult",
-                        "InteractionId:" + interactionId + ";connectionId="
-                        + connectionIdWaitingForPrefetchResultCopy + ";Result: " + infos,
-                        Binder.getCallingUid(),
-                        Arrays.asList(Thread.currentThread().getStackTrace()),
-                        new HashSet<>(Collections.singletonList("getStackTrace")),
-                        FLAGS_ACCESSIBILITY_INTERACTION_CONNECTION_CALLBACK);
-            }
-        } else if (DEBUG) {
-            Log.w(LOG_TAG, "Prefetching for interaction with id " + interactionId + " dropped "
-                    + infos.size() + " nodes");
+    @GuardedBy("mInstanceLock")
+    private boolean isCurrentPrefetchInteractionOlderLocked(int interactionId) {
+        return mPrefetchInteraction == null || mPrefetchInteraction.mInteractionId < interactionId;
+    }
+
+    private void processPrefetchAccessibilityNodeInfoResult(InteractionState state) {
+        finalizeAndCacheAccessibilityNodeInfos(
+                state.mPrefetchResult, state.mConnectionId, false,
+                state.mPackageNames);
+        if (shouldTraceCallback()) {
+            logTrace(state.mConnection,
+                    "setPrefetchAccessibilityNodeInfoResult",
+                    "InteractionId:" + state.mInteractionId + ";connectionId="
+                            + state.mConnectionId + ";Result: " + state.mPrefetchResult,
+                    Binder.getCallingUid(),
+                    Arrays.asList(Thread.currentThread().getStackTrace()),
+                    new HashSet<>(Collections.singletonList("getStackTrace")),
+                    FLAGS_ACCESSIBILITY_INTERACTION_CONNECTION_CALLBACK);
         }
     }
 
     /**
      * Gets the result of a request to perform an accessibility action.
      *
-     * @param interactionId The interaction id to match the result with the request.
+     * @param state The interaction state of the request, to match with the results.
      * @return Whether the action was performed.
      */
-    private boolean getPerformAccessibilityActionResultAndClear(int interactionId) {
+    private boolean getPerformAccessibilityActionResultAndClear(InteractionState state) {
+        boolean result;
         synchronized (mInstanceLock) {
-            final boolean success = waitForResultTimedLocked(interactionId);
-            final boolean result = success ? mPerformAccessibilityActionResult : false;
-            clearResultLocked();
-            return result;
+            final boolean success = waitForResultTimedLocked(state.mInteractionId);
+            result = success && state.mPerformA11yActionResult;
         }
+
+        if (shouldTraceCallback()) {
+            logTraceCallback(state, String.valueOf(result));
+        }
+        return result;
     }
 
     /**
@@ -1333,11 +1329,12 @@ public final class AccessibilityInteractionClient
     @RequiresNoPermission
     public void setPerformAccessibilityActionResult(boolean succeeded, int interactionId) {
         synchronized (mInstanceLock) {
-            if (interactionId > mInteractionId) {
-                mPerformAccessibilityActionResult = succeeded;
-                mInteractionId = interactionId;
-                mCallingUid = Binder.getCallingUid();
-                mCallStackOfCallback = new ArrayList<StackTraceElement>(
+            InteractionState state = mActiveInteractions.get(interactionId);
+            if (state != null) {
+                state.mPerformA11yActionResult = succeeded;
+                state.mIsCompleted = true;
+                state.mCallingUid = Binder.getCallingUid();
+                state.mCallStackOfCallback = new ArrayList<StackTraceElement>(
                     Arrays.asList(Thread.currentThread().getStackTrace()));
             }
             mInstanceLock.notifyAll();
@@ -1358,16 +1355,19 @@ public final class AccessibilityInteractionClient
             return;
         }
         synchronized (mInstanceLock) {
-            if (mTakeScreenshotOfWindowCallbacks.contains(interactionId)) {
+            if (mActiveInteractions.contains(interactionId)) {
                 final AccessibilityService.ScreenshotResult result =
                         new AccessibilityService.ScreenshotResult(screenshot.getHardwareBuffer(),
                                 screenshot.getColorSpace(), SystemClock.uptimeMillis());
                 final Pair<Executor, AccessibilityService.TakeScreenshotCallback> pair =
-                        mTakeScreenshotOfWindowCallbacks.get(interactionId);
+                        mActiveInteractions.get(interactionId).mTakeScreenshotCallback;
+                if (pair == null) {
+                    return;
+                }
                 final Executor executor = pair.first;
                 final AccessibilityService.TakeScreenshotCallback callback = pair.second;
                 executor.execute(() -> callback.onSuccess(result));
-                mTakeScreenshotOfWindowCallbacks.remove(interactionId);
+                clearInteraction(interactionId);
             }
         }
     }
@@ -1383,25 +1383,18 @@ public final class AccessibilityInteractionClient
     public void sendTakeScreenshotOfWindowError(
             @AccessibilityService.ScreenshotErrorCode int errorCode, int interactionId) {
         synchronized (mInstanceLock) {
-            if (mTakeScreenshotOfWindowCallbacks.contains(interactionId)) {
+            if (mActiveInteractions.contains(interactionId)) {
                 final Pair<Executor, AccessibilityService.TakeScreenshotCallback> pair =
-                        mTakeScreenshotOfWindowCallbacks.get(interactionId);
+                        mActiveInteractions.get(interactionId).mTakeScreenshotCallback;
+                if (pair == null) {
+                    return;
+                }
                 final Executor executor = pair.first;
                 final AccessibilityService.TakeScreenshotCallback callback = pair.second;
                 executor.execute(() -> callback.onFailure(errorCode));
-                mTakeScreenshotOfWindowCallbacks.remove(interactionId);
+                clearInteraction(interactionId);
             }
         }
-    }
-
-    /**
-     * Clears the result state.
-     */
-    private void clearResultLocked() {
-        mInteractionId = -1;
-        mFindAccessibilityNodeInfoResult = null;
-        mFindAccessibilityNodeInfosResult = null;
-        mPerformAccessibilityActionResult = false;
     }
 
     /**
@@ -1410,6 +1403,7 @@ public final class AccessibilityInteractionClient
      * @param interactionId The interaction id to match the result with the request.
      * @return Whether the result was received.
      */
+    @GuardedBy("mInstanceLock")
     private boolean waitForResultTimedLocked(int interactionId) {
         long waitTimeMillis = TIMEOUT_INTERACTION_MILLIS;
         final long startTimeMillis = SystemClock.uptimeMillis();
@@ -1420,12 +1414,14 @@ public final class AccessibilityInteractionClient
                     sameProcessMessage.getTarget().handleMessage(sameProcessMessage);
                 }
 
-                if (mInteractionId == interactionId) {
+                InteractionState state = mActiveInteractions.get(interactionId);
+                if (state == null) {
+                    return false; // Interaction was cleared or otherwise replaced.
+                }
+                if (state.mIsCompleted) {
                     return true;
                 }
-                if (mInteractionId > interactionId) {
-                    return false;
-                }
+
                 final long elapsedTimeMillis = SystemClock.uptimeMillis() - startTimeMillis;
                 waitTimeMillis = TIMEOUT_INTERACTION_MILLIS - elapsedTimeMillis;
                 if (waitTimeMillis <= 0) {
@@ -1449,29 +1445,31 @@ public final class AccessibilityInteractionClient
      */
     private void finalizeAndCacheAccessibilityNodeInfo(AccessibilityNodeInfo info,
             int connectionId, boolean bypassCache, String[] packageNames) {
-        if (info != null) {
-            info.setConnectionId(connectionId);
-            // Empty array means any package name is Okay
-            if (!ArrayUtils.isEmpty(packageNames)) {
-                CharSequence packageName = info.getPackageName();
-                if (packageName == null
-                        || !ArrayUtils.contains(packageNames, packageName.toString())) {
-                    // If the node package not one of the valid ones, pick the top one - this
-                    // is one of the packages running in the introspected UID.
-                    info.setPackageName(packageNames[0]);
-                }
+        if (info == null) {
+            return;
+        }
+
+        info.setConnectionId(connectionId);
+        // Empty array means any package name is Okay
+        if (!ArrayUtils.isEmpty(packageNames)) {
+            CharSequence packageName = info.getPackageName();
+            if (packageName == null
+                    || !ArrayUtils.contains(packageNames, packageName.toString())) {
+                // If the node package not one of the valid ones, pick the top one - this
+                // is one of the packages running in the introspected UID.
+                info.setPackageName(packageNames[0]);
             }
-            info.setSealed(true);
-            if (!bypassCache) {
-                AccessibilityCache cache = getCache(connectionId);
-                if (cache == null) {
-                    if (DEBUG) {
-                        Log.w(LOG_TAG, "Cache is null for connection id: " + connectionId);
-                    }
-                    return;
+        }
+        info.setSealed(true);
+        if (!bypassCache) {
+            AccessibilityCache cache = getCache(connectionId);
+            if (cache == null) {
+                if (DEBUG) {
+                    Log.w(LOG_TAG, "Cache is null for connection id: " + connectionId);
                 }
-                cache.add(info);
+                return;
             }
+            cache.add(info);
         }
     }
 
@@ -1512,6 +1510,7 @@ public final class AccessibilityInteractionClient
 
     /**
      * Checks whether the infos are a fully connected tree with no duplicates.
+     * This does not perform any operations other than error logging.
      *
      * @param infos The result list to check.
      */
@@ -1634,9 +1633,12 @@ public final class AccessibilityInteractionClient
         }
     }
 
-    private void logTraceCallback(
-            IAccessibilityServiceConnection connection, String method, String params) {
-        logTrace(connection, method + " callback", params, mCallingUid, mCallStackOfCallback,
+    private void logTraceCallback(InteractionState state, String result) {
+        String params = "InteractionId:" + state.mInteractionId + ";connectionId="
+                + state.mConnectionId + ";Result: " + result;
+
+        logTrace(state.mConnection, state.mLoggingMethod + " callback", params,
+                state.mCallingUid, state.mCallStackOfCallback,
                 new HashSet<String>(Arrays.asList("getStackTrace")),
                 FLAGS_ACCESSIBILITY_INTERACTION_CONNECTION_CALLBACK);
     }
@@ -1660,6 +1662,8 @@ public final class AccessibilityInteractionClient
             SurfaceControl sc,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull IntConsumer callback) {
+        InteractionState state = null;
+
         synchronized (mInstanceLock) {
             try {
                 IAccessibilityServiceConnection connection = getConnection(connectionId);
@@ -1670,24 +1674,22 @@ public final class AccessibilityInteractionClient
                                             AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR));
                     return;
                 }
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
-                mAttachAccessibilityOverlayCallbacks.put(
-                        interactionId, Pair.create(executor, callback));
+                state = startNewInteraction(
+                        connectionId, connection, "attachOverlayToWindow", false);
+                final int interactionId = state.mInteractionId;
+                state.mAttachA11yOverlayCallback = Pair.create(executor, callback);
                 connection.attachAccessibilityOverlayToWindow(
                         interactionId, accessibilityWindowId, sc, this);
                 mMainHandler.postDelayed(
                         () -> {
-                            synchronized (mInstanceLock) {
-                                // Notify failure if we still haven't sent a response after timeout.
-                                if (mAttachAccessibilityOverlayCallbacks.contains(interactionId)) {
-                                    sendAttachOverlayResult(
-                                            AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR,
-                                            interactionId);
-                                }
-                            }
+                            // Notify failure if we still haven't sent a response after timeout.
+                            sendAttachOverlayResult(
+                                    AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR,
+                                    interactionId);
                         },
                         TIMEOUT_INTERACTION_MILLIS);
             } catch (RemoteException re) {
+                clearInteraction(state);
                 re.rethrowFromSystemServer();
             }
         }
@@ -1701,6 +1703,8 @@ public final class AccessibilityInteractionClient
             @NonNull @CallbackExecutor Executor executor,
             @NonNull IntConsumer callback) {
         synchronized (mInstanceLock) {
+            InteractionState state = null;
+
             try {
                 IAccessibilityServiceConnection connection = getConnection(connectionId);
                 if (connection == null) {
@@ -1710,21 +1714,22 @@ public final class AccessibilityInteractionClient
                                             AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR));
                     return;
                 }
-                final int interactionId = mInteractionIdCounter.getAndIncrement();
-                mAttachAccessibilityOverlayCallbacks.put(
-                        interactionId, Pair.create(executor, callback));
-                connection.attachAccessibilityOverlayToDisplay(interactionId, displayId, sc, this);
+                state = startNewInteraction(
+                        connectionId, connection, "attachOverlayToDisplay", false);
+                final int interactionId = state.mInteractionId;
+                state.mAttachA11yOverlayCallback = Pair.create(executor, callback);
+                connection.attachAccessibilityOverlayToDisplay(
+                        interactionId, displayId, sc, this);
                 mMainHandler.postDelayed(
                         () -> {
                             // Notify failure if we still haven't sent a response after timeout.
-                            if (mAttachAccessibilityOverlayCallbacks.contains(interactionId)) {
-                                sendAttachOverlayResult(
-                                        AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR,
-                                        interactionId);
-                            }
+                            sendAttachOverlayResult(
+                                    AccessibilityService.OVERLAY_RESULT_INTERNAL_ERROR,
+                                    interactionId);
                         },
                         TIMEOUT_INTERACTION_MILLIS);
             } catch (RemoteException re) {
+                clearInteraction(state);
                 re.rethrowFromSystemServer();
             }
         }
@@ -1740,24 +1745,120 @@ public final class AccessibilityInteractionClient
     @RequiresNoPermission
     public void sendAttachOverlayResult(
             @AccessibilityService.AttachOverlayResult int result, int interactionId) {
-        if (!Flags.a11yOverlayCallbacks()) {
-            return;
-        }
         synchronized (mInstanceLock) {
-            if (mAttachAccessibilityOverlayCallbacks.contains(interactionId)) {
+            if (mActiveInteractions.contains(interactionId)) {
                 final Pair<Executor, IntConsumer> pair =
-                        mAttachAccessibilityOverlayCallbacks.get(interactionId);
+                        mActiveInteractions.get(interactionId).mAttachA11yOverlayCallback;
                 if (pair == null) {
                     return;
                 }
+
+                // If pair is not null but callback flag is off,
+                // we still need to clear the interaction before stopping.
+                if (!Flags.a11yOverlayCallbacks()) {
+                    clearInteraction(interactionId);
+                    return;
+                }
+
                 final Executor executor = pair.first;
                 final IntConsumer callback = pair.second;
                 if (executor == null || callback == null) {
                     return;
                 }
                 executor.execute(() -> callback.accept(result));
-                mAttachAccessibilityOverlayCallbacks.remove(interactionId);
+                clearInteraction(interactionId);
             }
+        }
+    }
+
+    /**
+     * Starts a new active interaction to be tracked.
+     * Make sure that any code path that starts an interaction eventually calls
+     * {@link AccessibilityInteractionClient#clearInteraction}, otherwise it will leak memory.
+     * This should include if the interaction was completed normally, if it was not completed,
+     * and if an exception was thrown.
+     */
+    private InteractionState startNewInteraction(
+            int connectionId, IAccessibilityServiceConnection connection, String loggingMethod,
+            boolean bypassCache) {
+        int interactionId = mInteractionIdCounter.getAndIncrement();
+        InteractionState state = new InteractionState(
+                interactionId, connectionId, connection, loggingMethod, bypassCache);
+        synchronized (mInstanceLock) {
+            mActiveInteractions.put(interactionId, state);
+        }
+        return state;
+    }
+
+    /**
+     * Frees the provided {@link InteractionState} from the tracked active interactions.
+     * The state can still be read from as long as a scope retains a local reference to it.
+     */
+    private void clearInteraction(InteractionState state) {
+        if (state == null) {
+            return;
+        }
+        clearInteraction(state.mInteractionId);
+    }
+
+    /**
+     * Frees the state corresponding to {@code interactionId} from the tracked active interactions.
+     * The state can still be read from as long as a scope retains a local reference to it.
+     */
+    private void clearInteraction(int interactionId) {
+        synchronized (mInstanceLock) {
+            mActiveInteractions.remove(interactionId);
+        }
+    }
+
+    /**
+     * Data object containing most of the information needed to perform an interaction
+     * and process its results.
+     * <aside class="note">
+     * <b>Note:</b> For {@code find} interactions, call
+     * {@link InteractionState#configureForFindAccessibilityNodeInfoResult(String[])}
+     * once the {@code packageNames} for the interaction are known. </aside>
+     */
+    private static class InteractionState {
+        final int mInteractionId;
+        final int mConnectionId;
+        final IAccessibilityServiceConnection mConnection;
+        String[] mPackageNames;
+        final boolean mBypassCache;
+        final String mLoggingMethod;
+        Pair<Executor, IntConsumer> mAttachA11yOverlayCallback;
+        Pair<Executor, AccessibilityService.TakeScreenshotCallback> mTakeScreenshotCallback;
+
+        AccessibilityNodeInfo mFindA11yNodeInfoResult;
+        List<AccessibilityNodeInfo> mFindA11yNodeInfosResult;
+        List<AccessibilityNodeInfo> mPrefetchResult;
+        boolean mPerformA11yActionResult;
+        boolean mIsCompleted;
+
+        int mCallingUid = Process.INVALID_UID;
+        // call stack for IAccessibilityInteractionConnectionCallback APIs. These callback APIs are
+        // shared by multiple requests APIs in IAccessibilityServiceConnection. To correctly log the
+        // request API which triggers the callback, we log trace entries for callback after the
+        // request API thread waiting for the callback returns. To log the correct callback stack in
+        // the request API thread, we save the callback stack in this member variables.
+        List<StackTraceElement> mCallStackOfCallback = List.of();
+
+        InteractionState(int interactionId, int connectionId,
+                IAccessibilityServiceConnection connection,
+                String loggingMethod, boolean bypassCache) {
+            mInteractionId = interactionId;
+            mConnectionId = connectionId;
+            mConnection = connection;
+            mLoggingMethod = loggingMethod;
+            mBypassCache = bypassCache;
+        }
+
+        /**
+         * Provides extra information needed for logging and caching nodes
+         * related to a {@code find} interaction.
+         */
+        void configureForFindAccessibilityNodeInfoResult(String[] packageNames) {
+            mPackageNames = packageNames;
         }
     }
 }
