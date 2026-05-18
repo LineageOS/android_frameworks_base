@@ -20,6 +20,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.TouchLogger
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
+import com.android.tunable.TunableRegistry
 import kotlin.coroutines.CoroutineContext
 
 /** A root view of the main SysUI window that supports scenes. */
@@ -52,6 +53,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
         windowRootViewKeyEventHandler: WindowRootViewKeyEventHandler,
         tintedIconManagerFactory: TintedIconManager.Factory,
         authRippleViewModelFactory: AuthRippleScrimViewModel.Factory,
+        tunableRegistry: TunableRegistry,
     ) {
         this.composeCoroutineContext = composeCoroutineContext
         if (blackScreenOnSceneContainerStartFix()) {
@@ -77,6 +79,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
             sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
             tintedIconManagerFactory = tintedIconManagerFactory,
             authRippleViewModelFactory = authRippleViewModelFactory,
+            tunableRegistry = tunableRegistry,
         )
         setWindowRootViewKeyEventHandler(windowRootViewKeyEventHandler)
     }

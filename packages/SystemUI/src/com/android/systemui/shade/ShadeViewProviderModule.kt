@@ -52,6 +52,7 @@ import com.android.systemui.statusbar.phone.TapAgainView
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.util.kotlin.ComposeRoot
 import com.android.systemui.window.ui.BlurChoreographerModule
+import com.android.tunable.TunableRegistry
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -90,6 +91,7 @@ abstract class ShadeViewProviderModule {
             windowRootViewKeyEventHandler: WindowRootViewKeyEventHandler,
             tintedIconManagerFactory: TintedIconManager.Factory,
             authRippleViewModelFactory: AuthRippleScrimViewModel.Factory,
+            tunableRegistry: TunableRegistry,
         ): WindowRootView {
             return if (SceneContainerFlag.isEnabled) {
                 checkNoSceneDuplicates(scenesProvider.get())
@@ -110,6 +112,7 @@ abstract class ShadeViewProviderModule {
                     windowRootViewKeyEventHandler = windowRootViewKeyEventHandler,
                     tintedIconManagerFactory = tintedIconManagerFactory,
                     authRippleViewModelFactory = authRippleViewModelFactory,
+                    tunableRegistry = tunableRegistry,
                 )
                 sceneWindowRootView
             } else {
