@@ -41,9 +41,7 @@ import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.settings.domain.VolumeDialogSettingsButtonInteractor
 import com.android.systemui.volume.dialog.ui.VolumeDialogUiEvent
-import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaDeviceSessionInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
-import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
@@ -56,8 +54,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
@@ -71,7 +68,6 @@ constructor(
     @param:UiBackground private val uiBgCoroutineContext: CoroutineContext,
     @param:VolumeDialog private val coroutineScope: CoroutineScope,
     mediaOutputInteractor: MediaOutputInteractor,
-    private val mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     private val interactor: VolumeDialogSettingsButtonInteractor,
     private val detailsViewModel: DetailsViewModel,
     private val audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
@@ -81,14 +77,7 @@ constructor(
     val isVisible: StateFlow<Boolean> = interactor.isVisible
     val icon: Flow<Drawable> =
         mediaOutputInteractor.activeMediaDeviceSessions
-            .defaultSession()
-            .flatMapLatest { session ->
-                if (session == null) {
-                    flowOf(null)
-                } else {
-                    mediaDeviceSessionInteractor.playbackState(session)
-                }
-            }
+            .map { it.default?.playbackState }
             .runningFold(null) { playbackStates: PlaybackStates?, playbackState: PlaybackState? ->
                 val isCurrentActive: Boolean = playbackState?.isActive ?: false
                 if (isCurrentActive == playbackStates?.isCurrentActive) {

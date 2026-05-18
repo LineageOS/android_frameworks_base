@@ -17,7 +17,6 @@
 package com.android.systemui.volume.panel.component.mediaoutput.domain.interactor
 
 import android.media.session.MediaController
-import android.media.session.PlaybackState
 import com.android.settingslib.volume.data.repository.MediaControllerRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -44,15 +43,6 @@ constructor(
     private val mediaControllerInteractor: MediaControllerInteractor,
     private val mediaControllerRepository: MediaControllerRepository,
 ) {
-
-    /** [PlaybackState] changes for the [MediaDeviceSession]. */
-    fun playbackState(session: MediaDeviceSession): Flow<PlaybackState?> {
-        return stateChanges(session) {
-                emit(MediaControllerChangeModel.PlaybackStateChanged(it.playbackState))
-            }
-            .filterIsInstance(MediaControllerChangeModel.PlaybackStateChanged::class)
-            .map { it.state }
-    }
 
     /** [MediaController.PlaybackInfo] changes for the [MediaDeviceSession]. */
     fun playbackInfo(session: MediaDeviceSession): Flow<MediaController.PlaybackInfo> {

@@ -23,7 +23,6 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.volume.domain.interactor.audioModeInteractor
 import com.android.systemui.volume.domain.interactor.audioOutputInteractor
 import com.android.systemui.volume.domain.interactor.audioSharingInteractor
-import com.android.systemui.volume.mediaDeviceSessionInteractor
 import com.android.systemui.volume.mediaOutputInteractor
 
 val Kosmos.mediaOutputComponentInteractor by
@@ -31,7 +30,6 @@ val Kosmos.mediaOutputComponentInteractor by
         MediaOutputComponentInteractor(
             applicationContext,
             testScope.backgroundScope,
-            mediaDeviceSessionInteractor,
             audioOutputInteractor,
             audioModeInteractor,
             mediaOutputInteractor,
@@ -44,7 +42,6 @@ val Kosmos.mockedMediaOutputComponentInteractor by
         MediaOutputComponentInteractor(
             mockedContext,
             testScope.backgroundScope,
-            mediaDeviceSessionInteractor,
             audioOutputInteractor,
             audioModeInteractor,
             mediaOutputInteractor,
