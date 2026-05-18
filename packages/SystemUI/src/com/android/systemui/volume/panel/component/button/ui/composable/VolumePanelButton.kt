@@ -40,6 +40,7 @@ import com.android.compose.animation.Expandable
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.flags.DesktopSizing
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileDetailsEntryWideCornerRadius
 import com.android.systemui.qs.ui.compose.borderOnFocus
 
@@ -98,7 +99,12 @@ fun VolumePanelButton(
         Text(
             modifier = Modifier.clearAndSetSemantics {}.basicMarquee(),
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style =
+                if (DesktopSizing.isEnabled) {
+                    MaterialTheme.typography.labelSmall
+                } else {
+                    MaterialTheme.typography.labelMedium
+                },
             maxLines = 2,
             color =
                 if (isExpandedAudioTileDetailsView) {
