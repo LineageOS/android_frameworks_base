@@ -8121,6 +8121,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE)
     fun toggleBounds_togglesToCalculatedBoundsForNonResizable() {
         val bounds = Rect(0, 0, 200, 100)
         val task =
@@ -8133,8 +8134,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 isResizeable = false
             }
 
-        // Bounds should be 1000 x 500, vertically centered in the 1000 x 1000 stable bounds
-        val expectedBounds = Rect(STABLE_BOUNDS.left, 250, STABLE_BOUNDS.right, 750)
+        // Bounds should be 1000 x 500, maximized in place to (0, 0, 1000, 500).
+        val expectedBounds = Rect(STABLE_BOUNDS.left, 0, STABLE_BOUNDS.right, 500)
 
         controller.toggleDesktopTaskSize(
             task,
