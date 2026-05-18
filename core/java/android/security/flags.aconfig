@@ -66,6 +66,16 @@ flag {
 }
 
 flag {
+    name: "do_not_save_wrong_guesses_when_non_enforcing"
+    namespace: "security"
+    description: "Don't save wrong LSKF guesses in memory when SW ratelimiter is non-enforcing"
+    bug: "513253598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "should_trust_manager_listen_for_primary_auth"
   namespace: "biometrics"
   description: "Causes TrustManagerService to listen for credential attempts and ignore reports from upstream"

@@ -132,7 +132,7 @@ class SoftwareRateLimiter {
 
     /**
      * Whether the software rate-limiter is actually in enforcing mode. In non-enforcing mode all
-     * timeouts are considered to be zero, and "duplicate wrong guess" results are not returned.
+     * timeouts are considered to be zero, and duplicate wrong guesses aren't detected.
      */
     private final boolean mEnforcing;
 
@@ -152,9 +152,9 @@ class SoftwareRateLimiter {
 
         /**
          * The number of the duplicate wrong guesses that have been detected since the last success
-         * or reboot. Note that the ability to detect duplicate wrong guesses may vary from device
-         * to device depending on whether the error codes returned by the hardware rate-limiter
-         * clearly differentiate between wrong guesses and other errors.
+         * or reboot. Duplicate wrong guesses are detected only in enforcing mode, and only when the
+         * error codes returned by the hardware rate-limiter clearly differentiate between wrong
+         * guesses and other errors.
          */
         public int numDuplicateWrongGuesses;
 
@@ -180,7 +180,8 @@ class SoftwareRateLimiter {
 
         /**
          * The list of wrong guesses that were recently tried already in the current boot, ordered
-         * from newest to oldest. The used portion is followed by nulls in any unused space.
+         * from newest to oldest. The used portion is followed by nulls in any unused space. This is
+         * used only when the software rate-limiter is in enforcing mode.
          */
         public final LockscreenCredential[] savedWrongGuesses =
                 new LockscreenCredential[MAX_SAVED_WRONG_GUESSES];
@@ -247,22 +248,24 @@ class SoftwareRateLimiter {
             return SoftwareRateLimiterResult.rateLimited(timeout);
         }
 
-        // Check for duplicate wrong guess.
-        for (int i = 0; i < MAX_SAVED_WRONG_GUESSES; i++) {
-            LockscreenCredential wrongGuess = state.savedWrongGuesses[i];
-            if (wrongGuess != null && wrongGuess.equals(guess)) {
-                Slog.i(TAG, "Duplicate wrong guess");
-                // The guess is now the most recent wrong guess, so move it to the front of the
-                // list.
-                for (int j = i; j >= 1; j--) {
-                    state.savedWrongGuesses[j] = state.savedWrongGuesses[j - 1];
+        // In enforcing mode, check for duplicate wrong guess.
+        if (mEnforcing || !android.security.Flags.doNotSaveWrongGuessesWhenNonEnforcing()) {
+            for (int i = 0; i < MAX_SAVED_WRONG_GUESSES; i++) {
+                LockscreenCredential wrongGuess = state.savedWrongGuesses[i];
+                if (wrongGuess != null && wrongGuess.equals(guess)) {
+                    Slog.i(TAG, "Duplicate wrong guess");
+                    // The guess is now the most recent wrong guess, so move it to the front of the
+                    // list.
+                    for (int j = i; j >= 1; j--) {
+                        state.savedWrongGuesses[j] = state.savedWrongGuesses[j - 1];
+                    }
+                    state.savedWrongGuesses[0] = wrongGuess;
+                    state.numDuplicateWrongGuesses++;
+                    writeStats(id, state, /* success= */ false);
+                    return mEnforcing
+                            ? SoftwareRateLimiterResult.duplicateWrongGuess()
+                            : SoftwareRateLimiterResult.continueToHardware();
                 }
-                state.savedWrongGuesses[0] = wrongGuess;
-                state.numDuplicateWrongGuesses++;
-                writeStats(id, state, /* success= */ false);
-                return mEnforcing
-                        ? SoftwareRateLimiterResult.duplicateWrongGuess()
-                        : SoftwareRateLimiterResult.continueToHardware();
             }
         }
 
@@ -428,11 +431,13 @@ class SoftwareRateLimiter {
             updateLockoutEndTime(state, now, now.plus(hwTimeout));
         }
 
-        // In non-enforcing mode, ignore duplicate wrong guesses here since they were already
-        // counted by apply(), including having stats written for them. In enforcing mode, this
-        // method isn't passed duplicate wrong guesses.
-        if (!mEnforcing && ArrayUtils.contains(state.savedWrongGuesses, guess)) {
-            return computeRemainingTimeout(state, now);
+        if (!android.security.Flags.doNotSaveWrongGuessesWhenNonEnforcing()) {
+            // In non-enforcing mode, ignore duplicate wrong guesses here since they were already
+            // counted by apply(), including having stats written for them. In enforcing mode, this
+            // method isn't passed duplicate wrong guesses.
+            if (!mEnforcing && ArrayUtils.contains(state.savedWrongGuesses, guess)) {
+                return computeRemainingTimeout(state, now);
+            }
         }
 
         // Increment the failure counter regardless of whether the failure is a certainly wrong
@@ -455,8 +460,11 @@ class SoftwareRateLimiter {
 
         writeStats(id, state, /* success= */ false);
 
-        // Save certainly wrong guesses so that duplicates of them can be detected.
-        if (isCertainlyWrongGuess) {
+        // In enforcing mode, save certainly wrong guesses so that duplicates of them can be
+        // detected.
+        if (isCertainlyWrongGuess
+                && (!android.security.Flags.doNotSaveWrongGuessesWhenNonEnforcing()
+                        || mEnforcing)) {
             insertNewWrongGuess(state, guess);
 
             // Schedule the saved wrong guesses to be forgotten after a few minutes, extending the
