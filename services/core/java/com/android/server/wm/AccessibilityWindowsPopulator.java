@@ -214,13 +214,15 @@ public final class AccessibilityWindowsPopulator extends WindowInfosListener {
                 tempVisibleWindows.add(window);
             }
         }
-        final HashMap<IBinder, Matrix> windowsTransformMatrixMap =
-                getWindowsTransformMatrix(tempVisibleWindows);
+        boolean windowsNotificationEnabled;
+        synchronized (mLock) {
+            windowsNotificationEnabled = mWindowsNotificationEnabled;
+        }
+
+        final HashMap<IBinder, Matrix> windowsTransformMatrixMap = windowsNotificationEnabled
+                ? getWindowsTransformMatrix(tempVisibleWindows) : null;
 
         synchronized (mLock) {
-            mWindowsTransformMatrixMap.clear();
-            mWindowsTransformMatrixMap.putAll(windowsTransformMatrixMap);
-
             mVisibleWindows.clear();
             mVisibleWindows.addAll(tempVisibleWindows);
 
@@ -229,7 +231,9 @@ public final class AccessibilityWindowsPopulator extends WindowInfosListener {
                 mDisplayInfos.put(displayInfo.mDisplayId, displayInfo);
             }
 
-            if (mWindowsNotificationEnabled) {
+            if (mWindowsNotificationEnabled && windowsTransformMatrixMap != null) {
+                mWindowsTransformMatrixMap.clear();
+                mWindowsTransformMatrixMap.putAll(windowsTransformMatrixMap);
                 if (!mHandler.hasMessages(MyHandler.MESSAGE_NOTIFY_WINDOWS_CHANGED_BY_TIMEOUT)) {
                     mHandler.sendEmptyMessageDelayed(
                             MyHandler.MESSAGE_NOTIFY_WINDOWS_CHANGED_BY_TIMEOUT,
@@ -268,18 +272,21 @@ public final class AccessibilityWindowsPopulator extends WindowInfosListener {
      * @param register {@code true} means starting windows population.
      */
     public void setWindowsNotification(boolean register) {
+        Pair<InputWindowHandle[], DisplayInfo[]> info = null;
         synchronized (mLock) {
             if (mWindowsNotificationEnabled == register) {
                 return;
             }
             mWindowsNotificationEnabled = register;
             if (mWindowsNotificationEnabled) {
-                Pair<InputWindowHandle[], DisplayInfo[]> info = register();
-                onWindowInfosChangedInternal(info.first, info.second);
+                info = register();
             } else {
                 unregister();
                 releaseResources();
             }
+        }
+        if (info != null) {
+            onWindowInfosChangedInternal(info.first, info.second);
         }
     }
 
