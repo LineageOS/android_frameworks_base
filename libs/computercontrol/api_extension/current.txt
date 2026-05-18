@@ -17,7 +17,7 @@ package com.android.extensions.computercontrol {
     method public void clearLifecycleCallback();
     method public void clearStabilityListener();
     method public void close();
-    method @NonNull public java.util.List<android.view.accessibility.AccessibilityWindowInfo> getAccessibilityWindows();
+    method @Deprecated @NonNull public java.util.List<android.view.accessibility.AccessibilityWindowInfo> getAccessibilityWindows();
     method @NonNull public android.util.Size getDisplaySize();
     method @Deprecated @Nullable public android.media.Image getScreenshot();
     method public void handOverApplications();

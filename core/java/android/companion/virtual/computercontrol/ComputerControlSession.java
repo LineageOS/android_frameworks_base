@@ -980,8 +980,12 @@ public final class ComputerControlSession implements AutoCloseable {
     /**
      * Returns A11y information for all windows on the display associated with the
      * {@link ComputerControlSession}, or an empty list if no information is currently available.
+     *
+     * @deprecated Use {@link #requestUiSnapshot(Executor, OutcomeReceiver, CancellationSignal)}
+     *             instead.
      */
     @NonNull
+    @Deprecated
     public List<AccessibilityWindowInfo> getAccessibilityWindows() {
         // TODO: b/452703212: Implement this inside system_server instead of the client.
         synchronized (mLifecycle) {
