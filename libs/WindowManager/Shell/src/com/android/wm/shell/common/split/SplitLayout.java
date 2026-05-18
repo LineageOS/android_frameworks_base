@@ -448,10 +448,11 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
      * Returns the divider position as a fraction from 0 to 1.
      */
     public float getDividerPositionAsFraction() {
+        // Subtract mRootBounds offsets to translate absolute screen bounds to container-relative bounds.
         return Math.min(1f, Math.max(0f, mIsLeftRightSplit
-                ? (getTopLeftBounds().right + getBottomRightBounds().left) / 2f
+                ? ((getTopLeftBounds().right + getBottomRightBounds().left) / 2f - mRootBounds.left)
                 / getDisplayWidth()
-                : (getTopLeftBounds().bottom + getBottomRightBounds().top) / 2f
+                : ((getTopLeftBounds().bottom + getBottomRightBounds().top) / 2f - mRootBounds.top)
                         / getDisplayHeight()));
     }
 
