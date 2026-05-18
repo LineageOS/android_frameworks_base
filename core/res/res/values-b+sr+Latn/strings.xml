@@ -1889,8 +1889,7 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Dodatno zatamnjeno"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Slušni aparati"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Automatski klik (vreme zadržavanja)"</string>
-    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
-    <skip />
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Duži odziv tastera"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Tasteri miša"</string>
     <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
     <skip />
