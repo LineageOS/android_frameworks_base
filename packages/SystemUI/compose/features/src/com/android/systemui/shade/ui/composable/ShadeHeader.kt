@@ -224,7 +224,9 @@ fun ContentScope.CollapsedShadeHeader(
                     longerDateText = viewModel.longerDateText,
                     shorterDateText = viewModel.shorterDateText,
                     textColor = textColor,
-                    modifier = Modifier.element(ShadeHeader.Elements.CollapsedContentStart),
+                    modifier =
+                        Modifier.element(ShadeHeader.Elements.CollapsedContentStart)
+                            .weight(1f, fill = false),
                 )
             }
         },
