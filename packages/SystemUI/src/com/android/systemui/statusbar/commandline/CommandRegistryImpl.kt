@@ -92,7 +92,7 @@ constructor(private val context: Context, @param:Main private val mainExecutor: 
     private fun help(pw: PrintWriter) {
         pw.println("Usage: adb shell cmd statusbar <command>")
         pw.println("  known commands:")
-        for (k in commandMap.keys) {
+        for (k in commandMap.keys.sorted()) {
             pw.println("   $k")
         }
     }
