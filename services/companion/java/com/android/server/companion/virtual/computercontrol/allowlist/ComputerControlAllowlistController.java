@@ -220,34 +220,32 @@ public final class ComputerControlAllowlistController implements
         mContext.enforceCallingOrSelfPermission(
                 POST_NOTIFICATIONS, "Requires POST_NOTIFICATIONS permission");
 
-        if (android.companion.virtualdevice.flags.Flags.computerControlRoleAssistantRequirement()) {
-            final long token = Binder.clearCallingIdentity();
-            try {
-                RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-                UserManager userManager = mContext.getSystemService(UserManager.class);
-                UserHandle userToCheck = ownerUser;
-                if (roleManager != null && userManager != null) {
-                    // If the calling user is a profile (Work Profile, Clone Profile, Private
-                    // Space), check the Assistant role holder on the parent user instead.
-                    UserInfo parentInfo = userManager.getProfileParent(ownerUser.getIdentifier());
-                    if (parentInfo != null) {
-                        userToCheck = UserHandle.of(parentInfo.id);
-                    }
-                    if (!roleManager
-                            .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
-                            .contains(packageName)) {
-                        Slog.i(
-                                TAG,
-                                "isPackageAllowedToCreateSession: Calling application "
-                                        + packageName
-                                        + " is not the ASSISTANT role holder for user "
-                                        + userToCheck.getIdentifier());
-                        return false;
-                    }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+            UserManager userManager = mContext.getSystemService(UserManager.class);
+            UserHandle userToCheck = ownerUser;
+            if (roleManager != null && userManager != null) {
+                // If the calling user is a profile (Work Profile, Clone Profile, Private
+                // Space), check the Assistant role holder on the parent user instead.
+                UserInfo parentInfo = userManager.getProfileParent(ownerUser.getIdentifier());
+                if (parentInfo != null) {
+                    userToCheck = UserHandle.of(parentInfo.id);
                 }
-            } finally {
-                Binder.restoreCallingIdentity(token);
+                if (!roleManager
+                        .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
+                        .contains(packageName)) {
+                    Slog.i(
+                            TAG,
+                            "isPackageAllowedToCreateSession: Calling application "
+                                    + packageName
+                                    + " is not the ASSISTANT role holder for user "
+                                    + userToCheck.getIdentifier());
+                    return false;
+                }
             }
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
 
         if (!hasComputerControlAccessPermission(packageUid, mPermissionManager)

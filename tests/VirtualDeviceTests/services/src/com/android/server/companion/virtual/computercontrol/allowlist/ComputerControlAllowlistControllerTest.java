@@ -269,8 +269,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
-            Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5})
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5)
     public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInDeviceConfig_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
@@ -287,26 +286,7 @@ public class ComputerControlAllowlistControllerTest {
                 AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
-    @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
-            Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER})
-    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInDeviceConfig_returnsTrue()
-            throws Exception {
-        final Signature signature = generateSignature((byte) 1);
-        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
-        // Make PackageManager infer that the given package is associated with the calling uid.
-        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
-                .thenReturn(Process.myUid());
-        mDeviceConfigWriter.allowlistSessionOwner(AGENT_PACKAGE, certificateDigest);
-        SystemClock.sleep(TIMEOUT_MILLIS);
-        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
-                .thenReturn(List.of("com.another.app"));
-
-        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
-    }
-
-    @Test
+        @Test
     public void isPackageAllowedToCreateSession_superAgent_debuggableBuild_returnsTrue()
             throws Exception {
         doCallRealMethod().when(mSpyContext)
@@ -1253,7 +1233,6 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER,
-            Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
             Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5})
     public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsFalse()
             throws Exception {
@@ -1289,46 +1268,6 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(List.of("com.another.app"));
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT)
-    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsTrue()
-            throws Exception {
-        final Signature signature = generateSignature((byte) 1);
-        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
-        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
-                .thenReturn(Process.myUid());
-
-        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
-                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
-        final Bundle agentResponseData = new Bundle();
-        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                new ArrayList<>(List.of(pkg)));
-        final AllowlistResponse agentResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
-
-        final Bundle emptyResponseData = new Bundle();
-        final AllowlistResponse emptyResponse = new AllowlistResponse(
-                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
-
-        doAnswer(invocation -> {
-            AllowlistRequest req = invocation.getArgument(0);
-            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
-                consumer.accept(agentResponse);
-            } else {
-                consumer.accept(emptyResponse);
-            }
-            return null;
-        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
-
-        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
-                .thenReturn(List.of("com.another.app"));
-
-        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
                 AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
