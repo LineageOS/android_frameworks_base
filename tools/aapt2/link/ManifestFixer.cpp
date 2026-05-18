@@ -705,6 +705,7 @@ bool ManifestFixer::BuildRules(xml::XmlActionExecutor* executor, IAaptContext* c
   application_action["processes"]["allow-permission"];
   application_action["processes"]["process"]["deny-permission"];
   application_action["processes"]["process"]["allow-permission"];
+  application_action["processes"]["process"]["memory-budget"];
 
   application_action["activity"] = component_action;
   application_action["activity"]["layout"];

@@ -106,6 +106,7 @@ import com.android.internal.pm.pkg.component.ParsedPermissionGroup;
 import com.android.internal.pm.pkg.component.ParsedPermissionGroupImpl;
 import com.android.internal.pm.pkg.component.ParsedPermissionImpl;
 import com.android.internal.pm.pkg.component.ParsedPermissionUtils;
+import com.android.internal.pm.pkg.component.ParsedProcess;
 import com.android.internal.pm.pkg.component.ParsedProvider;
 import com.android.internal.pm.pkg.component.ParsedProviderImpl;
 import com.android.internal.pm.pkg.component.ParsedService;
@@ -201,6 +202,12 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes.apk";
     private static final String TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK =
             "PackageParserTestAppMemoryBudgetDuplicateState.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK =
+            "PackageParserTestAppMemoryBudgetPerProcess.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_MAX_MB_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalBytes.apk";
     private static final String PACKAGE_NAME = "com.android.servicestests.apps.packageparserapp";
 
     private static final String DUMMY_CERT_PRIMARY =
@@ -901,6 +908,55 @@ public class PackageParserTest {
             MemoryBudget budget = pkg.getMemoryBudgets().get(0);
             assertThat(budget.getState()).isEqualTo(MemoryBudget.STATE_FOREGROUND);
             assertThat(budget.getMaxMb()).isEqualTo(200);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcess() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+
+            Map<String, ParsedProcess> procs = pkg.getProcesses();
+            assertEquals(1, procs.size());
+
+            MemoryBudget b = procs.values().iterator().next().getMemoryBudgets().get(0);
+            assertEquals(50, b.getMaxMb());
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
+            assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessInvalidMaxMb() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_MAX_MB_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for non-positive maxMb");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("maxMb must be a positive integer, got: 0");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessInvalidAdditionalBytes() throws Exception {
+        final File testFile =
+                extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for negative additionalBytesPerDisplayPixel");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("additionalBytesPerDisplayPixel must be a "
+                    + "non-negative integer, got: -5");
         } finally {
             testFile.delete();
         }

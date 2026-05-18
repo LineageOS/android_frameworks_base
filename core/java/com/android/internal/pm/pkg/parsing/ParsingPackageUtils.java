@@ -99,6 +99,7 @@ import com.android.internal.pm.pkg.component.AconfigFlags;
 import com.android.internal.pm.pkg.component.ComponentMutateUtils;
 import com.android.internal.pm.pkg.component.ComponentParseUtils;
 import com.android.internal.pm.pkg.component.InstallConstraintsTagParser;
+import com.android.internal.pm.pkg.component.MemoryBudgetParseUtils;
 import com.android.internal.pm.pkg.component.ParsedActivity;
 import com.android.internal.pm.pkg.component.ParsedActivityImpl;
 import com.android.internal.pm.pkg.component.ParsedActivityUtils;
@@ -2549,7 +2550,14 @@ public class ParsingPackageUtils {
                 return parseProfileable(input, pkg, res, parser);
             case "memory-budget":
                 if (Flags.memoryBudgetManifest()) {
-                    return parseMemoryBudget(input, pkg, res, parser);
+                    final ParseResult<MemoryBudget> memoryBudgetResult =
+                            MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
+                    if (memoryBudgetResult.isSuccess()) {
+                        pkg.addMemoryBudget(memoryBudgetResult.getResult());
+                        return input.success(pkg);
+                    } else {
+                        return input.error(memoryBudgetResult.getErrorMessage());
+                    }
                 } else {
                     return ParsingUtils.unknownTag("<application>", pkg, parser, input);
                 }
@@ -2954,49 +2962,6 @@ public class ParsingPackageUtils {
         } finally {
             sa.recycle();
         }
-    }
-
-    @NonNull
-    private static ParseResult<ParsingPackage> parseMemoryBudget(ParseInput input,
-            ParsingPackage pkg, Resources res, XmlResourceParser parser)
-            throws IOException, XmlPullParserException {
-        TypedArray sa = res.obtainAttributes(parser, R.styleable.AndroidManifestMemoryBudget);
-        try {
-            int maxMb = sa.getInt(R.styleable.AndroidManifestMemoryBudget_maxMb, -1);
-            if (sa.hasValue(R.styleable.AndroidManifestMemoryBudget_maxMb) && maxMb <= 0) {
-                return input.error("maxMb must be a positive integer, got: " + maxMb);
-            }
-
-            int state = sa.getInt(R.styleable.AndroidManifestMemoryBudget_state,
-                    MemoryBudget.STATE_FOREGROUND);
-            if (state != MemoryBudget.STATE_FOREGROUND
-                    && state != MemoryBudget.STATE_PERCEPTIBLE
-                    && state != MemoryBudget.STATE_BACKGROUND) {
-                return input.error("Invalid memory budget state: " + state);
-            }
-
-            // A temporary int to keep line lengths below 100.
-            int abpdp = R.styleable.AndroidManifestMemoryBudget_additionalBytesPerDisplayPixel;
-            int additionalBytes = sa.getInt(abpdp, 0);
-            if (additionalBytes < 0) {
-                return input.error("additionalBytesPerDisplayPixel must be a "
-                    + "non-negative integer, got: " + additionalBytes);
-            }
-
-            String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
-            if (feature == null) {
-                feature = "";
-            }
-
-            pkg.addMemoryBudget(new MemoryBudget(maxMb, state, additionalBytes, feature));
-        } catch (IllegalArgumentException e) {
-            // The parameters to the budget are illegal or the total number of budgets in the list
-            // is too great.
-            return input.error(e.getMessage());
-        } finally {
-            sa.recycle();
-        }
-        return input.success(pkg);
     }
 
     /**

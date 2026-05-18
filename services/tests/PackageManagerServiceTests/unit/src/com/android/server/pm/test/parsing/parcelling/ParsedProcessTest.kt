@@ -16,6 +16,7 @@
 
 package com.android.server.pm.test.parsing.parcelling
 
+import android.content.pm.MemoryBudget
 import android.util.ArrayMap
 import com.android.internal.pm.pkg.component.ParsedProcess
 import com.android.internal.pm.pkg.component.ParsedProcessImpl
@@ -48,5 +49,16 @@ class ParsedProcessTest : ParcelableComponentTest(ParsedProcess::class, ParsedPr
         getter(ParsedProcess::getAppClassNamesByPackage, ArrayMap<String, String>().apply {
             put("package1", "classname1")
         }),
+        getSetByValue(
+            ParsedProcess::getMemoryBudgets,
+            ParsedProcessImpl::addMemoryBudget,
+            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10),
+            transformGet = { it.singleOrNull() },
+            compare = { first, second -> first == second }
+        ),
+        getter(
+            ParsedProcess::getMemoryBudgets,
+            listOf(MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10))
+        )
     )
 }

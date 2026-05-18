@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.internal.pm.pkg.component;
+
+import android.annotation.NonNull;
+import android.content.pm.MemoryBudget;
+import android.content.pm.parsing.result.ParseInput;
+import android.content.pm.parsing.result.ParseResult;
+import android.content.res.Resources;
+import android.content.res.TypedArray;
+import android.content.res.XmlResourceParser;
+
+import com.android.internal.R;
+import com.android.internal.pm.pkg.parsing.ParsingPackage;
+
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.IOException;
+
+/**
+ * @hide
+ */
+public class MemoryBudgetParseUtils {
+
+    @NonNull
+    public static ParseResult<MemoryBudget> parseMemoryBudget(ParseInput input,
+            ParsingPackage pkg, Resources res, XmlResourceParser parser)
+            throws IOException, XmlPullParserException {
+        TypedArray sa = res.obtainAttributes(parser, R.styleable.AndroidManifestMemoryBudget);
+        try {
+            int maxMb = sa.getInt(R.styleable.AndroidManifestMemoryBudget_maxMb, -1);
+            if (sa.hasValue(R.styleable.AndroidManifestMemoryBudget_maxMb) && maxMb <= 0) {
+                return input.error("maxMb must be a positive integer, got: " + maxMb);
+            }
+
+            int state = sa.getInt(R.styleable.AndroidManifestMemoryBudget_state,
+                    MemoryBudget.STATE_FOREGROUND);
+            if (state != MemoryBudget.STATE_FOREGROUND
+                    && state != MemoryBudget.STATE_PERCEPTIBLE
+                    && state != MemoryBudget.STATE_BACKGROUND) {
+                return input.error("Invalid memory budget state: " + state);
+            }
+
+            // A temporary int to keep line lengths below 100.
+            int abpdp = R.styleable.AndroidManifestMemoryBudget_additionalBytesPerDisplayPixel;
+            int additionalBytes = sa.getInt(abpdp, 0);
+            if (additionalBytes < 0) {
+                return input.error("additionalBytesPerDisplayPixel must be a "
+                    + "non-negative integer, got: " + additionalBytes);
+            }
+
+            String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
+            if (feature == null) {
+                feature = "";
+            }
+
+            return input.success(new MemoryBudget(maxMb, state, additionalBytes, feature));
+        } catch (IllegalArgumentException e) {
+            // The parameters to the budget are illegal or the total number of budgets in the list
+            // is too great.
+            return input.error(e.getMessage());
+        } finally {
+            sa.recycle();
+        }
+    }
+}
+
