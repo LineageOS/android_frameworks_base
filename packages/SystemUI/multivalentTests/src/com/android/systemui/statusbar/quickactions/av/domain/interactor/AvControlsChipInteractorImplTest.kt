@@ -17,7 +17,9 @@
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
 import android.content.packageManager
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +30,7 @@ import com.android.systemui.Flags.FLAG_SHARE_SCREEN_PRIVACY_INDICATOR
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
+import com.android.systemui.notifications.content.icon.appIconProvider
 import com.android.systemui.shade.data.repository.fakePrivacyChipRepository
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
@@ -35,6 +38,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.first
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.kotlin.whenever
 
@@ -91,10 +95,27 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         kosmos.runTest {
             whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
                 .thenReturn(PackageManager.PERMISSION_DENIED)
+            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+            whenever(
+                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+                )
+                .thenReturn(applicationInfo)
             fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
                 MediaProjectionState.Projecting.EntireScreen("some.package")
-            assertThat(lastModel()).isEqualTo(screenSharingModel())
+            val expectedIcon =
+                kosmos.appIconProvider.getOrFetchAppIcon(
+                    "some.package",
+                    UserHandle.of(0),
+                    "AvControlsChipInteractor_ScreenShare",
+                )
+            val expectedModel = screenSharingModel()
+            assertThat(lastModel())
+                .isEqualTo(
+                    expectedModel.copy(
+                        screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
+                    )
+                )
         }
 
     @Test
@@ -107,11 +128,28 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         kosmos.runTest {
             whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
                 .thenReturn(PackageManager.PERMISSION_DENIED)
+            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+            whenever(
+                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+                )
+                .thenReturn(applicationInfo)
             fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
             kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
                 MediaProjectionState.Projecting.EntireScreen("some.package")
-            assertThat(lastModel()).isEqualTo(cameraAndScreenSharingModel())
+            val expectedIcon =
+                kosmos.appIconProvider.getOrFetchAppIcon(
+                    "some.package",
+                    UserHandle.of(0),
+                    "AvControlsChipInteractor_ScreenShare",
+                )
+            val expectedModel = cameraAndScreenSharingModel()
+            assertThat(lastModel())
+                .isEqualTo(
+                    expectedModel.copy(
+                        screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
+                    )
+                )
         }
 
     @Test

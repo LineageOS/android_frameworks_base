@@ -42,6 +42,7 @@ import com.android.systemui.statusbar.data.repository.StatusBarModePerDisplayRep
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
+import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareInfo
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
@@ -305,14 +306,14 @@ constructor(
         }
     }
 
-    private val isScreenSharing: StateFlow<Boolean> =
+    private val screenShareInfo: StateFlow<ScreenShareInfo?> =
         if (Flags.shareScreenPrivacyIndicator()) {
             combine(
                     mediaProjectionRepository.mediaProjectionState,
                     screenRecordRepository.status,
                 ) { projectionState, recordStatus ->
                     if (projectionState !is MediaProjectionState.Projecting) {
-                        return@combine false
+                        return@combine null
                     }
 
                     val isRecording = recordStatus is ScreenRecordingStatus.Started
@@ -323,20 +324,47 @@ constructor(
                     val isSystemUIProjection = hostPackage == context.packageName
 
                     // Identify "sharing" by excluding recording, casting, and SystemUI projections.
-                    !isRecording &&
-                        !isSystemUIProjection &&
-                        !MediaProjectionUtils.packageHasCastingCapabilities(
-                            packageManager,
-                            hostPackage,
-                        )
+                    val isSharing =
+                        !isRecording &&
+                            !isSystemUIProjection &&
+                            !MediaProjectionUtils.packageHasCastingCapabilities(
+                                packageManager,
+                                hostPackage,
+                            )
+
+                    if (!isSharing) {
+                        return@combine null
+                    }
+
+                    val userId = selectedUserInteractor.getSelectedUserId()
+                    var appName = hostPackage
+                    var icon: Drawable? = null
+
+                    try {
+                        icon =
+                            appIconProvider.getOrFetchAppIcon(
+                                packageName = hostPackage,
+                                userHandle = UserHandle.of(userId),
+                                instanceKey = "AvControlsChipInteractor_ScreenShare",
+                            )
+                    } catch (_: PackageManager.NameNotFoundException) {}
+
+                    try {
+                        val appInfo =
+                            packageManager.getApplicationInfoAsUser(hostPackage, 0, userId)
+                        appName = appInfo.loadLabel(packageManager).toString()
+                    } catch (_: PackageManager.NameNotFoundException) {}
+
+                    ScreenShareInfo(packageName = hostPackage, appName = appName, icon = icon)
                 }
+                .flowOn(bgDispatcher)
                 .stateIn(
                     scope = backgroundScope,
                     started = SharingStarted.WhileSubscribed(),
-                    initialValue = false,
+                    initialValue = null,
                 )
         } else {
-            MutableStateFlow(false)
+            MutableStateFlow(null)
         }
 
     override val model: StateFlow<AvControlsChipModel> =
@@ -344,8 +372,8 @@ constructor(
                 _sensorAccessList,
                 privacyChipRepository.privacyItems,
                 deviceProvisioningInteractor.isDeviceProvisioned,
-                isScreenSharing,
-            ) { sensorAccessList, privacyItems, isDeviceProvisioned, isSharing ->
+                screenShareInfo,
+            ) { sensorAccessList, privacyItems, isDeviceProvisioned, shareInfo ->
                 if (Flags.privacyIndicatorOobeHide() && !isDeviceProvisioned) {
                     AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)
                 } else {
@@ -360,7 +388,7 @@ constructor(
                                     },
                             ),
                         sensorAccessList = sensorAccessList,
-                        isScreenSharing = isSharing,
+                        screenShareInfo = shareInfo,
                     )
                 }
             }

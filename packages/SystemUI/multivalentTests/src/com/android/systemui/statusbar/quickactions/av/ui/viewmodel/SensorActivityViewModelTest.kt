@@ -26,8 +26,10 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
+import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareInfo
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
+import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,13 +114,52 @@ class SensorActivityViewModelTest : SysuiTestCase() {
             val accessList =
                 listOf(
                     SensorAccess("com.example.app", "Example App", Sensor.CAMERA, icon1),
-                    SensorAccess("com.example.app2", "Example App 2", Sensor.MICROPHONE, icon2)
+                    SensorAccess("com.example.app2", "Example App 2", Sensor.MICROPHONE, icon2),
                 )
 
             // WHEN the interactor model is updated
             interactor.model.value = AvControlsChipModel(sensorAccessList = accessList)
 
             // THEN the activeAppsIconDrawable is null
+            assertThat(underTest.activeAppsIconDrawable).isNull()
+        }
+
+    @Test
+    fun screenSharing_updatesFromInteractor() =
+        kosmos.runTest {
+            val icon = ShapeDrawable()
+            val shareInfo = ScreenShareInfo("com.sharing.app", "Sharing App", icon)
+            interactor.model.value = AvControlsChipModel(screenShareInfo = shareInfo)
+
+            assertThat(underTest.showSensorAccessSection).isTrue()
+            assertThat(underTest.activeAppsSensorSectionSummary)
+                .isEqualTo(SensorAccessSummary.Simple("Sharing App"))
+            assertThat(underTest.activeAppsSensorSectionSupportText)
+                .isEqualTo(com.android.systemui.res.R.string.privacy_chip_screen_in_use)
+            assertThat(underTest.activeAppsIconDrawable).isEqualTo(icon)
+        }
+
+    @Test
+    fun cameraAndScreenSharing_updatesFromInteractor() =
+        kosmos.runTest {
+            val icon1 = ShapeDrawable()
+            val icon2 = ShapeDrawable()
+            val accessList =
+                listOf(SensorAccess("com.camera.app", "Camera App", Sensor.CAMERA, icon1))
+            val shareInfo = ScreenShareInfo("com.sharing.app", "Sharing App", icon2)
+            interactor.model.value =
+                AvControlsChipModel(
+                    sensorActivityModel =
+                        SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA),
+                    sensorAccessList = accessList,
+                    screenShareInfo = shareInfo,
+                )
+
+            assertThat(underTest.showSensorAccessSection).isTrue()
+            assertThat(underTest.activeAppsSensorSectionSummary)
+                .isEqualTo(SensorAccessSummary.Simple("Camera App, Sharing App"))
+            assertThat(underTest.activeAppsSensorSectionSupportText)
+                .isEqualTo(com.android.systemui.res.R.string.privacy_chip_camera_screen_in_use)
             assertThat(underTest.activeAppsIconDrawable).isNull()
         }
 

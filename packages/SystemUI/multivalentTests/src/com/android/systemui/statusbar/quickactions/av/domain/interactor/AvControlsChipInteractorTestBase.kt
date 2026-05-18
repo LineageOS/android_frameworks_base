@@ -26,6 +26,7 @@ import com.android.systemui.privacy.PrivacyApplication
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
+import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareInfo
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.testKosmos
 import org.junit.runner.RunWith
@@ -62,14 +63,16 @@ abstract class AvControlsChipInteractorTestBase() : SysuiTestCase() {
     protected fun screenSharingModel() =
         AvControlsChipModel(
             sensorActivityModel = SensorActivityModel.Inactive,
-            isScreenSharing = true,
+            screenShareInfo =
+                ScreenShareInfo(packageName = "some.package", appName = "some.package", icon = null),
         )
 
     protected fun cameraAndScreenSharingModel() =
         AvControlsChipModel(
             sensorActivityModel =
                 SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA),
-            isScreenSharing = true,
+            screenShareInfo =
+                ScreenShareInfo(packageName = "some.package", appName = "some.package", icon = null),
         )
 
     protected fun inactiveModel() =
