@@ -85,8 +85,7 @@ adb shell am broadcast -a com.android.systemui.demo -e command exit
 Set the clock to 12:31
 
 ```
-adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm
-1231
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1231
 ```
 
 Set mobile to 3 bars with LTE
@@ -137,26 +136,20 @@ adb shell am broadcast -a com.android.systemui.demo -e command network -e satell
 Show the silent volume icon
 
 ```
-adb shell am broadcast -a com.android.systemui.demo -e command status -e volume
-silent
+adb shell am broadcast -a com.android.systemui.demo -e command status -e volume silent
 ```
-
 
 Empty battery, and not charging (red exclamation point)
 
 ```
-adb shell am broadcast -a com.android.systemui.demo -e command battery -e level
-0 -e plugged false
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 0 -e plugged false
 ```
-
 
 Hide the notification icons
 
 ```
-adb shell am broadcast -a com.android.systemui.demo -e command notifications -e
-visible false
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 ```
-
 
 Exit demo mode
 
@@ -172,6 +165,7 @@ frameworks/base/tests/SystemUIDemoModeController
 
 
 ## Example script (for screenshotting purposes)
+
 ```bash
 #!/bin/sh
 CMD=$1
