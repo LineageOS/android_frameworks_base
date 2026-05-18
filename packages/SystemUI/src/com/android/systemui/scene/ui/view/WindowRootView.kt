@@ -28,6 +28,8 @@ import android.widget.FrameLayout
 import androidx.core.view.updateMargins
 import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.res.R
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** A view that can serve as the root of the main SysUI window. */
 open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
@@ -39,6 +41,8 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
     private var previousInsets: WindowInsets? = null
     private lateinit var windowRootViewKeyEventHandler: WindowRootViewKeyEventHandler
 
+    protected open val composeCoroutineContext: CoroutineContext = EmptyCoroutineContext
+
     fun setWindowRootViewKeyEventHandler(wrvkeh: WindowRootViewKeyEventHandler) {
         windowRootViewKeyEventHandler = wrvkeh
     }
@@ -47,7 +51,11 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
         super.onAttachedToWindow()
 
         if (isRoot()) {
-            ComposeInitializer.onAttachedToWindow(this)
+            ComposeInitializer.onAttachedToWindow(
+                this,
+                useSeparateThreadUnsafe = false,
+                coroutineContext = composeCoroutineContext,
+            )
         }
     }
 

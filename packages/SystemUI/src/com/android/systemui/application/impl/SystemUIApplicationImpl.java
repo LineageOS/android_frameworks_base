@@ -49,7 +49,6 @@ import com.android.systemui.application.ApplicationContextAvailableCallback;
 import com.android.systemui.application.ApplicationContextInitializer;
 import com.android.systemui.application.SystemUIApplication;
 import com.android.systemui.compose.ComposeDebugInitializer;
-import com.android.systemui.compose.ComposeInitializer;
 import com.android.systemui.dagger.GlobalRootComponent;
 import com.android.systemui.dagger.SysUIComponent;
 import com.android.systemui.dump.DumpManager;
@@ -133,7 +132,6 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         ComposeDebugInitializer.INSTANCE.init();
         mInitializer = mContextAvailableCallback.onContextAvailable(this);
         mSysUIComponent = mInitializer.getSysUIComponent();
-        ComposeInitializer.INSTANCE.setRootJob(mSysUIComponent.getComposeRootJob());
         mBootCompleteCache = mSysUIComponent.provideBootCacheImpl();
         log.traceEnd();
 
