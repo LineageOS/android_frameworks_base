@@ -143,8 +143,8 @@ interface SceneContainerFrameworkModule {
                 initialSceneKey = determineInitialScene(lockPatternUtils),
                 overlayKeys =
                     listOfNotNull(
-                        Overlays.NotificationsShade,
-                        Overlays.QuickSettingsShade,
+                        Overlays.NotificationsShade.takeIf { DualShadeFlag.isEnabled },
+                        Overlays.QuickSettingsShade.takeIf { DualShadeFlag.isEnabled },
                         Overlays.QuickActions.takeIf { StatusBarPopupChips.isEnabled },
                         Overlays.Bouncer,
                     ),
