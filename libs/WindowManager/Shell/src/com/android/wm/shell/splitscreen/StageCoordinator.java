@@ -1983,7 +1983,25 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         setRootForceTranslucent(false, wct);
     }
 
+    @Override
     void finishEnterSplitScreen(SurfaceControl.Transaction finishT) {
+        finishEnterSplitScreen(null /* mainTaskInfo */, null /* sideTaskInfo */, finishT);
+    }
+
+    /**
+     * Finishes the split-screen enter transition.
+     *
+     * @param mainTaskInfo The RunningTaskInfo of the entering task for the main stage. Note that
+     *                     this must be the child task containing the app activity, not the stage
+     *                     root task itself.
+     * @param sideTaskInfo The RunningTaskInfo of the entering task for the side stage. Note that
+     *                     this must be the child task containing the app activity, not the stage
+     *                     root task itself.
+     * @param finishT      The finish transaction.
+     */
+    void finishEnterSplitScreen(@Nullable ActivityManager.RunningTaskInfo mainTaskInfo,
+            @Nullable ActivityManager.RunningTaskInfo sideTaskInfo,
+            SurfaceControl.Transaction finishT) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "finishEnterSplitScreen");
         mSplitLayout.updateStateWithCurrentPosition();
         mSplitLayout.update(null, true /* resetImePosition */);
@@ -2008,9 +2026,16 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSplitRequest = null;
         updateRecentTasksSplitPair();
 
+        final int mainUid = mainTaskInfo != null
+                ? SplitScreenUtils.getTaskUid(mainTaskInfo)
+                : mMainStage.getTopChildTaskUid();
+        final int sideUid = sideTaskInfo != null
+                ? SplitScreenUtils.getTaskUid(sideTaskInfo)
+                : mSideStage.getTopChildTaskUid();
+
         mLogger.logEnter(mSplitLayout.getDividerPositionAsFraction(),
-                getMainStagePosition(), mMainStage.getTopChildTaskUid(),
-                getSideStagePosition(), mSideStage.getTopChildTaskUid(), isLeftRightSplit());
+                getMainStagePosition(), mainUid,
+                getSideStagePosition(), sideUid, isLeftRightSplit());
     }
 
     void getStageBounds(Rect outTopOrLeftBounds, Rect outBottomOrRightBounds) {
@@ -3854,7 +3879,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
         }
 
-        finishEnterSplitScreen(finishT);
+        finishEnterSplitScreen(finalMainChild != null ? finalMainChild.getTaskInfo() : null,
+                finalSideChild != null ? finalSideChild.getTaskInfo() : null,
+                finishT);
         addDividerBarToTransition(info, true /* show */);
         addAllDimLayersToTransition(info, true /* show */);
         return true;

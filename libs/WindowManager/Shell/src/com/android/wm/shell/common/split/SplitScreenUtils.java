@@ -167,6 +167,11 @@ public class SplitScreenUtils {
         return taskInfo != null ? taskInfo.userId : -1;
     }
 
+    /** Retrieve application UID from a TaskInfo. */
+    public static int getTaskUid(@Nullable TaskInfo taskInfo) {
+        return taskInfo != null ? taskInfo.effectiveUid : 0;
+    }
+
     /** Generates a common log message for split screen failures */
     public static String splitFailureMessage(String caller, String reason) {
         return "(" + caller + ") Splitscreen aborted: " + reason;
