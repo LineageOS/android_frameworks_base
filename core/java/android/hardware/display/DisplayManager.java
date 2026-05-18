@@ -819,6 +819,9 @@ public final class DisplayManager {
      * Brightness value type where the value is in nits. The nits range is defined by
      * screenBrightnessMap in DisplayDeviceConfig. Adjustments such as Reduce Bright Colors might be
      * applied to the nits value.
+     * <p>
+     * Requires {@link android.Manifest.permission#CONTROL_DISPLAY_BRIGHTNESS}.
+     * </p>
      */
     @Hide
     public static final int BRIGHTNESS_UNIT_NITS = 2;
@@ -846,7 +849,7 @@ public final class DisplayManager {
             case BRIGHTNESS_UNIT_PERCENTAGE -> "percentage";
             case BRIGHTNESS_UNIT_NITS -> "nits";
             case BRIGHTNESS_UNIT_RAW -> "raw";
-            default -> throw new IllegalStateException("Unexpected value: " + unit);
+            default -> Integer.toString(unit);
         };
     }
 
