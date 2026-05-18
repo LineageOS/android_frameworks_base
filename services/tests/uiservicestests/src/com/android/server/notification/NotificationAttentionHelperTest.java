@@ -31,6 +31,9 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE;
 
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_COOLDOWN;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_FLAG_SILENT;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_GROUP_ALERT;
@@ -698,8 +701,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = getLightsNotification();
         r.setSystemImportance(NotificationManager.IMPORTANCE_DEFAULT);
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
         verifyLights();
         assertTrue(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
@@ -709,8 +713,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBeep() throws Exception {
         NotificationRecord r = getBeepyNotification();
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BEEP);
         verifyBeepUnlooped();
         verifyNeverVibrate();
         verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
@@ -1173,8 +1178,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testVibrate() throws Exception {
         NotificationRecord r = getBuzzyNotification();
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BUZZ);
         verifyNeverBeep();
         verifyVibrate();
         assertTrue(r.isInterruptive());
@@ -3345,13 +3351,35 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_favorite() {
         setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
         NotificationRecord r = getIncomingCallRecord(mId, true);
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
         verify(mPriorityNotificationLight)
                 .setFlashing(
                         eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+        assertThat(r.isInterruptive()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCallFavorite_lightPulseDisabled_stillFlashes() {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -3414,12 +3442,20 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_notFavorite() {
         setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
         NotificationRecord r = getIncomingCallRecord(mId, false);
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
         verify(mPriorityNotificationLight, never())
                 .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        assertThat(r.isInterruptive()).isFalse();
     }
 
     @Test
