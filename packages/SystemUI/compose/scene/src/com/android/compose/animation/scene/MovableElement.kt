@@ -235,8 +235,6 @@ private fun shouldComposeMovableElement(
         is TransitionState.Idle ->
             movableElementContentWhenIdle(layoutImpl, element, elementState) == content
         is TransitionState.Transition -> {
-            // During transitions, always compose movable elements in the scene picked by their
-            // content picker.
             shouldComposeMoveableElement(layoutImpl, content, element, elementState)
         }
     }
@@ -248,16 +246,7 @@ private fun shouldComposeMoveableElement(
     elementKey: ElementKey,
     transition: TransitionState.Transition,
 ): Boolean {
-    val scenePicker = elementKey.contentPicker
-    val pickedScene =
-        scenePicker.contentDuringTransition(
-            element = elementKey,
-            transition = transition,
-            fromContentZIndex = layoutImpl.content(transition.fromContent).globalZIndex,
-            toContentZIndex = layoutImpl.content(transition.toContent).globalZIndex,
-        )
-
-    return pickedScene == content
+    return shouldPlaceSharedElement(layoutImpl, content, elementKey, transition)
 }
 
 private fun movableElementState(
