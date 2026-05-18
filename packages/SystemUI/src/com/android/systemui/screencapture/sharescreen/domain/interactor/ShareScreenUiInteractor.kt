@@ -184,7 +184,7 @@ constructor(
             val recentTasks = recentTaskInteractor.recentTasks.first()
             val task = recentTasks.firstOrNull { it.taskId == taskId }
 
-            if (task == null || task.baseIntent == null) {
+            if (task == null) {
                 // The task is no longer running, so we can't share it.
                 Log.w(TAG, "Task info not found for taskId: $taskId")
                 _sharingState.value = SharingState.Denied
@@ -220,35 +220,13 @@ constructor(
             options.launchCookie = launchCookie.binder
             options.setLaunchTaskId(taskId)
 
-            val launchIntent =
-                if (task.component?.packageName == packageName) {
-                    // If it's the host app, use the standard launch intent to ensure it brings the
-                    // existing task to the front correctly without triggering new window logic.
-                    // Combined with setLaunchTaskId(taskId), this ensures the correct task is
-                    // shared even if there are multiple windows of the same app.
-                    val userContext = context.createContextAsUser(hostUserHandle, /* flags= */ 0)
-                    userContext.packageManager.getLaunchIntentForPackage(packageName)
-                } else {
-                    task.baseIntent
-                }
-
-            if (launchIntent == null) {
-                Log.w(TAG, "Launch intent not found for task: taskId=$taskId")
-                _sharingState.value = SharingState.Denied
-                return
-            }
-
             // Bring the task to be captured to the front using the new cookie, and finish this
             // activity in the callback once the app is started.
-            asyncActivityLauncher.startActivityAsUser(
-                launchIntent,
-                hostUserHandle,
-                options.toBundle(),
-            ) { waitResult ->
+            asyncActivityLauncher.startActivityFromRecents(taskId, options.toBundle()) { result ->
                 if (
-                    waitResult.result == ActivityManager.START_SUCCESS ||
-                        waitResult.result == ActivityManager.START_TASK_TO_FRONT ||
-                        waitResult.result == ActivityManager.START_DELIVERED_TO_TOP
+                    result == ActivityManager.START_SUCCESS ||
+                        result == ActivityManager.START_TASK_TO_FRONT ||
+                        result == ActivityManager.START_DELIVERED_TO_TOP
                 ) {
                     try {
                         // Configure the projection to capture a specific task using the same
@@ -266,11 +244,7 @@ constructor(
                         _sharingState.value = SharingState.Denied
                     }
                 } else {
-                    Log.w(
-                        TAG,
-                        "Failed to launch activity for task: taskId=$taskId, result=" +
-                            "${waitResult.result}",
-                    )
+                    Log.w(TAG, "Failed to launch activity for task: taskId=$taskId, result=$result")
                     _sharingState.value = SharingState.Denied
                 }
             }

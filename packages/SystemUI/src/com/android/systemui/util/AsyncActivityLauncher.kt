@@ -16,6 +16,7 @@
 
 package com.android.systemui.util
 
+import android.app.ActivityManager.START_CANCELED
 import android.app.IActivityTaskManager
 import android.app.WaitResult
 import android.content.Context
@@ -27,52 +28,63 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
-/**
- * Helper class that allows to launch an activity and asynchronously wait
- * for it to be launched. This class uses application context, so the intent
- * will be launched with FLAG_ACTIVITY_NEW_TASK.
- */
-class AsyncActivityLauncher @Inject constructor(
+/** Helper class that allows to launch an activity and asynchronously wait for it to be launched. */
+class AsyncActivityLauncher
+@Inject
+constructor(
     private val context: Context,
     private val activityTaskManager: IActivityTaskManager,
     @param:UiBackground private val backgroundExecutor: Executor,
-    @param:Main private val mainExecutor: Executor
+    @param:Main private val mainExecutor: Executor,
 ) {
 
-    private var pendingCallback: ((WaitResult) -> Unit)? = null
+    private var pendingWaitResultCallback: ((WaitResult) -> Unit)? = null
+    private var pendingStartActivityResultCallback: ((Int) -> Unit)? = null
 
     /**
-     * Starts activity and notifies about the result using the provided [callback].
-     * If there is already pending activity launch the call will be ignored.
+     * Starts activity and notifies about the result using the provided [callback]. If there is
+     * already pending activity launch the call will be ignored.
+     *
+     * This method uses application context, so the intent will be launched with
+     * FLAG_ACTIVITY_NEW_TASK.
      *
      * @return true if launch has started, false otherwise
      */
-    fun startActivityAsUser(intent: Intent, userHandle: UserHandle,
-                            activityOptions: Bundle? = null,
-                            callback: (WaitResult) -> Unit): Boolean {
-        if (pendingCallback != null) return false
+    fun startActivityAsUser(
+        intent: Intent,
+        userHandle: UserHandle,
+        activityOptions: Bundle? = null,
+        callback: (WaitResult) -> Unit,
+    ): Boolean {
+        // Enforce single-launch policy: block if ANY launch is currently in progress.
+        if (pendingWaitResultCallback != null || pendingStartActivityResultCallback != null) {
+            return false
+        }
 
-        pendingCallback = callback
+        pendingWaitResultCallback = callback
 
         intent.flags = intent.flags or Intent.FLAG_ACTIVITY_NEW_TASK
 
         backgroundExecutor.execute {
-            val waitResult = activityTaskManager.startActivityAndWait(
-                /* caller = */ null,
-                /* callingPackage = */ context.packageName,
-                /* callingFeatureId = */ context.attributionTag,
-                /* intent = */ intent,
-                /* resolvedType = */ null,
-                /* resultTo = */ null,
-                /* resultWho = */ null,
-                /* requestCode = */ 0,
-                /* flags = */ 0,
-                /* profilerInfo = */ null,
-                /* options = */ activityOptions,
-                /* userId = */ userHandle.identifier
-            )
+            val waitResult =
+                activityTaskManager.startActivityAndWait(
+                    /* caller = */ null,
+                    /* callingPackage = */ context.packageName,
+                    /* callingFeatureId = */ context.attributionTag,
+                    /* intent = */ intent,
+                    /* resolvedType = */ null,
+                    /* resultTo = */ null,
+                    /* resultWho = */ null,
+                    /* requestCode = */ 0,
+                    /* flags = */ 0,
+                    /* profilerInfo = */ null,
+                    /* options = */ activityOptions,
+                    /* userId = */ userHandle.identifier,
+                )
             mainExecutor.execute {
-                pendingCallback?.invoke(waitResult)
+                val callbackToInvoke = pendingWaitResultCallback
+                pendingWaitResultCallback = null
+                callbackToInvoke?.invoke(waitResult)
             }
         }
 
@@ -80,10 +92,46 @@ class AsyncActivityLauncher @Inject constructor(
     }
 
     /**
-     * Cancels pending activity launches. It guarantees that the callback won't be fired
-     * but the activity will be launched anyway.
+     * Starts a task from recents and notifies about the result using the provided [callback]. If
+     * there is already pending activity launch the call will be ignored.
+     *
+     * @return true if launch has started, false otherwise
+     */
+    fun startActivityFromRecents(
+        taskId: Int,
+        activityOptions: Bundle? = null,
+        callback: (Int) -> Unit,
+    ): Boolean {
+        // Enforce single-launch policy: block if ANY launch is currently in progress.
+        if (pendingWaitResultCallback != null || pendingStartActivityResultCallback != null) {
+            return false
+        }
+
+        pendingStartActivityResultCallback = callback
+
+        backgroundExecutor.execute {
+            val result =
+                try {
+                    activityTaskManager.startActivityFromRecents(taskId, activityOptions)
+                } catch (e: Exception) {
+                    START_CANCELED
+                }
+            mainExecutor.execute {
+                val callbackToInvoke = pendingStartActivityResultCallback
+                pendingStartActivityResultCallback = null
+                callbackToInvoke?.invoke(result)
+            }
+        }
+
+        return true
+    }
+
+    /**
+     * Cancels pending activity launches. It guarantees that the callback won't be fired but the
+     * activity will be launched anyway.
      */
     fun destroy() {
-        pendingCallback = null
+        pendingWaitResultCallback = null
+        pendingStartActivityResultCallback = null
     }
 }
