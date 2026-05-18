@@ -2176,6 +2176,17 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         if (!PackageManagerServiceUtils.isRootOrShell(callerUid)) {
             throw new SecurityException("Not allowed to add developer verification experiment");
         }
+
+        final int userId = UserHandle.getUserId(callerUid);
+        synchronized (mDeveloperVerificationPolicyPerUser) {
+            final int systemPolicy = mDeveloperVerificationPolicyPerUser.get(userId,
+                    DEFAULT_VERIFICATION_POLICY);
+            if (verificationPolicy < systemPolicy) {
+                throw new IllegalArgumentException("Cannot override developer verification policy "
+                        + "to a less strict one: " + verificationPolicy + " < " + systemPolicy);
+            }
+        }
+
         List<Integer> resultsList = new ArrayList<>(results.length);
         for (int i = 0; i < results.length; i++) {
             resultsList.add(results[i]);

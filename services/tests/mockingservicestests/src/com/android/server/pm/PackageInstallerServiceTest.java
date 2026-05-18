@@ -383,6 +383,31 @@ public class PackageInstallerServiceTest {
     }
 
     @Test
+    public void testAddDeveloperVerificationExperiment_lessStrictPolicy_throwsException() {
+        // Mock PackageManagerServiceUtils.isRootOrShell(anyInt()) to return true
+        // to pass the first check
+        doReturn(true).when(() -> PackageManagerServiceUtils.isRootOrShell(anyInt()));
+
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null,
+                new ComponentName(mPackageName, this.getClass().getName()));
+
+        service.onUserAdded(UserHandle.getCallingUserId());
+        // Set the system policy to BLOCK_FAIL_CLOSED (3)
+        service.setDeveloperVerificationPolicy(
+                PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED,
+                UserHandle.getCallingUserId());
+
+        // Attempt to add an experiment with a less strict policy: BLOCK_FAIL_OPEN (1)
+        // This should throw an IllegalArgumentException
+        assertThrows(IllegalArgumentException.class,
+                () -> service.addDeveloperVerificationExperiment(
+                        "com.example.app",
+                        PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_OPEN,
+                        new int[]{1, 2, 3}));
+    }
+
+    @Test
     public void testClearDeveloperVerificationExperiment_throwsExceptionForNonRootOrShell() {
         final PackageInstallerService service = new PackageInstallerService(
                 rule.mocks().getContext(), mPms, null,
