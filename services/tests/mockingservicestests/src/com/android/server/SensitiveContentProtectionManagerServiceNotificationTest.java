@@ -138,6 +138,10 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        // Reset developer option to prevent state leakage between tests.
+        // TestableSettingsProvider does not clear its internal map on unregister, so we
+        // explicitly set it to null to prevent bleed-through from the real SettingsProvider.
+        resetDisabledViaDevelopOption();
 
         mSensitiveContentProtectionManagerService =
                 new SensitiveContentProtectionManagerService(mContext);
@@ -864,5 +868,12 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
                 mContext.getContentResolver(),
                 Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS,
                 1);
+    }
+
+    private void resetDisabledViaDevelopOption() {
+        Settings.Global.putString(
+                mContext.getContentResolver(),
+                Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS,
+                null);
     }
 }
