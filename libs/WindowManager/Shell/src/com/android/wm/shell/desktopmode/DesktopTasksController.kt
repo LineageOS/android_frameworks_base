@@ -195,6 +195,7 @@ import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.windowdecor.MoveToDesktopAnimator
 import com.android.wm.shell.windowdecor.OnTaskRepositionAnimationListener
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
 import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility
 import com.android.wm.shell.windowdecor.extension.isFullscreen
@@ -454,7 +455,45 @@ class DesktopTasksController(
     }
 
     fun setOnTaskResizeAnimationListener(listener: OnTaskResizeAnimationListener) {
-        toggleResizeDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
+        val toggleResizeListener =
+            if (Flags.desktopScrimAnimationDrivenMaximize()) {
+                object : OnTaskResizeAnimationListener {
+                    override fun onAnimationCreate(
+                        taskId: Int,
+                        startBounds: Rect,
+                        endBounds: Rect,
+                    ): SurfaceControlPropertyValuesHolder? {
+                        return listener.onAnimationCreate(taskId, startBounds, endBounds)
+                    }
+
+                    override fun onAnimationStart(
+                        taskId: Int,
+                        t: SurfaceControl.Transaction,
+                        bounds: Rect,
+                    ): Boolean {
+                        return listener.onAnimationStart(taskId, t, bounds)
+                    }
+
+                    override fun onBoundsChange(
+                        taskId: Int,
+                        t: SurfaceControl.Transaction,
+                        bounds: Rect,
+                    ): Boolean {
+                        desktopScrimController.onTaskAnimationBoundsChanged(taskId, bounds)
+                        return listener.onBoundsChange(taskId, t, bounds)
+                    }
+
+                    override fun onAnimationEnd(taskId: Int) {
+                        desktopScrimController.onTaskAnimationFinished(taskId)
+                        listener.onAnimationEnd(taskId)
+                    }
+                }
+            } else {
+                listener
+            }
+        toggleResizeDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(
+            toggleResizeListener
+        )
         enterDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         exitDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         dragToDesktopTransitionHandler.onTaskResizeAnimationListener = listener

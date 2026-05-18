@@ -193,6 +193,7 @@ import com.android.wm.shell.transition.TransitionLeashManager
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModelTestsBase.Companion.HOME_LAUNCHER_PACKAGE_NAME
+import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -216,9 +217,11 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.isA
 import org.mockito.ArgumentMatchers.isNull
+import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.anyBoolean
@@ -234,8 +237,10 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.capture
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
@@ -308,6 +313,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var desksOrganizer: DesksOrganizer
     @Mock private lateinit var userProfileContexts: UserProfileContexts
     @Mock private lateinit var desksTransitionsObserver: DesksTransitionObserver
+    @Captor
+    private lateinit var resizeAnimationListenerCaptor:
+        ArgumentCaptor<OnTaskResizeAnimationListener>
     @Mock private lateinit var packageManager: PackageManager
     @Mock private lateinit var windowDragTransitionHandler: WindowDragTransitionHandler
     @Mock private lateinit var deskSwitchTransitionHandler: DeskSwitchTransitionHandler
@@ -11956,6 +11964,33 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(spyController).releaseVisualIndicator()
         assertThat(indicator1).isNotEqualTo(indicator2)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE)
+    fun setOnTaskResizeAnimationListener_wrapsListenerForToggleResize() {
+        val mockListener = org.mockito.kotlin.mock<OnTaskResizeAnimationListener>()
+        controller.setOnTaskResizeAnimationListener(mockListener)
+
+        verify(toggleResizeDesktopTaskTransitionHandler)
+            .setOnTaskResizeAnimationListener(
+                org.mockito.kotlin.capture(resizeAnimationListenerCaptor)
+            )
+        val wrappedListener = resizeAnimationListenerCaptor.value as OnTaskResizeAnimationListener
+
+        val taskId = 1
+        val bounds = Rect(0, 0, 100, 100)
+        val transaction = org.mockito.kotlin.mock<SurfaceControl.Transaction>()
+
+        // Verify bounds change is forwarded to DesktopScrimController
+        wrappedListener.onBoundsChange(taskId, transaction, bounds)
+        verify(desktopScrimController).onTaskAnimationBoundsChanged(eq(taskId), eq(bounds))
+        verify(mockListener).onBoundsChange(eq(taskId), eq(transaction), eq(bounds))
+
+        // Verify animation end is forwarded to DesktopScrimController
+        wrappedListener.onAnimationEnd(taskId)
+        verify(desktopScrimController).onTaskAnimationFinished(eq(taskId))
+        verify(mockListener).onAnimationEnd(eq(taskId))
     }
 
     @Test

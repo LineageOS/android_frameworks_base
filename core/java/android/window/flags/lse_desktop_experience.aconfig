@@ -89,6 +89,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_animation_driven_maximize"
+    namespace: "lse_desktop_experience"
+    description: "Applies desktop scrim during the maximize animation instead of immediately."
+    bug: "508080957"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_pass_pending_task_bounds_on_desk_activation"
     namespace: "lse_desktop_experience"
     description: "Updates the desktop scrim when desk activation happens."
