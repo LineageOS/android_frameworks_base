@@ -547,7 +547,21 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         return mParcelledData != null;
     }
 
+    /**
+     * Return the size of {@link #mParcelledData} in bytes if available, otherwise {@code 0}.
+     */
     @Hide
+    public int getSize() {
+        if (mParcelledData != null) {
+            return mParcelledData.dataSize();
+        } else {
+            return 0;
+        }
+    }
+
+    /**
+     * @hide
+     */
     public boolean isEmptyParcel() {
         return isEmptyParcel(mParcelledData);
     }
