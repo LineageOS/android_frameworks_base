@@ -22,6 +22,7 @@ import android.net.Uri
 import android.view.Display
 import android.view.accessibility.accessibilityManager
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.record.smallscreen.ui.postRecordSnackbarDialogs
 import com.android.systemui.screenrecord.ui.postRecordingActionsViewModelFactory
 import com.android.systemui.screenrecord.ui.postRecordingImmediateVideoViewModelFactory
@@ -48,6 +49,7 @@ var Kosmos.postRecordingShelfFactory: PostRecordingShelf.Factory by
                     videoViewModelFactory = postRecordingImmediateVideoViewModelFactory,
                     postRecordSnackbarDialogs = postRecordSnackbarDialogs,
                     accessibilityManager = accessibilityManager,
+                    applicationScope = applicationCoroutineScope,
                 )
         }
     }

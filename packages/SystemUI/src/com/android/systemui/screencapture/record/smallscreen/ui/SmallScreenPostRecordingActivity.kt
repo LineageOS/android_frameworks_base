@@ -129,8 +129,7 @@ constructor(
             if (isShowingDeletionDialog && recording is ScreenRecording.Saved) {
                 val shouldDeleteVideo =
                     confirmDeletionDialogsFactory.confirmRecordingDelete(
-                        context = this@SmallScreenPostRecordingActivity,
-                        viewModel = actionsViewModel,
+                        context = this@SmallScreenPostRecordingActivity
                     )
                 if (shouldDeleteVideo) {
                     postRecordSnackbarDialogs.showVideoDeleted(
