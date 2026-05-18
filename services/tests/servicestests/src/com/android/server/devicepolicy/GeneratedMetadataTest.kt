@@ -100,8 +100,8 @@ class GeneratedMetadataTest {
                             " do not match the DpcTypes that are auto-granted to its permission" +
                             " ${permission} (expected)."
                     )
-                    .that(autoGrantedDpcTypes)
-                    .containsExactlyElementsIn(dpcTypesInAnnotations)
+                    .that(dpcTypesInAnnotations)
+                    .containsExactlyElementsIn(autoGrantedDpcTypes)
             }
     }
 
