@@ -20,7 +20,12 @@ import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.net.Uri;
 import android.os.PersistableBundle;
+import com.android.framework.protobuf.ByteString;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 
+import java.util.List;
+import java.util.UUID;
 import org.junit.Test;
 
 import java.util.List;

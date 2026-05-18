@@ -29,8 +29,8 @@ import android.os.PersistableBundle;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 
 import org.junit.Before;
 import org.junit.Test;

@@ -29,11 +29,11 @@ import androidx.annotation.Nullable;
 
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
 
 import java.io.IOException;

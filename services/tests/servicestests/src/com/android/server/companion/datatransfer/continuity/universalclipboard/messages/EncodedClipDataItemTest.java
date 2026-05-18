@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.messages;
+package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
 import android.net.Uri;
+
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
 
 import org.junit.Test;
 

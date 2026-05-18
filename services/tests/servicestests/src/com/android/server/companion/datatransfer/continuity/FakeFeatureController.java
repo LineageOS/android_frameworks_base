@@ -20,8 +20,8 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import java.util.ArrayList;
 import java.util.List;
 

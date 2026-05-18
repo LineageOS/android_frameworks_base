@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.messages;
+package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
 
 import java.io.IOException;
 import java.util.Objects;

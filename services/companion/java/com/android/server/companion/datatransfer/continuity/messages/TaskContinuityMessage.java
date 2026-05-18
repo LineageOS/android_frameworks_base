@@ -21,6 +21,8 @@ import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import java.io.IOException;
 
 /** Represents the "TaskContinuityMessage" proto */
