@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.time.Instant;
+import java.util.Set;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -71,5 +72,22 @@ public class ContextHintTest {
         assertThat(hint.getCreationTime()).isGreaterThan(Instant.ofEpochMilli(0));
         assertThat(hint.getCreationTime().toEpochMilli())
                 .isEqualTo(outputHint.getCreationTime().toEpochMilli());
+    }
+
+    // Tests parceling and unparceling fields on the base ContextHint.
+    @Test
+    public void testContextHintPublishedData() {
+        final String packageName = "a.b.c";
+        final BundleHint hint1 = new BundleHint.Builder().build();
+        final BundleHint hint2 = new BundleHint.Builder().build();
+
+        final ContextHint outputHint = assertParcelUnparcel(hint1.convertToPublishedHint(
+                packageName, Set.of(hint2), Set.of()));
+
+        assertThat(outputHint).isInstanceOf(BundleHint.class);
+        assertThat(hint1.getHintId()).isEqualTo(outputHint.getHintId());
+        assertThat(outputHint.getPublishedTime()).isNotNull();
+        assertThat(outputHint.getPublishingPackage()).isEqualTo(packageName);
+        assertThat(outputHint.getAttributionHints()).containsExactly(hint2);
     }
 }
