@@ -351,12 +351,13 @@ class FullscreenHeaderController(
         val displayWidth = displayLayout.width()
         val displayHeight = displayLayout.height()
         val captionHeight = getCaptionHeight()
-
+        val taskBounds = taskInfo.configuration.windowConfiguration.bounds
         val exitFullscreenButtonLocation = viewHolder.getExitFullscreenButtonPosition()
 
         var menuLeft =
-            exitFullscreenButtonLocation[0] - (menuWidth - viewHolder.exitFullscreenButtonWidth) / 2
-        var menuTop = captionHeight
+            taskBounds.left + exitFullscreenButtonLocation[0] -
+                (menuWidth - viewHolder.exitFullscreenButtonWidth) / 2
+        var menuTop = taskBounds.top + captionHeight
         val menuRight = menuLeft + menuWidth
         val menuBottom = menuTop + menuHeight
 
