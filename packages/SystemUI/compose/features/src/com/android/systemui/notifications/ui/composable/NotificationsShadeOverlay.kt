@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,6 +59,7 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlay
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
@@ -91,7 +91,7 @@ constructor(
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
 
-    override val alwaysCompose: Boolean = false
+    override val alwaysCompose: Boolean = DualShadeFlag.isEnabled
 
     override suspend fun activate(): Nothing {
         actionsViewModel.activate()
@@ -121,7 +121,7 @@ constructor(
                 null
             }
 
-        DisposableEffect(viewModel.isDualShade) {
+        DisposableEffectWithLifecycle(viewModel.isDualShade) {
             // If Dual Shade got disabled while this overlay was shown, the overlay should be
             // replaced. This can happen when the device is folded.
             viewModel.replaceOverlayIfStale()
@@ -132,6 +132,8 @@ constructor(
         DisposableEffectWithLifecycle(Unit) {
             onDispose { viewModel.onShadeOverlayBoundsChanged(null) }
         }
+
+        LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
 
         val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
 
