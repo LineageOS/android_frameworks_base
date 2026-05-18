@@ -58,6 +58,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Insets;
@@ -1753,6 +1754,27 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         }
     }
 
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void updateRelayoutParams_handle_topBottomSplitOnLargeScreen_captionInvisible() {
+        final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(/* visible= */ true);
+        taskInfo.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+
+        Configuration config =
+                new Configuration(mTestableContext.getResources().getConfiguration());
+        config.smallestScreenWidthDp = 600;
+        mTestableContext.getResources().updateConfiguration(config,
+                mTestableContext.getResources().getDisplayMetrics());
+
+        when(mMockSplitScreenController.isTaskInSplitScreen(taskInfo.taskId)).thenReturn(true);
+        when(mMockSplitScreenController.isLeftRightSplit()).thenReturn(false);
+
+        final RelayoutParams relayoutParams = new RelayoutParams();
+
+        updateRelayoutParams(relayoutParams, taskInfo);
+
+        assertThat(relayoutParams.mIsCaptionVisible).isFalse();
+    }
 
     private void verifyHandleMenuCreated(@Nullable Uri uri) {
         verify(mMockHandleMenuFactory).create(any(), any(), any(), any(), any(), any(), anyInt(),

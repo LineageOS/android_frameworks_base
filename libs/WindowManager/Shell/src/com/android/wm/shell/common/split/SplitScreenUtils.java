@@ -55,6 +55,7 @@ import com.android.wm.shell.shared.split.SplitScreenConstants;
 import com.android.wm.shell.splitscreen.BranchNode;
 import com.android.wm.shell.splitscreen.LayoutNode;
 import com.android.wm.shell.splitscreen.LeafNode;
+import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.splitscreen.StageTaskListener;
 
 import java.util.Objects;
@@ -338,4 +339,45 @@ public class SplitScreenUtils {
         return displayWindowingMode == WINDOWING_MODE_FREEFORM
                 ? WINDOWING_MODE_FULLSCREEN : WINDOWING_MODE_UNDEFINED;
     }
+
+    /**
+     * Returns whether the app handle should be hidden for a task in top/bottom split on a
+     * large screen.
+     *
+     * @param splitScreenController The split screen controller to check split status.
+     * @param taskId The ID of the task to check.
+     * @param displayConfig The display configuration, preferred for determining large screen
+     *                      status as it represents the display's true size even if the task
+     *                      configuration is overridden or adjusted for split.
+     * @param fallbackResources Fallback resources (typically SysUI context resources) used when
+     *                          displayConfig is not available (e.g., in legacy components).
+     * @return {@code true} if the app handle should be hidden; {@code false} otherwise.
+     */
+    public static boolean shouldHideAppHandleInSplitPortrait(
+            @Nullable SplitScreenController splitScreenController,
+            int taskId,
+            @Nullable Configuration displayConfig,
+            @Nullable Resources fallbackResources) {
+        if (!Flags.hideAppHandleInSplitPortrait()) {
+            return false;
+        }
+        if (splitScreenController == null) {
+            return false;
+        }
+
+        boolean isLargeScreen;
+        if (displayConfig != null) {
+            isLargeScreen = isLargeScreen(displayConfig);
+        } else if (fallbackResources != null) {
+            isLargeScreen = isLargeScreen(fallbackResources);
+        } else {
+            return false;
+        }
+
+        boolean isTaskInSplit = splitScreenController.isTaskInSplitScreen(taskId);
+        boolean isTopBottomSplit = isTaskInSplit && !splitScreenController.isLeftRightSplit();
+        return isLargeScreen && isTopBottomSplit;
+    }
 }
+
+

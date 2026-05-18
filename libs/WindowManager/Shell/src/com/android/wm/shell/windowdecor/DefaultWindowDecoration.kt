@@ -61,6 +61,7 @@ import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
+import com.android.wm.shell.common.split.SplitScreenUtils.shouldHideAppHandleInSplitPortrait
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -118,7 +119,7 @@ class DefaultWindowDecoration
 constructor(
     initialTaskInfo: RunningTaskInfo,
     taskSurface: SurfaceControl,
-    context: Context?,
+    private val context: Context?,
     private val userContext: Context,
     private val displayController: DisplayController,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
@@ -791,6 +792,18 @@ constructor(
                 // If caption is not created for this task, return false
                 false
             }
+            captionType == CaptionController.CaptionType.APP_HANDLE &&
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    targetTaskInfo.taskId,
+                    displayController
+                        .getDisplayContext(targetTaskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                ) -> {
+                false
+            }
             isDragging -> {
                 // If task is being dragged by caption, force caption to show to prevent loss of
                 // drag
@@ -839,6 +852,19 @@ constructor(
             // If the task is being dragged, the caption should not be hidden so that it continues
             // receiving input
             showCaption = true
+        } else if (
+            captionType == CaptionController.CaptionType.APP_HANDLE &&
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    targetTaskInfo.taskId,
+                    displayController
+                        .getDisplayContext(targetTaskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                )
+        ) {
+            showCaption = false
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption ?: false

@@ -32,6 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -65,6 +66,10 @@ public class SplitScreenUtilsTests extends ShellTestCase {
     private DisplayAreaInfo mMockDisplayAreaInfo;
     @Mock
     private WindowContainerToken mMockToken;
+    @Mock
+    private SplitScreenController mMockSplitScreenController;
+    @Mock
+    private Resources mMockResources;
 
     private static final int TEST_DISPLAY_ID = 2;
 
@@ -241,5 +246,87 @@ public class SplitScreenUtilsTests extends ShellTestCase {
         assertThrows(NullPointerException.class,
                 () -> SplitScreenUtils.getTargetWindowingModeWhenExitSplit(
                         mMockRootTDAOrganizer, TEST_DISPLAY_ID));
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_flagDisabled_returnsFalse() {
+        assertFalse(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, null, mMockResources));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_nullConfigs_returnsFalse() {
+        assertFalse(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, null, null));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_largeScreen_topBottomSplit_returnsTrue() {
+        // Large screen config
+        Configuration largeScreenConfig = new Configuration();
+        largeScreenConfig.smallestScreenWidthDp = 600; // LARGE_SCREEN_MIN_EDGE_DP
+
+        // Task in split, but not left/right (so top/bottom)
+        when(mMockSplitScreenController.isTaskInSplitScreen(1)).thenReturn(true);
+        when(mMockSplitScreenController.isLeftRightSplit()).thenReturn(false);
+
+        assertTrue(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, largeScreenConfig, null));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_largeScreen_leftRightSplit_returnsFalse() {
+        Configuration largeScreenConfig = new Configuration();
+        largeScreenConfig.smallestScreenWidthDp = 600;
+
+        when(mMockSplitScreenController.isTaskInSplitScreen(1)).thenReturn(true);
+        when(mMockSplitScreenController.isLeftRightSplit()).thenReturn(true);
+
+        assertFalse(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, largeScreenConfig, null));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_smallScreen_returnsFalse() {
+        Configuration smallScreenConfig = new Configuration();
+        smallScreenConfig.smallestScreenWidthDp = 599;
+
+        when(mMockSplitScreenController.isTaskInSplitScreen(1)).thenReturn(true);
+        when(mMockSplitScreenController.isLeftRightSplit()).thenReturn(false);
+
+        assertFalse(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, smallScreenConfig, null));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_notInSplit_returnsFalse() {
+        Configuration largeScreenConfig = new Configuration();
+        largeScreenConfig.smallestScreenWidthDp = 600;
+
+        when(mMockSplitScreenController.isTaskInSplitScreen(1)).thenReturn(false);
+
+        assertFalse(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, largeScreenConfig, null));
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    public void shouldHideAppHandleInSplitPortrait_fallbackToResources_largeScreen_returnsTrue() {
+        // displayConfig is null, fallback to resources
+        Configuration config = new Configuration();
+        config.smallestScreenWidthDp = 600;
+        when(mMockResources.getConfiguration()).thenReturn(config);
+
+        when(mMockSplitScreenController.isTaskInSplitScreen(1)).thenReturn(true);
+        when(mMockSplitScreenController.isLeftRightSplit()).thenReturn(false);
+
+        assertTrue(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                mMockSplitScreenController, 1, null, mMockResources));
     }
 }

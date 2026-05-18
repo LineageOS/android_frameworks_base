@@ -35,6 +35,7 @@ import android.window.TaskSnapshot
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.policy.SystemBarUtils
+import com.android.wm.shell.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.apptoweb.AppToWebRepository
@@ -45,6 +46,7 @@ import com.android.wm.shell.apptoweb.isBrowserApp
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
+import com.android.wm.shell.common.split.SplitScreenUtils
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
@@ -215,7 +217,10 @@ class AppHandleController(
 
             updateViewHolder(captionLayout)
 
-            if (!params.hasGlobalFocus) {
+            if (
+                !params.hasGlobalFocus ||
+                    (Flags.hideAppHandleInSplitPortrait() && !captionLayout.isCaptionVisible)
+            ) {
                 closeHandleMenu()
                 closeManageWindowsMenu()
             }
@@ -362,18 +367,30 @@ class AppHandleController(
             )
     }
 
-    override fun shouldShowCaption() =
-        if (
+    override fun shouldShowCaption(): Boolean {
+        val isLockedOrHidden =
             !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
                 (lockTaskChangeListener.isTaskLocked ||
                     keyguardVisibleAndOccludedFunction() ||
                     !taskInfo.isVisible)
-        ) {
-            false
-        } else {
-            // Hide caption if status bar is hidden, signaling that the task is in immersive mode
-            statusBarVisibilityFunction()
+        if (isLockedOrHidden) {
+            return false
         }
+        val displayConfig =
+            displayController.getDisplayContext(taskInfo.displayId)?.resources?.configuration
+
+        if (
+            SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+                splitScreenController,
+                taskInfo.taskId,
+                displayConfig,
+                userContext.resources,
+            )
+        ) {
+            return false
+        }
+        return statusBarVisibilityFunction()
+    }
 
     /** Updates app info and creates and displays handle menu window. */
     override fun createHandleMenu(minimumInstancesFound: Boolean) {

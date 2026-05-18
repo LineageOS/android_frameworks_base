@@ -18,6 +18,9 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManager
@@ -30,6 +33,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.InsetsState
 import android.view.SurfaceControl
 import android.view.WindowInsets.Type.statusBars
+import android.view.WindowManager
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
@@ -70,8 +74,10 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -585,6 +591,34 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS + 50)
         testScope.testScheduler.runCurrent()
         assertFalse((decoration.captionController as FullscreenHeaderController).shouldShowCaption)
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    fun getRelayoutParams_handle_topBottomSplitOnLargeScreen_captionInvisible() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        task.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+
+        val displayContext = spy(mContext)
+        val displayRes = spy(mContext.resources)
+        val displayConfig = Configuration()
+        displayConfig.smallestScreenWidthDp = 600
+        doReturn(displayConfig).whenever(displayRes).configuration
+        doReturn(displayRes).whenever(displayContext).resources
+        doReturn(mock<WindowManager>())
+            .whenever(displayContext)
+            .getSystemService(WindowManager::class.java)
+        doReturn(displayContext).whenever(displayContext).createConfigurationContext(any())
+        whenever(mockDisplayController.getDisplayContext(task.displayId)).thenReturn(displayContext)
+
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        whenever(mockSplitScreenController.isLeftRightSplit).thenReturn(false)
+
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
     }
 
     private fun setUpWindowDecoration(
