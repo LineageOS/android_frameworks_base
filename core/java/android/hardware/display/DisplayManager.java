@@ -21,6 +21,8 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.HdrCapabilities.HdrType;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.server.display.feature.flags.Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -828,11 +830,20 @@ public final class DisplayManager {
     public static final int BRIGHTNESS_UNIT_NITS = 2;
 
     /**
+     * Brightness value type where the value is in the system range [0.0f, 1.0f]. The specific
+     * implementation of this unit might be device-dependent and it might differ from the brightness
+     * percentage seen by the user on the brightness slider.
+     */
+    @FlaggedApi(FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+    public static final int BRIGHTNESS_UNIT_RAW = 3;
+
+    /**
      * @hide
      */
     @IntDef(prefix = { "BRIGHTNESS_UNIT_" }, value = {
             BRIGHTNESS_UNIT_PERCENTAGE,
-            BRIGHTNESS_UNIT_NITS
+            BRIGHTNESS_UNIT_NITS,
+            BRIGHTNESS_UNIT_RAW
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface BrightnessUnit {}
@@ -844,6 +855,7 @@ public final class DisplayManager {
         return switch (unit) {
             case BRIGHTNESS_UNIT_PERCENTAGE -> "percentage";
             case BRIGHTNESS_UNIT_NITS -> "nits";
+            case BRIGHTNESS_UNIT_RAW -> "raw";
             default -> throw new IllegalStateException("Unexpected value: " + unit);
         };
     }
@@ -1683,9 +1695,14 @@ public final class DisplayManager {
 
     /**
      * Sets the brightness of the specified display. Accepts different brightness units.
+     * <p>
+     * The brightness value, regardless of the unit, might be adjusted by the system to reflect the
+     * current system setting and constraints.
+     * </p>
+     *
      * @param displayId The logical display ID
-     * @param value The brightness value to set
-     * @param unit The unit of the brightness value
+     * @param value     The brightness value to set
+     * @param unit      The unit of the brightness value
      */
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public void setBrightness(int displayId, float value, @BrightnessUnit int unit) {

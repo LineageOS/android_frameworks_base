@@ -31,6 +31,7 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHE
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
 import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.DEFAULT_HDR_PREFERENCE;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH;
@@ -6189,6 +6190,13 @@ public final class DisplayManagerService extends SystemService {
                     if (!isValidBrightnessValue(brightnessFloat)) {
                         throw new IllegalArgumentException("This device does not support nits");
                     }
+                } else if (unit == BRIGHTNESS_UNIT_RAW && Flags.layoutParamsBrightnessUnit()) {
+                    if (!isValidBrightnessValue(value)) {
+                        throw new IllegalArgumentException(
+                                "Attempted to set invalid raw brightness: " + value
+                                        + ", must be within [0.0f, 1.0f]");
+                    }
+                    brightnessFloat = value;
                 } else {
                     throw new IllegalArgumentException("Invalid brightness unit: " + unit);
                 }
@@ -6235,6 +6243,8 @@ public final class DisplayManagerService extends SystemService {
                                 "No DisplayPowerController for display " + displayId);
                     }
                     return dpc.convertToAdjustedNits(brightnessFloat);
+                } else if (unit == BRIGHTNESS_UNIT_RAW && Flags.layoutParamsBrightnessUnit()) {
+                    return brightnessFloat;
                 } else {
                     throw new IllegalArgumentException("Invalid brightness unit: " + unit);
                 }

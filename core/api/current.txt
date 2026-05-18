@@ -21907,6 +21907,7 @@ package android.hardware.display {
     method public void unregisterDisplayListener(android.hardware.display.DisplayManager.DisplayListener);
     method public void unregisterTopologyListener(@NonNull java.util.function.Consumer<android.hardware.display.DisplayTopology>);
     field public static final int BRIGHTNESS_UNIT_PERCENTAGE = 1; // 0x1
+    field @FlaggedApi("com.android.server.display.feature.flags.layout_params_brightness_unit") public static final int BRIGHTNESS_UNIT_RAW = 3; // 0x3
     field @FlaggedApi("com.android.server.display.feature.flags.display_category_built_in") public static final String DISPLAY_CATEGORY_BUILT_IN_DISPLAYS = "android.hardware.display.category.BUILT_IN_DISPLAYS";
     field public static final String DISPLAY_CATEGORY_PRESENTATION = "android.hardware.display.category.PRESENTATION";
     field @FlaggedApi("android.xr.xr_manifest_entries") public static final String DISPLAY_CATEGORY_XR_PROJECTED = "android.hardware.display.category.XR_PROJECTED";
