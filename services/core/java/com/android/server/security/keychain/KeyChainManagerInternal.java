@@ -14,63 +14,18 @@
  * limitations under the License.
  */
 
-package com.android.server.security;
+package com.android.server.security.keychain;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ServiceSpecificException;
-import android.security.KeyChainManager;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
-
-import java.util.Objects;
 
 /**
  * @hide Provides APIs for the DevicePolicyManagerService. Only for use within the system server.
  */
 public abstract class KeyChainManagerInternal {
-
-    /**
-     * Encapsulates the identity and scope of a key pair in the KeyChain.
-     *
-     * @hide
-     */
-    public static final class KeyPairAlias {
-        @NonNull public final String alias;
-        public final int userId;
-        public final @KeyChainManager.KeyPairScope int scope;
-
-        public KeyPairAlias(
-                @NonNull String alias, int userId, @KeyChainManager.KeyPairScope int scope) {
-            this.alias = Objects.requireNonNull(alias);
-            this.userId = userId;
-            this.scope = scope;
-        }
-
-        @Override
-        public String toString() {
-            return "KeyPairAlias{ alias='"
-                    + alias
-                    + "', userId="
-                    + userId
-                    + ", scope="
-                    + scope
-                    + '}';
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
-            KeyPairAlias that = (KeyPairAlias) o;
-            return userId == that.userId && scope == that.scope && alias.equals(that.alias);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(alias, userId, scope);
-        }
-    }
 
     /**
      * Installs a key pair and certificate chain into KeyChain for the specified scope.

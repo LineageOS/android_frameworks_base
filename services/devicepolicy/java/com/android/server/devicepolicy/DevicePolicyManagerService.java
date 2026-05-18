@@ -539,7 +539,8 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.UserManagerInternal.UserRestrictionsListener;
 import com.android.server.pm.UserRestrictionsUtils;
 import com.android.server.pm.pkg.AndroidPackage;
-import com.android.server.security.KeyChainManagerInternal;
+import com.android.server.security.keychain.KeyChainManagerInternal;
+import com.android.server.security.keychain.KeyPairAlias;
 import com.android.server.storage.DeviceStorageMonitorInternal;
 import com.android.server.uri.NeededUriGrants;
 import com.android.server.uri.UriGrantsManagerInternal;
@@ -6418,8 +6419,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             final KeyChainManagerInternal keyChainLocalService =
                     LocalServices.getService(KeyChainManagerInternal.class);
 
-            KeyChainManagerInternal.KeyPairAlias keyPairAlias =
-                    new KeyChainManagerInternal.KeyPairAlias(
+            KeyPairAlias keyPairAlias =
+                    new KeyPairAlias(
                             keySpec.getKeystoreAlias(), caller.getUserId(), scope);
             KeymasterCertificateChain result = keyChainLocalService.generateKeyPair(
                     algorithm, keySpec, keyPairAlias);

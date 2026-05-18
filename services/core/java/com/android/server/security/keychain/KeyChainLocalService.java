@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.security;
+package com.android.server.security.keychain;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
