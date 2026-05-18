@@ -3509,11 +3509,11 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return;
         }
         if (mWinAnimator.mSurfaceControl != null) {
-            getPendingTransaction().remove(mWinAnimator.mSurfaceControl);
+            mWinAnimator.removeClientSurfaceWithSync(getPendingTransaction());
         }
         mWinAnimator.mSurfaceControl = isClientLocal()
                 ? new SurfaceControl(surface, "setClientSurface") : surface;
-        getPendingTransaction().reparent(surface, mSurfaceControl);
+        mWinAnimator.attachClientSurfaceWithSync(surface);
         mWinAnimator.resetDrawState();
         setHasSurface(true);
         mInputWindowHandle.forceChange();
@@ -3523,7 +3523,8 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             mLastConfigReportedToClient = true;
             // Because snapshot starting window finishes draw immediately, put the reparent in sync
             // transaction in case the transition starts before the pending transaction is applied.
-            if (mSyncState != SYNC_STATE_NONE) {
+            if (!com.android.window.flags.Flags.attachClientSurfaceWithSync()
+                    && mSyncState != SYNC_STATE_NONE) {
                 getSyncTransaction().reparent(surface, mSurfaceControl);
             }
         }
