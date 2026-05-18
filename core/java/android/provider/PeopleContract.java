@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -76,11 +77,9 @@ import java.util.List;
  * selection values (e.g. group lookup keys).
  *
  * <p>Batch queries are supported the same way as single queries.
- *
- * @hide
  */
 // TODO(b/461859503): Improve documentation for PeopleContract, and define flag for APIs.
-// @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+@FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
 public final class PeopleContract {
     private PeopleContract() {}
 
@@ -227,7 +226,7 @@ public final class PeopleContract {
      * }
      * </pre>
      */
-    // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Directory {
 
         /** This utility class cannot be instantiated */
@@ -292,7 +291,7 @@ public final class PeopleContract {
      * Other query selection types are optional but recommended based on app features. See {@link
      * Directory} for more details.
      */
-    // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Persons {
 
         /** This utility class cannot be instantiated */
@@ -343,7 +342,7 @@ public final class PeopleContract {
         public static final String CAPABILITY = "capability";
 
         /** Constants and builders for querying person records. */
-        // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+        @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
         public static final class Query {
             /** This utility class cannot be instantiated */
             private Query() {}
@@ -362,7 +361,7 @@ public final class PeopleContract {
             public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
 
             /** Builder for creating person query requests. */
-            // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+            @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
             public static final class Builder {
                 private final ArrayList<Bundle> mRequests = new ArrayList<>();
 
@@ -440,7 +439,7 @@ public final class PeopleContract {
     }
 
     /** Constants for querying group records (e.g., VoIP group chats). */
-    // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Groups {
         /** This utility class cannot be instantiated */
         private Groups() {}
@@ -475,7 +474,7 @@ public final class PeopleContract {
         public static final String LOOKUP_KEY = "lookup_key";
 
         /** Constants and builders for querying group records. */
-        // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+        @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
         public static final class Query {
             /** This utility class cannot be instantiated */
             private Query() {}
@@ -484,7 +483,7 @@ public final class PeopleContract {
             public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
 
             /** Builder for creating group query requests. */
-            // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+            @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
             public static final class Builder {
                 private final ArrayList<Bundle> mRequests = new ArrayList<>();
 
@@ -520,7 +519,7 @@ public final class PeopleContract {
     }
 
     /** Reachability capabilities for a person identity. */
-    // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Capability {
         /** This utility class cannot be instantiated */
         private Capability() {}
@@ -536,7 +535,7 @@ public final class PeopleContract {
     }
 
     /** Standard intents for interacting with People identities. */
-    // @FlaggedApi(FLAG_ENABLE_PEOPLE_CONTRACT)
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Intents {
         /** This utility class cannot be instantiated */
         private Intents() {}
