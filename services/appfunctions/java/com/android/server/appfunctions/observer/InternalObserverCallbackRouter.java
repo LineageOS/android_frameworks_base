@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.app.appfunctions.AppFunctionName;
 import android.app.appfunctions.AppFunctionStaticMetadataHelper;
 import android.app.appfunctions.IObserveAppFunctionChangesCallback;
+import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.AppSearchSchema;
 import android.app.appsearch.GetSchemaResponse;
 import android.app.appsearch.observer.DocumentChangeInfo;
@@ -357,6 +358,9 @@ class InternalObserverCallbackRouter {
     void shutDown() {
         mInternalCallbacks.kill();
         mExecutor.shutdown();
+        if (Flags.closeObserverSessionInRouter()) {
+            mFutureGlobalSearchSession.close();
+        }
     }
 
     void addCallback(

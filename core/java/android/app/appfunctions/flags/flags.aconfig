@@ -70,3 +70,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "close_observer_session_in_router"
+    namespace: "app_function"
+    description: "Close observer session in router"
+    bug: "513142500"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
