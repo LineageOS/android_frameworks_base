@@ -309,6 +309,7 @@ cc_defaults_for_libandroid_runtime {
                 "libasync_safe",
                 "libbinderthreadstateutils",
                 "libdmabufinfo",
+                "libelfpolicy",
                 "libgenfslabelsversion.ffi",
                 "libgui_aidl_static",
                 "libnativehelper_lazy",
@@ -332,6 +333,7 @@ cc_defaults_for_libandroid_runtime {
 
             shared_libs: [
                 "libbase",
+                "libelfutils",
                 "libharfbuzz_ng",
                 "liblog",
                 "libmediautils",
