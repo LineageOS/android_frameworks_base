@@ -35,6 +35,7 @@ import android.view.WindowManager
 import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
 import android.window.WindowContext
 import com.android.internal.policy.PhoneWindow
+import com.android.systemui.res.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -72,6 +73,7 @@ constructor(context: Context, @Assisted private val display: Display) {
                 privateFlags =
                     privateFlags or WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY
                 title = "ScreenshotUI"
+                accessibilityTitle = context.getString(R.string.screenshot_window_title)
             }
 
     val window: PhoneWindow = PhoneWindow(windowContext)
