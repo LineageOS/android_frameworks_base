@@ -951,6 +951,57 @@ public class ProcStateControllerTest {
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 
+    @Test
+    public void evaluatePreviousProcessPolicy_IsPreviousWithActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPreviousProcess(true)
+                .withHasActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+    }
+
+    @Test
+    public void evaluatePreviousProcessPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsPreviousProcess(true)
+                .withHasActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_LAST_ACTIVITY,
+                ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluatePreviousProcessPolicy_IsPreviousWithoutActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPreviousProcess(true)
+                .withHasActivities(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluatePreviousProcessPolicy_IsNotPrevious() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPreviousProcess(false)
+                .withHasActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
     /**
      * Asserts that while the individual policy evaluates to an expected high-priority state,
      * the overall process state evaluation (evaluateProcState) correctly bypasses these policies

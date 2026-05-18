@@ -335,6 +335,11 @@ final class ProcessGraph {
             return mProc == args.mOomGlobalState.getBackupTarget(mProc.userId);
         }
 
+        /** Returns {@code true} if this node is the previous process. */
+        boolean isPreviousProcess(@NonNull GlobalArgs args) {
+            return mProc == args.mOomGlobalState.getPreviousProcess();
+        }
+
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
         void forEachOutgoingEdge(@NonNull Consumer<GraphEdge> consumer) {
