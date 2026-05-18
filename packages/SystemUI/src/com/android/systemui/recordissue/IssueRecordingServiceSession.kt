@@ -69,19 +69,22 @@ class IssueRecordingServiceSession(
             withContext(backgroundContext) {
                 traceurConnection.startTracing(traceConfig)
                 issueRecordingState.isRecording = true
+                startTimeStore.markStartTime()
 
-                val params =
-                    ScreenRecordingParameters(
-                        captureTarget = null,
-                        displayId = Display.DEFAULT_DISPLAY,
-                        audioSource = ScreenRecordingAudioSource.NONE,
-                        shouldShowTaps = true,
-                        shouldShowSeconds = true,
-                        notificationId = notificationId,
-                        recordingStrings = IrsStrings(),
-                    )
+                if (screenRecord) {
+                    val params =
+                        ScreenRecordingParameters(
+                            captureTarget = null,
+                            displayId = Display.DEFAULT_DISPLAY,
+                            audioSource = ScreenRecordingAudioSource.NONE,
+                            shouldShowTaps = true,
+                            shouldShowSeconds = true,
+                            notificationId = notificationId,
+                            recordingStrings = IrsStrings(),
+                        )
 
-                screenRecordingServiceInteractor.startRecording(params)
+                    screenRecordingServiceInteractor.startRecording(params)
+                }
             }
         }
     }
@@ -99,7 +102,9 @@ class IssueRecordingServiceSession(
                 traceurConnection.stopTracing()
                 issueRecordingState.isRecording = false
 
-                screenRecordingServiceInteractor.stopRecording(stopReason)
+                if (screenRecord) {
+                    screenRecordingServiceInteractor.stopRecording(stopReason)
+                }
             }
         }
     }
@@ -138,5 +143,38 @@ class IssueRecordingServiceSession(
 
         dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
         panelInteractor.collapsePanels()
+    }
+
+    fun shareTracesOnly(notificationId: Int) {
+        coroutineScope.launch {
+            withContext(backgroundContext) {
+                notificationManager.cancelAsUser(
+                    null,
+                    notificationId,
+                    UserHandle(userContextProvider.userContext.userId),
+                )
+
+                val traceUri =
+                    startTimeStore.getFileUri(userContextProvider.userContext) ?: return@withContext
+
+                val traceUris: List<Uri> = listOf(traceUri)
+
+                if (takeBugReport) {
+                    traceUris.forEach {
+                        userContextProvider.userContext.grantUriPermission(
+                            SHELL_PACKAGE,
+                            it,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        )
+                    }
+                    iActivityManager.requestBugReportWithExtraAttachments(traceUris)
+                } else {
+                    traceurConnection.shareTraces(traceUris)
+                }
+            }
+
+            dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
+            panelInteractor.collapsePanels()
+        }
     }
 }

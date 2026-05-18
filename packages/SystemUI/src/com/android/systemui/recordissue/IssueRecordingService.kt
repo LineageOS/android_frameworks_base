@@ -17,9 +17,13 @@
 package com.android.systemui.recordissue
 
 import android.app.IActivityManager
+import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.media.projection.StopReason
 import android.net.Uri
 import android.os.IBinder
@@ -148,16 +152,34 @@ constructor(
                     takeBugReport = intent.getBooleanExtra(EXTRA_BUG_REPORT, false)
                     this.screenRecord = screenRecord
                     start(notificationId)
-                }
-                if (!screenRecord) {
-                    // If we don't want to record the screen, the ACTION_SHOW_START_NOTIF action
-                    // will circumvent the ScreenRecordingService's screen recording start code.
-                    return super.onStartCommand(Intent(ACTION_SHOW_START_NOTIF), flags, startId)
+
+                    if (!screenRecord) {
+                        val stopIntent =
+                            IssueRecordingService.getStopIntent(this@IssueRecordingService)
+                        val pendingStopIntent =
+                            PendingIntent.getService(
+                                this@IssueRecordingService,
+                                0,
+                                stopIntent,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                            )
+                        val notification = createTraceOnlyNotification(pendingStopIntent)
+                        startForeground(notificationId, notification)
+                    }
                 }
             }
             ACTION_STOP -> {
+                val notificationId = screenRecordingNotificationId
+                val screenRecordEnabled = session.screenRecord
+
                 session.stop(intent.getIntExtra(EXTRA_STOP_REASON, StopReason.STOP_UNKNOWN))
-                stopSelf()
+
+                if (!screenRecordEnabled) {
+                    if (notificationId != null) {
+                        session.shareTracesOnly(notificationId)
+                    }
+                    stopSelf()
+                }
             }
             else -> {}
         }
@@ -177,6 +199,40 @@ constructor(
             }
         }
         stopSelf()
+    }
+
+    private fun createTraceOnlyNotification(stopPendingIntent: PendingIntent): Notification {
+        val notificationManager =
+            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel =
+            NotificationChannel(
+                    CHANNEL_ID,
+                    getString(R.string.issuerecord_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                )
+                .apply { description = getString(R.string.issuerecord_channel_description) }
+        notificationManager.createNotificationChannel(channel)
+
+        val stopIcon = Icon.createWithResource(this, R.drawable.ic_stop)
+
+        val stopAction =
+            Notification.Action.Builder(
+                    stopIcon,
+                    getString(R.string.issuerecord_stop_label),
+                    stopPendingIntent,
+                )
+                .build()
+
+        return Notification.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.issuerecord_trace_only_title))
+            .setContentText(getString(R.string.issuerecord_trace_only_text))
+            .setSmallIcon(R.drawable.qs_record_issue_icon_on)
+            .setColorized(true)
+            .setColor(getColor(R.color.GM2_red_700))
+            .setOngoing(true)
+            .addAction(stopAction)
+            .setLocalOnly(true)
+            .build()
     }
 
     companion object {
