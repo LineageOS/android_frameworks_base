@@ -27,6 +27,7 @@
 #include <utils/RefBase.h>
 #include <utils/Timers.h>
 
+#include <chrono>
 #include <future>
 #include <mutex>
 
@@ -82,7 +83,7 @@ public:
     // Draw to software canvas, and return time to next draw.
     // 0 means the animation is not running.
     // -1 means the animation advanced to the final frame.
-    int drawStaging(SkCanvas* canvas);
+    std::chrono::milliseconds drawStaging(SkCanvas* canvas);
 
     // Returns true if the animation was started; false otherwise (e.g. it was
     // already running)
