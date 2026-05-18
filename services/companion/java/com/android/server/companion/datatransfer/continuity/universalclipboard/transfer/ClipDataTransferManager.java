@@ -35,13 +35,18 @@ import java.util.Objects;
 public class ClipDataTransferManager {
     private static final String TAG = ClipDataTransferManager.class.getSimpleName();
 
+    private final int mMaxChunkSize;
+    private final int mMaxChunkCount;
+    private final ClipDataEncoder mClipDataEncoder;
+
     @GuardedBy("mActiveTransfers")
     private final Map<String, byte[][]> mActiveTransfers = new ArrayMap<>();
 
-    private final ClipDataEncoder mClipDataEncoder;
-
-    public ClipDataTransferManager(@NonNull ClipDataEncoder clipDataEncoder) {
+    public ClipDataTransferManager(
+            @NonNull ClipDataEncoder clipDataEncoder, int maxChunkSize, int maxChunkCount) {
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
+        mMaxChunkSize = maxChunkSize;
+        mMaxChunkCount = maxChunkCount;
     }
 
     /**
@@ -54,6 +59,16 @@ public class ClipDataTransferManager {
      */
     public boolean startTransfer(@NonNull String transferId, int expectedChunkCount) {
         Objects.requireNonNull(transferId);
+
+        if (expectedChunkCount <= 0) {
+            Slog.w(TAG, "Metadata indicates no chunks to transfer.");
+            return false;
+        }
+
+        if (expectedChunkCount > mMaxChunkCount) {
+            Slog.w(TAG, "Metadata indicates more chunks than allowed.");
+            return false;
+        }
         synchronized (mActiveTransfers) {
             if (mActiveTransfers.containsKey(transferId)) {
                 Slog.w(TAG, "Transfer already exists for ID: " + transferId);
@@ -91,6 +106,11 @@ public class ClipDataTransferManager {
                 return null;
             }
 
+            if (chunk.length > mMaxChunkSize) {
+                Slog.w(TAG, "Chunk size is larger than allowed.");
+                return null;
+            }
+
             if (chunks[chunkId] != null) {
                 Slog.w(TAG, "Duplicate chunk ID: " + chunkId);
                 return null;
@@ -110,9 +130,7 @@ public class ClipDataTransferManager {
 
         try {
             EncodedClipData encodedClipData =
-                    new EncodedClipData.Builder()
-                            .readFromChunks(Arrays.asList(chunks))
-                            .build();
+                    new EncodedClipData.Builder().readFromChunks(Arrays.asList(chunks)).build();
             if (encodedClipData != null) {
                 return mClipDataEncoder.decode(encodedClipData);
             }
