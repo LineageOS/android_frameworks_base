@@ -146,16 +146,10 @@ constructor(
         private set
 
     val markupEnabled: Boolean? by
-        markupInteractor.enabled
-            .onEach { enabled ->
-                if (!enabled && detailsPopup == RecordDetailsPopupType.ColorSelector) {
-                    resetDetailsPopup()
-                }
-            }
-            .hydratedStateOf(
-                traceName = "SmallScreenCaptureRecordViewModel#markupEnabled",
-                initialValue = null,
-            )
+        markupInteractor.enabled.hydratedStateOf(
+            traceName = "SmallScreenCaptureRecordViewModel#markupEnabled",
+            initialValue = null,
+        )
     private val captureTargetModel by
         recordDetailsTargetInteractor.model.hydratedStateOf(
             traceName = "SmallScreenCaptureRecordViewModel#captureTargetModel",
