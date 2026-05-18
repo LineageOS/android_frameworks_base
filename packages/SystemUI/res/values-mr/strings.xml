@@ -1252,10 +1252,8 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"सुरू करू नका"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"शॉर्टकट सुरू करा"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"आयकन"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> हा कलर इन्व्हर्जन वापरण्यासाठीचा कीबोर्ड शॉर्टकट आहे. कलर इन्व्हर्जनमुळे फिकट रंगाच्या स्क्रीन गडद होतात. त्याचप्रमाणे, गडद रंगाच्या स्क्रीन फिकटदेखील होतात."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
-    <skip />
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"बाउन्स कीचा कीबोर्ड शॉर्टकट सुरू करायचा आहे का?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> हा बाउंस की वापरण्यासाठी कीबोर्ड शॉर्टकट आहे. यामुळे तुमच्या डिव्हाइसवर एकच की झटपट व वारंवार प्रेस केले जाणे टाळू शकते."</string>
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
@@ -1663,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• किमान एक डिव्हाइस किंवा डिव्हाइस पॅनल उपलब्ध आहे"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"टिपा घेण्यासंबंधित शॉर्टकट वापरण्याकरिता टिपांसाठीचे डीफॉल्ट अ‍ॅप निवडा"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"अ‍ॅप निवडा"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"इंस्टॉल केलेली टिपांची अ‍ॅप्स ही लॉक स्क्रीनवरील तुमच्या सद्य टिपांना अ‍ॅक्सेस करण्याची अनुमती देऊ शकतात"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ओके"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"लॉक स्‍क्रीनवरील टिपा"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"स्पर्श करा आणि धरून ठेवा शॉर्टकट"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"रद्द करा"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"आता स्क्रीन स्विच करा"</string>

@@ -1252,10 +1252,8 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Να μην ενεργοποιηθεί"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Ενεργοποίηση συντόμευσης"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"Ο συνδυασμός <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"εικονίδιο"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> είναι η συντόμευση πληκτρολογίου για τη χρήση της αντιστροφής χρωμάτων. Η αντιστροφή χρωμάτων μετατρέπει τις ανοιχτόχρωμες οθόνες σε σκουρόχρωμες. Επίσης, μετατρέπει τις σκουρόχρωμες οθόνες σε ανοιχτόχρωμες."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
-    <skip />
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Ενεργοποίηση συντόμευσης πληκτρολογίου για τα ελαστικά πλήκτρα;"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"Ο συνδυασμός <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"εικονίδιο"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> είναι η συντόμευση πληκτρολογίου για τη χρήση των ελαστικών πλήκτρων. Με αυτόν τον τρόπο, η συσκευή παραβλέπει τα γρήγορα, επαναλαμβανόμενα πατήματα του ίδιου πλήκτρου."</string>
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
@@ -1663,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Διατίθεται τουλάχιστον μία συσκευή ή ένα πλαίσιο συσκευής"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Επιλέξτε μια προεπιλεγμένη εφαρμογή σημειώσεων για να χρησιμοποιήσετε τη συντόμευση δημιουργίας σημειώσεων"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Επιλογή εφαρμογής"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Οι εγκατεστημένες εφαρμογές σημειώσεων ενδέχεται να επιτρέπουν την πρόσβαση στις υπάρχουσες σημειώσεις σας στην οθόνη κλειδώματος"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ΟΚ"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Σημειώσεις στην οθόνη κλειδώματος"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Παρατεταμένο άγγιγμα συντόμευσης"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Ακύρωση"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Εναλλαγή οθονών τώρα"</string>

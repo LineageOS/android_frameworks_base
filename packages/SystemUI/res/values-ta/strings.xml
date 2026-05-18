@@ -1252,10 +1252,8 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"ஆன் செய்ய வேண்டாம்"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"ஷார்ட்கட்டை ஆன் செய்"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ஐகான்"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> என்பது கலர் இன்வெர்ஷனைப் பயன்படுத்துவதற்கான கீபோர்டு ஷார்ட்கட்டாகும். கலர் இன்வெர்ஷன் லைட் ஸ்கிரீன்களை டார்க்காக மாற்றும். அதேபோன்று டார்க் ஸ்கிரீன்களை லைட்டாக மாற்றும்."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
-    <skip />
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"பவுன்ஸ் பட்டன்களுக்கான கீபோர்டு ஷார்ட்கட்டை ஆன் செய்யவா?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ஐகான்"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> என்பது பவுன்ஸ் பட்டன்களைப் பயன்படுத்துவதற்கான கீபோர்டு ஷார்ட்கட்டாகும். ஒரே பட்டனை விரைவாகத் தொடர்ந்து அழுத்துவதைப் புறக்கணிக்க உங்கள் சாதனத்தை இது அனுமதிக்கிறது."</string>
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
@@ -1663,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• குறைந்தபட்சம் ஒரு சாதனம் அல்லது சாதனப் பேனலாவது இருக்கிறது"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"குறிப்பெடுத்தல் ஷார்ட்கட்டைப் பயன்படுத்த, குறிப்பெடுப்பதற்கான இயல்புநிலை ஆப்ஸைத் தேர்ந்தெடுக்கவும்"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ஆப்ஸைத் தேர்ந்தெடு"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"நிறுவப்பட்ட குறிப்புகள் ஆப்ஸ் பூட்டுத் திரையில் ஏற்கெனவே உள்ள உங்கள் குறிப்புகளுக்கான அணுகலை வழங்கலாம்"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"சரி"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"பூட்டுத் திரையில் குறிப்புகள்"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ஷார்ட்கட்டை தொட்டுப் பிடிக்கவும்"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"ரத்துசெய்"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"இப்போது திரைகளை மாற்றவா?"</string>

@@ -1252,10 +1252,8 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Nemoj uključiti"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Uključi prečac"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> tipkovni je prečac za upotrebu inverzije boja. Uz inverziju boja svijetli zasloni postaju tamni. Isto tako, tamni zasloni postaju svijetli."</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
-    <skip />
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Želite li uključiti tipkovni prečac za zanemarivanje slučajnih pritisaka tipki?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je tipkovni prečac za upotrebu zanemarivanja slučajnih pritisaka tipki. To omogućuje uređaju da zanemari brzo ponovljene pritiske iste tipke."</string>
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
@@ -1663,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Dostupan je najmanje jedan uređaj ili ploča uređaja"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Odaberite zadanu aplikaciju za bilješke da biste koristili prečac za pisanje bilježaka"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Odaberite aplikaciju"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Instalirane aplikacije za bilješke mogu omogućiti pristup vašim postojećim bilješkama na zaključanom zaslonu"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"U redu"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Bilješke na zaključanom zaslonu"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Dodirnite i zadržite prečac"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Odustani"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Promijenite zaslon odmah"</string>
