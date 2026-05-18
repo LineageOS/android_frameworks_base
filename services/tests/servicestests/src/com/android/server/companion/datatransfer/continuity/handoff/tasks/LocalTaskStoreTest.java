@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
@@ -28,8 +29,8 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
-import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -83,7 +84,8 @@ public class LocalTaskStoreTest extends TaskContinuityTest {
 
         List<RemoteTaskInfo> localTasks = mLocalTaskStore.getLocalTasks();
 
-        assertThat(localTasks).containsExactly(tasks[0].toRemoteTaskInfo(), tasks[1].toRemoteTaskInfo());
+        assertThat(localTasks)
+                .containsExactly(tasks[0].toRemoteTaskInfo(), tasks[1].toRemoteTaskInfo());
     }
 
     @Test

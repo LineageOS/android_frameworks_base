@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.messages;
+package com.android.server.companion.datatransfer.continuity.handoff.messages;
 
 import android.app.HandoffActivityData;
 import android.content.ComponentName;
@@ -22,6 +22,10 @@ import android.net.Uri;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
+
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
+
 import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;

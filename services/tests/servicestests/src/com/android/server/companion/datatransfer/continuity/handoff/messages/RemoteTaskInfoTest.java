@@ -14,33 +14,29 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.messages;
+package com.android.server.companion.datatransfer.continuity.handoff.messages;
 
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
-import java.util.Arrays;
+
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
-public class TaskStackBroadcastMessageTest extends ProtoTest<TaskStackBroadcastMessage> {
+public class RemoteTaskInfoTest extends ProtoTest<RemoteTaskInfo> {
 
     @Override
-    protected Proto.Builder<TaskStackBroadcastMessage> newBuilder() {
-        return new TaskStackBroadcastMessage.Builder();
+    protected Proto.Builder<RemoteTaskInfo> newBuilder() {
+        return new RemoteTaskInfo.Builder();
     }
 
     @Test
-    public void testRoundTrip_notEmpty_works() throws Exception {
+    public void testWriteAndRead_roundTrip_works() throws Exception {
         verifyRoundTrip(
-                new TaskStackBroadcastMessage(
-                        Arrays.asList(
-                                new RemoteTaskInfo(
-                                        1,
-                                        "package_name",
-                                        true,
-                                        50,
-                                        new HandoffOptions(true, true)))));
+                new RemoteTaskInfo(1, "package_name", true, 100L, new HandoffOptions(true, true)));
     }
 }

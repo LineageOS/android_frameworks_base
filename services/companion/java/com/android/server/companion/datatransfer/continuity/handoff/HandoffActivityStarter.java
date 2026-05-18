@@ -30,9 +30,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.Slog;
+
 import com.android.server.LocalServices;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffActivityDataMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

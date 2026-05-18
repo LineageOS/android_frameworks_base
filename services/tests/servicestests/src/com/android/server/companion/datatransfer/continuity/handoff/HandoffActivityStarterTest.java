@@ -40,7 +40,7 @@ import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import com.android.server.LocalServices;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffActivityDataMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import java.util.List;
 import java.util.UUID;

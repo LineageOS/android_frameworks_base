@@ -20,7 +20,15 @@ import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.net.Uri;
 import android.os.PersistableBundle;
+
 import com.android.framework.protobuf.ByteString;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 

@@ -27,17 +27,15 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.util.Slog;
 
 import com.android.server.LocalServices;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
-import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Returns a list of {@link RemoteTaskInfo} for available tasks on the local device.
- */
+/** Returns a list of {@link RemoteTaskInfo} for available tasks on the local device. */
 public class LocalTaskStore {
 
     private static final String TAG = LocalTaskStore.class.getSimpleName();
@@ -50,9 +48,7 @@ public class LocalTaskStore {
         mContext = Objects.requireNonNull(context);
     }
 
-    /**
-     * Returns a list of {@link RemoteTaskInfo} for available tasks on the local device.
-     */
+    /** Returns a list of {@link RemoteTaskInfo} for available tasks on the local device. */
     @NonNull
     public List<RemoteTaskInfo> getLocalTasks() {
         List<RemoteTaskInfo> localTasks = new ArrayList<>();
