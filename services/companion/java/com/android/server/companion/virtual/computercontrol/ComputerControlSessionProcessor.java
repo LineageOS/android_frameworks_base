@@ -46,7 +46,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -389,11 +388,10 @@ public final class ComputerControlSessionProcessor {
         }
 
         // Organization-owned devices with managed profiles are allowed to use Computer Control
-        // if the parent profile allows it.
+        // on personal profile if nearby app streaming policy allows it.
         if (mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()) {
-            UserInfo userInfo = mUserManager.getUserInfo(userId);
-            return mDevicePolicyManager.getParentProfileInstance(userInfo)
-                    .getNearbyAppStreamingPolicy() != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
+            return mDevicePolicyManager.getNearbyAppStreamingPolicy(userId)
+                    != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
         }
         return true;
     }
