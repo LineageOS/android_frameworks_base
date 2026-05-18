@@ -423,6 +423,7 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
             boolean animate) {
         String notificationKey = entry.getKey();
         mLogger.logHandleClickAfterPanelCollapsed(entry);
+        onLaunchingActivityStarted();
 
         Runnable resumeAppSwitches = () -> {
             try {
@@ -456,6 +457,7 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
                     // Show work challenge, do not run PendingIntent and
                     // remove notification
                     mShadeController.collapseOnMainThread();
+                    onLaunchingActivityEnded();
                     return;
                 }
             }
@@ -474,6 +476,7 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
         if (canBubble) {
             mLogger.logExpandingBubble(entry);
             removeHunAfterClick(row);
+            onLaunchingActivityEnded();
             expandBubbleStackOnMainThread(entry);
         } else {
             startNotificationIntent(intent, fillInIntent, entry, row, animate, isActivityIntent);
@@ -860,5 +863,17 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
     @VisibleForTesting
     void setActivityIntentRepository(ActivityIntentRepository activityIntentRepository) {
         mActivityIntentRepository = activityIntentRepository;
+    }
+
+    private void onLaunchingActivityStarted() {
+        if (Flags.asyncNotificationLaunchIpc()) {
+            mNotificationShadeWindowController.setLaunchingActivity(true);
+        }
+    }
+
+    private void onLaunchingActivityEnded() {
+        if (Flags.asyncNotificationLaunchIpc()) {
+            mNotificationShadeWindowController.setLaunchingActivity(false);
+        }
     }
 }
