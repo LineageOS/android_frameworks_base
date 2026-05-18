@@ -21,9 +21,11 @@ import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 
 /**
  * Provide access to the policy metadata generated at compile time using information from the {@link
@@ -31,6 +33,21 @@ import java.util.Map;
  */
 @Hide
 public class GeneratedPolicyMetadata {
+    private static Map<PolicyIdentifier<?>, PolicyMetadata<?>> sPolicies = new HashMap<>();
+
+    private static final List<Supplier<Collection<PolicyMetadata<?>>>> sPolicySuppliers =
+            new CopyOnWriteArrayList<>();
+
+    /**
+     * Adds a supplier for policy metadata. This method is only used by the generated
+     * `SomePolicyGroup`Policies class' static initializer. It will be executed during the AOT
+     * compilation time, so that policies are already initialized during the OS boot loading time.
+     */
+    @Hide
+    static void addPolicySupplier(Supplier<Collection<PolicyMetadata<?>>> policySupplier) {
+        sPolicySuppliers.add(policySupplier);
+    }
+
     /**
      * Get the policy metadata for a policy.
      *
@@ -42,11 +59,17 @@ public class GeneratedPolicyMetadata {
     @SuppressWarnings("unchecked")
     @NonNull
     public static <T> PolicyMetadata<T> getPolicyMetadata(@NonNull PolicyIdentifier<T> id) {
+        ensureInitialized();
         // This cast is safe since key and value used the same T during construction.
-        PolicyMetadata<T> metadata = (PolicyMetadata<T>) PolicyHolder.POLICIES.get(id);
+        PolicyMetadata<T> metadata = (PolicyMetadata<T>) sPolicies.get(id);
 
         if (metadata == null) {
-            throw new IllegalArgumentException("Policy identifier " + id + " could not be found");
+            throw new IllegalArgumentException(
+                    "Policy identifier "
+                            + id
+                            + " could not be found. If this is the first policy added to a new"
+                            + " grouping, please add new entries to"
+                            + " boot/boot-image-profile-extra.txt");
         }
 
         return metadata;
@@ -54,19 +77,24 @@ public class GeneratedPolicyMetadata {
 
     @NonNull
     public static Collection<PolicyMetadata<?>> getAllPolicyMetadata() {
-        return PolicyHolder.POLICIES.values();
+        ensureInitialized();
+        return sPolicies.values();
     }
 
-    // Initialize policies as late as possible by relying on the class loader loading them late.
-    private static class PolicyHolder {
-        static final Map<PolicyIdentifier<?>, PolicyMetadata<?>> POLICIES;
-
-        static {
-            Map<PolicyIdentifier<?>, PolicyMetadata<?>> builder = new HashMap<>();
-            for (PolicyMetadata<?> policy : Policies.loadPolicyMetadata()) {
-                builder.put(policy.getId(), policy);
+    private static void ensureInitialized() {
+        if (sPolicySuppliers.isEmpty()) {
+            if (sPolicies.isEmpty()) {
+                throw new IllegalStateException("No policies have been registered");
             }
-            POLICIES = Collections.unmodifiableMap(builder);
+            return;
+        }
+        synchronized (sPolicies) {
+            for (Supplier<Collection<PolicyMetadata<?>>> supplier : sPolicySuppliers) {
+                for (PolicyMetadata<?> policy : supplier.get()) {
+                    sPolicies.put(policy.getId(), policy);
+                }
+            }
+            sPolicySuppliers.clear();
         }
     }
 }

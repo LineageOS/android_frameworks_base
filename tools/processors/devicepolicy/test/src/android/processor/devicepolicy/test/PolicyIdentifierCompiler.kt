@@ -43,9 +43,10 @@ class PolicyIdentifierCompiler() {
 
     // Compiles the given java files, and returns the generated protobuf file
     fun compileExpectSuccess(vararg files: JavaFileObject): PolicyMetadataList {
-        assertThat(compilerWithoutProcessor.compile(files.asList())).succeeded()
+        val allFiles = files.toList() + HIDE_ANNOTATION_FILE
+        assertThat(compilerWithoutProcessor.compile(allFiles)).succeeded()
 
-        val (compilation, textProto) = compileWithProcessor(files.asList())
+        val (compilation, textProto) = compileWithProcessor(allFiles)
         assertThat(compilation).succeeded()
 
         checkNotNull(textProto) { "Generated policies.textproto file is missing" }
@@ -69,9 +70,10 @@ class PolicyIdentifierCompiler() {
         vararg files: JavaFileObject,
         expectedErrors: List<String>,
     ): Compilation {
-        assertThat(compilerWithoutProcessor.compile(files.asList())).succeeded()
+        val allFiles = files.toList() + HIDE_ANNOTATION_FILE
+        assertThat(compilerWithoutProcessor.compile(allFiles)).succeeded()
 
-        val (compilation, _) = compileWithProcessor(files.asList())
+        val (compilation, _) = compileWithProcessor(allFiles)
         assertThat(compilation).failed()
         expectedErrors.forEach { assertThat(compilation).hadErrorContaining(it) }
         return compilation
@@ -123,8 +125,9 @@ class PolicyIdentifierCompiler() {
                     public static final int RESOURCE_DEVICE_WIDE = 1;
                     public static final int RESOURCE_PER_USER = 2;
 
-                    // We don't actually do anything with this.
-                    public $className(String id) {}
+                    private final String mId;
+                    public $className(String id) { this.mId = id; }
+                    public String getId() { return mId; }
 
                     ${policies.trimIndent()}
                 }
@@ -152,6 +155,13 @@ class PolicyIdentifierCompiler() {
     }
 
     companion object {
+
+        val HIDE_ANNOTATION_FILE: JavaFileObject =
+            JavaFileObjects.forSourceLines(
+                "android.annotation.Hide",
+                "package android.annotation;",
+                "public @interface Hide {}",
+            )
 
         // Can be used by tests that do not care about the allowedDpcTypes field.
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =

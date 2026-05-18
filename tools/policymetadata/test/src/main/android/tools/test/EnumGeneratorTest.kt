@@ -60,7 +60,7 @@ class EnumGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_ENUM_POLICY"),
             code =
                 """
-                  policies.add(new EnumPolicyMetadata(
+                  new EnumPolicyMetadata(
                       /* id= */ MY_TEST_ENUM_POLICY,
                       /* allowedScopes= */ Set.of(
                           2
@@ -76,7 +76,7 @@ class EnumGeneratorTest {
                           5,
                           7
                       )
-                  ));
+                  )
                 """,
         )
     }
@@ -106,7 +106,7 @@ class EnumGeneratorTest {
             includes = listOf("java.lang.Integer"),
             code =
                 """
-                  policies.add(new EnumPolicyMetadata(
+                  new EnumPolicyMetadata(
                       /* id= */ MY_TEST_ENUM_POLICY,
                       /* allowedScopes= */ Set.of(
                           2
@@ -128,7 +128,7 @@ class EnumGeneratorTest {
                           5,
                           7
                       )
-                  ));
+                  )
                 """,
         )
     }

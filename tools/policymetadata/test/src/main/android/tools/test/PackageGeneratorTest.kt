@@ -17,8 +17,6 @@
 package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadata
-import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata
-import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata
 import android.tools.policymetadata.Generator
 import org.junit.Test
 
@@ -46,7 +44,7 @@ class PackageGeneratorTest {
             staticImports = listOf("a.b.c.MY_TEST_PACKAGE_POLICY"),
             code =
                 """
-                    policies.add(new PackagePolicyMetadata(
+                    new PackagePolicyMetadata(
                         /* id= */ MY_TEST_PACKAGE_POLICY,
                         /* allowedScopes= */ Set.of(
                             2
@@ -57,7 +55,7 @@ class PackageGeneratorTest {
                         /* allowedDpcTypes= */ Set.of(),
                         /* featureFlag= */ null,
                         /* resolutionMechanism= */ null
-                    ));
+                    )
                 """,
         )
     }
@@ -76,7 +74,7 @@ class PackageGeneratorTest {
             staticImports = listOf("a.b.c.MY_TEST_PACKAGE_POLICY"),
             code =
                 """
-                  policies.add(new PackagePolicyMetadata(
+                  new PackagePolicyMetadata(
                       /* id= */ MY_TEST_PACKAGE_POLICY,
                       /* allowedScopes= */ Set.of(),
                       /* affectedResource= */ 0,
@@ -85,7 +83,7 @@ class PackageGeneratorTest {
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable()
-                  ));
+                  )
                 """,
         )
     }

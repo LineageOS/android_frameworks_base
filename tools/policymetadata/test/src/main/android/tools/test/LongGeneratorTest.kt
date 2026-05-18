@@ -42,7 +42,7 @@ class LongGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_LONG_POLICY"),
             code =
                 """
-                  policies.add(new LongPolicyMetadata(
+                  new LongPolicyMetadata(
                       /* id= */ MY_TEST_LONG_POLICY,
                       /* allowedScopes= */ Set.of(
                           2
@@ -55,7 +55,7 @@ class LongGeneratorTest {
                       /* resolutionMechanism= */ null,
                       /* minValue= */ Long.MIN_VALUE,
                       /* maxValue= */ Long.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
@@ -76,7 +76,7 @@ class LongGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.LONG_POLICY"),
             code =
                 """
-                  policies.add(new LongPolicyMetadata(
+                  new LongPolicyMetadata(
                       /* id= */ LONG_POLICY,
                       /* allowedScopes= */ Set.of(),
                       /* affectedResource= */ 0,
@@ -87,7 +87,7 @@ class LongGeneratorTest {
                       /* resolutionMechanism= */ null,
                       /* minValue= */ 10L,
                       /* maxValue= */ 100L
-                  ));
+                  )
                 """,
         )
     }
@@ -106,7 +106,7 @@ class LongGeneratorTest {
             staticImports = listOf("test.package.MY_TEST_LONG_POLICY"),
             code =
                 """
-                  policies.add(new LongPolicyMetadata(
+                  new LongPolicyMetadata(
                       /* id= */ MY_TEST_LONG_POLICY,
                       /* allowedScopes= */ Set.of(),
                       /* affectedResource= */ 0,
@@ -117,7 +117,7 @@ class LongGeneratorTest {
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable(),
                       /* minValue= */ Long.MIN_VALUE,
                       /* maxValue= */ Long.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
