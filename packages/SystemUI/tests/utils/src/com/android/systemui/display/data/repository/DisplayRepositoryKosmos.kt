@@ -73,6 +73,8 @@ import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.homeStatusBar
 import com.android.systemui.statusbar.policy.statusBarConfigurationController
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.avControlsChipInteractor
+import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatusIconCache
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.sharedSystemStatusIconCache
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.statusbar.ui.systemBarUtilsState
 import com.android.systemui.statusbar.window.StatusBarWindowStateController
@@ -140,6 +142,9 @@ fun Kosmos.createFakeDisplaySubcomponent(
         this.systemDecorationsSubcomponentRepository
     },
     foldPostureInteractor: () -> FoldPostureInteractor = { this.foldPostureInteractor },
+    sharedSystemStatusIconCache: () -> SharedSystemStatusIconCache = {
+        this.sharedSystemStatusIconCache
+    },
 ): ReferenceSysUIDisplaySubcomponent {
     return object : ReferenceSysUIDisplaySubcomponent {
         override val displayCoroutineScope: CoroutineScope
@@ -159,6 +164,9 @@ fun Kosmos.createFakeDisplaySubcomponent(
 
         override val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel
             get() = ongoingActivityChipsViewModel()
+
+        override val sharedSystemStatusIconCache: SharedSystemStatusIconCache
+            get() = sharedSystemStatusIconCache()
 
         override val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor
             get() = homeStatusBarVisibilityInteractor()

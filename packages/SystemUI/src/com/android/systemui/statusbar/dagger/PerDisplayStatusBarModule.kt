@@ -61,6 +61,7 @@ import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HeadlineItems
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractorImpl
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.NoOpAvControlsChipInteractor
+import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatusIconCache
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
@@ -126,6 +127,11 @@ interface PerDisplayStatusBarModule {
     fun ongoingActivityChipsViewModel(
         impl: OngoingActivityChipsViewModel
     ): OngoingActivityChipsViewModel
+
+    @Binds
+    @PerDisplaySingleton
+    @DisplayAware
+    fun sharedSystemStatusIconCache(impl: SharedSystemStatusIconCache): SharedSystemStatusIconCache
 
     @Binds
     @DisplayAware

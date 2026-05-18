@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import com.android.systemui.statusbar.phone.SysuiDarkIconDispatcher
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
+import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatusIconCache
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.statusbar.window.StatusBarWindowStateController
 import dagger.BindsInstance
@@ -74,6 +75,8 @@ interface SystemUIDisplaySubcomponent {
     @get:DisplayAware val statusBarWindowStateController: StatusBarWindowStateController
 
     @get:DisplayAware val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel
+
+    @get:DisplayAware val sharedSystemStatusIconCache: SharedSystemStatusIconCache
 
     @get:DisplayAware val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor
 

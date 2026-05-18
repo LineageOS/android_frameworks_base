@@ -24,39 +24,41 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * A cache for system status icons to optimize memory usage, specifically for VectorPainter. It
  * stores rasterized [ImageBitmap] instances of drawables to avoid re-rasterization and reduce
  * memory churn when drawing icons in Compose.
  */
-@SysUISingleton
-class SharedSystemStatusIconCache @Inject constructor(@Application private val context: Context) {
-    private val cache = LruCache<Int, ImageBitmap>(12)
+@PerDisplaySingleton
+class SharedSystemStatusIconCache @Inject constructor(@DisplayAware private val context: Context) {
+    private val cache = LruCache<Pair<Int, Int>, ImageBitmap>(12)
 
     /**
      * Retrieves the [ImageBitmap] for the given drawable resource ID from the cache, or loads and
-     * rasterizes it if not present.
+     * rasterizes it at the specified [targetHeight] if not present.
      */
-    fun getIconBitmap(@DrawableRes resId: Int): ImageBitmap {
-        return cache.get(resId)
+    fun getIconBitmap(@DrawableRes resId: Int, targetHeight: Int): ImageBitmap {
+        val key = Pair(resId, targetHeight)
+        return cache.get(key)
             ?: run {
                 val drawable = context.getDrawable(resId)!!
-                val bitmap =
-                    Bitmap.createBitmap(
-                        drawable.intrinsicWidth,
-                        drawable.intrinsicHeight,
-                        Bitmap.Config.ARGB_8888,
-                    )
+                val intrWidth = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 1
+                val intrHeight = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 1
+                val heightPx = if (targetHeight > 0) targetHeight else intrHeight
+                val aspectRatio = intrWidth.toFloat() / intrHeight.toFloat()
+                val widthPx = (heightPx * aspectRatio).roundToInt().let { if (it > 0) it else 1 }
+                val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
                 drawable.setBounds(0, 0, canvas.width, canvas.height)
                 drawable.draw(canvas)
 
                 val imageBitmap = bitmap.asImageBitmap()
-                cache.put(resId, imageBitmap)
+                cache.put(key, imageBitmap)
                 imageBitmap
             }
     }

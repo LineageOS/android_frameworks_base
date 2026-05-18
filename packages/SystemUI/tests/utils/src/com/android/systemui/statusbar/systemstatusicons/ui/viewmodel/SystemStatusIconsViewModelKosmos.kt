@@ -30,6 +30,7 @@ import com.android.settingslib.notification.modes.TestModeBuilder
 import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
+import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.audio.audioManager
 import com.android.systemui.statusbar.getCommandQueueCallback
@@ -87,7 +88,7 @@ val Kosmos.systemStatusIconsViewModelFactory by
                 systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
             ): SystemStatusIconsViewModelImpl =
                 SystemStatusIconsViewModelImpl(
-                    sharedSystemStatusIconCache = sharedSystemStatusIconCache,
+                    perDisplaySubcomponentRepository = displaySubcomponentPerDisplayRepository,
                     context = context,
                     systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
                     orderedIconSlotNamesInteractor = orderedIconSlotNamesInteractor,
