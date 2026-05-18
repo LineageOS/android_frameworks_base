@@ -18,20 +18,21 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtuáliseszköz-kezelő"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="1970509993635617382">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; appnak a képernyő-automatizálást?"</string>
-    <string name="request_computer_control_access_per_app_consent_dialog_title" msgid="8118885324223570680">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; appnak a képernyő-automatizálást a(z) &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; appal?"</string>
+    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
+    <skip />
     <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Ez az alkalmazás láthatja és használhatja más alkalmazások képernyőjének tartalmát, hogy segítsen Önnek a feladatok elvégzésében, még akkor is, ha az alkalmazások a háttérben futnak."</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Csak most"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Tiltás"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Engedélyezés mindig"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"A(z) <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> használja a következőt: <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
-    <string name="automated_app_launch_warning_dialog_description" msgid="5372128583106771831">"A feladat előrehaladásának megtekintéséhez nyissa meg a(z) <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> alkalmazást.<xliff:g id="EMPTY_LINE">
-
-</xliff:g>Ha most állítja le a feladatot, elveszítheti az elért előrehaladását. Az újraindításhoz nyissa meg a(z) <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> alkalmazást."</string>
+    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
+    <skip />
+    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
+    <skip />
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Feladat leállítása és app megnyitása"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Bezárás"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Fontos teendő"</string>
-    <string name="automated_app_launch_action_needed_description" msgid="6369097499526355638">"A feladat nem folytatható, mert a(z) <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> az Ön beavatkozását igényli."</string>
+    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
+    <skip />
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> megnyitása"</string>
-    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"Feladat leállítása és app megnyitása"</string>
 </resources>
