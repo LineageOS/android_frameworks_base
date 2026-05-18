@@ -27,6 +27,7 @@ filegroup {
     name: "wm_shell-sources",
     srcs: [
         "src/**/*.java",
+        "src/**/*.kt",
     ],
     path: "src",
 }
@@ -40,15 +41,6 @@ java_library {
         local_include_dirs: ["shared/src/"],
     },
     static_libs: ["WindowManager-Shell-shared"],
-}
-
-// TODO(b/168581922) protologtool do not support kotlin(*.kt)
-filegroup {
-    name: "wm_shell-sources-kt",
-    srcs: [
-        "src/**/*.kt",
-    ],
-    path: "src",
 }
 
 java_genrule {
@@ -90,10 +82,13 @@ android_library {
     name: "WindowManager-Shell",
     defaults: ["WindowManager-Shell-defaults"],
     srcs: [
-        // TODO(b/168581922) protologtool do not support kotlin(*.kt)
-        ":wm_shell-sources-kt",
         ":wm_shell_protolog_src",
         "src/com/android/wm/shell/EventLogTags.logtags",
+        // Workaround for Soong to actually run the annotation processor on the Kotlin sources in
+        // the srcjar. If there are no Kotlin files eexplicitly mentioned in here, the Kotlin
+        // compilation logic is skipped completely by Soong.
+        // See b/502929517
+        "src/com/android/wm/shell/protolog/Empty.kt",
     ],
 }
 
@@ -186,7 +181,6 @@ android_library {
     name: "WindowManager-Shell-untransformed",
     defaults: ["WindowManager-Shell-defaults"],
     srcs: [
-        ":wm_shell-sources-kt",
         ":wm_shell-sources",
         "src/com/android/wm/shell/EventLogTags.logtags",
     ],
