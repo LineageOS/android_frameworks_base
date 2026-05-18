@@ -9393,6 +9393,24 @@ public final class Settings {
                 "accessibility_hct_rect_prompt_status";
 
         /**
+         * Setting that specifies the status of the Color Correction migration
+         * one-time prompt.
+         * 0 = UNKNOWN
+         * 1 = PROMPT_SHOWN
+         * 2 = PROMPT_UNNECESSARY
+         */
+        @Hide
+        public static final String ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS =
+                "accessibility_color_correction_prompt_status";
+
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN = 0;
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN = 1;
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNNECESSARY = 2;
+
+        /**
          * The color contrast, float in [-1, 1], 1 being the highest contrast.
          */
         @Hide

@@ -25,6 +25,8 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_NONE;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 import static android.provider.Settings.Secure.NAVIGATION_MODE;
+import static android.provider.Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN;
+import static android.provider.Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN;
 import static android.security.advancedprotection.AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON;
@@ -1900,6 +1902,122 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreColorCorrectionShortcutTargets_flagOff_noBroadcast() {
+        final String daltonizerShortcut =
+                AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                /* restoredValue= */ daltonizerShortcut,
+                /* restoredFromSdk= */ Build.VERSION_CODES.BAKLAVA,
+                /* expectBroadcast= */ false);
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreColorCorrectionShortcutTargets_beforeCinnamonBun_sendsBroadcast() {
+        final String daltonizerShortcut =
+                AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                /* restoredValue= */ daltonizerShortcut,
+                /* restoredFromSdk= */ Build.VERSION_CODES.BAKLAVA,
+                /* expectBroadcast= */ true);
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreColorCorrectionShortcutTargets_cinnamonBun_noBroadcast() {
+        final String daltonizerShortcut =
+                AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                /* restoredValue= */ daltonizerShortcut,
+                /* restoredFromSdk= */ Build.VERSION_CODES.CINNAMON_BUN,
+                /* expectBroadcast= */ false);
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreColorCorrectionShortcutTargets_afterCinnamonBun_noBroadcast() {
+        final String daltonizerShortcut =
+                AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                /* restoredValue= */ daltonizerShortcut,
+                /* restoredFromSdk= */ (Build.VERSION_CODES.CINNAMON_BUN + 1),
+                /* expectBroadcast= */ false);
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreColorCorrectionShortcutTargets_promptAlreadyShown_noBroadcast() {
+        final String daltonizerShortcut =
+                AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN,
+                /* restoredValue= */ daltonizerShortcut,
+                /* restoredFromSdk= */ Build.VERSION_CODES.BAKLAVA,
+                /* expectBroadcast= */ false);
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags
+            .FLAG_IMPROVE_COLOR_CORRECTION_NON_DESKTOP)
+    public void restoreNonColorCorrectionShortcutTargets_noBroadcast() {
+        final String nonDaltonizerShortcut =
+                AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME.flattenToString();
+        verifyRestoreShortcutTargets(
+                /* restoredPromptStatus= */ ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                /* restoredValue= */ nonDaltonizerShortcut,
+                /* restoredFromSdk= */ Build.VERSION_CODES.BAKLAVA,
+                /* expectBroadcast= */ false);
+    }
+
+    private void verifyRestoreShortcutTargets(
+            int restoredPromptStatus,
+            String restoredValue,
+            int restoredFromSdk,
+            boolean expectBroadcast) {
+        final AccessibilityUserState userState = mA11yms.getCurrentUserState();
+
+        Settings.Secure.putIntForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                restoredPromptStatus,
+                userState.mUserId);
+
+        broadcastSettingRestored(
+                Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
+                restoredValue,
+                restoredFromSdk,
+                userState.mUserId);
+
+        if (expectBroadcast) {
+            ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+            ArgumentCaptor<UserHandle> userCaptor = ArgumentCaptor.forClass(UserHandle.class);
+            verify(mTestableContext.getMockContext())
+                    .sendBroadcastAsUser(intentCaptor.capture(), userCaptor.capture());
+
+            Intent capturedIntent = intentCaptor.getValue();
+            assertThat(capturedIntent.getAction()).isEqualTo(
+                    "com.android.settings.accessibility.ACTION_COLOR_CORRECTION_RESTORED");
+            assertThat(capturedIntent.getPackage()).isEqualTo("com.android.settings");
+            assertThat(capturedIntent.getFlags() & Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+                    .isEqualTo(0);
+            assertThat(userCaptor.getValue().getIdentifier()).isEqualTo(userState.mUserId);
+        } else {
+            verify(mTestableContext.getMockContext(), never())
+                    .sendBroadcastAsUser(any(Intent.class), any(UserHandle.class));
+        }
+    }
+
+    @Test
     public void onHandleForceStop_dontDoIt_packageEnabled_returnsTrue() {
         setupShortcutTargetServices();
         AccessibilityUserState userState = mA11yms.getCurrentUserState();
@@ -1967,6 +2085,7 @@ public class AccessibilityManagerServiceTest {
                 mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
+        putShortcutSettingForUser(HARDWARE, "", userState.mUserId);
         mA11yms.enableShortcutsForTargets(
                 true, HARDWARE, List.of(servicePrevious, otherPrevious), userState.mUserId);
 
@@ -2018,6 +2137,7 @@ public class AccessibilityManagerServiceTest {
                 mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
+        putShortcutSettingForUser(HARDWARE, "", userState.mUserId);
 
         broadcastSettingRestored(ShortcutUtils.convertToKey(HARDWARE),
                 /*newValue=*/combinedRestored, userState.mUserId);
@@ -3449,6 +3569,17 @@ public class AccessibilityManagerServiceTest {
                 .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
                 .putExtra(Intent.EXTRA_SETTING_NAME, setting)
                 .putExtra(Intent.EXTRA_SETTING_NEW_VALUE, newValue);
+        sendBroadcastToAccessibilityManagerService(intent, userId);
+        mTestableLooper.processAllMessages();
+    }
+
+    private void broadcastSettingRestored(String setting, String newValue,
+            int restoredFromSdk, @UserIdInt int userId) {
+        Intent intent = new Intent(Intent.ACTION_SETTING_RESTORED)
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+                .putExtra(Intent.EXTRA_SETTING_NAME, setting)
+                .putExtra(Intent.EXTRA_SETTING_NEW_VALUE, newValue)
+                .putExtra(Intent.EXTRA_SETTING_RESTORED_FROM_SDK_INT, restoredFromSdk);
         sendBroadcastToAccessibilityManagerService(intent, userId);
         mTestableLooper.processAllMessages();
     }
