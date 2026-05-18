@@ -74,6 +74,9 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +96,11 @@ public final class ComputerControlSessionProcessor {
     private static final ComponentName COMPUTER_CONTROL_CONSENT_ACTIVITY =
             ComponentName.createRelative("com.android.virtualdevicemanager",
                     ".RequestComputerControlAccessActivity");
+
+    private static final int MAXIMUM_FAILED_REQUESTS = 20;
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern(
+            "MM-dd HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
 
     // TODO(b/419548594): Make this configurable.
     @VisibleForTesting
@@ -122,6 +130,9 @@ public final class ComputerControlSessionProcessor {
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
     private final ArraySet<ComputerControlSessionImpl> mSessions = new ArraySet<>();
+
+    @GuardedBy("itself")
+    private final List<FailedRequest> mFailedRequests = new ArrayList<>();
 
     @GuardedBy("itself")
     private final List<SessionLifecycleListener> mSessionLifecycleListeners = new ArrayList<>();
@@ -693,6 +704,12 @@ public final class ComputerControlSessionProcessor {
     /** Notifies the client that session creation failed. */
     private void dispatchSessionCreationFailed(
             @NonNull ComputerControlSessionRequest request, int reason) {
+        synchronized (mFailedRequests) {
+            if (mFailedRequests.size() >= MAXIMUM_FAILED_REQUESTS) {
+                mFailedRequests.remove(0);
+            }
+            mFailedRequests.add(new FailedRequest(request, reason));
+        }
         try {
             request.callback().onSessionCreationFailed(reason);
         } catch (RemoteException e) {
@@ -716,6 +733,12 @@ public final class ComputerControlSessionProcessor {
         synchronized (mSessions) {
             for (int i = 0; i < mSessions.size(); i++) {
                 mSessions.valueAt(i).dump(fd, fout, args);
+            }
+        }
+        fout.println(indent + "Failed computer control session requests: ");
+        synchronized (mFailedRequests) {
+            for (int i = 0; i < mFailedRequests.size(); i++) {
+                fout.println(indent + "  " + mFailedRequests.get(i));
             }
         }
     }
@@ -869,5 +892,33 @@ public final class ComputerControlSessionProcessor {
                 IBinder token,
                 AttributionSource attributionSource,
                 VirtualDeviceParams params);
+    }
+
+    private static record FailedRequest(
+            @NonNull String name,
+            @NonNull String ownerPackageName,
+            @UserIdInt int ownerUserId,
+            int ownerUid,
+            @NonNull ComputerControlSessionParams params,
+            int failureReason,
+            long timestamp) {
+
+        FailedRequest(ComputerControlSessionRequest request, int failureReason) {
+            this(request.name(), request.ownerPackageName(), request.ownerUserId(),
+                    request.ownerUid(), request.params(), failureReason,
+                    System.currentTimeMillis());
+        }
+
+        @Override
+        public String toString() {
+            return DATE_FORMAT.format(Instant.ofEpochMilli(timestamp))
+                    + " FailedRequest{"
+                    + "name='" + name + '\''
+                    + ", ownerPackageName='" + ownerPackageName + '\''
+                    + ", ownerUserId=" + ownerUserId
+                    + ", ownerUid=" + ownerUid
+                    + ", params=" + params
+                    + "} - reason: " + failureReason;
+        }
     }
 }
