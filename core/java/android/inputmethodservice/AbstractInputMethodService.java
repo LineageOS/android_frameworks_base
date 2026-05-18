@@ -334,7 +334,12 @@ public abstract class AbstractInputMethodService extends WindowProviderService
     @Override
     @Nullable
     public final Bundle getWindowContextOptions() {
-        return super.getWindowContextOptions();
+        Bundle options = super.getWindowContextOptions();
+        if (options == null) {
+            options = new Bundle();
+        }
+        options.putBoolean(KEY_REPARENT_TO_DEFAULT_DISPLAY_WITH_DISPLAY_REMOVAL, true);
+        return options;
     }
 
     /** @hide */
