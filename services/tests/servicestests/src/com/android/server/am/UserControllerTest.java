@@ -19,6 +19,7 @@ package com.android.server.am;
 import static android.Manifest.permission.INTERACT_ACROSS_PROFILES;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+import static android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON;
 import static android.app.ActivityManager.STOP_USER_ON_SWITCH_FALSE;
 import static android.app.ActivityManager.STOP_USER_ON_SWITCH_TRUE;
 import static android.app.ActivityManagerInternal.ALLOW_FULL_ONLY;
@@ -2394,6 +2395,9 @@ public class UserControllerTest {
                 eq(INTERACT_ACROSS_USERS_FULL), anyInt(), anyInt(), anyInt(), anyBoolean()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS_SINGLETON), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mInjector.checkComponentPermission(
                 eq(INTERACT_ACROSS_USERS), anyInt(), anyInt(), anyInt(), anyBoolean()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mInjector.checkPermissionForPreflight(
@@ -2413,6 +2417,9 @@ public class UserControllerTest {
         // Has INTERACT_ACROSS_USERS.
         when(mInjector.checkComponentPermission(
                 eq(INTERACT_ACROSS_USERS_FULL), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS_SINGLETON), anyInt(), anyInt(), anyInt(), anyBoolean()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mInjector.checkComponentPermission(
                 eq(INTERACT_ACROSS_USERS), anyInt(), anyInt(), anyInt(), anyBoolean()))
@@ -2436,6 +2443,9 @@ public class UserControllerTest {
                 eq(INTERACT_ACROSS_USERS_FULL), anyInt(), anyInt(), anyInt(), anyBoolean()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS_SINGLETON), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mInjector.checkComponentPermission(
                 eq(INTERACT_ACROSS_USERS), anyInt(), anyInt(), anyInt(), anyBoolean()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mInjector.checkPermissionForPreflight(
@@ -2450,6 +2460,27 @@ public class UserControllerTest {
         checkHandleIncomingUser(user1a.id, user1b.id, ALLOW_NON_FULL_IN_PROFILE, false);
         checkHandleIncomingUser(user1a.id, user1b.id, ALLOW_FULL_ONLY, false);
         checkHandleIncomingUser(user1a.id, user1b.id, ALLOW_PROFILES_OR_NON_FULL, true);
+
+        // Has INTERACT_ACROSS_USERS_SINGLETON.
+        when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS_SINGLETON), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS_FULL), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mInjector.checkComponentPermission(
+                eq(INTERACT_ACROSS_USERS), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mInjector.checkPermissionForPreflight(
+                eq(INTERACT_ACROSS_PROFILES), anyInt(), anyInt(), any())).thenReturn(false);
+
+        mSetFlagsRule.enableFlags(
+                android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE);
+
+        checkHandleIncomingUser(user1a.id, user2.id, ALLOW_NON_FULL, true);
+        checkHandleIncomingUser(user1a.id, user2.id, ALLOW_NON_FULL_IN_PROFILE, true);
+        checkHandleIncomingUser(user1a.id, user2.id, ALLOW_FULL_ONLY, true);
+        checkHandleIncomingUser(user1a.id, user2.id, ALLOW_PROFILES_OR_NON_FULL, true);
     }
 
     private void checkHandleIncomingUser(int fromUser, int toUser, int allowMode, boolean pass) {
