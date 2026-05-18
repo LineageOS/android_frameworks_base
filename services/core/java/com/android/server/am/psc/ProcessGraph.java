@@ -385,6 +385,21 @@ final class ProcessGraph {
                     + args.mOomConstants.mContentProviderRetainTime;
         }
 
+        /** Returns whether this process is currently awake or running a remote animation. */
+        // LINT.IfChange(ProcessNode_isScreenOnOrAnimating)
+        @GuardedBy("mServiceLock")
+        boolean isScreenOnOrAnimating(@NonNull GlobalArgs args) {
+            return args.mOomGlobalState.isAwake() || isRunningRemoteAnimation();
+        }
+        // LINT.ThenChange(OomAdjuster.java:isScreenOnOrAnimatingLocked)
+
+        /** Returns whether this process is the one currently showing UI while dozing. */
+        // LINT.IfChange(ProcessNode_isVisibleDozeUiProcess)
+        boolean isVisibleDozeUiProcess(@NonNull GlobalArgs args) {
+            return mProc == args.mOomGlobalState.getShowingUiWhileDozingProcess();
+        }
+        // LINT.ThenChange(OomAdjuster.java:isVisibleDozeUiProcess)
+
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
         @GuardedBy({"mServiceLock", "mProcLock"})
@@ -590,7 +605,8 @@ final class ProcessGraph {
                     || getHasTopUi()
                     || getHasVisibleActivities());
             // LINT.ThenChange(
-            //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
+            //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
+            //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy)
         }
 
         @GuardedBy("mProcLock")

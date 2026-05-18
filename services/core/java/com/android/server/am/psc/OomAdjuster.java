@@ -1820,9 +1820,11 @@ public abstract class OomAdjuster {
     }
 
     @GuardedBy("mServiceLock")
+    // LINT.IfChange(isScreenOnOrAnimatingLocked)
     protected boolean isScreenOnOrAnimatingLocked(ProcessRecordInternal state) {
         return mGlobalState.isAwake() || state.isRunningRemoteAnimation();
     }
+    // LINT.ThenChange(ProcessGraph.java:ProcessNode_isScreenOnOrAnimating)
 
     protected boolean isBackupProcess(ProcessRecordInternal app) {
         return app == mGlobalState.getBackupTarget(app.userId);
@@ -1864,9 +1866,11 @@ public abstract class OomAdjuster {
         return mGlobalState.getHeavyWeightProcess() == proc;
     }
 
+    // LINT.IfChange(isVisibleDozeUiProcess)
     protected boolean isVisibleDozeUiProcess(ProcessRecordInternal proc) {
         return mGlobalState.getShowingUiWhileDozingProcess() == proc;
     }
+    // LINT.ThenChange(ProcessGraph.java:ProcessNode_isVisibleDozeUiProcess)
 
     protected boolean isPreviousProcess(ProcessRecordInternal proc) {
         return mGlobalState.getPreviousProcess() == proc;

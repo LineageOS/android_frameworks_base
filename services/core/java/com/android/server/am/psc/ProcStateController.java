@@ -18,6 +18,7 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
@@ -28,11 +29,14 @@ import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
+import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
@@ -254,6 +258,12 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning)
 
+        // LINT.IfChange(evaluateProcState_maxAdjBelowForeground)
+        if (node.getMaxAdj() <= FOREGROUND_APP_ADJ) {
+            return evaluateSystemProcessPolicy(edge, globalArgs);
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
+
         // Evaluate all the policies and return the minimum result.
         // TODO: b/479360024 - Implement other policies.
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
@@ -281,6 +291,50 @@ final class ProcStateController {
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
         return result;
     }
+
+    /**
+     * Evaluates the {@link ProcessState} for the system process policy.
+     *
+     * <p>A system process (defined as having a maximum OOM adjustment score of {@link
+     * Constants#FOREGROUND_APP_ADJ} or lower) is assigned a state based on its UI visibility:
+     * <ul>
+     *   <li>{@link ActivityManager#PROCESS_STATE_PERSISTENT_UI} if the screen is on or the process
+     *       is animating.</li>
+     *   <li>{@link ActivityManager#PROCESS_STATE_BOUND_FOREGROUND_SERVICE} if the screen is off and
+     *       it is not the process currently showing UI while dozing.</li>
+     *   <li>{@link ActivityManager#PROCESS_STATE_PERSISTENT} otherwise (e.g., system processes
+     *       without UI, or those showing UI while dozing).</li>
+     * </ul>
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current state and screen status.
+     * @return The evaluated {@link ProcessState} for the system process.
+     */
+    @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    // LINT.IfChange(ProcessEdge_evaluateSystemProcessPolicy)
+    static @ProcessState int evaluateSystemProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+
+        if (!node.hasUi()) {
+            return PROCESS_STATE_PERSISTENT;
+        }
+        if (node.isScreenOnOrAnimating(globalArgs)) {
+            // System processes with UI get a higher priority state when the screen is on.
+            return PROCESS_STATE_PERSISTENT_UI;
+        }
+        if (!node.isVisibleDozeUiProcess(globalArgs)) {
+            // System processes with UI that are not visible during doze are treated as
+            // bound foreground services.
+            return PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+        }
+
+        return PROCESS_STATE_PERSISTENT;
+    }
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
+    //     ProcessGraph.java:ProcessNode_updateHasUi)
 
     /**
      * Evaluates the {@link ProcessState} for the top app policy, which checks if the target

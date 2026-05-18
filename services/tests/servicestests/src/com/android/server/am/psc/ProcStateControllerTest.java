@@ -18,6 +18,7 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
@@ -28,12 +29,15 @@ import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 
+import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
@@ -257,6 +261,80 @@ public class ProcStateControllerTest {
 
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_SystemProcess_NoUi() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateSystemProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_SystemProcess_NoUi_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_PERSISTENT,
+                ProcStateController.evaluateSystemProcessPolicy(edge, mGlobalArgs));
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_SystemProcess_IsScreenOnOrAnimating() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(true)
+                .withIsScreenOnOrAnimating(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateSystemProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT_UI);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT_UI);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_SystemProcess_AsleepNotDoze() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(true)
+                .withIsScreenOnOrAnimating(false)
+                .withIsVisibleDozeUi(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateSystemProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_SystemProcess_AsleepDoze() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(true)
+                .withIsScreenOnOrAnimating(false)
+                .withIsVisibleDozeUi(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateSystemProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
     }
 
     @Test

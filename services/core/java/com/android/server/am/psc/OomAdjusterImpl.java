@@ -1345,6 +1345,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
         // LINT.ThenChange(
         //     CapabilityController.java:evaluateMaxAdjPolicy|
+        //     ProcStateController.java:evaluateProcState_maxAdjBelowForeground|
+        //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy|
         //     ProcessGraph.java:ProcessNode_updateHasUi)
 
         app.setSystemNoUi(false);

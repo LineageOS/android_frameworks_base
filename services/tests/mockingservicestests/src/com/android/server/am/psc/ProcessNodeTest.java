@@ -240,4 +240,48 @@ public final class ProcessNodeTest {
         mProcessNode.updateCachedFields(mArgs);
         assertThat(mProcessNode.hasUi()).isTrue();
     }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_Awake() {
+        when(mGlobalState.isAwake()).thenReturn(true);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(false);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_RunningRemoteAnimation() {
+        when(mGlobalState.isAwake()).thenReturn(false);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(true);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_NotAwakeNorAnimating() {
+        when(mGlobalState.isAwake()).thenReturn(false);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(false);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isFalse();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsVisibleDozeUiProcess_Matches() {
+        when(mGlobalState.getShowingUiWhileDozingProcess()).thenReturn(mProc);
+
+        assertThat(mProcessNode.isVisibleDozeUiProcess(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsVisibleDozeUiProcess_DoesNotMatch() {
+        ProcessRecordInternal otherProc = mock(ProcessRecordInternal.class);
+        when(mGlobalState.getShowingUiWhileDozingProcess()).thenReturn(otherProc);
+
+        assertThat(mProcessNode.isVisibleDozeUiProcess(mArgs)).isFalse();
+    }
 }
