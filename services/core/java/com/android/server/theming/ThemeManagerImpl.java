@@ -416,6 +416,34 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      * {@inheritDoc}
      */
     @Override
+    public void resetThemeSettings(int userId) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: resetThemeSettings");
+        try {
+            if (mEnvironment.shouldIgnoreEventForUser(userId, "resetThemeSettings")) return;
+
+            ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
+                    Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
+
+            if (mThemeSettingsManager.resetSettings(userId, resolver)) {
+                onThemeSettingsChanged(userId);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int getCurrentUserId() {
+        return mEnvironment.getCurrentUserId();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public void dump(PrintWriter pw) {
         pw.println("--- " + TAG + " ---");
         mStateManager.dump(pw);

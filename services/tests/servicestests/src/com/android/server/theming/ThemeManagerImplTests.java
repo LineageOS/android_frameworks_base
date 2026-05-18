@@ -775,4 +775,18 @@ public class ThemeManagerImplTests {
         // reflection
         // but we verify the interactions with managers above).
     }
+
+    @Test
+    public void resetThemeSettings_callsSettingsManager() {
+        int userId = 106;
+        // Ensure the state manager has a state for this user to avoid IllegalStateException
+        mStateManager.onUserLoad(userId, true, List.of(Color.BLUE), 0.5f, ThemeStyle.VIBRANT);
+        when(mThemeSettingsManager.resetSettings(eq(userId), any())).thenReturn(true);
+
+        mUnderTest.resetThemeSettings(userId);
+
+        verify(mThemeSettingsManager).resetSettings(eq(userId), any());
+        verify(mThemeSettingsManager).invalidateCache(userId);
+        verify(mStateManager).onStyleChange(userId, ThemeStyle.TONAL_SPOT); // default style
+    }
 }

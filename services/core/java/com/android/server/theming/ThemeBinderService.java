@@ -28,7 +28,10 @@ import android.content.theming.ThemeInfo;
 import android.content.theming.ThemeSettings;
 import android.os.Binder;
 import android.os.FabricatedOverlayInternal;
+import android.os.Process;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
 import android.os.UserHandle;
 
 import java.io.FileDescriptor;
@@ -120,6 +123,27 @@ public class ThemeBinderService extends IThemeManager.Stub {
 
     private int getCallingUserId() {
         return UserHandle.getUserId(Binder.getCallingUid());
+    }
+
+    @Override
+    public void onShellCommand(FileDescriptor in, FileDescriptor out,
+            FileDescriptor err, String[] args, ShellCallback callback,
+            ResultReceiver resultReceiver) {
+        final int callingUid = Binder.getCallingUid();
+        if (callingUid != Process.SHELL_UID && callingUid != Process.ROOT_UID) {
+            if (resultReceiver != null) {
+                resultReceiver.send(-1, null);
+            }
+            return;
+        }
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            new ThemeShellCommand(mContext, mLocalService)
+                    .exec(this, in, out, err, args, callback, resultReceiver);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     @Override

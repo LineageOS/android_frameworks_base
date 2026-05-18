@@ -186,6 +186,31 @@ public class ThemeSettingsManager {
     }
 
     /**
+     * Resets the theme settings for the specified user by removing them from storage and cache.
+     *
+     * @param userId          The ID of the user.
+     * @param contentResolver The content resolver to use.
+     * @return true if the settings were successfully removed.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public boolean resetSettings(@UserIdInt int userId, @NonNull ContentResolver contentResolver) {
+        try {
+            boolean success = Settings.Secure.putStringForUser(contentResolver,
+                    Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, null, userId);
+            if (success) {
+                synchronized (mLock) {
+                    mSettingsCache.remove(userId);
+                }
+            }
+            return success;
+        } catch (Exception e) {
+            Slog.w(TAG,
+                    "Error resetting theme settings for user " + userId + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Invalidates the settings cache for a specific user.
      * This forces the next getSettings call to read from disk.
      */
