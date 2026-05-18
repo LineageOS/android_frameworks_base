@@ -270,7 +270,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock lateinit var dragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler
     @Mock
     lateinit var toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler
-    @Mock lateinit var dragToDesktopTransitionHandler: DragToDesktopTransitionHandler
+    @Mock lateinit var dragToDesktopTransitionHandler: SpringDragToDesktopTransitionHandler
     @Mock lateinit var mMockDesktopImmersiveController: DesktopImmersiveController
     @Mock lateinit var mDesktopFullscreenRequestHandler: DesktopFullscreenRequestHandler
     @Mock lateinit var splitScreenController: SplitScreenController
@@ -4806,7 +4806,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
-        doReturn(true).whenever(desktopModeCompatPolicy)
+        doReturn(true)
+            .whenever(desktopModeCompatPolicy)
             .isPackageLaunchInFullscreen(fullscreenTask.topActivityInfo)
 
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
