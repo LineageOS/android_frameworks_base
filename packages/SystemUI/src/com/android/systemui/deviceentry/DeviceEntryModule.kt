@@ -48,4 +48,11 @@ abstract class DeviceEntryModule {
     abstract fun deviceUnlockedInteractorActivator(
         activator: DeviceUnlockedInteractor.Activator
     ): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(DeviceEntryUserPresentStartable::class)
+    abstract fun deviceEntryUserPresentStartable(
+        startable: DeviceEntryUserPresentStartable
+    ): CoreStartable
 }
