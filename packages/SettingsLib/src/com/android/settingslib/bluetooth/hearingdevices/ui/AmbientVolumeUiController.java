@@ -239,7 +239,7 @@ public class AmbientVolumeUiController implements
     }
 
     @Override
-    public void onSliderMuteChange(int side, boolean muted) {
+    public void onSliderMuteIconClick(int side, boolean muted) {
         final Set<BluetoothDevice> targetDevices = new ArraySet<>();
         if (side == SIDE_UNIFIED) {
             targetDevices.addAll(mSideToDeviceMap.values());

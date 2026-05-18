@@ -28,10 +28,13 @@ public interface AmbientVolumeUi extends ExpandableControlUi {
 
     /** Interface definition for a callback to be invoked when event happens in AmbientVolumeUi. */
     interface AmbientVolumeUiListener extends ExpandableControlUiListener {
-        /** Called when the mute state of the specified side is changed. */
-        void onSliderMuteChange(int side, boolean muted);
+        /** Called when the user clicks the mute icon of the specified side. */
+        void onSliderMuteIconClick(int side, boolean muted);
 
-        /** Called when the value of the slider of the specified side is changed. */
+        /**
+         * Called when the value of the slider of the specified side is changed by the user.
+         * This is strictly triggered by user drag gestures and is never called programmatically.
+         */
         void onSliderValueChange(int side, int value);
     }
 

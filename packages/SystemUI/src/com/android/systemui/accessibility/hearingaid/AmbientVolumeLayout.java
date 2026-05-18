@@ -297,7 +297,7 @@ public class AmbientVolumeLayout extends LinearLayout implements AmbientVolumeUi
             logMetrics(muted ? HearingDevicesUiEvent.HEARING_DEVICES_AMBIENT_MUTE
                     : HearingDevicesUiEvent.HEARING_DEVICES_AMBIENT_UNMUTE);
             if (mListener != null) {
-                mListener.onSliderMuteChange(side, muted);
+                mListener.onSliderMuteIconClick(side, muted);
             }
         });
         mSideToSliderMap.put(side, slider);

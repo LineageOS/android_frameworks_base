@@ -292,8 +292,8 @@ public class AmbientVolumeUiControllerTest {
     }
 
     @Test
-    public void onSliderMuteChange_unifiedMuted_propagateToSides() {
-        mController.onSliderMuteChange(SIDE_UNIFIED, true);
+    public void onSliderMuteIconClick_unifiedMuted_propagateToSides() {
+        mController.onSliderMuteIconClick(SIDE_UNIFIED, true);
 
         verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
         verify(mAmbientLayout).setSliderMuteState(SIDE_RIGHT, MUTE_MUTED);
