@@ -253,7 +253,7 @@ class AppCompatActivityRobot {
         final AppCompatCameraSimReqOrientationPolicy policy =
                 getTopCameraCompatSimReqOrientationPolicy();
         doReturn(enabled).when(policy).isCameraRunningAndWindowingModeEligible(
-                eq(mActivityStack.top()));
+                eq(mActivityStack.top()), anyBoolean());
     }
 
     void setTopActivityEligibleForOrientationOverride(boolean enabled) {

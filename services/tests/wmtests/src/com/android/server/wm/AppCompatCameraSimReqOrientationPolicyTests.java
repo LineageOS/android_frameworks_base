@@ -267,9 +267,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
 
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
 
-            robot.assertCompatibilityInfoNoCameraCompatMode();
-            robot.assertActivityRefreshRequested(false);
-            robot.assertActivityRefreshed(false);
+            robot.assertCompatibilityInfoNeverUpdated();
         });
     }
 
@@ -996,7 +994,8 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
 
         void checkIsCameraRunningAndWindowingModeEligible(boolean expected) {
             assertEquals(expected, cameraCompatFreeformPolicy()
-                    .isCameraRunningAndWindowingModeEligible(activity().top()));
+                    .isCameraRunningAndWindowingModeEligible(activity().top(),
+                            /* checkOrientation */ false));
         }
 
         void checkIsFreeformLetterboxingForCameraAllowed(boolean expected) {

@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_REFRESH;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION;
+import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_REFRESH_VIA_PAUSE;
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_ONLY_FOR_CAMERA;
 import static android.content.pm.ActivityInfo.OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA;
@@ -228,23 +229,49 @@ class AppCompatCameraOverrides {
             || !mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled()) {
             return false;
         }
-        if (!mCameraCompatAllowOrientationTreatmentOptProp
-                    .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
-                            OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+        if (mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled()
+                && mCameraCompatAllowOrientationTreatmentOptProp
+                        .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
+                                OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+            // If the app was opted-out from force-rotate camera compat treatment, respect that
+            // for the simulate-requested-orientation treatment. The app is either handling
+            // different rotations well without camera compat treatment, or it has severe issues
+            // when force-rotate treatment is applied, and simulate-requested-orientation
+            // treatment would likely cause the same issues.
+            // For a more granular control, use a separate per-app override for simulate-requested-
+            // -orientation treatment.
+            return !Flags.cameraCompatUnifyCameraPolicies()
+                    || mCameraCompatAllowOrientationTreatmentLegacyOptProp
+                    .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(
+                            mActivityRecord,
+                            OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
+        }
+        return false;
+    }
+
+    boolean shouldApplyCameraCompatSimReqOrientationOptIn() {
+        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()) {
             return false;
         }
-        // If the app was opted-out from force-rotate camera compat treatment, respect that
-        // for the simulate-requested-orientation treatment. The app is either handling
-        // different rotations well without camera compat treatment, or it has severe issues
-        // when force-rotate treatment is applied, and simulate-requested-orientation
-        // treatment would likely cause the same issues.
-        // For a more granular control, use a separate per-app override for simulate-requested-
-        // -orientation treatment.
-        return !Flags.cameraCompatUnifyCameraPolicies()
-                || mCameraCompatAllowOrientationTreatmentLegacyOptProp
-                .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(
-                        mActivityRecord,
-                        OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
+        if (Flags.cameraCompatEnableSimulateRequestedOrientationOverride()
+                && mCameraCompatAllowOrientationTreatmentOptProp
+                        .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(
+                                mActivityRecord,
+                                OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+            // If the app was opted-out from force-rotate camera compat treatment, respect that
+            // for the simulate-requested-orientation treatment. The app is either handling
+            // different rotations well without camera compat treatment, or it has severe issues
+            // when force-rotate treatment is applied, and simulate-requested-orientation
+            // treatment would likely cause the same issues.
+            // For a more granular control, use a separate per-app override for simulate-requested-
+            // -orientation treatment.
+            return !Flags.cameraCompatUnifyCameraPolicies()
+                    || mCameraCompatAllowOrientationTreatmentLegacyOptProp
+                    .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(
+                            mActivityRecord,
+                            OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION));
+        }
+        return false;
     }
 
     boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut() {
@@ -253,6 +280,17 @@ class AppCompatCameraOverrides {
         }
 
         return shouldApplyCameraCompatSimReqOrientationOptOut()
+                && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
+                .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
+                        CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
+    }
+
+    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptIn() {
+        if (!Flags.cameraCompatLandscapeCameraSupport()) {
+            return false;
+        }
+
+        return shouldApplyCameraCompatSimReqOrientationOptIn()
                 && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
                 .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
                         CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
@@ -310,6 +348,7 @@ class AppCompatCameraOverrides {
                 shouldRefreshActivityViaPauseForCameraCompat());
         proto.write(SHOULD_ALLOW_SIMULATE_REQUESTED_ORIENTATION_FOR_CAMERA_COMPAT,
                 shouldApplyCameraCompatSimReqOrientationOptOut());
+        // TODO(): add a proto for opt-in override.
     }
 
     static class AppCompatCameraOverridesState {
