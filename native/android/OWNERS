@@ -32,3 +32,6 @@ per-file input.cpp = file:/INPUT_OWNERS
 per-file performance_hint.cpp = file:/ADPF_OWNERS
 per-file system_health.cpp = file:/ADPF_OWNERS
 per-file thermal.cpp = file:/ADPF_OWNERS
+
+# MemoryBudgetManager
+per-file memory_budget_manager*.cpp = file:/MEMORY_BUDGET_OWNERS
