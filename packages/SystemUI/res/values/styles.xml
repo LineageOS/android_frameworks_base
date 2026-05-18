@@ -1535,6 +1535,15 @@
         <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
 
+    <style name="BluetoothDetails.Toggle" parent="BluetoothTileDialog.Device">
+        <item name="android:layout_height">wrap_content</item>
+        <!-- Use 0dp padding here so the layout file has total control over the math -->
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:background">@null</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+
     <style name="TextAppearance.BluetoothTileDialog">
         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
         <item name="android:textDirection">locale</item>

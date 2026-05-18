@@ -2235,8 +2235,8 @@
 
     <!-- Tile Details start -->
     <dimen name="tile_details_toggle_row_height">48dp</dimen>
-    <dimen name="bluetooth_details_toggle_row_margin_start">32dp</dimen>
-    <dimen name="bluetooth_details_toggle_row_margin_end">26dp</dimen>
+    <dimen name="bluetooth_details_toggle_row_margin_start">16dp</dimen>
+    <dimen name="bluetooth_details_toggle_row_margin_end">10dp</dimen>
     <dimen name="tile_details_switch_container_width">52dp</dimen>
     <dimen name="tile_details_switch_track_height">24dp</dimen>
     <!-- tile_details_bottom_padding (14dp)
