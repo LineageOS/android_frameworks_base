@@ -78,4 +78,14 @@ flag {
     is_fixed_read_only: true
     is_exported: true
 }
+
+flag {
+    name: "bal_use_common_allowlisted_component_logic"
+    namespace: "responsible_apis"
+    description: "Use same logic to determine allowlisted components for both caller and real caller."
+    bug: "492076535"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
 # keep-sorted end
