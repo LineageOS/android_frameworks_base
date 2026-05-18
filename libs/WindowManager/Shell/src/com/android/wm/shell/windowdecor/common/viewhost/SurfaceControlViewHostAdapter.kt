@@ -93,6 +93,9 @@ open class SurfaceControlViewHostAdapter(
         if (requireViewHost().view == null) {
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-setView")
             requireViewHost().setView(view, attrs)
+            if (callback != null) {
+                requireViewHost().relayout(attrs, callback)
+            }
             Trace.endSection()
         } else {
             check(requireViewHost().view == view) { "Changing view is not allowed" }
