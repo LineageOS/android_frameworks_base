@@ -429,3 +429,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "bubbles_throw_in_unexpected_state"
+    namespace: "multitasking"
+    description: "A dev flag for throwing exceptions in unexpected bubbles states"
+    bug: "513564543"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
