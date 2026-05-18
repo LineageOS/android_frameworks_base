@@ -23,6 +23,7 @@
     android:layout_gravity="bottom"
     android:layout_marginBottom="@dimen/notification_action_list_margin_bottom"
     android:minHeight="@dimen/notification_action_list_min_height"
+    android:forceHasOverlappingRendering="false"
     >
 
     <LinearLayout

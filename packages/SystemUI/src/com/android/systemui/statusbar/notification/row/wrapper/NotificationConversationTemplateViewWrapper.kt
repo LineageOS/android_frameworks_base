@@ -140,7 +140,6 @@ class NotificationConversationTemplateViewWrapper(
 
     override fun setNotificationFaded(faded: Boolean) {
         // Do not call super
-        NotificationFadeAware.setLayerTypeForFaded(expandBtn, faded)
         NotificationFadeAware.setLayerTypeForFaded(conversationIconContainer, faded)
     }
 

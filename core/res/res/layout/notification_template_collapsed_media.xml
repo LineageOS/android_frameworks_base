@@ -58,6 +58,7 @@
         android:layout_gravity="start"
         android:importantForAccessibility="no"
         android:focusable="false"
+        android:forceHasOverlappingRendering="false"
         />
 
     <LinearLayout
