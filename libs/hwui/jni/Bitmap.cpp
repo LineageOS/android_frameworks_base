@@ -509,7 +509,7 @@ static jobject Bitmap_copyAshmem(JNIEnv* env, jobject, jlong srcHandle) {
     Bitmap& original = wrapper->bitmap();
 
     SkColorType dstCT = src.colorType();
-    traceSliceBegin("Bitmap_copyAshmemConfig", original.getId(), src.computeByteSize(), src.width(),
+    traceSliceBegin("Bitmap_copyAshmem", original.getId(), src.computeByteSize(), src.width(),
                     src.height(), 0, -1, !src.isImmutable(), (int32_t)original.pixelStorageType());
     auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
     jobject ret = NULL;
@@ -517,18 +517,6 @@ static jobject Bitmap_copyAshmem(JNIEnv* env, jobject, jlong srcHandle) {
         ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
     }
     traceSliceEnd();
-    return ret;
-}
-
-static jobject Bitmap_copyAshmemConfig(JNIEnv* env, jobject, jlong srcHandle, jint dstConfigHandle) {
-    SkBitmap src;
-    reinterpret_cast<BitmapWrapper*>(srcHandle)->getSkBitmap(&src);
-    SkColorType dstCT = GraphicsJNI::legacyBitmapConfigToColorType(dstConfigHandle);
-    auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
-    if (!bitmap) {
-        return NULL;
-    }
-    jobject ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
     return ret;
 }
 
@@ -1410,7 +1398,6 @@ static const JNINativeMethod gBitmapMethods[] = {
         {"nativeCreateEmptyAshmemBitmap", "(IIIJ)Landroid/graphics/Bitmap;",
          (void*)Bitmap_createEmptyAshmemBitmap},
         {"nativeCopyAshmem", "(J)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmem},
-        {"nativeCopyAshmemConfig", "(JI)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmemConfig},
         {"nativeGetAshmemFD", "(J)I", (void*)Bitmap_getAshmemFd},
         {"nativeGetNativeFinalizer", "()J", (void*)Bitmap_getNativeFinalizer},
         {"nativeGetNativeNoop", "()J", (void*)Bitmap_getNativeNoop},

@@ -2829,7 +2829,6 @@ public final class Bitmap implements Parcelable {
     private static native Bitmap nativeCreateEmptyAshmemBitmap(int width, int height,
             int nativeConfig, long nativeColorSpace);
     private static native Bitmap nativeCopyAshmem(long nativeSrcBitmap);
-    private static native Bitmap nativeCopyAshmemConfig(long nativeSrcBitmap, int nativeConfig);
     private static native int nativeGetAshmemFD(long nativeBitmap);
     private static native long nativeGetNativeFinalizer();
     private static native long nativeGetNativeNoop();
