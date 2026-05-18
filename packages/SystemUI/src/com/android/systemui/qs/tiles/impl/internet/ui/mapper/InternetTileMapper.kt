@@ -61,12 +61,14 @@ constructor(
 
             when (val dataIcon = data.icon) {
                 is InternetTileIconModel.ResourceId -> {
-                    icon =
-                        Icon.Loaded(
-                            resources.getDrawable(dataIcon.resId, theme),
-                            contentDescription = null,
-                            dataIcon.resId,
-                        )
+                    if (dataIcon.resId != config.uiConfig.iconRes) {
+                        icon =
+                            Icon.Loaded(
+                                resources.getDrawable(dataIcon.resId, theme),
+                                contentDescription = null,
+                                dataIcon.resId,
+                            )
+                    }
                 }
 
                 is InternetTileIconModel.SignalLevel -> {
@@ -76,12 +78,14 @@ constructor(
                 }
 
                 is InternetTileIconModel.Satellite -> {
-                    icon =
-                        Icon.Loaded(
-                            resources.getDrawable(dataIcon.resourceIcon.resId, theme),
-                            contentDescription = null,
-                            dataIcon.resourceIcon.resId,
-                        )
+                    if (dataIcon.resourceIcon.resId != config.uiConfig.iconRes) {
+                        icon =
+                            Icon.Loaded(
+                                resources.getDrawable(dataIcon.resourceIcon.resId, theme),
+                                contentDescription = null,
+                                dataIcon.resourceIcon.resId,
+                            )
+                    }
                 }
             }
 
