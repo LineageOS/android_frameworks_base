@@ -496,7 +496,9 @@ static Bitmap* Bitmap_copyAshmemImpl(JNIEnv* env, SkBitmap& src, SkColorType& ds
         return NULL;
     }
     auto bitmap = allocator.getStorageObjAndReset();
-    bitmap->setImmutable();
+    if (bitmap) {
+        bitmap->setImmutable();
+    }
     return bitmap;
 }
 
@@ -510,7 +512,10 @@ static jobject Bitmap_copyAshmem(JNIEnv* env, jobject, jlong srcHandle) {
     traceSliceBegin("Bitmap_copyAshmemConfig", original.getId(), src.computeByteSize(), src.width(),
                     src.height(), 0, -1, !src.isImmutable(), (int32_t)original.pixelStorageType());
     auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
-    jobject ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
+    jobject ret = NULL;
+    if (bitmap) {
+        ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
+    }
     traceSliceEnd();
     return ret;
 }
@@ -520,6 +525,9 @@ static jobject Bitmap_copyAshmemConfig(JNIEnv* env, jobject, jlong srcHandle, ji
     reinterpret_cast<BitmapWrapper*>(srcHandle)->getSkBitmap(&src);
     SkColorType dstCT = GraphicsJNI::legacyBitmapConfigToColorType(dstConfigHandle);
     auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
+    if (!bitmap) {
+        return NULL;
+    }
     jobject ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
     return ret;
 }
