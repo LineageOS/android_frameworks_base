@@ -36,6 +36,7 @@ import android.widget.ImageView;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.icons.DotRenderer.IconShapeInfo;
@@ -220,6 +221,11 @@ public class BadgedImageView extends ConstraintLayout {
             // Update dot visibility, animating if we're no longer behind the stack.
             updateDotVisibility(flag == SuppressionFlag.BEHIND_STACK);
         }
+    }
+
+    @VisibleForTesting
+    public EnumSet<SuppressionFlag> getSuppressionFlags() {
+        return mDotSuppressionFlags;
     }
 
     /** Updates the visibility of the dot, animating if requested. */
