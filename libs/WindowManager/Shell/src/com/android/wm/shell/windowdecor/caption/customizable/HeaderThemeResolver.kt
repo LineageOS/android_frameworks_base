@@ -21,6 +21,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
+import com.android.window.flags.Flags
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.common.OPACITY_100
 import com.android.wm.shell.windowdecor.common.OPACITY_55
@@ -39,7 +40,7 @@ object HeaderThemeResolver {
     /** Helper to determine if the current task dictates a customizable header. */
     @VisibleForTesting
     fun isCustomHeader(taskInfo: RunningTaskInfo): Boolean {
-        if (taskInfo.isFullscreen) {
+        if (taskInfo.isFullscreen && !Flags.enableCustomHeaderInFullscreen()) {
             return false
         }
         return taskInfo.isTransparentCaptionBarAppearance
