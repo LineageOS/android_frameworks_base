@@ -98,12 +98,7 @@ final class PrimitiveDelayAdapter implements VibrationSegmentsAdapter {
             // Duration unknown, default to zero.
             return 0;
         }
-        int effectDuration = (int) segmentDuration;
-        if (segment instanceof PrimitiveSegment primitive) {
-            // Ignore primitive delays from effect duration.
-            effectDuration -= primitive.getDelay();
-        }
-        return effectDuration;
+        return (int) segmentDuration;
     }
 
     private static PrimitiveSegment toPrimitiveWithPause(PrimitiveSegment primitive, int pause) {

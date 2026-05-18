@@ -167,10 +167,11 @@ public class PrimitiveSegmentTest {
     }
 
     @Test
-    public void testDuration_withVibratorSupportingPrimitives_returnsVibratorDurationWithDelay() {
+    public void
+            testDuration_withVibratorSupportingPrimitives_returnsVibratorDurationWithoutDelay() {
         VibratorInfo vibratorInfo = createVibratorInfoWithSupportedPrimitive(
                 VibrationEffect.Composition.PRIMITIVE_CLICK, /* durationMs= */ 10);
-        assertEquals(15, new PrimitiveSegment(
+        assertEquals(10, new PrimitiveSegment(
                 VibrationEffect.Composition.PRIMITIVE_CLICK, 1, 5).getDuration(vibratorInfo));
     }
 

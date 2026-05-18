@@ -99,7 +99,7 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
             return getDuration();
         }
         int duration = vibratorInfo.getPrimitiveDuration(mPrimitiveId);
-        return duration > 0 ? duration + mDelay : getDuration();
+        return duration > 0 ? duration : getDuration();
     }
 
     /** @hide */
