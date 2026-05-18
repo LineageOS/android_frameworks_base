@@ -87,8 +87,6 @@ class SplitScreenTransitions {
 
     private Transitions.TransitionFinishCallback mFinishCallback = null;
     private SurfaceControl.Transaction mFinishTransaction;
-    private SplitScreen.SplitInvocationListener mSplitInvocationListener;
-    private Executor mSplitInvocationListenerExecutor;
 
     private SplitTransitionAnimations mSplitTransitionAnimations =
             new SplitTransitionAnimations();
@@ -418,10 +416,7 @@ class SplitScreenTransitions {
                     + " skip to start enter split transition since it already exist. ");
             return null;
         }
-        if (mSplitInvocationListenerExecutor != null && mSplitInvocationListener != null) {
-            mSplitInvocationListenerExecutor.execute(() -> mSplitInvocationListener
-                    .onSplitAnimationInvoked(true /*animationRunning*/));
-        }
+        mStageCoordinator.notifySplitAnimationStatus(true /*animationRunning*/);
         if (remoteTransition != null && remoteTransition.getAppThread() != null) {
             wct.setAnimationDelegate(remoteTransition.getAppThread().asBinder());
         }
@@ -442,10 +437,7 @@ class SplitScreenTransitions {
                     + " skip to start enter split transition since it already exist. ");
             return null;
         }
-        if (mSplitInvocationListenerExecutor != null && mSplitInvocationListener != null) {
-            mSplitInvocationListenerExecutor.execute(() -> mSplitInvocationListener
-                    .onSplitAnimationInvoked(true /*animationRunning*/));
-        }
+        mStageCoordinator.notifySplitAnimationStatus(true /*animationRunning*/);
         final IBinder transition = mTransitions.startTransition(transitType, wct, handler);
         setEnterTransition(transitType, transition, splitLaunchRequest, remoteTransition);
         return transition;
@@ -687,11 +679,6 @@ class SplitScreenTransitions {
         }
     }
 
-    public void registerSplitAnimListener(@NonNull SplitScreen.SplitInvocationListener listener,
-            @NonNull Executor executor) {
-        mSplitInvocationListener = listener;
-        mSplitInvocationListenerExecutor = executor;
-    }
 
     @VisibleForTesting
     SplitTransitionAnimations getSplitTransitionAnimations() {
