@@ -804,14 +804,15 @@ public class OomAdjusterImpl extends OomAdjuster {
         computeConnectionsLSP();
 
         if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
+
             final ArrayList<? extends ProcessRecordInternal> processes =
                     mProcessList.getLruProcessesLOSP();
             for (int i = processes.size() - 1; i >= 0; i--) {
-                processes.get(i).getProcessNode().updateCachedFields();
+                processes.get(i).getProcessNode().updateCachedFields(mGraphGlobalArgs);
             }
 
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
-                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
         // Capability computation needs updated process state values, so this should be after
@@ -960,12 +961,16 @@ public class OomAdjusterImpl extends OomAdjuster {
             mReachableNodes.clear();
         }
 
+        if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
+        }
         for (int i = 0, size = targets.size(); i < size; i++) {
             final ProcessNode node = targets.valueAt(i).getProcessNode();
             node.forEachIncomingEdge(mAddEdgeToUpdateConsumer);
 
             if (Flags.enableProcstateControllerComputation()) {
-                node.updateCachedFields();
+                node.updateCachedFields(mGraphGlobalArgs);
             }
         }
         for (int i = 0, size = reachables.size(); i < size; i++) {
@@ -974,8 +979,6 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Only triggers computations without using its result.
         if (Flags.enableProcstateControllerComputation()) {
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
-                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
@@ -1340,7 +1343,9 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCompletedAdjSeq(app.getAdjSeq());
             return;
         }
-        // LINT.ThenChange(CapabilityController.java:evaluateMaxAdjPolicy)
+        // LINT.ThenChange(
+        //     CapabilityController.java:evaluateMaxAdjPolicy|
+        //     ProcessGraph.java:ProcessNode_updateHasUi)
 
         app.setSystemNoUi(false);
 
