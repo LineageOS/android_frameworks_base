@@ -55,12 +55,11 @@ import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -163,32 +162,36 @@ constructor(
     private val showVolumeSlider = expandedAudioTileDetailsFeatureInteractor.isEnabled()
 
     val volumeSliderViewModel =
-        if (showVolumeSlider && volumeSliderCoroutineScope != null)
+        if (showVolumeSlider && volumeSliderCoroutineScope != null) {
             audioStreamSliderViewModelFactory.create(
                 AudioStreamSliderViewModel.FactoryAudioStreamWrapper(
                     SliderType.Stream(AudioStream(AudioManager.STREAM_MUSIC)).stream
                 ),
                 volumeSliderCoroutineScope,
             )
-        else {
+        } else {
             null
         }
 
-    override suspend fun onActivated() {
-        coroutineScope {
-            launch {
-                shadeInteractor.isShadeTouchable
-                    .distinctUntilChanged()
-                    .filter { !it }
-                    .collect {
-                        withContext(mainDispatcher) {
-                            shadeInteractor.collapseQuickSettingsShade(
-                                loggingReason = "device became non-interactive"
-                            )
-                        }
-                    }
+    /**
+     * Monitors changes to the shade touchable state that would make this overlay stale, and
+     * collapses it as necessary.
+     *
+     * Since this should only run while the overlay is shown, it shouldn't be part of
+     * [onActivated()] while this overlay uses `alwaysCompose`.
+     */
+    suspend fun detectIsShadeTouchable() {
+        shadeInteractor.isShadeTouchable
+            .distinctUntilChanged()
+            .filter { !it }
+            .collect {
+                withContext(mainDispatcher) {
+                    shadeInteractor.collapseQuickSettingsShade(
+                        loggingReason = "device became non-interactive"
+                    )
+                }
             }
-        }
+        awaitCancellation()
     }
 
     /**

@@ -74,8 +74,7 @@ class QuickSettingsShadeOverlayActionsViewModelTest : SysuiTestCase() {
     @Test
     fun back_notEditing_hidesShade() =
         kosmos.runTest {
-            val isEditing by collectLastValue(editModeViewModel.isEditing)
-            assertThat(isEditing).isFalse()
+            assertThat(editModeViewModel.isEditing).isFalse()
 
             assertThat(actions?.get(Back)).isEqualTo(HideOverlay(Overlays.QuickSettingsShade))
         }

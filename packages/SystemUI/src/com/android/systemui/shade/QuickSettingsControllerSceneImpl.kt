@@ -34,7 +34,7 @@ constructor(
         get() = shadeInteractor.isQsExpanded.value
 
     override val isCustomizing: Boolean
-        get() = editModeViewModel.isEditing.value
+        get() = editModeViewModel.isEditing
 
     @Deprecated("specific to legacy touch handling")
     override fun shouldQuickSettingsIntercept(
