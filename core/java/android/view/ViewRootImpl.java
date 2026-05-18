@@ -10493,7 +10493,7 @@ public final class ViewRootImpl implements ViewParent,
                     // During the fluid resizing, the temporary crop bounds set on VRI.
                     // The clean up is necessary here since the crop would break window content
                     // if windowing mode change.
-                    mTransaction.setWindowCrop(mSurfaceControl, mSurfaceSize.x, mSurfaceSize.y);
+                    mTransaction.setWindowCrop(mSurfaceControl, null);
                     mIsDragResizeCropSet = false;
                 }
             }
