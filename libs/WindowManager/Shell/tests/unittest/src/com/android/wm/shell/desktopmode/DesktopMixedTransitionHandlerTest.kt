@@ -38,6 +38,7 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_NONE
 import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_TO_BACK
+import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.view.WindowManager.TransitionType
 import android.window.IWindowContainerToken
 import android.window.TransitionInfo
@@ -79,14 +80,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Answers
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 
 /**
@@ -119,6 +123,10 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock lateinit var deskSwitchTransitionHandler: DeskSwitchTransitionHandler
     @Mock lateinit var desksTransitionObserver: DesksTransitionObserver
     @Mock private lateinit var desktopRepository: DesktopRepository
+    @Mock lateinit var desksOrganizer: DesksOrganizer
+
+    private val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
+    private val finishTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val slideInFromDeskToFullscreenHandler = mock<SlideInFromDeskToFullscreenHandler>()
 
     private lateinit var desktopFullscreenRequestHandler: TestDesktopFullscreenRequestHandler
@@ -179,6 +187,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 deskSwitchTransitionHandler,
                 slideToDeskFromFullscreenTransitionHandler,
                 slideInFromDeskToFullscreenHandler,
+                desksOrganizer,
             )
     }
 
@@ -451,6 +460,162 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 any(),
                 eq(mixedHandler),
             )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun startAnimation_desktopTaskConvertedToFullscreen_inDesktopMode_usesSlideIn() {
+        val wct = WindowContainerTransaction()
+        val launchingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val transition = Binder()
+        val launchTaskChange = createChange(launchingTask, TRANSIT_OPEN)
+        val deskTask = createTask(WINDOWING_MODE_FREEFORM)
+        val deskChange = createClosingChange(task = deskTask)
+        val info = createTransitionInfo(TRANSIT_TO_FRONT, listOf(launchTaskChange, deskChange))
+
+        transitions.stub {
+            on { startTransition(eq(TRANSIT_TO_FRONT), eq(wct), anyOrNull()) } doReturn transition
+        }
+        desksOrganizer.stub { on { isDeskChange(deskChange) } doReturn true }
+        slideInFromDeskToFullscreenHandler.stub {
+            on { startAnimation(any(), any(), any(), any(), any()) } doReturn true
+        }
+
+        // Start a launch transition with null taskId (new task)
+        mixedHandler.startLaunchTransition(
+            transitionType = TRANSIT_TO_FRONT,
+            wct = wct,
+            taskId = null,
+            exitingImmersiveTask = null,
+        )
+
+        // Convert desktop task into the fullscreen.
+        launchingTask.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        desktopRepository.stub { on { isActiveTask(launchingTask.taskId) } doReturn false }
+
+        // Start animating Launch transition.
+        val finished = mixedHandler.startAnimation(transition, info, startTx, finishTx) {}
+
+        assertThat(finished).isTrue()
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(eq(transition), eq(info), eq(startTx), eq(finishTx), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun startAnimation_desktopTaskConvertedToFullscreen_withClosingTopTransTask_usesSlideInAndCallsModalsHandler() {
+        val wct = WindowContainerTransaction()
+        val launchingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val closingTopTransparentTask = createTask(WINDOWING_MODE_FULLSCREEN)
+        val transition = Binder()
+        val launchTaskChange = createChange(launchingTask, TRANSIT_OPEN)
+        val closingTopTransparentTaskChange = createChange(closingTopTransparentTask)
+        val deskTask = createTask(WINDOWING_MODE_FREEFORM)
+        val deskChange = createClosingChange(task = deskTask)
+        val info =
+            createTransitionInfo(
+                TRANSIT_TO_FRONT,
+                listOf(launchTaskChange, closingTopTransparentTaskChange, deskChange),
+            )
+
+        transitions.stub {
+            on { startTransition(eq(TRANSIT_TO_FRONT), eq(wct), anyOrNull()) } doReturn transition
+        }
+        desksOrganizer.stub { on { isDeskChange(deskChange) } doReturn true }
+        slideInFromDeskToFullscreenHandler.stub {
+            on { startAnimation(any(), any(), any(), any(), any()) } doReturn true
+        }
+
+        // Start a launch transition with null taskId (new task) and closingTopTransparentTaskId
+        mixedHandler.startLaunchTransition(
+            transitionType = TRANSIT_TO_FRONT,
+            wct = wct,
+            taskId = null,
+            closingTopTransparentTaskId = closingTopTransparentTask.taskId,
+            exitingImmersiveTask = null,
+        )
+
+        // Convert desktop task into the fullscreen.
+        launchingTask.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        desktopRepository.stub { on { isActiveTask(launchingTask.taskId) } doReturn false }
+
+        // Start animating Launch transition.
+        val finished = mixedHandler.startAnimation(transition, info, startTx, finishTx) {}
+
+        assertThat(finished).isTrue()
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(eq(transition), eq(info), eq(startTx), eq(finishTx), any())
+        verify(systemModalsTransitionHandler)
+            .animateSystemModal(
+                eq(closingTopTransparentTaskChange.leash),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun startAnimation_movedFullscreenAppToTop_inDesktopMode_usesSlideIn() {
+        val wct = WindowContainerTransaction()
+        val launchingTask = createTask(WINDOWING_MODE_FULLSCREEN)
+        val transition = Binder()
+        val launchTaskChange = createChange(launchingTask, TRANSIT_TO_FRONT)
+        val deskTask = createTask(WINDOWING_MODE_FREEFORM)
+        val deskChange = createClosingChange(task = deskTask)
+        val info = createTransitionInfo(TRANSIT_TO_FRONT, listOf(launchTaskChange, deskChange))
+
+        transitions.stub {
+            on { startTransition(eq(TRANSIT_TO_FRONT), eq(wct), anyOrNull()) } doReturn transition
+        }
+        desksOrganizer.stub { on { isDeskChange(deskChange) } doReturn true }
+        slideInFromDeskToFullscreenHandler.stub {
+            on { startAnimation(any(), any(), any(), any(), any()) } doReturn true
+        }
+
+        // Start a launch transition with a specific taskId
+        mixedHandler.startLaunchTransition(
+            transitionType = TRANSIT_TO_FRONT,
+            wct = wct,
+            taskId = launchingTask.taskId,
+            exitingImmersiveTask = null,
+        )
+
+        // Animate Launch transition.
+        val finished = mixedHandler.startAnimation(transition, info, startTx, finishTx) {}
+
+        assertThat(finished).isTrue()
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(eq(transition), eq(info), eq(startTx), eq(finishTx), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun startAnimation_launchedFullscreenTask_notInDesktopMode_skipsAnimation() {
+        val wct = WindowContainerTransaction()
+        val launchingTask = createTask(WINDOWING_MODE_FULLSCREEN)
+        val transition = Binder()
+        transitions.stub {
+            on { startTransition(eq(TRANSIT_OPEN), eq(wct), anyOrNull()) } doReturn transition
+        }
+
+        mixedHandler.startLaunchTransition(
+            transitionType = TRANSIT_OPEN,
+            wct = wct,
+            taskId = null,
+            exitingImmersiveTask = null,
+        )
+
+        val launchTaskChange = createChange(launchingTask, TRANSIT_OPEN)
+        val info = createTransitionInfo(TRANSIT_OPEN, listOf(launchTaskChange))
+        val startTx = SurfaceControl.Transaction()
+        val finishTx = SurfaceControl.Transaction()
+        val finished = mixedHandler.startAnimation(transition, info, startTx, finishTx) {}
+
+        assertThat(finished).isFalse()
+        verify(slideInFromDeskToFullscreenHandler, Mockito.never())
+            .startAnimation(any(), any(), any(), any(), any())
     }
 
     @Test
@@ -1094,11 +1259,20 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             setMode(mode)
         }
 
-    private fun createTask(@WindowingMode windowingMode: Int): RunningTaskInfo =
-        TestRunningTaskInfoBuilder()
-            .setActivityType(ACTIVITY_TYPE_STANDARD)
-            .setWindowingMode(windowingMode)
-            .build()
+    private fun createTask(@WindowingMode windowingMode: Int): RunningTaskInfo {
+        val task =
+            TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_STANDARD)
+                .setWindowingMode(windowingMode)
+                .build()
+
+        if (windowingMode == WINDOWING_MODE_FREEFORM) {
+            // Historically, the class assumed FREEFORM = desktop.
+            desktopRepository.stub { on { it.isActiveTask(task.taskId) } doReturn true }
+        }
+
+        return task
+    }
 
     private fun createClosingChange(
         changeMode: Int = WindowManager.TRANSIT_CLOSE,
