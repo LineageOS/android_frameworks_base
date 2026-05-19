@@ -697,29 +697,20 @@ constructor(
             return
         }
 
-        if (Flags.bouncerUiRevamp() || Flags.glanceableHubBlurredBackground()) {
-            if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
-                updateScheduled =
-                    windowRootViewBlurInteractor.requestBlurForShade(
-                        blur,
-                        zoomOutAsScale(zoomOutFromShadeRadius),
-                    )
-                return
-            }
-            // When blur is not supported, zoom out still needs to happen when scheduleUpdate
-            // is invoked and a separate frame callback has to be wired-up to support that.
-            if (!updateScheduled) {
-                updateScheduled = true
-                choreographer.postFrameCallback(applyZoomOutForFrame)
-            }
+        if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+            updateScheduled =
+                windowRootViewBlurInteractor.requestBlurForShade(
+                    blur,
+                    zoomOutAsScale(zoomOutFromShadeRadius),
+                )
             return
         }
-        if (updateScheduled) {
-            return
+        // When blur is not supported, zoom out still needs to happen when scheduleUpdate
+        // is invoked and a separate frame callback has to be wired-up to support that.
+        if (!updateScheduled) {
+            updateScheduled = true
+            choreographer.postFrameCallback(applyZoomOutForFrame)
         }
-        updateScheduled = true
-        blurUtils.prepareBlur(blur)
-        choreographer.postFrameCallback(updateBlurCallback)
     }
 
     /**

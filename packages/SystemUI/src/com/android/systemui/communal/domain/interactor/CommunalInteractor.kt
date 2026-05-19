@@ -29,7 +29,6 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.doNotUseRunBlocking
-import com.android.systemui.Flags.glanceableHubBlurredBackground
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.communal.data.repository.CommunalMediaRepository
 import com.android.systemui.communal.data.repository.CommunalSmartspaceRepository
@@ -326,9 +325,7 @@ constructor(
     val isCommunalBlurring: StateFlow<Boolean> =
         communalSceneInteractor.isCommunalVisible
             .combine(communalSettingsInteractor.communalBackground) { showing, background ->
-                showing &&
-                    background == CommunalBackgroundType.BLUR &&
-                    glanceableHubBlurredBackground()
+                showing && background == CommunalBackgroundType.BLUR
             }
             .stateIn(
                 scope = applicationScope,

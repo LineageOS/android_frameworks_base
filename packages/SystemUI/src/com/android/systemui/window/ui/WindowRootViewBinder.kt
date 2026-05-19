@@ -18,7 +18,6 @@ package com.android.systemui.window.ui
 
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced
-import com.android.systemui.Flags
 import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
@@ -44,7 +43,6 @@ object WindowRootViewBinder {
         blurChoreographer: BlurChoreographer,
         mainDispatcher: CoroutineDispatcher,
     ) {
-        if (!Flags.bouncerUiRevamp() && !Flags.glanceableHubBlurredBackground()) return
         if (SceneContainerFlag.isEnabled) return
 
         view.repeatWhenAttached(mainDispatcher) {

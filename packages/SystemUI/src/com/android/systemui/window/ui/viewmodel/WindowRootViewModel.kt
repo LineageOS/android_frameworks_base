@@ -64,9 +64,7 @@ constructor(
         else emptyList()
 
     private val glanceableHubBlurRadiusFlows =
-        if (Flags.glanceableHubBlurredBackground())
-            glanceableHubTransitions.map { it.windowBlurRadius.logIfPossible(it.javaClass.name) }
-        else emptyList()
+        glanceableHubTransitions.map { it.windowBlurRadius.logIfPossible(it.javaClass.name) }
 
     private val glanceableHubBlurScaleFlows =
         glanceableHubTransitions.map { flow ->
