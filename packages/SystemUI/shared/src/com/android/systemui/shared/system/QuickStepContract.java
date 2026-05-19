@@ -388,7 +388,6 @@ public class QuickStepContract {
             // expanded when on the lock screen and when opening hub over lock screen. This does
             // mean that back gesture is disabled when opening shade over hub while in portrait
             // mode, since QS is not expanded.
-            // TODO(b/370108274): allow back gesture on shade over hub in portrait
             return (sysuiStateFlags & SYSUI_STATE_QUICK_SETTINGS_EXPANDED) == 0;
         }
         if ((sysuiStateFlags & SYSUI_STATE_ALLOW_GESTURE_IGNORING_BAR_VISIBILITY) != 0) {
