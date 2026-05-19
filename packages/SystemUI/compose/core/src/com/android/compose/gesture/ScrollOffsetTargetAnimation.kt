@@ -21,12 +21,75 @@ import androidx.compose.animation.core.AnimationResult
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.spring
 import kotlin.math.absoluteValue
 import kotlin.math.exp
 import kotlin.math.sign
+
+/* Options to compute the dynamic fling spring parameters from. */
+data class DynamicFlingSpringSpec(
+    val dynamicSpringStiffness: Float,
+    val sensitivity: Float,
+    val damping: ClosedFloatingPointRange<Float>,
+) {
+
+    fun createAnimationSpec(distance: Float, initialVelocity: Float): SpringSpec<Float> {
+        // Compute a "gesture intensity" factor, basically velocity / distance. If the initial
+        // velocity is away from the target, assume an intensity of 0.
+        val intensity =
+            if (distance.sign == initialVelocity.sign) {
+                (initialVelocity.absoluteValue / distance.absoluteValue.coerceAtLeast(1f))
+            } else 0f
+
+        val blend = 1f - exp(-sensitivity * intensity)
+        // Smoothly blend from maxDamp (stable) down to minDamp (dynamic)
+        val damping = damping.endInclusive - (blend * (damping.endInclusive - damping.start))
+        return spring(damping, dynamicSpringStiffness, 1f)
+    }
+
+    companion object {
+        val Default =
+            DynamicFlingSpringSpec(
+                dynamicSpringStiffness = 200f,
+                sensitivity = 0.2f,
+                damping = 0.5f..0.8f,
+            )
+    }
+}
+
+/**
+ * Animates the [Animatable] to a specific [targetOffset], typically the boundary of a scrollable
+ * container.
+ *
+ * The [targetOffset] must align with the [Animatable.lowerBound] or [Animatable.upperBound]. Both,
+ * [Animatable.lowerBound] and [Animatable.upperBound] must be set before calling this method.
+ *
+ * The animation will stop at [targetOffset], even if it would overshoot. Clients need to check the
+ * returned AnimationResult and run a follow-up animation in that case.
+ *
+ * @param targetOffset The destination offset, must be either the lower or upper bound.
+ * @param initialVelocity The starting velocity of the animation.
+ * @param dynamicFlingSpringSpec The parameters to tune the fling spring behavior
+ */
+suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTargetDynamicSpring(
+    targetOffset: Float,
+    initialVelocity: Float,
+    dynamicFlingSpringSpec: DynamicFlingSpringSpec,
+): AnimationResult<Float, AnimationVector1D> {
+    DynamicFlingSpringFlag.assertInNewMode()
+
+    val distance = targetOffset - value
+    val springAnimationSpec = dynamicFlingSpringSpec.createAnimationSpec(distance, initialVelocity)
+
+    return animateTo(
+        targetValue = targetOffset,
+        animationSpec = springAnimationSpec,
+        initialVelocity = initialVelocity,
+    )
+}
 
 /**
  * Animates the [Animatable] to a specific [targetOffset], typically the boundary of a scrollable
@@ -48,55 +111,7 @@ import kotlin.math.sign
  * @param decayAnimationSpec The preferred spec for natural feeling movement.
  * @param springAnimationSpec The fallback spec used when decay is insufficient or too slow.
  */
-suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTarget(
-    targetOffset: Float,
-    initialVelocity: Float,
-    decayAnimationSpec: DecayAnimationSpec<Float>,
-    springAnimationSpec: AnimationSpec<Float>,
-): AnimationResult<Float, AnimationVector1D> {
-    return if (DynamicFlingSpringFlag.isEnabled) {
-        animateToScrollOffsetTargetDynamicSpring(targetOffset, initialVelocity)
-    } else {
-        animateToScrollOffsetTargetLegacy(
-            targetOffset,
-            initialVelocity,
-            decayAnimationSpec,
-            springAnimationSpec,
-        )
-    }
-}
-
-private suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTargetDynamicSpring(
-    targetOffset: Float,
-    initialVelocity: Float,
-    dynamicSpringStiffness: Float = 200f,
-    sensitivity: Float = 0.2f,
-    damping: ClosedFloatingPointRange<Float> = 0.5f..0.8f,
-): AnimationResult<Float, AnimationVector1D> {
-
-    // Compute a "gesture intensity" factor, basically velocity / distance. If the initial velocity
-    // is away from the target, assume an intensity of 0.
-    val distance = targetOffset - value
-    val intensity =
-        if (distance.sign == initialVelocity.sign) {
-            (initialVelocity.absoluteValue / distance.absoluteValue.coerceAtLeast(1f))
-        } else 0f
-
-    val blend = 1f - exp(-sensitivity * intensity)
-    // Smoothly blend from maxDamp (stable) down to minDamp (dynamic)
-    val damping = damping.endInclusive - (blend * (damping.endInclusive - damping.start))
-    val springAnimationSpec = spring(damping, dynamicSpringStiffness, 1f)
-
-    println("dynSpring distance=$distance initialVelocity=$initialVelocity damping=$damping")
-
-    return animateTo(
-        targetValue = targetOffset,
-        animationSpec = springAnimationSpec,
-        initialVelocity = initialVelocity,
-    )
-}
-
-private suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTargetLegacy(
+suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTargetLegacy(
     targetOffset: Float,
     initialVelocity: Float,
     decayAnimationSpec: DecayAnimationSpec<Float>,

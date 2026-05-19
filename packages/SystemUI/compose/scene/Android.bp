@@ -36,6 +36,7 @@ android_library {
     static_libs: [
         "//frameworks/libs/systemui/mechanics:mechanics",
         "PlatformComposeCore",
+        "PlatformComposeCore_tunable",
         "SystemUI-compile-constants",
         "androidx.activity_activity",
         "androidx.activity_activity-compose",
@@ -57,17 +58,19 @@ android_library {
         "androidx.lifecycle_lifecycle-common",
         "androidx.lifecycle_lifecycle-runtime",
         "androidx.lifecycle_lifecycle-runtime-compose",
+        "com.android.tunable",
         "com_android_scenetransitionlayout_flags_lib",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        "libprotobuf-java-lite",
     ],
     libs: [
         "SceneTransitionLayoutDelicateApiLib",
     ],
 
     kotlincflags: [
-        "-Xjvm-default=all",
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
+        "-Xjvm-default=all",
     ],
     use_resource_processor: true,
     strict_deps: "error",
