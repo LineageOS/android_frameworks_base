@@ -176,16 +176,21 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info,
     auto ashmemId = getAshmemId("allocate", id, info.width(), info.height(), size);
     int fd = ashmem_create_region(ashmemId.c_str(), size);
     if (fd < 0) {
+        ALOGE("ashmem_create_region failed for %s, size: %zu, error: %s", ashmemId.c_str(), size,
+              strerror(errno));
         return nullptr;
     }
 
     void* addr = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (addr == MAP_FAILED) {
+        ALOGE("mmap failed for %s, size: %zu, error: %s", ashmemId.c_str(), size, strerror(errno));
         close(fd);
         return nullptr;
     }
 
     if (ashmem_set_prot_region(fd, PROT_READ) < 0) {
+        ALOGE("ashmem_set_prot_region failed for %s, size: %zu, error: %s", ashmemId.c_str(), size,
+              strerror(errno));
         munmap(addr, size);
         close(fd);
         return nullptr;
