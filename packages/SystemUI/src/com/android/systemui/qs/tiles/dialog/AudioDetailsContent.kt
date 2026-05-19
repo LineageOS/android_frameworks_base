@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.ui.util.fastSumBy
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.PlatformSliderDefaults
+import com.android.systemui.flags.DesktopSizing
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel.ContentViewModel.SwitcherPageViewModel
 import com.android.systemui.res.R
 import com.android.systemui.volume.panel.component.shared.model.VolumePanelComponents
@@ -190,6 +192,7 @@ private fun AudioStreamVolumeSlider(viewModel: AudioStreamSliderViewModel) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionTitle(textId: Int, modifier: Modifier = Modifier) {
     Text(
@@ -202,7 +205,12 @@ private fun SectionTitle(textId: Int, modifier: Modifier = Modifier) {
                 )
                 .semantics { heading() },
         text = stringResource(textId),
-        style = MaterialTheme.typography.titleMedium,
+        style =
+            if (DesktopSizing.isEnabled) {
+                MaterialTheme.typography.titleSmallEmphasized
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
