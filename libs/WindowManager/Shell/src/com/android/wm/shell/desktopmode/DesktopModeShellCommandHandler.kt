@@ -150,7 +150,17 @@ class DesktopModeShellCommandHandler(
                 pw.println("Error: display id should be an integer")
                 return false
             }
-        controller.get().createDesk(displayId)
+
+        // Check for optional active parameter (true/false)
+        val activateDesk = args.size >= 3 && args[2] == "true"
+
+        controller
+            .get()
+            .createDesk(
+                displayId = displayId,
+                activateDesk = activateDesk,
+                enterReason = EnterReason.ADB_COMMAND,
+            )
         return true
     }
 
@@ -372,8 +382,11 @@ class DesktopModeShellCommandHandler(
         )
         pw.println("$prefix moveToNextDisplay <taskId>")
         pw.println("$prefix  Move a task with given id to next display.")
-        pw.println("$prefix createDesk <displayId>")
-        pw.println("$prefix  Creates a desk on the given display.")
+        pw.println("$prefix createDesk <displayId> [true|false]")
+        pw.println(
+            "$prefix  Creates a desk on the given display, optionally activating it immediately " +
+                "if true."
+        )
         pw.println("$prefix activateDesk <deskId>")
         pw.println("$prefix  Activates the given desk.")
         pw.println("$prefix removeDesk <deskId> ")
