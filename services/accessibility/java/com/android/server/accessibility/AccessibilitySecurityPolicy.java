@@ -505,10 +505,15 @@ public class AccessibilitySecurityPolicy {
             return currentUserId;
         }
         if (!hasPermission(Manifest.permission.INTERACT_ACROSS_USERS)
-                && !hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL)) {
+                && !hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                && !(android.multiuser.Flags.singletonProcessPermissionFeature()
+                && hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON))) {
             throw new SecurityException("Call from user " + callingUserId + " as user "
                     + userId + " without permission INTERACT_ACROSS_USERS or "
-                    + "INTERACT_ACROSS_USERS_FULL not allowed.");
+                    + "INTERACT_ACROSS_USERS_FULL"
+                    + (android.multiuser.Flags.singletonProcessPermissionFeature()
+                    ? " or INTERACT_ACROSS_USERS_SINGLETON" : "")
+                    + " not allowed.");
         }
         if (userId == UserHandle.USER_CURRENT
                 || userId == UserHandle.USER_CURRENT_OR_SELF) {

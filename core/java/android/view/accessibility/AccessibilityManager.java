@@ -525,7 +525,11 @@ public final class AccessibilityManager {
                                         == PackageManager.PERMISSION_GRANTED
                         || context.checkCallingOrSelfPermission(
                                 Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-                                        == PackageManager.PERMISSION_GRANTED) {
+                                        == PackageManager.PERMISSION_GRANTED
+                        || (android.multiuser.Flags.singletonProcessPermissionFeature()
+                        && context.checkCallingOrSelfPermission(
+                                Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                                        == PackageManager.PERMISSION_GRANTED)) {
                     userId = UserHandle.USER_CURRENT;
                 } else {
                     userId = context.getUserId();
