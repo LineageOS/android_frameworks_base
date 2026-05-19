@@ -76,6 +76,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -399,7 +400,16 @@ private fun Modifier.expandable(
 
     val isAnimating = controller.isAnimating
     val showDialog = controller.isDialogShowing
+
+    val localView = LocalView.current
     if (isAnimating || (dynamicTargetResolutionEnabled() && showDialog)) {
+        check(controller.composeViewRoot.isAttachedToWindow) {
+            "Attempting to draw Expandable in overlay with an unattached controller view root.\n" +
+                " - LocalView: $localView (isAttached=${localView.isAttachedToWindow})\n" +
+                " - Controller ViewRoot: ${controller.composeViewRoot} (isAttached=${controller.composeViewRoot.isAttachedToWindow})\n" +
+                " - Animation State: isAnimating=$isAnimating, showDialog=$showDialog\n" +
+                " - Flag State: dynamicTargetResolutionEnabled=${dynamicTargetResolutionEnabled()}"
+        }
         FullScreenComposeViewInOverlay(controller.overlay) { view ->
             Modifier.then(DrawExpandableInOverlayElement(view, controller, graphicsLayer))
         }
