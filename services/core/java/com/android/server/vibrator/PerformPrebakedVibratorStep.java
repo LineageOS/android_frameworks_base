@@ -29,13 +29,12 @@ import java.util.List;
 /** Represents a step to turn the vibrator on with a single prebaked effect. */
 final class PerformPrebakedVibratorStep extends AbstractComposedVibratorStep {
 
-    PerformPrebakedVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        // This step should wait for the last vibration to finish (with the timeout) and for the
-        // intended step start time (to respect the effect delays).
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline), vibrator, effect,
-                index, pendingVibratorOffDeadline);
+    PerformPrebakedVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, effect, index, repeatIteration,
+                pendingVibratorOffDeadline);
     }
 
     @NonNull

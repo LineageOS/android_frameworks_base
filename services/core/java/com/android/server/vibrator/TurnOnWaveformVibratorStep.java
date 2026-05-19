@@ -35,13 +35,12 @@ import java.util.List;
  */
 final class TurnOnWaveformVibratorStep extends AbstractComposedVibratorStep {
 
-    TurnOnWaveformVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        // This step should wait for the last vibration to finish (with the timeout) and for the
-        // intended step start time (to respect the effect delays).
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline),
-                vibrator, effect, index, pendingVibratorOffDeadline);
+    TurnOnWaveformVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, effect, index, repeatIteration,
+                pendingVibratorOffDeadline);
     }
 
     @NonNull
@@ -53,7 +52,7 @@ final class TurnOnWaveformVibratorStep extends AbstractComposedVibratorStep {
             if (!(segment instanceof StepSegment stepSegment)) {
                 Slog.w(VibrationThread.TAG,
                         "Ignoring wrong segment for a TurnOnWaveformVibratorStep: " + segment);
-                return skipStep(startTime);
+                return skipStep(getStartTime());
             }
 
             float amplitude = stepSegment.getAmplitude();
@@ -70,7 +69,7 @@ final class TurnOnWaveformVibratorStep extends AbstractComposedVibratorStep {
 
             changeAmplitude(amplitude);
 
-            return nextSteps(startTime + stepSegment.getDuration(), 1,
+            return nextSteps(getStartTime() + stepSegment.getDuration(), 1,
                     /* isWaveformAlreadyOn= */ true);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);

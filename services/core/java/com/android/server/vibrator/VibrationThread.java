@@ -197,6 +197,18 @@ final class VibrationThread extends Thread {
         }
     }
 
+    // Only for testing: checks if the VibrationThread has any pending work to do.
+    // Note that mRequestedActiveConductor (guarded by mLock) is only cleared after the vibration
+    // thread has finished both the vibration playback and all associated cleanup tasks (like
+    // calling onVibrationThreadReleased), ensuring that isIdle() truly means the thread is ready
+    // for new work.
+    @VisibleForTesting
+    boolean isIdle() {
+        synchronized (mLock) {
+            return mRequestedActiveConductor == null;
+        }
+    }
+
     /** Waits for a signal indicating a vibration is ready to run, then returns its conductor. */
     @NonNull
     private VibrationStepConductor waitForVibrationRequest() {

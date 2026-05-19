@@ -34,13 +34,11 @@ final class PerformVendorEffectVibratorStep extends AbstractVibratorStep {
 
     public final VibrationEffect.VendorEffect effect;
 
-    PerformVendorEffectVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.VendorEffect effect,
+    PerformVendorEffectVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.VendorEffect effect,
             long pendingVibratorOffDeadline) {
-        // This step should wait for the last vibration to finish (with the timeout) and for the
-        // intended step start time (to respect the effect delays).
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline), vibrator,
-                pendingVibratorOffDeadline);
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, pendingVibratorOffDeadline);
         this.effect = effect;
     }
 
@@ -54,7 +52,7 @@ final class PerformVendorEffectVibratorStep extends AbstractVibratorStep {
             vibratorOnResult = Math.min(vibratorOnResult, VENDOR_EFFECT_MAX_DURATION_MS);
             handleVibratorOnResult(vibratorOnResult);
             getVibration().stats.reportPerformVendorEffect(vibratorOnResult);
-            return List.of(new CompleteEffectVibratorStep(conductor, startTime,
+            return List.of(new CompleteEffectVibratorStep(conductor, getStartTime(),
                     /* cancelled= */ false, vibrator, mPendingVibratorOffDeadline));
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);

@@ -31,11 +31,12 @@ import java.util.List;
  */
 final class ComposePresetsVibratorStep extends AbstractComposedVibratorStep {
 
-    ComposePresetsVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline), vibrator, effect,
-                index, pendingVibratorOffDeadline);
+    ComposePresetsVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, effect, index, repeatIteration,
+                pendingVibratorOffDeadline);
     }
 
     @NonNull
@@ -68,6 +69,8 @@ final class ComposePresetsVibratorStep extends AbstractComposedVibratorStep {
 
             int stepId = conductor.nextVibratorCallbackStepId(getVibratorId());
             long vibratorOnResult = vibrator.on(getVibration().id, stepId, primitivesArray);
+            // TODO: Consider consolidating now used in handleVibratorOnResult and
+            // vibratorOnNextSteps.
             handleVibratorOnResult(vibratorOnResult);
             getVibration().stats.reportComposePrimitives(vibratorOnResult, primitivesArray);
             return vibratorOnNextSteps(/* segmentsPlayed= */ 1);

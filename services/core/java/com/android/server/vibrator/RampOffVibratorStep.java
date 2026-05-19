@@ -31,7 +31,8 @@ final class RampOffVibratorStep extends AbstractVibratorStep {
 
     RampOffVibratorStep(VibrationStepConductor conductor, long startTime, float amplitudeTarget,
             float amplitudeDelta, HalVibrator vibrator, long pendingVibratorOffDeadline) {
-        super(conductor, startTime, vibrator, pendingVibratorOffDeadline);
+        super(conductor, startTime, /* intendedStartTime= */ 0, vibrator,
+                pendingVibratorOffDeadline);
         mAmplitudeTarget = amplitudeTarget;
         mAmplitudeDelta = amplitudeDelta;
     }
@@ -54,7 +55,7 @@ final class RampOffVibratorStep extends AbstractVibratorStep {
         Trace.traceBegin(Trace.TRACE_TAG_VIBRATOR, "RampOffVibratorStep");
         try {
             if (VibrationThread.DEBUG) {
-                long latency = conductor.clock.uptimeMillis() - startTime;
+                long latency = conductor.clock.uptimeMillis() - getStartTime();
                 Slog.d(VibrationThread.TAG, "Ramp down the vibrator amplitude, step with "
                         + latency + "ms latency.");
             }
@@ -77,7 +78,7 @@ final class RampOffVibratorStep extends AbstractVibratorStep {
             }
             return Arrays.asList(new RampOffVibratorStep(
                     conductor,
-                    startTime + STEP_DURATION_IN_MILLIS,
+                    getStartTime() + STEP_DURATION_IN_MILLIS,
                     newAmplitudeTarget, mAmplitudeDelta, vibrator,
                     mPendingVibratorOffDeadline));
         } finally {

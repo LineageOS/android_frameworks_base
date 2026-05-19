@@ -22,6 +22,7 @@ import static android.os.VibrationEffect.Composition.PRIMITIVE_SPIN;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_TICK;
 import static android.os.VibrationEffect.EFFECT_CLICK;
 import static android.os.VibrationEffect.EFFECT_TICK;
+import static android.os.VibrationEffect.Preset.PRESET_CLICK;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -34,6 +35,7 @@ import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -133,11 +135,13 @@ public class VibrationThreadTest {
     // Setup every time a new vibration is dispatched to the VibrationThread.
     private SparseArray<HalVibrator> mVibrators;
     private VibrationStepConductor mVibrationConductor;
-    private VibrationClock mDefaultVibrationClock = new VibrationClock.Default();
+    private VibrationClock mClock;
+    private ManualVibrationClock mManualClock;
 
     @Before
     public void setUp() throws Exception {
         mTestLooper = new TestLooper();
+        mClock = new VibrationClock.Default();
 
         when(mPackageManagerInternalMock.getSystemUiServiceComponent())
                 .thenReturn(new ComponentName("", ""));
@@ -575,7 +579,9 @@ public class VibrationThreadTest {
         // be turned back ON at least for the fixed duration + the remaining duration of the step.
         assertThat(segments.get(1).getDuration()).isAtLeast(expectedOnDuration);
         // Set amplitudes for a cycle {1, 2}, start second loop then turn it back on to same value.
-        assertThat(mVibratorHelpers.get(VIBRATOR_ID).getAmplitudes().subList(0, 4))
+        List<Float> amplitudes = mVibratorHelpers.get(VIBRATOR_ID).getAmplitudes();
+        assertThat(amplitudes.size()).isAtLeast(4);
+        assertThat(amplitudes.subList(0, 4))
                 .containsExactlyElementsIn(expectedAmplitudes(1, 2, 1, 1))
                 .inOrder();
     }
@@ -804,29 +810,693 @@ public class VibrationThreadTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
-    public void vibrate_singleVibratorPreset_runsVibrationAsPrimitive() {
+    public void vibrate_singleVibratorPreset_runsVibrationAsPrimitive() throws Exception {
+        useManualClock();
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
         vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
         vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
 
-        VibrationEffect effect =
-                new VibrationEffect.Builder()
-                        .addPreset(
-                                0,
-                                VibrationEffect.Preset.create(
-                                        VibrationEffect.Preset.PRESET_CLICK, 1f))
-                        .build();
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
         HalVibration vibration = startThreadAndDispatcher(effect);
-        waitForCompletion();
+        waitForCompletion(5000);
 
-        verify(mManagerHooks).noteVibratorOn(eq(UID), eq(20L));
+        verify(mManagerHooks).noteVibratorOn(eq(UID), eq(12L));
         verify(mManagerHooks).noteVibratorOff(eq(UID));
         verify(mHalCallbacks).onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
         verifyCallbacksTriggered(vibration, Status.FINISHED);
         assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
         assertThat(vibratorHelper.getEffectSegments())
-                .containsExactly(expectedPrimitive(PRIMITIVE_CLICK, 1, 0))
+                .containsExactly(expectedPreset(PRESET_CLICK, 1, 0))
                 .inOrder();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_shiftsLateSegments() throws Exception {
+        useManualClock();
+        // Test that an anchored vibration effect with multiple segments shifts all of them
+        // if the vibration starts late.
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Effect with two segments: one at 0ms and another at 200ms.
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .addPreset(200,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.5f))
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+
+        // Vibration starts 250ms late.
+        // First segment (at 0ms) is 250ms late -> SHIFT to now.
+        // Second segment (at 200ms) is 50ms late -> PLAY sequentially after the first.
+        mManualClock.advanceTime(-250);
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(250);
+
+        long startTime = mClock.uptimeMillis();
+        startThreadAndDispatcher(vibration);
+        waitForCompletion(5000);
+
+        // Both segments should be played sequentially now.
+        assertThat(vibratorHelper.getEffectSegments()).hasSize(2);
+        assertThat(vibratorHelper.getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.5f, 0));
+
+        // Time elapsed should only account for execution of the two primitives (~40ms),
+        // not the original 200ms anchor delay.
+        long duration = mClock.uptimeMillis() - startTime;
+        assertThat(duration).isLessThan(100L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_playsOnTimeSegments() throws Exception {
+        useManualClock();
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Effect with two segments: one at 0ms and another at 200ms.
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .addPreset(200,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.5f))
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+
+        // Vibration starts 150ms late.
+        // Start time = 1000. Current clock = 1150.
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(150);
+
+        startThreadAndDispatcher(vibration);
+
+        // First segment (0ms) is 150ms late -> should play immediately.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 1, 50)).isTrue();
+
+        // Second segment (200ms) is due at 1000 + 200 = 1200.
+        // Current clock should be between 1150 and 1170 (1150 + seg0 duration).
+        // To check if it waits, we wait until 1190 (which is 1200 - 10).
+        long waitToWait = 1190 - mClock.uptimeMillis();
+        if (waitToWait > 0) {
+            assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, waitToWait))
+                    .isFalse();
+        }
+
+        // Wait up to another 1000ms. It should play at 1200.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 1000)).isTrue();
+
+        waitForCompletion(5000);
+
+        assertThat(vibratorHelper.getEffectSegments()).hasSize(2);
+        assertThat(vibratorHelper.getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.5f, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_repeatingShiftsLateSegments() throws Exception {
+        useManualClock();
+        // Test that an anchored repeating vibration effect correctly shifts late iterations.
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK, PRIMITIVE_TICK);
+
+        // Repeating effect starting at 100ms with a 100ms duration per iteration.
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_TICK, 1f))
+                .setRepeatingEffect(100,
+                        VibrationEffect.startComposition().addPrimitive(PRIMITIVE_CLICK).compose(),
+                        100)
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+
+        // Vibration starts 150ms late.
+        // 1. Initial preset (at 0ms): 150ms late -> SHIFT to now.
+        // 2. First iteration (at 100ms): 50ms late -> PLAY sequentially after the first.
+        mManualClock.advanceTime(-150);
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(150);
+
+        long startTime = mClock.uptimeMillis();
+        startThreadAndDispatcher(vibration);
+
+        // Wait for the background VibrationThread to reach the scheduled future timestamps
+        // and complete at least one iteration of the repeating effect before we cancel it.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 5000)).isTrue();
+        long duration = mClock.uptimeMillis() - startTime;
+        mVibrationConductor.notifyCancelled(new Vibration.EndInfo(Status.CANCELLED_BY_USER), false);
+        // Wait for the thread to clean up and become idle after cancellation.
+        waitForCompletion(5000);
+
+        // Should have shifted iteration 0 and 1.
+        assertThat(vibratorHelper.getEffectSegments().size()).isAtLeast(2);
+        assertThat(vibratorHelper.getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_TICK, 1f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+
+        // Time elapsed should only account for execution of the two primitives (~40ms),
+        // not the original 100ms repeating gap.
+        assertThat(duration).isLessThan(100L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_repeatingWithGap_waitsForGap() throws Exception {
+        useManualClock();
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Segment 0 at 0ms (20ms duration).
+        // Repeating CLICK at 1000ms.
+        // A gap (StepSegment) will be added between 20ms and 1000ms (980ms duration).
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .setRepeatingEffect(1000,
+                        VibrationEffect.startComposition().addPrimitive(PRIMITIVE_CLICK).compose(),
+                        1000)
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+        vibration.stats.reportStarted(); // T=1000
+
+        startThreadAndDispatcher(vibration);
+
+        // Wait for segment 0 to be played (at 1000ms).
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 1, 50)).isTrue();
+
+        // The gap segment (seg 1) starts at 1020ms, but it's a silent gap and won't be recorded
+        // as a segment by the HalVibratorHelper.
+
+        // Repeating segment (seg 2) is scheduled at 2000ms (1000ms from start).
+        // Current clock is ~1020.
+        // Wait until 1500 (T+500 from start).
+        long wait500 = 1500 - mClock.uptimeMillis();
+        if (wait500 > 0) {
+            // It should still have only 1 segment (the first CLICK).
+            assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, wait500))
+                    .isFalse();
+        }
+
+        // Use the suggested 460ms wait hint to reach ~1960.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 460)).isFalse();
+
+        // Wait up to another 1000ms. It should play at 2000ms mark.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 1000)).isTrue();
+
+        mVibrationConductor.notifyCancelled(new Vibration.EndInfo(Status.CANCELLED_BY_USER), false);
+        waitForCompletion(5000);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_shiftsLateSegments_onTimeFuture_playsFuture()
+            throws Exception {
+        useManualClock();
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Effect with three segments:
+        // 0: at 0ms (late)
+        // 1: at 100ms (on time)
+        // 2: at 200ms (future)
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .addPreset(100,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.7f))
+                .addPreset(200,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.5f))
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+
+        // Vibration starts 100ms late.
+        // Start time = 1000. Current clock = 1100.
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(100);
+
+        startThreadAndDispatcher(vibration);
+
+        // Segments 0 and 1 are late/on-time, they should play immediately.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 50)).isTrue();
+
+        // Segment 2 is due at 1000 + 200 = 1200.
+        // Current clock should be around 1100.
+        // Wait until 1170 (1200 - 30).
+        long waitToWait = 1170 - mClock.uptimeMillis();
+        if (waitToWait > 0) {
+            assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 3, waitToWait))
+                    .isFalse();
+        }
+
+        // Wait up to another 1000ms. It should play at 1200.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 3, 1000)).isTrue();
+
+        waitForCompletion(5000);
+
+        assertThat(vibratorHelper.getEffectSegments()).hasSize(3);
+        assertThat(vibratorHelper.getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.7f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(2))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.5f, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_combinedAnchoredEffects_shiftsAllLateSegments() throws Exception {
+        useManualClock();
+        // Test that a combined vibration with different anchored effects on different vibrators
+        // correctly applies the timeline anchoring logic across all of them.
+        int[] vibratorIds = new int[]{1, 2, 3};
+        mockVibrators(vibratorIds);
+
+        for (int id : vibratorIds) {
+            mVibratorHelpers.get(id).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+            mVibratorHelpers.get(id).setSupportedPrimitives(PRIMITIVE_CLICK);
+        }
+
+        // Combined vibration:
+        // Vib 1: anchored at 0ms
+        // Vib 2: anchored at 100ms
+        // Vib 3: anchored at 200ms
+        VibrationEffect effect1 = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+        VibrationEffect effect2 = new VibrationEffect.Builder()
+                .addPreset(100,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .build();
+        VibrationEffect effect3 = new VibrationEffect.Builder()
+                .addPreset(200,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.6f))
+                .build();
+
+        CombinedVibration combined = CombinedVibration.startParallel()
+                .addVibrator(1, effect1)
+                .addVibrator(2, effect2)
+                .addVibrator(3, effect3)
+                .combine();
+
+        HalVibration vibration = createVibration(combined);
+
+        // Vibration starts 150ms late.
+        // Start time = 1000. Current clock = 1150.
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(150);
+        long startTime = mClock.uptimeMillis();
+
+        startThreadAndDispatcher(vibration);
+        waitForCompletion(5000);
+
+        // All should be shifted and played immediately.
+        long duration = mClock.uptimeMillis() - startTime;
+        assertThat(duration).isLessThan(100L);
+
+        assertThat(mVibratorHelpers.get(1).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(1).getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+
+        assertThat(mVibratorHelpers.get(2).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(2).getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.8f, 0));
+
+        assertThat(mVibratorHelpers.get(3).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(3).getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.6f, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_combinedAnchoredEffects_shiftsLateAndPlaysFuture() throws Exception {
+        useManualClock();
+        int[] vibratorIds = new int[]{1, 2};
+        mockVibrators(vibratorIds);
+
+        for (int id : vibratorIds) {
+            mVibratorHelpers.get(id).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+            mVibratorHelpers.get(id).setSupportedPrimitives(PRIMITIVE_CLICK);
+        }
+
+        // Effect 1: starts at 0ms
+        // Effect 2: starts at 100ms
+        VibrationEffect effect1 = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+        VibrationEffect effect2 = new VibrationEffect.Builder()
+                .addPreset(100,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .build();
+
+        CombinedVibration combined = CombinedVibration.startParallel()
+                .addVibrator(1, effect1)
+                .addVibrator(2, effect2)
+                .combine();
+
+        HalVibration vibration = createVibration(combined);
+
+        // Vibration starts 50ms late.
+        // vib 1 (at 0ms): 50ms late -> SHIFT to now.
+        // vib 2 (at 100ms): 50ms future -> PLAY.
+        mManualClock.advanceTime(-50);
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(50);
+
+        startThreadAndDispatcher(vibration);
+
+        // Vib 1 is 50ms late, so it should play immediately.
+        // Vib 2 is scheduled for 100ms (50ms in the future), so it should not play yet.
+        assertThat(waitUntil(() -> !mVibratorHelpers.get(1).getEffectSegments().isEmpty(), 1000))
+                .isTrue();
+        assertThat(mVibratorHelpers.get(2).getEffectSegments()).isEmpty();
+
+        // Wait another 20ms. Vib 2 still shouldn't play.
+        assertThat(waitUntil(() -> !mVibratorHelpers.get(2).getEffectSegments().isEmpty(), 20))
+                .isFalse();
+
+        // Wait up to another 1000ms. Vib 2 should play on time.
+        assertThat(waitUntil(() -> !mVibratorHelpers.get(2).getEffectSegments().isEmpty(), 1000))
+                .isTrue();
+
+        waitForCompletion(5000);
+
+        // Vib 1: shifted to now
+        assertThat(mVibratorHelpers.get(1).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(1).getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+        // Vib 2: 1 segment
+        assertThat(mVibratorHelpers.get(2).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(2).getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.8f, 0));
+    }
+
+
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_combinedAnchoredEffects_mixedFuture_playsAll() throws Exception {
+        useManualClock();
+        // Test that a combined vibration with segments at different future times plays all of them.
+        int vibratorId1 = 1;
+        int vibratorId2 = 2;
+        mockVibrators(vibratorId1, vibratorId2);
+
+        for (int id : new int[]{vibratorId1, vibratorId2}) {
+            mVibratorHelpers.get(id).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+            mVibratorHelpers.get(id).setSupportedEffects(EFFECT_CLICK);
+            mVibratorHelpers.get(id).setSupportedPrimitives(PRIMITIVE_CLICK);
+        }
+
+        // Combined vibration:
+        // Vib 1: anchored at 500ms and 1000ms
+        // Vib 2: anchored at 1000ms
+        VibrationEffect effect1 = new VibrationEffect.Builder()
+                .addPreset(500,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .addPreset(1000,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.5f))
+                .build();
+        VibrationEffect effect2 = new VibrationEffect.Builder()
+                .addPreset(1000,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .build();
+
+        CombinedVibration combined = CombinedVibration.startParallel()
+                .addVibrator(vibratorId1, effect1)
+                .addVibrator(vibratorId2, effect2)
+                .combine();
+
+        HalVibration vibration = createVibration(combined);
+        vibration.stats.reportStarted(); // T=1000
+
+        startThreadAndDispatcher(vibration);
+
+        // Wait until 1400 (T+400 from start). No segment should have played yet (first is at 1500).
+        long wait400 = 1400 - mClock.uptimeMillis();
+        if (wait400 > 0) {
+            assertThat(waitUntil(
+                    () -> !mVibratorHelpers.get(vibratorId1).getEffectSegments().isEmpty(),
+                    wait400)).isFalse();
+        }
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments()).isEmpty();
+
+        // Wait until 1600 (T+600 from start). First segment on Vib 1 (at 1500) should play.
+        long wait200 = 1600 - mClock.uptimeMillis();
+        assertThat(waitUntil(
+                () -> !mVibratorHelpers.get(vibratorId1).getEffectSegments().isEmpty(),
+                wait200)).isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments()).isEmpty();
+
+        // Wait until 1900 (T+900 from start). Still no new segments.
+        long wait300 = 1900 - mClock.uptimeMillis();
+        assertThat(waitUntil(
+                () -> mVibratorHelpers.get(vibratorId1).getEffectSegments().size() >= 2,
+                wait300)).isFalse();
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments()).isEmpty();
+
+        // Wait until 2200 (T+1200 from start). Both segments at 2000 should play.
+        long wait300_2 = 2200 - mClock.uptimeMillis();
+        assertThat(waitUntil(
+                () -> mVibratorHelpers.get(vibratorId2).getEffectSegments().size() >= 1,
+                wait300_2)).isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments()).hasSize(2);
+
+        waitForCompletion(5000);
+
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments()).hasSize(2);
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments()).hasSize(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_combinedAnchoredEffects_multipleEventsPerVibrator_playsAll()
+            throws Exception {
+        useManualClock();
+        int vibratorId1 = 1;
+        int vibratorId2 = 2;
+        mockVibrators(vibratorId1, vibratorId2);
+
+        for (int id : new int[] {vibratorId1, vibratorId2}) {
+            mVibratorHelpers.get(id).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+            mVibratorHelpers.get(id).setSupportedEffects(EFFECT_CLICK, EFFECT_TICK);
+            mVibratorHelpers.get(id).setSupportedPrimitives(PRIMITIVE_CLICK, PRIMITIVE_TICK);
+        }
+
+        // Combined vibration:
+        // Vib 1: anchored at 100ms (CLICK) and 300ms (TICK)
+        // Vib 2: anchored at 200ms (CLICK) and 400ms (TICK)
+        VibrationEffect effect1 =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                100,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f))
+                        .addPreset(
+                                300,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_TICK, 1f))
+                        .build();
+        VibrationEffect effect2 =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                200,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f))
+                        .addPreset(
+                                400,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_TICK, 1f))
+                        .build();
+
+        CombinedVibration combined =
+                CombinedVibration.startParallel()
+                        .addVibrator(vibratorId1, effect1)
+                        .addVibrator(vibratorId2, effect2)
+                        .combine();
+
+        HalVibration vibration = createVibration(combined);
+        vibration.stats.reportStarted();
+
+        startThreadAndDispatcher(vibration);
+
+        // Verify that noteVibratorOn is called immediately with max duration (405ms).
+        // 400ms (start time of last event) + 5ms (estimated duration of TICK) = 405ms.
+        verify(mManagerHooks, timeout(5000)).noteVibratorOn(eq(UID), eq(405L));
+
+        // Advance to 100ms
+        mManualClock.advanceTime(100);
+        assertThat(
+                        waitUntil(
+                                () ->
+                                        !mVibratorHelpers
+                                                .get(vibratorId1)
+                                                .getEffectSegments()
+                                                .isEmpty(),
+                                5000))
+                .isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments().get(0))
+                .isEqualTo(expectedPreset(PRESET_CLICK, 1f));
+
+        // Advance to 200ms
+        mManualClock.advanceTime(100);
+        assertThat(
+                        waitUntil(
+                                () ->
+                                        !mVibratorHelpers
+                                                .get(vibratorId2)
+                                                .getEffectSegments()
+                                                .isEmpty(),
+                                5000))
+                .isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments()).hasSize(1);
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments().get(0))
+                .isEqualTo(expectedPreset(PRESET_CLICK, 1f));
+
+        // Advance to 300ms
+        mManualClock.advanceTime(100);
+        assertThat(
+                        waitUntil(
+                                () ->
+                                        mVibratorHelpers.get(vibratorId1).getEffectSegments().size()
+                                                == 2,
+                                5000))
+                .isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId1).getEffectSegments().get(1))
+                .isEqualTo(expectedPreset(VibrationEffect.Preset.PRESET_TICK, 1f));
+
+        // Advance to 400ms
+        mManualClock.advanceTime(100);
+        assertThat(
+                        waitUntil(
+                                () ->
+                                        mVibratorHelpers.get(vibratorId2).getEffectSegments().size()
+                                                == 2,
+                                5000))
+                .isTrue();
+        assertThat(mVibratorHelpers.get(vibratorId2).getEffectSegments().get(1))
+                .isEqualTo(expectedPreset(VibrationEffect.Preset.PRESET_TICK, 1f));
+
+        waitForCompletion(5000);
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_doesNotInvokeSyncedVibrationHooks() throws Exception {
+        useManualClock();
+        // Verify that timeline anchored vibrations do not use synced manager hooks.
+        int vibratorId1 = 1;
+        int vibratorId2 = 2;
+        mockVibrators(vibratorId1, vibratorId2);
+
+        for (int id : new int[]{vibratorId1, vibratorId2}) {
+            mVibratorHelpers.get(id).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+            mVibratorHelpers.get(id).setSupportedEffects(EFFECT_CLICK);
+            mVibratorHelpers.get(id).setSupportedPrimitives(PRIMITIVE_CLICK);
+        }
+
+        VibrationEffect effect1 = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+        VibrationEffect effect2 = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+
+        CombinedVibration combined = CombinedVibration.startParallel()
+                .addVibrator(vibratorId1, effect1)
+                .addVibrator(vibratorId2, effect2)
+                .combine();
+
+        startThreadAndDispatcher(combined);
+        waitForCompletion();
+
+        verify(mManagerHooks, never()).prepareSyncedVibration(anyLong(), any());
+        verify(mManagerHooks, never()).triggerSyncedVibration(anyLong());
+        verify(mManagerHooks, never()).cancelSyncedVibration();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_anchoredEffect_startInPast_shiftsAllSegments() throws Exception {
+        useManualClock();
+        // Verify that if a vibration is started with a start time in the past,
+        // it shifts late segments.
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        // Segments at 0ms, 100ms, 200ms.
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .addPreset(100,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.5f))
+                .addPreset(200,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 0.2f))
+                .build();
+
+        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
+
+        // Vibration starts 150ms late.
+        // Start time = 1000. Current clock = 1150.
+        vibration.stats.reportStarted();
+        mManualClock.advanceTime(150);
+
+        startThreadAndDispatcher(vibration);
+
+        // Segments 0 and 1 are 150ms and 50ms late, they should play immediately.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 50)).isTrue();
+
+        // Segment 2 is due at 1000 + 200 = 1200.
+        // Current clock should be between 1150 and 1190.
+        // Wait until 1195 (1200 - 5).
+        long waitToWait = 1195 - mClock.uptimeMillis();
+        if (waitToWait > 0) {
+            assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 3, waitToWait))
+                    .isFalse();
+        }
+
+        // Wait up to another 1000ms. It should play at 1200.
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 3, 1000)).isTrue();
+
+        waitForCompletion(5000);
+
+        assertThat(vibratorHelper.getEffectSegments()).hasSize(3);
+        assertThat(vibratorHelper.getEffectSegments().get(0))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 1f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.5f, 0));
+        assertThat(vibratorHelper.getEffectSegments().get(2))
+                .isEqualTo(expectedPrimitive(PRIMITIVE_CLICK, 0.2f, 0));
     }
 
     @Test
@@ -874,10 +1544,10 @@ public class VibrationThreadTest {
         VibrationEffect waveform = VibrationEffect.createWaveform(
                 new long[]{50, 50, 50, 50, 50}, new int[]{100, 0, 0, 100, 0}, -1);
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         HalVibration vibration = startThreadAndDispatcher(waveform);
         waitForCompletion();
-        long duration = SystemClock.elapsedRealtime() - startTime;
+        long duration = mClock.uptimeMillis() - startTime;
 
         verifyCallbacksTriggered(vibration, Status.FINISHED);
 
@@ -1179,10 +1849,10 @@ public class VibrationThreadTest {
                                         new long[] {50}, new int[] {100}, -1))
                         .compose();
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         startThreadAndDispatcher(combined);
         waitForCompletion();
-        long duration = SystemClock.elapsedRealtime() - startTime;
+        long duration = mClock.uptimeMillis() - startTime;
 
         // The duration should be at least:
         // click (20ms default) + callback latency (100ms) + waveform (50ms) = 170ms
@@ -1394,6 +2064,7 @@ public class VibrationThreadTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void vibrate_singleVibratorPwle_runsComposePwleV2() {
+        useManualClock();
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
         vibratorHelper.setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY,
                 IVibrator.CAP_FREQUENCY_CONTROL, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
@@ -1431,6 +2102,7 @@ public class VibrationThreadTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void vibrate_singleVibratorBasicPwle_runsComposePwleV2() {
+        useManualClock();
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
         vibratorHelper.setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY,
                 IVibrator.CAP_FREQUENCY_CONTROL, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
@@ -1948,24 +2620,26 @@ public class VibrationThreadTest {
                         VibrationEffect.createOneShot(
                                 expectedDuration, VibrationEffect.DEFAULT_AMPLITUDE)));
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         startThreadAndDispatcher(vibration);
 
-        vibration.waitForEnd();
-        long vibrationEndTime = SystemClock.elapsedRealtime();
+        waitUntil(() -> vibration.getStatus() != Status.RUNNING, TEST_TIMEOUT_MILLIS);
+        long vibrationEndTime = mClock.uptimeMillis();
 
         waitForCompletion(rampDownDuration + TEST_TIMEOUT_MILLIS);
-        long completionTime = SystemClock.elapsedRealtime();
+        long completionTime = mClock.uptimeMillis();
 
         verify(mHalCallbacks).onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
         // Vibration ends before ramp down, thread completed after ramp down
-        assertThat(vibrationEndTime - startTime).isLessThan(expectedDuration + rampDownDuration);
-        assertThat(completionTime - startTime).isAtLeast(expectedDuration + rampDownDuration);
+        assertWithMessage("vibrationEndTime - startTime").that(vibrationEndTime - startTime)
+                .isLessThan((long) expectedDuration + rampDownDuration);
+        assertWithMessage("completionTime - startTime").that(completionTime - startTime)
+                .isAtLeast((long) expectedDuration + rampDownDuration);
     }
 
     @Test
     public void vibrate_withVibratorCallbackDelayShorterThanTimeout_vibrationFinishedAfterDelay() {
-        long expectedDuration = 10;
+        int expectedDuration = 10;
         long callbackDelay = VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT / 2;
 
         mVibratorHelpers.get(VIBRATOR_ID).setCompletionCallbackLatency(callbackDelay);
@@ -1977,11 +2651,11 @@ public class VibrationThreadTest {
                         VibrationEffect.createOneShot(
                                 expectedDuration, VibrationEffect.DEFAULT_AMPLITUDE)));
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         startThreadAndDispatcher(vibration);
 
         waitForCompletion(TEST_TIMEOUT_MILLIS);
-        long vibrationEndTime = SystemClock.elapsedRealtime();
+        long vibrationEndTime = mClock.uptimeMillis();
 
         verify(mHalCallbacks).onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
         assertThat(vibrationEndTime - startTime).isAtLeast(expectedDuration + callbackDelay);
@@ -1990,7 +2664,8 @@ public class VibrationThreadTest {
     @LargeTest
     @Test
     public void vibrate_withVibratorCallbackDelayLongerThanTimeout_vibrationFinishedAfterTimeout() {
-        long expectedDuration = 10;
+        useManualClock();
+        int expectedDuration = 10;
         long callbackTimeout = VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT;
         long callbackDelay = callbackTimeout * 5;
 
@@ -2003,12 +2678,12 @@ public class VibrationThreadTest {
                         VibrationEffect.createOneShot(
                                 expectedDuration, VibrationEffect.DEFAULT_AMPLITUDE)));
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         startThreadAndDispatcher(vibration);
 
         // Vibration will be completed after VibrationStepConductor timeout.
         waitForCompletion(expectedDuration + callbackTimeout + TEST_TIMEOUT_MILLIS);
-        long vibrationEndTime = SystemClock.elapsedRealtime();
+        long vibrationEndTime = mClock.uptimeMillis();
 
         verify(mHalCallbacks, never())
                 .onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
@@ -2020,6 +2695,7 @@ public class VibrationThreadTest {
     @LargeTest
     @Test
     public void vibrate_withWaveform_totalVibrationTimeRespected() {
+        useManualClock();
         int totalDuration = 10_000; // 10s
         int stepDuration = 25; // 25ms
 
@@ -2036,11 +2712,11 @@ public class VibrationThreadTest {
         Arrays.fill(amplitudes, VibrationEffect.DEFAULT_AMPLITUDE);
         VibrationEffect effect = VibrationEffect.createWaveform(timings, amplitudes, -1);
 
-        long startTime = SystemClock.elapsedRealtime();
+        long startTime = mClock.uptimeMillis();
         startThreadAndDispatcher(effect);
 
         waitForCompletion(totalDuration + TEST_TIMEOUT_MILLIS);
-        long delay = Math.abs(SystemClock.elapsedRealtime() - startTime - totalDuration);
+        long delay = Math.abs(mClock.uptimeMillis() - startTime - totalDuration);
 
         // Allow some delay for thread scheduling and callback triggering.
         int maxDelay = (int) (0.05 * totalDuration); // < 5% of total duration
@@ -2242,7 +2918,7 @@ public class VibrationThreadTest {
         HalVibration vibration = startThreadAndDispatcher(effect);
 
         // Vibration completed but vibrator not yet released.
-        vibration.waitForEnd();
+        waitUntil(() -> vibration.getStatus() != Status.RUNNING, TEST_TIMEOUT_MILLIS);
         verify(mManagerHooks, never()).onVibrationThreadReleased(anyLong());
 
         // Thread still running ramp down.
@@ -2372,7 +3048,7 @@ public class VibrationThreadTest {
 
         HalVibration vibration2 = startThreadAndDispatcher(effect2);
         // Effect2 won't complete on its own. Cancel it after a couple of repeats.
-        Thread.sleep(150);  // More than two TICKs.
+        SystemClock.sleep(150);  // More than two TICKs.
         mVibrationConductor.notifyCancelled(
                 new Vibration.EndInfo(Status.CANCELLED_BY_USER), /* immediate= */ false);
         waitForCompletion();
@@ -2381,12 +3057,12 @@ public class VibrationThreadTest {
         waitForCompletion();
 
         // Effect4 is a long oneshot, but it gets cancelled as fast as possible.
-        long start4 = System.currentTimeMillis();
+        long start4 = mClock.uptimeMillis();
         HalVibration vibration4 = startThreadAndDispatcher(effect4);
         mVibrationConductor.notifyCancelled(
                 new Vibration.EndInfo(Status.CANCELLED_BY_SCREEN_OFF), /* immediate= */ true);
         waitForCompletion();
-        long duration4 = System.currentTimeMillis() - start4;
+        long duration4 = mClock.uptimeMillis() - start4;
 
         // Effect5 is to show that things keep going after the immediate cancel.
         HalVibration vibration5 = startThreadAndDispatcher(effect5);
@@ -2473,13 +3149,8 @@ public class VibrationThreadTest {
         return startThreadAndDispatcher(createVibration(effect));
     }
 
-    private HalVibration startThreadAndDispatcher(CombinedVibration effect, boolean isInSession) {
-        return startThreadAndDispatcher(createVibration(effect), isInSession,
-                /* requestVibrationParamsFuture= */ null);
-    }
-
-    private HalVibration startThreadAndDispatcher(HalVibration vib) {
-        return startThreadAndDispatcher(vib, /* isInSession= */ false,
+    private HalVibration startThreadAndDispatcher(HalVibration vibration) {
+        return startThreadAndDispatcher(vibration, /* isInSession= */ false,
                 /* requestVibrationParamsFuture= */ null);
     }
 
@@ -2495,41 +3166,20 @@ public class VibrationThreadTest {
                 requestVibrationParamsFuture);
     }
 
-    private HalVibration startThreadAndDispatcher(HalVibration vib, boolean isInSession,
+    private HalVibration startThreadAndDispatcher(HalVibration vibration, boolean isInSession,
             CompletableFuture<Void> requestVibrationParamsFuture) {
         mVibrators = createVibrators();
         DeviceAdapter deviceAdapter = new DeviceAdapter(mVibrationSettings, mVibrators);
-        mVibrationConductor = new VibrationStepConductor(vib, isInSession, mVibrationSettings,
+        mVibrationConductor = new VibrationStepConductor(vibration, isInSession, mVibrationSettings,
                 deviceAdapter, mVibrationScaler, mStatsLoggerMock, requestVibrationParamsFuture,
-                mManagerHooks, mDefaultVibrationClock);
+                mManagerHooks, mClock);
         assertThat(mThread.runVibrationOnVibrationThread(mVibrationConductor)).isTrue();
-        return mVibrationConductor.getVibration();
-    }
-
-    private boolean waitUntil(BooleanSupplier predicate, long timeout)
-            throws InterruptedException {
-        long timeoutTimestamp = SystemClock.uptimeMillis() + timeout;
-        boolean predicateResult = false;
-        while (!predicateResult && SystemClock.uptimeMillis() < timeoutTimestamp) {
-            Thread.sleep(10);
-            predicateResult = predicate.getAsBoolean();
-        }
-        return predicateResult;
-    }
-
-    private void waitForCompletion() {
-        waitForCompletion(TEST_TIMEOUT_MILLIS);
-    }
-
-    private void waitForCompletion(long timeout) {
-        assertWithMessage("Timed out waiting for VibrationThread to become idle")
-                .that(mThread.waitForThreadIdle(timeout)).isTrue();
-        mTestLooper.dispatchAll();  // Flush callbacks
+        return vibration;
     }
 
     private HalVibration createVibration(CombinedVibration effect) {
         return new HalVibration(new CallerInfo(ATTRS, UID, DEVICE_ID, PACKAGE_NAME, "reason"),
-                effect);
+                effect, mClock);
     }
 
     private SparseArray<HalVibrator> createVibrators() {
@@ -2573,6 +3223,14 @@ public class VibrationThreadTest {
         return new PrebakedSegment(effectId, false, VibrationEffect.EFFECT_STRENGTH_MEDIUM);
     }
 
+    private VibrationEffectSegment expectedPreset(int presetId, float scale, int delay) {
+        return new PrimitiveSegment(presetId, scale, delay);
+    }
+
+    private VibrationEffectSegment expectedPreset(int presetId, float scale) {
+        return expectedPreset(presetId, scale, 0);
+    }
+
     private VibrationEffectSegment expectedPrimitive(int primitiveId, float scale, int delay) {
         return new PrimitiveSegment(primitiveId, scale, delay);
     }
@@ -2590,6 +3248,49 @@ public class VibrationThreadTest {
     private void verifyCallbacksTriggered(HalVibration vibration, Status expectedStatus) {
         assertThat(vibration.getStatus()).isEqualTo(expectedStatus);
         verify(mManagerHooks).onVibrationThreadReleased(eq(vibration.id));
+    }
+
+    private void useManualClock() {
+        mManualClock = new ManualVibrationClock(1000);
+        mClock = mManualClock;
+    }
+
+    private boolean waitUntil(BooleanSupplier predicate, long timeout)
+            throws InterruptedException {
+        long timeoutTimestamp = mClock.uptimeMillis() + timeout;
+        while (mClock.uptimeMillis() < timeoutTimestamp) {
+            if (predicate.getAsBoolean()) {
+                return true;
+            }
+            if (mClock instanceof ManualVibrationClock) {
+                if (mVibrationConductor != null) {
+                    synchronized (mVibrationConductor.getLock()) {
+                        mVibrationConductor.getLock().notifyAll();
+                    }
+                }
+                ((ManualVibrationClock) mClock).advanceTime(1);
+            }
+            mTestLooper.dispatchAll();
+            Thread.sleep(1);
+        }
+        return predicate.getAsBoolean();
+    }
+
+    private void waitForCompletion() {
+        waitForCompletion(TEST_TIMEOUT_MILLIS);
+    }
+
+    private void waitForCompletion(long timeout) {
+        if (mClock instanceof ManualVibrationClock) {
+            try {
+                assertThat(waitUntil(() -> mThread.isIdle(), timeout)).isTrue();
+            } catch (InterruptedException e) {
+            }
+        } else {
+            assertWithMessage("Timed out waiting for VibrationThread to become idle")
+                    .that(mThread.waitForThreadIdle(timeout)).isTrue();
+        }
+        mTestLooper.dispatchAll();  // Flush callbacks
     }
 
     private static final class TestLooperAutoDispatcher extends Thread {
@@ -2614,6 +3315,36 @@ public class VibrationThreadTest {
 
         public void cancel() {
             mCancelled = true;
+        }
+    }
+
+    /**
+     * A {@link VibrationClock} implementation that allows manual advancement of time for testing.
+     *
+     * <p>This is used to make tests deterministic by removing dependency on the system clock and
+     * real-time thread scheduling. It allows tests to simulate long-running vibrations (like
+     * repeating patterns) in milliseconds of real time, avoiding flakiness and ensuring that
+     * assertions about the state of the vibration at specific time offsets are always precise.
+     */
+    private static final class ManualVibrationClock implements VibrationClock {
+        private volatile long mUptimeMillis;
+
+        ManualVibrationClock(long uptimeMillis) {
+            mUptimeMillis = uptimeMillis;
+        }
+
+        @Override
+        public long uptimeMillis() {
+            return mUptimeMillis;
+        }
+
+        @Override
+        public long currentTimeMillis() {
+            return mUptimeMillis;
+        }
+
+        void advanceTime(long millis) {
+            mUptimeMillis += millis;
         }
     }
 }

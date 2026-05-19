@@ -36,7 +36,7 @@ final class TurnOffVibratorStep extends AbstractVibratorStep {
 
     TurnOffVibratorStep(VibrationStepConductor conductor, long startTime,
             HalVibrator vibrator, boolean isCleanUp) {
-        super(conductor, startTime, vibrator, startTime);
+        super(conductor, startTime, /* intendedStartTime= */ 0, vibrator, startTime);
         mIsCleanUp = isCleanUp;
     }
 

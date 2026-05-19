@@ -36,7 +36,8 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
 
     CompleteEffectVibratorStep(VibrationStepConductor conductor, long startTime, boolean cancelled,
             HalVibrator vibrator, long pendingVibratorOffDeadline) {
-        super(conductor, startTime, vibrator, pendingVibratorOffDeadline);
+        super(conductor, startTime, /* intendedStartTime= */ 0, vibrator,
+                pendingVibratorOffDeadline);
         mCancelled = cancelled;
     }
 
@@ -116,8 +117,8 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
                     currentAmplitude / (rampDownDuration / ((float) STEP_DURATION_IN_MILLIS));
             float amplitudeTarget = currentAmplitude - amplitudeDelta;
             return Arrays.asList(
-                    new RampOffVibratorStep(conductor, startTime, amplitudeTarget, amplitudeDelta,
-                            vibrator, rampOffVibratorOffDeadline));
+                    new RampOffVibratorStep(conductor, getStartTime(), amplitudeTarget,
+                            amplitudeDelta, vibrator, rampOffVibratorOffDeadline));
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);
         }
