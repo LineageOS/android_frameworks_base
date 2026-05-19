@@ -19,6 +19,7 @@ package android.hardware.input;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,14 +39,23 @@ import java.util.Objects;
 @RavenwoodKeepWholeClass
 public abstract class CustomizationTrigger {
     /**
-     * Key trigger type
+     * Indicates that the customization trigger is initiated by a physical key press, typically
+     * from a keyboard. These triggers correspond to standard  {@link android.view.KeyEvent} codes
      */
-    public static final int TRIGGER_TYPE_KEY = 1;
+    @Hide public static final int TRIGGER_TYPE_KEY = 1;
+
+    /**
+     * Indicates that the customization trigger is initiated by a button press on a pointing device,
+     * such as a mouse or stylus. These triggers correspond to {@link android.view.MotionEvent}
+     * button states.
+     */
+    @Hide public static final int TRIGGER_TYPE_BUTTON = 2;
 
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TRIGGER_TYPE_"}, value = {
-            TRIGGER_TYPE_KEY
+            TRIGGER_TYPE_KEY,
+            TRIGGER_TYPE_BUTTON,
     })
     public @interface TriggerType {
     }
@@ -68,6 +78,7 @@ public abstract class CustomizationTrigger {
      * Returns the type of the trigger, indicating the customizable code this trigger holds.
      * For example, {@link #TRIGGER_TYPE_KEY} indicates the trigger is a key press.
      */
+    @Hide
     public @TriggerType int getTriggerType() {
         return mAidlTrigger.mType;
     }
@@ -75,6 +86,7 @@ public abstract class CustomizationTrigger {
     static String typeToString(int type) {
         return switch (type) {
             case TRIGGER_TYPE_KEY -> "TRIGGER_TYPE_KEY";
+            case TRIGGER_TYPE_BUTTON -> "TRIGGER_TYPE_BUTTON";
             default -> "UNKNOWN_TYPE (" + type + ")";
         };
     }
