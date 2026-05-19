@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.ui.binder
 import android.view.View
 import androidx.core.animation.Animator
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -32,6 +31,7 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.phone.KeyguardStatusBarView
 import com.android.systemui.statusbar.phone.fragment.StatusBarSystemEventDefaultAnimator
 import com.android.systemui.statusbar.ui.viewmodel.KeyguardStatusBarViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.distinctUntilChanged
 

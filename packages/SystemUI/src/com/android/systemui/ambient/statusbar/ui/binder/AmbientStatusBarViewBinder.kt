@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.ambient.statusbar.ui.AmbientStatusBarViewModel
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
@@ -35,6 +34,7 @@ import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 object AmbientStatusBarViewBinder {
 

@@ -17,13 +17,13 @@
 package com.android.systemui.statusbar.pipeline.satellite.ui.binder
 
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.common.ui.binder.IconViewBinder
 import com.android.systemui.statusbar.pipeline.satellite.ui.viewmodel.DeviceBasedSatelliteViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewBinding
 import com.android.systemui.statusbar.pipeline.shared.ui.view.SingleBindableStatusBarIconView
-import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 
 object DeviceBasedSatelliteIconBinder {
     fun bind(
@@ -34,7 +34,7 @@ object DeviceBasedSatelliteIconBinder {
             view = view,
             shouldBeVisible = { viewModel.icon.value != null }
         ) {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     viewModel.icon.collect { newIcon ->
                         if (newIcon == null) {

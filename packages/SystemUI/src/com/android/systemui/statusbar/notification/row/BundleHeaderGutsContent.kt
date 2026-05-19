@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.notifications.ui.composable.row.BundleHeaderGuts
@@ -31,6 +30,7 @@ import com.android.systemui.notifications.ui.composable.row.createBundleHeaderGu
 import com.android.systemui.statusbar.notification.collection.BundleEntryAdapter
 import com.android.systemui.statusbar.notification.row.NotificationGuts.GutsContent
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeaderGutsViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 /** The guts content that provides the view to be displayed when a bundle header is long pressed. */
 class BundleHeaderGutsContent(context: Context) : GutsContent {

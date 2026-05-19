@@ -31,7 +31,6 @@ import android.util.Log
 import android.view.View.MeasureSpec
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.Dependency
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -39,6 +38,7 @@ import com.android.systemui.shade.ShadeLogger
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.util.ViewController
 import com.android.systemui.util.time.SystemClock
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import java.text.FieldPosition
 import java.text.ParsePosition
 import java.util.Date

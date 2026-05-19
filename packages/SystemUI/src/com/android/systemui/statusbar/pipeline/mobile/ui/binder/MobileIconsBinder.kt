@@ -18,12 +18,12 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.binder
 
 import android.view.View
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.statusbar.phone.ui.IconManager
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileUiAdapter
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
-import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 object MobileIconsBinder {
     /**

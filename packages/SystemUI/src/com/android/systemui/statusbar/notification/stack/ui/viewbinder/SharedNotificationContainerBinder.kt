@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.notification.stack.ui.viewbinder
 import android.view.View
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.view.onLayoutChanged
@@ -38,6 +37,7 @@ import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificat
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.SharedNotificationContainerViewModel
 import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.kotlin.buildDisposableHandle
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher

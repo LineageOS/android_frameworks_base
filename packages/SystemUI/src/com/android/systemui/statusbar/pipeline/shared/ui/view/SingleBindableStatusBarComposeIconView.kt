@@ -24,8 +24,6 @@ import android.view.View
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
@@ -33,6 +31,8 @@ import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.StatusBarIconView.STATE_HIDDEN
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewBinding
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewVisibilityHelper
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,13 +95,13 @@ class SingleBindableStatusBarComposeIconView(context: Context, attrs: AttributeS
                 // Child binding
                 block(view, iconTint)
 
-                lifecycleScope.launch {
+                sysuiLifecycleScope.launch {
                     repeatOnLifecycle(Lifecycle.State.CREATED) {
                         shouldBeVisible.collect { shouldBeVisibleLatestVal = it }
                     }
                 }
 
-                lifecycleScope.launch {
+                sysuiLifecycleScope.launch {
                     repeatOnLifecycle(Lifecycle.State.STARTED) {
                         // isVisible controls the visibility state of the outer group, and thus it
                         // needs to run in the CREATED lifecycle so it can continue to watch while
