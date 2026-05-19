@@ -757,6 +757,10 @@ public class HighBrightnessModeControllerTest {
                 mDisplayUniqueId, DEFAULT_MIN, DEFAULT_MAX, DEFAULT_HBM_DATA, null, () -> {},
                 mHighBrightnessModeMetadata, mContextSpy);
 
+        // Setup failsafe core requirements (auto-brightness enabled and high ambient lux)
+        hbmc.setAutoBrightnessEnabled(AUTO_BRIGHTNESS_ENABLED);
+        hbmc.onAmbientLuxChange(MINIMUM_LUX + 1);
+
         // Verify max brightness is returned as mBrightnessMax (DEFAULT_MAX)
         assertEquals(DEFAULT_MAX, hbmc.getCurrentBrightnessMax(), EPSILON);
 
