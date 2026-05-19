@@ -2223,6 +2223,55 @@ public class VibrationThreadTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void
+            vibrate_singleVibratorPwle_TooManyControlPoints_withCompositionApi_splitsAndRunsPwle() {
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY,
+                IVibrator.CAP_FREQUENCY_CONTROL, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+        vibratorHelper.setResonantFrequency(150);
+        vibratorHelper.setFrequenciesHz(new float[]{30f, 50f, 100f, 120f, 150f});
+        vibratorHelper.setOutputAccelerationsGs(new float[]{0.3f, 0.5f, 1.0f, 0.8f, 0.6f});
+        vibratorHelper.setMaxEnvelopeEffectSize(3);
+        vibratorHelper.setMinEnvelopeEffectControlPointDurationMillis(20);
+
+        VibrationEffect effect = new VibrationEffect.WaveformEnvelopeBuilder()
+                .addControlPoint(/*amplitude=*/ 0.8f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                .addControlPoint(/*amplitude=*/ 0.0f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                // Waveform will be split here, after vibration goes to zero amplitude
+                .addControlPoint(/*amplitude=*/ 0.9f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                .addControlPoint(/*amplitude=*/ 0.4f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                // Waveform will be split here at lowest amplitude.
+                .addControlPoint(/*amplitude=*/ 0.6f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                .addControlPoint(/*amplitude=*/ 0.7f, /*frequencyHz=*/ 100f, /*durationMillis=*/ 30)
+                .build();
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+        // Vibrator compose is called 3 times. With a max envelope size of 3, each call can contain
+        // up to 2 segments. The effect has 6 segments, so it is split into three calls.
+        // The splits are made using best split points (at zero or lowest amplitude).
+        verify(mHalCallbacks, times(3))
+                .onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
+        assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
+        assertThat(vibratorHelper.getEffectPwlePoints())
+                .containsExactly(
+                        expectedPwle(0.0f, 100f, 0),
+                        expectedPwle(0.8f, 100f, 30),
+                        expectedPwle(0.0f, 100f, 30),
+                        // Second batch
+                        expectedPwle(0.0f, 100f, 0),
+                        expectedPwle(0.9f, 100f, 30),
+                        expectedPwle(0.4f, 100f, 30),
+                        // Third batch
+                        expectedPwle(0.4f, 100f, 0),
+                        expectedPwle(0.6f, 100f, 30),
+                        expectedPwle(0.7f, 100f, 30))
+                .inOrder();
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void vibrate_singleVibratorPwleFailed_returnsFailureAndStopsVibration() {
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
