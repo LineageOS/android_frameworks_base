@@ -2628,7 +2628,7 @@ public:
                                    javaJankTypeExperimental, jankData[i].frameIntervalNs,
                                    jankData[i].scheduledAppFrameTimeNs,
                                    jankData[i].actualAppFrameTimeNs, jankData[i].presentDelayNs,
-                                   jankData[i].jankScore);
+                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore);
             env->SetObjectArrayElement(jJankDataArray, i, jJankData);
             env->DeleteLocalRef(jJankData);
         }
@@ -3465,7 +3465,7 @@ int register_android_view_SurfaceControl(JNIEnv* env)
                 FindClassOrDie(env, "android/view/SurfaceControl$JankData");
     gJankDataClassInfo.clazz = MakeGlobalRefOrDie(env, jankDataClazz);
     gJankDataClassInfo.ctor =
-            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJD)V");
+            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJD)V");
     jclass onJankDataListenerClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$OnJankDataListener");
     gJankDataListenerClassInfo.clazz = MakeGlobalRefOrDie(env, onJankDataListenerClazz);
