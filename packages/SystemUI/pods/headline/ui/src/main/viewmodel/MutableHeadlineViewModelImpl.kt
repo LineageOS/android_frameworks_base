@@ -46,8 +46,10 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
             is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification -> {
                 clickBehavior.onClick()
             }
-            // TODO(b/489457110): Support expandables
-            is OngoingActivityChipModel.ClickBehavior.ExpandAction,
+            is OngoingActivityChipModel.ClickBehavior.ExpandAction -> {
+                // TODO(b/489457110): Support expandables
+                clickBehavior.onClick(null)
+            }
             OngoingActivityChipModel.ClickBehavior.None -> {}
         }
     }

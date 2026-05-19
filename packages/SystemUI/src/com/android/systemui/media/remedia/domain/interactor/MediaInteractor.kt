@@ -337,7 +337,7 @@ constructor(
             override val isExplicit: Boolean
                 get() = dataModel.isExplicit
 
-            override val onClick: (Expandable) -> Unit
+            override val onClick: (Expandable?) -> Unit
                 get() = { expandable ->
                     dataModel.clickIntent?.let { startClickIntent(expandable, it) }
                 }
@@ -479,11 +479,11 @@ constructor(
         )
     }
 
-    fun startClickIntent(expandable: Expandable, clickIntent: PendingIntent) {
+    fun startClickIntent(expandable: Expandable?, clickIntent: PendingIntent) {
         if (!launchOverLockscreen(expandable, clickIntent)) {
             activityStarter.postStartActivityDismissingKeyguard(
                 clickIntent,
-                expandable.activityTransitionController(Cuj.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER),
+                expandable?.activityTransitionController(Cuj.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER),
             )
         }
     }

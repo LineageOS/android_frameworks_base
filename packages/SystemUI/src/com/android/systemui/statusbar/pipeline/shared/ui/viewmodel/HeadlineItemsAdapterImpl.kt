@@ -16,19 +16,25 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
+import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
+import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import java.text.NumberFormat
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +46,8 @@ class HeadlineItemsAdapterImpl
 @Inject
 constructor(
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
-    @DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    @param:DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    private val mediaInteractor: MediaInteractor,
 ) : HeadlineItemsAdapter {
 
     private val canShowHeadline: Flow<Boolean> =
@@ -50,24 +57,48 @@ constructor(
             flowOf(false)
         }
 
+    private val mediaSessions: Flow<List<MediaSessionModel>> =
+        if (HeadlineUmo.isEnabled) {
+            snapshotFlow { mediaInteractor.sessions.filter { it.isActive } }
+        } else {
+            flowOf(emptyList())
+        }
+
     override val chips: Flow<List<HeadlineChipItemViewModel>> =
-        combine(canShowHeadline, ongoingActivityChipsViewModel.chips, ::Pair).map {
-            (canShowHeadline, chips) ->
-            if (canShowHeadline) {
-                chips.active
-                    .filter { !it.isHidden }
-                    .map {
-                        HeadlineChipItemViewModel(
-                            key = HeadlineItemKey.HeadlineChipItemKey(it.key),
-                            startContents = it.startContents(),
-                            endContents = it.endContents(),
-                            clickBehavior = it.clickBehavior,
+        canShowHeadline.flatMapLatestConflated { canShowHeadline ->
+            if (!canShowHeadline) return@flatMapLatestConflated flowOf(emptyList())
+            combine(ongoingActivityChipsViewModel.chips, mediaSessions, ::Pair).map {
+                (chips, mediaSessions) ->
+                buildList {
+                    for (chip in chips.active) {
+                        add(
+                            HeadlineChipItemViewModel(
+                                key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
+                                startContents = chip.startContents(),
+                                endContents = chip.endContents(),
+                                clickBehavior = chip.clickBehavior,
+                            )
                         )
                     }
-            } else {
-                emptyList()
+                    // TODO(512827918): Define ordering of media within the carousel
+                    for (session in mediaSessions) {
+                        add(mediaChip(session))
+                    }
+                }
             }
         }
+
+    private fun mediaChip(session: MediaSessionModel): HeadlineChipItemViewModel =
+        HeadlineChipItemViewModel(
+            key = HeadlineItemKey.HeadlineChipItemKey(session.key),
+            startContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.appName))),
+            endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
+            clickBehavior =
+                OngoingActivityChipModel.ClickBehavior.ExpandAction { expandable ->
+                    // TODO(449675584): Show UMO as a HUN
+                    session.onClick(expandable)
+                },
+        )
 
     private companion object {
         fun Active.startContents(): List<HeadlineItemContent> {

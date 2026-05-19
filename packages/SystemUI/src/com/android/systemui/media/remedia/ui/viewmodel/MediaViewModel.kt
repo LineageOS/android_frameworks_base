@@ -364,7 +364,7 @@ constructor(
                             )
                         }
 
-                    override val onClick = { expandable: Expandable ->
+                    override val onClick = { expandable: Expandable? ->
                         falsingSystem.runIfNotFalseTap(FalsingManager.LOW_PENALTY) {
                             if (isCurrentSession) {
                                 mediaUiEventLogger.logTapContentView(

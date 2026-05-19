@@ -23,5 +23,6 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         "com.android.systemui.flags_api",
+        "com_android_systemui_flags_lib",
     ],
 }

@@ -51,7 +51,7 @@ interface MediaSessionModel {
     /** Whether explicit indicator is provided. */
     val isExplicit: Boolean
 
-    val onClick: (Expandable) -> Unit
+    val onClick: (Expandable?) -> Unit
 
     /**
      * Whether the session is currently active. Under some UIs, only currently active session should
