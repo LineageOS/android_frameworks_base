@@ -2474,6 +2474,24 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_KEYGUARD_LOCKED_BUGFIX)
+    public void testCalculate_desktopFirstPolicy_keyguardShowing_fullscreen() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+
+        mAtm.mKeyguardController.setKeyguardShown(dc.getDisplayId(), true, false);
+
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
+                        ActivityOptions.makeBasic().setLaunchDisplayId(
+                                dc.getDisplayId())).calculate());
+        assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
+        assertTrue(mResult.mIsTaskMoveDisallowed);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX)
     public void testCalculate_desktopFirstPolicy_inactiveDeskInvisibleHome_nonCrossApp_freeform() {
         setupDesktopModeLaunchParamsModifier();
