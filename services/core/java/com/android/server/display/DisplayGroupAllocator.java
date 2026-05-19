@@ -20,6 +20,7 @@ import android.content.Context;
 import android.util.SparseArray;
 import android.view.Display;
 
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.wm.DesktopModeHelper;
 
 /**
@@ -109,7 +110,8 @@ class DisplayGroupAllocator {
             return mCanDefaultDisplayEnterDesktopMode;
         }
 
-        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY) {
+        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY
+                || (Flags.virtualDisplaysSupportDesktopMode() && type == Display.TYPE_VIRTUAL)) {
             return mInjector.canDisplayHostTasksLocked(display);
         }
         return false;
