@@ -27,7 +27,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
 
 @Composable
 fun EditMode(viewModel: EditModeViewModel, modifier: Modifier = Modifier) {
-    val gridLayout by viewModel.gridLayout.collectAsStateWithLifecycle()
     val tiles by viewModel.tiles.collectAsStateWithLifecycle(emptyList())
 
     BackHandler { viewModel.stopEditing() }
@@ -35,7 +34,7 @@ fun EditMode(viewModel: EditModeViewModel, modifier: Modifier = Modifier) {
     DisposableEffectWithLifecycle(Unit) { onDispose { viewModel.stopEditing() } }
 
     Column(modifier) {
-        gridLayout.EditTileGrid(
+        viewModel.gridLayout.EditTileGrid(
             tiles,
             Modifier,
             viewModel::addTile,

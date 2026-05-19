@@ -29,16 +29,14 @@ import kotlinx.coroutines.flow.map
 class TileGridViewModel
 @AssistedInject
 constructor(
-    gridLayoutTypeInteractor: GridLayoutTypeInteractor,
-    gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
+    private val gridLayoutTypeInteractor: GridLayoutTypeInteractor,
+    private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
     tilesInteractor: CurrentTilesInteractor,
-    @Named("Default") defaultGridLayout: GridLayout,
+    @Named("Default") private val defaultGridLayout: GridLayout,
 ) : HydratedActivatable() {
 
-    val gridLayout by
-        gridLayoutTypeInteractor.layout
-            .map { gridLayoutMap[it] ?: defaultGridLayout }
-            .hydratedStateOf(initialValue = defaultGridLayout)
+    val gridLayout: GridLayout
+        get() = gridLayoutMap[gridLayoutTypeInteractor.layout] ?: defaultGridLayout
 
     private val tileModels by tilesInteractor.currentTiles.hydratedStateOf()
 
