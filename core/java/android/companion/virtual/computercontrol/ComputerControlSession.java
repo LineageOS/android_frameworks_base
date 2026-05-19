@@ -675,6 +675,38 @@ public final class ComputerControlSession implements AutoCloseable {
         };
     }
 
+    /**
+     * Requests a snapshot of the current UI structure of the screen asynchronously.
+     *
+     * @param executor The executor on which the callback will be invoked.
+     * @param receiver The outcome receiver callback to be invoked when the snapshot is available
+     *                 or encounters any issues.
+     * @param cancellationSignal Optional cancellation signal to cancel the request.
+     */
+    public void requestUiSnapshot(@NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<ComputerControlUiSnapshot, ScreenshotException> receiver,
+            @Nullable CancellationSignal cancellationSignal) {
+        Objects.requireNonNull(executor, "Executor must not be null");
+        Objects.requireNonNull(receiver, "OutcomeReceiver must not be null");
+
+        synchronized (mLifecycle) {
+            if (!(mLifecycle.getCurrentState() instanceof LifecycleState.Active)) {
+                executor.execute(() -> receiver.onError(
+                        new ScreenshotException(ScreenshotException.ERROR_PROHIBITED)));
+                return;
+            }
+        }
+
+        final List<AccessibilityWindowInfo> windows = getAccessibilityWindows();
+        executor.execute(() -> {
+            if (cancellationSignal != null && cancellationSignal.isCanceled()) {
+                receiver.onError(new ScreenshotException(ScreenshotException.ERROR_CANCELED));
+            } else {
+                receiver.onResult(ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows));
+            }
+        });
+    }
+
     /** Local adapter for making screenshot requests synchronous. */
     private Image requestScreenshotSync() {
         if (Thread.currentThread().threadId() == mHandlerThread.getThreadId()) {
@@ -948,8 +980,12 @@ public final class ComputerControlSession implements AutoCloseable {
     /**
      * Returns A11y information for all windows on the display associated with the
      * {@link ComputerControlSession}, or an empty list if no information is currently available.
+     *
+     * @deprecated Use {@link #requestUiSnapshot(Executor, OutcomeReceiver, CancellationSignal)}
+     *             instead.
      */
     @NonNull
+    @Deprecated
     public List<AccessibilityWindowInfo> getAccessibilityWindows() {
         // TODO: b/452703212: Implement this inside system_server instead of the client.
         synchronized (mLifecycle) {

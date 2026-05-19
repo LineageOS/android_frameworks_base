@@ -976,6 +976,46 @@ public class ComputerControlSessionTest {
         verify(mMockSession, never()).notifyScreenshotResult();
     }
 
+    @Test
+    public void requestUiSnapshot_sessionActive_succeeds() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+        mLifecycle.onActive();
+
+        mSession.requestUiSnapshot(mExecutor, callback, null);
+
+        verify(callback).onResult(notNull());
+    }
+
+    @Test
+    public void requestUiSnapshot_sessionUninitialized_fails() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+
+        mSession.requestUiSnapshot(mExecutor, callback, null);
+
+        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
+    }
+
+    @Test
+    public void requestUiSnapshot_sessionBlocked_fails() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+        mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_UNKNOWN, "ABC");
+
+        mSession.requestUiSnapshot(mExecutor, callback, null);
+
+        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
+    }
+
+    @Test
+    public void requestUiSnapshot_sessionClosed_fails() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+        mSession.close();
+        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
+
+        mSession.requestUiSnapshot(mExecutor, callback, null);
+
+        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
+    }
+
     private static void drawFrame(Surface surface) {
         Canvas canvas;
         try {
@@ -988,6 +1028,11 @@ public class ComputerControlSessionTest {
 
     /** Type alias for ScreenshotCallback. */
     private interface ScreenshotCallback extends OutcomeReceiver<Image, ScreenshotException> {
+    }
+
+    /** Type alias for UiSnapshotCallback. */
+    private interface UiSnapshotCallback
+            extends OutcomeReceiver<ComputerControlUiSnapshot, ScreenshotException> {
     }
 
     /** Syntactic sugar for an error code matcher for ScreenshotExceptions. */
