@@ -150,9 +150,6 @@ class WarningConfig<V : Any> private constructor(
         if (warningRes == null && warning == null) {
             throw ApiDslValidationException("A warning message (either string or resource) must be provided for warnings.")
         }
-        if (preconditions.isNotEmpty() && valuePreconditions.isNotEmpty()) {
-            throw ApiDslValidationException("preconditions and valuePreconditions cannot coexist within the same WarningConfig")
-        }
     }
 
     constructor(
@@ -393,6 +390,10 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
 
                     // This cast is safe because we already checked the `value` is of type `V`
                     val valueV = value as ExternalType
+                    val preconditionResult = evaluatePreconditions(context, apiContext, set?.preconditions ?: emptyList())
+                    if (preconditionResult is Disallowed) {
+                        error(preconditionResult.getReason(operationContext.context))
+                    }
                     val valuePreconditions = set?.valuePreconditions ?: emptyList()
                     for (precondition in valuePreconditions) {
                         val result = precondition.check.invoke(operationContext, valueV)
@@ -535,10 +536,7 @@ class WarningConfigBuilder<V : Any> {
     }
 
     private fun setPreconditions(config: PreconditionConfig) {
-        if (valuePreconditionsList.isNotEmpty()) {
-            throw ApiDslValidationException("Cannot add precondition when valuePrecondition is already defined")
-        }
-        if (warning != null || warningRes != null) {
+        if (valuePreconditionsList.isNotEmpty() || warning != null || warningRes != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
@@ -596,9 +594,6 @@ class WarningConfigBuilder<V : Any> {
     }
 
     private fun setValuePreconditions(config: ValuePreconditionConfig<V>) {
-        if (preconditionsList.isNotEmpty()) {
-            throw ApiDslValidationException("Cannot add valuePrecondition when precondition is already defined")
-        }
         if (warning != null || warningRes != null) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("valuePreconditions"))
         }

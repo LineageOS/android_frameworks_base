@@ -327,6 +327,68 @@ class ApiPreferenceTest {
     }
 
     @Test
+    fun setValue_whenPreconditionsAreNotMet_throwsIllegalStateException_andCreatesApiOperationContext() {
+        var testCounter = 0
+        val getScreenParameters: () -> ValidatedKeyParameters? = {
+            testCounter++
+            null
+        }
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            getScreenParameters
+        ).apply {
+            get { execute { true } }
+            set {
+                precondition(R.string.preconditions_description1) {
+                    Custom(R.string.preconditions_description1, stability = PreconditionStability.UNSTABLE)
+                }
+                execute {}
+            }
+        }.build()
+
+        assertThrows(IllegalStateException::class.java) {
+            preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
+        }
+        assertThat(testCounter).isEqualTo(1)
+    }
+
+    @Test
+    fun setValue_whenPreconditionsAndValuePreconditionsAreBothDefined_evaluatesPreconditionsFirst() {
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            get { execute { true } }
+            set {
+                precondition(R.string.preconditions_description1) {
+                    Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                }
+                valuePrecondition(R.string.value_preconditions_even_number_description) {
+                    Custom(R.string.value_preconditions_disallow_custom_reason, stability = PreconditionStability.UNSTABLE)
+                }
+                execute {}
+            }
+        }.build()
+
+        val exception = assertThrows(IllegalStateException::class.java) {
+            preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
+        }
+        assertThat(exception.message).isEqualTo(context.getString(R.string.preconditions_custom_message))
+    }
+
+    @Test
     fun isFlagEnabled_returnsTrue_whenDebuggableAndSettingEnabled_andFlagCheckFails() {
         ShadowBuild.setType("userdebug")
         Settings.Global.putInt(
