@@ -1,5 +1,5 @@
 {
-  "wm": [
+  "desktop-presubmit": [
     {
       "name": "WMShellSmokeTestsDesktopMode-ProjectedMode",
       // TODO(b/439962697) - Remove "device" keyword once cf phone supports projected mode.
