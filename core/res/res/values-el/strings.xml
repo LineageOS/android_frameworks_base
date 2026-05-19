@@ -1888,8 +1888,7 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Επιπλέον μείωση φωτεινότητας"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Συσκευές ακοής"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Αυτόματο κλικ (χρόνος παραμονής)"</string>
-    <!-- no translation found for bounce_keys_feature_name (3046311724915540868) -->
-    <skip />
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Ελαστικά πλήκτρα"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Πλήκτρα ελέγχου ποντικιού"</string>
     <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
     <skip />

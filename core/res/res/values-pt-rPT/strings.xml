@@ -2721,12 +2721,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Atualização dos teus pais"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi removida por agora"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> já está disponível"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausada"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Atingiu o seu limite de tempo ao ecrã para a app <xliff:g id="APP_NAME">%1$s</xliff:g>. Este limite de tempo é gerido pelos limites de apps e vai começar novamente amanhã."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ver limites de apps"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmitir para outras pessoas"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"divisor arrastável"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Não é possível ajustar o brilho porque está a ser controlado pela app principal"</string>

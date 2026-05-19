@@ -2720,12 +2720,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Kemaskinian daripada ibu bapa anda"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> telah dialih keluar pada masa ini"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> kini tersedia"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Apl Dijeda"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Anda telah mencapai had masa skrin anda untuk <xliff:g id="APP_NAME">%1$s</xliff:g>. Had masa ini diurus oleh had penggunaan apl dan akan dimulakan semula esok."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Lihat had penggunaan apl"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Hantar kepada orang lain"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"pembahagi boleh seret"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Tidak dapat melaraskan kecerahan kerana peranti dikawal oleh apl bahagian atas"</string>

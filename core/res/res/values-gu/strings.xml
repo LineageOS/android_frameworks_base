@@ -2720,12 +2720,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"તમારા માતાપિતા તરફથી અપડેટ"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> હાલ પૂરતી કાઢી નાખવામાં આવી હતી"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> હવે ઉપલબ્ધ છે"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ઍપ થોભાવી"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g> માટે, તમે તમારા સ્ક્રીન સમયની મર્યાદાએ પહોંચ્યા છો. ઍપના વપરાશની મર્યાદાઓ દ્વારા આ સમય મર્યાદા મેનેજ કરવામાં આવે છે અને આવતીકાલે તે ફરી શરૂ થશે."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ઍપના વપરાશની મર્યાદાઓ જુઓ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"અન્ય લોકો સાથે કાસ્ટ કરો"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ખેંચી શકાય તેવું વિભાજક"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"બ્રાઇટનેસ ગોઠવી શકાતી નથી કારણ કે તે લોકપ્રિય ઍપ દ્વારા નિયંત્રિત કરવામાં આવી રહી છે"</string>
