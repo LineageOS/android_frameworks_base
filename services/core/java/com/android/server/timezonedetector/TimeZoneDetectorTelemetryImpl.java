@@ -39,10 +39,8 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.timezonedetector.TimeZoneDetectorStrategy.Origin;
 
-import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.Objects;
 
 /**
@@ -189,9 +187,9 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                 /* mnc= */ getMnc(telephonySuggestion),
                 /* nitz_offset_seconds= */ getNitzOffsetSeconds(telephonySuggestion),
                 /* nitz_dst_offset_seconds= */ getNitzDstOffsetSeconds(telephonySuggestion),
-                /* previous_time_zone= */ oldZoneId,
-                /* rejected_automatic_time_zone= */ rejectedZoneId,
-                /* manual_time_zone= */ newZoneId,
+                /* previous_time_zone= */ getCanonicalTimeZoneName(oldZoneId),
+                /* rejected_automatic_time_zone= */ getCanonicalTimeZoneName(rejectedZoneId),
+                /* manual_time_zone= */ getCanonicalTimeZoneName(newZoneId),
                 /* country_code= */ "", // not available yet
                 /* tzdb_version= */ TimeZone.getTZDataVersion(),
                 /* location_time_zone_provider_uid= */ locationTimeZoneProviderUid);
@@ -200,11 +198,11 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                 "Time zone change rejected: source="
                         + source
                         + ", previous_time_zone="
-                        + oldZoneId
+                        + getCanonicalTimeZoneName(oldZoneId)
                         + ", rejected_automatic_time_zone="
-                        + rejectedZoneId
+                        + getCanonicalTimeZoneName(rejectedZoneId)
                         + ", manual_time_zone="
-                        + newZoneId
+                        + getCanonicalTimeZoneName(newZoneId)
                         + ", location_time_zone_provider='"
                         + locationTimeZoneProviderUid
                         + "'"
@@ -274,9 +272,9 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                         Instant.ofEpochMilli(mEnvironment.currentTimeMillis()));
         if (disagreementDuration.compareTo(MAXIMUM_TRANSITION_DISAGREEMENT_DURATION) < 0) {
             logTimeZoneTransition(
-                    mTimeZoneIdBeforeDisagreement,
-                    mLastFusedTimeZoneId,
-                    mDestinationTimeZoneId,
+                    getCanonicalTimeZoneName(mTimeZoneIdBeforeDisagreement),
+                    getCanonicalTimeZoneName(mLastFusedTimeZoneId),
+                    getCanonicalTimeZoneName(mDestinationTimeZoneId),
                     mLocationAlgorithmEventTimeMillis,
                     mTelephonySuggestionTimeMillis,
                     mFusedTimeZoneChangeTimeMillis,
@@ -295,11 +293,12 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                             Log.d(TAG, "Time zone suggestions permanently disagree.");
                         }
                         String geoLocationTimeZoneId =
-                                mLastGeolocationTimeZoneSuggestion == null
-                                        ? null
-                                        : mLastGeolocationTimeZoneSuggestion
-                                                .getZoneIds()
-                                                .getFirst();
+                                getCanonicalTimeZoneName(
+                                        mLastGeolocationTimeZoneSuggestion == null
+                                                ? null
+                                                : mLastGeolocationTimeZoneSuggestion
+                                                        .getZoneIds()
+                                                        .getFirst());
                         logTimeZoneDiscrepancy(
                                 geoLocationTimeZoneId, mLastTelephonyTimeZoneSuggestion);
                     }
@@ -338,19 +337,10 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             return true;
         }
 
-        try {
-            ZoneId zoneId1 = ZoneId.of(zoneIdString1);
-            ZoneId zoneId2 = ZoneId.of(zoneIdString2);
+        String zoneIdCanonical1 = getCanonicalTimeZoneName(zoneIdString1);
+        String zoneIdCanonical2 = getCanonicalTimeZoneName(zoneIdString2);
 
-            return Objects.equals(zoneId1, zoneId2);
-
-        } catch (DateTimeException e) {
-            Log.e(
-                    TAG,
-                    "areTimeZonesEffectivelySame: Invalid time zone ID provided - "
-                            + e.getMessage());
-            return false;
-        }
+        return Objects.equals(zoneIdCanonical1, zoneIdCanonical2);
     }
 
     void logTimeZoneTransition(
@@ -475,10 +465,12 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
         }
         String mcc = getMcc(telephonySuggestion);
         String mnc = getMnc(telephonySuggestion);
-        String telephonyZoneId = telephonySuggestion == null ? "" : telephonySuggestion.getZoneId();
+        String telephonyZoneId =
+                getCanonicalTimeZoneName(
+                        telephonySuggestion == null ? null : telephonySuggestion.getZoneId());
         mTimeZoneDetectorLogger.logTimeZoneDiscrepancy(
-                /* geoLocationTimeZoneId= */ locationTimeZoneId == null ? "" : locationTimeZoneId,
-                /* telephonyTimeZoneId= */ telephonyZoneId == null ? "" : telephonyZoneId,
+                /* geoLocationTimeZoneId= */ getCanonicalTimeZoneName(locationTimeZoneId),
+                /* telephonyTimeZoneId= */ getCanonicalTimeZoneName(telephonyZoneId),
                 /* mcc= */ mcc == null ? "" : mcc,
                 /* mnc= */ mnc == null ? "" : mnc,
                 /* nitzOffsetSeconds= */ getNitzOffsetSeconds(telephonySuggestion),
@@ -494,9 +486,9 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                 TAG,
                 "Time zone discrepancy detected:"
                         + "\n  geolocation_time_zone_id: "
-                        + locationTimeZoneId
+                        + getCanonicalTimeZoneName(locationTimeZoneId)
                         + "\n  telephony_time_zone_id: "
-                        + telephonySuggestion.getZoneId()
+                        + getCanonicalTimeZoneName(telephonySuggestion.getZoneId())
                         + "\n  mcc: "
                         + mcc
                         + "\n  mnc: "
@@ -551,5 +543,14 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             return "";
         }
         return suggestion.getTelephonySignal().getMnc();
+    }
+
+    @NonNull
+    private static String getCanonicalTimeZoneName(@Nullable String timeZoneId) {
+        String canonicalTimeZoneId = TimeZone.getCanonicalID(timeZoneId);
+        if (canonicalTimeZoneId == null) {
+            return "";
+        }
+        return canonicalTimeZoneId;
     }
 }
