@@ -43,6 +43,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -151,7 +152,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         )
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
-        verify(transaction, never()).show(any())
+        verify(desksController).showDesk(eq(100), eq(transaction))
         verify(indicatorSurface0)
             .show(
                 eq(transaction),
@@ -232,7 +233,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
         verify(indicatorSurfaceFactory).create(eq(displayContext1), eq(taskLeash))
-        verify(transaction, never()).show(any())
+        verify(desksController, times(2)).showDesk(eq(100), eq(transaction))
         verify(indicatorSurface0)
             .show(
                 eq(transaction),
@@ -350,6 +351,39 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         verify(indicatorSurface0).dispose(transaction)
         verify(indicatorSurface1).dispose(transaction)
         verify(indicatorSurface2).dispose(transaction)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun disposeAllIndicators_forcedShowDesk_hideDesk() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(eq(0), any())).thenReturn(100)
+        whenever(desksController.getDefaultDeskId(eq(1), any())).thenReturn(101)
+
+        // Drag a task to create indicators and force-show two desks
+        controller.onDragMove(
+            RectF(100f, -100f, 200f, 200f), // intersect with display 0 and 1
+            currentDisplayId = 1,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).showDesk(eq(100), eq(transaction))
+        verify(desksController).showDesk(eq(101), eq(transaction))
+
+        // Dispose all indicators
+        controller.disposeAllIndicators(transaction)
+
+        // Verify indicators are disposed
+        verify(indicatorSurface0).dispose(transaction)
+        verify(indicatorSurface1).dispose(transaction)
+
+        // Verify both desks are hidden
+        verify(desksController).hideDesk(eq(100), eq(transaction))
+        verify(desksController).hideDesk(eq(101), eq(transaction))
     }
 
     @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
