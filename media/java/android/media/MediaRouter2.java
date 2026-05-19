@@ -2281,12 +2281,13 @@ public final class MediaRouter2 {
              * MediaRoute2Info#ROUTING_TYPE_REMOTE}.
              *
              * @see #requestScan(ScanRequest)
+             * @throws IllegalArgumentException If an empty set of routing types is provided.
              */
             @NonNull
             @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
             public Builder setRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
                 if (routingTypes.isEmpty()) {
-                    throw new IllegalStateException("routing types must not be empty");
+                    throw new IllegalArgumentException("routing types must not be empty");
                 }
                 mRoutingTypes = new ArraySet<>(routingTypes);
                 return this;
