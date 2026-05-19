@@ -1936,6 +1936,7 @@ class MediaRouter2ServiceImpl {
                 obtainMessage(
                         UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
                         routerRecord.mUserRecord.mHandler,
+                        binder,
                         routerRecord.mPackageName,
                         routerRecord.mPackageName,
                         suggestedDeviceInfo));
@@ -2125,6 +2126,7 @@ class MediaRouter2ServiceImpl {
                     obtainMessage(
                             UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
                             userRecord.mHandler,
+                            /* suggestingRouter= */ null,
                             suggestedRouter.mPackageName,
                             managerRecord.mOwnerPackageName,
                             /* suggesteddeviceSuggestions */ null));
@@ -2440,6 +2442,7 @@ class MediaRouter2ServiceImpl {
                 obtainMessage(
                         UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
                         managerRecord.mUserRecord.mHandler,
+                        binder,
                         managerRecord.mTargetPackageName,
                         managerRecord.mOwnerPackageName,
                         suggestedDeviceInfo));
@@ -4438,23 +4441,43 @@ class MediaRouter2ServiceImpl {
                 String routerPackageName, Set<String> suggestingPackages) {
             for (String suggestingPackage : suggestingPackages) {
                 notifyDeviceSuggestionsUpdatedOnHandler(
-                        routerPackageName, suggestingPackage, /* suggestedDeviceInfo= */ null);
+                        /* suggestingRouter= */ null,
+                        routerPackageName,
+                        suggestingPackage,
+                        /* suggestedDeviceInfo= */ null);
             }
         }
 
         private void notifyDeviceSuggestionsUpdatedOnHandler(
+                @Nullable IBinder suggestingRouter,
                 String routerPackageName,
                 String suggestingPackageName,
                 @Nullable List<SuggestedDeviceInfo> suggestedDeviceInfo) {
             synchronized (mLock) {
                 for (ManagerRecord managerRecord : mUserRecord.mManagerRecords) {
                     if (TextUtils.equals(managerRecord.mTargetPackageName, routerPackageName)) {
+                        // Avoid sending suggestion updates back to the originating router.
+                        // MediaRouter2 instances maintain suggestion state locally. Echoing
+                        // updates back asynchronously could lead to state inconsistency by
+                        // overwriting newer local changes made during the round-trip.
+                        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()
+                                && managerRecord.mManager.asBinder().equals(suggestingRouter)) {
+                            continue;
+                        }
                         managerRecord.notifyDeviceSuggestionsUpdated(
                                 routerPackageName, suggestingPackageName, suggestedDeviceInfo);
                     }
                 }
                 for (RouterRecord routerRecord : mUserRecord.mRouterRecords) {
                     if (TextUtils.equals(routerRecord.mPackageName, routerPackageName)) {
+                        // Avoid sending suggestion updates back to the originating router.
+                        // MediaRouter2 instances maintain suggestion state locally. Echoing
+                        // updates back asynchronously could lead to state inconsistency by
+                        // overwriting newer local changes made during the round-trip.
+                        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()
+                                && routerRecord.mRouter.asBinder().equals(suggestingRouter)) {
+                            continue;
+                        }
                         routerRecord.notifyDeviceSuggestionsUpdated(
                                 suggestingPackageName, suggestedDeviceInfo);
                     }
