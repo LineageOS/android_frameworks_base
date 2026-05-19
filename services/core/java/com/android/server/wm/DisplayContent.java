@@ -993,17 +993,34 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 return true;
             }
 
-            // If the candidate activity is currently being embedded in the focused task, it
-            // becomes focused if it is in the same TaskFragment as the focusedApp. Otherwise, we
-            // tentatively set the window to mTmpWindow and continue the search. If there is a
-            // focusable window in the focusedApp TaskFragment, then that window becomes focused; if
-            // we reach the end without finding another window, then this window becomes focused.
-            TaskFragment parent = activity.getTaskFragment();
-            if (parent != null && parent.isEmbedded()) {
-                if (activity.getTask() == focusedApp.getTask()
-                        && activity.getTaskFragment() != focusedApp.getTaskFragment()) {
-                    if (focusedApp.isInAdjacentTaskFragment(activity)
-                            && mTmpWindow == null) {
+            final TaskFragment parent = activity.getTaskFragment();
+            if (parent != null && parent.isEmbedded()
+                    && activity.getTask() == focusedApp.getTask()) {
+                // If a TaskFragment is dimming on the parent Task, it should be preferred for
+                // focus (e.g. a dialog window).
+                if (parent.isDimmingOnParentTask() && parent.hasVisibleDimmingWindow()) {
+                    mTmpWindow = w;
+                    ProtoLog.v(WM_DEBUG_FOCUS_LIGHT, "findFocusedWindow: Found window (%s)"
+                            + " in dimming TaskFragment", w);
+                    return true;
+                }
+
+                // If an adjacent TaskFragment is dimming on the parent Task, it should be preferred
+                // for focus, so we skip the current TaskFragment (even if it contains the focused
+                // activity) if the dimming TaskFragment is below.
+                if (parent.forOtherAdjacentTaskFragments(tf ->
+                        tf.isDimmingOnParentTask() && tf.hasVisibleDimmingWindow()
+                                && parent.compareTo(tf) > 0)) {
+                    return false;
+                }
+
+                // If the candidate activity is being embedded in the focused task but in a
+                // different TaskFragment from the focusedApp, we tentatively set the window to
+                // mTmpWindow and continue the search. If there is a focusable window in the
+                // focusedApp TaskFragment, then that window becomes focused; if we reach the end
+                // without finding another window, then this window becomes focused.
+                if (activity.getTaskFragment() != focusedApp.getTaskFragment()) {
+                    if (focusedApp.isInAdjacentTaskFragment(activity) && mTmpWindow == null) {
                         mTmpWindow = w;
                         ProtoLog.v(WM_DEBUG_FOCUS_LIGHT, "findFocusedWindow: Found window (%s)"
                                 + " in adjacent TaskFragment and continue searching", w);
