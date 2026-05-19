@@ -260,5 +260,10 @@ public interface EntryAdapter {
      * Returns the bundle type of this entry if it is a bundle.
      */
     int getBundleType();
+
+    /**
+     * Returns whether there is a NotificationRule that is affecting this notification's behavior.
+     */
+    boolean hasMatchingRule();
 }
 

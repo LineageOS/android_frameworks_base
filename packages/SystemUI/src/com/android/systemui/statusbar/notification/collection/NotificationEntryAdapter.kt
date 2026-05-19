@@ -22,6 +22,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.collection.coordinator.BundleCoordinator.Companion.debugBundleAppName
 import com.android.systemui.statusbar.notification.collection.coordinator.VisualStabilityCoordinator
@@ -313,6 +314,13 @@ class NotificationEntryAdapter(
     override fun getBundleType(): Int {
         Log.wtf(TAG, "getBundleType() called on non-bundle entry")
         return -1
+    }
+
+    override fun hasMatchingRule(): Boolean {
+        if (!NmContextualDisplayLaunch.isEnabled) {
+            return false
+        }
+        return entry.ranking.highestPriorityMatchingRule > 0
     }
 }
 

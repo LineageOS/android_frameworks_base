@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.notification.row;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
+
 import static com.android.systemui.SwipeHelper.SWIPED_FAR_ENOUGH_SIZE_FRACTION;
 
 import android.animation.Animator;
@@ -23,6 +25,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.Nullable;
 import android.app.NotificationManager;
+import android.app.NotificationRule;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
@@ -268,6 +271,9 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
         int personNotifType = mParent.getEntryAdapter().getPeopleNotificationType();
         StatusBarNotification sbn = mParent.getEntryAdapter().getSbn();
         boolean isBundled = mParent.getEntryAdapter().isBundled();
+        boolean hasMatchingSystemRule =
+                mParent.getEntryAdapter().hasMatchingRule() && NotificationRule.isSystemRule(
+                        mParent.getEntryAdapter().getRanking().getHighestPriorityMatchingRule());
         if (android.app.Flags.bridgedNotifications()
                 && sbn != null && sbn.getNotification().getBridgedNotificationMetadata() != null) {
             mInfoItem = createBridgedNotificationItem(mContext);
@@ -281,6 +287,9 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
             mInfoItem = createBundledInfoItem(mContext);
         } else if (mParent.isBundle()) {
             mInfoItem = createBundleHeaderInfoItem();
+        } else if (nmContextualDisplayLaunch() && hasMatchingSystemRule) {
+            // TODO: b/491797576 - handle bundled notifications as matching a system rule as well
+            mInfoItem = createNotifMatchingSystemRuleItem(mContext);
         } else {
             mInfoItem = createInfoItem(mContext);
         }
@@ -735,6 +744,18 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
         return new NotificationMenuItem(context, infoDescription, infoContent,
                 NotificationMenuItem.OMIT_FROM_SWIPE_MENU);
     }
+
+    static NotificationMenuItem createNotifMatchingSystemRuleItem(Context context) {
+        Resources res = context.getResources();
+        String infoDescription = res.getString(R.string.notification_menu_gear_description);
+        int layoutId = R.layout.notif_matching_system_rule_info;
+        NotifMatchingSystemRuleInfo infoContent =
+                (NotifMatchingSystemRuleInfo) LayoutInflater.from(context).inflate(
+                        layoutId, null, false);
+        return new NotificationMenuItem(context, infoDescription, infoContent,
+                NotificationMenuItem.OMIT_FROM_SWIPE_MENU);
+    }
+
 
     static NotificationMenuItem createBundledInfoItem(Context context) {
         Resources res = context.getResources();
