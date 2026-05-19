@@ -398,6 +398,8 @@ public class AuthContainerView extends LinearLayout
         });
 
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setFilterTouchesWhenObscured(true);
+        setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
         requestFocus();
     }
 
