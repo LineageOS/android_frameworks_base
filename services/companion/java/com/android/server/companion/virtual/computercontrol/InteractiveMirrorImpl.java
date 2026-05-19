@@ -80,6 +80,10 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
     private final SurfaceControl mMirrorLeash;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private final InputManagerInternal mInputManagerInternal;
+    // Callbacks for events on this interactive mirror.
+    // NOTE: To avoid lock-reversal deadlocks with session-level locks (such as
+    // mInteractiveMirrors), no callback methods must be invoked while holding the
+    // mirror object lock (`synchronized (this)`).
     private final InteractiveMirrorImplCallback mCallback;
     private final IResultReceiver mA11yEmbeddedConnectionReceiver;
 
@@ -140,9 +144,26 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
 
     /** Updates whether this mirror is allowed to be interactive. */
     void updateInteractivity(boolean isInteractiveAllowed, SurfaceControl.Transaction transaction) {
+        boolean changed = false;
+        boolean newInteractiveValue = false;
+
         synchronized (this) {
             mIsInteractivityAllowed = isInteractiveAllowed;
-            applyInteractivityLocked(transaction);
+            final boolean targetInteractive = mIsInteractivityAllowed && mIsInteractiveRequested;
+            if (mIsInteractive == null || targetInteractive != mIsInteractive) {
+                mIsInteractive = targetInteractive;
+                newInteractiveValue = targetInteractive;
+                changed = true;
+
+                Slog.v(TAG, "Updating user interactivity: interactions are "
+                        + (targetInteractive ? "" : "not ") + "allowed");
+                transaction.setDropInputMode(mMirror.getMirrorSurfaceControl(),
+                        targetInteractive ? DropInputMode.NONE : DropInputMode.ALL);
+            }
+        }
+
+        if (changed) {
+            mCallback.onInteractiveChanged(newInteractiveValue);
         }
     }
 
@@ -159,20 +180,43 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
     @RequiresNoPermission
     @Override
     public void setInteractive(boolean interactive) {
+        boolean changed = false;
+        boolean newInteractiveValue = false;
+
         synchronized (this) {
             mIsInteractiveRequested = interactive;
-            try (var transaction = mTransactionSupplier.get()) {
-                applyInteractivityLocked(transaction);
-                transaction.apply();
+            final boolean targetInteractive = mIsInteractivityAllowed && mIsInteractiveRequested;
+            if (mIsInteractive == null || targetInteractive != mIsInteractive) {
+                mIsInteractive = targetInteractive;
+                newInteractiveValue = targetInteractive;
+                changed = true;
+
+                try (var transaction = mTransactionSupplier.get()) {
+                    Slog.v(TAG, "Updating user interactivity: interactions are "
+                            + (targetInteractive ? "" : "not ") + "allowed");
+                    transaction.setDropInputMode(mMirror.getMirrorSurfaceControl(),
+                            targetInteractive ? DropInputMode.NONE : DropInputMode.ALL);
+                    transaction.apply();
+                }
             }
+        }
+
+        if (changed) {
+            mCallback.onInteractiveChanged(newInteractiveValue);
         }
     }
 
     @RequiresNoPermission
     @Override
     public void setHostDisplayId(int displayId) {
+        boolean changed = false;
         synchronized (this) {
-            mHostDisplayId = displayId;
+            if (mHostDisplayId != displayId) {
+                mHostDisplayId = displayId;
+                changed = true;
+            }
+        }
+        if (changed) {
             mCallback.onHostDisplayIdChanged(displayId);
         }
     }
@@ -181,20 +225,6 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         synchronized (this) {
             return mHostDisplayId;
         }
-    }
-
-    @GuardedBy("this")
-    private void applyInteractivityLocked(SurfaceControl.Transaction transaction) {
-        final boolean interactive = mIsInteractivityAllowed && mIsInteractiveRequested;
-        if (mIsInteractive != null && interactive == mIsInteractive) {
-            return;
-        }
-        mIsInteractive = interactive;
-        Slog.v(TAG, "Updating user interactivity: interactions are "
-                + (interactive ? "" : "not ") + "allowed");
-        transaction.setDropInputMode(mMirror.getMirrorSurfaceControl(),
-                interactive ? DropInputMode.NONE : DropInputMode.ALL);
-        mCallback.onInteractiveChanged(interactive);
     }
 
     @RequiresNoPermission
