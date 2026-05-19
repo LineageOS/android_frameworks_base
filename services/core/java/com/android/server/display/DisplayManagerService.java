@@ -253,6 +253,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -1394,10 +1395,18 @@ public final class DisplayManagerService extends SystemService {
                 + ", shouldSendDisplayChangeEvent: " + shouldSendDisplayChangeEvent);
         mMirrorBuiltInDisplay = mirrorBuiltInDisplay;
         if (mFlags.isDisplayContentModeManagementEnabled()) {
+
+            final AtomicBoolean changed = new AtomicBoolean(false);
             mLogicalDisplayMapper.forEachLocked(logicalDisplay -> {
-                    updateCanHostTasksIfNeededLocked(logicalDisplay,
-                            shouldSendDisplayChangeEvent);
+                if (updateCanHostTasksIfNeededLocked(logicalDisplay,
+                        shouldSendDisplayChangeEvent)) {
+                    changed.set(true);
+                }
             });
+            if (Flags.virtualDisplaysSupportDesktopMode()
+                      && Flags.virtualDisplaysConnectedDisplaysInDms() && changed.get()) {
+                mLogicalDisplayMapper.updateLogicalDisplaysLocked();
+            }
         }
         // setting changed.
         return true;
@@ -3016,12 +3025,14 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
-    private void updateCanHostTasksIfNeededLocked(LogicalDisplay display,
+    private boolean updateCanHostTasksIfNeededLocked(LogicalDisplay display,
             boolean shouldSendDisplayChangeEvent) {
-        if (display.setCanHostTasksLocked(!mMirrorBuiltInDisplay) && shouldSendDisplayChangeEvent) {
+        boolean changed = display.setCanHostTasksLocked(!mMirrorBuiltInDisplay);
+        if (changed && shouldSendDisplayChangeEvent) {
             sendDisplayEventsIfEnabledLocked(display,
                     DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
         }
+        return changed;
     }
 
     private void recordTopInsetLocked(@Nullable LogicalDisplay d) {

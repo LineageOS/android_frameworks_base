@@ -845,6 +845,59 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE})
+    public void testVirtualDisplay_SettingChange_TriggersGroupSwitch() {
+        when(mResourcesMock.getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported))
+                .thenReturn(true);
+
+        // Set up DisplayGroupAllocator to force Projected mode
+        mDisplayGroupAllocatorSpy =
+                spy(new DisplayGroupAllocator(mContextMock,
+                        new DisplayGroupAllocator.Injector() {
+                            @Override
+                            boolean isDesktopModeSupportedOnInternalDisplay(Context context) {
+                                return false; // Not extended mode
+                            }
+                            @Override
+                            boolean canDisplayHostTasksLocked(LogicalDisplay display) {
+                                return display.canHostTasksLocked(); // Use real logic
+                            }
+                        }));
+        mDisplayGroupAllocatorSpy.initLater(mContextMock);
+
+        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
+
+        initLogicalDisplayMapper();
+
+        // Create a virtual display that allows content mode switch
+        TestDisplayDevice device = createDisplayDevice(TYPE_VIRTUAL, 600, 800,
+                FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+
+        LogicalDisplay display = add(device);
+
+        // Initially it should not be able to host tasks (mirroring)
+        display.setCanHostTasksLocked(false);
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_CHANGED);
+
+        // verify it is in default group
+        int initialGroupId = mLogicalDisplayMapper.getDisplayGroupIdFromDisplayIdLocked(
+                display.getDisplayIdLocked());
+        assertEquals(Display.DEFAULT_DISPLAY_GROUP, initialGroupId);
+
+        // simulate enable hosting tasks
+        display.setCanHostTasksLocked(true);
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_CHANGED);
+
+        int newGroupId = mLogicalDisplayMapper.getDisplayGroupIdFromDisplayIdLocked(
+                display.getDisplayIdLocked());
+
+        // It should now be in a separate group (Projected mode)
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, newGroupId);
+    }
+
+    @Test
     public void testExtendedModeSameDisplayGroups() {
         reset(mDisplayGroupAllocatorSpy);
         setDisplayGroupAllocator(true);

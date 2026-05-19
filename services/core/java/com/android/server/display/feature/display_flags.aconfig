@@ -254,6 +254,16 @@ flag {
 }
 
 flag {
+    name: "virtual_displays_connected_displays_in_dms"
+    namespace: "display_manager"
+    description: "Enable virtual displays in connected displays modes"
+    bug: "477220391"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "display_ids_cache_validation"
     namespace: "display_manager"
     description: "Feature flag for validation cache of display ids in DisplayManagerGlobal"
