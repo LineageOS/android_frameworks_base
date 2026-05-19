@@ -722,7 +722,7 @@
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Показывать заставки во время зарядки"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Выберите заставку"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Изменить заставку \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
-    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Перейти в \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Перейти в приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Другие заставки"</string>
     <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"Открыть меню выбора заставки"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Сменить пользователя."</string>

@@ -114,8 +114,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Скриншотты жабу"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Жұмыс профилі хабарын жабу"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Көру"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Скриншотты Files қолданбасынан көру"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Скриншотты алдын ала көру"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Жоғарғы шектік сызық: <xliff:g id="PERCENT">%1$d</xliff:g> пайыз"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Төменгі шектік сызық: <xliff:g id="PERCENT">%1$d</xliff:g> пайыз"</string>
@@ -234,14 +233,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Экран жазбасын файл менеджерінен ашу"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Экран жазбасын жою"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Экран жазбасын көру қолданбасынан ашу"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"Скриншотты жою"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"Бұл скриншотты жою керек пе?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"Бұл скриншот жойылса, сурет файлы құрылғыңыздан біржола жойылады."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"Скриншот жойылды."</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Кликтер мен пернелерді көрсету"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"Құрылғы аудиосы"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Микрофон"</string>
@@ -302,8 +297,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Бетті сканерлеу"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Жіберу"</string>
     <string name="cancel" msgid="1089011503403416730">"Бас тарту"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"Жою"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Қолданба логотипі"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Растау"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Қайта көру"</string>
@@ -698,10 +692,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"виджет таңдау"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"виджетті өшіру"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"таңдалған виджетті орналастыру"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"Виджетті алдыңғы орынға ауыстыру"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"Виджетті келесі орынға ауыстыру"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Құлып экранының виджеттері"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Құрылғы құлыпталып тұрса да, құлып экранындағы виджеттерді кез келген адам көре алады."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"виджетті таңдаудан алу"</string>
@@ -1867,8 +1859,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Қоршаған орта ұсыныстарының белгішесі"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Хабарландыруларды ашу үшін жоғарғы сол жақ бұрыштан сырғытыңыз"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Жылдам параметрлерді ашу үшін жоғарғы оң жақ бұрыштан сырғытыңыз"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(пайдаланушы аты)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Артқа"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Кіру"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Арнайы мүмкіндіктер"</string>

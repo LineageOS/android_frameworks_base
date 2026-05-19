@@ -1252,10 +1252,8 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"آن نہ کریں"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"شارٹ کٹ آن کریں"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"رنگوں کی تقلیب کا استعمال کرنے کے لیے <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"آئیکن"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> کی بورڈ شارٹ کٹ ہے۔ رنگوں کی تقلیب سے ہلکی اسکرینز گہری ہو جاتی ہے۔ یہ گہری اسکرینز کو ہلکی میں بھی تبدیل کرتی ہے۔"</string>
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_title (6314878740633331319) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_bounce_keys_dialog_content (3498858106659924491) -->
-    <skip />
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"باؤنس کلیدوں کا کی بورڈ شارٹ کٹ آن کریں؟"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"باؤنس کلیدیں استعمال کرنے کے لیے <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"آئیکن"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> کی بورڈ شارٹ کٹ ہے۔ یہ آپ کے آلے کو ایک ہی کلید کے بار بار فوری طور پر دبانے کو نظر انداز کرنے کی اجازت دیتا ہے۔"</string>
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
     <skip />
     <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
@@ -1663,12 +1661,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• کم از کم ایک آلہ یا آلے کا پینل دستیاب ہے"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"نوٹ لینے والے شارٹ کٹ کا استعمال کرنے کے لیے ڈیفالٹ نوٹس ایپ منتخب کریں"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ایپ منتخب کریں"</string>
-    <!-- no translation found for notes_lockscreen_shortcut_consent_description (2787449229722485041) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_action (299991920014656447) -->
-    <skip />
-    <!-- no translation found for notes_lockscreen_shortcut_consent_title (7066012441247561816) -->
-    <skip />
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"انسٹال کردہ نوٹس ایپس مقفل اسکرین پر آپ کے موجودہ نوٹس تک رسائی کی اجازت دے سکتی ہیں"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ٹھیک ہے"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"مقفل اسکرین پر نوٹس"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"شارٹ کٹ ٹچ کریں اور دبائے رکھیں"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"منسوخ کریں"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"اب اسکرینز سوئچ کریں"</string>
