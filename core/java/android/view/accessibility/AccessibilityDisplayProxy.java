@@ -74,6 +74,7 @@ public abstract class AccessibilityDisplayProxy {
     private List<AccessibilityServiceInfo> mInstalledAndEnabledServices;
     private Executor mExecutor;
     private int mConnectionId = INVALID_CONNECTION_ID;
+    private int mLastSentConnectionId = INVALID_CONNECTION_ID;
     private int mDisplayId;
     IAccessibilityServiceClient mServiceClient;
 
@@ -192,6 +193,7 @@ public abstract class AccessibilityDisplayProxy {
     public void setInstalledAndEnabledServices(
             @NonNull List<AccessibilityServiceInfo> installedAndEnabledServices) {
         mInstalledAndEnabledServices = installedAndEnabledServices;
+        mLastSentConnectionId = INVALID_CONNECTION_ID;
         sendServiceInfos();
     }
 
@@ -205,15 +207,18 @@ public abstract class AccessibilityDisplayProxy {
                 AccessibilityInteractionClient.getInstance().getConnection(mConnectionId);
         if (mInstalledAndEnabledServices != null && mInstalledAndEnabledServices.size() > 0
                 && connection != null) {
+            if (mConnectionId == mLastSentConnectionId) {
+                return;
+            }
             try {
                 connection.setInstalledAndEnabledServices(mInstalledAndEnabledServices);
                 AccessibilityInteractionClient.getInstance().clearCache(mConnectionId);
+                mLastSentConnectionId = mConnectionId;
             } catch (RemoteException re) {
                 Log.w(LOG_TAG, "Error while setting AccessibilityServiceInfos", re);
                 re.rethrowFromSystemServer();
             }
         }
-        mInstalledAndEnabledServices = null;
     }
 
     /**

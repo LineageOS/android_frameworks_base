@@ -228,6 +228,9 @@ public class ProxyAccessibilityServiceConnection extends AccessibilityServiceCon
     @Override
     public AccessibilityWindowInfo.WindowListSparseArray getWindows() {
         final AccessibilityWindowInfo.WindowListSparseArray allWindows = super.getWindows();
+        if (allWindows == null) {
+            return null;
+        }
         AccessibilityWindowInfo.WindowListSparseArray displayWindows = new
                 AccessibilityWindowInfo.WindowListSparseArray();
         // Filter here so A11yInteractionClient will not cache all the windows belonging to other
