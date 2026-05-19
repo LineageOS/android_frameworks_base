@@ -22,7 +22,7 @@ import com.android.systemui.media.controls.shared.model.SuggestionData
 import javax.inject.Inject
 
 /** Combines [MediaDataManager.Listener] events with [MediaDeviceManager.Listener] events. */
-class MediaDataCombineLatest @Inject constructor() :
+class MediaDataCombineLatest @Inject constructor(private val deviceLogger: MediaDeviceLogger) :
     MediaDataManager.Listener, MediaDeviceManager.Listener {
 
     private val listeners: MutableSet<MediaDataManager.Listener> = mutableSetOf()
@@ -115,6 +115,7 @@ class MediaDataCombineLatest @Inject constructor() :
         val mediaData = entries[key]?.first
         val mediaDeviceData = entries[key]?.second
         val suggestionData = entries[key]?.third
+        deviceLogger.logMediaDeviceUpdate(key, mediaDeviceData, mediaData != null)
         if (mediaData != null && mediaDeviceData != null) {
             val data = mediaData.copy(device = mediaDeviceData, suggestionData = suggestionData)
             val listenersCopy = listeners.toSet()

@@ -70,10 +70,11 @@ public class MediaDataCombineLatestTest extends SysuiTestCase {
     private MediaData mMediaData;
     private MediaDeviceData mDeviceData;
     @Mock private SuggestionData mSuggestionData;
+    @Mock private MediaDeviceLogger mMediaDeviceLogger;
 
     @Before
     public void setUp() {
-        mManager = new MediaDataCombineLatest();
+        mManager = new MediaDataCombineLatest(mMediaDeviceLogger);
         mManager.addListener(mListener);
 
         mMediaData =

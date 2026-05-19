@@ -136,11 +136,12 @@ constructor(
                 return
             }
             val controller = data.token?.let { controllerFactory.create(it) }
-            val localMediaManager = localMediaManagerFactory.createForAppRouting(
-                UserHandle.getUserHandleForUid(data.appUid),
-                data.packageName,
-                controller?.sessionToken,
-            )
+            val localMediaManager =
+                localMediaManagerFactory.createForAppRouting(
+                    UserHandle.getUserHandleForUid(data.appUid),
+                    data.packageName,
+                    controller?.sessionToken,
+                )
             val muteAwaitConnectionManager =
                 muteAwaitConnectionManagerFactory.create(localMediaManager)
             val suggestedDeviceManager = suggestedDeviceManagerFactory.create(localMediaManager)
@@ -275,6 +276,7 @@ constructor(
                     } else {
                         updateCurrent()
                     }
+                    logger.logMediaDeviceUpdate(key, current)
                     started = true
                     configurationController.addCallback(configListener)
                 }
