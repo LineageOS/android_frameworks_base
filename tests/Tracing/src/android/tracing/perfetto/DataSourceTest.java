@@ -50,6 +50,7 @@ import org.junit.runner.RunWith;
 
 import perfetto.protos.PerfettoConfig;
 import perfetto.protos.TracePacketOuterClass;
+import perfetto.protos.VmProgramOuterClass;
 
 import java.io.File;
 import java.io.IOException;
@@ -806,6 +807,53 @@ public class DataSourceTest {
                         == singleIntValue).toList();
         Truth.assertThat(matchingPackets).hasSize(1);
     }
+
+    @Test
+    public void canStartDataSourceWithProtoVm() throws Exception {
+        final java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(1);
+
+        sInstanceProvider = (ds, idx, config) -> new TestDataSource.TestDataSourceInstance(
+                ds,
+                idx,
+                (args) -> {
+                    latch.countDown();
+                },
+                (args) -> {},
+                (args) -> {}
+        );
+
+        TestDataSource dataSource = new TestDataSource(
+                (ds, idx, configStream) -> sInstanceProvider.provide(ds, idx, configStream),
+                args -> sTlsStateProvider.provide(args),
+                args -> sIncrementalStateProvider.provide(args));
+
+        byte[] program = VmProgramOuterClass.VmProgram.newBuilder()
+                .setVersion(1)
+                .build()
+                .toByteArray();
+        DataSourceParams params =
+                new DataSourceParams.Builder().setProtoVmProgram(program).build();
+
+        dataSource.register(params);
+        busyWaitForDataSourceRegistration(dataSource.name);
+
+        final TraceMonitor traceMonitor = PerfettoTraceMonitor.newBuilder()
+                .enableCustomTrace(PerfettoConfig.DataSourceConfig.newBuilder()
+                        .setName(dataSource.name)
+                        .setProtovmConfig(PerfettoConfig.ProtoVmConfig.newBuilder()
+                                .setMemoryLimitKb(1024).build())
+                        .build()).build();
+
+        Truth.assertThat(latch.getCount()).isEqualTo(1);
+        try {
+            traceMonitor.start();
+            Truth.assertThat(latch.await(3, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        } finally {
+            traceMonitor.stop(createTempWriter(mTracingDirectory));
+        }
+    }
+
 
     interface RunnableCreator {
         Runnable create(int state, AtomicInteger stateOut);

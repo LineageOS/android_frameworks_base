@@ -149,7 +149,8 @@ public abstract class DataSource<DataSourceInstanceType extends DataSourceInstan
      */
     public void register(DataSourceParams params) {
         nativeRegisterDataSource(this.mNativeObj, params.bufferExhaustedPolicy,
-                params.willNotifyOnStop, params.noFlush, params.postponeStop);
+                params.willNotifyOnStop, params.noFlush, params.postponeStop,
+                params.protoVmProgram);
     }
 
     /**
@@ -290,7 +291,7 @@ public abstract class DataSource<DataSourceInstanceType extends DataSourceInstan
 
     private static native void nativeRegisterDataSource(long dataSourcePtr,
             int bufferExhaustedPolicy, boolean willNotifyOnStop, boolean noFlush,
-            boolean postponeStop);
+            boolean postponeStop, byte[] protoVmProgram);
 
     private static native long nativeCreate(DataSource thiz, String name);
     private static native void nativeFlushAll(long nativeDataSourcePointer);
