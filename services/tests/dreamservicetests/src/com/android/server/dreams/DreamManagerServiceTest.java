@@ -1357,6 +1357,28 @@ public class DreamManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
+    public void testSetDreamComponents_empty_disablesScreensaver() {
+        // Enable screensaver
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED, 1, mCurrentUser.getIdentifier());
+
+        // Initialize service
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Set empty components
+        service.setDreamComponentsForUser(mCurrentUser.getIdentifier(), new ComponentName[0]);
+        mTestLooper.dispatchAll();
+
+        // Verify screensaver is disabled
+        int enabled = Settings.Secure.getIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED, 1, mCurrentUser.getIdentifier());
+        assertThat(enabled).isEqualTo(0);
+        verify(mPowerManagerInternalMock).updateSettings();
+    }
+
+    @Test
     public void testStartDream_reportsInvalidAngleWhenNotPostured() {
         // Enable dreaming while postured AND while charging.
         Settings.Secure.putIntForUser(
