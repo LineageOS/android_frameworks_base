@@ -22,6 +22,7 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.res.Resources
 import android.graphics.Color
+import android.graphics.Insets
 import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.UserHandle
@@ -58,6 +59,7 @@ import com.android.wm.shell.bubbles.user.data.FakeBubbleUserResolver
 import com.android.wm.shell.common.FloatingContentCoordinator
 import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
+import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors.directExecutor
 import java.util.concurrent.Semaphore
@@ -68,10 +70,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 /**
  * Unit tests for [BubbleStackView].
@@ -1785,9 +1790,118 @@ class BubbleStackViewTest {
         assertThat(bubbleStackView.isExpanded).isFalse()
     }
 
-    private fun dispatchClick(view: View) {
-        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
-        val up = MotionEvent.obtain(0L, 10L, MotionEvent.ACTION_UP, 0f, 0f, 0)
+    @Test
+    fun clickStack_expanded_inEdges_doesntCollapse() {
+        val smallScreenDeviceConfig =
+            DeviceConfig(
+                windowBounds = Rect(0, 0, 700, 1000),
+                isLargeScreen = false,
+                isSmallTablet = false,
+                isLandscape = false,
+                isRtl = false,
+                insets = Insets.of(10, 20, 30, 40),
+            )
+        positioner.update(smallScreenDeviceConfig)
+        assertThat(positioner.isLargeScreen).isFalse()
+
+        val bubble = createAndInflateChatBubble("key")
+        // Need to mock the expanded view so that it can have bounds
+        val mockExpandedView = mock<BubbleExpandedView>()
+        val fakeBounds = Rect(10, 20, 100, 200)
+        doAnswer { invocation ->
+                val rectArgument = invocation.arguments[0] as Rect
+                rectArgument.set(fakeBounds)
+                null
+            }
+            .whenever(mockExpandedView)
+            .getBoundsOnScreen(any())
+
+        bubble.setExpandedView(mockExpandedView)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+            animatorTestRule.advanceTimeBy(500)
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(
+            AnimatableScaleMatrix.SCALE_X,
+            AnimatableScaleMatrix.SCALE_Y,
+        )
+        assertThat(bubbleData.isExpanded).isTrue()
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val bounds = Rect(0, 0, 0, 0)
+            bubble.expandedView!!.getBoundsOnScreen(bounds)
+            val y = bounds.top + 10
+            val x = bounds.right + 10
+            dispatchClick(bubbleStackView, x.toFloat(), y.toFloat())
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleData.isExpanded).isTrue()
+    }
+
+    @Test
+    fun clickStack_expanded_inEdges_largeScreen_collapses() {
+        val largeScreenDeviceConfig =
+            DeviceConfig(
+                windowBounds = Rect(0, 0, 700, 1000),
+                isLargeScreen = true,
+                isSmallTablet = false,
+                isLandscape = true,
+                isRtl = false,
+                insets = Insets.of(10, 20, 30, 40),
+            )
+        positioner.update(largeScreenDeviceConfig)
+        assertThat(positioner.isLargeScreen).isTrue()
+
+        val bubble = createAndInflateChatBubble("key")
+
+        // Need to mock the expanded view so that it can have bounds
+        val mockExpandedView = mock<BubbleExpandedView>()
+        val fakeBounds = Rect(10, 20, 100, 200)
+        doAnswer { invocation ->
+                val rectArgument = invocation.arguments[0] as Rect
+                rectArgument.set(fakeBounds)
+                null
+            }
+            .whenever(mockExpandedView)
+            .getBoundsOnScreen(any())
+
+        bubble.setExpandedView(mockExpandedView)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+            animatorTestRule.advanceTimeBy(500)
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(
+            AnimatableScaleMatrix.SCALE_X,
+            AnimatableScaleMatrix.SCALE_Y,
+        )
+        assertThat(bubbleData.isExpanded).isTrue()
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val bounds = Rect(0, 0, 0, 0)
+            bubble.expandedView!!.getBoundsOnScreen(bounds)
+            val y = bounds.top + 10
+            val x = bounds.right + 10
+            dispatchClick(bubbleStackView, x.toFloat(), y.toFloat())
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    private fun dispatchClick(view: View, x: Float = 0f, y: Float = 0f) {
+        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = MotionEvent.obtain(0L, 10L, MotionEvent.ACTION_UP, x, y, 0)
         view.dispatchTouchEvent(down)
         view.dispatchTouchEvent(up)
         down.recycle()

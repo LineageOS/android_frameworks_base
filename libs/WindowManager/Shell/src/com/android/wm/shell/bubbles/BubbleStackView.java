@@ -858,12 +858,24 @@ public class BubbleStackView extends FrameLayout
 
     /** Touch listener for the whole view, handles swipe up and clicks. */
     private final RelativeTouchListener mStackViewTouchListener = new RelativeTouchListener() {
+        private boolean mInExpandedViewEdge = false;
+        private final Rect mExpandedViewRect = new Rect();
 
         @Override
         public boolean onDown(@NonNull View v, @NonNull MotionEvent ev) {
             if (shouldTrackSwipeGesture()) {
                 // Pass move event on to swipe listener
                 mSwipeUpListener.onDown(ev.getX(), ev.getY());
+            }
+            BubbleExpandedView expandedView = getExpandedView();
+            if (!mPositioner.isLargeScreen() && isExpanded() && expandedView != null) {
+                expandedView.getBoundsOnScreen(mExpandedViewRect);
+                mInExpandedViewEdge = ev.getRawY() >= mExpandedViewRect.top
+                        && ev.getRawY() <= mExpandedViewRect.bottom
+                        && (ev.getRawX() < mExpandedViewRect.left
+                        || ev.getRawX() > mExpandedViewRect.right);
+            } else {
+                mInExpandedViewEdge = false;
             }
             return true;
         }
@@ -888,7 +900,7 @@ public class BubbleStackView extends FrameLayout
                 mManageEduView.hide();
             } else if (isStackEduVisible()) {
                 mStackEduView.hide(false /* isExpanding */);
-            } else if (mBubbleData.isExpanded()) {
+            } else if (mBubbleData.isExpanded() && !mInExpandedViewEdge) {
                 mBubbleData.setExpanded(false);
             } else {
                 maybeShowStackEdu();
