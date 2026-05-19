@@ -97,6 +97,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     @Test
     fun processNewPosition_secondPointKinematicsCalculated() =
         kosmos.runTest {
+            val ratio = underTest.getPxDipRatioForDisplay(Display.DEFAULT_DISPLAY)
             val pos1 = CursorPosition(0f, 0f, 0)
             val time1 = 100L
             val tp1 = underTest.processNewPosition(pos1, time1, null)
@@ -107,13 +108,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             assertEquals(pos2, tp2.pos)
             assertEquals(time2, tp2.timestamp)
-            assertEquals(30f, tp2.dx)
-            assertEquals(40f, tp2.dy)
+            assertEquals(30f / ratio, tp2.dx, 0.001f)
+            assertEquals(40f / ratio, tp2.dy, 0.001f)
             assertEquals(10L, tp2.dt)
-            assertEquals(50f, tp2.dMag, 0.001f) // hypot(30, 40)
-            assertEquals(3f, tp2.vx) // 30 / 10
-            assertEquals(4f, tp2.vy) // 40 / 10
-            assertEquals(5f, tp2.vMag, 0.001f) // hypot(3, 4)
+            assertEquals(50f / ratio, tp2.dMag, 0.001f) // hypot(30, 40) / ratio
+            assertEquals(3f / ratio, tp2.vx, 0.001f) // (30 / 10) / ratio
+            assertEquals(4f / ratio, tp2.vy, 0.001f) // (40 / 10) / ratio
+            assertEquals(5f / ratio, tp2.vMag, 0.001f) // hypot(3, 4) / ratio
             assertFalse(tp2.isSharpTurn) // Cannot be a sharp turn with only two points
         }
 
