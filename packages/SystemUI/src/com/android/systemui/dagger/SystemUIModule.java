@@ -30,6 +30,7 @@ import com.android.internal.statusbar.IStatusBarService;
 import com.android.keyguard.dagger.ClockRegistryModule;
 import com.android.keyguard.dagger.KeyguardBouncerComponent;
 import com.android.personalcontext.ace.visualizer.PersonalContextModuleVisualizer;
+import com.android.personalcontext.ace.visualizer.PersonalContextVisualizerTemplatesModule;
 import com.android.systemui.BootCompleteCache;
 import com.android.systemui.BootCompleteCacheImpl;
 import com.android.systemui.CameraProtectionModule;
@@ -268,6 +269,7 @@ import javax.inject.Named;
         PeopleHubModule.class,
         PeopleModule.class,
         PersonalContextModuleVisualizer.class,
+        PersonalContextVisualizerTemplatesModule.class,
         PersonalContextModule.class,
         PersonalContextModuleCompat.class,
         PluginModule.class,
