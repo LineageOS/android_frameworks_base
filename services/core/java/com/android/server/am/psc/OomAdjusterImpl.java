@@ -1288,6 +1288,7 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         final ProcessServiceRecordInternal psr = app.getServices();
 
+        // LINT.IfChange(computeOomAdjLSP_maxAdjBelowForeground)
         if (app.getMaxAdj() <= FOREGROUND_APP_ADJ) {
             // The max adjustment doesn't allow this app to be anything
             // below foreground, so it is not worth doing work for it.
@@ -1338,6 +1339,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCompletedAdjSeq(app.getAdjSeq());
             return;
         }
+        // LINT.ThenChange(CapabilityController.java:evaluateMaxAdjPolicy)
 
         app.setSystemNoUi(false);
 

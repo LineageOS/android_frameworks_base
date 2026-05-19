@@ -620,8 +620,16 @@ final class TestGraphElements {
      * A test implementation of {@link ProviderBindingEdge}.
      */
     static class TestProviderBindingEdge extends ProviderBindingEdge {
-        TestProviderBindingEdge() {
+        private final ProcessNode mTarget;
+
+        TestProviderBindingEdge(@NonNull ProcessNode target) {
             super(mock(ContentProviderConnectionInternal.class));
+            mTarget = target;
+        }
+
+        @Override
+        @NonNull ProcessNode getTarget() {
+            return mTarget;
         }
     }
 
@@ -633,13 +641,15 @@ final class TestGraphElements {
         private final @CpuTimeTransmissionType int mCpuTimeTransmissionType;
         private final long mFlags;
         private final ProcessNode mSource;
+        private final ProcessNode mTarget;
 
         private TestServiceBindingEdge(@CpuTimeTransmissionType int cpuTimeTransmissionType,
-                long flags, ProcessNode source) {
+                long flags, ProcessNode source, ProcessNode target) {
             super(buildMockConnectionRecord());
             mCpuTimeTransmissionType = cpuTimeTransmissionType;
             mFlags = flags;
             mSource = source;
+            mTarget = target;
         }
 
         private static ConnectionRecordInternal buildMockConnectionRecord() {
@@ -671,11 +681,18 @@ final class TestGraphElements {
             return mSource;
         }
 
+        @Override
+        @NonNull
+        ProcessNode getTarget() {
+            return mTarget;
+        }
+
         static class Builder {
             private @CpuTimeTransmissionType int mCpuTimeTransmissionType =
                     CPU_TIME_TRANSMISSION_NONE;
             private long mFlags;
             private ProcessNode mSource = new TestProcessNode.Builder().build();
+            private ProcessNode mTarget = new TestProcessNode.Builder().build();
 
             Builder withCpuTimeTransmissionType(
                     @CpuTimeTransmissionType int cpuTimeTransmissionType) {
@@ -698,8 +715,14 @@ final class TestGraphElements {
                 return this;
             }
 
+            Builder withTarget(ProcessNode target) {
+                mTarget = target;
+                return this;
+            }
+
             TestServiceBindingEdge build() {
-                return new TestServiceBindingEdge(mCpuTimeTransmissionType, mFlags, mSource);
+                return new TestServiceBindingEdge(mCpuTimeTransmissionType, mFlags, mSource,
+                        mTarget);
             }
         }
     }
