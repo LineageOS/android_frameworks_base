@@ -2217,6 +2217,8 @@ public class BubbleController implements ConfigurationChangeListener,
         // inflate bubble views
         BubbleViewInfoTask.Callback callback = null;
         if (!isShowingAsBubbleBar()) {
+            // Bubbles added in reverse so what's first in the list is added last
+            final String lastKeyAdded = mBubbleData.getBubbles().getFirst().getKey();
             callback = b -> {
                 if (mStackView != null) {
                     b.setSuppressFlyout(true);
@@ -2227,6 +2229,13 @@ public class BubbleController implements ConfigurationChangeListener,
                             // the expanded bubble is moving from bar to floating; don't animate.
                             mStackView.snapToExpanded();
                         }
+                    }
+                    // Usually bubble data will trigger a reorder (which updates badges/dots) when
+                    // bubbles are added, but since we're just applying the current state, trigger
+                    // a reorder when last bubble is added to ensure badges/dots are updated.
+                    if (!mBubbleData.isExpanded() && b.getKey().equals(lastKeyAdded)) {
+                        mStackView.updateBubbleOrder(mBubbleData.getBubbles(),
+                                mBubbleData.isExpanded());
                     }
                 } else {
                     Log.w(TAG, "Tried to add a bubble to the stack but the stack is null");

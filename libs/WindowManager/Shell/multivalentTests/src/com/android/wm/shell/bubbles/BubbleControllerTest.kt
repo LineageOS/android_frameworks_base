@@ -688,7 +688,8 @@ class BubbleControllerTest {
                 /* suppressFlyout= */ true,
                 /* showInShade= */ true,
             )
-            // Since we're in bubble bar, tell the view to show directly because
+            // Since we're in bubble bar, tell the view to show directly (because the signal
+            // comes from launcher which won't happen in the test)
             bubbleController.layerView!!.showExpandedView(bubble)
         }
         getInstrumentation().waitForIdleSync()
@@ -715,6 +716,78 @@ class BubbleControllerTest {
         assertThat(bubbleController.stackView!!.isExpanded).isFalse()
         verify(sysuiProxy).onStackExpandChanged(eq(false))
         assertThat(bubble.taskView.parent.parent).isEqualTo(bubble.expandedView)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @Test
+    fun bubbleBarCollapsed_thenFold_collapsed_shouldUpdateBadges() {
+        clearInvocations(sysuiProxy)
+        isStayAwakeOnFold = false
+        // switch to bubble bar
+        bubblePositioner.update(deviceConfigUnfolded)
+        bubblePositioner.isShowingInBubbleBar = true
+        getInstrumentation().runOnMainSync {
+            bubbleController.setLauncherHasBubbleBar(true)
+            bubbleController.registerBubbleStateListener(FakeBubblesStateListener())
+        }
+
+        val bubble = createBubble("key")
+        bubble.setIsTaskValidToBubbleOnSmallScreen(true)
+        val bubble2 = createBubble("key2")
+        bubble.setIsTaskValidToBubbleOnSmallScreen(true)
+        getInstrumentation().runOnMainSync {
+            bubbleController.inflateAndAdd(
+                bubble2,
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            bubbleController.inflateAndAdd(
+                bubble,
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            // Since we're in bubble bar, tell the view to show directly (because the signal
+            // comes from launcher which won't happen in the test)
+            bubbleController.layerView!!.showExpandedView(bubble)
+        }
+        getInstrumentation().waitForIdleSync()
+        assertThat(bubbleData.hasBubbles()).isTrue()
+        assertThat(bubbleData.isExpanded).isFalse()
+        assertThat(bubbleData.selectedBubble).isEqualTo(bubble)
+        assertThat(bubble.taskView).isNotNull()
+
+        assertThat(bubble.taskView.parent).isEqualTo(bubble.bubbleBarExpandedView)
+
+        unfoldProgressProvider.listener.onFoldStateChanged(/* isFolded= */ true)
+
+        // switch to floating (and lock device)
+        bubblePositioner.update(deviceConfigFolded)
+        bubblePositioner.isShowingInBubbleBar = false
+        getInstrumentation().runOnMainSync {
+            bubbleController.setLauncherHasBubbleBar(false)
+            bubbleController.registerBubbleStateListener(null)
+            bubbleController.onStatusBarStateChanged(false)
+        }
+
+        assertThat(bubbleData.isExpanded).isFalse()
+        assertThat(bubbleController.stackView!!.isExpanded).isFalse()
+        assertThat(bubble.taskView.parent.parent).isEqualTo(bubble.expandedView)
+
+        // Check badge state on the bubbles
+        val topBubble = bubbleData.bubbles[0]
+        val bottomBubble = bubbleData.bubbles[1]
+        assertThat(
+                topBubble.iconView!!
+                    .getSuppressionFlags()
+                    .contains(BadgedImageView.SuppressionFlag.BEHIND_STACK)
+            )
+            .isFalse()
+        assertThat(
+                bottomBubble.iconView!!
+                    .getSuppressionFlags()
+                    .contains(BadgedImageView.SuppressionFlag.BEHIND_STACK)
+            )
+            .isTrue()
     }
 
     @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
