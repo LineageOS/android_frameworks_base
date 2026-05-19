@@ -297,12 +297,9 @@
     <string name="adb_wireless_ip_addr_preference_title" msgid="8335132107715311730">"‏IP پتہ اور پورٹ"</string>
     <string name="adb_wireless_unavailable_not_allowed" msgid="83310404140556806">"دستیاب نہیں ہے (اجازت نہیں ہے)"</string>
     <string name="adb_wireless_unavailable_disconnected" msgid="8819105186435736128">"‏دستیاب نہیں ہے (Wi‑Fi غیر منسلک ہے)"</string>
-    <!-- no translation found for adb_wireless_device_addresses_title (6676290569813311143) -->
-    <skip />
-    <!-- no translation found for adb_wireless_device_addresses_summary_more (4342855720817975264) -->
-    <skip />
-    <!-- no translation found for adb_wireless_additional_device_addresses (5394506156715209642) -->
-    <skip />
+    <string name="adb_wireless_device_addresses_title" msgid="6676290569813311143">"آلہ کے پتے اور پورٹ"</string>
+    <string name="adb_wireless_device_addresses_summary_more" msgid="4342855720817975264">"{count,plural, =1{‫<xliff:g id="FIRST_ADDRESS_0">{first_address}</xliff:g> اور # مزید}other{‫<xliff:g id="FIRST_ADDRESS_1">{first_address}</xliff:g> اور # مزید}}"</string>
+    <string name="adb_wireless_additional_device_addresses" msgid="5394506156715209642">"آلہ کے اضافی پتے"</string>
     <string name="adb_wireless_qrcode_pairing_title" msgid="1906409667944674707">"‏QR کوڈ اسکین کریں"</string>
     <string name="adb_wireless_qrcode_pairing_description" msgid="6014121407143607851">"‏QR کوڈ اسکین کر کے Wi-Fi پر آلے سے جوڑا بنائیں"</string>
     <string name="adb_wireless_no_network_msg" msgid="2365795244718494658">"‏براہ کرم ایک Wi-Fi نیٹ ورک سے منسلک ہوں"</string>

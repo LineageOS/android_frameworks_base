@@ -342,11 +342,11 @@
     <string name="bluetooth_select_a2dp_codec_ldac_playback_quality" msgid="3233402355917446304">"‏کدک LDAC صوتی بلوتوث: کیفیت پخش"</string>
     <string name="bluetooth_select_a2dp_codec_ldac_playback_quality_dialog_title" msgid="7274396574659784285">"‏راه‌اندازی LDAC صوتی بلوتوثی\nانتخاب کدک: کیفیت پخش"</string>
     <string name="bluetooth_select_a2dp_codec_streaming_label" msgid="2040810756832027227">"پخش جریانی: <xliff:g id="STREAMING_PARAMETER">%1$s</xliff:g>"</string>
-    <string name="select_private_dns_configuration_title" msgid="7887550926056143018">"‏DNS خصوصی"</string>
+    <string name="select_private_dns_configuration_title" msgid="7887550926056143018">"ساناد خصوصی"</string>
     <string name="select_private_dns_configuration_dialog_title" msgid="3731422918335951912">"‏حالت DNS خصوصی را انتخاب کنید"</string>
     <string name="private_dns_mode_off" msgid="7065962499349997041">"خاموش"</string>
     <string name="private_dns_mode_opportunistic" msgid="1947864819060442354">"خودکار"</string>
-    <string name="private_dns_mode_provider" msgid="3619040641762557028">"‏نام میزبان ارائه‌دهنده DNS خصوصی"</string>
+    <string name="private_dns_mode_provider" msgid="3619040641762557028">"نام میزبان ارائه‌دهنده ساناد خصوصی"</string>
     <string name="private_dns_mode_provider_hostname_hint" msgid="6564868953748514595">"‏نام میزبان ارائه‌دهنده DNS خصوصی را وارد کنید"</string>
     <string name="private_dns_mode_provider_failure" msgid="8356259467861515108">"متصل نشد"</string>
     <string name="wifi_display_certification_summary" msgid="8111151348106907513">"نمایش گزینه‌ها برای گواهینامه نمایش بی‌سیم"</string>
