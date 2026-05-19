@@ -280,7 +280,7 @@ class StageCoordinator2 : StageCoordinator {
             startTransaction.apply()
             finishCallback.onTransitionFinished(null)
             mSplitTransitions.mPendingEnter = null
-            mSplitInvocationListener.onSplitAnimationInvoked(false)
+            notifySplitAnimationStatus(false)
             return true
         }
         return super.startAnimation(transition, info, startTransaction, finishTransaction, finishCallback)

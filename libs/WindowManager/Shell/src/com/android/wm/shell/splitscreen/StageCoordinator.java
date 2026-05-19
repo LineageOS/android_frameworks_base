@@ -285,9 +285,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private DefaultMixedHandler mMixedHandler;
     private final Toast mSplitUnsupportedToast;
     private SplitRequest mSplitRequest;
-    /** Used to notify others of when shell is animating into split screen */
-    SplitScreen.SplitInvocationListener mSplitInvocationListener;
-    private Executor mSplitInvocationListenerExecutor;
+    /** Notifies others when shell is animating into split screen */
+    private final SplitAnimationStatusNotifier mSplitAnimationStatusNotifier;
 
     // Re-enables launch-adjacent handling on the split root task.  This needs to be a member
     // because we will be posting and removing it from the handler.
@@ -304,12 +303,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return false;
     }
 
-    /** NOTE: Will overwrite any previously set {@link #mSplitInvocationListener} */
+    /** NOTE: Will overwrite any previously set listener */
+    @Override
     public void registerSplitAnimationListener(
             @NonNull SplitScreen.SplitInvocationListener listener, @NonNull Executor executor) {
-        mSplitInvocationListener = listener;
-        mSplitInvocationListenerExecutor = executor;
-        mSplitTransitions.registerSplitAnimListener(listener, executor);
+        mSplitAnimationStatusNotifier.registerSplitAnimationListener(listener, executor);
     }
 
     @Override
@@ -510,6 +508,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
         mActivityTaskManager = activityTaskManager;
+        mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
     }
 
     @VisibleForTesting
@@ -569,6 +568,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mStatusBarHider = new SplitStatusBarHider(taskOrganizer, splitState,
                 rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
+        mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
     }
 
     private Toast createSplitUnsupportedToast() {
@@ -3519,7 +3519,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     mSplitLayout.update(startTransaction, true /* resetImePosition */);
                     startTransaction.apply();
                 }
-                notifySplitAnimationStatus(false /*animationRunning*/);
                 return true;
             }
         } else if (mSplitTransitions.isPendingPassThrough(transition)) {
@@ -4411,12 +4410,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         notifySplitAnimationStatus(false /*animationRunning*/);
     }
 
+    @Override
     void notifySplitAnimationStatus(boolean animationRunning) {
-        if (mSplitInvocationListener == null || mSplitInvocationListenerExecutor == null) {
-            return;
-        }
-        mSplitInvocationListenerExecutor.execute(() ->
-                mSplitInvocationListener.onSplitAnimationInvoked(animationRunning));
+        mSplitAnimationStatusNotifier.notifySplitAnimationStatus(animationRunning);
     }
 
     @Override
