@@ -42,7 +42,6 @@ import com.android.systemui.res.R
 import com.android.systemui.shade.LargeScreenHeaderHelper
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationsKeyguardInteractor
 import com.android.systemui.statusbar.policy.fakeConfigurationController
 import com.android.systemui.statusbar.ui.fakeSystemBarUtilsProxy
@@ -63,9 +62,6 @@ class ClockSectionTest : SysuiTestCase() {
     private val resources: Resources
         get() = context.resources
 
-    private val SMART_SPACE_DATE_WEATHER_HEIGHT: Int
-        get() = resources.getDimensionPixelSize(clocksR.dimen.date_weather_view_height)
-
     private val ENHANCED_SMART_SPACE_HEIGHT: Int
         get() = resources.getDimensionPixelSize(clocksR.dimen.enhanced_smartspace_height)
 
@@ -75,22 +71,6 @@ class ClockSectionTest : SysuiTestCase() {
                 context.resources.getDimensionPixelSize(
                     clocksR.dimen.keyguard_smartspace_top_offset
                 )
-        }
-
-    private val LARGE_CLOCK_TOP_WITHOUT_SMARTSPACE: Int
-        get() {
-            return kosmos.fakeSystemBarUtilsProxy.getStatusBarHeight() +
-                context.resources.getDimensionPixelSize(clocksR.dimen.small_clock_padding_top) +
-                context.resources.getDimensionPixelSize(
-                    clocksR.dimen.keyguard_smartspace_top_offset
-                )
-        }
-
-    private val LARGE_CLOCK_TOP: Int
-        get() {
-            return LARGE_CLOCK_TOP_WITHOUT_SMARTSPACE +
-                SMART_SPACE_DATE_WEATHER_HEIGHT +
-                ENHANCED_SMART_SPACE_HEIGHT
         }
 
     private lateinit var kosmos: Kosmos
@@ -133,7 +113,6 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_LargeClock_NonSplitShade_reactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSingleShade()
@@ -155,7 +134,6 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_SmallClock_SplitShade_ReactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSplitShade()
@@ -177,7 +155,6 @@ class ClockSectionTest : SysuiTestCase() {
     @Test
     fun testApplyDefaultConstraints_SmallClock_NonSplitShade_ReactiveVariantsOn() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             val isLargeClockVisible by collectLastValue(keyguardClockViewModel.isLargeClockVisible)
 
             enableSingleShade()
