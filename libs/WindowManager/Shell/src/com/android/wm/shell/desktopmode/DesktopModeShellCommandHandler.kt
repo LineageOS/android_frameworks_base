@@ -21,6 +21,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.UnminimizeReason
+import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.ADB_COMMAND
 import com.android.wm.shell.sysui.ShellCommandHandler
@@ -274,8 +275,9 @@ class DesktopModeShellCommandHandler(
                 pw.println("Error: display id should be an integer")
                 return false
             }
-        pw.println("Not implemented.")
-        return false
+        val activeDeskId = controller.get().getActiveDeskId(displayId) ?: INVALID_DESK_ID
+        pw.println(activeDeskId)
+        return true
     }
 
     private fun runClearRememberedBounds(args: Array<String>, pw: PrintWriter): Boolean {
