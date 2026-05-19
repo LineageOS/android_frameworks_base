@@ -265,6 +265,7 @@ fun PreCaptureUI(viewModel: PreCaptureViewModel) {
                                 )
                             },
                             onCaptureClick = viewModel::beginCapture,
+                            onDismiss = viewModel::closeUi,
                         )
                     }
                 }

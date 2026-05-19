@@ -458,6 +458,7 @@ fun RegionBox(
     buttonIcon: Icon?,
     onRegionSelected: (rect: IntRect) -> Unit,
     onCaptureClick: () -> Unit,
+    onDismiss: () -> Unit,
     onInteractionStateChanged: (isInteracting: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -507,6 +508,9 @@ fun RegionBox(
                     val isActionKey = event.key == Key.Enter || event.key == Key.Spacebar
                     if (isActionKey && event.type == KeyEventType.KeyDown && state.rect != null) {
                         onCaptureClick()
+                        true
+                    } else if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
+                        onDismiss()
                         true
                     } else {
                         false
