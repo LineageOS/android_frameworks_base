@@ -22,6 +22,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.hoverable
@@ -64,6 +65,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -75,6 +81,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
@@ -198,7 +205,9 @@ private fun EditLayoutTabImpl(
                 isPlacementEnabled = viewmodel.dragState == null,
                 backgroundAlpha = { backgroundAlpha },
                 modifier =
-                    Modifier.animateItem().qsShadeComponentsTag(component).clearAndSetSemantics {
+                    Modifier.animateItem().qsShadeComponentsTag(component).semantics(
+                        mergeDescendants = true
+                    ) {
                         this.contentDescription = contentDescription
                         collectionItemInfo =
                             CollectionItemInfo(
@@ -214,14 +223,14 @@ private fun EditLayoutTabImpl(
                             if (isSelectedForMove) {
                                 actions.add(
                                     CustomAccessibilityAction(unselectActionLabel) {
-                                        viewmodel.onComponentTap(component)
+                                        viewmodel.onEndMove(component)
                                         true
                                     }
                                 )
                             } else {
                                 actions.add(
                                     CustomAccessibilityAction(placeComponentLabel) {
-                                        viewmodel.onComponentTap(component)
+                                        viewmodel.onEndMove(component)
                                         true
                                     }
                                 )
@@ -229,7 +238,7 @@ private fun EditLayoutTabImpl(
                         } else {
                             actions.add(
                                 CustomAccessibilityAction(selectActionLabel) {
-                                    viewmodel.onComponentDoubleTap(component)
+                                    viewmodel.onStartMove(component)
                                     true
                                 }
                             )
@@ -237,7 +246,7 @@ private fun EditLayoutTabImpl(
                         customActions = actions
                     },
             ) {
-                Box(Modifier.graphicsLayer { alpha = contentAlpha }) {
+                Box(Modifier.graphicsLayer { alpha = contentAlpha }.clearAndSetSemantics {}) {
                     Component(component, brightness, tilesGrid, media)
                 }
             }
@@ -394,17 +403,21 @@ private fun DraggableContainer(
                         }
                         .thenIf(isPlacementEnabled) {
                             Modifier.hoverable(interactionSource)
-                                .indication(interactionSource, ripple())
+                                .indication(
+                                    interactionSource,
+                                    ripple(
+                                        focusRingShape = RoundedCornerShape(ContainerGridRadiusDp)
+                                    ),
+                                )
+                                .keyboardShortcuts(component, currentViewModel, interactionSource)
                                 .pointerInput(Unit) {
                                     detectEagerTapGestures(
                                         interactionSource = interactionSource,
                                         doubleTapEnabled = {
                                             currentViewModel.selectedComponentForMove == null
                                         },
-                                        onDoubleTap = {
-                                            currentViewModel.onComponentDoubleTap(component)
-                                        },
-                                        onTap = { currentViewModel.onComponentTap(component) },
+                                        onDoubleTap = { currentViewModel.onStartMove(component) },
+                                        onTap = { currentViewModel.onEndMove(component) },
                                     )
                                 }
                         },
@@ -555,6 +568,47 @@ private fun Transition<EditModeLayoutTabViewModel.DragState?>.componentVerticalO
         }
     }
     return animatable.asState()
+}
+
+private fun Modifier.keyboardShortcuts(
+    component: QsShadeComponent,
+    viewmodel: EditModeLayoutTabViewModel,
+    interactionSource: MutableInteractionSource,
+): Modifier {
+    return focusable(interactionSource = interactionSource).onKeyEvent {
+        if (it.type != KeyEventType.KeyUp) {
+            false
+        } else {
+            when (it.key) {
+                Key.M -> {
+                    if (viewmodel.selectedComponentForMove == component) {
+                        viewmodel.onEndMove(component)
+                    } else if (viewmodel.selectedComponentForMove == null) {
+                        viewmodel.onStartMove(component)
+                    }
+                    true
+                }
+                Key.Enter,
+                Key.NumPadEnter -> {
+                    if (viewmodel.selectedComponentForMove != null) {
+                        viewmodel.onEndMove(component)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                Key.Escape -> {
+                    if (viewmodel.selectedComponentForMove != null) {
+                        viewmodel.cancelMove()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                else -> false
+            }
+        }
+    }
 }
 
 private fun LazyListLayoutInfo.findItem(component: QsShadeComponent): LazyListItemInfo? {

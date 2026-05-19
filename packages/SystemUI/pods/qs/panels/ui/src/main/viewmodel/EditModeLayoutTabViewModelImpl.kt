@@ -48,19 +48,23 @@ constructor(
     override var selectedComponentForMove: QsShadeComponent? by mutableStateOf(null)
         private set
 
-    override fun onComponentDoubleTap(component: QsShadeComponent) {
+    override fun onStartMove(component: QsShadeComponent) {
         if (selectedComponentForMove == null) {
             selectedComponentForMove = component
         }
     }
 
-    override fun onComponentTap(component: QsShadeComponent) {
+    override fun onEndMove(component: QsShadeComponent) {
         selectedComponentForMove?.let { source ->
             if (source != component) {
                 onMove(source, component)
             }
             selectedComponentForMove = null
         }
+    }
+
+    override fun cancelMove() {
+        selectedComponentForMove = null
     }
 
     override fun onMove(source: QsShadeComponent, target: QsShadeComponent?) {
