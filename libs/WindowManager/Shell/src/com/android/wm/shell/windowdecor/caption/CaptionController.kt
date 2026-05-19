@@ -48,6 +48,8 @@ import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSuppl
 import com.android.wm.shell.windowdecor.extension.identityHashCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -61,7 +63,11 @@ abstract class CaptionController<T>(
     private val windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
     protected val taskOrganizer: ShellTaskOrganizer,
     @field:ShellBackgroundThread protected val bgScope: CoroutineScope,
+    mainScope: CoroutineScope,
 ) where T : View, T : TaskFocusStateConsumer {
+
+    protected val mainControllerScope =
+        CoroutineScope(mainScope.coroutineContext + SupervisorJob(mainScope.coroutineContext[Job]))
 
     private var captionInsets: WindowDecorationInsets? = null
     private val insetsOwner = Binder()
@@ -513,6 +519,7 @@ abstract class CaptionController<T>(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "CaptionController#releaseViews",
         ) {
+            mainControllerScope.cancel()
             captionInsets?.remove(wct)
             captionInsets = null
             windowDecorationViewHolder = null

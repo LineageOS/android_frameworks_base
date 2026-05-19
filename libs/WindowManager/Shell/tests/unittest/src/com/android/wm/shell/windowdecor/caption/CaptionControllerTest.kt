@@ -95,7 +95,7 @@ class CaptionControllerTest : ShellTestCase() {
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope,
+                    testScope = testScope.backgroundScope,
                 )
 
             val params =
@@ -128,7 +128,7 @@ class CaptionControllerTest : ShellTestCase() {
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope,
+                    testScope = testScope.backgroundScope,
                 )
 
             val params =
@@ -161,7 +161,7 @@ class CaptionControllerTest : ShellTestCase() {
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope,
+                    testScope = testScope.backgroundScope,
                 )
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -196,7 +196,7 @@ class CaptionControllerTest : ShellTestCase() {
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope,
+                    testScope = testScope.backgroundScope,
                 )
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -242,7 +242,7 @@ class CaptionControllerTest : ShellTestCase() {
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope,
+                    testScope = testScope.backgroundScope,
                 )
 
             assertFalse(target.onAnimatingTaskRepositioningOrResizeCalled)

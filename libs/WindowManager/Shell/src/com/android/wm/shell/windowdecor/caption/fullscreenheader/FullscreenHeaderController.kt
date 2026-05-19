@@ -154,6 +154,7 @@ class FullscreenHeaderController(
         windowDecorViewHostSupplier,
         taskOrganizer,
         bgScope,
+        mainScope,
     ),
     LayoutMenuController,
     HandleMenuController,
@@ -198,7 +199,6 @@ class FullscreenHeaderController(
 
     private var isLayoutMenuHovered = false
     private var isFullscreenHeaderExitFullscreenButtonHovered = false
-    private var loadAppInfoJob: Job? = null
 
     private val isStatusBarHovered: MutableStateFlow<Boolean> =
         MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
@@ -215,7 +215,7 @@ class FullscreenHeaderController(
                     emit(false)
                 }
             }
-            .stateIn(mainScope, SharingStarted.Eagerly, false)
+            .stateIn(mainControllerScope, SharingStarted.Eagerly, false)
 
     private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
 
@@ -225,7 +225,7 @@ class FullscreenHeaderController(
             }
             .debounce(HEADER_GESTURE_DELAY_MS)
             .stateIn(
-                scope = mainScope,
+                scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
                 initialValue =
                     isStatusBarHovered.value || isCaptionHovered.value || isMenuOpen.value,
@@ -237,7 +237,7 @@ class FullscreenHeaderController(
             }
             .distinctUntilChanged()
             .stateIn(
-                scope = mainScope,
+                scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
                 initialValue =
                     isHoveredState.value ||
@@ -249,7 +249,9 @@ class FullscreenHeaderController(
         get() = shouldShowCaptionFlow.value
 
     init {
-        mainScope.launch { shouldShowCaptionFlow.collect { onCaptionVisibilityChangedListener() } }
+        mainControllerScope.launch {
+            shouldShowCaptionFlow.collect { onCaptionVisibilityChangedListener() }
+        }
     }
 
     override fun relayout(
@@ -476,7 +478,7 @@ class FullscreenHeaderController(
                 displayController,
                 taskResourceLoader,
                 surfaceControlTransactionSupplier,
-                mainScope,
+                mainControllerScope,
                 object : DialogLifecycleListener {
                     override fun onDialogDismissed() {
                         openByDefaultDialog = null
@@ -508,7 +510,7 @@ class FullscreenHeaderController(
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
         handleMenuCreationJob =
-            mainScope.launch {
+            mainControllerScope.launch {
                 val isBrowserApp = isBrowserApp()
                 val appToWebIntent =
                     if (canShowAppLinks(display, desktopState)) {
@@ -542,7 +544,7 @@ class FullscreenHeaderController(
             handleMenuFactory
                 .create(
                     mainDispatcher = mainDispatcher,
-                    mainScope = mainScope,
+                    mainScope = mainControllerScope,
                     context = decorWindowContext,
                     taskInfo = taskInfo,
                     parentSurface = decorationSurface,
@@ -689,13 +691,12 @@ class FullscreenHeaderController(
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
 
-        loadAppInfoJob =
-            mainScope.launch {
-                val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
-                viewHolder.setAppName(name)
-                viewHolder.setAppIcon(icon)
-                notifyCaptionStateChanged()
-            }
+        mainControllerScope.launch {
+            val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
+            viewHolder.setAppName(name)
+            viewHolder.setAppIcon(icon)
+            notifyCaptionStateChanged()
+        }
         viewHolder = fullscreenHeaderViewHolder
         return fullscreenHeaderViewHolder
     }
@@ -737,7 +738,6 @@ class FullscreenHeaderController(
     }
 
     override fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean {
-        loadAppInfoJob?.cancel()
         closeHandleMenu()
         closeManageWindowsMenu()
         closeLayoutMenu()

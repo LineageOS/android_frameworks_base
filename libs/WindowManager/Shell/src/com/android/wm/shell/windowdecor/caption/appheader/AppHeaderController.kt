@@ -140,6 +140,7 @@ class AppHeaderController(
         windowDecorViewHostSupplier,
         taskOrganizer,
         bgScope,
+        mainScope,
     ),
     LayoutMenuController,
     HandleMenuController,
@@ -182,7 +183,6 @@ class AppHeaderController(
 
     private var isLayoutMenuHovered = false
     private var isAppHeaderMaximizeButtonHovered = false
-    private var loadAppInfoJob: Job? = null
 
     override fun relayout(
         params: RelayoutParams,
@@ -427,7 +427,7 @@ class AppHeaderController(
                 displayController,
                 taskResourceLoader,
                 surfaceControlTransactionSupplier,
-                mainScope,
+                mainControllerScope,
                 object : DialogLifecycleListener {
                     override fun onDialogDismissed() {
                         openByDefaultDialog = null
@@ -464,7 +464,7 @@ class AppHeaderController(
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
         handleMenuCreationJob =
-            mainScope.launch {
+            mainControllerScope.launch {
                 val isBrowserApp = isBrowserApp()
                 val appToWebIntent =
                     if (canShowAppLinks(display, desktopState)) {
@@ -498,7 +498,7 @@ class AppHeaderController(
             handleMenuFactory
                 .create(
                     mainDispatcher = mainDispatcher,
-                    mainScope = mainScope,
+                    mainScope = mainControllerScope,
                     context = decorWindowContext,
                     taskInfo = taskInfo,
                     parentSurface = decorationSurface,
@@ -670,13 +670,13 @@ class AppHeaderController(
             )
 
         viewHolder = appHeaderViewHolder
-        loadAppInfoJob =
-            mainScope.launch {
-                val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
-                viewHolder.setAppName(name)
-                viewHolder.setAppIcon(icon)
-                notifyCaptionStateChanged()
-            }
+        mainControllerScope.launch {
+            val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
+            viewHolder.setAppName(name)
+            viewHolder.setAppIcon(icon)
+            notifyCaptionStateChanged()
+        }
+
         return appHeaderViewHolder
     }
 
@@ -751,7 +751,6 @@ class AppHeaderController(
         get() = viewHolder.getOccludingElements()
 
     override fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean {
-        loadAppInfoJob?.cancel()
         closeHandleMenu()
         closeManageWindowsMenu()
         closeLayoutMenu()

@@ -1282,6 +1282,7 @@ constructor(
                     windowDecorationActions,
                     taskResourceLoader,
                     taskOrganizer,
+                    mainScope,
                     bgScope,
                     decorThemeUtilFactory,
                 )
