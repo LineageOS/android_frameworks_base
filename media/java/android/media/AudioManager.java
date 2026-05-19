@@ -5049,9 +5049,6 @@ public class AudioManager {
             Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
     })
     public boolean createFocusEnvironment(@NonNull IBinder focusEnvToken) {
-        if (!android.companion.virtualdevice.flags.Flags.audioFocusEnvironments()) {
-            throw new UnsupportedOperationException("Audio Focus Environments flag is not enabled");
-        }
         Objects.requireNonNull(focusEnvToken);
         try {
             return getService().createFocusEnvironment(focusEnvToken);
@@ -5072,9 +5069,6 @@ public class AudioManager {
             Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
     })
     public boolean destroyFocusEnvironment(@NonNull IBinder focusEnvToken) {
-        if (!android.companion.virtualdevice.flags.Flags.audioFocusEnvironments()) {
-            throw new UnsupportedOperationException("Audio Focus Environments flag is not enabled");
-        }
         Objects.requireNonNull(focusEnvToken);
         try {
             return getService().destroyFocusEnvironment(focusEnvToken);
@@ -5362,24 +5356,11 @@ public class AudioManager {
                     "Illegal null audio policy when locking audio focus");
         }
 
-        // keep legacy behavior until full adoption of the audio_focus_environments flag
-        if (!android.companion.virtualdevice.flags.Flags.audioFocusEnvironments()) {
-            if (hasCustomPolicyVirtualDeviceContext()) {
-                // If the focus request was made within context associated with VirtualDevice
-                // configured with custom device policy for audio, bypass audio service focus
-                // handling.
-                // The custom device policy for audio means that audio associated with this device
-                // is likely rerouted to VirtualAudioDevice and playback on the VirtualAudioDevice
-                // shouldn't affect non-virtual audio tracks (and vice versa).
-                return AUDIOFOCUS_REQUEST_GRANTED;
-            }
-        } else {
-            if (hasCustomPolicyVirtualDeviceContext() && getDeviceFocusEnvironmentToken() == null) {
-                // Also keep the behavior of automatically granting the audio focus on virtual
-                // devices with a custom audio policy that couldn't create a separate audio focus
-                // environment
-                return AUDIOFOCUS_REQUEST_GRANTED;
-            }
+        if (hasCustomPolicyVirtualDeviceContext() && getDeviceFocusEnvironmentToken() == null) {
+            // Also keep the behavior of automatically granting the audio focus on virtual
+            // devices with a custom audio policy that couldn't create a separate audio focus
+            // environment
+            return AUDIOFOCUS_REQUEST_GRANTED;
         }
 
         registerAudioFocusRequest(afr);
@@ -5728,19 +5709,11 @@ public class AudioManager {
     @SuppressLint("RequiresPermission") // no permission enforcement, but only "undoes" what would
     // have been done by a matching requestAudioFocus
     public int abandonAudioFocus(OnAudioFocusChangeListener l, AudioAttributes aa) {
-        if (!android.companion.virtualdevice.flags.Flags.audioFocusEnvironments()) {
-            if (hasCustomPolicyVirtualDeviceContext()) {
-                // If this AudioManager instance is running within VirtualDevice context configured
-                // with custom device policy for audio, the audio focus handling is bypassed.
-                return AUDIOFOCUS_REQUEST_GRANTED;
-            }
-        } else {
-            if (hasCustomPolicyVirtualDeviceContext() && getDeviceFocusEnvironmentToken() == null) {
-                // Also keep the behavior of automatically bypassing the audio focus on virtual
-                // devices with a custom audio policy that couldn't create a separate audio focus
-                // environment
-                return AUDIOFOCUS_REQUEST_GRANTED;
-            }
+        if (hasCustomPolicyVirtualDeviceContext() && getDeviceFocusEnvironmentToken() == null) {
+            // Also keep the behavior of automatically bypassing the audio focus on virtual
+            // devices with a custom audio policy that couldn't create a separate audio focus
+            // environment
+            return AUDIOFOCUS_REQUEST_GRANTED;
         }
 
         unregisterAudioFocusRequest(l);
@@ -5761,10 +5734,6 @@ public class AudioManager {
      */
     @Nullable
     private IBinder getDeviceFocusEnvironmentToken() {
-        if (!android.companion.virtualdevice.flags.Flags.audioFocusEnvironments()) {
-            return null;
-        }
-
         if (mOriginalContextDeviceId == DEVICE_ID_DEFAULT) {
             return null;
         }
