@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.notification.emptyshade.ui.view
 
+import android.platform.test.annotations.DisableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import org.junit.Before
 import org.junit.Test
@@ -29,6 +31,7 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
 class EmptyShadeIconViewTest : SysuiTestCase() {
 
     private lateinit var emptyShadeIconView: EmptyShadeIconView

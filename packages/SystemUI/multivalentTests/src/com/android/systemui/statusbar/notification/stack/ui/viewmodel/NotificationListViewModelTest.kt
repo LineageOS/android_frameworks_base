@@ -53,12 +53,15 @@ import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.data.repository.fakeRemoteInputRepository
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.ui.isAnimating
 import com.android.systemui.util.ui.value
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.junit.Before
 import org.junit.Test
@@ -81,7 +84,8 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf().andSceneContainer()
+            return FlagsParameterization.allCombinationsOf(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
+                .andSceneContainer()
         }
     }
 
@@ -147,11 +151,9 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
     // dual shade (when we still show the footer if there are no notifications).
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_trueWhenNoNotifs() =
         kosmos.runTest {
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
             val shouldIncludeFooterView by collectFooterViewVisibility()
 
             // WHEN has no notifs
@@ -161,7 +163,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             runCurrent()
 
             // THEN empty shade is visible
-            assertThat(shouldShowEmptyShadeView).isTrue()
+            assertThat(shouldShowEmptyShadeView).isEqualTo(!EmptyShadeInCompose.isEnabled)
 
             // NOTE: In Dual Shade + Scene Container, the footer is still visible when there are no
             // notifications.
@@ -270,13 +272,12 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE, FLAG_DUAL_SHADE)
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun shouldShowEmptyShadeView_trueWhenQsExpandedInSplitShade() =
         kosmos.runTest {
             enableSplitShade()
             runCurrent()
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
             val shouldIncludeFooterView by collectFooterViewVisibility()
 
             // WHEN has no notifs
@@ -288,7 +289,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             runCurrent()
 
             // THEN empty shade is visible
-            assertThat(shouldShowEmptyShadeView).isTrue()
+            assertThat(shouldShowEmptyShadeView).isEqualTo(!EmptyShadeInCompose.isEnabled)
             assertThat(shouldIncludeFooterView?.value).isFalse()
         }
 
@@ -320,11 +321,9 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_trueWhenLockedShade() =
         kosmos.runTest {
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
             val shouldIncludeFooterView by collectFooterViewVisibility()
 
             // WHEN has no notifs
@@ -335,7 +334,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             runCurrent()
 
             // THEN empty shade is visible
-            assertThat(shouldShowEmptyShadeView).isTrue()
+            assertThat(shouldShowEmptyShadeView).isEqualTo(!EmptyShadeInCompose.isEnabled)
 
             // NOTE: In Dual Shade + Scene Container, the footer is still visible when there are no
             // notifications.
@@ -360,7 +359,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
         }
 
     @Test
-    @DisableSceneContainer
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_falseWhenStartingToSleep() =
         kosmos.runTest {
             val shouldShow by collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
@@ -381,8 +380,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
     fun shouldIncludeFooterView_trueWhenShade() =
         kosmos.runTest {
             val shouldIncludeFooterView by collectFooterViewVisibility()
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
 
             // WHEN has notifs
             activeNotificationListRepository.setActiveNotifs(count = 2)
@@ -403,8 +401,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
     fun shouldIncludeFooterView_trueWhenLockedShade() =
         kosmos.runTest {
             val shouldIncludeFooterView by collectFooterViewVisibility()
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
 
             // WHEN has notifs
             activeNotificationListRepository.setActiveNotifs(count = 2)
@@ -503,8 +500,7 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             enableSplitShade()
             runCurrent()
             val shouldIncludeFooterView by collectFooterViewVisibility()
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
 
             // WHEN has notifs
             activeNotificationListRepository.setActiveNotifs(count = 2)
@@ -525,14 +521,12 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, FLAG_DUAL_SHADE)
-    @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldIncludeFooterView_trueWhenQsExpandedDualShade() =
         kosmos.runTest {
             enableDualShade()
             runCurrent()
             val shouldIncludeFooterView by collectFooterViewVisibility()
-            val shouldShowEmptyShadeView by
-                collectLastValue(underTest.shouldShowEmptyShadeView.map { it.value })
+            val shouldShowEmptyShadeView by collectLastValue(emptyShadeViewVisibility())
 
             // WHEN has notifs
             activeNotificationListRepository.setActiveNotifs(count = 2)
@@ -920,6 +914,14 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
             assertThat(animationsEnabled).isTrue()
         }
+
+    private fun emptyShadeViewVisibility(): Flow<Boolean> {
+        return if (EmptyShadeInCompose.isEnabled) {
+            flowOf(false)
+        } else {
+            underTest.shouldShowEmptyShadeView.map { it.value }
+        }
+    }
 
     private fun Kosmos.collectFooterViewVisibility() =
         collectLastValue(
