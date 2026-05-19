@@ -396,7 +396,6 @@ public:
     void setInputDeviceEnabled(uint32_t deviceId, bool enabled);
     void setShowTouchesEnabled(bool enabled);
     void setForceShowTouchesOnDisplay(ui::LogicalDisplayId displayId, bool enabled);
-    void setNonInteractiveDisplays(const std::set<ui::LogicalDisplayId>& displayIds);
     void reloadCalibration();
     void reloadPointerIcons();
     void requestPointerCapture(const sp<IBinder>& windowToken, PointerCaptureMode mode);
@@ -630,8 +629,6 @@ private:
                 std::unordered_map<int32_t /* fromAndroidAxisId */, int32_t /* toAndroidAxisId */>>
                 axisRemappingPerDevice{};
 
-        // Displays which are non-interactive.
-        std::set<ui::LogicalDisplayId> nonInteractiveDisplays;
     } mLocked GUARDED_BY(mLock);
 
     void updateInactivityTimeoutLocked();
@@ -647,8 +644,6 @@ private:
     void forEachPointerControllerLocked(std::function<void(PointerController&)> apply)
             REQUIRES(mLock);
     PointerIcon loadPointerIcon(JNIEnv* env, ui::LogicalDisplayId displayId, PointerIconStyle type);
-    bool isDisplayInteractive(ui::LogicalDisplayId displayId);
-
     static inline JNIEnv* jniEnv() { return AndroidRuntime::getJNIEnv(); }
 };
 
@@ -676,9 +671,6 @@ void NativeInputManager::dump(std::string& dump) {
     dump += "Input Manager State:\n";
     { // acquire lock
         std::scoped_lock _l(mLock);
-        dump += StringPrintf(INDENT "Display not interactive: %s\n",
-                             dumpContainer(mLocked.nonInteractiveDisplays, streamableToString)
-                                     .c_str());
         dump += StringPrintf(INDENT "System UI Lights Out: %s\n",
                              toString(mLocked.systemUiLightsOut));
         dump += StringPrintf(INDENT "Pointer Speed: %" PRId32 "\n", mLocked.pointerSpeed);
@@ -1883,12 +1875,6 @@ void NativeInputManager::requestPointerCapture(const sp<IBinder>& windowToken,
     mInputManager->getDispatcher().requestPointerCapture(windowToken, mode);
 }
 
-void NativeInputManager::setNonInteractiveDisplays(
-        const std::set<ui::LogicalDisplayId>& displayIds) {
-    std::scoped_lock _l(mLock);
-    mLocked.nonInteractiveDisplays = displayIds;
-}
-
 void NativeInputManager::reloadCalibration() {
     mInputManager->getReader().requestRefreshConfiguration(
             InputReaderConfiguration::Change::TOUCH_AFFINE_TRANSFORMATION);
@@ -2011,21 +1997,6 @@ bool NativeInputManager::filterInputEvent(const InputEvent& inputEvent, uint32_t
 void NativeInputManager::interceptKeyBeforeQueueing(const KeyEvent& keyEvent,
                                                     uint32_t& policyFlags) {
     ATRACE_CALL();
-    // Policy:
-    // - Ignore untrusted events and pass them along.
-    // - Ask the window manager what to do with normal events and trusted injected events.
-    // - For normal events wake and brighten the screen if currently off or dim.
-    const bool interactive = isDisplayInteractive(keyEvent.getDisplayId());
-    if (interactive) {
-        policyFlags |= POLICY_FLAG_INTERACTIVE;
-    }
-
-    if ((policyFlags & POLICY_FLAG_TRUSTED) == 0) {
-        if (interactive) {
-            policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        }
-        return;
-    }
 
     const nsecs_t when = keyEvent.getEventTime();
     JNIEnv* env = jniEnv();
@@ -2048,27 +2019,6 @@ void NativeInputManager::interceptMotionBeforeQueueing(ui::LogicalDisplayId disp
                                                        uint32_t source, int32_t action,
                                                        nsecs_t when, uint32_t& policyFlags) {
     ATRACE_CALL();
-    // Policy:
-    // - Ignore untrusted events and pass them along.
-    // - No special filtering for injected events required at this time.
-    // - Filter normal events based on screen state.
-    // - For normal events brighten (but do not wake) the screen if currently dim.
-    const bool interactive = isDisplayInteractive(displayId);
-    if (interactive) {
-        policyFlags |= POLICY_FLAG_INTERACTIVE;
-    }
-
-    if ((policyFlags & POLICY_FLAG_TRUSTED) == 0 || (policyFlags & POLICY_FLAG_INJECTED)) {
-        if (interactive) {
-            policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        }
-        return;
-    }
-
-    if (policyFlags & POLICY_FLAG_INTERACTIVE) {
-        policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        return;
-    }
 
     JNIEnv* env = jniEnv();
     const jint wmActions =
@@ -2090,24 +2040,6 @@ void NativeInputManager::handleInterceptActions(jint wmActions, nsecs_t when,
         ALOGD("handleInterceptActions: Not passing key to user.");
 #endif
     }
-}
-
-bool NativeInputManager::isDisplayInteractive(ui::LogicalDisplayId displayId) {
-    // If an input event doesn't have an associated id, use the default display id
-    if (displayId == ui::LogicalDisplayId::INVALID) {
-        displayId = ui::LogicalDisplayId::DEFAULT;
-    }
-
-    { // acquire lock
-        std::scoped_lock _l(mLock);
-
-        auto it = mLocked.nonInteractiveDisplays.find(displayId);
-        if (it != mLocked.nonInteractiveDisplays.end()) {
-            return false;
-        }
-    } // release lock
-
-    return true;
 }
 
 std::variant<nsecs_t, inputdispatcher::KeyEntry::InterceptKeyResult>
@@ -3022,12 +2954,12 @@ static void nativeSetNonInteractiveDisplays(JNIEnv* env, jobject nativeImplObj,
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
 
     const std::vector displayIdsVec = getIntArray(env, displayIds);
-    std::set<ui::LogicalDisplayId> logicalDisplayIds;
+    std::flat_set<ui::LogicalDisplayId> logicalDisplayIds;
     for (int displayId : displayIdsVec) {
         logicalDisplayIds.emplace(ui::LogicalDisplayId{displayId});
     }
 
-    im->setNonInteractiveDisplays(logicalDisplayIds);
+    im->getInputManager()->getDispatcher().setNonInteractiveDisplays(logicalDisplayIds);
 }
 
 static void nativeReloadCalibration(JNIEnv* env, jobject nativeImplObj) {
