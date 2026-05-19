@@ -448,19 +448,22 @@ public class DesktopModeLaunchParamsModifierTests extends
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
         final Task deskRoot = setUpActiveDeskRootTask(display);
         // Create a desktop task to simulate being in desktop mode
-        final Task desktopTask = new TaskBuilder(mSupervisor)
+        new TaskBuilder(mSupervisor)
                 .setCreateActivity(true)
                 .setDisplay(display)
                 .setParentTask(deskRoot)
-                .setWindowingMode(WINDOWING_MODE_UNDEFINED)
-                .build();
+                .setWindowingMode(WINDOWING_MODE_UNDEFINED).build();
 
         // Create an activity from a package not in the fullscreen-by-default allowlist.
-        final Task task = new TaskBuilder(mSupervisor).setDisplay(display).build();
+        final Task task = new TaskBuilder(mSupervisor)
+                .setDisplay(display)
+                .setUserId(TEST_USER_ID)
+                .build();
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(display.mDisplayId);
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setComponent(new ComponentName("com.normal.package", "NormalClass"))
+                .setUid(TEST_USER_ID *  UserHandle.PER_USER_RANGE)
                 .setTask(task)
                 .build();
 
@@ -477,13 +480,14 @@ public class DesktopModeLaunchParamsModifierTests extends
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
         // Set up a desktop-first display with an active desk.
         final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
-        final Task deskRoot = setUpActiveDeskRootTask(display);
+        setUpActiveDeskRootTask(display);
 
         // Create an activity from a package not in the fullscreen-by-default allowlist.
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(display.mDisplayId);
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setComponent(new ComponentName("com.normal.package", "NormalClass"))
+                .setUid(TEST_USER_ID *  UserHandle.PER_USER_RANGE)
                 .build();
 
         // Does not force launch in fullscreen, it launches freeform because it's a desktop-first
@@ -2658,7 +2662,10 @@ public class DesktopModeLaunchParamsModifierTests extends
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
         final Task launchingTask = createFullscreenTask(dc);
-        final ActivityRecord source = new ActivityBuilder(mAtm).setTask(launchingTask).build();
+        final ActivityRecord source = new ActivityBuilder(mAtm)
+                .setTask(launchingTask)
+                .setUid(TEST_USER_ID *  UserHandle.PER_USER_RANGE)
+                .build();
 
         // The task is launched by a different task on a desktop-first display.
         assertEquals(RESULT_DONE,
