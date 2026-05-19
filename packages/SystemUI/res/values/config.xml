@@ -1267,4 +1267,7 @@
     Indicates whether to use the Alerts channel for storage notifications.
     -->
     <bool name="config_storageNotificationsUseAlertsChannel">false</bool>
+
+    <!-- Whether to use a custom fade animation for SystemUI dialogs (e.g. volume dialog) -->
+    <bool name="config_dialogFadeAnimation">false</bool>
 </resources>

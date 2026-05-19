@@ -43,11 +43,16 @@ constructor(
     private val componentFactory: VolumeDialogComponentFactory,
     private val visibilityInteractor: VolumeDialogVisibilityInteractor,
     @Assisted private val isVolumeDialogVertical: Boolean,
+    @Assisted private val windowAnimation: Int,
 ) : ComponentDialog(context, R.style.Theme_SystemUI_Dialog_Volume) {
 
     @AssistedFactory
     interface Factory {
-        fun create(isVolumeDialogVertical: Boolean): VolumeDialog
+        fun create(isVolumeDialogVertical: Boolean, windowAnimation: Int): VolumeDialog
+    }
+
+    companion object {
+        const val NO_WINDOW_ANIMATION = -1
     }
 
     init {
@@ -60,7 +65,7 @@ constructor(
             )
             addPrivateFlags(WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY)
             setType(WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY)
-            setWindowAnimations(-1)
+            setWindowAnimations(windowAnimation)
 
             attributes =
                 attributes.apply {
@@ -89,7 +94,11 @@ constructor(
             coroutineScopeTraced("[Volume]dialog") {
                 val component = componentFactory.create(this)
                 with(component.volumeDialogViewBinder()) {
-                    bind(this@VolumeDialog, isVolumeDialogVertical)
+                    bind(
+                        dialog = this@VolumeDialog,
+                        isVolumeDialogVertical = isVolumeDialogVertical,
+                        windowAnimation = windowAnimation,
+                    )
                 }
 
                 awaitCancellation()

@@ -25,12 +25,16 @@ import com.android.systemui.volume.dialog.domain.interactor.volumeDialogVisibili
 val Kosmos.volumeDialogFactory by
     Kosmos.Fixture {
         object : VolumeDialog.Factory {
-            override fun create(isVolumeDialogVertical: Boolean): VolumeDialog {
+            override fun create(
+                isVolumeDialogVertical: Boolean,
+                windowAnimation: Int,
+            ): VolumeDialog {
                 return VolumeDialog(
                     context = applicationContext,
                     componentFactory = volumeDialogComponentFactory,
                     visibilityInteractor = volumeDialogVisibilityInteractor,
                     isVolumeDialogVertical = isVolumeDialogVertical,
+                    windowAnimation = windowAnimation,
                 )
             }
         }
@@ -39,6 +43,7 @@ val Kosmos.volumeDialogFactory by
 val Kosmos.volumeDialog by
     Kosmos.Fixture {
         volumeDialogFactory.create(
-            isVolumeDialogVertical = !expandedAudioTileDetailsFeatureInteractor.isEnabled()
+            isVolumeDialogVertical = !expandedAudioTileDetailsFeatureInteractor.isEnabled(),
+            windowAnimation = VolumeDialog.NO_WINDOW_ANIMATION,
         )
     }
