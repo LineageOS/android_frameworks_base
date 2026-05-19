@@ -287,6 +287,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 interactionJankMonitor.begin(
                     createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
                 )
+                interactionJankMonitor.begin(
+                    createLongTimeoutJankConfigBuilder(
+                        Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW
+                    )
+                )
             }
 
             val startDisplayLayout = displayController.getDisplayLayout(startDisplayId)
@@ -544,7 +549,13 @@ class MultiDisplayVeiledResizeTaskPositioner(
                     )
                 )
             }
-            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+            if (startDisplayId != displayId) {
+                interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+                interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+            } else {
+                interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+                interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+            }
         }
 
         ctrlType = DragPositioningCallback.CTRL_TYPE_UNDEFINED

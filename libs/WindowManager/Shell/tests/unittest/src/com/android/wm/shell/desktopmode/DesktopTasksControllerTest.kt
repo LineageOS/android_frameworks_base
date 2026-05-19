@@ -7370,7 +7370,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 eq(mockSurface),
                 any(),
                 eq(mockHandler),
-                eq(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE),
+                eq(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE),
                 eq("drag_release"),
             )
         verify(desksOrganizer)

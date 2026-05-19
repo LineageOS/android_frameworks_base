@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor.dragresize;
 
 import static android.view.WindowManager.TRANSIT_CHANGE;
 
+import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW;
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW;
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW;
 
@@ -87,6 +88,7 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
     private int mCtrlType;
     @Nullable private IBinder mDragResizeEndTransition;
     @Surface.Rotation private int mRotation;
+    private int mStartDisplayId;
     @ShellMainThread
     private final Handler mHandler;
 
@@ -119,6 +121,7 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
     public Rect onDragPositioningStart(@CtrlType int ctrlType, int displayId, float x, float y,
             @InputMethodType int inputMethodType) {
         mCtrlType = ctrlType;
+        mStartDisplayId = displayId;
         mTaskBoundsAtDragStart.set(
                 mWindowDecoration.getTaskInfo().configuration.windowConfiguration.getBounds());
         mRepositionStartPoint.set(x, y);
@@ -169,6 +172,9 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
                 // Begin window drag CUJ instrumentation only when drag position moves.
                 mInteractionJankMonitor.begin(
                         createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_DRAG_WINDOW));
+                mInteractionJankMonitor.begin(
+                        createLongTimeoutJankConfigBuilder(
+                                CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW));
                 mHasDragPositioningMoved = true;
             }
             final SurfaceControl.Transaction t = mTransactionSupplier.get();
@@ -207,7 +213,13 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
             DragPositioningCallbackUtility.updateTaskBounds(
                     mOnDragPositioningResult.repositionTaskBounds, mTaskBoundsAtDragStart,
                     mRepositionStartPoint, x, y);
-            mInteractionJankMonitor.end(CUJ_DESKTOP_MODE_DRAG_WINDOW);
+            if (mStartDisplayId != displayId) {
+                mInteractionJankMonitor.end(CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW);
+                mInteractionJankMonitor.cancel(CUJ_DESKTOP_MODE_DRAG_WINDOW);
+            } else {
+                mInteractionJankMonitor.end(CUJ_DESKTOP_MODE_DRAG_WINDOW);
+                mInteractionJankMonitor.cancel(CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW);
+            }
         }
 
         mTaskBoundsAtDragStart.setEmpty();

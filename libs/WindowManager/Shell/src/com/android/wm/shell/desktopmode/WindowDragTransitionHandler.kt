@@ -73,7 +73,12 @@ class WindowDragTransitionHandler(
             }
         }
 
-        interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        val isCrossDisplay = info.changes.any { it.isCrossDisplay }
+        if (isCrossDisplay) {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
+        } else {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        }
         startTransaction.apply()
         finishCallback.onTransitionFinished(null)
         return true
@@ -95,5 +100,6 @@ class WindowDragTransitionHandler(
             multiDisplayDragMoveIndicatorController.disposeAllIndicators(finishTransaction)
         }
         interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
     }
 }
