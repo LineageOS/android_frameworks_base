@@ -451,7 +451,8 @@ public class InteractionJankMonitor {
      */
     @VisibleForTesting
     public boolean shouldMonitor() {
-        return mEnabled && (ThreadLocalRandom.current().nextInt(mSamplingInterval) == 0);
+        return mEnabled && (Build.IS_DEBUGGABLE
+                || (ThreadLocalRandom.current().nextInt(mSamplingInterval) == 0));
     }
 
     @VisibleForTesting

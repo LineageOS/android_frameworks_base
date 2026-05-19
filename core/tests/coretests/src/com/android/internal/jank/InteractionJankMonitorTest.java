@@ -202,6 +202,25 @@ public class InteractionJankMonitorTest {
         assertThat(generateSessionName(cujName, tooLongTag)).isEqualTo(expectedTrimmedName);
     }
 
+    @Test
+    public void testShouldMonitor_debuggable() {
+        // If the build is debuggable, verify that sampling_interval is ignored
+        // and it always monitors.
+        org.junit.Assume.assumeTrue(android.os.Build.IS_DEBUGGABLE);
+
+        InteractionJankMonitor monitor = new InteractionJankMonitor(mWorker);
+        HashMap<String, String> propertiesValues = new HashMap<>();
+        propertiesValues.put("enabled", "true");
+        propertiesValues.put("sampling_interval", "100"); // 1% sampling
+        DeviceConfig.Properties properties = new DeviceConfig.Properties(
+                DeviceConfig.NAMESPACE_INTERACTION_JANK_MONITOR, propertiesValues);
+        monitor.updateProperties(properties);
+
+        for (int i = 0; i < 100; i++) {
+            assertThat(monitor.shouldMonitor()).isTrue();
+        }
+    }
+
     private InteractionJankMonitor createMockedInteractionJankMonitor() {
         InteractionJankMonitor monitor = spy(new InteractionJankMonitor(mWorker));
         doReturn(true).when(monitor).shouldMonitor();
