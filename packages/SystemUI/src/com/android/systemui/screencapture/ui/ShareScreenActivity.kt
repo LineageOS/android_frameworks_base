@@ -218,9 +218,10 @@ constructor(
             return
         }
 
+        // With windowIsFloating = false in ShareScreenTranslucent, this activity behaves as a
+        // standard task and persists in Overview. We only trigger cleanup if the activity is
+        // actually finishing (e.g., swiped away from Recents or closed via the UI).
         if (isFinishing) {
-            // Ensure cancellation state and accessibility announcement are triggered on dismissal
-            // (e.g., entering Overview).
             interactor?.onClose()
             announceCancellationIfNeeded()
         }
@@ -260,7 +261,7 @@ constructor(
             window.attributes.privateFlags or
                 WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
         with(window) {
-            addFlags(android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+            addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
             // This is a regular activity and should not be a system overlay.
             // By not setting a type, it will remain a standard application window.
             setWindowAnimations(-1)
