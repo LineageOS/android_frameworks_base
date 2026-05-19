@@ -139,7 +139,6 @@ constructor(
             with(contentScope) {
                 KeyguardShortcut(
                     viewModel = if (isStart) viewModel.startButton else viewModel.endButton,
-                    alphaFlow = viewModel.transitionAlpha,
                     currentAlphaForBlurFlow = viewModel.currentAlphaForBlur,
                     messageDisplayer = { indicationController.showTransientIndication(it) },
                 )
@@ -151,7 +150,6 @@ constructor(
     @Composable
     private fun ContentScope.KeyguardShortcut(
         viewModel: Flow<KeyguardQuickAffordanceViewModel>,
-        alphaFlow: Flow<Float>,
         currentAlphaForBlurFlow: MutableStateFlow<Float>,
         messageDisplayer: (Int) -> Unit,
         modifier: Modifier = Modifier,
@@ -220,8 +218,6 @@ constructor(
                 label = "",
             )
 
-        val alpha by alphaFlow.collectAsStateWithLifecycle(initialValue = 0f)
-
         val painter =
             painterResource(
                 icon = quickAffordanceViewModel.icon,
@@ -253,12 +249,11 @@ constructor(
                             height = dimensionResource(R.dimen.keyguard_affordance_fixed_height),
                             width = dimensionResource(R.dimen.keyguard_affordance_fixed_width),
                         )
-                        .graphicsLayer(
-                            scaleX = scale,
-                            scaleY = scale,
-                            alpha = if (quickAffordanceViewModel.isDimmed) DIM_ALPHA else alpha,
-                            translationX = xAnimation.value.x,
-                        )
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = xAnimation.value.x
+                        }
                         .drawBlurBehind(quickAffordanceViewModel, currentAlphaForBlurFlow)
                         .shortcutBackground(quickAffordanceViewModel)
                         .clickableShortcut(
@@ -323,9 +318,7 @@ constructor(
             val drawable = remember {
                 viewRootImpl.createBackgroundBlurDrawable().apply { setBlurRadius(0) }
             }
-            DisposableEffect(Unit) {
-                onDispose { drawable.setBlurRadius(0) }
-            }
+            DisposableEffect(Unit) { onDispose { drawable.setBlurRadius(0) } }
             val cornerRadius = dimensionResource(R.dimen.keyguard_affordance_fixed_height)
             val blurRadius = dimensionResource(R.dimen.keyguard_shortcuts_blur_radius)
             val isBlurSupported by
