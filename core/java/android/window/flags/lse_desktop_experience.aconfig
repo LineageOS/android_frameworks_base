@@ -697,6 +697,16 @@ flag {
 }
 
 flag {
+    name: "enable_fullscreen_to_desk_slide_on_launch"
+    namespace: "lse_desktop_experience"
+    description: "Enables slide in animation when launching desktop task while fullscreen"
+    bug: "497697745"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_fullscreen_window_controls"
     namespace: "lse_desktop_experience"
     description: "Enables fullscreen window app header."
