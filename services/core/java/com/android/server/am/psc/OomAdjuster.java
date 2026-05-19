@@ -1820,12 +1820,9 @@ public abstract class OomAdjuster {
         //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_OtherActivity)
     }
 
-    protected boolean isDeviceFullyAwake() {
-        return mGlobalState.isAwake();
-    }
-
+    @GuardedBy("mServiceLock")
     protected boolean isScreenOnOrAnimatingLocked(ProcessRecordInternal state) {
-        return isDeviceFullyAwake() || state.isRunningRemoteAnimation();
+        return mGlobalState.isAwake() || state.isRunningRemoteAnimation();
     }
 
     protected boolean isBackupProcess(ProcessRecordInternal app) {
@@ -1940,7 +1937,7 @@ public abstract class OomAdjuster {
         // Put bound foreground services in a special sched group for additional
         // restrictions on screen off
         if (state.getCurProcState() >= PROCESS_STATE_BOUND_FOREGROUND_SERVICE
-                && !isDeviceFullyAwake()
+                && !mGlobalState.isAwake()
                 && !state.getScheduleLikeTopApp()) {
             if (schedGroup > SCHED_GROUP_RESTRICTED) {
                 schedGroup = SCHED_GROUP_RESTRICTED;
