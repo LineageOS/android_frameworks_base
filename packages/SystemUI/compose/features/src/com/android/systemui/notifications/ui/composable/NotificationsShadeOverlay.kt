@@ -16,16 +16,14 @@
 
 package com.android.systemui.notifications.ui.composable
 
-import android.view.Gravity
-import android.view.View
-import androidx.appcompat.view.ContextThemeWrapper
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -40,16 +38,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.thenIf
+import com.android.compose.ui.graphics.ContainerState
+import com.android.compose.ui.graphics.container
+import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
@@ -57,17 +59,18 @@ import com.android.systemui.notifications.intelligence.rules.shared.Notification
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayActionsViewModel
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
-import com.android.systemui.statusbar.policy.Clock
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +85,7 @@ constructor(
     private val shadeSession: SaveableSession,
     private val stackScrollView: Lazy<NotificationScrollView>,
     private val jankMonitor: InteractionJankMonitor,
+    private val lockscreenElements: LockscreenElements,
 ) : Overlay {
     override val key = Overlays.NotificationsShade
 
@@ -144,13 +148,26 @@ constructor(
         val animatedBlurRadiusPx: Float by
             animateFloatAsState(targetValue = targetBlurRadiusPx, label = "NSOverlay-blurRadius")
 
+        val isLockscreenToNotificationShadeTransition by
+            remember(layoutState) {
+                derivedStateOf {
+                    layoutState.isTransitioning(
+                        from = LockscreenMovableParentKeys.Lockscreen,
+                        to = LockscreenMovableParentKeys.NotificationsShade,
+                    )
+                }
+            }
+        val shadeContainerState = remember { ContainerState() }
         OverlayPanel(
             panelElement = NotificationsShade.Elements.Panel,
             alignmentOnWideScreens = viewModel.alignmentOnWideScreens,
             statusBarHeightPx = viewModel.statusBarHeightPx,
             enableTransparency = viewModel.isTransparencyEnabled,
             addShadow = viewModel.addShadow,
-            modifier = modifier.blur("shade-Overlay") { animatedBlurRadiusPx },
+            modifier =
+                modifier
+                    .blur("shade-Overlay") { animatedBlurRadiusPx }
+                    .container(shadeContainerState),
             onScrimClicked = viewModel::onScrimClicked,
             onBackgroundPlaced = { bounds, _, _ -> viewModel.onShadeOverlayBoundsChanged(bounds) },
             header = {
@@ -187,16 +204,25 @@ constructor(
                     }
             ) {
                 if (isFullWidth) {
-                    NotificationsShadeClock(
-                        modifier =
-                            Modifier.element(NotificationsShade.Elements.Clock)
-                                .padding(
-                                    start = notificationStackPadding,
-                                    top = 4.dp,
-                                    end = notificationStackPadding,
-                                ),
-                        onClick = viewModel::onClockClicked,
-                    )
+                    Box(
+                        Modifier.padding(
+                                start = notificationStackPadding,
+                                end = notificationStackPadding,
+                                top = 4.dp,
+                            )
+                            .clickable(role = Role.Button) { viewModel.onClockClicked() }
+                    ) {
+                        with(lockscreenElements) {
+                            LockscreenElement(
+                                LockscreenElementKeys.Clock.Small,
+                                Modifier.height(88.dp)
+                                    .doNotClipByShadeIf(
+                                        isLockscreenToNotificationShadeTransition,
+                                        shadeContainerState,
+                                    ),
+                            )
+                        }
+                    }
                 }
 
                 val stackScrollView = stackScrollView.get()
@@ -215,7 +241,13 @@ constructor(
                         if (viewModel.showMedia) {
                             Element(
                                 key = Media.Elements.MediaCarousel,
-                                modifier = modifier.padding(horizontal = notificationStackPadding),
+                                modifier =
+                                    modifier
+                                        .padding(horizontal = notificationStackPadding)
+                                        .doNotClipByShadeIf(
+                                            isLockscreenToNotificationShadeTransition,
+                                            shadeContainerState,
+                                        ),
                             ) {
                                 Media(
                                     viewModelFactory = viewModel.mediaViewModelFactory,
@@ -238,33 +270,18 @@ constructor(
             }
         }
     }
-}
 
-@Composable
-private fun NotificationsShadeClock(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    AndroidView(
-        factory = { context ->
-            Clock(
-                    ContextThemeWrapper(context, R.style.Theme_SystemUI_NotificationsShadeClock),
-                    null,
-                )
-                .apply {
-                    isSingleLine = true
-                    textDirection = View.TEXT_DIRECTION_LOCALE
-                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                }
-        },
-        modifier =
-            modifier
-                .wrapContentWidth(unbounded = true)
-                .clickable(onClick = onClick, role = Role.Button),
-    )
+    private fun Modifier.doNotClipByShadeIf(
+        condition: Boolean,
+        shadeState: ContainerState,
+    ): Modifier {
+        return this.thenIf(condition) { Modifier.drawInContainer(shadeState) }
+    }
 }
 
 object NotificationsShade {
     object Elements {
         val Panel = ElementKey("NotificationsShadeOverlayPanel")
         val StatusBar = ElementKey("NotificationsShadeOverlayStatusBar")
-        val Clock = ElementKey("NotificationsShadeOverlayClock")
     }
 }
