@@ -23,12 +23,15 @@ python_binary_host {
     srcs: [
         "**/*.py",
     ],
+    data: [
+        "templates/*",
+    ],
     main: "sysui.py",
     stem: "sysui",
 }
 
 python_test_host {
-    name: "sysui-bp-test",
+    name: "sysui-cmd-bp-test",
     srcs: [
         "**/*.py",
     ],
@@ -37,5 +40,16 @@ python_test_host {
         ":sysui-android-bp-files",
     ],
     main: "bp/tests/test_main.py",
-    stem: "sysui-bp-test",
+}
+
+python_test_host {
+    name: "sysui-cmd-pod-test",
+    srcs: [
+        "**/*.py",
+    ],
+    data: [
+        "templates/*",
+        "test_data/*",
+    ],
+    main: "pod/tests/test_main.py",
 }

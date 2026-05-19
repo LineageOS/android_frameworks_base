@@ -53,6 +53,8 @@ class Property:
             value,
             post_comma_comments=None
     ):
+        if not isinstance(name, Identifier):
+            name = Identifier(name)
         self.name = name
         self.value = value
         self.post_comma = post_comma_comments or []
@@ -68,9 +70,9 @@ class Property:
 
 class Comment:
     """Base class for all comment types, storing text and start column."""
-    def __init__(self, text, col=None):
+    def __init__(self, text, col=1):
         self.text = text
-        self.col = col
+        self.col = col or 1
     def __eq__(self, other):
         return (type(self) is type(other) and
                 self.text == other.text and
@@ -416,7 +418,10 @@ class Parser:
                 while i < len(tokens) and tokens[i][0] == TokenKind.NL:
                     has_multiple_nl = True
                     i += 1
-                if has_multiple_nl:
+                # If there are multiple newlines or
+                # if this is the final token in the file,
+                # add a blank line
+                if has_multiple_nl or i == len(tokens):
                     filtered.append((TokenKind.BLANK_LINE, None, False, False, 1))
             else:
                 filtered.append((kind, value, before, after, col))
