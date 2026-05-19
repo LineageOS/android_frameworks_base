@@ -30,7 +30,7 @@ import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.ui.PostRecordSnackbarDialogs
-import com.android.systemui.screencapture.ui.postScreenshotConfirmDeletion
+import com.android.systemui.screencapture.ui.ConfirmDeletionDialogsFactory
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_COPY_TAPPED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_EDIT_TAPPED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_OPEN_TAPPED
@@ -38,7 +38,6 @@ import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_PREVIEW_TAPPED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_SHARE_TAPPED
 import com.android.systemui.screenshot.ui.viewmodel.ActionButtonAppearance
 import com.android.systemui.screenshot.ui.viewmodel.PreviewAction
-import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -83,8 +82,8 @@ constructor(
     private val actionIntentCreator: ActionIntentCreator,
     private val packageManager: PackageManager,
     @Application private val applicationScope: CoroutineScope,
-    screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
-    private val dialogFactory: SystemUIDialogFactory,
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
+    private val confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
     @Assisted val requestId: UUID,
     @Assisted val request: ScreenshotData,
@@ -216,10 +215,7 @@ constructor(
                 uiEventLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED)
                 onDeferrableActionTapped { result ->
                     val confirmed =
-                        postScreenshotConfirmDeletion(
-                            dialogFactory = dialogFactory,
-                            context = context,
-                        )
+                        confirmDeletionDialogsFactory.confirmScreenshotDelete(context = context)
                     if (confirmed) {
                         postRecordSnackbarDialogs.showScreenshotDeleted(result.uri)
                         actionExecutor.viewProxy.requestDismissal(null)

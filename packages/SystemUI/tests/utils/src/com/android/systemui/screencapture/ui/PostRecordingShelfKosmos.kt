@@ -43,6 +43,7 @@ var Kosmos.postRecordingShelfFactory: PostRecordingShelf.Factory by
                     notificationId = notificationId,
                     context = applicationContext,
                     dialogFactory = systemUIDialogFactory,
+                    confirmDeletionDialogsFactory = confirmDeletionDialogsFactory,
                     actionsViewModelFactory = postRecordingActionsViewModelFactory,
                     videoViewModelFactory = postRecordingImmediateVideoViewModelFactory,
                     postRecordSnackbarDialogs = postRecordSnackbarDialogs,

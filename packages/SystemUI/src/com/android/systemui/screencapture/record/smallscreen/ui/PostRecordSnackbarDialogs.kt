@@ -216,6 +216,9 @@ private class SnackbarDialogDelegate(
     private val onDismissed: () -> Unit,
 ) : DialogDelegate<SystemUIDialog> {
 
+    override fun shouldStashTaskbar(dialog: SystemUIDialog): Boolean =
+        !featuresInteractor.isLargeScreenRecordingEnabled
+
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
         super.onCreate(dialog, savedInstanceState)
         dialog.setOnDismissListener { onDismissed() }
