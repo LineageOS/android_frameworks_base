@@ -70,16 +70,6 @@ flag {
 }
 
 flag {
-    name: "enable_ternary_time_format_setting"
-    namespace: "location"
-    description: "Enable the ternary time format setting."
-    bug: "441087711"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "add_ltzp_uid_to_detector_state"
     namespace: "location"
     description: "Adds the UID of the location time zone provider to the detector state."
