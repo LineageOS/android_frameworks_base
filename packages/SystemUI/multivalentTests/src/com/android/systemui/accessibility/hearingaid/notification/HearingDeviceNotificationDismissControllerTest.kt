@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.hearingaid
+package com.android.systemui.accessibility.hearingaid.notification
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest

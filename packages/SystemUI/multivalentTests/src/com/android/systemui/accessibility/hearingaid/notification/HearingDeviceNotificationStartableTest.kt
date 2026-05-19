@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.hearingaid
+package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.Notification
 import android.app.notificationManager
@@ -57,13 +57,13 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
-class HearingDeviceNotificationTest : SysuiTestCase() {
+class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
     private val notificationManager by lazy { kosmos.notificationManager }
     private val dismissController by lazy { kosmos.hearingDeviceNotificationDismissController }
     private val bluetoothRepository by lazy { kosmos.bluetoothRepository }
-    private val underTest by lazy { kosmos.hearingDeviceNotification }
+    private val underTest by lazy { kosmos.hearingDeviceNotificationStartable }
 
     private val cachedDevice = mock<CachedBluetoothDevice>()
     private val device = mock<BluetoothDevice>()

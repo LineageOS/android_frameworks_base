@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.hearingaid
+package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.notificationManager
 import android.content.applicationContext
@@ -28,9 +28,9 @@ import org.mockito.kotlin.mock
 var Kosmos.hearingDeviceNotificationDismissController by
     Kosmos.Fixture { mock<HearingDeviceNotificationDismissController>() }
 
-val Kosmos.hearingDeviceNotification by
+val Kosmos.hearingDeviceNotificationStartable by
     Kosmos.Fixture {
-        HearingDeviceNotification(
+        HearingDeviceNotificationStartable(
             context = applicationContext,
             bluetoothRepository = bluetoothRepository,
             broadcastDispatcher = broadcastDispatcher,
