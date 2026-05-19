@@ -7,3 +7,10 @@ flag {
   description: "Remove ClockworkSystemUI and WearServicesGoogle apk from pinned list"
   bug: "473545873"
 }
+
+flag {
+  name: "pinner_list_empty"
+  namespace: "watch_software_performance"
+  description: "Flag to control whether the default pinned list should be empty."
+  bug: "485594621"
+}
