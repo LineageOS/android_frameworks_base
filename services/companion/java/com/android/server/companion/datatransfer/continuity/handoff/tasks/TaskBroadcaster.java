@@ -23,9 +23,9 @@ import android.os.Trace;
 import android.util.Slog;
 
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.List;

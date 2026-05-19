@@ -25,10 +25,10 @@ import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
-import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
 
 import org.junit.Before;
 import org.junit.Test;

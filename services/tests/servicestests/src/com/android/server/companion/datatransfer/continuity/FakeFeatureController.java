@@ -17,9 +17,9 @@
 package com.android.server.companion.datatransfer.continuity;
 
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
-import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import java.util.ArrayList;

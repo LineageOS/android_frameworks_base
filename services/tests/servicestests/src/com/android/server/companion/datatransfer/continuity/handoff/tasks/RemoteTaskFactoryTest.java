@@ -25,8 +25,8 @@ import android.content.pm.ActivityInfo;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
-import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 
 import org.junit.Before;
 import org.junit.Test;

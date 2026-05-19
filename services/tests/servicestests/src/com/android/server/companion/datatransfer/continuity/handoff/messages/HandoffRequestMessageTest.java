@@ -14,16 +14,23 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.messages;
+package com.android.server.companion.datatransfer.continuity.handoff.messages;
 
 import android.platform.test.annotations.Presubmit;
+import android.testing.AndroidTestingRunner;
+
+import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
+
 import org.junit.Test;
+import org.junit.runner.RunWith;
 
 @Presubmit
+@RunWith(AndroidTestingRunner.class)
 public class HandoffRequestMessageTest extends ProtoTest<HandoffRequestMessage> {
 
     @Override
-    protected HandoffRequestMessage.Builder newBuilder() {
+    protected Proto.Builder<HandoffRequestMessage> newBuilder() {
         return new HandoffRequestMessage.Builder();
     }
 
