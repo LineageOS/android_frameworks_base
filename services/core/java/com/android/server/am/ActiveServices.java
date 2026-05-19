@@ -4233,7 +4233,8 @@ public final class ActiveServices {
             // what they are, so we can report this elsewhere for
             // others to know why certain services are running.
             service.setDefusable(true);
-            clientIntent = service.getParcelableExtra(Intent.EXTRA_CLIENT_INTENT);
+            clientIntent = service.getParcelableExtra(Intent.EXTRA_CLIENT_INTENT,
+                    PendingIntent.class);
             if (clientIntent != null) {
                 clientLabel = service.getIntExtra(Intent.EXTRA_CLIENT_LABEL, 0);
                 if (clientLabel != 0) {
