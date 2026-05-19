@@ -33,6 +33,7 @@ public record PeripheralCustomizationRecord(
         // TODO(b/494449948): Add gesture map parameter when implementing gesture customization.
         int vendorId,
         int productId,
+        String packageName,
         Map<CustomizationTrigger, CustomizationAction> keyRemappingMap) {
 
     /**
@@ -44,6 +45,7 @@ public record PeripheralCustomizationRecord(
     public PeripheralCustomizationRecord(@NonNull PeripheralCustomizationRecord original) {
         this(original.vendorId(),
                 original.productId(),
+                original.packageName(),
                 deepCopy(original.keyRemappingMap()));
     }
 

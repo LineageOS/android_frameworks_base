@@ -56,6 +56,7 @@ public final class PeripheralCustomizationPersistedData
 
     private static final String ATTR_VENDOR_ID = "vendorId";
     private static final String ATTR_PRODUCT_ID = "productId";
+    private static final String ATTR_PACKAGE_NAME = "packageName";
     private static final String ATTR_KEYCODE = "keycode";
     private static final String ATTR_TYPE = "type";
 
@@ -82,11 +83,12 @@ public final class PeripheralCustomizationPersistedData
                 case TAG_PERIPHERAL -> {
                     int vendorId = parser.getAttributeInt(null, ATTR_VENDOR_ID);
                     int productId = parser.getAttributeInt(null, ATTR_PRODUCT_ID);
+                    String packageName = parser.getAttributeValue(null, ATTR_PACKAGE_NAME);
 
                     Map<CustomizationTrigger, CustomizationAction> remappingMap =
                             readPeripheralRecord(parser);
                     result.add(new PeripheralCustomizationRecord(vendorId, productId,
-                            remappingMap));
+                            packageName, remappingMap));
                 }
             }
         }
@@ -184,6 +186,7 @@ public final class PeripheralCustomizationPersistedData
             serializer.startTag(null, TAG_PERIPHERAL);
             serializer.attributeInt(null, ATTR_VENDOR_ID, data.vendorId());
             serializer.attributeInt(null, ATTR_PRODUCT_ID, data.productId());
+            serializer.attribute(null, ATTR_PACKAGE_NAME, data.packageName());
 
             if (data.keyRemappingMap() != null) {
                 for (Map.Entry<CustomizationTrigger, CustomizationAction> entry :
