@@ -18,9 +18,9 @@ package com.android.systemui.qs.tiles
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import java.util.function.Consumer
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -38,7 +38,7 @@ class TileJavaAdapter @Inject constructor() {
         flow: Flow<T>,
         consumer: Consumer<T>,
     ) {
-        lifecycleOwner.lifecycleScope.launch {
+        lifecycleOwner.sysuiLifecycleScope.launch {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 flow.collect { consumer.accept(it) }
             }

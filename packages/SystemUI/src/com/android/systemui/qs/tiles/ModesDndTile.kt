@@ -23,8 +23,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
 import com.android.internal.logging.MetricsLogger
@@ -48,6 +46,8 @@ import com.android.systemui.qs.tiles.impl.modes.domain.interactor.ModesDndTileUs
 import com.android.systemui.qs.tiles.impl.modes.domain.model.ModesDndTileModel
 import com.android.systemui.qs.tiles.impl.modes.ui.ModesDndTileMapper
 import com.android.systemui.res.R
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 
 /**
@@ -103,7 +103,7 @@ constructor(
 
     override fun handleClick(expandable: Expandable?) {
         if (Flags.doNotUseRunBlocking()) {
-            lifecycleScope.launch { userActionInteractor.handleClick() }
+            sysuiLifecycleScope.launch { userActionInteractor.handleClick() }
         } else {
             runBlocking { userActionInteractor.handleClick() }
         }

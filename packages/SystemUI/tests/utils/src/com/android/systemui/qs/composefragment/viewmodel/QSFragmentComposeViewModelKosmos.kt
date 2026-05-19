@@ -17,7 +17,6 @@
 package com.android.systemui.qs.composefragment.viewmodel
 
 import android.content.res.mainResources
-import androidx.lifecycle.LifecycleCoroutineScope
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
@@ -41,12 +40,13 @@ import com.android.systemui.shade.domain.interactor.shadeStatusBarComponentsInte
 import com.android.systemui.shade.largeScreenHeaderHelper
 import com.android.systemui.shade.transition.largeScreenShadeInterpolator
 import com.android.systemui.statusbar.sysuiStatusBarStateController
+import kotlinx.coroutines.CoroutineScope
 
 val Kosmos.qsFragmentComposeViewModelFactory by
     Kosmos.Fixture {
         object : QSFragmentComposeViewModel.Factory {
             override fun create(
-                lifecycleScope: LifecycleCoroutineScope
+                lifecycleScope: CoroutineScope
             ): QSFragmentComposeViewModel {
                 return QSFragmentComposeViewModel(
                     quickSettingsContainerViewModelFactory,

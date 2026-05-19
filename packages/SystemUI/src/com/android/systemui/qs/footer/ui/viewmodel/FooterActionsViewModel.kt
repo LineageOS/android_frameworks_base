@@ -21,7 +21,6 @@ import android.util.Log
 import android.view.ContextThemeWrapper
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.LifecycleOwner
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags.hsuQsChanges
@@ -51,6 +50,7 @@ import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Provider
 import kotlin.math.max
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -161,7 +161,7 @@ class FooterActionsViewModel(
             )
         }
 
-        fun create(lifecycleCoroutineScope: LifecycleCoroutineScope): FooterActionsViewModel {
+        fun create(lifecycleCoroutineScope: CoroutineScope): FooterActionsViewModel {
             val globalActionsDialogLite = globalActionsDialogLiteProvider.get()
             if (lifecycleCoroutineScope.isActive) {
                 lifecycleCoroutineScope.launch(start = CoroutineStart.ATOMIC) {

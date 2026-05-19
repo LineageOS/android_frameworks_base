@@ -25,8 +25,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
 import com.android.internal.logging.MetricsLogger
@@ -53,6 +51,8 @@ import com.android.systemui.qs.tiles.impl.modes.domain.model.ModesTileModel
 import com.android.systemui.qs.tiles.impl.modes.ui.mapper.ModesTileMapper
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModesDialogViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 
 class ModesTile
@@ -111,7 +111,7 @@ constructor(
 
     override fun handleClick(expandable: Expandable?) {
         if (Flags.doNotUseRunBlocking()) {
-            lifecycleScope.launch { userActionInteractor.handleClick(expandable) }
+            sysuiLifecycleScope.launch { userActionInteractor.handleClick(expandable) }
         } else {
             runBlocking { userActionInteractor.handleClick(expandable) }
         }
@@ -119,7 +119,7 @@ constructor(
 
     override fun handleSecondaryClick(expandable: Expandable?) {
         if (Flags.doNotUseRunBlocking()) {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 val model = dataInteractor.getCurrentTileModel()
                 userActionInteractor.handleToggleClick(model)
             }

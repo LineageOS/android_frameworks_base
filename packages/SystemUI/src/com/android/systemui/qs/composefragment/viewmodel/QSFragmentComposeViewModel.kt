@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.LifecycleCoroutineScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.logging.UiEventLogger
 import com.android.keyguard.BouncerPanelExpansionCalculator
@@ -83,6 +82,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.PrintWriter
 import javax.inject.Named
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -115,7 +115,7 @@ constructor(
     @Named(MediaModule.QS_PANEL) val qsMediaHost: MediaHost,
     @Named(QSFragmentComposeModule.QS_USING_MEDIA_PLAYER) private val usingMedia: Boolean,
     private val uiEventLogger: UiEventLogger,
-    @Assisted private val lifecycleScope: LifecycleCoroutineScope,
+    @Assisted private val sysuiLifecycleScope: CoroutineScope,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     val mediaViewModelFactory: MediaViewModel.Factory,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
@@ -144,8 +144,8 @@ constructor(
     private val hydrator = Hydrator("QSFragmentComposeViewModel.hydrator", tableLogBuffer)
 
     val footerActionsViewModel =
-        footerActionsViewModelFactory.create(lifecycleScope).also {
-            lifecycleScope.launch { footerActionsController.init() }
+        footerActionsViewModelFactory.create(sysuiLifecycleScope).also {
+            sysuiLifecycleScope.launch { footerActionsController.init() }
         }
 
     var isQsExpanded by mutableStateOf(false)
@@ -611,7 +611,7 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(lifecycleScope: LifecycleCoroutineScope): QSFragmentComposeViewModel
+        fun create(sysuiLifecycleScope: CoroutineScope): QSFragmentComposeViewModel
     }
 
     // In the future, this may have other relevant elements.
