@@ -47,7 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
@@ -59,6 +60,7 @@ import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScr
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
 import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -123,7 +125,7 @@ constructor(
         val projection = projectionBinder?.let { IMediaProjection.Stub.asInterface(it) }
 
         val parameters = ScreenCaptureUiParameters.ShareScreen(hostAppUserHandle = hostUserHandle)
-        val component = builder.setScope(lifecycleScope).setParameters(parameters).build()
+        val component = builder.setScope(sysuiLifecycleScope).setParameters(parameters).build()
 
         setContent {
             CompositionLocalProvider(LocalShareScreenActivity provides this@ShareScreenActivity) {
