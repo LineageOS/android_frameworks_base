@@ -173,6 +173,7 @@ run_ktlint() {
     if [[ "$mode" == "format" ]]; then
         args+=("--format")
     fi
+    args+=("--no-verify-format")
     args+=("--file" "${files[@]}")
 
     local out
@@ -183,6 +184,11 @@ run_ktlint() {
         printf "${RED}ktlint found issues:${RESET}\n" >&2
         echo "$out" | sed 's/^/  /' >&2
         if [[ "$mode" == "format" ]]; then
+            if [[ "$auto_yes" == "true" ]]; then
+                printf "\nSome ktlint errors could not be automatically fixed.\n" >&2
+                printf "Do you want to ignore lint issues? (y/n): y\n" >&2
+                return 0
+            fi
             local prompted=false
             if [[ -c /dev/tty && -r /dev/tty && -w /dev/tty ]]; then
                 prompted=true
