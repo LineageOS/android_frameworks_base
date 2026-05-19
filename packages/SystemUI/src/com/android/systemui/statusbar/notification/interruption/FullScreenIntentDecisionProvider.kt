@@ -32,7 +32,7 @@ import com.android.systemui.statusbar.notification.interruption.FullScreenIntent
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.FSI_USER_SETUP_INCOMPLETE
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_EXPECTED_TO_HUN
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_NOT_IMPORTANT_ENOUGH
-import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_NO_FULL_SCREEN_INTENT
+import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_NOT_REQUESTED
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_NO_HUN_OR_KEYGUARD
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_PACKAGE_SUSPENDED
 import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl.NO_FSI_SHOW_STICKY_HUN
@@ -75,9 +75,9 @@ class FullScreenIntentDecisionProvider(
         override val uiEventId: UiEventEnum? = null,
         override val eventLogData: EventLogData? = null
     ) : Decision {
-        NO_FSI_NO_FULL_SCREEN_INTENT(
+        NO_FSI_NOT_REQUESTED(
             false,
-            "no full-screen intent",
+            "no full-screen intent requested",
             supersedesDnd = true,
             shouldLog = false
         ),
@@ -146,7 +146,7 @@ class FullScreenIntentDecisionProvider(
             return if (entry.isStickyAndNotDemoted) {
                 NO_FSI_SHOW_STICKY_HUN
             } else {
-                NO_FSI_NO_FULL_SCREEN_INTENT
+                NO_FSI_NOT_REQUESTED
             }
         }
 

@@ -219,7 +219,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
             setDefaultShouldHeadsUp(false)
 
             // Set the default FSI decision
-            setDefaultShouldFullScreen(FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setDefaultShouldFullScreen(FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
         }
 
     @Test
@@ -341,7 +341,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     @Test
     fun testOnEntryAdded_shouldNotFullScreen() =
         kosmos.runTest {
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
             collectionListener.onEntryAdded(entry)
             verify(launchFullScreenIntentProvider, never()).launchFullScreenIntent(any())
         }
@@ -1223,13 +1223,13 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryAdded_whenNotLaunchingFSI_doesLogDecision() =
         kosmos.runTest {
             // GIVEN A new notification can't FSI
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
             collectionListener.onEntryAdded(entry)
 
             verify(launchFullScreenIntentProvider, never()).launchFullScreenIntent(any())
             verifyLoggedFullScreenIntentDecision(
                 entry,
-                FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT,
+                FullScreenIntentDecision.NO_FSI_NOT_REQUESTED,
             )
         }
 
@@ -1436,7 +1436,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsi_doesLaunch() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
@@ -1456,7 +1456,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsi_doesNotLaunch_withFlagDisabled() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
@@ -1476,7 +1476,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsiBlockedOnlyByDnd_isCandidateForFSIReconsideration() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NOT_REQUESTED)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
