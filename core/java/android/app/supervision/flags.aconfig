@@ -226,6 +226,13 @@ flag {
 }
 
 flag {
+  name: "enable_supervision_full_screen_consent"
+  namespace: "supervision"
+  description: "Flag that enables full-screen supervision role consent UI during user setup"
+  bug: "503692832"
+}
+
+flag {
   name: "app_binding_service_refinement"
   is_exported: false
   namespace: "supervision"
