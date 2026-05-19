@@ -296,6 +296,21 @@ public class CreateUserDialogControllerTest {
         verifyNoInteractions(cancelCallback);
     }
 
+    @Test
+    public void isThisDialog_returnsTrueForManagedDialog() {
+        AlertDialog dialog = (AlertDialog) mUnderTest.createDialog(mActivity,
+                mActivityStarter, true, true, null, null);
+        assertThat(mUnderTest.isThisDialog(dialog)).isTrue();
+    }
+
+    @Test
+    public void isThisDialog_returnsFalseForOtherDialog() {
+        mUnderTest.createDialog(mActivity,
+                mActivityStarter, true, true, null, null);
+        AlertDialog otherDialog = new AlertDialog.Builder(mActivity).create();
+        assertThat(mUnderTest.isThisDialog(otherDialog)).isFalse();
+    }
+
     private class TestCreateUserDialogController extends CreateUserDialogController {
         private EditUserPhotoController mPhotoController;
 
