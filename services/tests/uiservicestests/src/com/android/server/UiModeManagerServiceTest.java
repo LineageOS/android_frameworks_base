@@ -76,6 +76,7 @@ import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.IOnProjectionStateChangedListener;
 import android.app.IUiModeManager;
+import android.app.privatecompute.flags.Flags;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -95,6 +96,8 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.service.dreams.DreamManagerInternal;
@@ -1035,6 +1038,41 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenReturn(TestInjector.DEFAULT_CALLING_UID + 1);
 
+        assertThrows(SecurityException.class, () -> mService.requestProjection(mBinder,
+                PROJECTION_TYPE_AUTOMOTIVE, PACKAGE_NAME));
+        assertEquals(PROJECTION_TYPE_NONE, mService.getActiveProjectionTypes());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void requestProjection_succeedsForPccCallingUid() throws Exception {
+        int hostUid = 10005; // Valid application UID (>= 10000)
+        int pccUid = Process.getPrivateComputeCoreUidForAppUid(hostUid);
+
+        // Stub the calling UID to be the PCC UID
+        doReturn(pccUid).when(mInjector).getCallingUid();
+
+        // Stub the package manager to return the host UID for the package
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(hostUid);
+
+        // The request should succeed because the calling PCC UID maps to the host UID
+        assertTrue(mService.requestProjection(mBinder, PROJECTION_TYPE_AUTOMOTIVE, PACKAGE_NAME));
+        assertEquals(PROJECTION_TYPE_AUTOMOTIVE, mService.getActiveProjectionTypes());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void requestProjection_failsForPccCallingUidIfFlagDisabled() throws Exception {
+        int hostUid = 10005;
+        int pccUid = Process.getPrivateComputeCoreUidForAppUid(hostUid);
+
+        doReturn(pccUid).when(mInjector).getCallingUid();
+
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(hostUid);
+
+        // The request should fail with SecurityException because the PCC flag is disabled
         assertThrows(SecurityException.class, () -> mService.requestProjection(mBinder,
                 PROJECTION_TYPE_AUTOMOTIVE, PACKAGE_NAME));
         assertEquals(PROJECTION_TYPE_NONE, mService.getActiveProjectionTypes());
