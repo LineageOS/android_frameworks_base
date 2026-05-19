@@ -1470,8 +1470,11 @@ public class OomAdjusterImpl extends OomAdjuster {
         // LINT.ThenChange(
         //     ProcStateController.java:ProcessEdge_evaluateActivityPolicy_HasActivities)
 
+        // LINT.IfChange(computeOomAdjLSP_hasRecentTasks)
         if (procState > PROCESS_STATE_CACHED_RECENT && app.getHasRecentTasks()) {
             procState = PROCESS_STATE_CACHED_RECENT;
+            // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateHasRecentTasksPolicy)
+
             app.setAdjType("cch-rec");
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG, "Raise procstate to cached recent: " + app);

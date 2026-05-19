@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_RECENT;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
@@ -241,6 +242,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateHasRecentTasksPolicy(edge));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -602,6 +604,23 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPreviousProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to its
+     * target, based on whether the target process has recent tasks.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_RECENT} if the target has recent
+     *         tasks, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasRecentTasksPolicy)
+    static @ProcessState int evaluateHasRecentTasksPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasRecentTasks()
+                ? PROCESS_STATE_CACHED_RECENT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasRecentTasks)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
