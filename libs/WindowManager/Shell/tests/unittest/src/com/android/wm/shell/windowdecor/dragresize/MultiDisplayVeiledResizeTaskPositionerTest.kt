@@ -818,7 +818,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
             INPUT_METHOD_TYPE_UNKNOWN,
         )
 
-        verify(mockDesktopTasksController, never()).moveTaskToFront(any(), any(), any())
+        verify(mockDesktopTasksController).moveTaskToFront(mockWindowDecoration.taskInfo)
     }
 
     @Test
