@@ -106,8 +106,7 @@ internal class MovableElementLookup(private val movableElementKey: MovableElemen
         parentState: PhaseSafeStlState,
         parentContent: ContentKey,
     ): PhaseSafeStlState {
-        // TODO(b/507386095): Use fastForEach when contents is ImmutableArraySet
-        movableElementKey.contentPicker.contents.forEach {
+        movableElementKey.contentPicker.contents.fastForEach {
             val nestedState = parentState.getNestedState(parentContent, it)
             if (nestedState != null) return nestedState
         }
