@@ -34,12 +34,14 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE;
+import static com.android.window.flags.Flags.FLAG_APP_COMPAT_PROPERTIES_CACHING;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.pm.PackageManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.annotation.NonNull;
 
@@ -62,7 +64,11 @@ import java.util.function.Consumer;
  */
 @Presubmit
 @RunWith(WindowTestRunner.class)
+@EnableFlags(FLAG_APP_COMPAT_PROPERTIES_CACHING)
 public class AppCompatCameraOverridesTest extends WindowTestsBase {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();

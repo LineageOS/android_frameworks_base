@@ -279,8 +279,10 @@ public class AppCompatCameraPolicyTest extends WindowTestsBase {
     @DisableFlags(FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES)
     public void testShouldOverrideOrientationForCameraFullscr_cameraIsRunning() {
         runTestScenario((robot) -> {
-            robot.applyOnConf(c -> c.enableCameraCompatForceRotateTreatment(/* enabled= */ true));
             robot.applyOnActivity((a)-> {
+                robot.applyOnConf(c -> c.enableCameraCompatForceRotateTreatment(
+                        /* enabled= */ true));
+                a.createActivityWithComponentInNewTaskAndDisplay();
                 a.setIgnoreOrientationRequest(true);
                 a.setIsCameraRunningAndWindowingModeEligibleFullscreen(/* active */ true);
             });

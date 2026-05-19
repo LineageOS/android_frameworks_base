@@ -97,6 +97,8 @@ class AppCompatCameraOverrides {
     @NonNull
     private final OptPropFactory.OptProp mCameraCompatAllowLandscapeToPortraitTreatmentOptProp;
 
+    private final boolean mShouldForceRotateForCameraCompat;
+
     AppCompatCameraOverrides(@NonNull ActivityRecord activityRecord,
             @NonNull AppCompatConfiguration appCompatConfiguration,
             @NonNull OptPropFactory optPropBuilder) {
@@ -136,6 +138,10 @@ class AppCompatCameraOverrides {
         mCameraCompatAllowLandscapeToPortraitTreatmentOptProp = optPropBuilder.create(
                 PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT,
                 isCameraCompatLandscapeToPortraitTreatmentEnabled);
+
+        mShouldForceRotateForCameraCompat = mCameraCompatAllowForceRotationOptProp
+                .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
+                        OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION));
     }
 
     /**
@@ -205,6 +211,9 @@ class AppCompatCameraOverrides {
      * </ul>
      */
     boolean shouldForceRotateForCameraCompat() {
+        if (Flags.appCompatPropertiesCaching()) {
+            return mShouldForceRotateForCameraCompat;
+        }
         return mCameraCompatAllowForceRotationOptProp.shouldEnableWithOptOutOverrideAndProperty(
                 isChangeEnabled(mActivityRecord, OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION));
     }
