@@ -313,6 +313,13 @@ public class AccessibilitySecurityPolicy {
     }
 
     /**
+     * Returns current userId maintained in accessibility manager service.
+     */
+    public int getCurrentUserIdLocked() {
+        return mAccessibilityUserManager.getCurrentUserIdLocked();
+    }
+
+    /**
      * Check if a service can have access to a window
      *
      * @param userId The id of the user running the service
@@ -562,7 +569,7 @@ public class AccessibilitySecurityPolicy {
                 == mAccessibilityWindowManager.getActiveWindowId(userId)) {
             return true;
         }
-        return mAccessibilityWindowManager.findA11yWindowInfoByIdLocked(windowId) != null;
+        return mAccessibilityWindowManager.findA11yWindowInfoByIdLocked(userId, windowId) != null;
     }
 
     private boolean isShellAllowedToRetrieveWindowLocked(int userId, int windowId) {

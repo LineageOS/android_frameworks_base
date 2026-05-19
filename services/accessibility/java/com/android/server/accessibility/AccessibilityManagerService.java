@@ -789,6 +789,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
+    @GuardedBy("mLock")
     public int getCurrentUserIdLocked() {
         return mCurrentUserId;
     }
@@ -2028,7 +2029,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mTraceManager.logTrace(LOG_TAG + ".setPictureInPictureActionReplacingConnection",
                     FLAGS_ACCESSIBILITY_MANAGER, "connection=" + connection);
         }
-        mA11yWindowManager.setPictureInPictureActionReplacingConnection(connection);
+        final int userId;
+        synchronized (mLock) {
+            userId = mCurrentUserId;
+        }
+        mA11yWindowManager.setPictureInPictureActionReplacingConnection(userId, connection);
     }
 
     @Override
@@ -2150,7 +2155,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return null;
             }
             final AccessibilityWindowInfo accessibilityWindowInfo = mA11yWindowManager
-                    .findA11yWindowInfoByIdLocked(windowId);
+                    .findA11yWindowInfoByIdLocked(resolvedUserId, windowId);
             if (accessibilityWindowInfo == null) {
                 return null;
             }
@@ -3565,7 +3570,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             installedService, sIdCounter++, mMainHandler, mLock, mSecurityPolicy,
                             this, getTraceManager(), mWindowManagerService,
                             getSystemActionPerformer(), mA11yWindowManager,
-                            mActivityTaskManagerService);
+                            mActivityTaskManagerService, userState.mUserId);
                 } else if (userState.mBoundServices.contains(service)) {
                     continue;
                 }
@@ -6085,7 +6090,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     COMPONENT_NAME, info, sIdCounter++, mMainHandler, mLock, mSecurityPolicy,
                     AccessibilityManagerService.this,
                     AccessibilityManagerService.this.getTraceManager(), mWindowManagerService,
-                    getSystemActionPerformer(), mA11yWindowManager, mActivityTaskManagerService) {
+                    getSystemActionPerformer(), mA11yWindowManager,
+                    mActivityTaskManagerService, userState.mUserId) {
                 @Override
                 public boolean supportsFlagForNotImportantViews(AccessibilityServiceInfo info) {
                     return true;
@@ -6165,7 +6171,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 //Clip to the window bounds.
                 Rect windowBounds = mTempRect1;
                 AccessibilityWindowInfo window =
-                        mA11yWindowManager.findA11yWindowInfoByIdLocked(focus.getRealWindowId());
+                        mA11yWindowManager.findA11yWindowInfoByIdLocked(
+                                mCurrentUserId, focus.getRealWindowId());
                 if (window != null) {
                     window.getBoundsInScreen(windowBounds);
                 }

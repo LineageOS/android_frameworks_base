@@ -231,15 +231,15 @@ public class AbstractAccessibilityServiceConnectionTest {
         when(mMockA11yWindowManager.getDisplayListLocked(anyInt())).thenReturn(mDisplayList);
         when(mMockA11yWindowManager.getWindowListLocked(Display.DEFAULT_DISPLAY))
                 .thenReturn(mA11yWindowInfos);
-        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(WINDOWID))
+        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(USER_ID, WINDOWID))
                 .thenReturn(mA11yWindowInfos.get(0));
-        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(PIP_WINDOWID))
+        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(USER_ID, PIP_WINDOWID))
                 .thenReturn(mA11yWindowInfos.get(1));
         when(mMockA11yWindowManager.getDisplayIdByUserIdAndWindowId(USER_ID,
             WINDOWID_ONSECONDDISPLAY)).thenReturn(SECONDARY_DISPLAY_ID);
         when(mMockA11yWindowManager.getWindowListLocked(SECONDARY_DISPLAY_ID))
             .thenReturn(mA11yWindowInfosOnSecondDisplay);
-        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(WINDOWID_ONSECONDDISPLAY))
+        when(mMockA11yWindowManager.findA11yWindowInfoByIdLocked(USER_ID, WINDOWID_ONSECONDDISPLAY))
             .thenReturn(mA11yWindowInfosOnSecondDisplay.get(0));
         final RemoteAccessibilityConnection conn = getRemoteA11yConnection(
                 WINDOWID, mMockIA11yInteractionConnection, PACKAGE_NAME1);
@@ -247,7 +247,7 @@ public class AbstractAccessibilityServiceConnectionTest {
                 PIP_WINDOWID, mMockIA11yInteractionConnection, PACKAGE_NAME2);
         when(mMockA11yWindowManager.getConnectionLocked(USER_ID, WINDOWID)).thenReturn(conn);
         when(mMockA11yWindowManager.getConnectionLocked(USER_ID, PIP_WINDOWID)).thenReturn(connPip);
-        when(mMockA11yWindowManager.getPictureInPictureActionReplacingConnection())
+        when(mMockA11yWindowManager.getPictureInPictureActionReplacingConnection(USER_ID))
                 .thenReturn(connPip);
 
         // Update a11yServiceInfo to full capability, full flags and target sdk jelly bean
@@ -566,7 +566,7 @@ public class AbstractAccessibilityServiceConnectionTest {
         verify(mMockIA11yInteractionConnection).performAccessibilityAction(eq(ROOT_NODE_ID),
                 eq(ACTION_ACCESSIBILITY_FOCUS), any(), eq(INTERACTION_ID), eq(mMockCallback),
                 anyInt(), eq(PID), eq(TID));
-        verify(mMockA11yWindowManager).getPictureInPictureActionReplacingConnection();
+        verify(mMockA11yWindowManager).getPictureInPictureActionReplacingConnection(USER_ID);
     }
 
     @Test
@@ -1062,7 +1062,7 @@ public class AbstractAccessibilityServiceConnectionTest {
                 AccessibilityWindowManager a11yWindowManager) {
             super(context, componentName, accessibilityServiceInfo, id, mainHandler, lock,
                     securityPolicy, systemSupport, trace, windowManagerInternal,
-                    systemActionPerfomer, a11yWindowManager);
+                    systemActionPerfomer, a11yWindowManager, USER_ID);
             mResolvedUserId = USER_ID;
         }
 

@@ -459,7 +459,8 @@ public class AccessibilityManagerServiceTest {
                 mMockWindowManagerService,
                 mMockSystemActionPerformer,
                 mMockA11yWindowManager,
-                mMockActivityTaskManagerInternal);
+                mMockActivityTaskManagerInternal,
+                userState.mUserId);
         mAccessibilityServiceConnection.bindLocked();
     }
 
@@ -4217,7 +4218,7 @@ public class AccessibilityManagerServiceTest {
                     new Object(), mMockSecurityPolicy, mMockSystemSupport,
                     mA11yms.getTraceManager(), mMockWindowManagerService,
                     mMockSystemActionPerformer, mMockA11yWindowManager,
-                    mMockActivityTaskManagerInternal);
+                    mMockActivityTaskManagerInternal, userState.mUserId);
         }
 
         @Override
