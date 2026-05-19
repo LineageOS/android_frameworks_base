@@ -49,7 +49,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeMode
-import com.android.systemui.shade.domain.interactor.shadeModeFlow
 import com.android.systemui.shade.notificationShadeWindowView
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.policy.configurationController
@@ -294,7 +293,6 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
         }
 
     private fun Kosmos.openShadeOverlay(overlay: OverlayKey) {
-        val shadeMode by collectLastValue(shadeModeFlow)
         val currentScene by collectLastValue(sceneInteractor.currentScene)
         val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
         val initialScene = checkNotNull(currentScene)

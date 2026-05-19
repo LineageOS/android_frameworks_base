@@ -906,7 +906,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandNotificationsShade_dualShade_opensOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
@@ -923,7 +922,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandNotificationsShade_singleShade_switchesToShadeScene() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
@@ -941,7 +939,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandNotificationsShade_dualShadeQuickSettingsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
@@ -960,7 +957,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandNotificationsShade_dualShadeQuickActionsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
@@ -980,7 +976,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandQuickSettingsShade_dualShade_opensOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
@@ -997,7 +992,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandQuickSettingsShade_singleShade_switchesToQuickSettingsScene() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
@@ -1015,7 +1009,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandQuickSettingsShade_splitShade_switchesToShadeScene() =
         kosmos.runTest {
             enableSplitShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Split)
@@ -1033,7 +1026,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandQuickSettingsShade_dualShadeNotificationsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
@@ -1052,7 +1044,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun expandQuickSettingsShade_dualShadeQuickActionsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
@@ -1085,7 +1076,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun collapseNotificationsShade_singleShade_switchesToLockscreen() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
 
@@ -1102,7 +1092,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun collapseNotificationsShade_singleShade_shadeNotOpen_doesNotSwitchScene() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
 
@@ -1135,7 +1124,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun collapseQuickSettingsShadeNotBypassingShade_singleShade_switchesToShade() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
 
@@ -1156,7 +1144,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun collapseQuickSettingsShadeBypassingShade_singleShade_switchesToLockscreen() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
@@ -1178,7 +1165,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
     fun collapseQuickSettingsShadeBypassingShade_quickSettingsNotOpen_doesNotSwitchScene() =
         kosmos.runTest {
             enableSingleShade()
-            val shadeMode by collectLastValue(shadeModeFlow)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
@@ -1354,7 +1340,6 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     private fun Kosmos.showOverlay(overlay: OverlayKey) {
-        val shadeMode by collectLastValue(shadeModeFlow)
         val currentScene by collectLastValue(sceneInteractor.currentScene)
         val initialScene = checkNotNull(currentScene)
         assertThat(shadeMode).isEqualTo(ShadeMode.Dual)

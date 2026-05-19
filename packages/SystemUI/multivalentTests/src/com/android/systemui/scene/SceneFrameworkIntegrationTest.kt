@@ -60,7 +60,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.shade.domain.interactor.shadeMode
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModel
 import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModel
@@ -409,7 +409,6 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
     @Test
     fun swipeDownOnShade_goesToQuickSettings() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
             // The transition to Scenes.QuickSettings is only available in Single shade mode.
             assumeTrue(shadeMode is ShadeMode.Single)
 
