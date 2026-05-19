@@ -13,8 +13,30 @@ filegroup {
         "java/com/android/server/am/**/*.java",
         "java/com/android/server/wm/**/*.java",
     ],
+    exclude_srcs: [
+        ":services.core.psc-sources",
+    ],
     path: "java",
     visibility: ["//frameworks/base/services"],
+}
+
+filegroup {
+    name: "services.core-wm-activity-state-flags-sources",
+    srcs: [
+        "java/com/android/server/wm/ActivityStateFlags.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/services/core:__subpackages__"],
+}
+
+// Static library definition at java/com/android/server/am/psc/Android.bp
+filegroup {
+    name: "services.core.psc-sources",
+    srcs: ["java/com/android/server/am/psc/**/*.java"],
+    path: "java", // for droidstubs to see the correct package structure.
+    visibility: [
+        "//frameworks/base/services:__subpackages__",
+    ],
 }
 
 filegroup {
@@ -22,6 +44,7 @@ filegroup {
     srcs: ["java/**/*.java"],
     exclude_srcs: [
         ":services.core-sources-am-wm",
+        ":services.core.psc-sources",
     ],
     path: "java",
     visibility: [
@@ -154,7 +177,6 @@ java_library_static {
         ":services-sources-telecom",
         "java/com/android/server/EventLogTags.logtags",
         "java/com/android/server/am/EventLogTags.logtags",
-        "java/com/android/server/am/psc/EventLogTags.logtags",
         "java/com/android/server/wm/EventLogTags.logtags",
         "java/com/android/server/policy/EventLogTags.logtags",
     ],
@@ -272,6 +294,7 @@ java_library_static {
         "android.bpfprogs.flags-aconfig-java",
         "android.os.binder.flags-aconfig-java",
         "services.signal-collector-manager-internal",
+        "services.core.psc",
         "android.content.flags-aconfig-java",
         "trust_token",
         "ambientcontext_flags_lib",

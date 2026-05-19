@@ -119,6 +119,7 @@ filegroup {
         ":services.core-aidl-sources",
         ":services.core-sources",
         ":services.core-sources-am-wm",
+        ":services.core.psc-sources",
         "core/java/com/android/server/am/package.html",
         ":services.accessibility-sources",
         ":services.appprediction-sources",
