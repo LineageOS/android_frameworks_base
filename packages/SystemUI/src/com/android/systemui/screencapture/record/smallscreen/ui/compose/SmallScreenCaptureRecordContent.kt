@@ -499,17 +499,10 @@ private fun ToolbarPrimaryButton(
             contentPadding = PaddingValues(horizontal = 14.dp),
             iconPadding = 4.dp,
             colors =
-                if (isRecording) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    )
-                },
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
             modifier =
                 modifier.basicMarquee().semantics(true) {
                     contentDescription = buttonContentDescription
