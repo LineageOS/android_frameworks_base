@@ -74,7 +74,7 @@ class HierarchyUpdateRequesterImpl(
         transitType: Int,
         wct: WindowContainerTransaction,
     ) {
-        // TODO: validate the given request -- look at the tokens and determine if the
+        // TODO(b/514425978): validate the given request -- look at the tokens and determine if the
         //  operations on that token are valid or not
         transitions.startTransition(transitType, wct, null)
     }

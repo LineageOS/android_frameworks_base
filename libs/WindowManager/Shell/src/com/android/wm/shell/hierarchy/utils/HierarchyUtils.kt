@@ -164,32 +164,6 @@ class HierarchyUtils {
         }
 
         /**
-         * Returns whether there are any temporary animating containers in the hierarchy under the
-         * given container.
-         */
-        fun hasTemporaryAnimatingContainers(container: Container): Boolean {
-            val containers = toContainersList(container)
-            for (c in containers) {
-                if (c.isTemporaryAnimatingContainer) {
-                    return true
-                }
-            }
-            return false
-        }
-
-        /**
-         * Removes all temporary animating containers from the hierarchy under the given container.
-         */
-        fun removeAllTemporaryAnimatingContainers(container: Container) {
-            val containers = toContainersList(container)
-            for (c in containers) {
-                if (c.isTemporaryAnimatingContainer) {
-                    c.parent = null
-                }
-            }
-        }
-
-        /**
          * Breadth-first traversal of container hierarchy starting at the given container as the
          * root, applying the test function to each container. If the test function returns true,
          * then it will be added to the collector list, and the consumer function will be called
@@ -265,7 +239,7 @@ class HierarchyUtils {
                 }
 
                 is TaskContainerProperties -> {
-                    // TODO: Remove this once we always set a valid parent token in the
+                    // TODO(b/484363228): Remove this once we always set a valid parent token in the
                     //  TransitionInfo
                     return if (container.props.taskInfo.parentTaskId == INVALID_TASK_ID) {
                         getTaskDisplayArea(root, container.props.taskInfo.displayId)
