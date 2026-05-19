@@ -728,6 +728,7 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ATTACH_CLIENT_SURFACE_WITH_SYNC)
     public void testDestroySurface() {
         final WindowState win = newWindowBuilder("win", TYPE_APPLICATION).build();
         win.mHasSurface = win.mAnimatingExit = true;

@@ -619,6 +619,43 @@ class WindowStateAnimator {
         return mSurfaceControl != null && mSurfaceShown;
     }
 
+    /**
+     * Attaches the client surface in the pending transaction, and mirrors it to the sync
+     * transaction if participating in an active sync. This ensures the attachment applies
+     * immediately on vsync while also bundling it with the transition in case the transition
+     * is ready before vsync applies, avoiding a black screen during the transition animation.
+     */
+    void attachClientSurfaceWithSync(SurfaceControl clientSurface) {
+        final SurfaceControl parent = mWin.mSurfaceControl;
+        final SurfaceControl.Transaction pendingTx = mWin.getPendingTransaction();
+        pendingTx.reparent(clientSurface, parent);
+        if (!com.android.window.flags.Flags.attachClientSurfaceWithSync()) {
+            return;
+        }
+        final SurfaceControl.Transaction syncTx = mWin.getSyncTransaction();
+        if (pendingTx != syncTx) {
+            syncTx.reparent(clientSurface, parent);
+        }
+    }
+
+    /**
+     * Removes the client surface in the given transaction t, and mirrors it to the sync
+     * transaction if participating in an active sync. This prevents Shell's sync transaction
+     * from resurrecting the surface if it contained a prior attachment.
+     */
+    void removeClientSurfaceWithSync(SurfaceControl.Transaction t) {
+        if (!com.android.window.flags.Flags.attachClientSurfaceWithSync()) {
+            t.remove(mSurfaceControl);
+            return;
+        }
+        t.reparent(mSurfaceControl, null);
+        final SurfaceControl.Transaction syncTx = mWin.getSyncTransaction();
+        if (t != syncTx) {
+            syncTx.reparent(mSurfaceControl, null);
+        }
+        mSurfaceControl.release();
+    }
+
     void destroySurface(SurfaceControl.Transaction t) {
         if (mSurfaceControl == null) {
             return;
@@ -634,7 +671,7 @@ class WindowStateAnimator {
             // Release the buffer explicitly because the client may cache the surface control.
             t.setBuffer(mSurfaceControl, null /* buffer */, null /* fence */);
         }
-        t.remove(mSurfaceControl);
+        removeClientSurfaceWithSync(t);
         setShown(false);
         mSurfaceControl = null;
         mWin.setHasSurface(false);

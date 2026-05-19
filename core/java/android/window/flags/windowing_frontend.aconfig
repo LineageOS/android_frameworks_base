@@ -22,6 +22,16 @@ flag {
 }
 
 flag {
+  name: "attach_client_surface_with_sync"
+  namespace: "windowing_frontend"
+  description: "Mirror client surface attachment and removal to sync transaction"
+  bug: "308662081"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "release_all_transition_surfaces_on_idle"
   namespace: "windowing_frontend"
   description: "Reduce offscreen layers which rely on GC to release"
