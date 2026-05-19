@@ -24,6 +24,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.dagger.BatteryTableLog
 import com.android.systemui.statusbar.policy.BatteryController
 import javax.inject.Inject
@@ -110,7 +111,12 @@ constructor(
                             pluggedIn: Boolean,
                             charging: Boolean,
                         ) {
-                            trySend { prev -> prev.copy(level = level, isPluggedIn = pluggedIn) }
+                            trySend { prev ->
+                                prev.copy(
+                                    level = level.coerceIn(0, BATTERY_FULL),
+                                    isPluggedIn = pluggedIn,
+                                )
+                            }
                         }
 
                         override fun onPowerSaveChanged(isPowerSave: Boolean) {
@@ -282,8 +288,9 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     private suspend fun fetchEstimate() = suspendCancellableCoroutine { continuation ->
-        val callback =
-            BatteryController.EstimateFetchCompletion { estimate -> continuation.resume(estimate) }
+        val callback = BatteryController.EstimateFetchCompletion { estimate ->
+            continuation.resume(estimate)
+        }
 
         controller.getEstimatedTimeRemainingString(callback)
     }
