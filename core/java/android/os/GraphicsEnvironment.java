@@ -280,7 +280,10 @@ public class GraphicsEnvironment {
             return "";
         }
         if (appInfo == null) {
-            Log.w(TAG, "Debug layer app '" + packageName + "' not installed");
+            Log.w(TAG, "Debug layer app '" + packageName
+                    + "' not discovered. If installed, ensure it was installed via 'adb install "
+                    + "--force-queryable' or that the target app has package visibility "
+                    + "restrictions lifted. See https://developer.android.com/training/package-visibility");
             return "";
         }
 
