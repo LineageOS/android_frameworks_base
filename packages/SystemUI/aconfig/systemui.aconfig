@@ -293,6 +293,16 @@ flag {
 }
 
 flag {
+    name: "delete_orphaned_screenshots_on_overwrite"
+    namespace: "systemui"
+    description: "Deletes untracked disk files when overwriting a screenshot to prevent MediaStore from creating numbered duplicates."
+    bug: "509190959"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "deprecate_alternate_bouncer_keyguard_state"
     namespace: "systemui"
     description: "Deprecates and removes KeyguardState.ALTERNATE_BOUNCER, replacing usages with AlternateBouncerInteractor.isVisible."
@@ -2063,13 +2073,6 @@ flag {
     namespace: "systemui"
     description: "Enables all the sysui classic flags that are marked as being in teamfood"
     bug: "302578396"
-}
-
-flag {
-    name: "text_classifier_branding_update"
-    namespace: "systemui"
-    description: "Update text classifier branding"
-    bug: "480794951"
 }
 
 flag {
