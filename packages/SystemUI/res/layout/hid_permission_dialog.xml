@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 The Android Open Source Project
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+         http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none"
+    android:fillViewport="true"
+    android:clipChildren="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingVertical="@dimen/hid_permission_dialog_padding_vertical"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <!-- Header Description Block -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/hid_permission_dialog_margin_bottom"
+            android:paddingHorizontal="@dimen/hid_permission_dialog_padding_horizontal"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/hid_device_dialog_icon"
+                android:layout_width="@dimen/hid_permission_dialog_icon_size"
+                android:layout_height="@dimen/hid_permission_dialog_icon_size"
+                android:layout_marginBottom="@dimen/hid_permission_dialog_icon_margin_bottom"
+                android:layout_gravity="center_horizontal"
+                android:tint="?android:attr/colorAccent"
+                android:scaleType="fitCenter"/>
+
+            <TextView
+                android:id="@+id/hid_device_dialog_title"
+                style="@style/TextAppearance.Dialog.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"/>
+
+            <TextView
+                android:id="@+id/hid_device_dialog_message"
+                style="@style/TextAppearance.Dialog.Body.Message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hid_permission_dialog_message_margin_top"/>
+        </LinearLayout>
+
+        <!-- Custom White Device Name Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/hid_permission_dialog_card_margin_bottom"
+            android:layout_marginHorizontal="@dimen/hid_permission_dialog_card_margin_horizontal"
+            android:background="@drawable/hid_permission_dialog_round_background"
+            android:orientation="vertical"
+            android:padding="@dimen/hid_permission_dialog_card_padding"
+            android:elevation="2dp">
+
+            <TextView
+                android:id="@+id/device_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:gravity="center"/>
+        </LinearLayout>
+
+        <!-- Standard Action Buttons -->
+        <com.android.internal.widget.ButtonBarLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/hid_permission_dialog_padding_horizontal">
+
+            <Button
+                android:id="@+id/hid_device_dialog_deny_button"
+                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/hid_permission_dialog_button_padding_horizontal"
+                android:background="@android:color/transparent"
+                android:textColor="?android:attr/colorAccent"
+                android:text="@string/hid_permission_dialog_deny"/>
+
+            <!-- Spacer to push next buttons to the right -->
+            <Space
+                android:id="@*android:id/spacer"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+
+            <Button
+                android:id="@+id/hid_device_dialog_allow_only_this_time_button"
+                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/hid_permission_dialog_button_padding_horizontal"
+                android:layout_marginEnd="@dimen/hid_permission_dialog_button_margin_end"
+                android:background="@drawable/hid_permission_dialog_button_background_outline"
+                android:textColor="?android:attr/colorAccent"
+                android:text="@string/hid_permission_dialog_only_this_time"/>
+
+            <Button
+                android:id="@+id/hid_device_dialog_always_allow_button"
+                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/hid_permission_dialog_button_padding_horizontal"
+                android:background="@drawable/hid_permission_dialog_button_background_filled"
+                android:textColor="@color/materialColorOnPrimary"
+                android:text="@string/hid_permission_dialog_always_allow"/>
+        </com.android.internal.widget.ButtonBarLayout>
+    </LinearLayout>
+</ScrollView>

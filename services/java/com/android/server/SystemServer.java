@@ -185,6 +185,7 @@ import com.android.server.gpu.GpuService;
 import com.android.server.grammaticalinflection.GrammaticalInflectionService;
 import com.android.server.graphics.fonts.FontManagerService;
 import com.android.server.hdmi.HdmiControlService;
+import com.android.server.hid.HidPermissionManagerService;
 import com.android.server.incident.IncidentCompanionService;
 import com.android.server.input.InputManagerService;
 import com.android.server.inputmethod.InputMethodManagerService;
@@ -2543,6 +2544,12 @@ public final class SystemServer implements Dumpable {
                 // Manage USB host and device support
                 t.traceBegin("StartUsbService");
                 mSystemServiceManager.startService(UsbService.Lifecycle.class);
+                t.traceEnd();
+            }
+
+            if (com.android.hardware.input.Flags.hidApi()) {
+                t.traceBegin("StartHidPermissionManagerService");
+                mSystemServiceManager.startService(HidPermissionManagerService.Lifecycle.class);
                 t.traceEnd();
             }
 

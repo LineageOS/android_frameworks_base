@@ -671,6 +671,14 @@
             android:excludeFromRecents="true">
         </activity>
 
+        <!-- started from HidManager -->
+        <activity android:name=".hid.HidPermissionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SystemUI.Dialog.Alert"
+            android:finishOnCloseSystemDialogs="true"
+            android:excludeFromRecents="true">
+        </activity>
+
         <!-- started from UsbDeviceSettingsManager -->
         <activity android:name=".usb.UsbResolverActivity"
             android:exported="true"
