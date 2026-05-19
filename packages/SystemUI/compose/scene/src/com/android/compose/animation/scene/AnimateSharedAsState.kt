@@ -524,7 +524,6 @@ private class AnimatedStateImpl<T, Delta>(
                     }
                 }
             } else {
-                // TODO(b/507386095): This logic may not be sound for NestedSTLs
                 getAllNestedTransitionStates(layoutImpl).fastFirstNotNullOfOrNull { transitionStates
                     ->
                     transitionStates
