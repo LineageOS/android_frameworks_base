@@ -6681,4 +6681,7 @@
   <!-- Allow Theme_Dialog_Confirmation to use Material3 -->
   <java-symbol type="style" name="Theme.Dialog.Confirmation" />
 
+  <!-- For peripheral customization -->
+  <java-symbol type="xml" name="peripheral_customization_apps" />
+
 </resources>

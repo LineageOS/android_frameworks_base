@@ -100,3 +100,6 @@ per-file res/values/config_serial.xml = file:/services/serial/OWNERS
 
 # Locales
 per-file res/values/locale_config.xml = file:/platform/external/icu:/OWNERS
+
+# Peripheral customization
+per-file res/xml/peripheral_customization_apps.xml = file:platform/frameworks/native:/services/hidservice/OWNERS

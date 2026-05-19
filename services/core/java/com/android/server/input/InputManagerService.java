@@ -560,7 +560,7 @@ public class InputManagerService extends IInputManager.Stub
         PeripheralCustomizationController getPeripheralCustomizationController(
                 InputDeviceRemapper inputDeviceRemapper, InputDataStore inputDataStore) {
             return new PeripheralCustomizationController(mContext, inputDeviceRemapper, mIoLooper,
-                    inputDataStore);
+                    inputDataStore, new AllowedPeripheralAppsManager(mContext));
         }
     }
 
@@ -3600,8 +3600,8 @@ public class InputManagerService extends IInputManager.Stub
             @NonNull AidlPeripheralCustomizationData customizationData) {
         super.addPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(customizationData);
-        mPeripheralCustomizationController.addPeripheralCustomization(
-                UserHandle.getCallingUserId(), customizationData);
+        mPeripheralCustomizationController.addPeripheralCustomization(UserHandle.getCallingUserId(),
+                customizationData, Binder.getCallingUid());
     }
 
     @Override
@@ -3611,7 +3611,8 @@ public class InputManagerService extends IInputManager.Stub
         super.removePeripheralCustomization_enforcePermission();
         Objects.requireNonNull(trigger);
         mPeripheralCustomizationController.removePeripheralCustomization(
-                UserHandle.getCallingUserId(), vendorId, productId, trigger);
+                UserHandle.getCallingUserId(), vendorId, productId, trigger,
+                Binder.getCallingUid());
     }
 
     @Override
@@ -3619,7 +3620,7 @@ public class InputManagerService extends IInputManager.Stub
     public void removeAllPeripheralCustomizations(int vendorId, int productId) {
         super.removeAllPeripheralCustomizations_enforcePermission();
         mPeripheralCustomizationController.removeAllPeripheralCustomizations(
-                UserHandle.getCallingUserId(), vendorId, productId);
+                UserHandle.getCallingUserId(), vendorId, productId, Binder.getCallingUid());
     }
 
     @Override
@@ -3638,7 +3639,8 @@ public class InputManagerService extends IInputManager.Stub
         super.getPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(trigger);
         return mPeripheralCustomizationController.getPeripheralCustomization(
-                UserHandle.getCallingUserId(), vendorId, productId, trigger);
+                UserHandle.getCallingUserId(), vendorId, productId, trigger,
+                Binder.getCallingUid());
     }
 
     @Override
@@ -3647,7 +3649,24 @@ public class InputManagerService extends IInputManager.Stub
             int productId) {
         super.getAllPeripheralCustomizations_enforcePermission();
         return mPeripheralCustomizationController.getAllPeripheralCustomizations(
-                UserHandle.getCallingUserId(), vendorId, productId);
+                UserHandle.getCallingUserId(), vendorId, productId, Binder.getCallingUid());
+    }
+
+    @Override
+    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        super.addAllowedPeripheralApp_enforcePermission();
+        mPeripheralCustomizationController.addAllowedPeripheralApp(
+                vendorId, packageName, certificateDigest);
+    }
+
+    @Override
+    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        super.removeAllowedPeripheralApp_enforcePermission();
+        mPeripheralCustomizationController.removeAllowedPeripheralApp(
+                vendorId, packageName);
     }
 
     @Override
