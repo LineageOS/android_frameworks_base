@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Easings
 import com.android.compose.grid.VerticalGrid
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.BouncerColors.pinActionBg
 import com.android.systemui.bouncer.ui.BouncerColors.pinDigitBg
@@ -353,7 +355,13 @@ private fun PinPadButton(
     content: @Composable (contentColor: () -> Color) -> Unit,
 ) {
     val isPressed by interactionSource.collectIsPressedAsState()
-    val indication = LocalIndication.current.takeUnless { isPressed }
+
+    val indication =
+        if (composeFocusRingsOnLockScreen()) {
+            ripple(focusRingShape = CircleShape, enablePressIndication = false)
+        } else {
+            LocalIndication.current.takeUnless { isPressed }
+        }
 
     // Pin button animation specification is asymmetric: fast animation to the pressed state, and a
     // slow animation upon release. Note that isPressed is guaranteed to be true for at least the
