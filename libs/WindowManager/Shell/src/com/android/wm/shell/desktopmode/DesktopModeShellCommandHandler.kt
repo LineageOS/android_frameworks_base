@@ -21,6 +21,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.UnminimizeReason
+import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.ADB_COMMAND
 import com.android.wm.shell.sysui.ShellCommandHandler
@@ -67,6 +68,7 @@ class DesktopModeShellCommandHandler(
             "moveTaskOutOfDesk" -> runMoveTaskOutOfDesk(args, pw)
             "canCreateDesk" -> runCanCreateDesk(args, pw)
             "getActiveDeskId" -> runGetActiveDeskId(args, pw)
+            "getDeskIds" -> runGetDeskIds(args, pw)
             "clearRememberedBounds" -> runClearRememberedBounds(args, pw)
             "clearAllRememberedBounds" -> runClearAllRememberedBounds(args, pw)
             "peek" -> runPeekHomeScreen(args, pw)
@@ -148,7 +150,17 @@ class DesktopModeShellCommandHandler(
                 pw.println("Error: display id should be an integer")
                 return false
             }
-        controller.get().createDesk(displayId)
+
+        // Check for optional active parameter (true/false)
+        val activateDesk = args.size >= 3 && args[2] == "true"
+
+        controller
+            .get()
+            .createDesk(
+                displayId = displayId,
+                activateDesk = activateDesk,
+                enterReason = EnterReason.ADB_COMMAND,
+            )
         return true
     }
 
@@ -274,8 +286,27 @@ class DesktopModeShellCommandHandler(
                 pw.println("Error: display id should be an integer")
                 return false
             }
-        pw.println("Not implemented.")
-        return false
+        val activeDeskId = controller.get().getActiveDeskId(displayId) ?: INVALID_DESK_ID
+        pw.println(activeDeskId)
+        return true
+    }
+
+    private fun runGetDeskIds(args: Array<String>, pw: PrintWriter): Boolean {
+        if (args.size < 2) {
+            pw.println("Error: display id should be provided as arguments")
+            return false
+        }
+        val displayId =
+            try {
+                args[1].toInt()
+            } catch (e: NumberFormatException) {
+                pw.println("Error: display id should be an integer")
+                return false
+            }
+        val repository = userRepositories.getProfile(shellController.currentUserId)
+        val deskIds = repository.getDeskIds(displayId)
+        pw.println(deskIds.joinToString(","))
+        return true
     }
 
     private fun runClearRememberedBounds(args: Array<String>, pw: PrintWriter): Boolean {
@@ -351,8 +382,11 @@ class DesktopModeShellCommandHandler(
         )
         pw.println("$prefix moveToNextDisplay <taskId>")
         pw.println("$prefix  Move a task with given id to next display.")
-        pw.println("$prefix createDesk <displayId>")
-        pw.println("$prefix  Creates a desk on the given display.")
+        pw.println("$prefix createDesk <displayId> [true|false]")
+        pw.println(
+            "$prefix  Creates a desk on the given display, optionally activating it immediately " +
+                "if true."
+        )
         pw.println("$prefix activateDesk <deskId>")
         pw.println("$prefix  Activates the given desk.")
         pw.println("$prefix removeDesk <deskId> ")
@@ -367,6 +401,8 @@ class DesktopModeShellCommandHandler(
         pw.println("$prefix  Whether creating a new desk in the given display is allowed.")
         pw.println("$prefix getActivateDeskId <displayId>")
         pw.println("$prefix  Print the id of the active desk in the given display.")
+        pw.println("$prefix getDeskIds <displayId>")
+        pw.println("$prefix  Print all desk ids in the given display as a comma-separated list.")
         pw.println("$prefix clearRememberedBounds <packageName>")
         pw.println("$prefix  Clears the remembered bounds for the given package.")
         pw.println("$prefix clearAllRememberedBounds")
