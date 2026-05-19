@@ -878,17 +878,6 @@
 
     <issue
         id="UnsafeParcelApi"
-        message="Unsafe `Intent.getParcelableExtra()` API usage"
-        errorLine1="            clientIntent = service.getParcelableExtra(Intent.EXTRA_CLIENT_INTENT);"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/am/ActiveServices.java"
-            line="4115"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="UnsafeParcelApi"
         message="Unsafe `Bundle.getParcelable()` API usage"
         errorLine1="                final T data = result.bundle.getParcelable("
         errorLine2="                               ^">
