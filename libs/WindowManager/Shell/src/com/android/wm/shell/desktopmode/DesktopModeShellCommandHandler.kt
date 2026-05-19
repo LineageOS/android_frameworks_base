@@ -68,6 +68,7 @@ class DesktopModeShellCommandHandler(
             "moveTaskOutOfDesk" -> runMoveTaskOutOfDesk(args, pw)
             "canCreateDesk" -> runCanCreateDesk(args, pw)
             "getActiveDeskId" -> runGetActiveDeskId(args, pw)
+            "getDeskIds" -> runGetDeskIds(args, pw)
             "clearRememberedBounds" -> runClearRememberedBounds(args, pw)
             "clearAllRememberedBounds" -> runClearAllRememberedBounds(args, pw)
             "peek" -> runPeekHomeScreen(args, pw)
@@ -280,6 +281,24 @@ class DesktopModeShellCommandHandler(
         return true
     }
 
+    private fun runGetDeskIds(args: Array<String>, pw: PrintWriter): Boolean {
+        if (args.size < 2) {
+            pw.println("Error: display id should be provided as arguments")
+            return false
+        }
+        val displayId =
+            try {
+                args[1].toInt()
+            } catch (e: NumberFormatException) {
+                pw.println("Error: display id should be an integer")
+                return false
+            }
+        val repository = userRepositories.getProfile(shellController.currentUserId)
+        val deskIds = repository.getDeskIds(displayId)
+        pw.println(deskIds.joinToString(","))
+        return true
+    }
+
     private fun runClearRememberedBounds(args: Array<String>, pw: PrintWriter): Boolean {
         if (!Flags.enableRememberedBounds()) {
             pw.println("Not supported.")
@@ -369,6 +388,8 @@ class DesktopModeShellCommandHandler(
         pw.println("$prefix  Whether creating a new desk in the given display is allowed.")
         pw.println("$prefix getActivateDeskId <displayId>")
         pw.println("$prefix  Print the id of the active desk in the given display.")
+        pw.println("$prefix getDeskIds <displayId>")
+        pw.println("$prefix  Print all desk ids in the given display as a comma-separated list.")
         pw.println("$prefix clearRememberedBounds <packageName>")
         pw.println("$prefix  Clears the remembered bounds for the given package.")
         pw.println("$prefix clearAllRememberedBounds")
