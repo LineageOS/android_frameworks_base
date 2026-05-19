@@ -3947,11 +3947,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {
         mIsAppearing = isAppear;
-        mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear= */ isAppear);
-        if (isAppear && usingAnimatedBackground()) {
+        mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
+        if (usingAnimatedBackground()) {
             mForceUnclippedBackground = true;
-            mAnimatedNotificationBackground.onAppearAnimationStart(
-                    getWidth(), getIntrinsicHeight(), clipSide);
+            if (isAppear) {
+                mAnimatedNotificationBackground.onAppearAnimationStart(
+                        getWidth(), getIntrinsicHeight(), clipSide);
+            } else {
+                mAnimatedNotificationBackground.onDisappearAnimationStarted(clipSide);
+            }
         }
         super.onAppearAnimationStarted(isAppear, clipSide);
     }
@@ -3977,8 +3981,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
     }
 
+    /**
+     * #onAppearAnimationFinished is called in a few cases:
+     *
+     * <p>1. When the appear animation has actually finished. This will have wasAppearing=true.
+     *
+     * <p>2. When the appear animation was never started but marked as finished because the
+     * notification appeared in the background. This case will have wasAppearing=false.
+     *
+     * <p>3. When the disappear animation is finished - it is just the appear animation backwards,
+     * eg. the appear animation but with the animation fraction going from 1 -> 0. This case will
+     * have wasAppearing=false, but is distinguished from case #2 by having mIsDisappearing=true.
+     */
     @Override
     protected void onAppearAnimationFinished(boolean wasAppearing, boolean cancelled) {
+        boolean wasDisappearing = !mIsAppearing;
         mIsAppearing = false;
         mLogger.logAppearAnimationFinished(
                 /* entry = */ mLoggingKey,
@@ -3987,7 +4004,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         );
         super.onAppearAnimationFinished(wasAppearing, cancelled);
         if (usingAnimatedBackground()) {
-            mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+            if (wasDisappearing) {
+                mAnimatedNotificationBackground.onDisappearAnimationFinished(cancelled);
+            } else {
+                mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+            }
             if (wasAppearing) {
                 mForceUnclippedBackground = false;
             } else {

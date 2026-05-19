@@ -64,6 +64,14 @@ constructor(context: Context, public val wrappedMock: AnimatedNotificationBackgr
         wrappedMock?.onAppearAnimationFinished(wasAppearing, cancelled)
     }
 
+    open override fun onDisappearAnimationStarted(clipSide: ExpandableView.ClipSide) {
+        wrappedMock?.onDisappearAnimationStarted(clipSide)
+    }
+
+    open override fun onDisappearAnimationFinished(cancelled: Boolean) {
+        wrappedMock?.onDisappearAnimationFinished(cancelled)
+    }
+
     open override fun resetColors() {
         wrappedMock?.resetColors()
     }

@@ -83,6 +83,12 @@ constructor(
     /** Signal that the appear animation has finished. */
     open fun onAppearAnimationFinished(wasAppearing: Boolean, cancelled: Boolean) {}
 
+    /** Signal that the disappear animation has started. */
+    open fun onDisappearAnimationStarted(clipSide: ExpandableView.ClipSide) {}
+
+    /** Signal that the disappear animation has finisheded. */
+    open fun onDisappearAnimationFinished(cancelled: Boolean) {}
+
     /** Set the actual height of the notification on the background. */
     open fun setActualHeight(height: Int) {}
 
