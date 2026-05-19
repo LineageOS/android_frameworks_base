@@ -17,11 +17,11 @@
 package com.android.systemui.keyguard.ui.binder
 
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.AuthKeyguardMessageArea
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerMessageAreaViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 /** Binds the alternate bouncer message view to its view-model. */
 object AlternateBouncerMessageAreaViewBinder {

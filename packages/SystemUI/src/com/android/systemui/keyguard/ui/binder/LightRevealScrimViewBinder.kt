@@ -18,12 +18,12 @@ package com.android.systemui.keyguard.ui.binder
 
 import android.animation.ValueAnimator
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators.ALPHA_IN
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.keyguard.ui.viewmodel.LightRevealScrimViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.statusbar.LightRevealScrim
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import com.android.systemui.wallpapers.ui.viewmodel.WallpaperViewModel
 
 object LightRevealScrimViewBinder {

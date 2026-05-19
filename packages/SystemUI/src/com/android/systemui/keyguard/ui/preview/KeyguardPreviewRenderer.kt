@@ -50,7 +50,6 @@ import androidx.constraintlayout.widget.ConstraintSet.PARENT_ID
 import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.ClockEventController
@@ -87,6 +86,7 @@ import com.android.systemui.statusbar.KeyguardIndicationController
 import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.settings.SecureSettings
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.Assisted

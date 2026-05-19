@@ -18,13 +18,12 @@ package com.android.systemui.keyguard.ui.binder
 
 import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN
-import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD
-import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING
 import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD
 import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_GONE_TO_DOZING
+import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD
+import com.android.internal.jank.Cuj.CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
@@ -33,6 +32,7 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardJankViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
