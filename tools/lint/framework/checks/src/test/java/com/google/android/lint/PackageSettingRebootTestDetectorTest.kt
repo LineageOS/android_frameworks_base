@@ -31,7 +31,7 @@ class PackageSettingRebootTestDetectorTest : LintDetectorTest() {
     override fun lint(): TestLintTask = super.lint().allowMissingSdk(true)
 
     @Test
-    fun testPackageSettingFieldChangeTriggersWarning() {
+    fun testPackageSettingChangeTriggersWarning() {
         lint()
             .files(
                 java(
@@ -47,31 +47,14 @@ class PackageSettingRebootTestDetectorTest : LintDetectorTest() {
             .run()
             .expectWarningCount(1)
             .expectContains(
-                "Field mName was added or modified. Any change to a field" +
-                " in this class requires a corresponding hostside CTS" +
+                "Any change to a field in PackageSetting.java" +
+                " requires a corresponding hostside CTS" +
                 " test that involves rebooting the device and verifying" +
                 " that the changes are preserved after reboot. This" +
                 " warning will not go away. Please acknowledge that this" +
                 " has been done by adding a comment with the added tests" +
                 " or by including details in the TEST= tag in your" +
                 " commit message.")
-    }
-
-    fun testPackageSettingMethodOnlyDoesNotTrigger() {
-        lint()
-            .files(
-                java(
-                    "src/com/android/server/pm/PackageSetting.java",
-                    """
-                    package com.android.server.pm;
-                    public class PackageSetting {
-                        public void doSomething() {}
-                    }
-                    """
-                ).indented()
-            )
-            .run()
-            .expectClean()
     }
 
     @Test
@@ -84,6 +67,24 @@ class PackageSettingRebootTestDetectorTest : LintDetectorTest() {
                     package com.android.server.pm;
                     @SuppressLint("PackageSettingRebootTest")
                     public class PackageSetting {
+                        private String mName;
+                    }
+                    """
+                ).indented()
+            )
+            .run()
+            .expectClean()
+    }
+
+    @Test
+    fun testDoesNotTriggerForAnotherFileName() {
+        lint()
+            .files(
+                java(
+                    "src/com/android/server/pm/PackageSender.java",
+                    """
+                    package com.android.server.pm;
+                    public class PackageSender {
                         private String mName;
                     }
                     """
