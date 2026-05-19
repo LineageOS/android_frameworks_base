@@ -137,11 +137,27 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testEvaluateMaxAdjPolicy_MaxAdjForeground_GrantsAllCapabilities() {
-        TestProcessNode node = new TestProcessNode.Builder().withMaxAdj(FOREGROUND_APP_ADJ).build();
+    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateBfgs_GrantsAll() {
+        TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withCurProcState(PROCESS_STATE_BOUND_FOREGROUND_SERVICE)
+                .build();
         ProcessEdge edge = new ProcessEdge(node);
 
         assertEquals(PROCESS_CAPABILITY_ALL, edge.evaluateCapabilityFilter());
+        FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
+    }
+
+    @Test
+    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfsl() {
+        TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        ProcessEdge edge = new ProcessEdge(node);
+
+        assertEquals(PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL,
+                edge.evaluateCapabilityFilter());
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -150,6 +166,7 @@ public class CapabilityControllerTest {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
                 .withHasNonShortForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -263,13 +280,25 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testEvaluateProcStatePolicy_HasActiveInstrumentation_GrantsBfSl() {
+    public void testEvaluateProcStatePolicy_HasActiveInstrumentationFgs_GrantsBfSl() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasActiveInstrumentation(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
         FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_BFSL);
+    }
+
+    @Test
+    public void testEvaluateProcStatePolicy_HasActiveInstrumentationImpf_NoBfSl() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActiveInstrumentation(true)
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -491,16 +520,46 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testDefaultProviderBindingEdge_GrantsOnlyBfslAndCpuTime() {
-        final TestProviderBindingEdge edge = new TestProviderBindingEdge();
+    public void testDefaultProviderBindingEdge_FgsTarget_GrantsOnlyBfslAndCpuTime() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final TestProviderBindingEdge edge = new TestProviderBindingEdge(target);
         assertEquals(PROCESS_CAPABILITY_BFSL | ALL_CPU_TIME_CAPABILITIES,
                 edge.evaluateCapabilityFilter());
     }
 
     @Test
-    public void testDefaultServiceBindingEdge_GrantsOnlyBfslAndAudioControl() {
-        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder().build();
+    public void testDefaultProviderBindingEdge_ImpfTarget_GrantsOnlyCpuTime() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestProviderBindingEdge edge = new TestProviderBindingEdge(target);
+        // BFSL is not granted.
+        assertEquals(ALL_CPU_TIME_CAPABILITIES, edge.evaluateCapabilityFilter());
+    }
+
+    @Test
+    public void testDefaultServiceBindingEdge_FgsTarget_GrantsOnlyBfslAndAudioControl() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withTarget(target)
+                .build();
         assertEquals(PROCESS_CAPABILITY_BFSL | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
+                edge.evaluateCapabilityFilter());
+    }
+
+    @Test
+    public void testDefaultServiceBindingEdge_ImpfTarget_GrantsOnlyAudioControl() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withTarget(target)
+                .build();
+        assertEquals(PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
                 edge.evaluateCapabilityFilter());
     }
 
@@ -609,7 +668,7 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testevaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {
+    public void testEvaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
                 .withSource(source)
@@ -866,32 +925,6 @@ public class CapabilityControllerTest {
         final TestEdge edge = createTestEdge(source, target, PROCESS_CAPABILITY_FOREGROUND_CAMERA);
 
         assertThat(CapabilityController.updateTargetCapability(edge)).isFalse();
-    }
-
-    @Test
-    public void testUpdate_BfslRestriction() {
-        final TestProcessNode node1 = new TestProcessNode.Builder()
-                // BFSL allowed.
-                .withCurProcState(PROCESS_STATE_BOUND_FOREGROUND_SERVICE)
-                .build();
-        final TestProcessNode node2 = new TestProcessNode.Builder()
-                // IMPF (6) > BFGS (5), thus BFSL is not allowed on this node.
-                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
-                .build();
-        final TestEdge edge1 = createTestEdge(new TestSystemNode(), node1, PROCESS_CAPABILITY_ALL);
-        final TestEdge edge2 = createTestEdge(new TestSystemNode(), node2, PROCESS_CAPABILITY_ALL);
-
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
-        final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
-        edges.add(edge1);
-        edges.add(edge2);
-        reachableNodes.add(node1);
-        reachableNodes.add(node2);
-
-        mCapabilityController.partialUpdate(edges, reachableNodes);
-
-        FlagAssert.assertThat(node1.getCapability()).hasSet(PROCESS_CAPABILITY_BFSL);
-        FlagAssert.assertThat(node2.getCapability()).hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     /**

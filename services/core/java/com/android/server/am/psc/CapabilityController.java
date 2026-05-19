@@ -98,8 +98,6 @@ final class CapabilityController {
             GraphEdge::updateCachedCapabilityFilter;
     private static final Consumer<GraphEdge> sResetTargetConsumer =
             CapabilityController::resetTarget;
-    private static final Consumer<GraphEdge> sRevokeTargetBfslConsumer =
-            CapabilityController::revokeTargetBfsl;
     private static final Consumer<GraphEdge> sUpdateTargetConsumer =
             CapabilityController::updateTargetCapability;
 
@@ -121,14 +119,17 @@ final class CapabilityController {
     }
 
     /** Evaluates a filter based on the process's max oom score (maxAdj). */
+    // LINT.IfChange(evaluateMaxAdjPolicy)
     private static @ProcessCapability int evaluateMaxAdjPolicy(@NonNull ProcessEdge edge) {
-        if (edge.getTarget().getMaxAdj() <= FOREGROUND_APP_ADJ) {
-            edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_ALL;
-        } else {
+        if (edge.getTarget().getMaxAdj() > FOREGROUND_APP_ADJ) {
             return PROCESS_CAPABILITY_NONE;
         }
+        edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
+        final @ProcessState int procState = edge.getTarget().getCurProcState();
+        return procState <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE
+                ? PROCESS_CAPABILITY_ALL : (PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL);
     }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
 
     /**
      * Grants capabilities based on the process's foreground services. This includes BFSL for
@@ -238,11 +239,9 @@ final class CapabilityController {
                 baseCapabilities = PROCESS_CAPABILITY_NONE;
                 break;
         }
-        if (hasActiveInstrumentation) {
+        if (hasActiveInstrumentation && procState <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
             // TODO(b/471530626): Whether the process is running remote animation or not is ignored,
             //  which is different from current OomAdjuster impl. Revisit this if needed.
-            // Regarding BFSL grants, there will be a final check using #revokeBfslCapability() that
-            // revokes BFSL if the target process state is worse than BFGS.
             baseCapabilities |= PROCESS_CAPABILITY_BFSL;
         }
         return baseCapabilities | networkCapabilities;
@@ -301,10 +300,11 @@ final class CapabilityController {
     }
 
     /** Evaluates whether a {@link ProviderBindingEdge} propagates BFSL. */
-    private static @ProcessCapability int evaluateBfslPolicy(@NonNull ProviderBindingEdge unused) {
-        // Regarding BFSL grants, there will be a final check using #revokeBfslCapability() that
-        // revokes BFSL if the target process state is worse than BFGS. Always propagate BFSL here.
-        return PROCESS_CAPABILITY_BFSL;
+    // TODO: b/514527466 - Reconsider whether we should propagate BFSL through providers.
+    private static @ProcessCapability int evaluateBfslPolicy(@NonNull ProviderBindingEdge edge) {
+        final @ProcessState int procState = edge.getTarget().getCurProcState();
+        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
+                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_BFSL;
     }
 
     /** Evaluates whether a {@link ProviderBindingEdge} propagates CPU time capabilities. */
@@ -329,10 +329,10 @@ final class CapabilityController {
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates BFSL. */
-    private static @ProcessCapability int evaluateBfslPolicy(@NonNull ServiceBindingEdge unused) {
-        // Regarding BFSL grants, there will be a final check using #revokeBfslCapability() that
-        // revokes BFSL if the target process state is worse than BFGS. Always propagate BFSL here.
-        return PROCESS_CAPABILITY_BFSL;
+    private static @ProcessCapability int evaluateBfslPolicy(@NonNull ServiceBindingEdge edge) {
+        final @ProcessState int procState = edge.getTarget().getCurProcState();
+        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
+                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_BFSL;
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates audio control. */
@@ -542,13 +542,6 @@ final class CapabilityController {
                 | target.addImplicitCpuTimeReasons(outputImplicitCpuTimeReasons);
     }
 
-    /** Revokes BFSL in the given {@code node} if its procState is worse than BFGS. */
-    private static void revokeBfslCapability(@NonNull ProcessNode node) {
-        if (node.getCurProcState() > PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
-            node.removeCapability(PROCESS_CAPABILITY_BFSL);
-        }
-    }
-
     /**
      * Resets an edge's target's capabilities and CPU time reasons, and updates its incoming edge
      * filters to prepare for an update.
@@ -559,11 +552,6 @@ final class CapabilityController {
         node.clearCapability();
         node.clearCpuTimeReasons();
         node.clearImplicitCpuTimeReasons();
-    }
-
-    /** Applies {@link #revokeBfslCapability} to the given {@code edge}'s target. */
-    private static void revokeTargetBfsl(@NonNull GraphEdge edge) {
-        revokeBfslCapability(edge.getTarget());
     }
 
     private final Consumer<GraphEdge> mUpdateAndEnqueueTargetConsumer =
@@ -622,11 +610,6 @@ final class CapabilityController {
 
         // Propagate capabilities from nodes in the queue until no more capabilities can be added.
         propagate();
-
-        // Revoke PROCESS_CAPABILITY_BFSL for nodes whose procState is worse than BFGS.
-        for (int i = 0, size = reachableNodes.size(); i < size; i++) {
-            revokeBfslCapability(reachableNodes.get(i));
-        }
     }
 
     /**
@@ -647,9 +630,6 @@ final class CapabilityController {
         // capabilities can be added.
         enqueueNode(systemNode);
         propagate();
-
-        // Revoke PROCESS_CAPABILITY_BFSL for nodes whose procState is worse than BFGS.
-        systemNode.forEachOutgoingEdge(sRevokeTargetBfslConsumer);
     }
 
     /**
