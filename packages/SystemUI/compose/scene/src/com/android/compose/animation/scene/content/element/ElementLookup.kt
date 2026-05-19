@@ -49,11 +49,11 @@ internal abstract class ElementLookup(val key: ElementKey) {
 }
 
 internal fun ElementLookup(element: Element): ElementLookup {
-    return if (element.key is MovableElementKey) {
-        MovableElementLookup(element.key)
-    } else {
-        DefaultElementLookup(element)
-    }
+    // We can use the DefaultElementLookup even for MovableElements here because this is only used
+    // when we are in the layout/draw phase which works identical for MovableElements. The
+    // DefaultElementLookup is slightly more efficient than the MovableElementLookup which needs
+    // to be used during composition.
+    return DefaultElementLookup(element)
 }
 
 internal class DefaultElementLookup(private val element: Element) : ElementLookup(element.key) {

@@ -25,6 +25,11 @@ internal fun shouldPlaceSharedElement(
     elementKey: ElementKey,
     transition: TransitionState.Transition,
 ): Boolean {
+    if (!isLocalOrAncestorTransition(layoutImpl, transition)) {
+        // If it is not a local nor ancestor transition, it has to be a nested child transition,
+        // then this content isn't responsible for it.
+        return false
+    }
     val contentPicker = elementKey.contentPicker
     val pickedContent =
         contentPicker.contentDuringTransition(
@@ -39,6 +44,15 @@ internal fun shouldPlaceSharedElement(
             "isAncestor=${layoutImpl.isAncestorContent(pickedContent)} "
     }
     return pickedContent == content || layoutImpl.isAncestorContent(pickedContent)
+}
+
+private fun isLocalOrAncestorTransition(
+    layoutImpl: SceneTransitionLayoutImpl,
+    transition: TransitionState.Transition,
+): Boolean {
+    return layoutImpl.isLocalContent(transition.fromContent) ||
+        layoutImpl.isAncestorContent(transition.fromContent) ||
+        layoutImpl.isAncestorContent(transition.toContent)
 }
 
 internal fun isSharedElementEnabled(
