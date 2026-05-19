@@ -62,6 +62,7 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.ElementScope
 import com.android.compose.animation.scene.ElementStateScope
 import com.android.compose.animation.scene.ElementWithValues
+import com.android.compose.animation.scene.Flags
 import com.android.compose.animation.scene.InternalContentScope
 import com.android.compose.animation.scene.MovableElement
 import com.android.compose.animation.scene.MovableElementContentScope
@@ -79,6 +80,7 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateSharedValueAsState
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.effect.GestureEffect
 import com.android.compose.animation.scene.element
@@ -86,6 +88,8 @@ import com.android.compose.animation.scene.elementAlpha
 import com.android.compose.animation.scene.elementStateWithInterruption
 import com.android.compose.animation.scene.getAllNestedTransitionStates
 import com.android.compose.animation.scene.getScale
+import com.android.compose.animation.scene.util.Cache
+import com.android.compose.animation.scene.util.ReferenceCache
 import com.android.compose.gesture.NestedScrollControlState
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.gesture.nestedScrollController
@@ -315,6 +319,8 @@ internal class ContentScopeImpl(
     override val horizontalOverscrollEffect: OverscrollEffect
         get() = content.horizontalEffects.overscrollEffect
 
+    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+
     override fun Modifier.element(key: ElementKey): Modifier {
         return element(layoutImpl, content, key, currentTransitionStates)
     }
@@ -459,12 +465,7 @@ internal class ContentScopeImpl(
     override fun ElementKey.currentAlpha(): Float? {
         val element = layoutImpl.elements[this] ?: return null
         val stateInContent = element.stateByContent[contentKey] ?: return null
-        val elementState =
-            elementStateWithInterruption(
-                layoutImpl,
-                element,
-                getAllNestedTransitionStates(layoutImpl),
-            ) ?: return null
+        val elementState = getElementState(element) ?: return null
         val transition = elementState as? TransitionState.Transition
         return elementAlpha(layoutImpl, element, transition, stateInContent)
     }
@@ -472,14 +473,21 @@ internal class ContentScopeImpl(
     override fun ElementKey.currentScale(): Scale? {
         val element = layoutImpl.elements[this] ?: return null
         val stateInContent = element.stateByContent[contentKey] ?: return null
-        val elementState =
+        val elementState = getElementState(element) ?: return null
+        val transition = elementState as? TransitionState.Transition
+        return getScale(layoutImpl, element, transition, stateInContent)
+    }
+
+    private fun getElementState(element: Element): TransitionState? {
+        return if (Flags.redesignElementState()) {
+            elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
+        } else {
             elementStateWithInterruption(
                 layoutImpl,
                 element,
                 getAllNestedTransitionStates(layoutImpl),
-            ) ?: return null
-        val transition = elementState as? TransitionState.Transition
-        return getScale(layoutImpl, element, transition, stateInContent)
+            )
+        }
     }
 }
 
