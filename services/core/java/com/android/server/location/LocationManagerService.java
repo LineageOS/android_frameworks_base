@@ -84,6 +84,7 @@ import android.location.provider.ProviderProperties;
 import android.location.provider.ReverseGeocodeRequest;
 import android.location.util.identity.CallerIdentity;
 import android.os.Binder;
+import android.os.Handler;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.ICancellationSignal;
@@ -259,6 +260,7 @@ public class LocationManagerService extends ILocationManager.Stub implements
     private final Context mContext;
     private final Injector mInjector;
     private final LocalService mLocalService;
+    private final Handler mHandler;
 
     private final GeofenceManager mGeofenceManager;
     private volatile @Nullable GnssManagerService mGnssManagerService = null;
@@ -294,6 +296,7 @@ public class LocationManagerService extends ILocationManager.Stub implements
         mContext = context.createAttributionContext(ATTRIBUTION_TAG);
         mInjector = injector;
         mLocalService = new LocalService();
+        mHandler = FgThread.getHandler();
         LocalServices.addService(LocationManagerInternal.class, mLocalService);
 
         mGeofenceManager = new GeofenceManager(mContext, injector);
@@ -905,8 +908,17 @@ public class LocationManagerService extends ILocationManager.Stub implements
         ActivityManagerInternal managerInternal =
                 LocalServices.getService(ActivityManagerInternal.class);
         if (managerInternal != null) {
-            managerInternal.logFgsApiBegin(ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
-                    Binder.getCallingUid(), Binder.getCallingPid());
+            if (Flags.asynchronousFgsLoggingLms()) {
+                // Capture identity before posting to avoid using system_server identity in handler
+                final int callingUid = Binder.getCallingUid();
+                final int callingPid = Binder.getCallingPid();
+                mHandler.post(() -> managerInternal.logFgsApiBegin(
+                        ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
+                        callingUid, callingPid));
+            } else {
+                managerInternal.logFgsApiBegin(ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
+                        Binder.getCallingUid(), Binder.getCallingPid());
+            }
         }
         CallerIdentity identity = CallerIdentity.fromBinder(mContext, packageName, attributionTag,
                 listenerId);
@@ -1076,8 +1088,17 @@ public class LocationManagerService extends ILocationManager.Stub implements
         ActivityManagerInternal managerInternal =
                 LocalServices.getService(ActivityManagerInternal.class);
         if (managerInternal != null) {
-            managerInternal.logFgsApiEnd(ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
-                            Binder.getCallingUid(), Binder.getCallingPid());
+            if (Flags.asynchronousFgsLoggingLms()) {
+                // Capture identity before posting
+                final int callingUid = Binder.getCallingUid();
+                final int callingPid = Binder.getCallingPid();
+                mHandler.post(() -> managerInternal.logFgsApiEnd(
+                        ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
+                        callingUid, callingPid));
+            } else {
+                managerInternal.logFgsApiEnd(ActivityManager.FOREGROUND_SERVICE_API_TYPE_LOCATION,
+                        Binder.getCallingUid(), Binder.getCallingPid());
+            }
         }
         for (LocationProviderManager manager : mProviderManagers) {
             manager.unregisterLocationRequest(listener);
