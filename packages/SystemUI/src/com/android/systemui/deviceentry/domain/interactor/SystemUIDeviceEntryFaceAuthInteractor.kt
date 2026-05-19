@@ -424,7 +424,10 @@ constructor(
 
     private val faceAuthenticationStatusOverride = MutableStateFlow<FaceAuthenticationStatus?>(null)
 
-    /** Provide the status of face authentication */
+    /**
+     * Provide the status of face authentication after some filtering & processing. For raw
+     * authentication statuses, see [DeviceEntryFaceAuthRepository.authenticationStatus].
+     */
     override val authenticationStatus =
         merge(
             faceAuthenticationStatusOverride.filterNotNull(),
