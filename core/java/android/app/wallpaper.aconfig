@@ -43,3 +43,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "clock_manager_service"
+  namespace: "systemui"
+  description: "Enable framework clock manager service."
+  bug: "503780073"
+}
