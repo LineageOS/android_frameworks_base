@@ -25,10 +25,8 @@ import com.android.systemui.volume.domain.interactor.AudioSharingInteractor
 import com.android.systemui.volume.domain.model.AudioOutputDevice
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.MediaOutputComponentModel
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
-import com.android.systemui.volume.panel.component.mediaoutput.shared.model.SessionWithPlaybackState
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
 import com.android.systemui.volume.panel.shared.model.Result
-import com.android.systemui.volume.panel.shared.model.filterData
 import com.android.systemui.volume.panel.shared.model.wrapInResult
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 
 /** Gathers together a domain state for the Media Output Volume Panel component. */
@@ -50,27 +47,11 @@ class MediaOutputComponentInteractor
 constructor(
     @param:Application private val context: Context,
     @param:VolumePanelScope private val coroutineScope: CoroutineScope,
-    private val mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     audioOutputInteractor: AudioOutputInteractor,
     audioModeInteractor: AudioModeInteractor,
     mediaOutputInteractor: MediaOutputInteractor,
     audioSharingInteractor: AudioSharingInteractor,
 ) {
-
-    private val sessionWithPlaybackState: StateFlow<Result<SessionWithPlaybackState?>> =
-        mediaOutputInteractor.activeMediaDeviceSessions
-            .defaultSession()
-            .flatMapLatest { session ->
-                if (session == null) {
-                    flowOf(null)
-                } else {
-                    mediaDeviceSessionInteractor.playbackState(session).mapNotNull { playback ->
-                        playback?.let { SessionWithPlaybackState(session, playback.isActive) }
-                    }
-                }
-            }
-            .wrapInResult()
-            .stateIn(coroutineScope, SharingStarted.Eagerly, Result.Loading())
 
     private val currentAudioDevice: Flow<AudioOutputDevice> =
         audioOutputInteractor.currentAudioDevice.filter { it !is AudioOutputDevice.Unavailable }
@@ -95,8 +76,9 @@ constructor(
                         )
                     )
                 } else {
-                    sessionWithPlaybackState.filterData().map { sessionWithPlaybackState ->
-                        if (sessionWithPlaybackState == null) {
+                    mediaOutputInteractor.activeMediaDeviceSessions.defaultSession().map { session
+                        ->
+                        if (session == null) {
                             MediaOutputComponentModel.Idle(
                                 device = currentAudioDevice,
                                 isInAudioSharing = isInAudioSharing,
@@ -105,8 +87,8 @@ constructor(
                             )
                         } else {
                             MediaOutputComponentModel.MediaSession(
-                                session = sessionWithPlaybackState.session,
-                                isPlaybackActive = sessionWithPlaybackState.isPlaybackActive,
+                                session = session,
+                                isPlaybackActive = session.playbackState?.isActive == true,
                                 device = currentAudioDevice,
                                 isInAudioSharing = isInAudioSharing,
                                 canOpenAudioSwitcher =

@@ -25,7 +25,6 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
 import com.android.systemui.volume.localMediaController
 import com.android.systemui.volume.localPlaybackInfo
-import com.android.systemui.volume.localPlaybackStateBuilder
 import com.android.systemui.volume.mediaControllerRepository
 import com.android.systemui.volume.mediaDeviceSessionInteractor
 import com.android.systemui.volume.mediaOutputInteractor
@@ -67,18 +66,5 @@ class MediaDeviceSessionInteractorTest : SysuiTestCase() {
             val info by collectLastValue(underTest.playbackInfo(session!!))
 
             assertThat(info).isEqualTo(localMediaController.playbackInfo)
-        }
-
-    @Test
-    fun playbackState_returnsPlaybackState() =
-        kosmos.runTest {
-            whenever(localMediaController.playbackState)
-                .thenReturn(localPlaybackStateBuilder.build())
-            val session by
-                collectLastValue(mediaOutputInteractor.activeMediaDeviceSessions.defaultSession())
-
-            val state by collectLastValue(underTest.playbackState(session!!))
-
-            assertThat(state).isEqualTo(localMediaController.playbackState)
         }
 }

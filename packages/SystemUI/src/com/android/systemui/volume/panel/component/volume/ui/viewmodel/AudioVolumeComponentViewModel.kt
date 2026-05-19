@@ -21,7 +21,6 @@ import com.android.settingslib.volume.domain.interactor.AudioModeInteractor
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaDeviceSessionInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
-import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
 import com.android.systemui.volume.panel.component.volume.domain.interactor.AudioSlidersInteractor
 import com.android.systemui.volume.panel.component.volume.domain.model.SliderType
@@ -69,15 +68,8 @@ constructor(
     private val isActive: Flow<Boolean?> =
         combine(
                 audioModeInteractor.isOngoingCall,
-                mediaOutputInteractor.activeMediaDeviceSessions.defaultSession().flatMapLatest {
-                    session ->
-                    if (session == null) {
-                        flowOf(false)
-                    } else {
-                        mediaDeviceSessionInteractor.playbackState(session).map {
-                            it?.isActive == true
-                        }
-                    }
+                mediaOutputInteractor.activeMediaDeviceSessions.map {
+                    it.default?.playbackState?.isActive == true
                 },
             ) { isOngoingCall, isPlaybackActive ->
                 isOngoingCall || isPlaybackActive
