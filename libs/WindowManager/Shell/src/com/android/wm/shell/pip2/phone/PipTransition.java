@@ -262,8 +262,12 @@ public class PipTransition extends PipTransitionController implements
         if (wct == null) {
             return;
         }
-        mBoundsChangeTransition = mTransitions.startTransition(TRANSIT_PIP_BOUNDS_CHANGE, wct,
-                this);
+        // For transitions involving a bubble, pass null to use the default flow
+        // TaskviewTransition is expected to handle the bubble part, then this class handles the PiP
+        Transitions.TransitionHandler handler =
+                com.android.wm.shell.Flags.fixPipWithBubbleTransition() ? null : this;
+        mBoundsChangeTransition =
+                mTransitions.startTransition(TRANSIT_PIP_BOUNDS_CHANGE, wct, handler);
         mBoundsChangeDuration = duration;
     }
 
