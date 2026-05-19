@@ -423,6 +423,10 @@ constructor(
         private var previousCornerRadii = FloatArray(8)
 
         override fun draw(canvas: Canvas) {
+            // With empty bounds, nothing is drawn. In this case, avoid updating the wrapped
+            // drawable, so the ghost view still draws its background if needed.
+            if (bounds.isEmpty) return
+
             val wrapped = this.wrapped ?: return
 
             wrapped.copyBounds(previousBounds)
