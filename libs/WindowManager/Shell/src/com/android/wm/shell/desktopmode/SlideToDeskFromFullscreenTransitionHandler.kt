@@ -25,6 +25,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
@@ -163,6 +164,19 @@ class SlideToDeskFromFullscreenTransitionHandler(
                 setPosition(it.leash, deskStartBounds.left.toFloat(), deskStartBounds.top.toFloat())
             }
             change.deskTasks.forEach { c -> setAlpha(c.leash, 0f) }
+
+            if (Flags.enableSlideToDeskWallpaperFix()) {
+                change.wallpaperChange?.let {
+                    show(it.leash)
+                    setAlpha(it.leash, 1f)
+                    setPosition(it.leash, 0f, 0f)
+                }
+                change.homeChange?.let {
+                    show(it.leash)
+                    setAlpha(it.leash, 1f)
+                    setPosition(it.leash, 0f, 0f)
+                }
+            }
             apply()
         }
 
@@ -337,6 +351,8 @@ class SlideToDeskFromFullscreenTransitionHandler(
         val deskChange = info.changes.find { c -> c.taskInfo?.taskId in parentIds }
         val deskId = deskChange?.taskInfo?.taskId ?: -1
         val deskTasks = info.changes.filter { c -> c.taskInfo?.parentTaskId == deskId }
+        val homeChange = info.changes.find { TransitionUtil.isHomeOrRecentsTask(it.taskInfo) }
+        val wallpaperChange = info.changes.find { TransitionUtil.isWallpaper(it) }
 
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
@@ -351,11 +367,15 @@ class SlideToDeskFromFullscreenTransitionHandler(
             TAG,
             deskTasks.map { it.taskInfo?.taskId }.toString(),
         )
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Home task: %d", TAG, homeChange?.taskInfo?.taskId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Wallpaper found = %b", TAG, wallpaperChange != null)
 
         return FullscreenToDeskBoundsChange(
             fullscreenChange = fullscreenChange,
             deskChange = deskChange,
             deskTasks = deskTasks,
+            homeChange = homeChange,
+            wallpaperChange = wallpaperChange,
         )
     }
 
@@ -363,6 +383,8 @@ class SlideToDeskFromFullscreenTransitionHandler(
         val fullscreenChange: TransitionInfo.Change,
         val deskChange: TransitionInfo.Change?,
         val deskTasks: List<TransitionInfo.Change>,
+        val homeChange: TransitionInfo.Change?,
+        val wallpaperChange: TransitionInfo.Change?,
     ) {
         val animatingFullscreenBounds = Rect(fullscreenChange.startAbsBounds)
         val animatingDeskBounds = Rect(deskChange?.startAbsBounds)
