@@ -16,23 +16,59 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.graphics.RectF
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
 class LargeScreenStatusBarViewModel
 @AssistedInject
-constructor(@Assisted val displayId: Int, private val sceneInteractor: SceneInteractor) :
-    HydratedActivatable(enableEnqueuedActivations = true) {
+constructor(
+    @Assisted val displayId: Int,
+    private val sceneInteractor: SceneInteractor,
+    private val quickActionsInteractor: QuickActionsInteractor,
+    private val calendarPopupViewModelFactory: CalendarPopupViewModel.Factory,
+    @DisplayAware private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
+) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     /** True if the DesktopStatusBar should be visible. */
     val isVisible: Boolean by derivedStateOf {
         Overlays.Bouncer !in sceneInteractor.currentOverlaysAsState
+    }
+
+    // TODO(b/514840286): Create Snapshot State for
+    // homeStatusBarVisibilityInteractor.isShadeWindowOnThisDisplay
+    private val isShadeWindowOnThisDisplay: Boolean by
+        homeStatusBarVisibilityInteractor.isShadeWindowOnThisDisplay.hydratedStateOf(
+            initialValue = false
+        )
+
+    /** Whether the date time chip should be highlighted. */
+    val isDateTimeChipHighlighted: Boolean by derivedStateOf {
+        quickActionsInteractor.activePanel?.chipId == QuickActionChipId.Calendar &&
+            isShadeWindowOnThisDisplay
+    }
+
+    /** Notifies that the date time chip was clicked. */
+    fun onDateTimeChipClicked(anchorBounds: RectF) {
+        quickActionsInteractor.toggle(
+            QuickActionPanelModel(
+                chipId = QuickActionChipId.Calendar,
+                anchorBounds = anchorBounds,
+                panelContentViewModelFactory = calendarPopupViewModelFactory,
+            )
+        )
     }
 
     /** Inject this to create the display-dependent view model */

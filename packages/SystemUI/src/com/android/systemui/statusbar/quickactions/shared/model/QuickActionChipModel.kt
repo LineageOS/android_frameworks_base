@@ -43,6 +43,8 @@ sealed class QuickActionChipId(val value: String) {
     data object ScreenRecording : QuickActionChipId("ScreenRecording")
 
     data object ContextualCursor : QuickActionChipId("ContextualCursor")
+
+    data object Calendar : QuickActionChipId("Calendar")
 }
 
 /**

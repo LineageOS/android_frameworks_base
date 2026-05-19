@@ -446,6 +446,13 @@ flag {
 }
 
 flag {
+   name: "enable_desktop_calendar_overlay"
+   namespace: "systemui"
+   description: "Enables showing the calendar overlay from the desktop status bar's date/time chip."
+   bug: "505449425"
+}
+
+flag {
    name: "enable_desktop_growth"
    namespace: "systemui"
    description: "Enables the growth framework for desktop."
