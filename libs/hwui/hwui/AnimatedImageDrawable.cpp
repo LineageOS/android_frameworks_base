@@ -270,7 +270,7 @@ void AnimatedImageDrawable::onDraw(SkCanvas* canvas) {
     }
 }
 
-int AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
+std::chrono::milliseconds AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
     // Store the matrix used to handle bounds and mirroring separate from the
     // canvas. We may need to invert the matrix to determine the proper bounds
     // to pass to saveLayer, and this matrix (as opposed to, potentially, the
@@ -303,7 +303,7 @@ int AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
         // to redraw.
         std::unique_lock lock{mImageLock};
         canvas->drawDrawable(mSkAnimatedImage.get());
-        return 0;
+        return std::chrono::milliseconds(0);
     }
 
     if (mStarting) {
@@ -354,7 +354,7 @@ int AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
     if (update) {
         if (durationMS == SkAnimatedImage::kFinished) {
             mRunning = false;
-            return SkAnimatedImage::kFinished;
+            return std::chrono::milliseconds(SkAnimatedImage::kFinished);
         }
 
         const nsecs_t timeToShowCurrentSnapshot = mTimeToShowNextSnapshot;
@@ -365,7 +365,7 @@ int AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
         }
     }
 
-    return ns2ms(mTimeToShowNextSnapshot - mCurrentTime);
+    return std::chrono::milliseconds(ns2ms(mTimeToShowNextSnapshot - mCurrentTime));
 }
 
 SkRect AnimatedImageDrawable::onGetBounds() {

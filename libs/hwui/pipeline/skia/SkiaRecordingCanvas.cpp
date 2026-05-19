@@ -350,10 +350,11 @@ void SkiaRecordingCanvas::drawNinePatch(Bitmap& bitmap, const Res_png_9patch& ch
     handleMutableImages(bitmap, payload);
 }
 
-double SkiaRecordingCanvas::drawAnimatedImage(AnimatedImageDrawable* animatedImage) {
+std::chrono::milliseconds SkiaRecordingCanvas::drawAnimatedImage(
+        AnimatedImageDrawable* animatedImage) {
     drawDrawable(animatedImage);
     mDisplayList->mAnimatedImages.push_back(animatedImage);
-    return 0;
+    return std::chrono::milliseconds(0);
 }
 
 void SkiaRecordingCanvas::drawMesh(const Mesh& mesh, sk_sp<SkBlender> blender, const Paint& paint) {

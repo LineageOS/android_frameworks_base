@@ -805,7 +805,7 @@ void SkiaCanvas::drawNinePatch(Bitmap& bitmap, const Res_png_9patch& chunk, floa
     });
 }
 
-double SkiaCanvas::drawAnimatedImage(AnimatedImageDrawable* imgDrawable) {
+std::chrono::milliseconds SkiaCanvas::drawAnimatedImage(AnimatedImageDrawable* imgDrawable) {
     return imgDrawable->drawStaging(mCanvas);
 }
 

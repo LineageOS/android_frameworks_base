@@ -134,7 +134,7 @@ static jlong AnimatedImageDrawable_nDraw(JNIEnv* env, jobject /*clazz*/, jlong n
                                          jlong canvasPtr) {
     auto* drawable = reinterpret_cast<AnimatedImageDrawable*>(nativePtr);
     auto* canvas = reinterpret_cast<Canvas*>(canvasPtr);
-    return (jlong) canvas->drawAnimatedImage(drawable);
+    return canvas->drawAnimatedImage(drawable).count();
 }
 
 static void AnimatedImageDrawable_nSetAlpha(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
