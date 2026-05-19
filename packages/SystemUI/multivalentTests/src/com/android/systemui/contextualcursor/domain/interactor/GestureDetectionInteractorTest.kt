@@ -215,13 +215,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             val points =
                 listOf(
                     Pair(0f, 0f), // T=0
-                    Pair(100f, 100f), // T=10
-                    Pair(0f, 0f), // T=20, Turn 1
-                    Pair(100f, 100f), // T=30, Turn 2
-                    Pair(x, y), // T=40, Turn 3 -> Trigger!
+                    Pair(100f, 100f), // T=150
+                    Pair(0f, 0f), // T=300, Turn 1. Freq = 1/300 = 0.0033 < 0.005.
+                    Pair(100f, 100f), // T=450, Turn 2. Freq = 2/450 = 0.0044 < 0.005.
+                    Pair(x, y), // T=600, Turn 3. Freq = 3/600 = 0.005. Trigger!
                 )
 
-            simulateCursorMovement(points)
+            simulateCursorMovement(points, timeStepMs = 150)
 
             verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), eq(x), eq(y))
         }
@@ -386,7 +386,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
 
-            // Increase required turn count above what pointsSimple provides.
+            // Change the required turn count such that the test data should no longer pass.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT,
@@ -396,6 +396,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             fakeExecutor.runAllReady()
             assertThat(repository.parameters.v2.level2.minTurnCount).isEqualTo(6)
 
+            // Verify that the test data doesn't pass with the new thresholds.
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
