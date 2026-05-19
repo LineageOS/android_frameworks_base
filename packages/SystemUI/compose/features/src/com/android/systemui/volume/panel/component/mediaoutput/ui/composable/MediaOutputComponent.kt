@@ -29,6 +29,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,16 +42,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,7 +70,6 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.toColor
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileDetailsEntryTightCornerRadius
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import com.android.systemui.volume.panel.component.mediaoutput.ui.viewmodel.ConnectedDeviceViewModel
 import com.android.systemui.volume.panel.component.mediaoutput.ui.viewmodel.DeviceIconViewModel
@@ -93,50 +97,56 @@ class MediaOutputComponent @Inject constructor(private val viewModel: MediaOutpu
         val clickLabel = stringResource(R.string.volume_panel_enter_media_output_settings)
         val enabled: Boolean by viewModel.enabled.collectAsStateWithLifecycle()
         val style = MediaStreamStyle.style(isExpandedAudioTileDetailsView)
+        val interactionSource = remember { MutableInteractionSource() }
+        val shape = RoundedCornerShape(TileDetailsEntryTightCornerRadius)
 
-        Expandable(
-            modifier =
-                modifier
-                    .borderOnFocus(
-                        MaterialTheme.colorScheme.secondary,
-                        CornerSize(TileDetailsEntryTightCornerRadius),
-                    )
-                    .fillMaxWidth()
-                    // In most cases the height is expected to be equal to the height dimension's
-                    // value, but it is set as the minimum here so that the tile can resize if
-                    // necessary for larger font or display sizes.
-                    .heightIn(min = dimensionResource(R.dimen.volume_panel_audio_tile_height))
-                    .semantics {
-                        role = Role.Button
-                        liveRegion = LiveRegionMode.Polite
-                        this.onClick(label = clickLabel) {
-                            viewModel.onBarClick(null)
-                            true
-                        }
+        // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled
+        CompositionLocalProvider(
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+        ) {
+            Expandable(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        // In most cases the height is expected to be equal to the height
+                        // dimension's value, but it is set as the minimum here so that the tile can
+                        // resize if necessary for larger font or display sizes.
+                        .heightIn(min = dimensionResource(R.dimen.volume_panel_audio_tile_height))
+                        .clip(shape)
+                        .indication(interactionSource, ripple(focusRingShape = shape))
+                        .semantics {
+                            role = Role.Button
+                            liveRegion = LiveRegionMode.Polite
+                            this.onClick(label = clickLabel) {
+                                viewModel.onBarClick(null)
+                                true
+                            }
+                        },
+                color = style.backgroundColor,
+                shape = shape,
+                useModifierBasedImplementation = true,
+                interactionSource = interactionSource,
+                onClick =
+                    if (enabled) {
+                        { viewModel.onBarClick(it) }
+                    } else {
+                        null
                     },
-            color = style.backgroundColor,
-            shape = RoundedCornerShape(12.dp),
-            useModifierBasedImplementation = true,
-            onClick =
-                if (enabled) {
-                    { viewModel.onBarClick(it) }
-                } else {
-                    null
-                },
-        ) { _ ->
-            Row(
-                modifier = Modifier.wrapContentHeight(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                connectedDeviceViewModel?.let {
-                    ConnectedDeviceText(
-                        it,
-                        Modifier.weight(1f).padding(start = style.paddingStart),
-                        style,
-                    )
-                }
+            ) { _ ->
+                Row(
+                    modifier = Modifier.wrapContentHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    connectedDeviceViewModel?.let {
+                        ConnectedDeviceText(
+                            it,
+                            Modifier.weight(1f).padding(start = style.paddingStart),
+                            style,
+                        )
+                    }
 
-                deviceIconViewModel?.let { ConnectedDeviceIcon(it) }
+                    deviceIconViewModel?.let { ConnectedDeviceIcon(it) }
+                }
             }
         }
     }
