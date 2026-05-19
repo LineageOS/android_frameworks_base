@@ -816,7 +816,7 @@ public final class DisplayManager {
      * UI slider will show the same value. It gets converted from the user-perception scale to
      * the power scale and mapped to the current brightness range. The current brightness range may
      * change over time depending on the device state (such as the brightness of the ambient
-     * environment). When this type of used, 0 and 100 map to the current brightness minimum and
+     * environment). When this type is used, 0 and 100 map to the current brightness minimum and
      * maximum respectively.
      */
     public static final int BRIGHTNESS_UNIT_PERCENTAGE = 1;
