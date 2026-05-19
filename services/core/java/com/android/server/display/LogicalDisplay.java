@@ -862,6 +862,16 @@ final class LogicalDisplay {
                         + "txId = " + transactionId);
             });
         }
+
+        if (com.android.server.display.feature.flags.Flags.showCursorOnSecureMirrors()) {
+            boolean isSecure = (displayDeviceInfo.flags & DisplayDeviceInfo.FLAG_SECURE) != 0;
+            boolean isMirrored = !hasContentLocked();
+            int mask = 0;
+            if (!isSecure && isMirrored) {
+                mask |= android.gui.CompositionFilterFlag.FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY;
+            }
+            device.setDisplayExclusionMaskLocked(t, mask);
+        }
         device.configureSurfaceLocked(t);
     }
 

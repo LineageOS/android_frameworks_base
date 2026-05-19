@@ -203,8 +203,10 @@ void PointerController::setSpots(const PointerCoords* spotCoords, const uint32_t
     }
     bool skipScreenshot = mLocked.displaysToSkipScreenshot.find(displayId) !=
             mLocked.displaysToSkipScreenshot.end();
+    bool skipOnUnsecureMirroredDisplay = mLocked.displaysToSkipOnUnsecureMirrored.find(displayId) !=
+            mLocked.displaysToSkipOnUnsecureMirrored.end();
     mLocked.spotControllers.at(displayId).setSpots(outSpotCoords.data(), spotIdToIndex, spotIdBits,
-                                                   skipScreenshot);
+                                                   skipScreenshot, skipOnUnsecureMirroredDisplay);
 }
 
 void PointerController::clearSpots() {
@@ -275,6 +277,28 @@ void PointerController::clearSkipScreenshotFlags() {
     std::scoped_lock lock(getLock());
     mLocked.displaysToSkipScreenshot.clear();
     mCursorController.setSkipScreenshot(false);
+}
+
+/*
+ * A single PointerController instance can manage touch spots across multiple displays.
+ * Therefore, PointerController must track skip flags per display so that touch spots
+ * on a given display are correctly hidden. MouseCursorController, however, manages a
+ * single mouse cursor sprite which can only be on one display at a time. When this
+ * method is called, PointerController simply enables the skip flag on the
+ * MouseCursorController, and SurfaceFlinger handles hiding the sprite if its current
+ * display is mirrored unsecurely.
+ */
+void PointerController::setSkipOnUnsecureMirroredDisplayFlagForDisplay(
+        ui::LogicalDisplayId displayId) {
+    std::scoped_lock lock(getLock());
+    mLocked.displaysToSkipOnUnsecureMirrored.insert(displayId);
+    mCursorController.setSkipOnUnsecureMirroredDisplay(true);
+}
+
+void PointerController::clearSkipOnUnsecureMirroredDisplayFlags() {
+    std::scoped_lock lock(getLock());
+    mLocked.displaysToSkipOnUnsecureMirrored.clear();
+    mCursorController.setSkipOnUnsecureMirroredDisplay(false);
 }
 
 ui::Transform PointerController::getDisplayTransform() const {

@@ -32,7 +32,7 @@ public:
     TouchSpotController(ui::LogicalDisplayId displayId, PointerControllerContext& context);
     ~TouchSpotController();
     void setSpots(const PointerCoords* spotCoords, const uint32_t* spotIdToIndex,
-                  BitSet32 spotIdBits, bool skipScreenshot);
+                  BitSet32 spotIdBits, bool skipScreenshot, bool skipOnUnsecureMirroredDisplay);
     void clearSpots();
 
     void reloadSpotResources();
@@ -60,7 +60,7 @@ private:
                 mLastIcon(nullptr) {}
 
         void updateSprite(const SpriteIcon* icon, float x, float y, ui::LogicalDisplayId displayId,
-                          bool skipScreenshot);
+                          bool skipScreenshot, bool skipOnUnsecureMirroredDisplay);
         void dump(std::string& out, const char* prefix = "") const;
 
     private:

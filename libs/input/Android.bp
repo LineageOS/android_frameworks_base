@@ -39,6 +39,7 @@ cc_library_shared {
     ],
 
     shared_libs: [
+        "android.server.display.flags-aconfig-cc",
         "libandroid_runtime",
         "libbinder",
         "libcutils",

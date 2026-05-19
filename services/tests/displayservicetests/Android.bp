@@ -24,6 +24,7 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.rules",
         "compatibility-device-util-axt",
+        "display_flags_lib",
         "flag-junit",
         "frameworks-base-testutils",
         "junit",

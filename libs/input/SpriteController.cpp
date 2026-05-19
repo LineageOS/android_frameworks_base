@@ -21,10 +21,13 @@
 
 #include <android-base/logging.h>
 #include <android/gui/CompositionFilterFlag.h>
+#include <com_android_server_display_feature_flags.h>
 #include <gui/Surface.h>
 #include <utils/String8.h>
 
 namespace android {
+
+namespace display_flags = com::android::server::display::feature::flags;
 
 // --- SpriteController ---
 
@@ -129,7 +132,10 @@ void SpriteController::doUpdateSprites() {
             update.state.surfaceVisible = false;
             update.state.surfaceControl =
                     obtainSurface(update.state.surfaceWidth, update.state.surfaceHeight,
-                                  update.state.displayId, update.state.skipScreenshot);
+                                  update.state.displayId,
+                                  display_flags::show_cursor_on_secure_mirrors()
+                                          ? update.state.skipOnUnsecureMirroredDisplay
+                                          : update.state.skipScreenshot);
             if (update.state.surfaceControl != NULL) {
                 update.surfaceChanged = surfaceChanged = true;
             }
@@ -205,11 +211,7 @@ void SpriteController::doUpdateSprites() {
         bool becomingHidden = !wantSurfaceVisibleAndDrawn && update.state.surfaceVisible;
         if (update.state.surfaceControl != NULL &&
             (becomingVisible || becomingHidden ||
-             (wantSurfaceVisibleAndDrawn &&
-              (update.state.dirty &
-               (DIRTY_ALPHA | DIRTY_POSITION | DIRTY_TRANSFORMATION_MATRIX | DIRTY_LAYER |
-                DIRTY_VISIBILITY | DIRTY_HOTSPOT | DIRTY_DISPLAY_ID | DIRTY_ICON_STYLE |
-                DIRTY_DRAW_DROP_SHADOW | DIRTY_SKIP_SCREENSHOT))))) {
+             (wantSurfaceVisibleAndDrawn && (update.state.dirty & ~DIRTY_BITMAP)))) {
             needApplyTransaction = true;
 
             if (wantSurfaceVisibleAndDrawn
@@ -259,12 +261,27 @@ void SpriteController::doUpdateSprites() {
                 t.setLayer(update.state.surfaceControl, update.state.layer);
             }
 
-            if (wantSurfaceVisibleAndDrawn &&
-                (becomingVisible || (update.state.dirty & DIRTY_SKIP_SCREENSHOT))) {
-                int32_t flags =
-                        update.state.skipScreenshot ? ISurfaceComposerClient::eSkipScreenshot : 0;
-                t.setFlags(update.state.surfaceControl, flags,
-                           ISurfaceComposerClient::eSkipScreenshot);
+            if (display_flags::show_cursor_on_secure_mirrors()) {
+                if (wantSurfaceVisibleAndDrawn &&
+                    (becomingVisible ||
+                     (update.state.dirty & DIRTY_SKIP_ON_UNSECURE_MIRRORED_DISPLAY))) {
+                    uint32_t flags =
+                            static_cast<uint32_t>(gui::CompositionFilterFlag::FLAG_MOUSE_CURSOR);
+                    if (update.state.skipOnUnsecureMirroredDisplay) {
+                        flags |= static_cast<uint32_t>(
+                                gui::CompositionFilterFlag::FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY);
+                    }
+                    t.setCompositionFilterFlag(update.state.surfaceControl, flags);
+                }
+            } else {
+                if (wantSurfaceVisibleAndDrawn &&
+                    (becomingVisible || (update.state.dirty & DIRTY_SKIP_SCREENSHOT))) {
+                    int32_t flags = update.state.skipScreenshot
+                            ? ISurfaceComposerClient::eSkipScreenshot
+                            : 0;
+                    t.setFlags(update.state.surfaceControl, flags,
+                               ISurfaceComposerClient::eSkipScreenshot);
+                }
             }
 
             if (becomingVisible) {
@@ -350,8 +367,10 @@ sp<SurfaceControl> SpriteController::obtainSurface(int32_t width, int32_t height
     }
 
     int32_t createFlags = ISurfaceComposerClient::eHidden | ISurfaceComposerClient::eCursorWindow;
-    if (hideOnMirrored) {
-        createFlags |= ISurfaceComposerClient::eSkipScreenshot;
+    if (!display_flags::show_cursor_on_secure_mirrors()) {
+        if (hideOnMirrored) {
+            createFlags |= ISurfaceComposerClient::eSkipScreenshot;
+        }
     }
     const sp<SurfaceControl> surfaceControl =
             mSurfaceComposerClient->createSurface(String8("Sprite"), width, height,
@@ -362,12 +381,16 @@ sp<SurfaceControl> SpriteController::obtainSurface(int32_t width, int32_t height
         return nullptr;
     }
 
-    const status_t status =
-            SurfaceComposerClient::Transaction()
-                    .setCompositionFilterFlag(surfaceControl,
-                                              static_cast<uint32_t>(gui::CompositionFilterFlag::
-                                                                            FLAG_MOUSE_CURSOR))
-                    .apply();
+    uint32_t flags = static_cast<uint32_t>(gui::CompositionFilterFlag::FLAG_MOUSE_CURSOR);
+    if (display_flags::show_cursor_on_secure_mirrors()) {
+        if (hideOnMirrored) {
+            flags |= static_cast<uint32_t>(
+                    gui::CompositionFilterFlag::FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY);
+        }
+    }
+    const status_t status = SurfaceComposerClient::Transaction()
+                                    .setCompositionFilterFlag(surfaceControl, flags)
+                                    .apply();
     if (status != OK) {
         ALOGE("Error applying CompositionFilterFlag transaction: %d", status);
     }
@@ -501,6 +524,15 @@ void SpriteController::SpriteImpl::setSkipScreenshot(bool skip) {
     if (mLocked.state.skipScreenshot != skip) {
         mLocked.state.skipScreenshot = skip;
         invalidateLocked(DIRTY_SKIP_SCREENSHOT);
+    }
+}
+
+void SpriteController::SpriteImpl::setSkipOnUnsecureMirroredDisplay(bool skip) {
+    AutoMutex _l(mController.mLock);
+
+    if (mLocked.state.skipOnUnsecureMirroredDisplay != skip) {
+        mLocked.state.skipOnUnsecureMirroredDisplay = skip;
+        invalidateLocked(DIRTY_SKIP_ON_UNSECURE_MIRRORED_DISPLAY);
     }
 }
 

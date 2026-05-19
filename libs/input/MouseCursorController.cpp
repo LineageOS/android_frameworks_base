@@ -22,6 +22,7 @@
 
 #include "MouseCursorController.h"
 
+#include <com_android_server_display_feature_flags.h>
 #include <input/Input.h>
 #include <log/log.h>
 
@@ -29,6 +30,8 @@
 #define INDENT2 "    "
 
 namespace android {
+
+namespace display_flags = com::android::server::display::feature::flags;
 
 namespace {
 
@@ -175,6 +178,15 @@ void MouseCursorController::setSkipScreenshot(bool skip) {
         return;
     }
     mLocked.skipScreenshot = skip;
+    updatePointerLocked();
+}
+
+void MouseCursorController::setSkipOnUnsecureMirroredDisplay(bool skip) {
+    std::scoped_lock lock(mLock);
+    if (mLocked.skipOnUnsecureMirroredDisplay == skip) {
+        return;
+    }
+    mLocked.skipOnUnsecureMirroredDisplay = skip;
     updatePointerLocked();
 }
 
@@ -368,7 +380,10 @@ void MouseCursorController::updatePointerLocked() REQUIRES(mLock) {
     mLocked.pointerSprite->setLayer(Sprite::BASE_LAYER_POINTER);
     mLocked.pointerSprite->setPosition(mLocked.pointerPosition.x, mLocked.pointerPosition.y);
     mLocked.pointerSprite->setDisplayId(mLocked.viewport.displayId);
-    mLocked.pointerSprite->setSkipScreenshot(mLocked.skipScreenshot);
+    if (!display_flags::show_cursor_on_secure_mirrors()) {
+        mLocked.pointerSprite->setSkipScreenshot(mLocked.skipScreenshot);
+    }
+    mLocked.pointerSprite->setSkipOnUnsecureMirroredDisplay(mLocked.skipOnUnsecureMirroredDisplay);
 
     if (mLocked.pointerAlpha > 0) {
         mLocked.pointerSprite->setAlpha(mLocked.pointerAlpha);
