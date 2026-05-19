@@ -342,9 +342,10 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
         surface = android_view_Surface_getSurface(env, jsurface);
         if (surface == NULL) {
             jniThrowException(env, "java/lang/IllegalArgumentException",
-                    "The surface has been released");
+                              "The surface has been released");
             return;
         }
+        surface->incStrong((void*)decVideoSurfaceRef);
     }
 #else
     sp<IGraphicBufferProducer> surface;
