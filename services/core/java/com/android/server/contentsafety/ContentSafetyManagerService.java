@@ -144,7 +144,9 @@ public class ContentSafetyManagerService extends SystemService {
 
     volatile boolean mIsServiceEnabled;
 
-    private boolean mIsSensitiveImageEnabled;
+    // Caches whether features are enabled to avoid repeated settings calls.
+    @GuardedBy("mLock")
+    private final SparseArray<Boolean> mFeaturesEnabled;
 
     // Caches feature bundles from the remote service to avoid repeated get/load calls.
     private final SparseArray<Bundle> mFeatureBundleMap;
@@ -185,6 +187,7 @@ public class ContentSafetyManagerService extends SystemService {
     public ContentSafetyManagerService(Context context) {
         super(context);
         mContext = context;
+        mFeaturesEnabled = new SparseArray<>();
         mFeatureBundleMap = new SparseArray<>();
         mTemporaryServiceNames = new ComponentName[0];
         mSandboxedServiceType = getSandboxedServiceType();
@@ -217,7 +220,16 @@ public class ContentSafetyManagerService extends SystemService {
                         (properties) -> onDeviceConfigChange(properties.getKeyset()));
 
                 mIsServiceEnabled = isServiceEnabled();
+            } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
+                onBootCompleted();
             }
+        }
+    }
+
+    private void onBootCompleted() {
+        synchronized (mLock) {
+            mFeaturesEnabled.put(SENSITIVE_IMAGE_FEATURE_TYPE,
+                    isFeatureEnabledInternal(SENSITIVE_IMAGE_FEATURE_TYPE, null, null));
         }
     }
 
@@ -394,9 +406,12 @@ public class ContentSafetyManagerService extends SystemService {
                         ContentClassificationResult.TYPE_UNCLASSIFIED);
             }
 
-            updateIsFeatureEnabledCache();
             ensureRemoteContentSafetyServicesInitialized();
-            if (!mIsSensitiveImageEnabled || !mIsServiceEnabled) {
+            boolean isSensitiveImageEnabled;
+            synchronized (mLock) {
+                isSensitiveImageEnabled = mFeaturesEnabled.get(SENSITIVE_IMAGE_FEATURE_TYPE, false);
+            }
+            if (!isSensitiveImageEnabled || !mIsServiceEnabled) {
                 notifyResultsAndComplete(input, callback, resultTypes);
                 return;
             }
@@ -440,27 +455,6 @@ public class ContentSafetyManagerService extends SystemService {
                 mResourceClosingExecutor.execute(() -> ContentSafetyBundleUtil.closeAllFds(input));
             }
         }
-    }
-
-    private void updateIsFeatureEnabledCache() throws RemoteException {
-        isFeatureEnabledInternal(SENSITIVE_IMAGE_FEATURE_TYPE, null,
-                new IIsFeatureEnabledCallback.Stub() {
-                    @Override
-                    @PermissionManuallyEnforced
-                    public void onSuccess(boolean result) {
-                        mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY,
-                                TAG);
-                        mIsSensitiveImageEnabled = result;
-                    }
-
-                    @Override
-                    @PermissionManuallyEnforced
-                    public void onFailure(int errorCode) {
-                        mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY,
-                                TAG);
-                        mIsSensitiveImageEnabled = false;
-                    }
-                });
     }
 
     private IGetFeatureCallback handleGetFeatureCallbackForBatch(
@@ -567,7 +561,7 @@ public class ContentSafetyManagerService extends SystemService {
                 mContentSafetySettingsComponentName);
     }
 
-    private void isFeatureEnabledInternal(
+    private void updateIsFeatureEnabled(
             int featureType,
             AndroidFuture cancellationSignalFuture,
             IIsFeatureEnabledCallback callback)
@@ -593,7 +587,7 @@ public class ContentSafetyManagerService extends SystemService {
                                     featureType,
                                     userId,
                                     wrapCancellationFuture(cancellationSignalFuture),
-                                    wrapIsFeatureEnabledCallback(future, callback));
+                                    wrapIsFeatureEnabledCallback(featureType, future, callback));
                             future.orTimeout(
                                     getIdleTimeoutMsSettingsService(),
                                     TimeUnit.MILLISECONDS);
@@ -601,8 +595,64 @@ public class ContentSafetyManagerService extends SystemService {
         Slog.i(
                 TAG,
                 TextUtils.formatSimple(
-                        "ContentSafetyManagerService isFeatureEnabled is %s scheduled",
+                        "ContentSafetyManagerService updateIsFeatureEnabled is %s scheduled",
                         isRun ? "successfully" : "failed to be "));
+    }
+
+    private boolean isFeatureEnabledInternal(
+            int featureType,
+            AndroidFuture cancellationSignalFuture,
+            IIsFeatureEnabledCallback callback) {
+        boolean isEnabled = false;
+        boolean isCached;
+        synchronized (mLock) {
+            isCached = mFeaturesEnabled.indexOfKey(featureType) >= 0;
+            isEnabled = mFeaturesEnabled.get(featureType, false);
+        }
+
+        try {
+            if (isCached) {
+                callback.onSuccess(isEnabled);
+                return isEnabled;
+            }
+
+            AndroidFuture<Boolean> future = new AndroidFuture<>();
+            IIsFeatureEnabledCallback callbackInternal = callback;
+            if (callback == null) {
+                callbackInternal = new IIsFeatureEnabledCallback.Stub() {
+                    @Override
+                    @PermissionManuallyEnforced
+                    public void onSuccess(boolean result) throws RemoteException {
+                        synchronized (mLock) {
+                            mFeaturesEnabled.put(featureType, result);
+                        }
+                        future.complete(result);
+                    }
+
+                    @Override
+                    @PermissionManuallyEnforced
+                    public void onFailure(int errorCode) throws RemoteException {
+                        synchronized (mLock) {
+                            mFeaturesEnabled.put(featureType, false);
+                        }
+                        future.complete(false);
+                    }
+                };
+            }
+
+            updateIsFeatureEnabled(featureType, cancellationSignalFuture, callbackInternal);
+            isEnabled = future.get(getIdleTimeoutMsSettingsService(),
+                    TimeUnit.MILLISECONDS);
+            synchronized (mLock) {
+                mFeaturesEnabled.put(featureType, isEnabled);
+            }
+
+        } catch (Exception e) {
+            synchronized (mLock) {
+                mFeaturesEnabled.put(featureType, false);
+            }
+        }
+        return isEnabled;
     }
 
     private List<String> getSupportedMimeTypesInternal()
@@ -795,8 +845,8 @@ public class ContentSafetyManagerService extends SystemService {
     }
 
     private IIsFeatureEnabledCallback wrapIsFeatureEnabledCallback(
-            AndroidFuture future, IIsFeatureEnabledCallback callback) {
-        return new WrappedIsFeatureEnabledCallback(
+            int featureType, AndroidFuture future, IIsFeatureEnabledCallback callback) {
+        return new WrappedIsFeatureEnabledCallback(this, featureType,
                 mRemoteContentSafetySettingsService.getCallingUid(), future, callback);
     }
 
@@ -1436,11 +1486,15 @@ public class ContentSafetyManagerService extends SystemService {
 
     private static class WrappedIsFeatureEnabledCallback extends IIsFeatureEnabledCallback.Stub {
         private final AndroidFuture mFuture;
+        private final ContentSafetyManagerService mService;
+        private final int mFeatureType;
         private final IIsFeatureEnabledCallback mCallback;
         private final int mExpectedCallingUid;
 
-        WrappedIsFeatureEnabledCallback(int callingUid, AndroidFuture future,
-                IIsFeatureEnabledCallback callback) {
+        WrappedIsFeatureEnabledCallback(ContentSafetyManagerService service, int featureType,
+                int callingUid, AndroidFuture future, IIsFeatureEnabledCallback callback) {
+            mService = service;
+            mFeatureType = featureType;
             mExpectedCallingUid = callingUid;
             mFuture = future;
             mCallback = callback;
@@ -1450,6 +1504,9 @@ public class ContentSafetyManagerService extends SystemService {
         @PermissionManuallyEnforced
         public void onSuccess(boolean result) throws RemoteException {
             enforceExpectedCaller(mExpectedCallingUid);
+            synchronized (mService.mLock) {
+                mService.mFeaturesEnabled.put(mFeatureType, result);
+            }
             mCallback.onSuccess(result);
             mFuture.complete(null);
         }
@@ -1458,6 +1515,9 @@ public class ContentSafetyManagerService extends SystemService {
         @PermissionManuallyEnforced
         public void onFailure(int failureStatus) throws RemoteException {
             enforceExpectedCaller(mExpectedCallingUid);
+            synchronized (mService.mLock) {
+                mService.mFeaturesEnabled.put(mFeatureType, false);
+            }
             mCallback.onFailure(failureStatus);
             mFuture.completeExceptionally(new TimeoutException());
         }
@@ -1570,3 +1630,4 @@ public class ContentSafetyManagerService extends SystemService {
         }
     }
 }
+
