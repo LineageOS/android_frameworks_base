@@ -9611,7 +9611,18 @@ public class TelephonyManager {
      * @param persistSelection whether the selection will persist until reboot. If true, only allows
      * attaching to the selected PLMN until reboot; otherwise, attach to the chosen PLMN and resume
      * normal network selection next time.
-     * @return {@code true} on success; {@code false} on any failure.
+     *
+     * <p>For devices launching with {@link Build.VERSION_CODES#BAKLAVA}, this API will return
+     * {@code true} if the setting is applied successfully, regardless of whether attaching to the
+     * network is successful. Previously this behavior was ambiguous. For all hardware versions
+     * callers may always call {@link #getNetworkSelectionMode()} to unambiguously determine the
+     * state of the setting subsequent to calling {@link #setNetworkSelectionModeManual}.
+     *
+     * <p>Regardless of the API level, rather than relying on the result of this method,
+     * callers should monitor {@link ServiceState} for the state of network registration; they
+     * may also monitor {@link ServiceState#getIsManualSelection} for state changes in real time.
+     *
+     * @return {@code true} if the settings is successful; {@code false} if the setting fails.
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
