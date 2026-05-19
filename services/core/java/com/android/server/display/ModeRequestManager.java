@@ -163,6 +163,12 @@ public class ModeRequestManager {
             return false;
         }
         synchronized (mLock) {
+            if (hasActiveRequests()) {
+                Slog.i(TAG, "A batch request is already in progress. Adding new requests to "
+                        + "pending.");
+                addNewPendingRequests(requests);
+                return true;
+            }
             SparseArray<DisplayInfo> originalInfos = new SparseArray<>();
             for (UserPreferredModeRequest request : requests) {
                 if (request.mDisplayId == Display.INVALID_DISPLAY) {
@@ -207,9 +213,11 @@ public class ModeRequestManager {
             mActiveApplyToken = null;
         }
         if (result == SurfaceControl.ModeChangeResult.SUCCESS) {
+            Slog.i(TAG, "Display mode change complete with success. Clearing requests.");
             clearRequests();
         } else if (result == SurfaceControl.ModeChangeResult.REJECTED
                 || result == SurfaceControl.ModeChangeResult.FAILURE) {
+            Slog.i(TAG, "Display mode change complete with failure. Rolling back.");
             cancelAndRollback();
         }
     }
@@ -250,6 +258,28 @@ public class ModeRequestManager {
             mCachedDisplayInfos.remove(displayId);
             mStoreModes.remove(displayId);
             mPendingRequests.remove(displayId);
+
+            if (mLogicalDisplayGetter != null) {
+                ArrayList<DisplayDevice> devicesToRemove = new ArrayList<>();
+                for (DisplayDevice device : mSpecs.keySet()) {
+                    LogicalDisplay display = mLogicalDisplayGetter.getDisplayLocked(device);
+                    if (display != null && display.getDisplayIdLocked() == displayId) {
+                        devicesToRemove.add(device);
+                    }
+                }
+                for (DisplayDevice device : mSurfaceFlingerCallbackCache) {
+                    LogicalDisplay display = mLogicalDisplayGetter.getDisplayLocked(device);
+                    if (display != null && display.getDisplayIdLocked() == displayId) {
+                        if (!devicesToRemove.contains(device)) {
+                            devicesToRemove.add(device);
+                        }
+                    }
+                }
+                for (DisplayDevice device : devicesToRemove) {
+                    mSpecs.remove(device);
+                    mSurfaceFlingerCallbackCache.remove(device);
+                }
+            }
         }
     }
 
@@ -556,6 +586,23 @@ public class ModeRequestManager {
         if (isDisabled()) {
             return false;
         }
+        synchronized (mLock) {
+            return mStates.indexOfKey(displayId) >= 0;
+        }
+    }
+
+    /**
+     * Returns true if there is an active request for the given display device.
+     */
+    boolean isRequestInProgress(DisplayDevice device) {
+        if (isDisabled() || (mLogicalDisplayGetter == null)) {
+            return false;
+        }
+        LogicalDisplay logicalDisplay = mLogicalDisplayGetter.getDisplayLocked(device);
+        if (logicalDisplay == null) {
+            return false;
+        }
+        int displayId = logicalDisplay.getDisplayIdLocked();
         synchronized (mLock) {
             return mStates.indexOfKey(displayId) >= 0;
         }

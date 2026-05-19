@@ -1240,7 +1240,11 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                 mDisplayModeSpecsInvalid = false;
                 mDisplayModeSpecs.copyFrom(displayModeSpecs);
 
-                // TODO: Generate token for resolution switch and multi-display modeset.
+                if (mModeRequestManager.isRequestInProgress(this)) {
+                    // will be a part of a batch spec so bail now
+                    return;
+                }
+
                 IBinder applyToken = new Binder();
 
                 if (DEBUG) {
