@@ -37,11 +37,13 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -110,6 +112,8 @@ class DeviceEntryBackgroundViewModelTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
     fun useBackgroundAndBlurIsSupported_colorIsCorrect() =
         testScope.runTest {
+            assumeTrue(isLockscreenBlurEnabled())
+
             kosmos.fingerprintPropertyRepository.supportsUdfps()
             kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
@@ -123,6 +127,8 @@ class DeviceEntryBackgroundViewModelTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_ENABLE_LOCKSCREEN_BLUR)
     fun useBackgroundAndBlurIsNotSupported_colorIsCorrect() =
         testScope.runTest {
+            assumeTrue(isLockscreenBlurEnabled())
+
             kosmos.fingerprintPropertyRepository.supportsUdfps()
             kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
