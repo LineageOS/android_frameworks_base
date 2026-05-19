@@ -233,8 +233,6 @@ constructor(
                     viewModel = placeholderViewModel,
                     notificationRulesParentViewModel = notificationRulesParentViewModel,
                     jankMonitor = jankMonitor,
-                    shouldPunchHoleBehindScrim = false,
-                    isTransparencyEnabled = viewModel.isTransparencyEnabled,
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = { notificationStackPadding },
                     aboveNotifications = { modifier ->
