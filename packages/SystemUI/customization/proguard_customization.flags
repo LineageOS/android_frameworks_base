@@ -19,6 +19,10 @@
     *** Companion;
 }
 
+-keep class androidx.compose.runtime.ComposerKt {
+    *** traceEvent*(...);
+}
+
 -keep class androidx.compose.runtime.ScopeUpdateScope {
     *** updateScope(...);
 }
