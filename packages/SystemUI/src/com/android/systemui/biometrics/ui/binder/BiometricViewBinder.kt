@@ -42,8 +42,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieCompositionFactory
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -66,6 +64,8 @@ import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.VibratorHelper
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import com.google.android.msdl.domain.MSDLPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -250,7 +250,7 @@ object BiometricViewBinder {
                 legacyCallback.onResumeAuthentication()
             }
 
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 viewModel.isEmbeddedPrompt.collect { isEmbedded ->
                     if (isEmbedded) {
                         backgroundView.setOnClickListener { legacyCallback.onTapOutside() }
@@ -279,7 +279,7 @@ object BiometricViewBinder {
                 )
             }
 
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 viewModel.hideSensorIcon.collect { showWithoutIcon ->
                     if (!showWithoutIcon) {
                         PromptIconViewBinder.bind(iconView, viewModel)
@@ -292,7 +292,7 @@ object BiometricViewBinder {
             // AuthContainerView#onDialogAnimatedIn in all cases but the implicit coex flow
             // (delayed mode). In that case, start it on the first transition to delayed
             // which will be triggered by any auth failure.
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 val oldMode = viewModel.fingerprintStartMode.first()
                 viewModel.fingerprintStartMode.collect { newMode ->
                     // trigger sensor to start
@@ -564,7 +564,7 @@ class Spaghetti(
         fun onTapOutside()
     }
 
-    private var lifecycleScope: CoroutineScope? = null
+    private var sysuiLifecycleScope: CoroutineScope? = null
     private var modalities: BiometricModalities = BiometricModalities()
     private var legacyCallback: Callback? = null
 
@@ -587,11 +587,11 @@ class Spaghetti(
         lifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onCreate(owner: LifecycleOwner) {
-                    lifecycleScope = owner.lifecycleScope
+                    sysuiLifecycleScope = owner.sysuiLifecycleScope
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
-                    lifecycleScope = null
+                    sysuiLifecycleScope = null
                 }
             }
         )

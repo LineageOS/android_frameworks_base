@@ -20,7 +20,6 @@ import android.graphics.PointF
 import android.graphics.RectF
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators
 import com.android.systemui.Dumpable
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
@@ -30,6 +29,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialogManager
 import com.android.systemui.util.ViewController
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import com.android.app.tracing.coroutines.launchTraced as launch

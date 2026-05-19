@@ -20,7 +20,6 @@ package com.android.systemui.biometrics.ui.binder
 import android.content.res.Resources
 import android.util.Log
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.airbnb.lottie.LottieAnimationView
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.settingslib.widget.LottieColorUtils
@@ -29,6 +28,7 @@ import com.android.systemui.biometrics.ui.viewmodel.BiometricAuthIconViewModel
 import com.android.systemui.biometrics.ui.viewmodel.PromptIconViewModel
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 private const val TAG = "PromptIconViewBinder"
 
