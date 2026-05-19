@@ -93,8 +93,22 @@ internal fun MovableElement(
         val contentScope = sceneOrOverlay.scope
         val boxScope = this
         val elementScope =
-            remember(layoutImpl, key, sceneOrOverlay, contentScope, boxScope) {
-                MovableElementScopeImpl(layoutImpl, key, sceneOrOverlay, contentScope, boxScope)
+            remember(
+                layoutImpl,
+                key,
+                sceneOrOverlay,
+                contentScope,
+                boxScope,
+                currentTransitionStates,
+            ) {
+                MovableElementScopeImpl(
+                    layoutImpl,
+                    key,
+                    sceneOrOverlay,
+                    contentScope,
+                    boxScope,
+                    currentTransitionStates,
+                )
             }
 
         content(elementScope)
@@ -147,6 +161,7 @@ private class MovableElementScopeImpl(
     private val content: Content,
     private val baseContentScope: BaseContentScope,
     private val boxScope: BoxScope,
+    private val currentTransitionStates: () -> List<List<TransitionState>>,
 ) : BaseElementScope<MovableElementContentScope>(layoutImpl, element, content) {
     private val contentScope =
         object :
@@ -154,20 +169,16 @@ private class MovableElementScopeImpl(
             BaseContentScope by baseContentScope,
             BoxScope by boxScope {}
 
+    // Whether we should compose the movable element here. The scene picker logic to know in
+    // which scene we should compose/draw a movable element might depend on the current
+    // transition progress, so we put this in a derivedStateOf to prevent many recompositions
+    // during the transition.
+    val shouldComposeMovableElement by derivedStateOf {
+        shouldComposeMovableElement(layoutImpl, content.key, element, currentTransitionStates())
+    }
+
     @Composable
     override fun content(content: @Composable MovableElementContentScope.() -> Unit) {
-        // Whether we should compose the movable element here. The scene picker logic to know in
-        // which scene we should compose/draw a movable element might depend on the current
-        // transition progress, so we put this in a derivedStateOf to prevent many recompositions
-        // during the transition.
-        // TODO(b/317026105): Use derivedStateOf only if the scene picker reads the progress in its
-        // logic.
-        val contentKey = this@MovableElementScopeImpl.content.key
-        val shouldComposeMovableElement by
-            remember(layoutImpl, contentKey, element) {
-                derivedStateOf { shouldComposeMovableElement(layoutImpl, contentKey, element) }
-            }
-
         if (shouldComposeMovableElement) {
             val movableContent: MovableElementContent =
                 layoutImpl.movableContents[element]
@@ -188,16 +199,15 @@ private class MovableElementScopeImpl(
             // Important: Like in Modifier.element(), we read the transition states during
             // composition then pass them to Layout to make sure that composition sees new states
             // before layout and drawing.
-            val transitionStates = getAllNestedTransitionStates(layoutImpl)
             Layout { _, _ ->
                 // No need to measure or place anything.
                 val size =
                     placeholderContentSize(
                         layoutImpl = layoutImpl,
-                        content = contentKey,
+                        content = this@MovableElementScopeImpl.content.key,
                         element = layoutImpl.elements.getValue(element),
                         elementKey = element,
-                        transitionStates = transitionStates,
+                        transitionStates = currentTransitionStates(),
                     )
                 layout(size.width, size.height) {}
             }
@@ -209,12 +219,13 @@ private fun shouldComposeMovableElement(
     layoutImpl: SceneTransitionLayoutImpl,
     content: ContentKey,
     element: MovableElementKey,
+    transitionStates: List<List<TransitionState>>,
 ): Boolean {
     val elementState =
         if (Flags.redesignElementState()) {
             elementState(layoutImpl, MovableElementLookup(element))
         } else {
-            movableElementState(element, getAllNestedTransitionStates(layoutImpl))
+            movableElementState(element, transitionStates)
         }
     return when (elementState) {
         null ->
