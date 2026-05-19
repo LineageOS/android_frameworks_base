@@ -214,12 +214,14 @@ constructor(
                 debugLog(LogConfig.DEBUG_ACTIONS) { "Delete tapped" }
                 uiEventLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED)
                 onDeferrableActionTapped { result ->
-                    val confirmed =
-                        confirmDeletionDialogsFactory.confirmScreenshotDelete(context = context)
-                    if (confirmed) {
-                        postRecordSnackbarDialogs.showScreenshotDeleted(result.uri)
-                        actionExecutor.viewProxy.requestDismissal(null)
-                    }
+                    actionExecutor.viewProxy.requestDismissal(null)
+                    launchPostScreenshotDeleteFlow(
+                        applicationScope = applicationScope,
+                        confirmDeletionDialogsFactory = confirmDeletionDialogsFactory,
+                        context = context.applicationContext,
+                        postRecordSnackbarDialogs = postRecordSnackbarDialogs,
+                        uri = result.uri,
+                    )
                 }
             }
         }
@@ -287,5 +289,20 @@ constructor(
 
     companion object {
         private const val TAG = "ScreenshotActionsPrvdr"
+    }
+}
+
+private fun launchPostScreenshotDeleteFlow(
+    applicationScope: CoroutineScope,
+    confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
+    context: Context,
+    postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
+    uri: Uri,
+) {
+    applicationScope.launch {
+        val confirmed = confirmDeletionDialogsFactory.confirmScreenshotDelete(context = context)
+        if (confirmed) {
+            postRecordSnackbarDialogs.showScreenshotDeleted(uri)
+        }
     }
 }

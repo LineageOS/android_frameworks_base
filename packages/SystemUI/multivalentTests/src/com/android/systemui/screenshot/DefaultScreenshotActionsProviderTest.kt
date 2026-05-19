@@ -62,6 +62,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val actionExecutor = mock<ActionExecutor>()
     private val actionsCallback = mock<ScreenshotActionsController.ActionsCallback>()
+    private val viewProxy = mock<ScreenshotShelfViewProxy>()
 
     private val request = ScreenshotData.forTesting(userHandle = UserHandle.OWNER)
     private val validResult =
@@ -74,6 +75,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         kosmos.uiEventLoggerFake.logs.clear()
         // Default to small screen.
         kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(false)
+        whenever(actionExecutor.viewProxy) doReturn viewProxy
     }
 
     @Test
@@ -423,6 +425,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             assertThat(uiEventLoggerFake.eventId(0))
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED.id)
+            verify(viewProxy).requestDismissal(null)
         }
 
     @Test
