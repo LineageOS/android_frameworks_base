@@ -29,8 +29,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * A read-only snapshot of the visible UI structure of the screen.
@@ -95,7 +97,7 @@ public final class ComputerControlUiSnapshot {
             CharSequence title = window.getTitle();
             mTitle = title != null ? title.toString() : null;
 
-            mRoot = new UiNode(rootNode);
+            mRoot = UiNode.fromAccessibilityNodeInfo(rootNode);
         }
 
         /**
@@ -139,6 +141,15 @@ public final class ComputerControlUiSnapshot {
         private static final int FLAG_PASSWORD = 1 << 9;
         private static final int FLAG_SELECTED = 1 << 10;
 
+        /**
+         * The maximum depth of the accessibility node tree hierarchy that we will traverse.
+         * Potentially untrusted applications (via AccessibilityNodeProvider) can provide an
+         * arbitrarily deep or cyclic tree structure. Enforcing a depth limit prevents
+         * StackOverflowError and OutOfMemoryError during recursive traversal, bounding resource
+         * consumption and synchronous Binder call overhead.
+         */
+        private static final int MAX_DEPTH = 50;
+
         @IntDef(flag = true, prefix = { "FLAG_" }, value = {
                 FLAG_CLICKABLE,
                 FLAG_LONG_CLICKABLE,
@@ -165,7 +176,7 @@ public final class ComputerControlUiSnapshot {
         @Nullable private final String mEntryId;
         private final int mFlags;
 
-        private UiNode(@NonNull AccessibilityNodeInfo node) {
+        private UiNode(@NonNull AccessibilityNodeInfo node, @NonNull List<UiNode> children) {
             mBounds = new Rect();
             node.getBoundsInScreen(mBounds);
 
@@ -200,18 +211,71 @@ public final class ComputerControlUiSnapshot {
             if (node.isSelected()) flags |= FLAG_SELECTED;
             mFlags = flags;
 
+            mChildren = Collections.unmodifiableList(children);
+        }
+
+        /**
+         * Creates a UiNode hierarchy from the given AccessibilityNodeInfo root node.
+         */
+        @NonNull
+        public static UiNode fromAccessibilityNodeInfo(@NonNull AccessibilityNodeInfo rootNode) {
+            Objects.requireNonNull(rootNode);
+            Set<NodeKey> visited = new HashSet<>();
+            visited.add(new NodeKey(rootNode));
+            return buildUiNodeRecursively(rootNode, 0, visited);
+        }
+
+        private static UiNode buildUiNodeRecursively(
+                @NonNull AccessibilityNodeInfo node,
+                int depth,
+                @NonNull Set<NodeKey> visited) {
+
             int childCount = node.getChildCount();
-            if (childCount == 0) {
-                mChildren = Collections.emptyList();
-            } else {
-                List<UiNode> children = new ArrayList<>(childCount);
-                for (int i = 0; i < childCount; i++) {
-                    AccessibilityNodeInfo childNode = node.getChild(i);
-                    if (childNode != null && childNode.isVisibleToUser()) {
-                        children.add(new UiNode(childNode));
+            if (childCount == 0 || depth >= MAX_DEPTH) {
+                return new UiNode(node, Collections.emptyList());
+            }
+
+            List<UiNode> children = new ArrayList<>(childCount);
+            for (int i = 0; i < childCount; i++) {
+                AccessibilityNodeInfo childNode = node.getChild(i);
+                if (childNode != null && childNode.isVisibleToUser()) {
+                    NodeKey childKey = new NodeKey(childNode);
+                    if (!visited.contains(childKey)) {
+                        visited.add(childKey);
+                        children.add(buildUiNodeRecursively(childNode, depth + 1, visited));
                     }
                 }
-                mChildren = Collections.unmodifiableList(children);
+            }
+            return new UiNode(node, children);
+        }
+
+        private static final class NodeKey {
+            private final long mId;
+            private final AccessibilityNodeInfo mNode;
+
+            NodeKey(AccessibilityNodeInfo node) {
+                mNode = node;
+                mId = node.getSourceNodeId();
+            }
+
+            @Override
+            @SuppressWarnings("ReferenceEquality")
+            public boolean equals(Object o) {
+                if (this == o) return true;
+                if (!(o instanceof NodeKey)) return false;
+                NodeKey other = (NodeKey) o;
+                if (mId != 0 && other.mId != 0) {
+                    return mId == other.mId;
+                }
+                // Fall back to reference equality if source node IDs are 0 (not initialized).
+                // Value equality is not used because hashCode() uses System.identityHashCode(mNode)
+                // when mId is 0; using value equality would break the equals/hashCode contract.
+                return mNode == other.mNode;
+            }
+
+            @Override
+            public int hashCode() {
+                return mId != 0 ? Long.hashCode(mId) : System.identityHashCode(mNode);
             }
         }
 
