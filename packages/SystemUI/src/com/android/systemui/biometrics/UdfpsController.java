@@ -322,17 +322,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                 }
             };
 
-    private final View.OnAttachStateChangeListener mOverlayAttachStateListener =
-            new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(@NonNull View v) {
-                    mLatencyTracker.onActionEnd(ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP);
-                }
 
-                @Override
-                public void onViewDetachedFromWindow(@NonNull View v) {
-                }
-            };
 
     @Override
     public void dump(@NonNull PrintWriter pw, @NonNull String[] args) {
@@ -911,16 +901,45 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                     + " isn't running on keyguard. Skip show.");
             return;
         }
+        final long requestId = overlay.getRequestId();
         final View.OnAttachStateChangeListener listener =
-                mWakefulnessLifecycle == null ? null : mOverlayAttachStateListener;
+                new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(@NonNull View v) {
+                        if (mWakefulnessLifecycle != null) {
+                            mLatencyTracker.onActionEnd(
+                                    ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP);
+                        }
+                        if (Flags.udfpsDedicatedWindowThread()) {
+                            // When the flag is enabled, we send the udfps event only after the
+                            // view is attached.
+                            if (mFingerprintManager != null) {
+                                mMainHandler.post(() -> {
+                                    mFingerprintManager.onUdfpsUiEvent(
+                                            FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
+                                            requestId, mSensorProps.sensorId);
+                                });
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(@NonNull View v) {}
+                };
+
         if (overlay.show(mOverlayParams, listener)) {
             Log.d(TAG, "showUdfpsOverlay | adding window reason=" + requestReason);
             mOnFingerDown = false;
             mAttemptedToDismissKeyguard = false;
             mOrientationListener.enable();
-            if (mFingerprintManager != null) {
-                mFingerprintManager.onUdfpsUiEvent(FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
-                        overlay.getRequestId(), mSensorProps.sensorId);
+            if (!Flags.udfpsDedicatedWindowThread()) {
+                // When the flag is disabled, the view addition is
+                // synchronous so we send it here.
+                if (mFingerprintManager != null) {
+                    mFingerprintManager.onUdfpsUiEvent(
+                            FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
+                            overlay.getRequestId(), mSensorProps.sensorId);
+                }
             }
         } else {
             Log.d(TAG, "showUdfpsOverlay | the overlay is already showing");
