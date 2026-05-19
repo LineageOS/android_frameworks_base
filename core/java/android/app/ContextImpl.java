@@ -265,6 +265,16 @@ class ContextImpl extends Context {
 
     private final @NonNull UserHandle mUser;
 
+    /**
+     * User reference passed to the constructor.
+     *
+     * <p>Used on {@link #warnIfCallingFromSystemProcess()} to avoid warning when the context was
+     * explicitly created for a user - it might differ from {@link #mUser} as the latter is non-null
+     * and resolved to the {@link Process#myUserHandle() process' user} when the constructor
+     * argument is {@code null}.
+     */
+    private final @Nullable UserHandle mExplicitUser;
+
     // Store this as a data member to avoid calling UserManager repeatedly.
     private Boolean mIsVisibleBackgroundUsersEnabled;
 
@@ -2941,11 +2951,15 @@ class ContextImpl extends Context {
 
     /**
      * Logs a warning if the system process directly called a method such as
-     * {@link #startService(Intent)} instead of {@link #startServiceAsUser(Intent, UserHandle)}.
-     * The "AsUser" variants allow us to properly enforce the user's restrictions.
+     * {@link #startService(Intent)} instead of {@link #startServiceAsUser(Intent, UserHandle)}
+     * (unless the context itself was created for a user).
+     *
+     * <p>The "AsUser" variants allow us to properly enforce the user's restrictions.
      */
     private void warnIfCallingFromSystemProcess() {
-        if (Process.myUid() != Process.SYSTEM_UID) {
+        if (Process.myUid() != Process.SYSTEM_UID
+                || (android.app.Flags.improveMessageOnInvalidContextStorageAccess()
+                        && mExplicitUser != null)) {
             return;
         }
 
@@ -3931,6 +3945,7 @@ class ContextImpl extends Context {
         mToken = token;
         mFlags = flags;
 
+        mExplicitUser = user;
         if (user == null) {
             user = Process.myUserHandle();
         }

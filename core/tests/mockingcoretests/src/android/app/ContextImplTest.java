@@ -282,6 +282,31 @@ public final class ContextImplTest {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_contextCreatedForUser_flagDisabled() {
+        var context = getContextImpl().createContextAsUser(mSpiedContext.getUser(), /* flags= */ 0);
+        var caller = new WarnsIfCallingFromSystemProcessCaller(context);
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        verifyLoggedMessageLegacyFormat(CONTEXT_IMPL_METHOD);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_contextCreatedForUser() {
+        var context = getContextImpl().createContextAsUser(mSpiedContext.getUser(), /* flags= */ 0);
+        var caller = new WarnsIfCallingFromSystemProcessCaller(context);
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        verifyWarningNotSlogged();
+    }
+
+    // startActivity() used to log twice, so it's explicitly tested
+    @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testStartActivity_dontCallWarnIfCallingFromSystemProcessTwice() {
         var caller =
@@ -399,6 +424,12 @@ public final class ContextImplTest {
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), captor.capture()));
         return captor;
+    }
+
+    private void verifyWarningNotSlogged() {
+        verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), any(String.class)), never());
+        verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
+        verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), any(), any()), never());
     }
 
     @FormatMethod
