@@ -30,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -69,18 +68,7 @@ fun DreamSetupScreen(onExit: (DreamSetupEvent) -> Unit) {
     // Guard to prevent double-firing events during animation
     val isExiting = remember { mutableStateOf(false) }
 
-    val sheetState =
-        rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
-            confirmValueChange = { sheetValue ->
-                if (sheetValue == SheetValue.Hidden) {
-                    // Only allow hiding if we are explicitly exiting.
-                    isExiting.value
-                } else {
-                    true
-                }
-            },
-        )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
     // Show the sheet on initial composition.
@@ -110,11 +98,7 @@ fun DreamSetupScreen(onExit: (DreamSetupEvent) -> Unit) {
     }
 
     ModalBottomSheet(
-        onDismissRequest = {
-            // Dismissal is handled via BackHandler and explicit buttons.
-            // Scrim taps are ignored because confirmValueChange vetoes the Hidden state
-            // unless isExiting is true.
-        },
+        onDismissRequest = { animateAndExit(DreamSetupEvent.Dismiss) },
         sheetState = sheetState,
         scrimColor = Color.Transparent,
         dragHandle = null,
