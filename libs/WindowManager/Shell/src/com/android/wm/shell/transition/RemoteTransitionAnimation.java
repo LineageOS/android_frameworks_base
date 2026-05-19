@@ -72,15 +72,7 @@ public class RemoteTransitionAnimation implements ITransitionAnimation {
         }
     }
 
-    @NonNull
-    @Override
-    public DetachResult detach(@NonNull List<WindowContainerToken> containers,
-            @NonNull SurfaceControl.Transaction startTransaction) {
-        final List<WindowAnimationState> states = new ArrayList<>(containers.size());
-        for (int i = 0; i < containers.size(); i++) {
-            states.add(new WindowAnimationState());
-        }
-
+    private void endRemoteSync(@NonNull SurfaceControl.Transaction startTransaction) {
         final IBinder fakeTransition = new Binder();
         final TransitionInfo fakeInfo = new TransitionInfo(TRANSIT_SLEEP, 0x0);
         final IRemoteTransitionFinishedCallback fakeFinishCb =
@@ -88,6 +80,9 @@ public class RemoteTransitionAnimation implements ITransitionAnimation {
                     @Override
                     public void onTransitionFinished(WindowContainerTransaction wct,
                             SurfaceControl.Transaction sct) {
+                        if (sct != null) {
+                            sct.apply();
+                        }
                     }
                 };
         try {
@@ -96,8 +91,23 @@ public class RemoteTransitionAnimation implements ITransitionAnimation {
         } catch (RemoteException e) {
             Log.e(TAG, "Error merging remote animation", e);
         }
+    }
 
+    @NonNull
+    @Override
+    public DetachResult detach(@NonNull List<WindowContainerToken> containers,
+            @NonNull SurfaceControl.Transaction startTransaction) {
+        final List<WindowAnimationState> states = new ArrayList<>(containers.size());
+        for (int i = 0; i < containers.size(); i++) {
+            states.add(new WindowAnimationState());
+        }
+        endRemoteSync(startTransaction);
         return new DetachResult(states);
+    }
+
+    @Override
+    public void end() {
+        endRemoteSync(new SurfaceControl.Transaction());
     }
 
     @NonNull

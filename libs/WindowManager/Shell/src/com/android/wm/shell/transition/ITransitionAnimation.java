@@ -54,6 +54,15 @@ public interface ITransitionAnimation {
             @NonNull IFinishedCallback onFinished);
 
     /**
+     * Called to forcibly end the animation early. Usually used when entering a state where
+     * animations aren't visible (eg. sleep/screen-off).
+     *
+     * The expectation is that the implementation immediately stops animating and calls the
+     * finish-callback ASAP.
+     */
+    void end();
+
+    /**
      * Applies a scale factor to the animation duration.
      * Called just before {@link #start}.
      */

@@ -299,6 +299,9 @@ class PipMode(
             return DetachResult(emptyList())
         }
 
+        override fun end() {
+        }
+
         override fun start(
             info: TransitionInfo,
             from: List<WindowAnimationState>,

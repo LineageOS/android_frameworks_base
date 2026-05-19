@@ -73,6 +73,14 @@ public class TransitionWindowAnimation implements ITransitionAnimation {
     }
 
     @Override
+    public void end() {
+        for (int j = 0; j < mAnimations.size(); ++j) {
+            WindowAnimation anim = mAnimations.get(j);
+            anim.end();
+        }
+    }
+
+    @Override
     @ShellAnimationThread
     public void start(@NonNull TransitionInfo info, @NonNull List<WindowAnimationState> from,
             @NonNull IFinishedCallback onFinished) {

@@ -1630,6 +1630,11 @@ public class BubbleTransitions {
                         }
 
                         @Override
+                        public void end() {
+                            mExpandedViewAnimator.cancelAnimation();
+                        }
+
+                        @Override
                         public void start(
                                 @NonNull TransitionInfo info,
                                 @NonNull List<WindowAnimationState> from,

@@ -36,6 +36,11 @@ public class NoAnimation implements ITransitionAnimation {
     }
 
     @Override
+    public void end() {
+        throw new IllegalStateException("NoAnim finishes immediately, so no valid time for end");
+    }
+
+    @Override
     public void start(@NonNull TransitionInfo info,
             @NonNull List<WindowAnimationState> from,
             @NonNull IFinishedCallback onFinished) {

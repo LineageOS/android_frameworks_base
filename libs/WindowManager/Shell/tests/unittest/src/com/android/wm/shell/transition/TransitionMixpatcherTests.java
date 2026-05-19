@@ -545,6 +545,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         }
 
         @Override
+        public void end() {
+            finishNow();
+        }
+
+        @Override
         public void start(@NonNull TransitionInfo info,
                 @NonNull List<WindowAnimationState> from,
                 @NonNull IFinishedCallback onFinished) {

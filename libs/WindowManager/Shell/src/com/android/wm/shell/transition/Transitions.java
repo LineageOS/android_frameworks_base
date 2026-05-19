@@ -1814,6 +1814,12 @@ public class Transitions implements RemoteCallable<Transitions>,
         }
 
         @Override
+        public void end() {
+            // Do nothing here, since "starting" a sleep animation (via onTransitionReadyInner)
+            // will trigger finishForSync already.
+        }
+
+        @Override
         public void start(@NonNull TransitionInfo info,
                 @NonNull List<WindowAnimationState> from,
                 @NonNull ITransitionAnimation.IFinishedCallback onFinished) {

@@ -832,6 +832,9 @@ class SplitMode(
             return DetachResult(states)
         }
 
+        override fun end() {
+        }
+
         override fun start(
             info: TransitionInfo,
             from: List<WindowAnimationState>,
