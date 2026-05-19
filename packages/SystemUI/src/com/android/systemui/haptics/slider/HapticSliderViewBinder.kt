@@ -17,8 +17,8 @@
 package com.android.systemui.haptics.slider
 
 import android.view.View
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.awaitCancellation
 
 object HapticSliderViewBinder {
@@ -29,7 +29,7 @@ object HapticSliderViewBinder {
     @JvmStatic
     fun bind(view: View?, plugin: HapticSliderPlugin) {
         view?.repeatWhenAttached {
-            plugin.startInScope(lifecycleScope)
+            plugin.startInScope(sysuiLifecycleScope)
             try {
                 awaitCancellation()
             } finally {

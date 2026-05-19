@@ -31,8 +31,6 @@ import android.widget.TextView
 import androidx.constraintlayout.helper.widget.Flow as FlowWidget
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.Gefingerpoken
 import com.android.systemui.res.R
 import com.android.systemui.classifier.FalsingCollector
@@ -43,6 +41,8 @@ import com.android.systemui.user.shared.model.UserActionModel
 import com.android.systemui.user.ui.viewmodel.UserActionViewModel
 import com.android.systemui.user.ui.viewmodel.UserSwitcherViewModel
 import com.android.systemui.util.children
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.flow.filter
 import com.android.app.tracing.coroutines.launchTraced as launch
 
@@ -78,7 +78,7 @@ object UserSwitcherViewBinder {
         cancelButton.setOnClickListener { viewModel.onCancelButtonClicked() }
 
         view.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     launch {
                         viewModel.isFinishRequested
@@ -93,7 +93,7 @@ object UserSwitcherViewBinder {
                 }
             }
 
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     launch { viewModel.isOpenMenuButtonVisible.collect { addButton.isVisible = it } }
 
