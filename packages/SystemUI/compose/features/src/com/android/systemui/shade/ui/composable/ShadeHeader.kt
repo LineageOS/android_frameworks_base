@@ -640,6 +640,7 @@ private fun ContentScope.Clock(
                                     }
                             }
                         }
+                        .also { it.setShouldApplyPadding(false) }
                 },
                 update = { view -> textColor?.let { view.setTextColor(it.toArgb()) } },
                 modifier =
