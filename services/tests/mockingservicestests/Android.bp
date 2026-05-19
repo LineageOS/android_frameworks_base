@@ -92,6 +92,7 @@ android_test {
         "am_flags_lib",
         "device_policy_aconfig_flags_lib",
         "android.content.pm.flags-aconfig-java",
+        "frameworks-base-tracing-javastream-protos",
     ],
 
     libs: [
