@@ -128,5 +128,11 @@ uwaisashraf@google.com
 vinayjoglekar@google.com
 willosborn@google.com
 
+# Desktop
+newcomer@google.com
+jiamingc@google.com
+amehfooz@google.com
+andrewxu@google.com
+
 per-file *.mk,{**/,}Android.bp = set noparent
 per-file *.mk,{**/,}Android.bp = file:BUILD_OWNERS
