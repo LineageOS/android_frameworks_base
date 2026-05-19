@@ -24,7 +24,6 @@ import android.os.RemoteException
 import android.util.Log
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.controls.settings.ControlsSettingsRepository
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.DreamLogger
@@ -33,6 +32,7 @@ import com.android.systemui.dreams.homecontrols.shared.IOnControlsSettingsChange
 import com.android.systemui.dreams.homecontrols.system.domain.interactor.HomeControlsComponentInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.DreamLog
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -96,7 +96,7 @@ constructor(
             // care of notifying the listener of the initial state.
             logger.d("Starting collection")
             collectionJob =
-                lifecycleScope.launch(bgContext) {
+                sysuiLifecycleScope.launch(bgContext) {
                     combine(
                             homeControlsComponentInteractor.panelComponent,
                             controlsSettingsRepository.allowActionOnTrivialControlsInLockscreen,

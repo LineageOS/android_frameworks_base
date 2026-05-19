@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.UiEventLogger
@@ -54,6 +53,7 @@ import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.CommunalLog
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -187,7 +187,7 @@ constructor(
 
         communalViewModel.setEditModeState(EditModeState.CREATED)
 
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             delay(TransitionDuration.EDIT_MODE_BACKGROUND_ANIM_DURATION_MS.milliseconds)
             lockscreenReadyDeferred.complete(Unit)
         }
@@ -224,7 +224,7 @@ constructor(
 
     // Handle scene change to show the activity and animate in its content
     private fun listenForTransitionAndChangeScene() {
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             // Wait for the edit mode activity to be ready underneath the hub before starting
             // the hub to edit mode transition.
             readyDeferred.await()
@@ -265,7 +265,7 @@ constructor(
     }
 
     private fun onOpenWidgetPicker() {
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             communalViewModel.onOpenWidgetPicker(resources) { intent: Intent ->
                 startActivityForResultAsUser(
                     intent,
