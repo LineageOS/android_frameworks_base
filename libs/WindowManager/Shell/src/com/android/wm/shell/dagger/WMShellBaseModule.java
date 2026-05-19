@@ -902,8 +902,9 @@ public abstract class WMShellBaseModule {
     @Provides
     static FocusTransitionObserver provideFocusTransitionObserver(
             ShellInit shellInit,
-            ShellCommandHandler shellCommandHandler) {
-        return new FocusTransitionObserver(shellInit, shellCommandHandler);
+            ShellCommandHandler shellCommandHandler,
+            DisplayController displayController) {
+        return new FocusTransitionObserver(shellInit, shellCommandHandler, displayController);
     }
 
     @BindsOptionalOf
