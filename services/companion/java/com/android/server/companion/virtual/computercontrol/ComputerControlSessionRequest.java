@@ -80,4 +80,15 @@ public record ComputerControlSessionRequest(
                 /* ownerNotificationManager= */ ownerContext.getSystemService(
                         NotificationManager.class));
     }
+
+    @Override
+    public String toString() {
+        return "ComputerControlSessionRequest{"
+                + "name='" + name + '\''
+                + ", ownerPackageName='" + ownerPackageName + '\''
+                + ", ownerUserId=" + ownerUserId
+                + ", ownerUid=" + ownerUid
+                + ", params=" + params
+                + '}';
+    }
 }

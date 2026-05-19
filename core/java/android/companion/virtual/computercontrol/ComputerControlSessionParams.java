@@ -113,6 +113,18 @@ public final class ComputerControlSessionParams implements Parcelable {
     }
 
     @Override
+    public String toString() {
+        return "ComputerControlSessionParams{"
+                + "name='" + mName + '\''
+                + ", targetComputerControlVersion=" + mTargetComputerControlVersion
+                + ", targetPackageNames=" + mTargetPackageNames
+                + ", appInteractionAttribution=" + mAppInteractionAttribution
+                + ", hasPreviewIntent=" + (mPreviewIntent != null)
+                + ", hasNotificationParams=" + (mNotificationParams != null)
+                + '}';
+    }
+
+    @Override
     public int describeContents() {
         return 0;
     }
