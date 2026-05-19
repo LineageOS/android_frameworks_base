@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.mediastream.ui.composable
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -23,7 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.LocalAndroidColorScheme
-import com.android.systemui.Flags
+import com.android.systemui.flags.DesktopSizing
 import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
 
 /** Shared common styles that will be used by MediaInputComponent and MediaOutputComponent. */
@@ -35,6 +36,7 @@ data class MediaStreamStyle(
     val deviceIconColor: Color,
 ) {
     companion object {
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
         @Composable
         fun style(isExpandedAudioTileDetailsView: Boolean): MediaStreamStyle {
             return if (isExpandedAudioTileDetailsView) {
@@ -46,9 +48,12 @@ data class MediaStreamStyle(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                     deviceNameTextStyle =
-                        MaterialTheme.typography.titleSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
+                        (if (DesktopSizing.isEnabled) {
+                                MaterialTheme.typography.titleSmallEmphasized
+                            } else {
+                                MaterialTheme.typography.titleSmall
+                            })
+                            .copy(color = MaterialTheme.colorScheme.onSurface),
                     deviceIconColor = MaterialTheme.colorScheme.onSurface,
                 )
             } else {
