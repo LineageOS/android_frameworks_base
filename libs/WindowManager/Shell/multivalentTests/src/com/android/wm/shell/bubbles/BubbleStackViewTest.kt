@@ -28,6 +28,7 @@ import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
@@ -1671,6 +1672,126 @@ class BubbleStackViewTest {
         val log = uiEventLoggerFake.logs.last()
         assertThat(log.packageName).isEqualTo(context.packageName)
         assertThat(log.eventId).isEqualTo(BUBBLE_TRANSIT_TO_FULLSCREEN_MENU.id)
+    }
+
+    @Test
+    fun clickStack_showingManageMenu_closesManageMenu() {
+        val bubble = createAndInflateChatBubble("key")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+            bubbleStackView.showManageMenu(true)
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        val manageMenu = bubbleStackView.findViewById<ViewGroup>(R.id.bubble_manage_menu)
+        assertThat(manageMenu.visibility).isEqualTo(View.VISIBLE)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            dispatchClick(bubbleStackView)
+            shellExecutor.flushAll()
+
+            // Manage menu needs time to animate out
+            animatorTestRule.advanceTimeBy(1000)
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(manageMenu.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(bubbleStackView.isExpanded).isTrue()
+    }
+
+    @Test
+    fun clickStack_stackEduVisible_hidesStackEdu() {
+        val bubble = createAndInflateChatBubble("key")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            // Clear the onboarding preference so education will show
+            context
+                .getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(StackEducationView.PREF_STACK_EDUCATION, false)
+                .apply()
+
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+
+            dispatchClick(bubbleStackView)
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleStackView.isStackEduVisible).isTrue()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            dispatchClick(bubbleStackView)
+
+            // User education needs time to animate out
+            animatorTestRule.advanceTimeBy(500)
+            shellExecutor.flushAll()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleStackView.isStackEduVisible).isFalse()
+        assertThat(bubbleStackView.isExpanded).isFalse()
+    }
+
+    @Test
+    fun clickStack_isExpanded_collapsesStack() {
+        val bubble = createAndInflateChatBubble("key")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = true
+            bubbleStackView.isExpanded = true
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleData.isExpanded).isTrue()
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            dispatchClick(bubbleStackView)
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleData.isExpanded).isFalse()
+    }
+
+    @Test
+    fun clickStack_isCollapsed_showsStackEdu() {
+        val bubble = createAndInflateChatBubble("key")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            // Clear the onboarding preference so education will show
+            context
+                .getSharedPreferences(context.packageName, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(StackEducationView.PREF_STACK_EDUCATION, false)
+                .apply()
+
+            bubbleStackView.addBubble(bubble)
+            bubbleStackView.setSelectedBubble(bubble)
+            bubbleData.isExpanded = false
+            bubbleStackView.isExpanded = false
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleStackView.isExpanded).isFalse()
+        assertThat(bubbleStackView.isStackEduVisible).isFalse()
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            dispatchClick(bubbleStackView)
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertThat(bubbleStackView.isStackEduVisible).isTrue()
+        assertThat(bubbleStackView.isExpanded).isFalse()
+    }
+
+    private fun dispatchClick(view: View) {
+        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
+        val up = MotionEvent.obtain(0L, 10L, MotionEvent.ACTION_UP, 0f, 0f, 0)
+        view.dispatchTouchEvent(down)
+        view.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
     }
 
     private fun createAndInflateChatBubble(key: String): Bubble {

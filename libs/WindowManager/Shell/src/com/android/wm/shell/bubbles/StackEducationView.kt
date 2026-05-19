@@ -209,6 +209,7 @@ class StackEducationView(
             .alpha(0f)
             .setDuration(if (isExpanding) ANIMATE_DURATION_SHORT else ANIMATE_DURATION)
             .withEndAction { visibility = GONE }
+            .start()
     }
 
     private fun updateStackEducationSeen() {

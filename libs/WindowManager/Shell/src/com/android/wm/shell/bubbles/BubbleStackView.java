@@ -856,27 +856,58 @@ public class BubbleStackView extends FrameLayout
         }
     };
 
-    /** Touch listener set on the whole view that forwards event to the swipe up listener. */
-    private final RelativeTouchListener mContainerSwipeListener = new RelativeTouchListener() {
+    /** Touch listener for the whole view, handles swipe up and clicks. */
+    private final RelativeTouchListener mStackViewTouchListener = new RelativeTouchListener() {
+
         @Override
         public boolean onDown(@NonNull View v, @NonNull MotionEvent ev) {
-            // Pass move event on to swipe listener
-            mSwipeUpListener.onDown(ev.getX(), ev.getY());
+            if (shouldTrackSwipeGesture()) {
+                // Pass move event on to swipe listener
+                mSwipeUpListener.onDown(ev.getX(), ev.getY());
+            }
             return true;
         }
 
         @Override
         public void onMove(@NonNull View v, @NonNull MotionEvent ev, float viewInitialX,
                 float viewInitialY, float dx, float dy) {
-            // Pass move event on to swipe listener
-            mSwipeUpListener.onMove(dx, dy);
+            if (shouldTrackSwipeGesture()) {
+                // Pass move event on to swipe listener
+                mSwipeUpListener.onMove(dx, dy);
+            }
+        }
+
+        @Override
+        public boolean onClick(@NonNull View v, @NonNull MotionEvent ev, float viewInitialX,
+                float viewInitialY) {
+            // If the stack itself is clicked, it means none of its touchable views (bubbles,
+            // flyouts, TaskView, etc.) were touched. Collapse the stack if it's expanded.
+            if (mShowingManage) {
+                showManageMenu(false /* show */);
+            } else if (isManageEduVisible()) {
+                mManageEduView.hide();
+            } else if (isStackEduVisible()) {
+                mStackEduView.hide(false /* isExpanding */);
+            } else if (mBubbleData.isExpanded()) {
+                mBubbleData.setExpanded(false);
+            } else {
+                maybeShowStackEdu();
+            }
+            onDraggingEnded();
+            return true;
         }
 
         @Override
         public void onUp(@NonNull View v, @NonNull MotionEvent ev, float viewInitialX,
                 float viewInitialY, float dx, float dy, float velX, float velY) {
-            // Pass up even on to swipe listener
-            mSwipeUpListener.onUp(velX, velY);
+            if (shouldTrackSwipeGesture()) {
+                // Pass up even on to swipe listener
+                mSwipeUpListener.onUp(velX, velY);
+            }
+        }
+
+        private boolean shouldTrackSwipeGesture() {
+            return isExpanded() && mBubblesNavBarGestureTracker != null;
         }
     };
 
@@ -1215,23 +1246,7 @@ public class BubbleStackView extends FrameLayout
                 mViewBeingDismissed.setAlpha(Math.max(animatedValue, 0.7f));
             }
         });
-
-        // If the stack itself is clicked, it means none of its touchable views (bubbles, flyouts,
-        // TaskView, etc.) were touched. Collapse the stack if it's expanded.
-        setOnClickListener(view -> {
-            if (mShowingManage) {
-                showManageMenu(false /* show */);
-            } else if (isManageEduVisible()) {
-                mManageEduView.hide();
-            } else if (isStackEduVisible()) {
-                mStackEduView.hide(false /* isExpanding */);
-            } else if (mBubbleData.isExpanded()) {
-                mBubbleData.setExpanded(false);
-            } else {
-                maybeShowStackEdu();
-            }
-            onDraggingEnded();
-        });
+        setOnTouchListener(mStackViewTouchListener);
 
         animate()
                 .setInterpolator(Interpolators.PANEL_CLOSE_ACCELERATED)
@@ -2783,7 +2798,6 @@ public class BubbleStackView extends FrameLayout
         if (mManager.isGestureNavigationMode()) {
             mBubblesNavBarGestureTracker = new BubblesNavBarGestureTracker(mContext, mPositioner);
             mBubblesNavBarGestureTracker.start(mSwipeUpListener);
-            setOnTouchListener(mContainerSwipeListener);
         }
     }
 
@@ -2800,7 +2814,6 @@ public class BubbleStackView extends FrameLayout
             final BubblesNavBarGestureTracker tracker = mBubblesNavBarGestureTracker;
             mBubblesNavBarGestureTracker = null;
             tracker.stop();
-            setOnTouchListener(null);
         }
     }
 
