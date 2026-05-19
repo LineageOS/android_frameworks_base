@@ -24,7 +24,6 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.permission.flags.Flags.FLAG_SENSITIVE_CONTENT_IMPROVEMENTS;
-import static android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.FLAG_OWN_FOCUS;
 import static android.view.Display.INVALID_DISPLAY;
@@ -1253,7 +1252,6 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
     public void shouldBlockScreenCaptureForNotificationApps() {
         String testPackage = "test";
         int ownerId1 = 20;
@@ -1294,8 +1292,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            {FLAG_SENSITIVE_CONTENT_APP_PROTECTION, FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION})
+    @RequiresFlagsEnabled(FLAG_SENSITIVE_CONTENT_APP_PROTECTION)
     public void shouldBlockScreenCaptureForApps() {
         String testPackage = "test";
         int ownerId1 = 20;
@@ -1356,8 +1353,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            {FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION, FLAG_SENSITIVE_CONTENT_IMPROVEMENTS})
+    @RequiresFlagsEnabled(FLAG_SENSITIVE_CONTENT_IMPROVEMENTS)
     public void addBlockScreenCaptureForApps_appNotInForeground_invalidateSnapshot() {
         spyOn(mWm.mTaskSnapshotController);
 

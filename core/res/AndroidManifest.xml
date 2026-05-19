@@ -8500,11 +8500,9 @@
         android:protectionLevel="signature" />
 
     <!-- @hide @TestApi Allows an application to record sensitive content during media
-         projection. This is intended for on device screen recording system app.
-         @FlaggedApi("android.permission.flags.sensitive_notification_app_protection") -->
+         projection. This is intended for on device screen recording system app. -->
     <permission android:name="android.permission.RECORD_SENSITIVE_CONTENT"
         android:protectionLevel="signature"
-        android:featureFlag="android.permission.flags.sensitive_notification_app_protection"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- @SystemApi Allows an application to read install sessions

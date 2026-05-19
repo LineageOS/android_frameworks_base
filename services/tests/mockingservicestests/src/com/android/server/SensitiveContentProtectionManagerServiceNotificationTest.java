@@ -16,7 +16,6 @@
 
 package com.android.server;
 
-import static android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -74,7 +73,6 @@ import java.util.Set;
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
 @RunWithLooper
-@RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
 /**
  * Test {@link SensitiveContentProtectionManagerService} for sensitive notification protection,
  * the service protects sensitive content during screen share.

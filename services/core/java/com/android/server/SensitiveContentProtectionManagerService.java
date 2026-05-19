@@ -17,7 +17,6 @@
 package com.android.server;
 
 import static android.permission.flags.Flags.sensitiveContentImprovements;
-import static android.permission.flags.Flags.sensitiveNotificationAppProtection;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 
@@ -222,9 +221,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
 
     public SensitiveContentProtectionManagerService(@NonNull Context context) {
         super(context);
-        if (sensitiveNotificationAppProtection()) {
-            mNotificationListener = new NotificationListener();
-        }
+        mNotificationListener = new NotificationListener();
     }
 
     @Override
@@ -269,15 +266,13 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
         //  handler, delegate, and binder death recipient
         mProjectionManager.addCallback(mProjectionCallback, getContext().getMainThreadHandler());
 
-        if (sensitiveNotificationAppProtection()) {
-            try {
-                mNotificationListener.registerAsSystemService(
-                        getContext(),
-                        new ComponentName(getContext(), NotificationListener.class),
-                        UserHandle.USER_ALL);
-            } catch (RemoteException e) {
-                // Intra-process call, should never happen.
-            }
+        try {
+            mNotificationListener.registerAsSystemService(
+                    getContext(),
+                    new ComponentName(getContext(), NotificationListener.class),
+                    UserHandle.USER_ALL);
+        } catch (RemoteException e) {
+            // Intra-process call, should never happen.
         }
 
         if (sensitiveContentAppProtection()) {
@@ -291,12 +286,10 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
         if (mProjectionManager != null) {
             mProjectionManager.removeCallback(mProjectionCallback);
         }
-        if (sensitiveNotificationAppProtection()) {
-            try {
-                mNotificationListener.unregisterAsSystemService();
-            } catch (RemoteException e) {
-                // Intra-process call, should never happen.
-            }
+        try {
+            mNotificationListener.unregisterAsSystemService();
+        } catch (RemoteException e) {
+            // Intra-process call, should never happen.
         }
 
         if (mWindowManager != null) {
@@ -345,9 +338,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
             mWindowManager.setBlockScreenCaptureForAppsSessionId(
                     mMediaProjectionSession.mSessionId);
 
-            if (sensitiveNotificationAppProtection()) {
-                updateAppsThatShouldBlockScreenCapture();
-            }
+            updateAppsThatShouldBlockScreenCapture();
 
             if (sensitiveContentAppProtection() && mPackagesShowingSensitiveContent.size() > 0) {
                 mWindowManager.addBlockScreenCaptureForApps(mPackagesShowingSensitiveContent);

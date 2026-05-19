@@ -3350,12 +3350,9 @@ public final class SystemServer implements Dumpable {
             t.traceEnd();
         }
 
-        if (android.permission.flags.Flags.sensitiveNotificationAppProtection()
-                || android.view.flags.Flags.sensitiveContentAppProtection()) {
-            t.traceBegin("StartSensitiveContentProtectionManager");
-            mSystemServiceManager.startService(SensitiveContentProtectionManagerService.class);
-            t.traceEnd();
-        }
+        t.traceBegin("StartSensitiveContentProtectionManager");
+        mSystemServiceManager.startService(SensitiveContentProtectionManagerService.class);
+        t.traceEnd();
 
         if (android.bettertogether.flags.Flags.enableD2dConnectivityService()) {
             t.traceBegin("DeviceToDeviceService");

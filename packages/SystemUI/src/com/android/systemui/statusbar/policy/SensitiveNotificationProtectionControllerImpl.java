@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.policy;
 
-import static android.permission.flags.Flags.sensitiveNotificationAppProtection;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 
 
@@ -358,13 +357,9 @@ public class SensitiveNotificationProtectionControllerImpl
     }
 
     private boolean canRecordSensitiveContent(@NonNull String packageName) {
-        // RECORD_SENSITIVE_CONTENT is flagged api on sensitiveNotificationAppProtection
-        if (sensitiveNotificationAppProtection()) {
-            return mPackageManager.checkPermission(
-                    android.Manifest.permission.RECORD_SENSITIVE_CONTENT, packageName)
-                    == PackageManager.PERMISSION_GRANTED;
-        }
-        return false;
+        return mPackageManager.checkPermission(
+                android.Manifest.permission.RECORD_SENSITIVE_CONTENT, packageName)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
