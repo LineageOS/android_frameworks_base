@@ -237,6 +237,51 @@ public abstract class MediaRoute2ProviderService extends Service {
         public Bundle getSessionHints() {
             return mSessionHints;
         }
+
+        /** Builder for {@link SessionCreationParams}. */
+        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+        public static final class Builder {
+            private final long mRequestId;
+            private final String mTargetPackageName;
+            private final String mInitialRouteId;
+            private Bundle mSessionHints = new Bundle();
+
+            /**
+             * Constructor for {@link Builder}.
+             *
+             * @param requestId The ID of the request. See {@link #getRequestId()}.
+             * @param targetPackageName The package name of the application that the session is
+             *     intended for. See {@link #getTargetPackageName()}.
+             * @param initiallySelectedRouteId The ID of the route to make initially selected. See
+             *     {@link #getInitiallySelectedRouteId()}.
+             */
+            public Builder(
+                    long requestId,
+                    @NonNull String targetPackageName,
+                    @NonNull String initiallySelectedRouteId) {
+                mRequestId = requestId;
+                mTargetPackageName = requireNonNull(targetPackageName);
+                mInitialRouteId = requireNonNull(initiallySelectedRouteId);
+            }
+
+            /**
+             * Sets session hints.
+             *
+             * @param sessionHints A bundle of opaque arguments. See {@link #getSessionHints()}.
+             */
+            @NonNull
+            public Builder setSessionHints(@NonNull Bundle sessionHints) {
+                mSessionHints = requireNonNull(sessionHints).deepCopy();
+                return this;
+            }
+
+            /** Builds the {@link SessionCreationParams}. */
+            @NonNull
+            public SessionCreationParams build() {
+                return new SessionCreationParams(
+                        mRequestId, mTargetPackageName, mInitialRouteId, mSessionHints);
+            }
+        }
     }
 
     private static final int MAX_REQUEST_IDS_SIZE = 500;
@@ -468,6 +513,9 @@ public abstract class MediaRoute2ProviderService extends Service {
      * <p>If you can't create the session or want to reject the request, call {@link
      * #notifyRequestFailed(long, int)} with the given {@code requestId}.
      *
+     * <p>Note: The system will always call this overload instead of {@link #onCreateSession(long,
+     * String, String, Bundle)} on API levels where this method is available.
+     *
      * @param sessionCreationParams The {@link SessionCreationParams parameters} for creating the
      *     session.
      * @see RoutingSessionInfo.Builder#Builder(String, String)
@@ -477,6 +525,9 @@ public abstract class MediaRoute2ProviderService extends Service {
      *     <p>Failure to create the session must be notified by calling {@link
      *     #notifyRequestFailed}.
      */
+    // TODO: b/479156700 - Document exact SDK_INT guarantee on overload invocation once
+    // FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2 lands on nextfood. Once we know the SDK_INT we can
+    // replace "on API levels where this method is available" with "API level x". See b/498526362.
     @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
     public void onCreateSession(@NonNull SessionCreationParams sessionCreationParams) {
         onCreateSession(
@@ -811,6 +862,9 @@ public abstract class MediaRoute2ProviderService extends Service {
             if (Flags.enableMirroringInMediaRouter2()) {
                 sessionControlHints =
                         sessionControlHints != null ? sessionControlHints : new Bundle();
+                // We use the constructor instead of the builder to avoid the sessionControlHints
+                // deep copy, which we know is not necessary because we are yielding all ownership
+                // over the sessionControlHints bundle.
                 SessionCreationParams params =
                         new SessionCreationParams(
                                 requestId, packageName, routeId, sessionControlHints);
