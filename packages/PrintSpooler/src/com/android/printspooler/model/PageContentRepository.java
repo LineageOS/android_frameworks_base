@@ -578,6 +578,10 @@ public final class PageContentRepository {
 
         void startPreload(@NonNull PageRange visiblePages, @NonNull PageRange[] selectedPages,
                 @NonNull PageRange[] writtenPages, RenderSpec renderSpec) {
+            if (mPageCount <= 0) {
+                // The document is not ready yet.  This will be called again when OpenTask finishes.
+                return;
+            }
             if (PageRangeUtils.isAllPages(selectedPages)) {
                 selectedPages = new PageRange[]{new PageRange(0, mPageCount - 1)};
             }
