@@ -2402,6 +2402,11 @@ public abstract class OomAdjuster {
 
     /** Sets the initial process state and scheduling group for a newly attaching process. */
     @GuardedBy({"mServiceLock", "mProcLock"})
+    // b/521700925 Inconsistent behavior between ProcStateController:
+    // When the app has foreground activities, ProcStateController sets ProcState to
+    // {@link ActivityManager#PROCESS_STATE_TOP}, no matter any exception is thrown when setting
+    // the thread priority or FIFO priority.
+    // LINT.IfChange(setAttachingProcessStatesLSP)
     void setAttachingProcessStatesLSP(ProcessRecordInternal app) {
         @SchedGroup int initialSchedGroup = SCHED_GROUP_DEFAULT;
         @ProcessState int initialProcState = PROCESS_STATE_CACHED_EMPTY;
@@ -2462,6 +2467,7 @@ public abstract class OomAdjuster {
         onProcessStateChanged(app, prevProcState);
         onProcessOomAdjChanged(app, prevAdj);
     }
+    // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluatePendingAttachingProcessPolicy)
 
     private @OomAdjust int getInitialRawAdjForHostingRecord(String hostingType,
             @OomAdjust int prevAdj) {

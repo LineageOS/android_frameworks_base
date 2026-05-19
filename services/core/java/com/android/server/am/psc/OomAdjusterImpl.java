@@ -2000,6 +2000,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
         // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
 
+        // LINT.IfChange(computeOomAdjLSP_isPendingFinishAttach)
         if (app.isPendingFinishAttach()) {
             // If the app is still starting up. We reset the computations to the
             // hardcoded values in setAttachingProcessStatesLSP. This ensures that the app keeps
@@ -2010,6 +2011,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCompletedAdjSeq(app.getAdjSeq());
             return;
         }
+        // LINT.ThenChange(ProcStateController.java:evaluateProcState_isPendingFinishAttach)
 
         // Do final modification to adj.  Everything we do between here and applying
         // the final setAdj must be done in this function, because we will also use

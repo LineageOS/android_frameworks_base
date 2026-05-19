@@ -33,6 +33,7 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
@@ -264,8 +265,13 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
 
+        // LINT.IfChange(evaluateProcState_isPendingFinishAttach)
+        if (node.isPendingFinishAttach()) {
+            return evaluatePendingAttachingProcessPolicy(edge, globalArgs);
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPendingFinishAttach)
+
         // Evaluate all the policies and return the minimum result.
-        // TODO: b/479360024 - Implement other policies.
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
         result = Math.min(result, evaluateActivityPolicy(edge, globalArgs));
@@ -335,6 +341,24 @@ final class ProcStateController {
     // LINT.ThenChange(
     //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
     //     ProcessGraph.java:ProcessNode_updateHasUi)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that is in the pending finish attach state.
+     * This logic ensures consistency with the legacy behavior where newly attaching processes
+     * with foreground activities while the screen is on are assigned PROCESS_STATE_TOP.
+     */
+    @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    // LINT.IfChange(ProcessEdge_evaluatePendingAttachingProcessPolicy)
+    static @ProcessState int evaluatePendingAttachingProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+
+        return (node.hasForegroundActivities() && node.isScreenOnOrAnimating(globalArgs))
+                ? PROCESS_STATE_TOP
+                : PROCESS_STATE_CACHED_EMPTY;
+    }
+    // LINT.ThenChange(OomAdjuster.java:setAttachingProcessStatesLSP)
 
     /**
      * Evaluates the {@link ProcessState} for the top app policy, which checks if the target

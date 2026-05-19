@@ -338,6 +338,84 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void evaluateProcState_ProcessEdge_PendingFinishAttach_Top() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(true)
+                .withIsScreenOnOrAnimating(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePendingAttachingProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_PendingFinishAttach_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(true)
+                .withIsScreenOnOrAnimating(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePendingAttachingProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_PendingFinishAttach_BypassBySystemProcess() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withHasUi(true)
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(true)
+                .withIsScreenOnOrAnimating(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePendingAttachingProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_PERSISTENT_UI);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_PendingFinishAttach_NoForegroundActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(false)
+                .withIsScreenOnOrAnimating(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePendingAttachingProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
+
+    @Test
+    public void evaluateProcState_ProcessEdge_PendingFinishAttach_ScreenOff() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(true)
+                .withIsScreenOnOrAnimating(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluatePendingAttachingProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
+
+    @Test
     public void evaluateTopPolicy_TopApp() {
         final TestProcessNode node = new TestProcessNode.Builder().build();
         final ProcessEdge edge = new ProcessEdge(node);

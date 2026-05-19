@@ -76,6 +76,7 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mIsScreenOnOrAnimating;
+        private final boolean mIsPendingFinishAttach;
         private final boolean mHasActivities;
         private final boolean mHasClientActivities;
         private final boolean mHasRecentTasks;
@@ -118,6 +119,7 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mIsScreenOnOrAnimating = builder.mIsScreenOnOrAnimating;
+            mIsPendingFinishAttach = builder.mIsPendingFinishAttach;
             mHasActivities = builder.mHasActivities;
             mHasClientActivities = builder.mHasClientActivities;
             mHasRecentTasks = builder.mHasRecentTasks;
@@ -261,6 +263,11 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean isPendingFinishAttach() {
+            return mIsPendingFinishAttach;
+        }
+
+        @Override
         boolean isRunningRemoteAnimation() {
             return mIsRunningRemoteAnimation;
         }
@@ -364,6 +371,7 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mIsScreenOnOrAnimating = false;
+            private boolean mIsPendingFinishAttach = false;
             private boolean mHasActivities = false;
             private boolean mHasClientActivities = false;
             private boolean mHasRecentTasks = false;
@@ -481,6 +489,11 @@ final class TestGraphElements {
 
             Builder withIsScreenOnOrAnimating(boolean isScreenOnOrAnimating) {
                 mIsScreenOnOrAnimating = isScreenOnOrAnimating;
+                return this;
+            }
+
+            Builder withIsPendingFinishAttach(boolean isPendingFinishAttach) {
+                mIsPendingFinishAttach = isPendingFinishAttach;
                 return this;
             }
 
