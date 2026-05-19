@@ -62,6 +62,7 @@ import android.compat.annotation.EnabledAfter;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.IVirtualDisplayCallback;
@@ -128,6 +129,9 @@ import java.util.stream.Collectors;
 public class VirtualDeviceManagerService extends SystemService implements Watchdog.Monitor {
 
     private static final String TAG = "VirtualDeviceManagerService";
+
+    private static final String ROLE_SYSTEM_SPEECH_RECOGNIZER =
+            "android.app.role.SYSTEM_SPEECH_RECOGNIZER";
 
     private static final String VIRTUAL_DEVICE_NATIVE_SERVICE = "virtualdevice_native";
 
@@ -700,6 +704,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                         packageName, params, deviceId);
             }
 
+            if (Flags.vdmPropagateDeviceIdToAttributionContext()) {
+                grantSystemSpeechRecognizerAudioPermission(virtualDevice.getPersistentDeviceId(),
+                        userHandle, params, deviceId);
+            }
+
             if (Flags.viewconfigurationApis()) {
                 virtualDevice.applyViewConfigurationParams(params.getViewConfigurationParams());
             }
@@ -768,6 +777,60 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                         Slog.e(TAG, "Failed to grant RECORD_AUDIO permission to "
                                 + packageName
                                 + " for virtual device " + deviceId, e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        private void grantSystemSpeechRecognizerAudioPermission(
+                @Nullable String persistentDeviceId, UserHandle userHandle,
+                @NonNull VirtualDeviceParams params, int deviceId) {
+            if (persistentDeviceId == null) {
+                Slog.w(TAG, "Virtual device has no persistent device ID, "
+                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                return;
+            }
+            if (params.getDevicePolicy(VirtualDeviceParams.POLICY_TYPE_AUDIO)
+                    != VirtualDeviceParams.DEVICE_POLICY_CUSTOM) {
+                return;
+            }
+            final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
+            if (roleManager == null) {
+                Slog.w(TAG, "Failed to get RoleManager, "
+                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                return;
+            }
+            final List<String> roleHolders = roleManager.getRoleHoldersAsUser(
+                    ROLE_SYSTEM_SPEECH_RECOGNIZER, userHandle);
+            if (roleHolders.isEmpty()) {
+                return;
+            }
+
+            final IPermissionManager permissionManager = IPermissionManager.Stub
+                    .asInterface(ServiceManager.getService("permissionmgr"));
+            if (permissionManager == null) {
+                Slog.w(TAG, "Failed to get PermissionManager, "
+                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                return;
+            }
+
+            final int userId = userHandle.getIdentifier();
+            final Context userContext = getContext().createContextAsUser(userHandle, 0);
+            final PackageManager pm = userContext.getPackageManager();
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                for (String roleHolder : roleHolders) {
+                    if (pm.checkPermission(RECORD_AUDIO, roleHolder)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        try {
+                            permissionManager.grantRuntimePermission(roleHolder,
+                                    RECORD_AUDIO, persistentDeviceId, userId);
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to grant RECORD_AUDIO permission to "
+                                    + roleHolder + " for virtual device " + deviceId, e);
+                        }
                     }
                 }
             } finally {
