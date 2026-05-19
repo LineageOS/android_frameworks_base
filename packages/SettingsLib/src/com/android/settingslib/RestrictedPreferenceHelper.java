@@ -55,7 +55,8 @@ public class RestrictedPreferenceHelper {
      * be a user restriction represented by a constant from {@link android.os.UserManager} or
      * a policy represented by a constant from {@link DevicePolicyIdentifiers}.
      */
-    private static class Restriction {
+    @VisibleForTesting
+    static class Restriction {
         private final String mRestriction;
         private final boolean mIsUserRestriction;
 
@@ -123,7 +124,8 @@ public class RestrictedPreferenceHelper {
     // TODO(b/414733570): Remove when feature is enabled and all calls have moved to use
     //  mEnforcingAdmin.
     EnforcedAdmin mEnforcedAdmin;
-    private Restriction mRestriction = null;
+    @VisibleForTesting
+    Restriction mRestriction = null;
     private boolean mDisabledSummary = false;
 
     private boolean mDisabledByEcm;
@@ -465,7 +467,7 @@ public class RestrictedPreferenceHelper {
             EnforcingAdmin enforcingAdmin = getEnforcingAdminFromEnforcedAdmin(admin);
             // Ensure that mAttrUserRestriction is set to the value passed in admin if it's unset.
             // If it's already set, we don't need to update the value.
-            if (admin != null && mRestriction == null) {
+            if (admin != null && mRestriction == null && admin.enforcedRestriction != null) {
                 mRestriction = Restriction.ofUserRestriction(admin.enforcedRestriction);
             }
             return setDisabledByEnforcingAdmin(enforcingAdmin);
