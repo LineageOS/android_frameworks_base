@@ -117,6 +117,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     private final int mConnectionId;
     private final boolean mIsPrimaryConnection;
     private final boolean mIsReadOnlyConnection;
+    private PreparedStatement mPreparedStatementPool;
 
     private final PreparedStatementCache mPreparedStatementCache;
 
@@ -151,8 +152,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             String name, BinaryOperator<String> function);
     private static native void nativeRegisterLocalizedCollators(long connectionPtr, String locale);
     private static native long nativePrepareStatement(long connectionPtr, String sql);
-    // The first parameter is not used and should be zero.
-    private static native void nativeFinalizeStatement(long unused, long statementPtr);
+    private static native void nativeFinalizeStatement(long connectionPtr, long statementPtr);
     private static native int nativeGetParameterCount(long connectionPtr, long statementPtr);
     private static native boolean nativeIsReadOnly(long connectionPtr, long statementPtr);
     private static native boolean nativeUpdatesTempOnly(long connectionPtr, long statementPtr);
@@ -1114,7 +1114,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                 skipCache = true;
             }
         }
-        final long statementPtr = mPreparedStatementCache.createStatement(mConnectionPtr, sql);
+        final long statementPtr = mPreparedStatementCache.createStatement(sql);
         seqNum = mPreparedStatementCache.getLastSeqNum();
         try {
             final int numParameters = nativeGetParameterCount(mConnectionPtr, statementPtr);
@@ -1130,7 +1130,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             // Finalize the statement if an exception occurred and we did not add
             // it to the cache.  If it is already in the cache, then leave it there.
             if (statement == null || !statement.mInCache) {
-                nativeFinalizeStatement(0 /* unused */, statementPtr);
+                nativeFinalizeStatement(mConnectionPtr, statementPtr);
             }
             throw ex;
         }
@@ -1179,7 +1179,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     }
 
     private void finalizePreparedStatement(PreparedStatement statement) {
-        statement.close();
+        nativeFinalizeStatement(mConnectionPtr, statement.mStatementPtr);
+        recyclePreparedStatement(statement);
     }
 
     /**
@@ -1506,7 +1507,14 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
 
     private PreparedStatement obtainPreparedStatement(String sql, long statementPtr,
             int numParameters, int type, boolean readOnly, long seqNum) {
-        final PreparedStatement statement = new PreparedStatement();
+        PreparedStatement statement = mPreparedStatementPool;
+        if (statement != null) {
+            mPreparedStatementPool = statement.mPoolNext;
+            statement.mPoolNext = null;
+            statement.mInCache = false;
+        } else {
+            statement = new PreparedStatement();
+        }
         statement.mSql = sql;
         statement.mStatementPtr = statementPtr;
         statement.mNumParameters = numParameters;
@@ -1514,6 +1522,12 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         statement.mReadOnly = readOnly;
         statement.mSeqNum = seqNum;
         return statement;
+    }
+
+    private void recyclePreparedStatement(PreparedStatement statement) {
+        statement.mSql = null;
+        statement.mPoolNext = mPreparedStatementPool;
+        mPreparedStatementPool = statement;
     }
 
     private static String trimSqlForDisplay(String sql) {
@@ -1543,6 +1557,9 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
      * The class is package-visible so that {@link SQLiteRawStatement} can use it.
      */
     static final class PreparedStatement {
+        // Next item in pool.
+        public PreparedStatement mPoolNext;
+
         // The SQL from which the statement was prepared.
         public String mSql;
 
@@ -1572,22 +1589,9 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         // possible for SQLite calls to be re-entrant.  Consequently we need to prevent
         // in use statements from being finalized until they are no longer in use.
         public boolean mInUse;
-
-        // Close this statement.  The native statement is finalized and the local pointer is
-        // cleared.
-        void close() {
-            if (mStatementPtr != 0) {
-                nativeFinalizeStatement(0, mStatementPtr);
-                mStatementPtr = 0;
-            }
-        }
     }
 
-    /**
-     * This class must be static so that the SQLiteConnection can become unreachable even if this
-     * object is reachable.
-     */
-    private static final class PreparedStatementCache extends LruCache<String, PreparedStatement> {
+    private final class PreparedStatementCache extends LruCache<String, PreparedStatement> {
         // The database sequence number.  This changes every time the database schema changes.
         private long mDatabaseSeqNum = 0;
 
@@ -1618,9 +1622,9 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         // caller.  This does not modify the cache in any way.  However, by being synchronized,
         // callers are guaranteed that the sequence number did not change across the native
         // preparation step.
-        synchronized long createStatement(long connectionPtr, String sql) {
+        public synchronized long createStatement(String sql) {
             mLastSeqNum = mDatabaseSeqNum;
-            return nativePrepareStatement(connectionPtr, sql);
+            return nativePrepareStatement(mConnectionPtr, sql);
         }
 
         @Override
@@ -1628,7 +1632,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                 PreparedStatement oldValue, PreparedStatement newValue) {
             oldValue.mInCache = false;
             if (!oldValue.mInUse) {
-                oldValue.close();
+                finalizePreparedStatement(oldValue);
             }
         }
 
