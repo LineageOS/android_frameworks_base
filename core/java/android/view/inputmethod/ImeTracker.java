@@ -58,6 +58,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -609,21 +610,28 @@ public interface ImeTracker {
     ImeTracker LOGGER = new ImeTracker() {
 
         {
-            // Read initial system properties.
-            reloadSystemProperties();
-            // Update when system properties change.
-            SystemProperties.addChangeCallback(this::reloadSystemProperties);
+            // Update system properties when they change.
+            SystemProperties.addChangeCallback(this::updateSystemProperties);
 
             if (android.tracing.Flags.imetrackerProtolog()) {
                 ProtoLog.registerLogGroupInProcess(IME_TRACKER);
             }
         }
 
-        /** Whether {@link #onProgress} calls should be logged. */
-        private boolean mLogProgress;
+        /** Whether relevant system property values have been fetched for the first time. */
+        @NonNull private AtomicBoolean mSystemPropertiesInitialized = new AtomicBoolean(false);
 
-        /** Whether the stack trace at the request call site should be logged. */
-        private boolean mLogStackTrace;
+        /**
+         * Whether {@link #onProgress} calls should be logged. Use {@link #shouldLogProgress} to
+         * read this value.
+         */
+        @NonNull private AtomicBoolean mLogProgress = new AtomicBoolean();
+
+        /**
+         * Whether the stack trace at the request call site should be logged. Use {@link
+         * #shouldLogStackTrace} to read this value.
+         */
+        @NonNull private AtomicBoolean mLogStackTrace = new AtomicBoolean();
 
         @NonNull
         @Override
@@ -641,7 +649,8 @@ public interface ImeTracker {
                     InputMethodDebug.softInputDisplayReasonToString(reason), fromUser,
                     userId != UserHandle.USER_NULL ? " userId " + userId : "",
                     displayId,
-                    mLogStackTrace ? " Stack trace=" + Log.getStackTraceString(new Throwable()) : ""
+                    shouldLogStackTrace()
+                        ? " Stack trace=" + Log.getStackTraceString(new Throwable()) : ""
             );
             return token;
         }
@@ -651,7 +660,7 @@ public interface ImeTracker {
             if (token == null) return;
             IInputMethodManagerGlobalInvoker.onProgress(token, phase);
 
-            if (mLogProgress) {
+            if (shouldLogProgress()) {
                 log("%s: onProgress at %s", token.mTag, Debug.phaseToString(phase));
             }
         }
@@ -725,12 +734,34 @@ public interface ImeTracker {
             };
         }
 
+        /** Whether {@link #onProgress} calls should be logged. */
+        private boolean shouldLogProgress() {
+            initializeSystemPropertiesIfNeeded();
+            return mLogProgress.get();
+        }
+
+        /** Whether the stack trace at the request call site should be logged. */
+        private boolean shouldLogStackTrace() {
+            initializeSystemPropertiesIfNeeded();
+            return mLogStackTrace.get();
+        }
+
+        /**
+         * Initializes the system properties for the first time if they have not already been
+         * initialized.
+         */
+        private void initializeSystemPropertiesIfNeeded() {
+            if (!mSystemPropertiesInitialized.get()) {
+                updateSystemProperties();
+            }
+        }
+
         /** Reloads the system properties related to this class. */
-        private void reloadSystemProperties() {
-            mLogProgress = SystemProperties.getBoolean(
-                    "persist.debug.imetracker", false);
-            mLogStackTrace = SystemProperties.getBoolean(
-                    "persist.debug.imerequest.logstacktrace", false);
+        private void updateSystemProperties() {
+            mLogProgress.set(SystemProperties.getBoolean("persist.debug.imetracker", false));
+            mLogStackTrace.set(SystemProperties.getBoolean(
+                    "persist.debug.imerequest.logstacktrace", false));
+            mSystemPropertiesInitialized.set(true);
         }
     };
 
