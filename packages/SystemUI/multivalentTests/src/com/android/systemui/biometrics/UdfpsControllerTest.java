@@ -19,6 +19,7 @@ package com.android.systemui.biometrics;
 import static com.android.systemui.SysuiTestCaseExtKt.testKosmos;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -45,6 +46,7 @@ import android.os.RemoteException;
 import android.testing.TestableLooper.RunWithLooper;
 import android.view.LayoutInflater;
 import android.view.Surface;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 
@@ -58,6 +60,7 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor;
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams;
+import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay;
 import com.android.systemui.biometrics.udfps.SinglePointerTouchProcessor;
 import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel;
@@ -97,6 +100,10 @@ import com.android.systemui.util.time.SystemClock;
 import com.google.android.msdl.domain.MSDLPlayer;
 
 import dagger.Lazy;
+
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import com.android.systemui.Flags;
 
 import kotlinx.coroutines.CoroutineScope;
 
@@ -166,6 +173,7 @@ public class UdfpsControllerTest extends SysuiTestCase {
     // Capture listeners so that they can be used to send events
     @Captor private ArgumentCaptor<IUdfpsOverlayController> mOverlayCaptor;
     private IUdfpsOverlayController mOverlayController;
+    private UdfpsTouchOverlay mTouchOverlay;
     @Captor private ArgumentCaptor<ScreenLifecycle.Observer> mScreenObserverCaptor;
     private FingerprintSensorPropertiesInternal mOpticalProps;
     private PowerInteractor mPowerInteractor;
@@ -203,6 +211,13 @@ public class UdfpsControllerTest extends SysuiTestCase {
         when(mKeyguardUpdateMonitor.isFingerprintDetectionRunning()).thenReturn(true);
         when(mSessionTracker.getSessionId(anyInt()))
                 .thenReturn((new InstanceIdSequence(1 << 20)).newInstanceId());
+
+        mTouchOverlay = mock(UdfpsTouchOverlay.class);
+        when(mLayoutInflater.inflate(anyInt(), any(), anyBoolean())).thenReturn(mTouchOverlay);
+        when(mHandler.post(any(Runnable.class))).thenAnswer(invocation -> {
+            mFgExecutor.execute(invocation.getArgument(0));
+            return true;
+        });
 
         final List<ComponentInfoInternal> componentInfo = new ArrayList<>();
         componentInfo.add(
@@ -316,12 +331,20 @@ public class UdfpsControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_UDFPS_DEDICATED_WINDOW_THREAD)
     public void showUdfpsOverlay_callsListener() throws RemoteException {
         mOverlayController.showUdfpsOverlay(
                 TEST_REQUEST_ID,
                 mOpticalProps.sensorId,
                 BiometricRequestConstants.REASON_AUTH_KEYGUARD,
                 mUdfpsOverlayControllerCallback);
+        mFgExecutor.runAllReady();
+
+        ArgumentCaptor<View.OnAttachStateChangeListener> listenerCaptor =
+                ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+        verify(mTouchOverlay).addOnAttachStateChangeListener(listenerCaptor.capture());
+
+        listenerCaptor.getValue().onViewAttachedToWindow(mTouchOverlay);
         mFgExecutor.runAllReady();
 
         verify(mFingerprintManager)
@@ -332,7 +355,66 @@ public class UdfpsControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_UDFPS_DEDICATED_WINDOW_THREAD)
     public void showUdfpsOverlay_invokedTwice_doesNotNotifyListenerSecondTime()
+            throws RemoteException {
+        mOverlayController.showUdfpsOverlay(
+                TEST_REQUEST_ID,
+                mOpticalProps.sensorId,
+                BiometricRequestConstants.REASON_AUTH_KEYGUARD,
+                mUdfpsOverlayControllerCallback);
+        mFgExecutor.runAllReady();
+
+        ArgumentCaptor<View.OnAttachStateChangeListener> listenerCaptor =
+                ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+        verify(mTouchOverlay).addOnAttachStateChangeListener(listenerCaptor.capture());
+        listenerCaptor.getValue().onViewAttachedToWindow(mTouchOverlay);
+        mFgExecutor.runAllReady();
+
+        verify(mFingerprintManager)
+                .onUdfpsUiEvent(
+                        FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
+                        TEST_REQUEST_ID,
+                        mOpticalProps.sensorId);
+
+        reset(mFingerprintManager);
+
+        // Second attempt should do nothing
+        mOverlayController.showUdfpsOverlay(
+                TEST_REQUEST_ID,
+                mOpticalProps.sensorId,
+                BiometricRequestConstants.REASON_AUTH_KEYGUARD,
+                mUdfpsOverlayControllerCallback);
+        mFgExecutor.runAllReady();
+        verify(mFingerprintManager, never())
+                .onUdfpsUiEvent(
+                        FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
+                        TEST_REQUEST_ID,
+                        mOpticalProps.sensorId);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_UDFPS_DEDICATED_WINDOW_THREAD)
+    public void showUdfpsOverlay_legacy_callsListenerSynchronously() throws RemoteException {
+        mOverlayController.showUdfpsOverlay(
+                TEST_REQUEST_ID,
+                mOpticalProps.sensorId,
+                BiometricRequestConstants.REASON_AUTH_KEYGUARD,
+                mUdfpsOverlayControllerCallback);
+        mFgExecutor.runAllReady();
+
+        // Under legacy mode, the event is dispatched synchronously inside showUdfpsOverlay,
+        // BEFORE the view is attached!
+        verify(mFingerprintManager)
+                .onUdfpsUiEvent(
+                        FingerprintManager.UDFPS_UI_OVERLAY_SHOWN,
+                        TEST_REQUEST_ID,
+                        mOpticalProps.sensorId);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_UDFPS_DEDICATED_WINDOW_THREAD)
+    public void showUdfpsOverlay_legacy_invokedTwice_doesNotNotifyListenerSecondTime()
             throws RemoteException {
         mOverlayController.showUdfpsOverlay(
                 TEST_REQUEST_ID,
