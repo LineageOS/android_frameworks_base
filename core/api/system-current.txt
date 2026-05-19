@@ -2797,6 +2797,7 @@ package android.app.people {
     field public static final int SHARESHEET_EVENT_TYPES = 37; // 0x25
     field public static final int SHORTCUT_APP_POPULARITY = 30; // 0x1e
     field public static final int SHORTCUT_IS_PINNED = 28; // 0x1c
+    field public static final int SHORTCUT_IS_SHARE_TARGET = 43; // 0x2b
     field public static final int SHORTCUT_LABEL = 26; // 0x1a
     field public static final int SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29; // 0x1d
     field public static final int SHORTCUT_RANK = 27; // 0x1b
@@ -2924,9 +2925,9 @@ package android.app.people {
     method @NonNull public static android.app.people.Operand expression(@NonNull android.app.people.Expression);
     method @Nullable public android.app.people.Feature getConstant();
     method @Nullable public android.app.people.Expression getExpression();
-    method @Nullable public String getKey();
+    method public int getKey();
     method public int getType();
-    method @NonNull public static android.app.people.Operand key(@NonNull String);
+    method @NonNull public static android.app.people.Operand key(int);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Operand> CREATOR;
     field public static final int TYPE_CONSTANT = 2; // 0x2
@@ -3005,7 +3006,7 @@ package android.app.people {
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RankingSpec implements android.os.Parcelable {
     ctor public RankingSpec(@NonNull String);
     method public int describeContents();
-    method @NonNull public java.util.Map<String, android.app.people.FeatureSpec> getFeatures();
+    method @NonNull public java.util.Map<Integer, android.app.people.FeatureSpec> getFeatures();
     method @NonNull public java.util.List<android.app.people.HeuristicInferrer> getHeuristicInferrers();
     method @Nullable public String getPredefinedSpecName();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -3016,7 +3017,7 @@ package android.app.people {
     ctor public RankingSpec.Builder();
     method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrers(@NonNull android.app.people.HeuristicInferrer...);
     method @NonNull public android.app.people.RankingSpec build();
-    method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<String, android.app.people.FeatureSpec>);
+    method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<Integer, android.app.people.FeatureSpec>);
   }
 
 }

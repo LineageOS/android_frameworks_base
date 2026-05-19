@@ -99,7 +99,7 @@ public final class Constants {
      */
     public static final int MAX_BASE_FEATURE_ID = 1000;
 
-    /** Next feature ID: 43 */
+    /** Next feature ID: 44 */
 
     /** [boolean] Whether a contact is starred. */
     public static final int CONTACT_IS_STARRED = 1;
@@ -129,8 +129,9 @@ public final class Constants {
     public static final int CONTACT_EMAIL_ADDRESSES = 9;
 
     /**
-     * [list<string>] The list of labels on the email addresses of a contact, e.g. HOME, WORK. The
-     * values will be exactly aligned with the email addresses in {@link #CONTACT_EMAIL_ADDRESSES}.
+     * [list<long>] The list of int-typed labels on the email addresses of a contact, e.g. HOME,
+     * WORK. The values will be exactly aligned with the email addresses in {@link
+     * #CONTACT_EMAIL_ADDRESSES}.
      */
     public static final int CONTACT_EMAIL_LABELS = 10;
 
@@ -138,8 +139,8 @@ public final class Constants {
     public static final int CONTACT_PHONE_NUMBERS = 11;
 
     /**
-     * [list<string>] The list of labels on the phone numbers of a contact, e.g. HOME, WORK. The
-     * values will be exactly aligned with the phone numbers in {@link #CONTACT_PHONE_NUMBERS}.
+     * [list<long>] The list of int-typed labels on the phone numbers of a contact, e.g. HOME, WORK.
+     * The values will be exactly aligned with the phone numbers in {@link #CONTACT_PHONE_NUMBERS}.
      */
     public static final int CONTACT_PHONE_LABELS = 12;
 
@@ -147,8 +148,8 @@ public final class Constants {
     public static final int CONTACT_POSTAL_ADDRESSES = 13;
 
     /**
-     * [list<string>] The list of labels on the postal addresses of a contact, e.g. HOME, WORK. The
-     * values will be exactly aligned with the postal addresses in {@link
+     * [list<long>] The list of int-typed labels on the postal addresses of a contact, e.g. HOME,
+     * WORK. The values will be exactly aligned with the postal addresses in {@link
      * #CONTACT_POSTAL_ADDRESSES}.
      */
     public static final int CONTACT_POSTAL_LABELS = 14;
@@ -157,8 +158,8 @@ public final class Constants {
     public static final int CONTACT_RELATIONS = 15;
 
     /**
-     * [list<string>] The list of labels on the relations of a contact, e.g. MOTHER, FATHER, etc.
-     * The values will be exactly aligned with the relations in {@link #CONTACT_RELATIONS}.
+     * [list<long>] The list of int-typed labels on the relations of a contact, e.g. MOTHER, FATHER,
+     * etc. The values will be exactly aligned with the relations in {@link #CONTACT_RELATIONS}.
      */
     public static final int CONTACT_RELATION_LABELS = 16;
 
@@ -196,7 +197,7 @@ public final class Constants {
     /** [boolean] Whether a contact method is primary. */
     public static final int CONTACT_METHOD_IS_PRIMARY = 24;
 
-    /** [string] The label of a contact method, i.e. HOME, WORK, etc. */
+    /** [long] The int-typed label of a contact method, i.e. HOME, WORK, etc. */
     public static final int CONTACT_METHOD_LABEL = 25;
 
     /**
@@ -208,6 +209,12 @@ public final class Constants {
 
     /** [int] The rank of a shortcut. */
     public static final int SHORTCUT_RANK = 27;
+
+    /**
+     * [boolean] Whether a shortcut is a share target, i.e. the base of a {@link
+     * android.content.pm.ShortcutManager#ShareShortcutInfo}.
+     */
+    public static final int SHORTCUT_IS_SHARE_TARGET = 43;
 
     /** [boolean] Whether a shortcut is pinned. */
     public static final int SHORTCUT_IS_PINNED = 28;

@@ -38,7 +38,7 @@ import java.util.Objects;
  *             new Expression.Builder(Operator.REGEX_MATCH)
  *                 .setOperands(
  *                     Arrays.asList(
- *                         Operand.valueKey("contact_name"),
+ *                         Operand.key(Constants.CONTACT_DISPLAY_NAME),
  *                         Operand.constant(Feature.stringFeature(Arrays.asList("keyword")))))
  *                 .build())
  *         .setDefaultValue(Feature.booleanFeature(Arrays.asList(false)))
@@ -59,8 +59,17 @@ public final class FeatureSpec implements Parcelable {
         mDefaultValue = builder.mDefaultValue;
     }
 
-    private FeatureSpec(@NonNull Parcel in) {
-        mFormula = checkNotNull(in.readTypedObject(Expression.CREATOR), "formula cannot be null");
+    /**
+     * Creates a {@link FeatureSpec} from the given parcel with recursion depth check.
+     *
+     * @param in The parcel to read from.
+     * @param depth The current recursion depth.
+     * @hide
+     */
+    public FeatureSpec(@NonNull Parcel in, int depth) {
+        depth = ParcelUtils.checkRecursionDepth(depth);
+        Expression formula = ParcelUtils.readTypedObject(in, depth, Expression::new);
+        mFormula = checkNotNull(formula, "formula cannot be null");
         mDefaultValue = in.readTypedObject(Feature.CREATOR);
     }
 
@@ -112,7 +121,7 @@ public final class FeatureSpec implements Parcelable {
             new Parcelable.Creator<FeatureSpec>() {
                 @Override
                 public FeatureSpec createFromParcel(@NonNull Parcel in) {
-                    return new FeatureSpec(in);
+                    return new FeatureSpec(in, /* depth= */ 0);
                 }
 
                 @Override
@@ -121,9 +130,7 @@ public final class FeatureSpec implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link FeatureSpec}.
-     */
+    /** Builder for {@link FeatureSpec}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
