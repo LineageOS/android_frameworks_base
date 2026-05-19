@@ -892,16 +892,37 @@ class ChunkPrinter {
         printer_->Print(StringPrintf(" count: %u", unsigned(map_entry_count)));
         printer_->Print(StringPrintf(" parent: 0x%08x\n", DeviceToHost32(map_entry->parent.ident)));
 
-        // Print the name and value mappings
-        auto maps = (const ResTable_map*)((const uint8_t*)entry + entry->size());
-        for (size_t i = 0; i < map_entry_count; i++) {
-          PrintResValue(&(maps[i].value), config, type, &maps[i]);
-          const auto name_id = DeviceToHost32(maps[i].name.ident);
-          printer_->Print(StringPrintf(" name-id: 0x%08x", name_id));
-          if (auto map_attr_name = getMapAttrName(name_id)) {
-            printer_->Print(StringPrintf(" (%s)", map_attr_name));
+        if (map_entry->children_use_feature_flags()) {
+          // Print the name and value mappings
+          auto maps = (const ResTable_flagged_map*)((const uint8_t*)entry + entry->size());
+          for (size_t i = 0; i < map_entry_count; i++) {
+            PrintResValue(&(maps[i].map.value), config, type, &maps[i].map);
+            const auto name_id = DeviceToHost32(maps[i].map.name.ident);
+            printer_->Print(StringPrintf(" name-id: 0x%08x", name_id));
+            if (auto map_attr_name = getMapAttrName(name_id)) {
+              printer_->Print(StringPrintf(" (%s)", map_attr_name));
+            }
+            if (!maps[i].has_flag()) {
+              printer_->Print(" flag_info:no-flag");
+            } else {
+              printer_->Print(
+                  StringPrintf(" flag_negated:%s", maps[i].flag_negated() ? "true" : "false"));
+              printer_->Print(StringPrintf(" flag_name_index:0x%08x", maps[i].flag_name_index()));
+            }
+            printer_->Print("\n");
           }
-          printer_->Print("\n");
+        } else {
+          // Print the name and value mappings
+          auto maps = (const ResTable_map*)((const uint8_t*)entry + entry->size());
+          for (size_t i = 0; i < map_entry_count; i++) {
+            PrintResValue(&(maps[i].value), config, type, &maps[i]);
+            const auto name_id = DeviceToHost32(maps[i].name.ident);
+            printer_->Print(StringPrintf(" name-id: 0x%08x", name_id));
+            if (auto map_attr_name = getMapAttrName(name_id)) {
+              printer_->Print(StringPrintf(" (%s)", map_attr_name));
+            }
+            printer_->Print("\n");
+          }
         }
       } else {
         printer_->Print("\n");

@@ -40,6 +40,7 @@ struct FlatEntry {
   uint32_t entry_key;
 
   bool uses_readwrite_feature_flags;
+  bool children_use_feature_flags;
 };
 
 // Pair of ResTable_entry and Res_value. These pairs are stored sequentially in values buffer.
@@ -84,6 +85,13 @@ struct ResEntryValueContentEqualTo {
   }
 };
 
+using FlagNameReferences = std::map<std::string, android::StringPool::Ref>;
+
+inline const FlagNameReferences& GetEmptyFlagNameReferences() {
+  static const FlagNameReferences kEmptyFlagNameReferences;
+  return kEmptyFlagNameReferences;
+}
+
 // Base class that allows to write FlatEntries into entries_buffer.
 class ResEntryWriter {
  public:
@@ -100,9 +108,14 @@ class ResEntryWriter {
   }
 
  protected:
-  ResEntryWriter(BigBuffer* entries_buffer) : entries_buffer_(entries_buffer) {
+  ResEntryWriter(BigBuffer* entries_buffer,
+                 const FlagNameReferences* flag_name_references = nullptr)
+      : entries_buffer_(entries_buffer),
+        flag_name_references_(flag_name_references ? *flag_name_references
+                                                   : GetEmptyFlagNameReferences()) {
   }
   BigBuffer* entries_buffer_;
+  const FlagNameReferences& flag_name_references_;
 
   virtual int32_t WriteItem(const FlatEntry* entry) = 0;
 
@@ -112,7 +125,8 @@ class ResEntryWriter {
   DISALLOW_COPY_AND_ASSIGN(ResEntryWriter);
 };
 
-int32_t WriteMapToBuffer(const FlatEntry* map_entry, BigBuffer* buffer);
+int32_t WriteMapToBuffer(const FlatEntry* map_entry, BigBuffer* buffer,
+                         const FlagNameReferences& flag_name_references);
 
 template <bool compact_entry, typename T=ResEntryValue<compact_entry>>
 std::pair<int32_t, T*> WriteItemToBuffer(const FlatEntry* item_entry, BigBuffer* buffer);
@@ -122,8 +136,9 @@ std::pair<int32_t, T*> WriteItemToBuffer(const FlatEntry* item_entry, BigBuffer*
 template <bool compact_entry = false>
 class SequentialResEntryWriter : public ResEntryWriter {
  public:
-  explicit SequentialResEntryWriter(BigBuffer* entries_buffer)
-      : ResEntryWriter(entries_buffer) {
+  explicit SequentialResEntryWriter(BigBuffer* entries_buffer,
+                                    const FlagNameReferences* flag_name_references = nullptr)
+      : ResEntryWriter(entries_buffer, flag_name_references) {
   }
   ~SequentialResEntryWriter() override = default;
 
@@ -133,7 +148,7 @@ class SequentialResEntryWriter : public ResEntryWriter {
   }
 
   int32_t WriteMap(const FlatEntry* entry) override {
-      return WriteMapToBuffer(entry, entries_buffer_);
+    return WriteMapToBuffer(entry, entries_buffer_, flag_name_references_);
   }
 
  private:
@@ -146,8 +161,9 @@ class SequentialResEntryWriter : public ResEntryWriter {
 template <bool compact_entry = false>
 class DeduplicateItemsResEntryWriter : public ResEntryWriter {
  public:
-  explicit DeduplicateItemsResEntryWriter(BigBuffer* entries_buffer)
-      : ResEntryWriter(entries_buffer) {
+  explicit DeduplicateItemsResEntryWriter(BigBuffer* entries_buffer,
+                                          const FlagNameReferences* flag_name_references = nullptr)
+      : ResEntryWriter(entries_buffer, flag_name_references) {
   }
   ~DeduplicateItemsResEntryWriter() override = default;
 
@@ -168,7 +184,7 @@ class DeduplicateItemsResEntryWriter : public ResEntryWriter {
   }
 
   int32_t WriteMap(const FlatEntry* entry) override {
-      return WriteMapToBuffer(entry, entries_buffer_);
+    return WriteMapToBuffer(entry, entries_buffer_, flag_name_references_);
   }
 
  private:

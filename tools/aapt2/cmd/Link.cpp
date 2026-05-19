@@ -1904,7 +1904,6 @@ class Linker {
   bool WriteApk(IArchiveWriter* writer, proguard::KeepSet* keep_set, xml::XmlResource* manifest,
                 ResourceTable* table) {
     TRACE_CALL();
-
     FlagDisabledStringVisitor visitor(table->string_pool);
 
     for (auto& package : table->packages) {
@@ -1913,6 +1912,20 @@ class Linker {
           for (auto& config_value : entry->values) {
             if (config_value->value->GetFlagStatus() == FlagStatus::Disabled) {
               config_value->value->Accept(&visitor);
+            }
+            if (config_value->value->HasFlaggedElements()) {
+              if ((context_->GetMinSdkVersion() < MIN_FLAGGED_BAG_ELEMENTS_SDK) &&
+                  (config_value->config.version < MIN_FLAGGED_BAG_ELEMENTS_SDK)) {
+                context_->GetDiagnostics()->Error(
+                    android::DiagMessage(config_value->value->GetSource())
+                    << to_string(type->named_type.type) << " resource '"
+                    << ResourceName(package->name, type->named_type, entry->name)
+                    << "' contains flagged elements, which requires minSdkVersion or resource "
+                    << "config version >= " << MIN_FLAGGED_BAG_ELEMENTS_SDK
+                    << " (current minSdkVersion is " << context_->GetMinSdkVersion()
+                    << " and resource config version is " << config_value->config.version << ")");
+                return false;
+              }
             }
           }
         }
