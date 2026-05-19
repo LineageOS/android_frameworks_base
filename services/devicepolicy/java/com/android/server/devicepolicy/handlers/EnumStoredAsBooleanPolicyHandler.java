@@ -24,6 +24,7 @@ import android.app.admin.metadata.EnumPolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
 
 import com.android.server.devicepolicy.CallerIdentity;
+import com.android.server.devicepolicy.EnforcingAdmin;
 import com.android.server.devicepolicy.PolicyDefinition;
 
 import java.util.Set;
@@ -80,6 +81,12 @@ public class EnumStoredAsBooleanPolicyHandler extends PolicyHandler<Integer> {
     protected Integer getResolvedDeviceWidePolicyValue() {
         Boolean booleanValue = getDelegate().getResolvedDeviceWidePolicy(mPolicyDefinition);
         return boxedBooleanToEnum(booleanValue);
+    }
+
+    @Override
+    @NonNull
+    public Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicyUnchecked(int userId) {
+        return getDelegate().getEnforcingAdminsForResolvedPolicy(mPolicyDefinition, userId);
     }
 
     @Override

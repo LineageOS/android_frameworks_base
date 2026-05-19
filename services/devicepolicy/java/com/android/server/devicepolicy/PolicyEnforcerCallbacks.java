@@ -51,7 +51,6 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.permission.AdminPermissionControlParams;
@@ -60,7 +59,7 @@ import android.provider.Settings;
 import android.telephony.TelephonyManager;
 import android.util.ArraySet;
 import android.util.Slog;
-import android.view.IWindowManager;
+import android.view.WindowManagerGlobal;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
@@ -508,8 +507,7 @@ public final class PolicyEnforcerCallbacks {
                 .post(
                         () -> {
                             try {
-                                IWindowManager.Stub.asInterface(
-                                                ServiceManager.getService(Context.WINDOW_SERVICE))
+                                WindowManagerGlobal.getWindowManagerService()
                                         .refreshScreenCaptureDisabled();
                             } catch (RemoteException e) {
                                 Slogf.w(LOG_TAG, "Unable to notify WindowManager.", e);

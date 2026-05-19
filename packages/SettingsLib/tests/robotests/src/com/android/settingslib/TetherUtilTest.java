@@ -23,6 +23,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
@@ -146,7 +147,7 @@ public class TetherUtilTest {
             enforcingUsers.add(new UserManager.EnforcingUser(userId,
                     UserManager.RESTRICTION_SOURCE_PROFILE_OWNER));
 
-            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                     .thenReturn(mPolicyEnforcementInfo);
             when(mPolicyEnforcementInfo.getAllAdmins()).thenReturn(List.of(mEnforcingAdmin));
             when(mPolicyEnforcementInfo.isOnlyEnforcedBySystem()).thenReturn(false);
@@ -156,7 +157,7 @@ public class TetherUtilTest {
                     .thenReturn(new ComponentName("test", "test"));
             when(mEnforcingAdmin.getUserHandle()).thenReturn(UserHandle.of(userId));
         } else {
-            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                     .thenReturn(mEmptyPolicyEnforcementInfo);
             when(mEmptyPolicyEnforcementInfo.getAllAdmins()).thenReturn(List.of());
         }

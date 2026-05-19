@@ -36,6 +36,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.UserHandle;
+import android.view.WindowManagerGlobal;
 
 import androidx.test.InstrumentationRegistry;
 
@@ -88,6 +89,8 @@ public abstract class DpmTestBase {
         delegateCertInstaller = new ComponentName(DpmMockContext.DELEGATE_PACKAGE_NAME,
                 "some.random.class");
         mockSystemPropertiesToReturnDefault();
+        // Install the mocked window manager.
+        WindowManagerGlobal.setWindowManagerServiceForSystemProcess(mServices.iwindowManager);
     }
 
     protected DpmMockContext getContext() {
