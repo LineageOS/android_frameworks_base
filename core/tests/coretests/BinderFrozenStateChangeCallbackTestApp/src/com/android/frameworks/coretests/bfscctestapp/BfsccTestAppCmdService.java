@@ -64,6 +64,11 @@ public class BfsccTestAppCmdService extends Service {
             }
             return convertedResults;
         }
+
+        @Override
+        public int getPid() {
+            return android.os.Process.myPid();
+        }
     };
 
     @Override

@@ -234,6 +234,13 @@ flag {
 }
 
 flag {
+    name: "enable_frozen_object_exception"
+    namespace: "system_performance"
+    description: "Guards the FrozenObjectException class."
+    bug: "449200336"
+}
+
+flag {
     name: "fix_main_thread_blocking_on_first_unlock"
     namespace: "system_performance"
     description: "Fix main thread blocking on first unlock"
