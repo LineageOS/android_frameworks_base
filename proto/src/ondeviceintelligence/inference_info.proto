@@ -29,6 +29,8 @@ message InferenceInfo {
   optional int64 start_time_ms = 2;
   // Inference end time(milliseconds from the epoch time).
   optional int64 end_time_ms = 3;
-  // Suspended time in milliseconds.
+  // Total time the inference is inactive (not executing) between its start
+  // time and its end time. This consists of time the inference is suspended
+  // plus the time it spends waiting between turns.
   optional int64 suspended_time_ms = 4;
 }
