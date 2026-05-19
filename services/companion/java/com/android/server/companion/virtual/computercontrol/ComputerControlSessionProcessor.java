@@ -840,6 +840,15 @@ public final class ComputerControlSessionProcessor {
         return false;
     }
 
+    /** Notifies that the top focused display ID has changed. */
+    public void onTopFocusedDisplayChanged(int displayId) {
+        synchronized (mSessions) {
+            for (int i = 0; i < mSessions.size(); i++) {
+                mSessions.valueAt(i).onTopFocusedDisplayChanged(displayId);
+            }
+        }
+    }
+
     /**
      * Interface for creating a virtual device for a computer control session.
      */

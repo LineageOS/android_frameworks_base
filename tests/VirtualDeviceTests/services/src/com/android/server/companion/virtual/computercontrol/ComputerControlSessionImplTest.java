@@ -1839,43 +1839,38 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void requestScreenshot_inBlockedState_afterUserInteraction_returnsFalse()
+    public void requestScreenshot_inBlockedState_afterVirtualDisplayTopFocused_returnsFalse()
             throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
-        setupMockMirror();
-        IInteractiveMirror mirror = mSession.createInteractiveMirror(
-                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
-            mirror.setInteractive(true);
+            mSession.onTopFocusedDisplayChanged(VIRTUAL_DISPLAY_ID);
             waitForIdle();
 
             mSession.requestScreenshot(mInteractionResultReceiver);
             verify(mInteractionResultReceiver).onInteractionResult(
-                    IInteractionResultReceiver.Result.FAILED);
+                    IInteractionResultReceiver.Result.NOT_PERMITTED);
         }
     }
 
     @Test
-    public void requestScreenshot_afterUserInteraction_thenActive_returnsTrue() throws Exception {
+    public void requestScreenshot_afterVirtualDisplayTopFocused_thenActive_returnsTrue()
+            throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
-        setupMockMirror();
-        IInteractiveMirror mirror = mSession.createInteractiveMirror(
-                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
-            mirror.setInteractive(true);
+            mSession.onTopFocusedDisplayChanged(VIRTUAL_DISPLAY_ID);
             waitForIdle();
 
             mSession.requestScreenshot(mInteractionResultReceiver);
             verify(mInteractionResultReceiver).onInteractionResult(
-                    IInteractionResultReceiver.Result.FAILED);
+                    IInteractionResultReceiver.Result.NOT_PERMITTED);
             clearInvocations(mInteractionResultReceiver);
         }
         assertThat(mSession.requestResume()).isTrue();
