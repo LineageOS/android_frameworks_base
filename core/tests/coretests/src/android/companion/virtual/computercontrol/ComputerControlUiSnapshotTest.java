@@ -247,4 +247,74 @@ public class ComputerControlUiSnapshotTest {
         assertThat(rootNode.getChildren()).hasSize(1);
         assertThat(rootNode.getChildren().get(0).getText()).isEqualTo("Visible Child");
     }
+
+    @Test
+    public void snapshot_detectsAndBreaksCycles() {
+        AccessibilityNodeInfo root = mock(AccessibilityNodeInfo.class);
+        when(root.getText()).thenReturn("Root Node");
+        when(root.isVisibleToUser()).thenReturn(true);
+        when(root.getSourceNodeId()).thenReturn(100L);
+        when(root.getChildCount()).thenReturn(1);
+
+        AccessibilityNodeInfo child = mock(AccessibilityNodeInfo.class);
+        when(child.getText()).thenReturn("Child Node");
+        when(child.isVisibleToUser()).thenReturn(true);
+        when(child.getSourceNodeId()).thenReturn(200L);
+        when(child.getChildCount()).thenReturn(1);
+
+        // Set up the cycle: root -> child -> root
+        when(root.getChild(0)).thenReturn(child);
+        when(child.getChild(0)).thenReturn(root);
+
+        AccessibilityWindowInfo window = createWindow("Test Window", null, root);
+
+        ComputerControlUiSnapshot snapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(List.of(window));
+
+        assertThat(snapshot.getWindows()).hasSize(1);
+        ComputerControlUiSnapshot.UiNode rootNode = snapshot.getWindows().get(0).getRoot();
+        assertThat(rootNode).isNotNull();
+        assertThat(rootNode.getText()).isEqualTo("Root Node");
+        assertThat(rootNode.getChildren()).hasSize(1);
+
+        ComputerControlUiSnapshot.UiNode childNode = rootNode.getChildren().get(0);
+        assertThat(childNode.getText()).isEqualTo("Child Node");
+        // The cyclic path child -> root should have been detected and cut off
+        assertThat(childNode.getChildren()).isEmpty();
+    }
+
+    @Test
+    public void snapshot_enforcesMaxDepthLimit() {
+        // Create a chain of nodes: Node0 -> Node1 -> ... -> Node55
+        final int chainLength = 60;
+        AccessibilityNodeInfo[] nodes = new AccessibilityNodeInfo[chainLength];
+        for (int i = 0; i < chainLength; i++) {
+            nodes[i] = mock(AccessibilityNodeInfo.class);
+            when(nodes[i].getText()).thenReturn("Node" + i);
+            when(nodes[i].isVisibleToUser()).thenReturn(true);
+            when(nodes[i].getSourceNodeId()).thenReturn((long) (i + 1));
+            when(nodes[i].getChildCount()).thenReturn(1);
+        }
+
+        for (int i = 0; i < chainLength - 1; i++) {
+            when(nodes[i].getChild(0)).thenReturn(nodes[i + 1]);
+        }
+        when(nodes[chainLength - 1].getChildCount()).thenReturn(0);
+
+        AccessibilityWindowInfo window = createWindow("Test Window", null, nodes[0]);
+
+        ComputerControlUiSnapshot snapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(List.of(window));
+
+        assertThat(snapshot.getWindows()).hasSize(1);
+        ComputerControlUiSnapshot.UiNode current = snapshot.getWindows().get(0).getRoot();
+        int depth = 0;
+        while (!current.getChildren().isEmpty()) {
+            current = current.getChildren().get(0);
+            depth++;
+        }
+
+        // Max depth limit is 50, so the depth of child nodes should be capped at 50
+        assertThat(depth).isEqualTo(50);
+    }
 }
