@@ -2599,6 +2599,27 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    public void setInteractive_toggleOnOffOn_inBlockedState_updatesCorrectly() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            mirror.setInteractive(true);
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+            clearInvocations(mTransaction);
+
+            mirror.setInteractive(false);
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.ALL));
+            clearInvocations(mTransaction);
+
+            mirror.setInteractive(true);
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+        }
+    }
+
+    @Test
     public void setInteractive_inActiveState_doesNotEnableInteractivity() throws Exception {
         createComputerControlSession(mDefaultParams);
         setupMockMirror();
