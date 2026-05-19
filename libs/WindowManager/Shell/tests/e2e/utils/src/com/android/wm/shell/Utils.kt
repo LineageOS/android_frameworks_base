@@ -38,6 +38,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.LauncherInstrumentation
+import com.android.wm.shell.flicker.utils.waitForResult
 import java.io.IOException
 import org.junit.rules.RuleChain
 
@@ -268,5 +269,60 @@ object Utils {
         }
     }
 
+    /** Creates a desk on the given display, optionally activating it. */
+    fun createDesk(displayId: Int, activate: Boolean = false) {
+        try {
+            val activateSuffix = if (activate) " true" else ""
+            device.executeShellCommand("wm shell desktopmode createDesk $displayId$activateSuffix")
+        } catch (e: IOException) {
+            Log.e("TestUtils", "Failed to create desk", e)
+        }
+    }
+
+    /** Returns the active desk ID on the given display, or [INVALID_DESK_ID] if none/error. */
+    fun getActiveDeskId(displayId: Int): Int =
+        try {
+            device
+                .executeShellCommand("wm shell desktopmode getActiveDeskId $displayId")
+                .trim()
+                .toIntOrNull() ?: INVALID_DESK_ID
+        } catch (e: IOException) {
+            Log.e("TestUtils", "Failed to get active desk ID", e)
+            INVALID_DESK_ID
+        }
+
+    /** Returns the list of all desk IDs on the given display. */
+    fun getDeskIds(displayId: Int): List<Int> =
+        try {
+            device
+                .executeShellCommand("wm shell desktopmode getDeskIds $displayId")
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?.split(",")
+                ?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        } catch (e: IOException) {
+            Log.e("TestUtils", "Failed to get desk IDs", e)
+            emptyList()
+        }
+
+    /**
+     * Polls until the active desk ID changes from [oldActiveDeskId] and becomes valid (not
+     * [INVALID_DESK_ID]).
+     */
+    fun waitForActiveDeskChange(oldActiveDeskId: Int, displayId: Int) {
+        val (success, finalDeskId) =
+            waitForResult(
+                extractor = { getActiveDeskId(displayId) },
+                validator = { it != oldActiveDeskId && it != INVALID_DESK_ID },
+            )
+        if (!success) {
+            throw AssertionError(
+                "Timed out waiting for active desk change from $oldActiveDeskId. " +
+                    "Current active desk ID is $finalDeskId"
+            )
+        }
+    }
+
+    private const val INVALID_DESK_ID = -1
     private const val SETTINGS_PACKAGE_NAME = "com.android.settings"
 }

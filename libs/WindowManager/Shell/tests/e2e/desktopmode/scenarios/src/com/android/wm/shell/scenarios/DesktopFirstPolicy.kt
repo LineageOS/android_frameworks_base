@@ -192,21 +192,11 @@ abstract class DesktopFirstPolicy(
             backgroundApp.launchViaIntent(wmHelper = wmHelper, options = options)
             Utils.waitForAndVerifyActivityState(wmHelper, backgroundApp, WINDOWING_MODE_FULLSCREEN)
         } else if (backgroundState == BackgroundState.DESK_ON_TOP) {
-            // To get desk on top: create another desk and activate it
-            val overview =
-                tapl.workspace
-                    .openOverviewFromActionPlusTabKeyboardShortcut()
-                    .createDesk()
+            val oldActiveDeskId = Utils.getActiveDeskId(DEFAULT_DISPLAY)
+            Utils.createDesk(DEFAULT_DISPLAY, activate = true)
+            Utils.waitForActiveDeskChange(oldActiveDeskId, DEFAULT_DISPLAY)
 
-            // Activate the newly created desk by flinging and opening it
-            overview.flingBackward()
-            var flingRetries = MAX_FLING_RETRIES
-            while (!tapl.overview.currentTask.isDesktop && flingRetries > 0) {
-                tapl.overview.flingBackward()
-                flingRetries--
-            }
-            check(tapl.overview.currentTask.isDesktop) { "Failed to find Desktop task in Overview" }
-            tapl.overview.currentTask.open()
+            // Sync state and wait for transition to complete
             wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
         }
     }
