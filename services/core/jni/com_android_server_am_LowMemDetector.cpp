@@ -36,12 +36,12 @@ enum pressure_levels {
 };
 
 // amount of stall in us for each level
-static constexpr int PSI_LOW_STALL_US = 15000;
-static constexpr int PSI_MEDIUM_STALL_US = 30000;
-static constexpr int PSI_HIGH_STALL_US = 50000;
+static constexpr int PSI_LOW_STALL_US = 30000;
+static constexpr int PSI_MEDIUM_STALL_US = 60000;
+static constexpr int PSI_HIGH_STALL_US = 100000;
 
 // stall tracking window size in us
-static constexpr int PSI_WINDOW_SIZE_US = 1000000;
+static constexpr int PSI_WINDOW_SIZE_US = 2000000;
 
 static int psi_epollfd = -1;
 
