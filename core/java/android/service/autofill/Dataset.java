@@ -707,7 +707,6 @@ public final class Dataset implements Parcelable {
          *
          * @return this builder.
          */
-        @TestApi
         @SystemApi
         @SuppressLint("MissingGetterMatchingBuilder")
         public @NonNull Builder setContent(@NonNull AutofillId id, @Nullable ClipData content) {

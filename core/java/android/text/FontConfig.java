@@ -54,7 +54,6 @@ import java.util.Objects;
  * @see Alias
  */
 @SystemApi
-@TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class FontConfig implements Parcelable {
     private final @NonNull List<FontFamily> mFamilies;

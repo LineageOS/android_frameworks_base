@@ -5777,7 +5777,6 @@ public abstract class Context {
      * @see android.graphics.fonts.FontManager
      */
     @SystemApi
-    @TestApi
     public static final String FONT_SERVICE = "font";
 
     /**

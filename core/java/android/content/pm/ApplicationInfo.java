@@ -2806,7 +2806,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * @return {@code true} if the application is permitted to hold privileged permissions.
      */
-    @TestApi
     @SystemApi
     @RequiresPermission(Manifest.permission.INSTALL_PACKAGES)
     public boolean isPrivilegedApp() {

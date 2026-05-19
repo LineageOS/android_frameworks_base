@@ -2330,7 +2330,6 @@ public class NotificationManager {
      * @param userSet  Whether the action was triggered explicitly by user
      */
     @SystemApi
-    @TestApi
     @UserHandleAware(
             enabledSinceTargetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
             specialUsersAllowed = SpecialUser.DISALLOW_EVERY)

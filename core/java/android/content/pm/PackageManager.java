@@ -5377,7 +5377,6 @@ public abstract class PackageManager {
      * the app but has been added automatically by the system. Revoke once
      * the app does explicitly request it.
      */
-    @TestApi
     @SystemApi
     public static final int FLAG_PERMISSION_REVOKE_WHEN_REQUESTED =  1 << 7;
 
@@ -6738,7 +6737,6 @@ public abstract class PackageManager {
      */
     @NonNull
     @SystemApi
-    @TestApi
     @SuppressLint("UnflaggedApi") // Promoting from @SystemApi(MODULE_LIBRARIES)
     public String getPermissionControllerPackageName() {
         throw new RuntimeException("Not implemented. Must override in a subclass.");

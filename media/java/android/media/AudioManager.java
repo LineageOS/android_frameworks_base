@@ -9965,7 +9965,6 @@ public class AudioManager {
      * an AudioRecord for call downlink audio extraction.
      * @return true if PSTN call audio is accessible, false otherwise.
      */
-    @TestApi
     @SystemApi
     @RequiresPermission(Manifest.permission.CALL_AUDIO_INTERCEPTION)
     public boolean isPstnCallAudioInterceptable() {
@@ -10065,7 +10064,6 @@ public class AudioManager {
      *         MODE_IN_COMMUNICATION, MODE_CALL_SCREENING, MODE_CALL_REDIRECT
      *         or MODE_COMMUNICATION_REDIRECT.
      */
-    @TestApi
     @SystemApi
     @RequiresPermission(Manifest.permission.CALL_AUDIO_INTERCEPTION)
     public @NonNull AudioTrack getCallUplinkInjectionAudioTrack(@NonNull AudioFormat format) {
@@ -10136,7 +10134,6 @@ public class AudioManager {
      *         MODE_IN_COMMUNICATION, MODE_CALL_SCREENING, MODE_CALL_REDIRECT
      *         or MODE_COMMUNICATION_REDIRECT.
      */
-    @TestApi
     @SystemApi
     @RequiresPermission(Manifest.permission.CALL_AUDIO_INTERCEPTION)
     public @NonNull AudioRecord getCallDownlinkExtractionAudioRecord(@NonNull AudioFormat format) {
