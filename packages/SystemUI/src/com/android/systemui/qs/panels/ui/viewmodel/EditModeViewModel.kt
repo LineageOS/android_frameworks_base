@@ -49,13 +49,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,8 +71,8 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     @Background private val bgDispatcher: CoroutineDispatcher,
     @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
-    gridLayoutTypeInteractor: GridLayoutTypeInteractor,
-    gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
+    private val gridLayoutTypeInteractor: GridLayoutTypeInteractor,
+    private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
 ) {
     /**
      * Whether we should be editing right now. Use [startEditing] and [stopEditing] to change this.
@@ -85,10 +82,8 @@ constructor(
 
     val isEditingFlow = snapshotFlowBuilder.snapshotFlow { isEditing }
 
-    val gridLayout: StateFlow<GridLayout> =
-        gridLayoutTypeInteractor.layout
-            .map { gridLayoutMap[it] ?: defaultGridLayout }
-            .stateIn(applicationScope, SharingStarted.WhileSubscribed(), defaultGridLayout)
+    val gridLayout: GridLayout
+        get() = gridLayoutMap[gridLayoutTypeInteractor.layout] ?: defaultGridLayout
 
     /**
      * Flow of view models for each tile that should be visible in edit mode (or empty flow when not

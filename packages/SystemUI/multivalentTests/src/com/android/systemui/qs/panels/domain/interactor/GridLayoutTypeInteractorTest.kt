@@ -24,7 +24,6 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.qs.panels.shared.model.InfiniteGridLayoutType
@@ -50,25 +49,21 @@ class GridLayoutTypeInteractorTest : SysuiTestCase() {
     @DisableFlags(FLAG_DUAL_SHADE)
     fun noDualShade_gridAlwaysPaginated() =
         kosmos.runTest {
-            val type by collectLastValue(underTest.layout)
-
             enableSingleShade()
-            assertThat(type).isEqualTo(PaginatedGridLayoutType)
+            assertThat(underTest.layout).isEqualTo(PaginatedGridLayoutType)
 
             enableSplitShade()
-            assertThat(type).isEqualTo(PaginatedGridLayoutType)
+            assertThat(underTest.layout).isEqualTo(PaginatedGridLayoutType)
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
     fun dualShade_gridAlwaysInfinite() =
         kosmos.runTest {
-            val type by collectLastValue(underTest.layout)
-
             enableDualShade(wideLayout = false)
-            assertThat(type).isEqualTo(InfiniteGridLayoutType)
+            assertThat(underTest.layout).isEqualTo(InfiniteGridLayoutType)
 
             enableDualShade(wideLayout = true)
-            assertThat(type).isEqualTo(InfiniteGridLayoutType)
+            assertThat(underTest.layout).isEqualTo(InfiniteGridLayoutType)
         }
 }
