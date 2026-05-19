@@ -114,10 +114,12 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
                 pwlePoints.add(new PwlePoint(pwleSegment.getEndAmplitude(),
                         pwleSegment.getEndFrequencyHz(), (int) pwleSegment.getDuration()));
 
-                if (isBetterBreakPosition(pwlePoints, bestBreakAmplitude, limit)) {
-                    // Mark this position as the best one so far to break a long waveform.
-                    bestBreakAmplitude = pwleSegment.getEndAmplitude();
-                    bestBreakPosition = pwlePoints.size(); // Break after this pwle ends.
+                if (!Flags.compositionApi()) {
+                    if (isBetterBreakPosition(pwlePoints, bestBreakAmplitude, limit)) {
+                        // Mark this position as the best one so far to break a long waveform.
+                        bestBreakAmplitude = pwleSegment.getEndAmplitude();
+                        bestBreakPosition = pwlePoints.size(); // Break after this pwle ends.
+                    }
                 }
             } else {
                 // First non-pwle segment or another timeline anchored segment after the start, stop
@@ -126,13 +128,27 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
             }
         }
 
-        // TODO(b/469962388): when a timeline-anchored vibration is split, the second part should be
-        // anchored to an absolute time to maintain synchronization.
-        return pwlePoints.size() > limit
-                // Remove excessive segments, using the best breaking position recorded.
-                ? pwlePoints.subList(0, bestBreakPosition)
-                // Return all collected pwle segments.
-                : pwlePoints;
+        if (Flags.compositionApi()) {
+            // When composition API is enabled, the PWLE size limit is handled by the
+            // SplitPwleSegmentsAdapter, which identifies the best break positions and anchors the
+            // segments to force a break in the Step playback.
+            // If the list is still larger than the limit (e.g. non-anchored vibration), then
+            // use a hard break at the limit.
+            if (pwlePoints.size() > limit) {
+                Slog.w(VibrationThread.TAG, "PWLE size " + pwlePoints.size()
+                        + " exceeds limit " + limit + ", applying hard break.");
+                return pwlePoints.subList(0, limit);
+            }
+            return pwlePoints;
+        }
+
+        if (pwlePoints.size() > limit) {
+            Slog.w(VibrationThread.TAG, "PWLE size " + pwlePoints.size()
+                    + " exceeds limit " + limit + ", breaking at best position "
+                     + bestBreakPosition);
+            return pwlePoints.subList(0, bestBreakPosition);
+        }
+        return pwlePoints;
     }
 
     /**
