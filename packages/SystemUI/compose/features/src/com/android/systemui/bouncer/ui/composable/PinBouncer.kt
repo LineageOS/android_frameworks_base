@@ -100,7 +100,6 @@ import kotlinx.coroutines.launch
 /** Renders the PIN button pad. */
 @Composable
 fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifier = Modifier) {
-    val confirmButtonAppearance by viewModel.confirmButtonAppearance.collectAsStateWithLifecycle()
     val isDigitButtonAnimationEnabled: Boolean by
         viewModel.isDigitButtonAnimationEnabled.collectAsStateWithLifecycle()
 
@@ -234,7 +233,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             isInputEnabled = viewModel.isInputEnabled(),
             onClicked = viewModel::onAuthenticateButtonClicked,
             onPointerDown = { viewModel.onDown() },
-            appearance = confirmButtonAppearance,
+            appearance = viewModel.confirmButtonAppearance,
             scaling = buttonScaleAnimatables[11]::value,
             elementId = "key_enter",
             backgroundColor = Color(context.pinActionBg()),

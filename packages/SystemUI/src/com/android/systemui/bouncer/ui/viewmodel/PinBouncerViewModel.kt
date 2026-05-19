@@ -120,10 +120,14 @@ constructor(
                     )
             )
 
-    private val _confirmButtonAppearance = MutableStateFlow(ActionButtonAppearance.Hidden)
     /** Appearance of the confirm button. */
-    val confirmButtonAppearance: StateFlow<ActionButtonAppearance> =
-        _confirmButtonAppearance.asStateFlow()
+    val confirmButtonAppearance: ActionButtonAppearance by
+        interactor.isAutoConfirmEnabled
+            .map { confirmButtonAppearance(it) }
+            .hydratedStateOf(
+                traceName = "confirmButtonAppearance",
+                initialValue = confirmButtonAppearance(interactor.isAutoConfirmEnabled.value),
+            )
 
     override val lockoutMessageId = R.string.kg_too_many_failed_pin_attempts_dialog_message
 
@@ -158,11 +162,6 @@ constructor(
                     .collect { _hintedPinLength.value = it }
             }
             launch { mutablePinInput.collect { readyToTryAuthenticate = !it.isEmpty() } }
-            launch {
-                interactor.isAutoConfirmEnabled
-                    .map { if (it) ActionButtonAppearance.Hidden else ActionButtonAppearance.Shown }
-                    .collect { _confirmButtonAppearance.value = it }
-            }
             launch {
                 interactor.isPinEnhancedPrivacyEnabled
                     .map { !it }
@@ -303,10 +302,18 @@ constructor(
     /**
      * Invoked when keyboard focus state of PinBouncer changes.
      *
-     * @param isFocused `true` means that that any element of PinBouncer has keyboard focus.
+     * @param isFocused `true` means that any element of PinBouncer has keyboard focus.
      */
     fun onFocusChanged(isFocused: Boolean) {
         this.isFocused = isFocused
+    }
+
+    private fun confirmButtonAppearance(isAutoConfirmEnabled: Boolean): ActionButtonAppearance {
+        return if (isAutoConfirmEnabled) {
+            ActionButtonAppearance.Hidden
+        } else {
+            ActionButtonAppearance.Shown
+        }
     }
 
     @AssistedFactory
