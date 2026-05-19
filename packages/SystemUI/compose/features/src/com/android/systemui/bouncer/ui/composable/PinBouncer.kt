@@ -332,7 +332,7 @@ fun ActionButton(
                 scaleY = scale
             },
     ) { contentColor ->
-        Icon(icon = icon, tint = contentColor())
+        Icon(icon = icon, tint = contentColor)
     }
 }
 
