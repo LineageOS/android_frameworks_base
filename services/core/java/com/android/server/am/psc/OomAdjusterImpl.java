@@ -809,7 +809,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 processes.get(i).getProcessNode().updateCachedFields();
             }
 
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop, topApp.getProcessNode(), now);
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
         // Capability computation needs updated process state values, so this should be after
@@ -972,7 +973,8 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Only triggers computations without using its result.
         if (Flags.enableProcstateControllerComputation()) {
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop, topApp.getProcessNode(), now);
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
