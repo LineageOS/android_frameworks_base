@@ -166,6 +166,16 @@ flag {
 }
 
 flag {
+    name: "enable_adjust_restored_bounds_in_fallback_display"
+    namespace: "lse_desktop_experience"
+    description: "Adjust restored task launch bounds to fit fallback display when original display is missing."
+    bug: "505420966"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_alt_tab_desk_switch_animations_in_shell"
     namespace: "lse_desktop_experience"
     description: "Enables alt tab desk switch animations in shell."
