@@ -152,16 +152,6 @@ flag {
 }
 
 flag {
-    name: "audio_focus_environments"
-    namespace: "virtual_devices"
-    description: "Create separate audio focus environments per virtual device with custom audio policy"
-    bug: "433996961"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "remove_start_mode_from_blocked_intents"
     namespace: "virtual_devices"
     description: "Remove the start mode from the blocked intents list"

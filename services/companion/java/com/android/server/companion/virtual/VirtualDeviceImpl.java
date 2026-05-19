@@ -640,7 +640,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         // VirtualDevices can have either custom external handling of the audio DAPs or through the
         // internal VirtualAudioDevice. If the playback audio policies are handled externally,
         // create the audio focus environment with the VirtualDevice
-        if (Flags.audioFocusEnvironments() && hasCustomAudioOutputSession()) {
+        if (hasCustomAudioOutputSession()) {
             createAudioFocusEnvironment(token);
         }
     }
@@ -1008,9 +1008,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
-        if (Flags.audioFocusEnvironments()) {
-            destroyAudioFocusEnvironment();
-        }
+        destroyAudioFocusEnvironment();
         if (mVirtualCameraController != null) {
             mVirtualCameraController.close();
         }
@@ -1045,7 +1043,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         }
         // create an audio focus stack for the internal audio session if not already done
         // for the custom external audio playback policies
-        if (Flags.audioFocusEnvironments() && !hasCustomAudioOutputSession()) {
+        if (!hasCustomAudioOutputSession()) {
             createAudioFocusEnvironment(mAppToken);
         }
     }
@@ -1061,7 +1059,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         }
         // destroy an audio focus stack for the internal audio session if not needed by the
         // custom external audio playback policies
-        if (Flags.audioFocusEnvironments() && !hasCustomAudioOutputSession()) {
+        if (!hasCustomAudioOutputSession()) {
             destroyAudioFocusEnvironment();
         }
     }
