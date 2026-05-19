@@ -54,6 +54,7 @@ import android.graphics.drawable.Icon;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.provider.Settings;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 import android.util.DisplayMetrics;
@@ -62,7 +63,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.animation.Interpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -93,6 +96,7 @@ import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewW
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
@@ -114,8 +118,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     private KosmosJavaAdapter mKosmos;
     @Rule public MockitoRule mockito = MockitoJUnit.rule();
 
-    private AnimatedNotificationBackground mAnimatedNotificationBackground =
-            mock(AnimatedNotificationBackground.class);
+    private FakeAnimatedNotificationBackground mAnimatedNotificationBackground;
     private AnimatedNotificationBackgroundProvider mAnimatedNotificationBackgroundProvider =
             new AnimatedNotificationBackgroundProvider() {
                 @Override
@@ -127,18 +130,11 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     @Before
     public void setUp() throws Exception {
         allowTestableLooperAsMainThread();
-        mKosmos = new KosmosJavaAdapter(this);
-        Interpolator animatedBackgroundInterpolator = Interpolators.LINEAR;
-        AnimatedNotificationBackground.AppearAnimationParams appearAnimationParams =
-                new AnimatedNotificationBackground.AppearAnimationParams(
-                        100L,
-                        animatedBackgroundInterpolator,
-                        animatedBackgroundInterpolator,
-                        animatedBackgroundInterpolator,
-                        new SizeF(0f, 0f));
-        when(mAnimatedNotificationBackground.getAppearAnimationParams())
-                .thenReturn(appearAnimationParams);
+        mAnimatedNotificationBackground =
+                new FakeAnimatedNotificationBackground(
+                        mContext, mock(AnimatedNotificationBackground.class));
 
+        mKosmos = new KosmosJavaAdapter(this);
         mKosmos.getGroupExpansionManager()
                 .registerGroupExpansionChangeListener(
                         (changedRow, expanded) -> {
@@ -1311,6 +1307,19 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.setAnimatedBackgroundEnabled(false);
 
         assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
+        verify(mAnimatedNotificationBackground.getWrappedMock()).reset();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void updateBackgroundColors_resetsAnimatedBgColors() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        row.updateBackgroundColors();
+
+        verify(mAnimatedNotificationBackground.getWrappedMock()).resetColors();
     }
 
     @Test
@@ -1329,8 +1338,8 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         row.onAppearAnimationStarted(isAppear, clipSide);
 
-        verify(mAnimatedNotificationBackground).onAppearAnimationStart(eq(targetWidth),
-                eq(targetHeight), eq(clipSide));
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onAppearAnimationStart(eq(targetWidth), eq(targetHeight), eq(clipSide));
     }
 
     @Test
@@ -1347,8 +1356,8 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         row.onAppearAnimationStarted(isAppear, clipSide);
 
-        verify(mAnimatedNotificationBackground, never()).onAppearAnimationStart(anyInt(),
-                anyInt(), any());
+        verify(mAnimatedNotificationBackground.getWrappedMock(), never())
+                .onAppearAnimationStart(anyInt(), anyInt(), any());
     }
 
     @Test
@@ -1436,8 +1445,9 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         row.setActualHeight(100, true);
 
-        verify(mAnimatedNotificationBackground).setActualHeight(100);
-        verify(mAnimatedNotificationBackground).onAppearAnimationFinished(false, false);
+        verify(mAnimatedNotificationBackground.getWrappedMock()).setActualHeight(100);
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onAppearAnimationFinished(false, false);
     }
 
     @Test
@@ -1458,7 +1468,12 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         params.setVisible(true);
         row.applyLaunchAnimationParams(params);
 
-        verify(mAnimatedNotificationBackground).setRadii(32f, 32f);
+        verify(mAnimatedNotificationBackground.getWrappedMock()).setRadii(32f, 32f);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        Mockito.framework().clearInlineMocks();
     }
 
     @Test
@@ -1471,7 +1486,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.onAppearAnimationSkipped(true /* isAppear */);
         waitForIdleSync();
 
-        verify(mAnimatedNotificationBackground).onAppearAnimationSkipped();
+        verify(mAnimatedNotificationBackground.getWrappedMock()).onAppearAnimationSkipped();
     }
 
     @Test
@@ -1490,7 +1505,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.setAppearRectToClipSide(
                 ClipSide.BOTTOM, fullWidth, fullHeight, 50f /* animatingHeight */);
 
-        verify(mAnimatedNotificationBackground)
+        verify(mAnimatedNotificationBackground.getWrappedMock())
                 .onAppearAnimationUpdate(eq(1f), eq(0), eq(0), eq(fullWidth), eq(fullHeight));
     }
 
