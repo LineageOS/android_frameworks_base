@@ -97,68 +97,14 @@ fun ContentScope.OverlayPanel(
                     .panelContainerPadding(isFullWidth, alignmentOnWideScreens, statusBarHeightPx),
             contentAlignment = panelAlignment,
         ) {
-            Panel(
+            VerticalExpandContainer(
+                panelElement = panelElement,
+                panelSpec = panelSpec,
                 enableTransparency = enableTransparency,
-                spec = panelSpec,
-                modifier =
-                    Modifier.overscroll(verticalOverscrollEffect)
-                        .element(panelElement)
-                        .thenIf(addShadow) {
-                            Modifier.shadow(
-                                elevation = 6.dp,
-                                shape = RoundedCornerShape(panelSpec.radius),
-                            )
-                        }
-                        .thenIf(TileRevealFlag.isEnabled) {
-                            Modifier.motionDriver(
-                                contentScope = this@OverlayPanel,
-                                label = "OverlayPanel",
-                            )
-                        }
-                        .width(Dimensions.PanelWidth)
-                        // TODO(440566878): Investigate if this can be optimized by replacing with
-                        // onLayoutRectChanged.
-                        .onPlaced { coordinates ->
-                            val bounds = coordinates.boundsInWindow()
-                            val isTopRounded = panelSpec.isFloating
-                            val bottomCornerRadius: Float =
-                                min(
-                                    panelCornerRadiusPx,
-                                    if (isTopRounded) bounds.height / 2 else bounds.height,
-                                )
-                            val topCornerRadius = if (isTopRounded) bottomCornerRadius else 0f
-                            onBackgroundPlaced(bounds, topCornerRadius, bottomCornerRadius)
-                        },
+                addShadow = addShadow,
+                onBackgroundPlaced = onBackgroundPlaced,
                 header = header.takeIf { isFullWidth },
-                content = {
-                    Box(
-                        Modifier
-                            // Prevent this element from resizing during the container reveal
-                            // animation. The parent clips the content, so remeasuring the
-                            // children (especially text) on every frame is unnecessary and
-                            // can cause performance issues (jank).
-                            .approachLayout(
-                                isMeasurementApproachInProgress = { layoutState.isTransitioning() }
-                            ) { measurable, constraints ->
-                                if (layoutState.currentTransition == null) {
-                                    return@approachLayout measurable.measure(constraints).run {
-                                        layout(width, height) { place(0, 0) }
-                                    }
-                                }
-
-                                // Make sure that this layout node has the same size than when we
-                                // are at rest.
-                                val widthAtRest = lookaheadSize.width
-                                val fixedWidthConstraints =
-                                    constraints.copy(minWidth = widthAtRest, maxWidth = widthAtRest)
-                                measurable.measure(fixedWidthConstraints).run {
-                                    layout(width, height) { place(IntOffset.Zero) }
-                                }
-                            }
-                    ) {
-                        content()
-                    }
-                },
+                content = content,
             )
         }
 
@@ -166,6 +112,86 @@ fun ContentScope.OverlayPanel(
             header()
         }
     }
+}
+
+/**
+ * A container that is vertically expandable.
+ *
+ * This component applies a vertical overscroll effect and utilizes performance optimizations during
+ * expansion/reveal animations.
+ */
+@Composable
+fun ContentScope.VerticalExpandContainer(
+    panelElement: ElementKey,
+    panelSpec: VerticalExpandContainerSpec,
+    enableTransparency: Boolean,
+    addShadow: Boolean,
+    onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit,
+    header: @Composable (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
+
+    Panel(
+        enableTransparency = enableTransparency,
+        spec = panelSpec,
+        modifier =
+            Modifier.overscroll(verticalOverscrollEffect)
+                .element(panelElement)
+                .thenIf(addShadow) {
+                    Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(panelSpec.radius))
+                }
+                .thenIf(TileRevealFlag.isEnabled) {
+                    Modifier.motionDriver(
+                        contentScope = this@VerticalExpandContainer,
+                        label = "VerticalExpandContainer",
+                    )
+                }
+                .width(Dimensions.PanelWidth)
+                // TODO(440566878): Investigate if this can be optimized by replacing with
+                // onLayoutRectChanged.
+                .onPlaced { coordinates ->
+                    val bounds = coordinates.boundsInWindow()
+                    val isTopRounded = panelSpec.isFloating
+                    val bottomCornerRadius: Float =
+                        min(
+                            panelCornerRadiusPx,
+                            if (isTopRounded) bounds.height / 2 else bounds.height,
+                        )
+                    val topCornerRadius = if (isTopRounded) bottomCornerRadius else 0f
+                    onBackgroundPlaced(bounds, topCornerRadius, bottomCornerRadius)
+                },
+        header = header,
+        content = {
+            Box(
+                Modifier
+                    // Prevent this element from resizing during the container reveal
+                    // animation. The parent clips the content, so remeasuring the
+                    // children (especially text) on every frame is unnecessary and
+                    // can cause performance issues (jank).
+                    .approachLayout(
+                        isMeasurementApproachInProgress = { layoutState.isTransitioning() }
+                    ) { measurable, constraints ->
+                        if (layoutState.currentTransition == null) {
+                            return@approachLayout measurable.measure(constraints).run {
+                                layout(width, height) { place(0, 0) }
+                            }
+                        }
+
+                        // Make sure that this layout node has the same size than when we
+                        // are at rest.
+                        val widthAtRest = lookaheadSize.width
+                        val fixedWidthConstraints =
+                            constraints.copy(minWidth = widthAtRest, maxWidth = widthAtRest)
+                        measurable.measure(fixedWidthConstraints).run {
+                            layout(width, height) { place(IntOffset.Zero) }
+                        }
+                    }
+            ) {
+                content()
+            }
+        },
+    )
 }
 
 @Composable
