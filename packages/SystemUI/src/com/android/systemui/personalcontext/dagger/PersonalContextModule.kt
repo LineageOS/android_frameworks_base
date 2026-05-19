@@ -20,7 +20,6 @@ import android.app.Service
 import com.android.systemui.CoreStartable
 import com.android.systemui.personalcontext.AutofillAttributionStartable
 import com.android.systemui.personalcontext.AutofillRendererService
-import com.android.systemui.personalcontext.SysuiVisualizerService
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -29,10 +28,6 @@ import dagger.multibindings.IntoMap
 /** Dagger module for personal context service and startable dependencies. */
 @Module
 interface PersonalContextModule {
-    @Binds
-    @IntoMap
-    @ClassKey(SysuiVisualizerService::class)
-    fun bindSysuiVisualizerService(service: SysuiVisualizerService): Service
 
     /** Binds the renderer service that converts personal context insights to inline autofill UI. */
     @Binds
