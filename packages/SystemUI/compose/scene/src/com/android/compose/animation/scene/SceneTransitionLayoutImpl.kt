@@ -70,6 +70,7 @@ import com.android.compose.animation.scene.debug.debugStl
 import com.android.compose.animation.scene.debug.logElementsOnTransitionChange
 import com.android.compose.animation.scene.debug.withoutReadObservation
 import com.android.compose.animation.scene.mechanics.UserActionGestureScope
+import com.android.compose.animation.scene.util.StlFlags
 import com.android.compose.animation.scene.util.fastForEach
 import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
@@ -253,6 +254,10 @@ internal class SceneTransitionLayoutImpl(
         }
 
     init {
+        if (StlFlags.cacheElementState() && ancestors.isEmpty()) {
+            state.version = 0
+        }
+
         updateContents(builder, layoutDirection, defaultEffectFactory)
 
         // DraggableHandlerImpl must wait for the scenes to be initialized, in order to access the
@@ -618,7 +623,21 @@ internal class SceneTransitionLayoutImpl(
         }
 
         if (Flags.redesignElementState()) {
-            state.phaseSafeTransitionStates = state.transitionStates
+            if (StlFlags.cacheElementState()) {
+                if (state.phaseSafeTransitionStates !== state.transitionStates) {
+                    state.phaseSafeTransitionStates = state.transitionStates
+                    // We only increase the version when the state is actual changed to avoid
+                    // unnecessary cache invalidations when Content recomposes.
+                    // It is safe to write to a non-state variable from composition just in this
+                    // particular case because we don't mind if composition is canceled and the
+                    // version still increased as we don't rely on the version to be continuous.
+                    // In the worst case we only get an unnecessary cache invalidation, this is
+                    // less costly than scheduling this increment in a SideEffect.
+                    getRootStl().state.version++
+                }
+            } else {
+                state.phaseSafeTransitionStates = state.transitionStates
+            }
         }
     }
 

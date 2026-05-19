@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.IntSize
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.element.MovableElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.Cache
+import com.android.compose.animation.scene.util.StlFlags
 
 @Composable
 internal fun Element(
@@ -163,6 +165,13 @@ private class MovableElementScopeImpl(
     private val boxScope: BoxScope,
     private val currentTransitionStates: () -> List<List<TransitionState>>,
 ) : BaseElementScope<MovableElementContentScope>(layoutImpl, element, content) {
+
+    private val elementLookup = MovableElementLookup(element)
+    private val elementStateCache =
+        Cache<Int, TransitionState> { _ -> elementState(layoutImpl, elementLookup) }
+
+    private val phaseSafeRootState = layoutImpl.getPhaseSafeRootState()
+
     private val contentScope =
         object :
             MovableElementContentScope,
@@ -174,7 +183,18 @@ private class MovableElementScopeImpl(
     // transition progress, so we put this in a derivedStateOf to prevent many recompositions
     // during the transition.
     val shouldComposeMovableElement by derivedStateOf {
-        shouldComposeMovableElement(layoutImpl, content.key, element, currentTransitionStates())
+        val elementState =
+            if (Flags.redesignElementState()) {
+                if (StlFlags.cacheElementState()) {
+                    elementStateCache.get(layoutImpl.getPhaseSafeRootState().version)
+                } else {
+                    elementState(layoutImpl, MovableElementLookup(element))
+                }
+            } else {
+                movableElementState(element, currentTransitionStates())
+            }
+
+        shouldComposeMovableElement(layoutImpl, content.key, element, elementState)
     }
 
     @Composable
@@ -195,19 +215,25 @@ private class MovableElementScopeImpl(
             // size* as its movable content, i.e. the same *size when idle*. During transitions,
             // this size will be used to interpolate the transition size, during the intermediate
             // layout pass.
-            //
-            // Important: Like in Modifier.element(), we read the transition states during
-            // composition then pass them to Layout to make sure that composition sees new states
-            // before layout and drawing.
             Layout { _, _ ->
                 // No need to measure or place anything.
+                val elementState =
+                    if (Flags.redesignElementState()) {
+                        if (StlFlags.cacheElementState()) {
+                            elementStateCache.get(phaseSafeRootState.version)
+                        } else {
+                            elementState(layoutImpl, MovableElementLookup(element))
+                        }
+                    } else {
+                        movableElementState(element, currentTransitionStates())
+                    }
                 val size =
                     placeholderContentSize(
                         layoutImpl = layoutImpl,
                         content = this@MovableElementScopeImpl.content.key,
                         element = layoutImpl.elements.getValue(element),
                         elementKey = element,
-                        transitionStates = currentTransitionStates(),
+                        elementState = elementState,
                     )
                 layout(size.width, size.height) {}
             }
@@ -219,14 +245,8 @@ private fun shouldComposeMovableElement(
     layoutImpl: SceneTransitionLayoutImpl,
     content: ContentKey,
     element: MovableElementKey,
-    transitionStates: List<List<TransitionState>>,
+    elementState: TransitionState?,
 ): Boolean {
-    val elementState =
-        if (Flags.redesignElementState()) {
-            elementState(layoutImpl, MovableElementLookup(element))
-        } else {
-            movableElementState(element, transitionStates)
-        }
     return when (elementState) {
         null ->
             movableElementContentWhenIdle(layoutImpl, element, layoutImpl.state.transitionState) ==
@@ -278,7 +298,7 @@ private fun placeholderContentSize(
     content: ContentKey,
     element: Element,
     elementKey: MovableElementKey,
-    transitionStates: List<List<TransitionState>>,
+    elementState: TransitionState?,
 ): IntSize {
     // If the content of the movable element was already composed in this scene before, use that
     // target size.
@@ -296,13 +316,15 @@ private fun placeholderContentSize(
     // TODO(b/317026105): Provide a way to give a hint size/content for cases where this is
     // not true.
     val otherContent =
-        when (val state = movableElementState(elementKey, transitionStates)) {
+        when (elementState) {
             null -> return IntSize.Zero
-            is TransitionState.Idle -> movableElementContentWhenIdle(layoutImpl, elementKey, state)
+            is TransitionState.Idle ->
+                movableElementContentWhenIdle(layoutImpl, elementKey, elementState)
             is TransitionState.Transition.ReplaceOverlay -> {
-                state.otherContent().takeIf { it in element.stateByContent } ?: state.currentScene
+                elementState.otherContent().takeIf { it in element.stateByContent }
+                    ?: elementState.currentScene
             }
-            is TransitionState.Transition -> state.otherContent()
+            is TransitionState.Transition -> elementState.otherContent()
         }
 
     val targetValueInOtherContent = element.stateByContent[otherContent]?.targetSize

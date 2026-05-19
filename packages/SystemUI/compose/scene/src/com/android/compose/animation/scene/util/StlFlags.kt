@@ -24,6 +24,7 @@ import kotlin.reflect.KFunction0
 
 internal object StlFlags {
     val redesignElementState = Flag(Flags::redesignElementState)
+    val cacheElementState = Flag(Flags::cacheElementState)
 }
 
 internal class Flag(private val isEnabledBlock: KFunction0<Boolean>) {

@@ -89,7 +89,6 @@ import com.android.compose.animation.scene.elementStateWithInterruption
 import com.android.compose.animation.scene.getAllNestedTransitionStates
 import com.android.compose.animation.scene.getScale
 import com.android.compose.animation.scene.util.Cache
-import com.android.compose.animation.scene.util.ReferenceCache
 import com.android.compose.gesture.NestedScrollControlState
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.gesture.nestedScrollController
@@ -319,7 +318,7 @@ internal class ContentScopeImpl(
     override val horizontalOverscrollEffect: OverscrollEffect
         get() = content.horizontalEffects.overscrollEffect
 
-    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+    private val lookupCache = Cache<Element, ElementLookup> { ElementLookup(it) }
 
     override fun Modifier.element(key: ElementKey): Modifier {
         return element(layoutImpl, content, key, currentTransitionStates)
