@@ -91,4 +91,8 @@
     <dimen
         name="overlay_qs_layout_volume_extra_padding"
         android:featureFlag="com.android.systemui.desktop_sizing">0dp</dimen>
+
+    <dimen
+        name="volume_panel_audio_tile_height"
+        android:featureFlag="com.android.systemui.desktop_sizing">52dp</dimen>
 </resources>
