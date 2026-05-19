@@ -278,6 +278,7 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
             flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         } else {
             flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+            flags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         }
         int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rotation);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
