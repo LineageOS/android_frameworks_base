@@ -169,6 +169,8 @@ public class PhoneWindowManagerTests {
     @Mock
     private DisplayManagerInternal mDisplayManagerInternal;
     private final DisplayInfo mDisplayInfo = new DisplayInfo();
+    @Mock
+    private WindowManagerInternal mWindowManagerInternal;
 
     @Mock
     private PowerManager mPowerManager;
@@ -224,7 +226,7 @@ public class PhoneWindowManagerTests {
         mLocalServiceKeeperRule.overrideLocalService(UserManagerInternal.class,
                 mUserManagerInternal);
         mLocalServiceKeeperRule.overrideLocalService(WindowManagerInternal.class,
-                mock(WindowManagerInternal.class));
+                mWindowManagerInternal);
         mLocalServiceKeeperRule.overrideLocalService(SystemServiceManager.class,
                 mSystemServiceManager);
         when(mSystemServiceManager.isBootCompleted()).thenReturn(true);
@@ -760,6 +762,7 @@ public class PhoneWindowManagerTests {
     public void startDockOrHome_externalDisplay_flagEnabled_shouldHandleKeyGesture()
             throws Exception {
         mockStartDockOrHome(Display.TYPE_EXTERNAL);
+        when(mWindowManagerInternal.shouldPlacePrimaryHomeOnDisplay(anyInt())).thenReturn(false);
         doReturn(true).when(mPhoneWindowManager).isUserSetupComplete();
 
         mPhoneWindowManager.startDockOrHome(
@@ -775,6 +778,7 @@ public class PhoneWindowManagerTests {
     @Test
     public void startDockOrHome_internalDisplay_flagEnabled_shouldStartHome() throws Exception {
         mockStartDockOrHome(Display.TYPE_INTERNAL);
+        when(mWindowManagerInternal.shouldPlacePrimaryHomeOnDisplay(anyInt())).thenReturn(true);
         doReturn(true).when(mPhoneWindowManager).isUserSetupComplete();
 
         mPhoneWindowManager.startDockOrHome(
@@ -854,6 +858,8 @@ public class PhoneWindowManagerTests {
     }
 
     private void mockStartDockOrHome(int displayType) throws Exception {
+        mPhoneWindowManager.mContext = mContext;
+        mPhoneWindowManager.mWindowManagerInternal = mWindowManagerInternal;
         doNothing().when(ActivityManager.getService()).stopAppSwitches();
         when(mAtmInternal.startHomeOnDisplay(
                 anyInt(), anyString(), anyInt(), anyBoolean(), anyBoolean())).thenReturn(false);
