@@ -174,7 +174,8 @@ class AsyncRotationController extends FadeAnimationController implements Consume
                 // Do not animate movable navigation bar (e.g. 3-buttons mode).
                 if (navigationBarCanMove) return;
             } else if (navigationBarCanMove || mTransitionOp == OP_CHANGE_MAY_SEAMLESS
-                    || mDisplayContent.mTransitionController.mNavigationBarAttachedToApp) {
+                    || mDisplayContent.mTransitionController.mNavigationBarAttachedToAppTarget
+                    != null) {
                 action = Operation.ACTION_SEAMLESS;
             }
             mTargetWindowTokens.put(w.mToken, new Operation(action));
