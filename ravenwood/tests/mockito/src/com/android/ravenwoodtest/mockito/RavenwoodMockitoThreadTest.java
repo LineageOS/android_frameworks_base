@@ -65,7 +65,7 @@ public class RavenwoodMockitoThreadTest {
                 });
             } finally {
                 // Clean up mocks on the main thread
-                mRavenwood.cleanUpExtendedMocksOnCurrentThread(Looper.getMainLooper());
+                mRavenwood.cleanUpExtendedMocksOnLooper(Looper.getMainLooper());
             }
 
             if (RavenwoodRule.isOnRavenwood()) {
@@ -83,6 +83,6 @@ public class RavenwoodMockitoThreadTest {
     @Test
     public void testInitCleanUpWithEmptySession() {
         mRavenwood.initExtendedMocksOnLooper(Looper.getMainLooper());
-        mRavenwood.cleanUpExtendedMocksOnCurrentThread(Looper.getMainLooper());
+        mRavenwood.cleanUpExtendedMocksOnLooper(Looper.getMainLooper());
     }
 }

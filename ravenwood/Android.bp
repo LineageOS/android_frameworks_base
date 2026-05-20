@@ -114,7 +114,7 @@ java_library {
         "junit",
         "framework-annotations-lib",
     ],
-    visibility: ["//visibility:private"],
+    visibility: [":__subpackages__"],
     jarjar_rules: ":ravenwood-module-utils-jarjar-rules",
 }
 
@@ -182,7 +182,6 @@ java_library {
         "services.core.ravenwood",
         "objenesis",
         "mockito-ravenwood-prebuilt",
-        "extended-mockito-wrapper-bridge",
     ],
     sdk_version: "core_current",
     visibility: [":__subpackages__"],
@@ -211,7 +210,6 @@ java_library {
         "ravenwood-deps",
         "framework-minus-apex.ravenwood",
         "junit",
-        "extended-mockito-wrapper-bridge",
     ],
     visibility: ["//visibility:public"],
 }

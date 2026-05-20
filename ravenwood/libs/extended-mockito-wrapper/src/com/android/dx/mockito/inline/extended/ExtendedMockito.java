@@ -15,6 +15,8 @@
  */
 package com.android.dx.mockito.inline.extended;
 
+import android.platform.test.ravenwood.RavenwoodUnsupportedApiException;
+
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
@@ -24,30 +26,40 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExtendedMockito extends Mockito {
+    private static final Object sLock = new Object();
+
+    //@GuardedBy("sLock")
     private static final List<StaticMockitoSession> sSessions = new ArrayList<>();
 
     private static void ensureEnabled() {
         if (!"1".equals(System.getProperty(
                 "android.ravenwood.prop.ravenwood.enable_extended_mockito", ""))) {
-            throw new RuntimeException("ExtendedMockito wrapper is not enabled for this test.");
+            throw new RavenwoodUnsupportedApiException()
+                    .setReason("com.android.dx.mockito.inline.extended.ExtendedMockito");
         }
     }
 
     static void addSession(StaticMockitoSession session) {
         ensureEnabled();
-        sSessions.add(session);
+        synchronized (sLock) {
+            sSessions.add(session);
+        }
     }
 
     static void removeSession(StaticMockitoSession session) {
-        sSessions.remove(session);
+        synchronized (sLock) {
+            sSessions.remove(session);
+        }
     }
 
     public static StaticMockitoSession getSession() {
         ensureEnabled();
-        if (sSessions.isEmpty()) {
-            return null;
+        synchronized (sLock) {
+            if (sSessions.isEmpty()) {
+                return null;
+            }
+            return sSessions.get(sSessions.size() - 1);
         }
-        return sSessions.get(sSessions.size() - 1);
     }
 
     public static StaticMockitoSessionBuilder mockitoSession() {
