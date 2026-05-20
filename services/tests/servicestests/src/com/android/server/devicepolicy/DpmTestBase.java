@@ -79,6 +79,7 @@ public abstract class DpmTestBase {
         var mockBinder = new DpmMockContext.MockBinder();
         mServices = new MockSystemServices(mRealTestContext, "test-data", mockBinder);
         mMockContext = new DpmMockContext(mServices, mRealTestContext, mockBinder);
+        mMockContext.applicationInfo = new ApplicationInfo();
 
         admin1 = new ComponentName(mRealTestContext, DummyDeviceAdmins.Admin1.class);
         admin2 = new ComponentName(mRealTestContext, DummyDeviceAdmins.Admin2.class);
