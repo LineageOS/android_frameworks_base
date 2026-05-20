@@ -21,6 +21,7 @@
 #include <aidl/android/hardware/vibrator/HapticGeneratorConfig.h>
 #include <aidl/android/hardware/vibrator/IVibratorManager.h>
 #include <aidl/android/hardware/vibrator/VibrationEffectContent.h>
+#include <aidl/android/hardware/vibrator/VibrationMetadata.h>
 #include <android/binder_ibinder_jni.h>
 #include <android_os_vibrator.h>
 #include <nativehelper/JNIHelp.h>
@@ -50,10 +51,12 @@ using HapticGeneratorSession = aidl::android::hardware::vibrator::HapticGenerato
 using IVibrationSession = aidl::android::hardware::vibrator::IVibrationSession;
 using IVibrator = aidl::android::hardware::vibrator::IVibrator;
 using IVibratorManager = aidl::android::hardware::vibrator::IVibratorManager;
+using IVibratorCallback = aidl::android::hardware::vibrator::IVibratorCallback;
 using PrimitivePwle = aidl::android::hardware::vibrator::PrimitivePwle;
 using VendorEffect = aidl::android::hardware::vibrator::VendorEffect;
 using VibrationEffectContent = aidl::android::hardware::vibrator::VibrationEffectContent;
 using VibrationSessionConfig = aidl::android::hardware::vibrator::VibrationSessionConfig;
+using VibrationMetadata = aidl::android::hardware::vibrator::VibrationMetadata;
 
 // Used to attach HAL callbacks to JNI environment and send them back to vibrator manager service.
 static JavaVM* sJvm = nullptr;
@@ -333,6 +336,23 @@ static jboolean nativeTriggerSyncedWithCallback(JNIEnv* env, jclass /* clazz */,
                                                                sMethodIdOnSyncedVibrationComplete,
                                                                vibrationId);
     auto status = hal->triggerSynced(callback);
+    service->processManagerStatus(status, __func__);
+    return status.isOk() ? JNI_TRUE : JNI_FALSE;
+}
+
+static jboolean nativeSetVibrationMetadata(JNIEnv* env, jclass /* clazz */, jlong ptr,
+                                            jobject parcelObj) {
+    if (DEBUG) {
+        ALOGD("%s", __func__);
+    }
+    auto service = toNativeService(ptr, __func__);
+    auto hal = loadManagerHal(service, __func__);
+    if (hal == nullptr) {
+        return JNI_FALSE;
+    }
+    auto metadata = vectorFromJavaParcel<VibrationMetadata>(env, parcelObj);
+
+    auto status = hal->setVibrationMetadata(metadata);
     service->processManagerStatus(status, __func__);
     return status.isOk() ? JNI_TRUE : JNI_FALSE;
 }
@@ -675,6 +695,8 @@ static const JNINativeMethod method_table[] = {
         {"nativeInit", sNativeInitMethodSignature, (void*)nativeInit},
         {"nativeGetFinalizer", "()J", (void*)nativeGetFinalizer},
         {"nativeTriggerSyncedWithCallback", "(JJ)Z", (void*)nativeTriggerSyncedWithCallback},
+        {"nativeSetVibrationMetadata", "(JLandroid/os/Parcel;)Z",
+         (void*)nativeSetVibrationMetadata},
         {"nativeStartSessionWithCallback", "(JJ[I)Landroid/os/IBinder;",
          (void*)nativeStartSessionWithCallback},
         {"nativeVibratorOnWithCallback", "(JIJJI)I", (void*)nativeVibratorOnWithCallback},

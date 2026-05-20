@@ -331,7 +331,30 @@ final class VibrationStepConductor {
             // of unsupported segments. The original effect will be ignored.
             return false;
         }
-        mNextSteps.offer(new StartCombinedVibrationStep(this, mVibration.getEffectToPlay()));
+
+        // Check if the context-aware vibration feature is gated by the feature flag and supported
+        // by the physical hardware/HAL manager capabilities.
+        boolean isContextAwareVibrationFlagEnabled =
+                android.os.vibrator.Flags.contextAwareVibration();
+        boolean isContextAwareVibrationCapabilitySupported =
+                vibratorManagerHooks.hasManagerCapability(
+                        android.hardware.vibrator.IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION);
+
+        Step startStep = new StartCombinedVibrationStep(this, mVibration.getEffectToPlay());
+        if (isContextAwareVibrationFlagEnabled && isContextAwareVibrationCapabilitySupported) {
+            // Queue the metadata setup step to run BEFORE playing the haptic effect.
+            // This synchronous blocking step sets context metadata on the HAL, allowing the haptic
+            // engine to apply context-aware tuning to the upcoming playback.
+            if (DEBUG) {
+                Slog.d(TAG, "Queueing SetVibrationMetadataStep");
+            }
+            mNextSteps.offer(new SetVibrationMetadataStep(this, clock.uptimeMillis(), startStep));
+        } else {
+            if (DEBUG) {
+                Slog.d(TAG, "Queueing StartCombinedVibrationStep directly");
+            }
+            mNextSteps.offer(startStep);
+        }
         mPendingVibrateSteps++;
         // Vibration will start playing in the Vibrator, following the effect timings and delays.
         // Report current time as the vibration start time, for debugging.

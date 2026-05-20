@@ -188,7 +188,7 @@ cc_defaults {
         "android.hardware.thermal-V3-ndk",
         "android.hardware.tv.input@1.0",
         "android.hardware.tv.input-V3-ndk",
-        "android.hardware.vibrator-V4-ndk",
+        "android.hardware.vibrator-V5-ndk",
         "android.hidl.token@1.0-utils",
         "android.frameworks.sensorservice@1.0",
         "android.frameworks.sensorservice-V1-ndk",

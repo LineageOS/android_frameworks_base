@@ -185,7 +185,7 @@ java_library_static {
         "android.frameworks.location.altitude-V2-java",
         "android.hardware.common-V2-java",
         "android.hardware.gnss-V2-java",
-        "android.hardware.vibrator-V4-java",
+        "android.hardware.vibrator-V5-java",
         "androidx.annotation_annotation",
         "app-compat-annotations",
         "device_policy_aconfig_flags_lib",

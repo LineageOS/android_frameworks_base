@@ -443,6 +443,12 @@ public final class HalVibratorHelper {
         }
 
         @Override
+        public boolean setVibrationMetadata(
+                android.hardware.vibrator.VibrationMetadata[] metadata) {
+            return true;
+        }
+
+        @Override
         public IVibrationSession startSessionWithCallback(long sessionId, int[] vibratorIds) {
             return null;
         }

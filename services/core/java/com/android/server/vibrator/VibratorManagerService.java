@@ -258,6 +258,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     /** Calls {@link IVibratorManager#triggerSynced} with callback. */
     private static native boolean nativeTriggerSyncedWithCallback(long nativePtr, long vibrationId);
 
+    /** Calls {@link IVibratorManager#setVibrationMetadata} with callback. */
+    private static native boolean nativeSetVibrationMetadata(
+            long nativePtr, android.os.Parcel parcel);
+
     /** Calls {@link IVibratorManager#startSession} with callback. */
     private static native IBinder nativeStartSessionWithCallback(long nativePtr, long sessionId,
             int[] vibratorIds);
@@ -1951,6 +1955,22 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
 
         @Override
+        public boolean setVibrationMetadata(
+                android.hardware.vibrator.VibrationMetadata[] metadata) {
+            Trace.traceBegin(TRACE_TAG_VIBRATOR, "setVibrationMetadata");
+            try {
+                return mVibratorManager.setVibrationMetadata(metadata);
+            } finally {
+                Trace.traceEnd(TRACE_TAG_VIBRATOR);
+            }
+        }
+
+        @Override
+        public boolean hasManagerCapability(long capability) {
+            return mVibratorManager.hasCapability(capability);
+        }
+
+        @Override
         public void noteVibratorOn(int uid, long duration) {
             Trace.traceBegin(TRACE_TAG_VIBRATOR, "noteVibratorOn");
             try {
@@ -2343,6 +2363,22 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         @Override
         public boolean triggerSyncedWithCallback(long vibrationId) {
             return nativeTriggerSyncedWithCallback(mNativePtr, vibrationId);
+        }
+
+        @Override
+        public boolean setVibrationMetadata(
+                android.hardware.vibrator.VibrationMetadata[] metadata) {
+            android.os.Parcel parcel = android.os.Parcel.obtain();
+            try {
+                parcel.writeInt(metadata.length);
+                for (android.hardware.vibrator.VibrationMetadata m : metadata) {
+                    m.writeToParcel(parcel, /* flags= */ 0);
+                }
+                parcel.setDataPosition(0);
+                return nativeSetVibrationMetadata(mNativePtr, parcel);
+            } finally {
+                parcel.recycle();
+            }
         }
 
         @Nullable

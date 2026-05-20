@@ -27,6 +27,7 @@ import android.hardware.vibrator.IVibratorCallback;
 import android.hardware.vibrator.IVibratorManager;
 import android.hardware.vibrator.PwleV2Primitive;
 import android.hardware.vibrator.VibrationEffectContent;
+import android.hardware.vibrator.VibrationMetadata;
 import android.hardware.vibrator.VibrationSessionConfig;
 import android.os.Binder;
 import android.os.Handler;
@@ -73,6 +74,8 @@ public class HalVibratorManagerHelper {
     private int mStartHapticStreamCount;
     private int mStopHapticStreamCount;
     private int mReadHapticStreamCount;
+    private int mSetVibrationMetadataCount;
+    private VibrationMetadata[] mLastSetVibrationMetadata;
 
     private long mCapabilities;
     private int[] mVibratorIds;
@@ -82,6 +85,8 @@ public class HalVibratorManagerHelper {
     private boolean mStartSessionShouldFail = false;
     private boolean mStartHapticSessionShouldFail = false;
     private boolean mStartHapticStreamShouldFail = false;
+    private boolean mSetVibrationMetadataShouldFail = false;
+    private boolean mSetVibrationMetadataIllegalArgument = false;
 
     public static final int READ_STATUS_ERROR_IO = -5;
     public static final int READ_STATUS_ERROR_CLOSED = -32;
@@ -140,6 +145,22 @@ public class HalVibratorManagerHelper {
     /** Make all trigger synced calls fail. */
     public void setTriggerSyncedToFail() {
         mTriggerSyncedShouldFail = true;
+    }
+
+    public VibrationMetadata[] getLastSetVibrationMetadata() {
+        return mLastSetVibrationMetadata;
+    }
+
+    public int getSetVibrationMetadataCount() {
+        return mSetVibrationMetadataCount;
+    }
+
+    public void setSetVibrationMetadataToFail() {
+        mSetVibrationMetadataShouldFail = true;
+    }
+
+    public void setSetVibrationMetadataToIllegalArgument() {
+        mSetVibrationMetadataIllegalArgument = true;
     }
 
     /** Make all start session calls fail. */
@@ -362,6 +383,16 @@ public class HalVibratorManagerHelper {
                 return true;
             }
             return false;
+        }
+
+        @Override
+        public boolean setVibrationMetadata(VibrationMetadata[] metadata) {
+            if (mSetVibrationMetadataShouldFail) {
+                return false;
+            }
+            mLastSetVibrationMetadata = metadata;
+            mSetVibrationMetadataCount++;
+            return true;
         }
 
         @Override
@@ -610,6 +641,23 @@ public class HalVibratorManagerHelper {
                 throw new UnsupportedOperationException();
             }
             endLastSessionAbruptly();
+        }
+
+        @Override
+        public void setVibrationMetadata(android.hardware.vibrator.VibrationMetadata[] metadata)
+                throws RemoteException {
+            if (mSetVibrationMetadataShouldFail) {
+                throw new RemoteException("Mock HAL failure");
+            }
+            if (mSetVibrationMetadataIllegalArgument) {
+                throw new IllegalArgumentException("Mock invalid metadata");
+            }
+            if (!hasCapability(IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION)) {
+                throw new UnsupportedOperationException(
+                        "Context-aware vibrations are not supported");
+            }
+            mLastSetVibrationMetadata = metadata;
+            mSetVibrationMetadataCount++;
         }
 
         @Override
