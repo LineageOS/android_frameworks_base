@@ -171,6 +171,16 @@ flag {
 }
 
 flag {
+    name: "clock_modernization_shade_header"
+    namespace: "systemui"
+    description: "Implement the Shade Header Clock in Compose following the recommended architecture pattern"
+    bug: "418136738"
+    metadata {
+            purpose: PURPOSE_BUGFIX
+        }
+}
+
+flag {
   name: "communal_bouncer_do_not_modify_plugin_open"
   namespace: "systemui"
   description: "do not modify notification shade when handling bouncer expansion."
