@@ -138,9 +138,6 @@ public class HeadsUpManagerImpl
     private final HashSet<String> mSwipedOutKeys = new HashSet<>();
     @VisibleForTesting
     final HashSet<String> mEntriesToRemoveAfterExpand = new HashSet<>();
-    @VisibleForTesting
-    final ArraySet<String> mEntriesToRemoveWhenReorderingAllowed
-            = new ArraySet<>();
 
     private boolean mReleaseOnExpandFinish;
     private boolean mIsShadeOrQsExpanded;
@@ -201,7 +198,6 @@ public class HeadsUpManagerImpl
         mUiEventLogger = uiEventLogger;
         mAvalancheController = avalancheController;
         mAvalancheController.setBaseEntryMapStr(this::getEntryMapStr);
-        mAvalancheController.setOnCleanup(this::onAvalancheCleanup);
         mBypassController = bypassController;
         mGroupMembershipManager = groupMembershipManager;
         mVisualStabilityProvider = visualStabilityProvider;
@@ -705,7 +701,6 @@ public class HeadsUpManagerImpl
         }
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
-        mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
         mEntriesToRemoveAfterExpand.remove(entry.getKey());
     }
 
@@ -873,15 +868,6 @@ public class HeadsUpManagerImpl
             }
         }
 
-        sb.append("\n mEntriesToRemoveWhenReorderingAllowed: ");
-        if (mEntriesToRemoveWhenReorderingAllowed.isEmpty()) {
-            sb.append("(empty)");
-        } else {
-            List<String> keys = new ArrayList<>(mEntriesToRemoveWhenReorderingAllowed);
-            for (String key : keys) {
-                sb.append("\n  ").append(key);
-            }
-        }
         return sb.toString();
     }
 
@@ -945,9 +931,6 @@ public class HeadsUpManagerImpl
         if (isQsFullscreen != mIsQsFullscreen) mIsQsFullscreen = isQsFullscreen;
     }
 
-    private void onAvalancheCleanup(HeadsUpEntry headsUpEntry, String reason) {
-        mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
-    }
 
     @Override
     public void dump(@NonNull PrintWriter pw, @NonNull String[] args) {
@@ -1211,18 +1194,11 @@ public class HeadsUpManagerImpl
     @VisibleForTesting
     final OnReorderingAllowedListener mOnReorderingAllowedListener = () -> {
         mAvalancheController.setEnableAtRuntime(true);
-        if (mEntriesToRemoveWhenReorderingAllowed.isEmpty()) {
+        if (mHeadsUpEntryMap.isEmpty() && mAvalancheController.getWaitingKeys().isEmpty()) {
             return;
         }
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(false);
-        List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveWhenReorderingAllowed);
-        for (String key : entriesToRemove) {
-            if (key != null && isHeadsUpEntry(key)) {
-                // Maybe the heads-up was removed already
-                removeEntry(key, REASON_REORDER_ALLOWED);
-            }
-        }
-        mEntriesToRemoveWhenReorderingAllowed.clear();
+        releaseAllImmediately(REASON_REORDER_ALLOWED);
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(true);
     };
 
@@ -1332,7 +1308,6 @@ public class HeadsUpManagerImpl
             mPostTime = calculatePostTime();
             updateEntry(true /* updatePostTime */, "init");
 
-            mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
             if (!mVisualStabilityProvider.isReorderingAllowed()) {
                 entry.setSeenInShade(true);
             }
