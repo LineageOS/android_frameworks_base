@@ -547,6 +547,88 @@ public final class SystemUiDeviceConfigFlags {
      */
     public static final String NLS_COMPLETION_DURATION_MS = "nls_completion_duration_ms";
 
+    // Flags related to ContextualCursor GestureDetection
+
+    /**
+     * (boolean) Whether to print the cursor positions to the system log when (and ONLY WHEN) a
+     * trigger gesture is detected, so that they can be included in the user feedback.
+     */
+    public static final String
+            CONTEXTUAL_CURSOR_GESTURE_LOGGING_FOR_FEEDBACK =
+            "contextual_cursor_gesture_logging_for_feedback";
+
+    /**
+     * (boolean) Whether to use v3 over any earlier version of the detection, any flags that
+     * activate a more recent version will override this flag (e.g. use_v4).
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_USE_V3 =
+            "contextual_cursor_gesture_use_v3";
+
+    // V2 gesture detection parameters
+
+    /**
+     * (int) The window size in milliseconds over which to detect the gesture.
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_WINDOW_SIZE_MS =
+            "contextual_cursor_gesture_v2_level_0_window_size_ms";
+
+
+    /**
+     * (float) The maximum angle to be considered a sharp turn, measured in the cosine of the angle.
+     * The range is [-1, 1].
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MAX_TURN_COSINE =
+            "contextual_cursor_gesture_v2_level_0_max_turn_cosine";
+
+    /**
+     * (int) The minimum number of sharp turns that must occur in a gesture.
+     * The value is a non-negative integer.
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_COUNT =
+            "contextual_cursor_gesture_v2_level_0_min_turn_count";
+
+    // The following V2 flags have the same type and meaning as above but for different sensitivity
+    // level settings.
+
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_WINDOW_SIZE_MS =
+            "contextual_cursor_gesture_v2_level_1_window_size_ms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MAX_TURN_COSINE =
+            "contextual_cursor_gesture_v2_level_1_max_turn_cosine";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_COUNT =
+            "contextual_cursor_gesture_v2_level_1_min_turn_count";
+
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS =
+            "contextual_cursor_gesture_v2_level_2_window_size_ms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MAX_TURN_COSINE =
+            "contextual_cursor_gesture_v2_level_2_max_turn_cosine";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT =
+            "contextual_cursor_gesture_v2_level_2_min_turn_count";
+
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_WINDOW_SIZE_MS =
+            "contextual_cursor_gesture_v2_level_3_window_size_ms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MAX_TURN_COSINE =
+            "contextual_cursor_gesture_v2_level_3_max_turn_cosine";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_COUNT =
+            "contextual_cursor_gesture_v2_level_3_min_turn_count";
+
+    // V3 gesture detection parameters
+
+    /**
+     * (float) The score threshold to trigger contextual cursor. This value represents the
+     * detector's confidence level that a gesture occurred. The range is in [0, 1].
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_0_TRIGGER_THRESHOLD =
+            "contextual_cursor_gesture_v3_level_0_trigger_threshold";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_1_TRIGGER_THRESHOLD =
+            "contextual_cursor_gesture_v3_level_1_trigger_threshold";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_2_TRIGGER_THRESHOLD =
+            "contextual_cursor_gesture_v3_level_2_trigger_threshold";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_3_TRIGGER_THRESHOLD =
+            "contextual_cursor_gesture_v3_level_3_trigger_threshold";
+
     private SystemUiDeviceConfigFlags() {
     }
 }

@@ -18,6 +18,7 @@ package com.android.systemui.contextualcursor.domain.interactor
 
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
+import android.provider.DeviceConfig
 import android.view.Display
 import android.view.MotionEvent
 import android.view.WindowInsets
@@ -27,7 +28,9 @@ import android.view.layoutInflater
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS
+import com.android.internal.config.sysui.SystemUiDeviceConfigFlags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.data.repository.multiDisplayCursorPositionRepository
 import com.android.systemui.cursorposition.domain.interactor.multiDisplayCursorPositionInteractor
@@ -39,7 +42,10 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
+import com.android.systemui.util.fakeDeviceConfigProxy
 import com.android.systemui.util.time.fakeSystemClock
+import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
+import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
@@ -72,7 +78,9 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     private val displayRepository = kosmos.fakeDisplayWindowPropertiesRepository
     private val displayInteractor = kosmos.displayWindowPropertiesInteractor
     private val systemClock = kosmos.fakeSystemClock
+    private val deviceConfigProxy = kosmos.fakeDeviceConfigProxy
     private val windowManager: WindowManager = mock<WindowManager>()
+    private val repository = kosmos.gestureDetectionRepository
     @Mock lateinit var mockListener: GestureDetectionInteractor.OnShakeGestureListener
 
     private val Kosmos.underTest by
@@ -81,7 +89,8 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 cursorPositionInteractor,
                 displayInteractor,
                 systemClock,
-                kosmos.backgroundScope,
+                backgroundScope,
+                repository,
             )
         }
 
@@ -332,6 +341,63 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+        }
+
+    @Test
+    fun deviceConfig_windowSizeMs_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Reduce window size so pointsSimple cannot accumulate enough movement history.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS,
+                "20",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.windowSizeMs).isEqualTo(20)
+
+            simulateCursorMovement(pointsSimple)
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
+    @Test
+    fun deviceConfig_maxTurnCosine_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Set max turn angle cos to an unachievable value to prevent sharp turns.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MAX_TURN_COSINE,
+                "-1.1",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.maxTurnCosine).isEqualTo(-1.1f)
+
+            simulateCursorMovement(pointsSimple)
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
+    @Test
+    fun deviceConfig_minTurnCount_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Increase required turn count above what pointsSimple provides.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT,
+                "6",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.minTurnCount).isEqualTo(6)
+
+            simulateCursorMovement(pointsSimple)
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
