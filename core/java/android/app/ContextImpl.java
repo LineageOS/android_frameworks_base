@@ -3538,8 +3538,7 @@ class ContextImpl extends Context {
             return mDisplay;
         }
 
-        if (!android.app.Flags.enableDynamicDisplayRetrieval()
-                || !getIsVisibleBackgroundUsersEnabled()) {
+        if (!getIsVisibleBackgroundUsersEnabled()) {
             return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
                     mResources);
         }
