@@ -387,6 +387,73 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertEquals("Menu Y", expectedY, position.y)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_staysVisibleWhileMenuOpen() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { statusBarHovered },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // 1. Hover to make it visible
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged()
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        assertTrue(controller.shouldShowCaption)
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // 2. Open menu
+        val mockLayoutMenu = mock<LayoutMenu>()
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockLayoutMenu)
+        controller.createLayoutMenu()
+        testScope.advanceUntilIdle()
+
+        // 3. Stop hovering (simulate mouse moving to menu)
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged()
+
+        // Advance time by more than debounce delay
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+
+        // Verify it STAYS visible because menu is open
+        assertTrue(controller.shouldShowCaption)
+        assertFalse(onCaptionVisibilityChangedCalled) // Visibility didn't change
+
+        // 4. Close menu
+        controller.closeLayoutMenu()
+        testScope.testScheduler.runCurrent()
+
+        // Immediately after close, still visible (due to debounce)
+        assertTrue(controller.shouldShowCaption)
+
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is finally hidden
+        assertFalse(controller.shouldShowCaption)
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },
