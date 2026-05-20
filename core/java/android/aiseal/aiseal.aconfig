@@ -8,3 +8,10 @@ flag {
   description: "Flag for enabling AiSeal API for host applications"
   bug: "419522842"
 }
+
+flag {
+  name: "aiseal_enable_ramdump"
+  namespace: "virtualization"
+  description: "Flag for enabling AiSeal ramdump"
+  bug: "487738306"
+}
