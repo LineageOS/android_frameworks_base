@@ -150,6 +150,16 @@ flag {
 }
 
 flag {
+    name: "dialog_force_safe_label"
+    namespace: "accessibility"
+    description: "Sanitizes accessibility service labels to prevent improper characters from manipulating UI dialogs"
+    bug: "514854363"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_a11y_top_row_shortcut"
     namespace: "accessibility"
     description: "Support physical keyboard top row accessibility key shortcut"

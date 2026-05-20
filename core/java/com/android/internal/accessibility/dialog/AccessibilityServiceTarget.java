@@ -26,6 +26,7 @@ import android.content.Context;
 import com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import com.android.internal.accessibility.common.ShortcutConstants.ShortcutMenuMode;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
+import com.android.internal.accessibility.util.AccessibilityUtils;
 
 /**
  * Base class for creating accessibility service target with various fragment types related to
@@ -45,7 +46,8 @@ public class AccessibilityServiceTarget extends AccessibilityTarget {
                         serviceInfo.getComponentName().flattenToString()),
                 serviceInfo.getComponentName().flattenToString(),
                 serviceInfo.getResolveInfo().serviceInfo.getUid(),
-                serviceInfo.getResolveInfo().loadLabel(context.getPackageManager()),
+                AccessibilityUtils.loadLabel(context.getPackageManager(),
+                        serviceInfo.getResolveInfo()),
                 serviceInfo.getResolveInfo().loadIcon(context.getPackageManager()),
                 convertToKey(shortcutType));
         mAccessibilityServiceInfo = serviceInfo;

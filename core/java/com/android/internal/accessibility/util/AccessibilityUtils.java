@@ -27,6 +27,7 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageItemInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -192,6 +193,48 @@ public final class AccessibilityUtils {
         Settings.Secure.putStringForUser(context.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                 enabledServicesBuilder.toString(), userId);
+    }
+
+    /**
+     * Loads the label of a component from a {@link PackageItemInfo}, optionally making it safe for
+     * presentation based on flag.
+     */
+    public static CharSequence loadLabel(PackageManager pm, PackageItemInfo packageItemInfo) {
+        if (packageItemInfo == null || pm == null) {
+            return "";
+        }
+        CharSequence label = packageItemInfo.loadLabel(pm);
+        if (android.view.accessibility.Flags.dialogForceSafeLabel()) {
+            return makeSafeLabel(label);
+        }
+        return label;
+    }
+
+    /**
+     * Loads the label of a component from a {@link ResolveInfo}, optionally making it safe for
+     * presentation based on flag.
+     */
+    public static CharSequence loadLabel(PackageManager pm, ResolveInfo resolveInfo) {
+        if (resolveInfo == null || pm == null) {
+            return "";
+        }
+        CharSequence label = resolveInfo.loadLabel(pm);
+        if (android.view.accessibility.Flags.dialogForceSafeLabel()) {
+            return makeSafeLabel(label);
+        }
+        return label;
+    }
+
+    private static CharSequence makeSafeLabel(CharSequence label) {
+        if (label != null) {
+            return android.text.TextUtils.makeSafeForPresentation(
+                    label.toString(),
+                    PackageItemInfo.MAX_SAFE_LABEL_LENGTH,
+                    /* ellipsizeDip= */ 0,
+                    android.text.TextUtils.SAFE_STRING_FLAG_TRIM
+                            | android.text.TextUtils.SAFE_STRING_FLAG_FIRST_LINE);
+        }
+        return "";
     }
 
     /**

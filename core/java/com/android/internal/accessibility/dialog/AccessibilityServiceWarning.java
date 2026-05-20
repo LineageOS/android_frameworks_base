@@ -37,6 +37,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.android.internal.R;
+import com.android.internal.accessibility.util.AccessibilityUtils;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Locale;
@@ -130,8 +131,8 @@ public class AccessibilityServiceWarning {
     // Get the service name and bidi wrap it to protect from bidi side effects.
     private static CharSequence getServiceName(Context context, AccessibilityServiceInfo info) {
         final Locale locale = context.getResources().getConfiguration().getLocales().get(0);
-        final CharSequence label =
-                info.getResolveInfo().loadLabel(context.getPackageManager());
+        final CharSequence label = AccessibilityUtils.loadLabel(
+                context.getPackageManager(), info.getResolveInfo());
         return BidiFormatter.getInstance(locale).unicodeWrap(label);
     }
 }
