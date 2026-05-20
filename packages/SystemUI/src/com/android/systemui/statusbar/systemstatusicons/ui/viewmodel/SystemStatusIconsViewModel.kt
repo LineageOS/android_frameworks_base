@@ -19,7 +19,9 @@ package com.android.systemui.statusbar.systemstatusicons.ui.viewmodel
 import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import com.android.app.displaylib.PerDisplayRepository
 import com.android.internal.statusbar.StatusBarIcon
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.airplane.ui.viewmodel.AirplaneModeIconViewModel
@@ -72,8 +74,8 @@ interface SystemStatusIconsViewModel {
 class SystemStatusIconsViewModelImpl
 @AssistedInject
 constructor(
-    override val sharedSystemStatusIconCache: SharedSystemStatusIconCache,
-    @Assisted context: Context,
+    private val perDisplaySubcomponentRepository: PerDisplayRepository<SystemUIDisplaySubcomponent>,
+    @Assisted private val context: Context,
     @Assisted private val systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     private val orderedIconSlotNamesInteractor: OrderedIconSlotNamesInteractor,
     private val externalSystemStatusIconInteractor: ExternalSystemStatusIconInteractor,
@@ -99,6 +101,13 @@ constructor(
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
+
+    override val sharedSystemStatusIconCache: SharedSystemStatusIconCache
+        get() =
+            perDisplaySubcomponentRepository[context.displayId]?.sharedSystemStatusIconCache
+                ?: perDisplaySubcomponentRepository
+                    .getOrDefault(context.displayId)
+                    .sharedSystemStatusIconCache
 
     override val iconViewModels: List<SystemStatusIconViewModel> by derivedStateOf {
         buildList(capacity = externalIcons.size + unOrderedIconViewModels.size) {

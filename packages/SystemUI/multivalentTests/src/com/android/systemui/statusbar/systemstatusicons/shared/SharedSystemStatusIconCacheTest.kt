@@ -25,47 +25,45 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when`
-import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class SharedSystemStatusIconCacheTest : SysuiTestCase() {
 
-    @Mock private lateinit var context: Context
-    @Mock private lateinit var drawable: Drawable
+    private val context: Context = mock()
+    private val drawable: Drawable = mock()
 
     private lateinit var cache: SharedSystemStatusIconCache
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
-        `when`(context.getDrawable(123)).thenReturn(drawable)
-        `when`(drawable.intrinsicWidth).thenReturn(10)
-        `when`(drawable.intrinsicHeight).thenReturn(10)
+        whenever(context.getDrawable(123)).doReturn(drawable)
+        whenever(drawable.intrinsicWidth).doReturn(10)
+        whenever(drawable.intrinsicHeight).doReturn(10)
 
         cache = SharedSystemStatusIconCache(context)
     }
 
     @Test
     fun getIconBitmap_cachesResult() {
-        val bitmap1 = cache.getIconBitmap(123)
-        val bitmap2 = cache.getIconBitmap(123)
+        val bitmap1 = cache.getIconBitmap(123, 10)
+        val bitmap2 = cache.getIconBitmap(123, 10)
 
         assertThat(bitmap1).isSameInstanceAs(bitmap2)
     }
 
     @Test
     fun getIconBitmap_differentResources_differentBitmaps() {
-        val drawable2 = mock(Drawable::class.java)
-        `when`(context.getDrawable(456)).thenReturn(drawable2)
-        `when`(drawable2.intrinsicWidth).thenReturn(20)
-        `when`(drawable2.intrinsicHeight).thenReturn(20)
+        val drawable2: Drawable = mock()
+        whenever(context.getDrawable(456)).doReturn(drawable2)
+        whenever(drawable2.intrinsicWidth).doReturn(20)
+        whenever(drawable2.intrinsicHeight).doReturn(20)
 
-        val bitmap1 = cache.getIconBitmap(123)
-        val bitmap2 = cache.getIconBitmap(456)
+        val bitmap1 = cache.getIconBitmap(123, 10)
+        val bitmap2 = cache.getIconBitmap(456, 20)
 
         assertThat(bitmap1).isNotSameInstanceAs(bitmap2)
     }
