@@ -13446,6 +13446,12 @@ public class DevicePolicyManager {
      * Starting from {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}, lock task features and lock task
      * packages are bundled as one policy. A failure to apply one will result in a failure to apply
      * the other.
+     * <p>
+     * <b>Warning:</b> Do not use this method in Android Automotive environments
+     * featuring {@link android.content.pm.PackageManager#FEATURE_CAR_SPLITSCREEN_MULTITASKING}.
+     * This automotive split-screen multi-tasking feature does not support Lock Task Mode.
+     * Consequently, if this method is called in such an environment, it will not work
+     * as expected, and the app will not remain locked as the single, exclusive application.
      *
      * @param packages The list of packages allowed to enter lock task mode
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with. Null if the
@@ -13478,6 +13484,12 @@ public class DevicePolicyManager {
      * <p>
      * Starting from {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}, the returned policy will be the
      * current resolved policy rather than the policy set by the calling admin.
+     * <p>
+     * <b>Warning:</b> Do not use this method in Android Automotive environments
+     * featuring {@link android.content.pm.PackageManager#FEATURE_CAR_SPLITSCREEN_MULTITASKING}.
+     * This automotive split-screen multi-tasking feature does not support Lock Task Mode.
+     * Consequently, if this method is called in such an environment, it will not work
+     * as expected, and the app will not remain locked as the single, exclusive application.
      *
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with. Null if the
      *              caller is not a device admin.
@@ -13552,6 +13564,12 @@ public class DevicePolicyManager {
      * Starting from {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}, lock task features and lock task
      * packages are bundled as one policy. A failure to apply one will result in a failure to apply
      * the other.
+     * <p>
+     * <b>Warning:</b> Do not use this method in Android Automotive environments
+     * featuring {@link android.content.pm.PackageManager#FEATURE_CAR_SPLITSCREEN_MULTITASKING}.
+     * This automotive split-screen multi-tasking feature does not support Lock Task Mode.
+     * Consequently, if this method is called in such an environment, it will not work
+     * as expected, and the app will not remain locked as the single, exclusive application.
      *
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with. Null if the
      *               caller is not a device admin.
@@ -13579,6 +13597,12 @@ public class DevicePolicyManager {
      * <p>
      * Starting from {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}, the returned policy will be the
      * current resolved policy rather than the policy set by the calling admin.
+     * <p>
+     * <b>Warning:</b> Do not use this method in Android Automotive environments
+     * featuring {@link android.content.pm.PackageManager#FEATURE_CAR_SPLITSCREEN_MULTITASKING}.
+     * This automotive split-screen multi-tasking feature does not support Lock Task Mode.
+     * Consequently, if this method is called in such an environment, it will not work
+     * as expected, and the app will not remain locked as the single, exclusive application.
      *
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with. Null if the
      *               caller is not a device admin.
