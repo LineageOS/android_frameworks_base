@@ -55,7 +55,6 @@ import com.android.systemui.statusbar.notification.collection.provider.ResetHead
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun;
 import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 import com.android.systemui.statusbar.policy.AccessibilityManagerWrapper;
@@ -207,9 +206,8 @@ public class HeadsUpManagerImpl
         mGroupMembershipManager = groupMembershipManager;
         mVisualStabilityProvider = visualStabilityProvider;
         Resources resources = context.getResources();
-        mMinimumDisplayTimeDefault = NotificationThrottleHun.isEnabled()
-                ? resources.getInteger(R.integer.heads_up_notification_minimum_time_with_throttling)
-                : resources.getInteger(R.integer.heads_up_notification_minimum_time);
+        mMinimumDisplayTimeDefault =
+                resources.getInteger(R.integer.heads_up_notification_minimum_time_with_throttling);
         mMinimumDisplayTimeForUserInitiated = resources.getInteger(
                 R.integer.heads_up_notification_minimum_time_for_user_initiated);
         mStickyForSomeTimeAutoDismissTime = resources.getInteger(
@@ -258,12 +256,10 @@ public class HeadsUpManagerImpl
             javaAdapter.alwaysCollectFlow(shadeInteractor.isQsFullscreen(),
                     this::onQsFullscreen);
         }
-        if (NotificationThrottleHun.isEnabled()) {
-            mVisualStabilityProvider.addPersistentReorderingBannedListener(
-                    mOnReorderingBannedListener);
-            mVisualStabilityProvider.addPersistentReorderingAllowedListener(
-                    mOnReorderingAllowedListener);
-        }
+        mVisualStabilityProvider.addPersistentReorderingBannedListener(
+                mOnReorderingBannedListener);
+        mVisualStabilityProvider.addPersistentReorderingAllowedListener(
+                mOnReorderingAllowedListener);
 
         resetHeadsUpSuppressCommandProvider.setListener(() -> {
             mExecutor.execute(()-> {
@@ -709,9 +705,7 @@ public class HeadsUpManagerImpl
         }
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
-        if (NotificationThrottleHun.isEnabled()) {
-            mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
-        }
+        mEntriesToRemoveWhenReorderingAllowed.remove(headsUpEntry.mEntry.getKey());
         mEntriesToRemoveAfterExpand.remove(entry.getKey());
     }
 
@@ -1216,11 +1210,9 @@ public class HeadsUpManagerImpl
 
     @VisibleForTesting
     final OnReorderingAllowedListener mOnReorderingAllowedListener = () -> {
-        if (NotificationThrottleHun.isEnabled()) {
-            mAvalancheController.setEnableAtRuntime(true);
-            if (mEntriesToRemoveWhenReorderingAllowed.isEmpty()) {
-                return;
-            }
+        mAvalancheController.setEnableAtRuntime(true);
+        if (mEntriesToRemoveWhenReorderingAllowed.isEmpty()) {
+            return;
         }
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(false);
         List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveWhenReorderingAllowed);
@@ -1340,11 +1332,9 @@ public class HeadsUpManagerImpl
             mPostTime = calculatePostTime();
             updateEntry(true /* updatePostTime */, "init");
 
-            if (NotificationThrottleHun.isEnabled()) {
-                mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
-                if (!mVisualStabilityProvider.isReorderingAllowed()) {
-                    entry.setSeenInShade(true);
-                }
+            mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
+            if (!mVisualStabilityProvider.isReorderingAllowed()) {
+                entry.setSeenInShade(true);
             }
         }
 
@@ -1463,9 +1453,7 @@ public class HeadsUpManagerImpl
                         mPostTime + duration + (extended ? mExtensionTime : 0);
 
                 final long now = mSystemClock.elapsedRealtime();
-                return NotificationThrottleHun.isEnabled()
-                        ? Math.max(timeoutTimestamp, mEarliestRemovalTime) - now
-                        : Math.max(timeoutTimestamp - now, mMinimumDisplayTimeDefault);
+                return Math.max(timeoutTimestamp, mEarliestRemovalTime) - now;
             };
             scheduleAutoRemovalCallback(finishTimeCalculator, "updateEntry (not sticky)");
 
@@ -1473,9 +1461,6 @@ public class HeadsUpManagerImpl
             updateTopHeadsUpFlow();
 
             mEntriesToRemoveAfterExpand.remove(mEntry.getKey());
-            if (!NotificationThrottleHun.isEnabled()) {
-                mEntriesToRemoveWhenReorderingAllowed.remove(mEntry.getKey());
-            }
         }
 
         private void extendPulse() {
@@ -1726,16 +1711,7 @@ public class HeadsUpManagerImpl
         @NonNull
         private Runnable createRemoveRunnable(NotificationEntry entry) {
             return () -> {
-                if (!NotificationThrottleHun.isEnabled()
-                        && !mVisualStabilityProvider.isReorderingAllowed()
-                        // We don't want to allow reordering while pulsing, but headsup need to
-                        // time out anyway
-                        && !entry.showingPulsing()) {
-                    mEntriesToRemoveWhenReorderingAllowed.add(entry.getKey());
-                    mVisualStabilityProvider.addTemporaryReorderingAllowedListener(
-                            mOnReorderingAllowedListener);
-                    mLogger.logRemoveEntryWhenReorderingAllowed(entry);
-                } else if (mTrackingHeadsUp.getValue()) {
+                if (mTrackingHeadsUp.getValue()) {
                     mEntriesToRemoveAfterExpand.add(entry.getKey());
                     mLogger.logRemoveEntryAfterExpand(entry);
                 } else if (mVisualStabilityProvider.isReorderingAllowed()

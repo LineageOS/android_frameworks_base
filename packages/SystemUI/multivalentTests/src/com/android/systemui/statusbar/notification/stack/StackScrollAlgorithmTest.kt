@@ -3,7 +3,6 @@ package com.android.systemui.statusbar.notification.stack
 import android.annotation.DimenRes
 import android.content.pm.PackageManager
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import android.widget.FrameLayout
@@ -39,7 +38,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
-import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import com.android.systemui.statusbar.ui.fakeSystemBarUtilsProxy
 import com.android.systemui.surfaceeffects.core.utils.MathUtils
@@ -2017,7 +2015,6 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationHeadsUpCycling.FLAG_NAME)
     @EnableSceneContainer
     fun resetViewStates_hunCyclingOut_updatesYTranslation() {
         // GIVEN a row that is cycling out BUT not pinned and not yet animating away

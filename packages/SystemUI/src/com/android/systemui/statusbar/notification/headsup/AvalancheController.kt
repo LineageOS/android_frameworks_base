@@ -26,7 +26,6 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerImpl.HeadsUpEntry
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import java.io.PrintWriter
 import java.util.function.BiConsumer
 import javax.inject.Inject
@@ -114,7 +113,7 @@ constructor(
     }
 
     fun isEnabled(): Boolean {
-        return NotificationThrottleHun.isEnabled && enableAtRuntime
+        return enableAtRuntime
     }
 
     /** Run or delay Runnable for given HeadsUpEntry */

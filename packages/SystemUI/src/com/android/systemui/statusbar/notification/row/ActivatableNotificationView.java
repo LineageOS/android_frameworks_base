@@ -52,7 +52,6 @@ import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.FakeShadowView;
 import com.android.systemui.statusbar.notification.NotificationUtils;
 import com.android.systemui.statusbar.notification.SourceType;
-import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout;
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
 
@@ -477,8 +476,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         float targetValue = isAppearing ? 1.0f : 0.0f;
 
         // For cycling out, we want the HUN to be clipped from the top.
-        ClipSide notificationClipSide =
-                NotificationHeadsUpCycling.isEnabled() ? clipSide : ClipSide.BOTTOM;
+        ClipSide notificationClipSide = clipSide;
 
         mAppearAnimator = ValueAnimator.ofFloat(mAppearAnimationFraction,
                 targetValue);
@@ -561,19 +559,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
-        if (useNonLinearAnimation()) {
-            // In agreement with the legacy behavior, the appear animator uses a LINEAR interpolator
-            // if useNonLinearAnimation() is true
-            return Interpolators.LINEAR;
-        }
-        if (NotificationHeadsUpCycling.isEnabled() && !useNonLinearAnimation()) {
-            return Interpolators.LINEAR;
-        }
-        if (isAppearing) {
-            return Interpolators.FAST_OUT_SLOW_IN;
-        } else {
-            return Interpolators.FAST_OUT_SLOW_IN_REVERSE;
-        }
+        return Interpolators.LINEAR;
     }
 
     @Override
