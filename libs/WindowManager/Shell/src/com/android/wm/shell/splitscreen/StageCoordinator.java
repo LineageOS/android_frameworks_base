@@ -1875,6 +1875,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     mRootTDAOrganizer, mDisplayId);
             toTopStage.doForAllChildTaskInfos(taskInfo -> {
                 wct.setWindowingMode(taskInfo.token, targetWindowingMode);
+                ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareExitSplitScreen: toTopStage "
+                                + "ChildTask=%d displayId=%d", taskInfo.taskId, taskInfo.displayId);
             });
         }
 

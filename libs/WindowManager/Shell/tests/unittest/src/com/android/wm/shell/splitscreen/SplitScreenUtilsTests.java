@@ -24,7 +24,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
@@ -240,11 +239,11 @@ public class SplitScreenUtilsTests extends ShellTestCase {
     }
 
     @Test
-    public void getTargetWindowingModeWhenExitSplit_nullDisplayAreaInfo_throwsException() {
+    public void getTargetWindowingModeWhenExitSplit_nullDisplayAreaInfo_returnsUndefined() {
         when(mMockRootTDAOrganizer.getDisplayAreaInfo(TEST_DISPLAY_ID)).thenReturn(null);
 
-        assertThrows(NullPointerException.class,
-                () -> SplitScreenUtils.getTargetWindowingModeWhenExitSplit(
+        assertEquals(WINDOWING_MODE_UNDEFINED,
+                SplitScreenUtils.getTargetWindowingModeWhenExitSplit(
                         mMockRootTDAOrganizer, TEST_DISPLAY_ID));
     }
 
