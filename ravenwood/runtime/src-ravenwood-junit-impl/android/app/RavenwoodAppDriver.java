@@ -181,8 +181,8 @@ public final class RavenwoodAppDriver {
 
         // Initialize the instrumentation, using the "inst" context.
         // See also ActivityThread.initInstrumentation().
-        var uiAutomation = new UiAutomation(
-                mInstContext, new IUiAutomationConnection.Default());
+        var connection = RavenwoodProxyHelper.newProxy(IUiAutomationConnection.class, null);
+        var uiAutomation = new UiAutomation(mInstContext, connection);
         logInitStep("Done: UiAutomation");
 
         try {
