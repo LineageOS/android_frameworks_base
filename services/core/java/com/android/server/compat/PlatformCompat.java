@@ -233,14 +233,15 @@ public class PlatformCompat extends IPlatformCompat.Stub {
         if (packages == null || packages.length == 0) {
             return mCompatConfig.defaultChangeIdValue(changeId);
         }
-        boolean enabled = true;
         final int userId = UserHandle.getUserId(uid);
         for (String packageName : packages) {
             final var appInfo =
                 fixTargetSdk(getApplicationInfo(packageName, userId), uid);
-            enabled &= isChangeEnabledAndReportInternal(changeId, appInfo, isChangeReport);
+            if (!isChangeEnabledAndReportInternal(changeId, appInfo, isChangeReport)) {
+                return false;
+            }
         }
-        return enabled;
+        return true;
     }
 
     /**
@@ -253,14 +254,15 @@ public class PlatformCompat extends IPlatformCompat.Stub {
         if (packages == null || packages.length == 0) {
             return mCompatConfig.defaultChangeIdValue(changeId);
         }
-        boolean enabled = true;
         final int userId = UserHandle.getUserId(uid);
         for (String packageName : packages) {
             final var appInfo =
                 fixTargetSdk(getApplicationInfo(packageName, userId), uid);
-            enabled &= isChangeEnabledInternalNoLogging(changeId, appInfo);
+            if (!isChangeEnabledInternalNoLogging(changeId, appInfo)) {
+                return false;
+            }
         }
-        return enabled;
+        return true;
     }
 
     @Override
