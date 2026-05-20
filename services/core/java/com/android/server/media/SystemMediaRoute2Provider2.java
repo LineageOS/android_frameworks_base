@@ -53,7 +53,7 @@ import android.util.Log;
 import android.util.LongSparseArray;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.media.MediaRoute2ProviderServiceProxy.SystemMediaSessionCallback;
+import com.android.server.media.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
 
 import java.util.Collections;
 import java.util.Map;
@@ -112,7 +112,7 @@ import java.util.stream.Stream;
     private final Map<String, ProviderProxyRecord> mProxyRecords = new ArrayMap<>();
 
     @GuardedBy("mLock")
-    private final Map<String, SystemMediaSessionRecord> mSessionOriginalIdToSessionRecord =
+    private final Map<String, PrivilegedRoutingSessionRecord> mSessionOriginalIdToSessionRecord =
             new ArrayMap<>();
 
     /**
@@ -120,7 +120,7 @@ import java.util.stream.Stream;
      * provider services}.
      */
     @GuardedBy("mLock")
-    private final Map<String, SystemMediaSessionRecord> mPackageNameToSessionRecord =
+    private final Map<String, PrivilegedRoutingSessionRecord> mPackageNameToSessionRecord =
             new ArrayMap<>();
 
     /**
@@ -132,7 +132,7 @@ import java.util.stream.Stream;
 
     /** Maps request ids to pending session creation callbacks. */
     @GuardedBy("mLock")
-    private final LongSparseArray<SystemMediaSessionCallbackImpl> mPendingSessionCreations =
+    private final LongSparseArray<PrivilegedRoutingSessionCallbackImpl> mPendingSessionCreations =
             new LongSparseArray<>();
 
     /**
@@ -235,10 +235,10 @@ import java.util.stream.Stream;
                     return;
                 }
                 var pendingCreationCallback =
-                        new SystemMediaSessionCallbackImpl(
+                        new PrivilegedRoutingSessionCallbackImpl(
                                 targetProviderProxyId, requestId, clientPackageName);
                 mPendingSessionCreations.put(requestId, pendingCreationCallback);
-                targetProviderProxyRecord.requestCreateSystemMediaSession(
+                targetProviderProxyRecord.requestCreatePrivilegedRoutingSession(
                         requestId,
                         uid,
                         clientPackageName,
@@ -750,14 +750,14 @@ import java.util.stream.Stream;
          * @param packageName The name of the package whose media to route.
          * @param originalRouteId The {@link MediaRoute2Info#getOriginalId() original route id} of
          *     the route that should be initially selected.
-         * @param callback A {@link SystemMediaSessionCallback} for events.
+         * @param callback A {@link PrivilegedRoutingSessionCallback} for events.
          */
-        public void requestCreateSystemMediaSession(
+        public void requestCreatePrivilegedRoutingSession(
                 long requestId,
                 int uid,
                 String packageName,
                 String originalRouteId,
-                SystemMediaSessionCallback callback) {
+                PrivilegedRoutingSessionCallback callback) {
             var targetRouteId = mNewOriginalIdToSourceOriginalIdMap.get(originalRouteId);
             if (targetRouteId == null) {
                 Log.w(
@@ -861,15 +861,15 @@ import java.util.stream.Stream;
         }
     }
 
-    private class SystemMediaSessionCallbackImpl implements SystemMediaSessionCallback {
+    private class PrivilegedRoutingSessionCallbackImpl implements PrivilegedRoutingSessionCallback {
 
         private final String mProviderId;
         private final long mRequestId;
         private final String mClientPackageName;
         // Accessed only on mHandler.
-        @Nullable private SystemMediaSessionRecord mSessionRecord;
+        @Nullable private PrivilegedRoutingSessionRecord mSessionRecord;
 
-        private SystemMediaSessionCallbackImpl(
+        private PrivilegedRoutingSessionCallbackImpl(
                 String providerId, long requestId, String clientPackageName) {
             mProviderId = providerId;
             mRequestId = requestId;
@@ -883,8 +883,8 @@ import java.util.stream.Stream;
                         if (mSessionRecord != null) {
                             mSessionRecord.onSessionUpdate(sessionInfo);
                         } else {
-                            SystemMediaSessionRecord systemMediaSessionRecord =
-                                    new SystemMediaSessionRecord(mProviderId, sessionInfo);
+                            PrivilegedRoutingSessionRecord systemMediaSessionRecord =
+                                    new PrivilegedRoutingSessionRecord(mProviderId, sessionInfo);
                             RoutingSessionInfo translatedSession;
                             synchronized (mLock) {
                                 mSessionRecord = systemMediaSessionRecord;
@@ -929,7 +929,7 @@ import java.util.stream.Stream;
         }
     }
 
-    private class SystemMediaSessionRecord implements SystemMediaSessionCallback {
+    private class PrivilegedRoutingSessionRecord implements PrivilegedRoutingSessionCallback {
 
         private final String mProviderId;
 
@@ -951,7 +951,7 @@ import java.util.stream.Stream;
         // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
         @NonNull private RoutingSessionInfo mTranslatedSessionInfo;
 
-        SystemMediaSessionRecord(
+        PrivilegedRoutingSessionRecord(
                 @NonNull String providerId, @NonNull RoutingSessionInfo sessionInfo) {
             mProviderId = providerId;
             mSourceSessionInfo = sessionInfo;
