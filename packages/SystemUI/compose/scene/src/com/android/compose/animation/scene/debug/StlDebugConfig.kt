@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:Suppress("NOTHING_TO_INLINE")
+@file:Suppress("NOTHING_TO_INLINE", "KotlinConstantConditions", "SimplifyBooleanWithConstants")
 
 package com.android.compose.animation.scene.debug
 
@@ -232,13 +232,15 @@ internal object StlDebugConfig {
 
         fun <T : Enum<T>> readEnum(key: String, default: T, valueOf: (String) -> T): T {
             val valStr = Settings.Global.getString(resolver, key) ?: ""
-            return if (valStr.isNotEmpty())
+            return if (valStr.isNotEmpty()) {
                 try {
                     valueOf(valStr)
                 } catch (_: Exception) {
                     default
                 }
-            else default
+            } else {
+                default
+            }
         }
 
         elementKeyFilter = readStr(ELEMENT_FILTER.key)
