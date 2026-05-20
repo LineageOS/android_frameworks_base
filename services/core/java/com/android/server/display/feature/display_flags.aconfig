@@ -394,3 +394,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "defer_refresh_rate_events_for_sleeping_apps"
+    namespace: "display_manager"
+    description: "Defer refresh rate events for sleeping/invisible apps instead of discarding them."
+    bug: "495766650"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
