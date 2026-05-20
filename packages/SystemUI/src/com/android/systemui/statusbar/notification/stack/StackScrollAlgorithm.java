@@ -41,7 +41,6 @@ import com.android.systemui.statusbar.notification.row.ActivatableNotificationVi
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
-import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -436,7 +435,6 @@ public class StackScrollAlgorithm {
      * Whether the view is the hun that is cycling out by the notification avalanche.
      */
     public boolean isCyclingOut(ExpandableView view, AmbientState ambientState) {
-        if (!NotificationHeadsUpCycling.isEnabled()) return false;
         if (!(view instanceof ExpandableNotificationRow)) return false;
         return isCyclingOut((ExpandableNotificationRow) view, ambientState);
     }
@@ -445,7 +443,6 @@ public class StackScrollAlgorithm {
      * Whether the row is the hun that is cycling out by the notification avalanche.
      */
     public boolean isCyclingOut(ExpandableNotificationRow row, AmbientState ambientState) {
-        if (!NotificationHeadsUpCycling.isEnabled()) return false;
         String cyclingOutKey = ambientState.getAvalanchePreviousHunKey();
         if (cyclingOutKey == null || row.getKey() == null) {
             return false;
@@ -457,7 +454,6 @@ public class StackScrollAlgorithm {
      * Whether the row is the hun that is cycling in by the notification avalanche.
      */
     public boolean isCyclingIn(ExpandableNotificationRow row, AmbientState ambientState) {
-        if (!NotificationHeadsUpCycling.isEnabled()) return false;
         String cyclingInKey = ambientState.getAvalancheShowingHunKey();
         if (cyclingInKey == null || row.getKey() == null) {
             return false;
@@ -960,8 +956,7 @@ public class StackScrollAlgorithm {
             if (!(child instanceof ExpandableNotificationRow row)) {
                 continue;
             }
-            final boolean isCyclingOut = NotificationHeadsUpCycling.isEnabled()
-                    && isCyclingOut(row, ambientState);
+            final boolean isCyclingOut = isCyclingOut(row, ambientState);
             if (!(row.isHeadsUp() || row.isHeadsUpAnimatingAway()
                     || (SceneContainerFlag.isEnabled() && isCyclingOut))) {
                 continue;
@@ -1077,11 +1072,9 @@ public class StackScrollAlgorithm {
                         Math.max(childState.getYTranslation(), headsUpTranslation),
                         "StackScrollAlgorithm.updateHeadsUpStates.pinned");
                 childState.height = Math.max(row.getIntrinsicHeight(), childState.height);
-                if (NotificationHeadsUpCycling.isEnabled()) {
-                    if (isCyclingIn(row, ambientState)) {
-                        if (cyclingInHunHeight == -1) {
-                            cyclingInHunHeight = childState.height;
-                        }
+                if (isCyclingIn(row, ambientState)) {
+                    if (cyclingInHunHeight == -1) {
+                        cyclingInHunHeight = childState.height;
                     }
                 }
                 childState.hidden = false;

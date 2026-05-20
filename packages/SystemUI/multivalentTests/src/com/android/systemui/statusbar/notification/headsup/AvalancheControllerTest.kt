@@ -17,7 +17,6 @@ package com.android.systemui.statusbar.notification.headsup
 
 import android.app.Notification
 import android.os.Handler
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,7 +34,6 @@ import com.android.systemui.statusbar.notification.collection.provider.visualSta
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManagerImpl
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerTestUtil.createCallEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerTestUtil.createFullScreenIntentEntry
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import com.android.systemui.statusbar.phone.keyguardBypassController
 import com.android.systemui.statusbar.policy.AccessibilityManagerWrapper
 import com.android.systemui.statusbar.policy.configurationController
@@ -60,7 +58,6 @@ import org.mockito.junit.MockitoRule
 @SmallTest
 @RunWithLooper
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(NotificationThrottleHun.FLAG_NAME)
 class AvalancheControllerTest() : SysuiTestCase() {
 
     private val kosmos = testKosmos()

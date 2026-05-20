@@ -20,8 +20,6 @@ import android.app.Notification.FLAG_PROMOTED_ONGOING
 import android.app.PendingIntent
 import android.app.Person
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.view.accessibility.accessibilityManager
@@ -49,7 +47,6 @@ import com.android.systemui.statusbar.notification.collection.provider.visualSta
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.createRow
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import com.android.systemui.statusbar.phone.keyguardBypassController
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.sysuiStatusBarStateController
@@ -163,7 +160,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testHasNotifications_avalancheMapNotEmpty_true() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -174,7 +170,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testHasNotifications_false() {
         assertThat(underTest.mHeadsUpEntryMap).isEmpty()
         assertThat(avalancheController.getWaitingEntryList()).isEmpty()
@@ -208,7 +203,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testGetHeadsUpEntryList_includesAvalancheEntryList() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -218,7 +212,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testGetHeadsUpEntry_returnsAvalancheEntry() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -606,7 +599,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testShowNotification_removeWhenReorderingAllowedTrue() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
@@ -621,7 +613,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testReorderingAllowed_clearsListOfEntriesToRemove() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
@@ -636,7 +627,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testShowNotification_reorderNotAllowed_seenInShadeTrue() {
         kosmos.visualStabilityProvider.isReorderingAllowed = false
 
@@ -646,7 +636,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testShowNotification_reorderAllowed_seenInShadeFalse() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
@@ -977,7 +966,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testPinEntry_logsPeek_throttleEnabled() {
         // Needs full screen intent in order to be pinned
         val entryToPin =
@@ -997,27 +985,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             .isEqualTo(uiEventLoggerFake.eventId(0))
         assertThat(HeadsUpManagerImpl.NotificationPeekEvent.NOTIFICATION_PEEK.id)
             .isEqualTo(uiEventLoggerFake.eventId(1))
-    }
-
-    @Test
-    @DisableFlags(NotificationThrottleHun.FLAG_NAME)
-    fun testPinEntry_logsPeek_throttleDisabled() {
-        // Needs full screen intent in order to be pinned
-        val entryToPin =
-            underTest.HeadsUpEntry(
-                HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
-            )
-
-        // Note: the standard way to show a notification would be calling showNotification rather
-        // than onEntryAdded. However, in practice showNotification in effect adds
-        // the notification and then updates it; in order to not log twice, the entry needs
-        // to have a functional ExpandableNotificationRow that can keep track of whether it's
-        // pinned or not (via isRowPinned()). That feels like a lot to pull in to test this one bit.
-        underTest.onEntryAdded(entryToPin, /* requestedPinnedStatus= */ PinnedStatus.PinnedBySystem)
-
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-        assertThat(HeadsUpManagerImpl.NotificationPeekEvent.NOTIFICATION_PEEK.id)
-            .isEqualTo(uiEventLoggerFake.eventId(0))
     }
 
     @Test
@@ -1062,7 +1029,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testOnAvalancheCleanup_clearsTrackedEntries() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(entry)
@@ -1092,7 +1058,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testDropWhileAvalanche_clearsTrackedEntries() {
         // GIVEN three notifications arrive in succession
         val entryA = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
@@ -1272,10 +1237,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         val flags: List<FlagsParameterization>
             get() = buildList {
-                addAll(
-                    FlagsParameterization.allCombinationsOf(NotificationThrottleHun.FLAG_NAME)
-                        .andSceneContainer()
-                )
+                addAll(FlagsParameterization.allCombinationsOf().andSceneContainer())
             }
     }
 }

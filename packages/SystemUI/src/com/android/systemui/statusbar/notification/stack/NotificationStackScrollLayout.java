@@ -125,8 +125,6 @@ import com.android.systemui.statusbar.notification.row.ActivatableNotificationVi
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
-import com.android.systemui.statusbar.notification.shared.NotificationHeadsUpCycling;
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
@@ -3666,10 +3664,8 @@ public class NotificationStackScrollLayout
                 type = row.wasJustClicked()
                         ? AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK
                         : AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
-                if (NotificationHeadsUpCycling.isEnabled()) {
-                    if (mStackScrollAlgorithm.isCyclingOut(row, mAmbientState)) {
-                        type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
-                    }
+                if (mStackScrollAlgorithm.isCyclingOut(row, mAmbientState)) {
+                    type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
                 }
                 if (row.isChildInGroup()) {
                     // We can otherwise get stuck in there if it was just isolated
@@ -3691,10 +3687,8 @@ public class NotificationStackScrollLayout
                     if (pinnedAndClosed || shouldHunAppearFromTheBottom) {
                         // Our custom add animation
                         type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
-                        if (NotificationHeadsUpCycling.isEnabled()) {
-                            if (mStackScrollAlgorithm.isCyclingIn(row, mAmbientState)) {
-                                type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN;
-                            }
+                        if (mStackScrollAlgorithm.isCyclingIn(row, mAmbientState)) {
+                            type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN;
                         }
                     } else {
                         // Normal add animation
@@ -5659,10 +5653,8 @@ public class NotificationStackScrollLayout
         boolean isSeenInShade = hasBackingData
                 ? row.getEntryAdapter().isSeenInShade()
                 : false;
-        if (NotificationThrottleHun.isEnabled()) {
-            final boolean closedAndSeenInShade = !mIsExpanded && isSeenInShade;
-            addAnimation = addAnimation && !closedAndSeenInShade;
-        }
+        final boolean closedAndSeenInShade = !mIsExpanded && isSeenInShade;
+        addAnimation = addAnimation && !closedAndSeenInShade;
         if (SPEW) {
             Log.v(TAG, "generateHeadsUpAnimation:"
                     + " addAnimation=" + addAnimation

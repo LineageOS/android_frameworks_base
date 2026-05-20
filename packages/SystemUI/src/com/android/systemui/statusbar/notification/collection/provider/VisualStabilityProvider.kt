@@ -2,7 +2,6 @@ package com.android.systemui.statusbar.notification.collection.provider
 
 import android.util.ArraySet
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import com.android.systemui.util.ListenerSet
 import javax.inject.Inject
 
@@ -22,10 +21,8 @@ class VisualStabilityProvider @Inject constructor() {
                 field = value
                 if (value) {
                     notifyReorderingAllowed()
-                } else if (NotificationThrottleHun.isEnabled){
-                    banListeners.forEach { listener ->
-                        listener.onReorderingBanned()
-                    }
+                } else {
+                    banListeners.forEach { listener -> listener.onReorderingBanned() }
                 }
             }
         }
