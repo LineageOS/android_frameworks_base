@@ -88,10 +88,21 @@ public class OOPRComparisonTest {
         // Wait for the UI to settle
         mDevice.waitForIdle();
 
-        // Additional sync: wait for the frame counter text to be visible
+        // Wait for the frame counter text to be visible
         mDevice.wait(Until.hasObject(By.textStartsWith("Frame: 100")), 5000);
 
+        verifyBitmapsExist();
+
         return mDevice.takeScreenshot();
+    }
+
+    private void verifyBitmapsExist() {
+        Assert.assertNotNull("HardwareBitmap not found",
+                mDevice.wait(Until.hasObject(By.desc("HardwareBitmap")), 5000));
+        Assert.assertNotNull("AshmemBitmap not found",
+                mDevice.wait(Until.hasObject(By.desc("AshmemBitmap")), 5000));
+        Assert.assertNotNull(
+                "HeapBitmap not found", mDevice.wait(Until.hasObject(By.desc("HeapBitmap")), 5000));
     }
 
     private void assertColorMssim(Bitmap b1, Bitmap b2, double threshold) {
