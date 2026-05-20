@@ -61,21 +61,6 @@ interface IAuthenticationPolicyService {
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     void isWatchRangingAvailable(in IProximityResultCallback resultCallback);
 
-    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
-    boolean isAgentAuthorized(in UserHandle user, in int deviceId, in DeviceId companionDeviceId);
-
-    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
-    boolean isAgentAuthorizedByDeviceId(in UserHandle user, in int deviceId);
-
-    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
-    boolean isAgentAuthorizedByAssociationId(in UserHandle user, in int associationId);
-
-    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
-    boolean setAgentAuthorizedByDeviceId(in UserHandle user, in int deviceId, in boolean authorized);
-
-    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
-    boolean setAgentAuthorizedByAssociationId(in UserHandle user, in int associationId, in boolean authorized);
-
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
     void createCrossDeviceAuthenticationRequest(in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
 

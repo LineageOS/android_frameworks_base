@@ -27,9 +27,6 @@ import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
-import android.companion.virtual.VirtualDevice;
-import android.companion.virtual.VirtualDeviceManager;
-import android.companion.virtual.VirtualDeviceManager.VirtualDeviceListener;
 import android.content.Context;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.Flags;
@@ -74,7 +71,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private BiometricManager mBiometricManager;
     private KeyguardManager mKeyguardManager;
     private CompanionDeviceManager mCompanionDeviceManager;
-    private VirtualDeviceManager mVirtualDeviceManager;
 
     private final Clock mClock;
     private final long mLastAuthTimeIntervalMillis;
@@ -94,76 +90,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         mStrongAuthListener = new StrongAuthListener(mHandler, this::onStrongAuthForUser);
     }
 
-    @Override
-    public boolean isAgentAuthorized(@UserIdInt int userId, int deviceId,
-            @Nullable DeviceId companionDeviceId) {
-        if (companionDeviceId == null) {
-            // check for valid VDM managed local agents first
-            if (mVirtualDeviceManager != null
-                    && mVirtualDeviceManager.isValidVirtualDeviceId(deviceId)) {
-                // TODO: delete this block when flag is removed
-                if (isAutomotiveProjection(mVirtualDeviceManager.getVirtualDevice(deviceId))
-                        && !Flags.agentAuthAllowAutoProjected()) {
-                    Slog.w(TAG, "Skip AutomotiveProjection");
-                    return !mKeyguardManager.isDeviceLocked(userId, Context.DEVICE_ID_DEFAULT);
-                }
-                return isAgentAuthorizedByDeviceId(userId, deviceId);
-            }
-
-            // otherwise, the device must be unlocked
-            return !mKeyguardManager.isDeviceLocked(userId, Context.DEVICE_ID_DEFAULT);
-        }
-
-        // check for a valid association with the given remote agent
-        final var association = mCompanionDeviceManager != null ?
-                mCompanionDeviceManager.getAssociationByDeviceId(userId, companionDeviceId) : null;
-        if (association == null) {
-            Slog.w(TAG, "No association found for companionDeviceId: " + companionDeviceId);
-            return false;
-        }
-
-        return isAgentAuthorizedByAssociationId(userId, association.getId());
-    }
-
-    @Override
-    public boolean isAgentAuthorizedByDeviceId(@UserIdInt int userId, int deviceId) {
-        final var info = mAgentSessionList.get(Key.ofLocal(deviceId));
-        return info != null && (info.getUserId() == userId) && info.isAllowed()
-                && !mKeyguardManager.isDeviceLocked(userId, deviceId);
-    }
-
-    @Override
-    public boolean isAgentAuthorizedByAssociationId(@UserIdInt int userId, int associationId) {
-        final var info = mAgentSessionList.get(Key.ofRemote(associationId));
-        return info != null && (info.getUserId() == userId) && info.isAllowed();
-    }
-
-    @Override
-    public boolean setOverrideForDeviceId(@UserIdInt int userId,
-            int deviceId, boolean authorized) {
-        if (Build.IS_DEBUGGABLE) {
-            final AgentSession result = authorized
-                    ? mAgentSessionList.authorizeIfPresent(userId, Key.ofLocal(deviceId))
-                    : mAgentSessionList.revokeIfPresent(userId, Key.ofLocal(deviceId));
-            return result != null && result.isAllowed();
-        }
-
-        return false;
-    }
-
-    @Override
-    public boolean setOverrideForAssociationId(@UserIdInt int userId,
-            int associationId, boolean authorized) {
-        if (Build.IS_DEBUGGABLE) {
-            final AgentSession result = authorized
-                    ? mAgentSessionList.authorizeIfPresent(userId, Key.ofRemote(associationId))
-                    : mAgentSessionList.revokeIfPresent(userId, Key.ofRemote(associationId));
-            return result != null && result.isAllowed();
-        }
-
-        return false;
-    }
-
     /** Start the service start monitoring for connected agents and init for current user. */
     void start() {
         mHandler.post(() -> {
@@ -171,7 +97,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
                     Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class)),
                     Objects.requireNonNull(mContext.getSystemService(CompanionDeviceManager.class)),
-                    mContext.getSystemService(VirtualDeviceManager.class),
                     ActivityManager.getCurrentUser());
         });
     }
@@ -181,32 +106,16 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull BiometricManager biometricManager,
             @NonNull KeyguardManager keyguardManager,
             @NonNull CompanionDeviceManager companionDeviceManager,
-            @Nullable VirtualDeviceManager virtualDeviceManager,
             @UserIdInt int initialUserId) {
         mLockSettings = lockSettings;
         mBiometricManager = biometricManager;
         mKeyguardManager = keyguardManager;
         mCompanionDeviceManager = companionDeviceManager;
-        mVirtualDeviceManager = virtualDeviceManager;
 
         mLockSettings.registerLockSettingsStateListener(
                 mStrongAuthListener.asLockSettingsStateListener());
         mBiometricManager.registerAuthenticationStateListener(
                 mStrongAuthListener.asAuthenticationStateListener());
-        if (mVirtualDeviceManager != null) {
-            mVirtualDeviceManager.registerVirtualDeviceListener(mHandler::post,
-                    new VirtualDeviceListener() {
-                        @Override
-                        public void onVirtualDeviceCreated(int deviceId) {
-                            handleVirtualDeviceCreated(deviceId);
-                        }
-
-                        @Override
-                        public void onVirtualDeviceClosed(int deviceId) {
-                            handleVirtualDeviceClosed(deviceId);
-                        }
-                    });
-        }
 
         initInBackgroundForUser(initialUserId);
     }
@@ -269,52 +178,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             });
             mAgentMonitor.start();
         }
-    }
-
-    private void handleVirtualDeviceCreated(int deviceId) {
-        Slog.d(TAG, "Virtual device created: " + deviceId);
-
-        final VirtualDevice virtualDevice = mVirtualDeviceManager != null
-                ? mVirtualDeviceManager.getVirtualDevice(deviceId) : null;
-        if (virtualDevice == null) {
-            Slog.w(TAG, "Could not find virtual device for id: " + deviceId);
-            return;
-        }
-
-        final boolean requireHostUnlock = requiresRecentUnlockOnHost(virtualDevice);
-        final boolean authorized = !requireHostUnlock || isAuthorizedAtConnection();
-        if (authorized) {
-            Slog.d(TAG, "Start local session (authorized): " + deviceId);
-            mAgentSessionList.put(Key.ofLocal(deviceId),
-                    AgentSession.authorized(mCurrentUserId));
-        } else {
-            Slog.d(TAG, "Start local session (not authorized): " + deviceId);
-            mAgentSessionList.put(Key.ofLocal(deviceId),
-                    AgentSession.notAuthorized(mCurrentUserId));
-        }
-    }
-
-    private void handleVirtualDeviceClosed(int deviceId) {
-        Slog.d(TAG, "End local session (if any) for deviceId: " + deviceId);
-        mAgentSessionList.remove(Key.ofLocal(deviceId));
-    }
-
-    private boolean requiresRecentUnlockOnHost(@Nullable VirtualDevice virtualDevice) {
-        if (virtualDevice != null) {
-            // only auto projected supports this, others use only the virtual device lock state
-            if (Flags.agentAuthAllowAutoProjected() && isAutomotiveProjection(virtualDevice)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isAutomotiveProjection(@Nullable VirtualDevice virtualDevice) {
-        if(virtualDevice != null) {
-            final int profile = virtualDevice.getDeviceProfile();
-            return profile == VirtualDevice.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION;
-        }
-        return false;
     }
 
     private void onStrongAuthForUser(@UserIdInt int userId) {
