@@ -199,6 +199,8 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK =
             "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK =
+            "PackageParserTestAppMemoryBudgetDuplicateState.apk";
     private static final String PACKAGE_NAME = "com.android.servicestests.apps.packageparserapp";
 
     private static final String DUMMY_CERT_PRIMARY =
@@ -316,9 +318,9 @@ public class PackageParserTest {
         assertAllFieldsExist(deserialized);
         assertEquals(1, deserialized.getMemoryBudgets().size());
         MemoryBudget b = deserialized.getMemoryBudgets().get(0);
-        assertEquals(100, b.mMaxMb);
-        assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState);
-        assertEquals(10, b.additionalBytesPerDisplayPixel);
+        assertEquals(100, b.getMaxMb());
+        assertEquals(MemoryBudget.STATE_FOREGROUND, b.getState());
+        assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
     }
 
     @Test
@@ -332,9 +334,9 @@ public class PackageParserTest {
         assertNotNull(aInfo);
         assertEquals(1, aInfo.memoryBudgets.size());
         MemoryBudget b = aInfo.memoryBudgets.get(0);
-        assertEquals(100, b.mMaxMb);
-        assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState);
-        assertEquals(10, b.additionalBytesPerDisplayPixel);
+        assertEquals(100, b.getMaxMb());
+        assertEquals(MemoryBudget.STATE_FOREGROUND, b.getState());
+        assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
     }
 
     @Test
@@ -829,14 +831,16 @@ public class PackageParserTest {
             assertEquals(2, pkg.getMemoryBudgets().size());
 
             MemoryBudget b1 = pkg.getMemoryBudgets().get(0);
-            assertEquals(100, b1.mMaxMb);
-            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.mState);
-            assertEquals(10, b1.additionalBytesPerDisplayPixel);
+            assertEquals(100, b1.getMaxMb());
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.getState());
+            assertEquals(10, b1.getAdditionalBytesPerDisplayPixel());
+            assertEquals("my_feature_1", b1.getFeature());
 
             MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
-            assertEquals(200, b2.mMaxMb);
-            assertEquals(MemoryBudget.STATE_BACKGROUND, b2.mState);
-            assertEquals(20, b2.additionalBytesPerDisplayPixel);
+            assertEquals(200, b2.getMaxMb());
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b2.getState());
+            assertEquals(20, b2.getAdditionalBytesPerDisplayPixel());
+            assertEquals("", b2.getFeature());
         } finally {
             testFile.delete();
         }
@@ -850,9 +854,9 @@ public class PackageParserTest {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
             assertEquals(1, pkg.getMemoryBudgets().size());
             MemoryBudget b = pkg.getMemoryBudgets().get(0);
-            assertEquals(100, b.mMaxMb);
-            assertEquals(MemoryBudget.STATE_FOREGROUND, b.mState); // Default
-            assertEquals(0, b.additionalBytesPerDisplayPixel); // Default
+            assertEquals(100, b.getMaxMb());
+            assertEquals(MemoryBudget.STATE_FOREGROUND, b.getState()); // Default
+            assertEquals(0, b.getAdditionalBytesPerDisplayPixel()); // Default
         } finally {
             testFile.delete();
         }
@@ -888,6 +892,21 @@ public class PackageParserTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetDuplicateState() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg.getMemoryBudgets()).hasSize(1);
+            MemoryBudget budget = pkg.getMemoryBudgets().get(0);
+            assertThat(budget.getState()).isEqualTo(MemoryBudget.STATE_FOREGROUND);
+            assertThat(budget.getMaxMb()).isEqualTo(200);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
     public void testParseMemoryBudget_flagDisabled() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_APK);
@@ -897,6 +916,33 @@ public class PackageParserTest {
         } finally {
             testFile.delete();
         }
+    }
+
+    @Test
+    public void testAddBudgetLimit() {
+        List<MemoryBudget> list = new ArrayList<>();
+        for (int i = 0; i < MemoryBudget.MAX_BUDGETS; i++) {
+            MemoryBudget.addBudget(list, new MemoryBudget(
+                    100, MemoryBudget.STATE_FOREGROUND, 0, "feature_" + i));
+        }
+        assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
+
+        try {
+            MemoryBudget.addBudget(list, new MemoryBudget(
+                    100, MemoryBudget.STATE_FOREGROUND, 0,
+                    "feature_" + MemoryBudget.MAX_BUDGETS));
+            fail("Should have thrown IllegalArgumentException for exceeding "
+                    + MemoryBudget.MAX_BUDGETS + " budgets");
+        } catch (IllegalArgumentException e) {
+            assertThat(e.getMessage()).contains("Too many memory budgets");
+        }
+
+        // Duplicate should override and not increase size
+        MemoryBudget.addBudget(list, new MemoryBudget(
+                200, MemoryBudget.STATE_FOREGROUND, 0, "feature_0"));
+        assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
+        assertTrue(list.stream().anyMatch(
+                b -> b.getMaxMb() == 200 && "feature_0".equals(b.getFeature())));
     }
 
     @Test

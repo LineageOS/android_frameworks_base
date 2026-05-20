@@ -336,3 +336,15 @@ android_test_helper_app {
     },
     manifest: "AndroidManifestMemoryBudgetInvalidAdditionalBytes.xml",
 }
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetDuplicateState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetDuplicateState.xml",
+}

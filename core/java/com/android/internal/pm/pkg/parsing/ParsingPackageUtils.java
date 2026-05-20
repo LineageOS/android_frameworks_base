@@ -2983,7 +2983,16 @@ public class ParsingPackageUtils {
                     + "non-negative integer, got: " + additionalBytes);
             }
 
-            pkg.addMemoryBudget(new MemoryBudget(maxMb, state, additionalBytes));
+            String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
+            if (feature == null) {
+                feature = "";
+            }
+
+            pkg.addMemoryBudget(new MemoryBudget(maxMb, state, additionalBytes, feature));
+        } catch (IllegalArgumentException e) {
+            // The parameters to the budget are illegal or the total number of budgets in the list
+            // is too great.
+            return input.error(e.getMessage());
         } finally {
             sa.recycle();
         }
