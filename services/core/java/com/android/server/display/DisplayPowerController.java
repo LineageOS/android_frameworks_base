@@ -145,6 +145,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         DisplayWhiteBalanceController.Callbacks{
     private static final String SCREEN_ON_BLOCKED_TRACE_NAME = "Screen on blocked";
     private static final String SCREEN_OFF_BLOCKED_TRACE_NAME = "Screen off blocked";
+    private static final String SCREEN_BRIGHTNESS_USER_CHANGE_ACTION =
+        "android.display.action.SCREEN_BRIGHTNESS_USER_CHANGE_ACTION";
 
     private static final String TAG = "DisplayPowerController";
     // To enable these logs, run:
@@ -1707,6 +1709,12 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                         clampedState, brightnessInNits, initialBrightnessInNits,
                         appliedHbmMaxNits, appliedThermalCapNits, mIsDisplayInternal);
                 mLastLoggedBrightnessEvent.copyFrom(newEvent);
+
+                if (userSetBrightnessChanged) {
+                    Intent intent = new Intent(SCREEN_BRIGHTNESS_USER_CHANGE_ACTION);
+                    intent.putExtra("enabled", true);
+                    mContext.sendBroadcast(intent, android.Manifest.permission.DEVICE_POWER);
+                }
             }
             if (mBrightnessEventRingBuffer != null) {
                 mBrightnessEventRingBuffer.append(newEvent);
