@@ -82,10 +82,10 @@ public class BrightnessPluginModifier implements BrightnessStateModifier,
             DisplayBrightnessState.Builder stateBuilder) {
         if (mMaxBrightnessCap < stateBuilder.getMaxBrightness()) {
             stateBuilder.setMaxBrightness(mMaxBrightnessCap);
+            stateBuilder.setBrightness(Math.min(stateBuilder.getBrightness(), mMaxBrightnessCap));
             stateBuilder.setCustomAnimationRate(mTransitionRate);
             stateBuilder.setBrightnessMaxReason(BrightnessInfo.BRIGHTNESS_MAX_REASON_PLUGIN);
             stateBuilder.getBrightnessReason().addModifier(mReasonModifier);
-
         }
     }
 
@@ -93,6 +93,7 @@ public class BrightnessPluginModifier implements BrightnessStateModifier,
     public void dump(PrintWriter pw) {
         pw.println("BrightnessPluginModifier:");
         pw.println("  mMaxBrightnessCap=" + mMaxBrightnessCap);
+        pw.println("  mTransitionRate=" + mTransitionRate);
         pw.println("  mReasonModifier=" + mReasonModifier);
         pw.println("  mRegisteredUniqueDisplayId=" + mRegisteredUniqueDisplayId);
     }
@@ -146,10 +147,12 @@ public class BrightnessPluginModifier implements BrightnessStateModifier,
             float newMaxBrightnessCap = maxBrightnessCapOverride.maxBrightnessCap();
             @BrightnessReason.Modifier
             int reasonModifier = maxBrightnessCapOverride.reasonModifier();
-            if (mMaxBrightnessCap != newMaxBrightnessCap || reasonModifier != mReasonModifier) {
+            float newTransitionRate = maxBrightnessCapOverride.customTransitionRate();
+            if (mMaxBrightnessCap != newMaxBrightnessCap || reasonModifier != mReasonModifier
+                    || (newTransitionRate != mTransitionRate)) {
                 mMaxBrightnessCap = newMaxBrightnessCap;
                 mReasonModifier = reasonModifier;
-                mTransitionRate = maxBrightnessCapOverride.customTransitionRate();
+                mTransitionRate = newTransitionRate;
                 mClamperChangeListener.onChanged();
             }
         }

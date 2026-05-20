@@ -107,6 +107,25 @@ public class BrightnessPluginModifierTest {
     }
 
     @Test
+    public void testApplyClampsBrightness() {
+        // Given a plugin update with a cap
+        mInjector.notifyPluginChanged(
+                new MaxBrightnessCapOverride(BRIGHTNESS_CAP, CUSTOM_ANIMATION_RATE_NOT_SET));
+        mTestHandler.flush();
+
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        // Set brightness to a value higher than the cap
+        stateBuilder.setBrightness(PowerManager.BRIGHTNESS_MAX);
+        stateBuilder.setMaxBrightness(PowerManager.BRIGHTNESS_MAX);
+
+        // Act
+        mModifier.apply(mMockRequest, stateBuilder);
+
+        // Assert
+        assertThat(stateBuilder.getBrightness()).isEqualTo(BRIGHTNESS_CAP);
+    }
+
+    @Test
     public void testPluginUpdateToDefaultDoesNotClamp() {
         // Set an initial cap
         mInjector.notifyPluginChanged(
@@ -179,6 +198,24 @@ public class BrightnessPluginModifierTest {
 
         // Assert
         assertThat(mInjector.getRegisteredUniqueId()).isNull();
+    }
+
+    @Test
+    public void testApplySetsTransitionRate() {
+        // Given a plugin update with a custom transition rate
+        float customRate = 2.0f;
+        mInjector.notifyPluginChanged(
+                new MaxBrightnessCapOverride(BRIGHTNESS_CAP, customRate));
+        mTestHandler.flush();
+
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        stateBuilder.setMaxBrightness(PowerManager.BRIGHTNESS_MAX);
+
+        // When the modifier is applied
+        mModifier.apply(mMockRequest, stateBuilder);
+
+        // Then the custom transition rate should be set in the state builder
+        assertThat(stateBuilder.getCustomAnimationRate()).isEqualTo(customRate);
     }
 
     private void assertModifierState(float maxBrightness, float animationRate, boolean isActive) {
