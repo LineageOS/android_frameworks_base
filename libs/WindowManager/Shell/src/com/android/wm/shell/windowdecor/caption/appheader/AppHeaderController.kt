@@ -244,7 +244,7 @@ class AppHeaderController(
                 !Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() ||
                     params.shouldUpdateCaptionView
             ) {
-                updateViewHolder(params.hasGlobalFocus)
+                updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
             }
 
             notifyCaptionStateChanged()
@@ -618,9 +618,10 @@ class AppHeaderController(
     }
 
     /** Update the view holder for app header. */
-    private fun updateViewHolder(
+    override fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult?,
         hasGlobalFocus: Boolean,
-        animatingTaskResizeOrReposition: Boolean = false,
+        animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
@@ -638,7 +639,10 @@ class AppHeaderController(
         }
 
     override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {
-        updateViewHolder(hasGlobalFocus, animatingTaskResizeOrReposition)
+        updateViewHolder(
+            hasGlobalFocus = hasGlobalFocus,
+            animatingTaskResizeOrReposition = animatingTaskResizeOrReposition,
+        )
     }
 
     override fun createCaptionView(): WindowDecorationViewHolder<HeaderData> {
@@ -665,6 +669,7 @@ class AppHeaderController(
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
 
+        viewHolder = appHeaderViewHolder
         loadAppInfoJob =
             mainScope.launch {
                 val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
@@ -672,7 +677,6 @@ class AppHeaderController(
                 viewHolder.setAppIcon(icon)
                 notifyCaptionStateChanged()
             }
-        viewHolder = appHeaderViewHolder
         return appHeaderViewHolder
     }
 

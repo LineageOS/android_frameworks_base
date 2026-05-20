@@ -45,6 +45,11 @@ class TestCaptionController(
 
     override val occludingElements = listOf<OccludingElement>()
     var closed = false
+    var updateViewHolderCalled = false
+    var updateViewHolderParamCaptionLayoutResult: CaptionRelayoutResult? = null
+    var updateViewHolderParamHasGlobalFocus: Boolean = false
+    var updateViewHolderParamAnimatingTaskResizeOrReposition: Boolean = false
+    var onAnimatingTaskRepositioningOrResizeCalled = false
 
     override fun createCaptionView(): TestWindowDecorationViewHolder {
         return TestWindowDecorationViewHolder()
@@ -56,6 +61,21 @@ class TestCaptionController(
 
     override fun getCaptionWidth(): Int {
         return TEST_CAPTION_WIDTH
+    }
+
+    override fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult?,
+        hasGlobalFocus: Boolean,
+        animatingTaskResizeOrReposition: Boolean,
+    ) {
+        updateViewHolderCalled = true
+        updateViewHolderParamCaptionLayoutResult = captionLayoutResult
+        updateViewHolderParamHasGlobalFocus = hasGlobalFocus
+        updateViewHolderParamAnimatingTaskResizeOrReposition = animatingTaskResizeOrReposition
+    }
+
+    override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {
+        onAnimatingTaskRepositioningOrResizeCalled = true
     }
 
     override fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean {
