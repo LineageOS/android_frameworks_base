@@ -117,6 +117,7 @@ static struct {
     jmethodID notifyTouchpadGestureInfo;
     jmethodID notifyTouchpadThreeFingerTap;
     jmethodID notifySwitch;
+    jmethodID notifyButtonIntercepted;
     jmethodID notifyInputChannelBroken;
     jmethodID notifyNoFocusedWindowAnr;
     jmethodID notifyWindowUnresponsive;
@@ -346,7 +347,8 @@ class NativeInputManager : public virtual InputReaderPolicyInterface,
                            public virtual InputDispatcherPolicyInterface,
                            public virtual PointerControllerPolicyInterface,
                            public virtual PointerChoreographerPolicyInterface,
-                           public virtual InputFilterPolicyInterface {
+                           public virtual InputFilterPolicyInterface,
+                           public virtual MotionButtonInterceptorPolicyInterface {
 protected:
     virtual ~NativeInputManager();
 
@@ -514,6 +516,9 @@ public:
     void notifyStickyModifierStateChanged(uint32_t modifierState,
                                           uint32_t lockedModifierState) override;
 
+    /* --- MotionButtonInterceptorPolicyInterface implementation --- */
+    void notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action) override;
+
 private:
     sp<InputManagerInterface> mInputManager;
 
@@ -660,7 +665,8 @@ NativeInputManager::NativeInputManager(jobject serviceObj, const sp<Looper>& loo
 
     JavaVM* vm;
     env->GetJavaVM(&vm);
-    InputManager* im = new InputManager(this, *this, *this, *this, vm, createInteractionProvider);
+    InputManager* im =
+            new InputManager(this, *this, *this, *this, *this, vm, createInteractionProvider);
     mInputManager = im;
     defaultServiceManager()->addService(String16("inputflinger"), im);
 }
@@ -1057,6 +1063,16 @@ void NativeInputManager::notifyStickyModifierStateChanged(uint32_t modifierState
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyStickyModifierStateChanged,
                         modifierState, lockedModifierState);
     checkAndClearExceptionFromCallback(env, "notifyStickyModifierStateChanged");
+}
+
+void NativeInputManager::notifyButtonIntercepted(DeviceId deviceId, int32_t button,
+                                                 int32_t action) {
+    ATRACE_CALL();
+    JNIEnv* env = jniEnv();
+
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyButtonIntercepted, deviceId, button,
+                        action);
+    checkAndClearExceptionFromCallback(env, "notifyButtonIntercepted");
 }
 
 std::optional<vec2> NativeInputManager::filterPointerMotionForAccessibility(
@@ -3890,6 +3906,9 @@ int register_android_server_InputManager(JNIEnv* env) {
                   "notifyTouchpadThreeFingerTap", "()V")
     GET_METHOD_ID(gServiceClassInfo.notifySwitch, clazz,
             "notifySwitch", "(JII)V");
+
+    GET_METHOD_ID(gServiceClassInfo.notifyButtonIntercepted, clazz,
+            "notifyButtonIntercepted", "(III)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyInputChannelBroken, clazz,
             "notifyInputChannelBroken", "(Landroid/os/IBinder;)V");
