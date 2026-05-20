@@ -599,13 +599,12 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testShowNotification_removeWhenReorderingAllowedTrue() {
+    fun testShowNotification_trackedAsHeadsUp() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry.key))
-            .isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isTrue()
     }
 
     class TestAnimationStateHandler : AnimationStateHandler {
@@ -613,17 +612,16 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testReorderingAllowed_clearsListOfEntriesToRemove() {
+    fun testReorderingAllowed_clearsAllHeadsUpEntries() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry.key))
-            .isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isTrue()
 
         underTest.setAnimationStateHandler(TestAnimationStateHandler())
         underTest.mOnReorderingAllowedListener.onReorderingAllowed()
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.isEmpty()).isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isFalse()
     }
 
     @Test
@@ -1029,21 +1027,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testOnAvalancheCleanup_clearsTrackedEntries() {
-        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.createHeadsUpEntry(entry)
-
-        // GIVEN the entry is in the sets
-        underTest.mEntriesToRemoveWhenReorderingAllowed.add(entry.key)
-
-        // WHEN the avalanche cleanup is triggered with a generic reason
-        avalancheController.onCleanup.accept(headsUpEntry, "genericReason")
-
-        // THEN it is removed from the sets
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entry.key)
-    }
-
-    @Test
     fun testOnEntryRemoved_otherReason_removesFromList() {
         // GIVEN entry is in the list
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
@@ -1068,8 +1051,8 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         underTest.showNotification(entryB) // Waiting in avalanche queue
         underTest.showNotification(entryC) // Waiting in Avalanche queue
 
-        // AND they are tracked in the reordering set
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).contains(entryC.key)
+        // AND they are tracked as heads-up entries
+        assertThat(underTest.isHeadsUpEntry(entryC.key)).isTrue()
 
         // WHEN the showing one is removed, triggering the next batch (B) and dropping the rest (C)
         underTest.removeNotification(
@@ -1079,7 +1062,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // THEN the dropped entry (C) is automatically cleared
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed).doesNotContain(entryC.key)
+        assertThat(underTest.isHeadsUpEntry(entryC.key)).isFalse()
     }
 
     @Test
