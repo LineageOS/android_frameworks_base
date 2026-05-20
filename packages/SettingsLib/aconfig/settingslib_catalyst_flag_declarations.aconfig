@@ -7,3 +7,10 @@ flag {
     description: "Flag using the key parameters in parameterized screens"
     bug: "446923903"
 }
+
+flag {
+    name: "settings_catalyst_infra_update_26q4"
+    namespace: "android_settings"
+    description: "Flag for API First core infra update"
+    bug: "483615178"
+}
