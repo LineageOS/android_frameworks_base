@@ -146,6 +146,9 @@ object LockscreenElementKeys {
     /** Ambient Indication Area (vendor defined, not included in AOSP) */
     val AmbientIndicationArea = ElementKey("AmbientIndicationArea")
 
+    /** Battery Charging Button (vendor defined, not included in AOSP) */
+    val BatteryChargingButton = ElementKey("BatteryChargingButton")
+
     /** Element keys for the start and end shortcuts */
     object Shortcuts {
         val Start = ElementKey("ShortcutStart")
