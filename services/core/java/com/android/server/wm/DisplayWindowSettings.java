@@ -431,9 +431,8 @@ class DisplayWindowSettings {
         final int height = hasSizeOverride ? settings.mForcedHeight : dc.mInitialDisplayHeight;
         final int density = hasDensityOverride ? settings.mForcedDensity
                 : dc.getInitialDisplayDensity();
-        if (hasDensityOverrideRatio) {
-            dc.mForcedDisplayDensityRatio = settings.mForcedDensityRatio;
-        }
+        dc.mForcedDisplayDensityRatio = hasDensityOverrideRatio
+                ? settings.mForcedDensityRatio : 0.0f;
 
         dc.updateBaseDisplayMetrics(width, height, density, dc.mBaseDisplayPhysicalXDpi,
                 dc.mBaseDisplayPhysicalYDpi);
