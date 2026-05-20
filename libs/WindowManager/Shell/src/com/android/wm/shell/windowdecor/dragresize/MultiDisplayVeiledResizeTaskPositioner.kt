@@ -197,12 +197,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
                     taskBoundsAtDragStart,
                 )
             }
-            // Events within the task bounds are handled by WMS#onPointerDownOutsideFocusLocked and
-            // WMS moves the focus to the touched window.
-            if (
-                !taskBoundsAtDragStart.contains(x.toInt(), y.toInt()) &&
-                    !windowDecoration.hasGlobalFocus
-            ) {
+            if (!windowDecoration.hasGlobalFocus) {
                 desktopTasksController.moveTaskToFront(windowDecoration.taskInfo)
             }
             // Capture CUJ for re-sizing window in DW mode.
