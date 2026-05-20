@@ -21,13 +21,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -58,6 +58,7 @@ import com.android.compose.animation.scene.getAllNestedTransitionStates
 import java.util.Locale
 import kotlin.collections.mutableMapOf
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 /**
  * ONLY USED DURING DEBUGGING Stores the contents where this element was placed in for this frame.
@@ -199,7 +200,8 @@ internal fun Modifier.debugStl(
                             is TransitionState.Idle ->
                                 "Idle(${currentState.currentScene.debugName.truncateText(14)})"
                             is TransitionState.Transition ->
-                                "[${currentState.fromContent.debugName.truncateText(14)} -> ${currentState.toContent.debugName.truncateText(14)}]"
+                                "[${currentState.fromContent.debugName.truncateText(14)} -> " +
+                                    "${currentState.toContent.debugName.truncateText(14)}]"
                         }
                     }
 
@@ -327,15 +329,11 @@ internal fun Modifier.logElementsOnTransitionChange(
     layoutImpl: WithoutReadObservation<SceneTransitionLayoutImpl>,
     logger: StateLogger,
 ): Modifier =
-    this.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
+    this.drawWithContent {
+        drawContent()
 
-        layout(placeable.width, placeable.height) {
-            placeable.place(0, 0)
-
-            if (StlDebugConfig.logElements()) {
-                layoutImpl.read { logger.logOnNewTransition(this, state.transitionState) }
-            }
+        if (StlDebugConfig.logElements()) {
+            layoutImpl.read { logger.logOnNewTransition(this, state.transitionState) }
         }
     }
 
@@ -492,7 +490,6 @@ internal class StateLogger {
         scale: Scale,
         isEmptyCells: Boolean = false,
     ) {
-
         val placedColWidth = 6
         val rawString = "$icon $placedText".trim()
         val adjustment = if (isEmptyCells) 1 else 0
@@ -547,39 +544,35 @@ internal fun Modifier.logElementState(
     key: ElementKey,
     content: Content,
 ): Modifier =
-    this.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
+    this.drawWithContent {
+        drawContent()
 
-        layout(placeable.width, placeable.height) {
-            placeable.place(0, 0)
+        if (filterOutElementExclusive(key)) return@drawWithContent
+        Snapshot.withoutReadObservation {
+            val element = layoutImpl.elements[key]
+            val placedInContents = placedInContents[key] ?: emptyList()
+            val state = element?.stateByContent?.get(content.key)
+            if (state != null && placedInContents.contains(content.key)) {
+                val transition = element.lastTransition
+                val progress = transition?.progress ?: 0f
+                val offset = state.lastOffset
 
-            if (filterOutElementExclusive(key)) return@layout
-            Snapshot.withoutReadObservation {
-                val element = layoutImpl.elements[key]
-                val placedInContents = placedInContents[key] ?: emptyList()
-                val state = element?.stateByContent?.get(content.key)
-                if (state != null && placedInContents.contains(content.key)) {
-                    val transition = element.lastTransition
-                    val progress = transition?.progress ?: 0f
-                    val offset = state.lastOffset
+                val logMsg =
+                    String.format(
+                        Locale.ENGLISH,
+                        "Size: %4d x %4d | Off: %6.1f, %6.1f | A: %4s | S: %4s, %4s | %3.0f%% | During: %s ",
+                        size.width.roundToInt(),
+                        size.height.roundToInt(),
+                        offset.x,
+                        offset.y,
+                        formatFloat(state.lastAlpha),
+                        formatFloat(state.lastScale.scaleX),
+                        formatFloat(state.lastScale.scaleY),
+                        progress * 100,
+                        transition.toString(),
+                    )
 
-                    val logMsg =
-                        String.format(
-                            Locale.ENGLISH,
-                            "Size: %4d x %4d | Off: %6.1f, %6.1f | A: %4s | S: %4s, %4s | %3.0f%% | During: %s ",
-                            placeable.width,
-                            placeable.height,
-                            offset.x,
-                            offset.y,
-                            formatFloat(state.lastAlpha),
-                            formatFloat(state.lastScale.scaleX),
-                            formatFloat(state.lastScale.scaleY),
-                            progress * 100,
-                            transition.toString(),
-                        )
-
-                    Log.d(TAG, getContextString(content.key, element.key) + logMsg)
-                }
+                Log.d(TAG, getContextString(content.key, element.key) + logMsg)
             }
         }
     }
