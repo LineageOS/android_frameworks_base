@@ -66,9 +66,17 @@ var Kosmos.fakeShadeModeInteractor: FakeShadeModeInteractorImpl by Fixture {
  */
 class FakeShadeModeInteractorImpl : ShadeModeInteractor {
     override var shadeMode: ShadeMode by mutableStateOf(ShadeMode.Dual)
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        replaceWith = ReplaceWith("shadeMode"),
+    )
     override val shadeModeFlow: Flow<ShadeMode> = snapshotFlow { shadeMode }
 
     override var isFullWidthShade: Boolean by mutableStateOf(false)
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        replaceWith = ReplaceWith("isFullWidthShade"),
+    )
     override val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlow { isFullWidthShade }
 
     override var notificationStackHorizontalAlignment: Alignment.Horizontal by
