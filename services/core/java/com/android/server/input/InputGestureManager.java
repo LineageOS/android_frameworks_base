@@ -17,6 +17,7 @@
 package com.android.server.input;
 
 import static android.hardware.input.InputGestureData.createKeyTrigger;
+import static android.view.flags.Flags.enableGlobalKeyboardWindowNavigation;
 
 import static com.android.hardware.input.Flags.enableContextualInputTrigger;
 import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
@@ -436,6 +437,15 @@ final class InputGestureManager {
                             KeyEvent.META_META_ON,
                             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,
                             /* allowCaptureByFocusedWindow = */ false
+                    ));
+        }
+        if (enableGlobalKeyboardWindowNavigation()) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_BACK,
+                            KeyEvent.META_META_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
+                            /* allowCaptureByFocusedWindow = */ true
                     ));
         }
         synchronized (mGestureLock) {
