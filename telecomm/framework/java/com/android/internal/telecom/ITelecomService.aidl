@@ -483,4 +483,9 @@ interface ITelecomService {
      * @see TelecomServiceImpl#getTelecomUiPackageName
      */
     String getTelecomUiPackageName();
+
+    /**
+     * @see TelecomServiceImpl#setTestOemCallScreeningService
+     */
+    void setTestOemCallScreeningService(in String packageName);
 }
