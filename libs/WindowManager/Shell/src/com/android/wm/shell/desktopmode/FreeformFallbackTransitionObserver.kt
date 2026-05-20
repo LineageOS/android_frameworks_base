@@ -90,7 +90,9 @@ class FreeformFallbackTransitionObserver(
                 val wct = WindowContainerTransaction()
                 val runAllOnTransitStart: MutableSet<RunOnTransitStart> = mutableSetOf()
                 val pendingDeskActivations: MutableSet<Int> = mutableSetOf()
-                for (task in pendingMoveToDeskTasks) {
+                // Task changes are  sorted top-to-bottom in Z-order. So, process in reverse order
+                // (bottom-to-top) to maintain relative Z-order when moving each task to front.
+                for (task in pendingMoveToDeskTasks.reversed()) {
                     val repository = desktopUserRepositories.getProfile(task.userId)
                     // Create desk if one does not exit for display.
                     val targetDeskId: Int? =

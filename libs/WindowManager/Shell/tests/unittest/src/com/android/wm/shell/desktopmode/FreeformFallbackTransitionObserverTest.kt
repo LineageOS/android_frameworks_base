@@ -190,6 +190,38 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
         }
     }
 
+    @Test
+    fun onTransitionReady_multipleOrphanFreeformTasks_maintainZOrder() {
+        testScope.runTest {
+            // Setup transition info changes with two freeform tasks.
+            val info = mock<TransitionInfo>()
+            val mockChange1 = mock<TransitionInfo.Change>()
+            val mockTaskInfo1 = createFreeformTask(displayId = 0)
+            whenever(mockChange1.taskInfo).thenReturn(mockTaskInfo1)
+            whenever(mockChange1.mode).thenReturn(TRANSIT_OPEN)
+
+            val mockChange2 = mock<TransitionInfo.Change>()
+            val mockTaskInfo2 = createFreeformTask(displayId = 0)
+            whenever(mockChange2.taskInfo).thenReturn(mockTaskInfo2)
+            whenever(mockChange2.mode).thenReturn(TRANSIT_OPEN)
+
+            // Info changes are ordered top-to-bottom: [Task1 (Top), Task2 (Bottom)]
+            whenever(info.changes).thenReturn(listOf(mockChange1, mockChange2))
+
+            transitionObserver.onTransitionReady(info)
+
+            // Verify they are processed in reverse order (bottom-to-top) to maintain Z-order.
+            // Move Task2 to front first, then Task1 to front.
+            val inOrder = org.mockito.kotlin.inOrder(desksOrganizer)
+            inOrder
+                .verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo2), any(), any())
+            inOrder
+                .verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo1), any(), any())
+        }
+    }
+
     companion object {
         private const val MOCK_DESK_ID = 0
     }
