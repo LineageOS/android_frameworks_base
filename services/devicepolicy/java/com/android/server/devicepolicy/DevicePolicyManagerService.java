@@ -15777,6 +15777,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
+        public void enforceNetworkLoggingPolicy(int userId, boolean enabled) {
+            //TODO: Implement in the following cl with DPE migration.
+        }
+
+        @Override
         public void setInternalEventsCallback(
                 @Nullable Consumer<List<SecurityEvent>> callback) {
             mSecurityLogMonitor.setInternalEventsCallback(callback);
