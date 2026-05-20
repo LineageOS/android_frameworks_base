@@ -16,6 +16,8 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -45,6 +47,7 @@ class ElementStateTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_last_trans_old() = runTest {
         val expectedState = transition(SceneB, SceneC)
         val transitionStates =
@@ -66,6 +69,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_later_trans_when_not_in_content_old() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val transitionStates =
@@ -81,6 +85,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_later_trans_when_not_in_content_from_variant_old() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val transitionStates =
@@ -96,6 +101,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_when_only_idle_old() = runTest {
         val expectedState = Idle(SceneA)
         val transitionStates =
@@ -111,6 +117,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_null_when_no_transition_has_element_in_it_old() = runTest {
         val transitionStates =
             listOf(
@@ -125,6 +132,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_last_trans_when_shared_element_old() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val transitionStates =
@@ -145,6 +153,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_trans_where_it_is_a_shared_element_old() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val transitionStates =
@@ -165,6 +174,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_transition_when_no_match_on_topLevel_old() = runTest {
         val expectedState = transition(SceneG, SceneH)
         val transitionStates =
@@ -187,6 +197,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_trans_where_it_has_a_transformation_old() = runTest {
         val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
@@ -206,6 +217,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_stl_trans_where_it_has_a_transformation_old() = runTest {
         val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
@@ -228,6 +240,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_stl_trans_where_it_is_a_shared_element_old() = runTest {
         val key = TestElement
         val expectedState = transition(SceneE, SceneF)
@@ -250,6 +263,7 @@ class ElementStateTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_nested_idle_where_transition_claims_prio_but_doesnt_have_a_trans_old() =
         runTest {
             val key = TestElement
@@ -275,6 +289,7 @@ class ElementStateTest {
         }
 
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_null_when_no_match_anywhere_old() = runTest {
         val elementKey = TestElement
         val transitionStates =
@@ -306,6 +321,7 @@ class ElementStateTest {
 
     // Regression test for b/460412329 / ag/37217272
     @Test
+    @DisableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun defer_pick_to_nested_stl_when_parent_transition_has_content_but_no_transformation_old() {
         val Shade = SceneKey("Shade")
         val QuickSettings = SceneKey("QuickSettings")
@@ -381,6 +397,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_last_trans() = runTest {
         val expectedState = transition(SceneB, SceneC)
         val result =
@@ -396,6 +413,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_later_trans_when_not_in_content() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val result =
@@ -411,6 +429,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_later_trans_when_not_in_content_from_variant() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val result =
@@ -426,6 +445,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_when_only_idle() = runTest {
         val expectedState = Idle(SceneA)
         val result =
@@ -441,6 +461,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_with_overlays_when_no_transition_has_element_in_it() = runTest {
         val expectedState = Idle(SceneD, setOf(OverlayA, OverlayB))
         val result =
@@ -458,6 +479,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_with_overlays_currentScene_is_initial_scene() = runTest {
         val expectedState = Idle(SceneA, setOf(OverlayB))
         val result =
@@ -475,6 +497,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_last_trans_when_shared_element() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val result =
@@ -498,6 +521,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_trans_where_it_is_a_shared_element() = runTest {
         val expectedState = transition(SceneE, SceneF)
         val result =
@@ -521,6 +545,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_transition_when_no_match_on_topLevel() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
@@ -542,6 +567,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_trans_where_it_is_composed_not_picking_decoys() = runTest {
         val expectedState = transition(SceneE, SceneF)
 
@@ -580,6 +606,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nestedStl_trans_where_it_is_composed_not_picking_decoys() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
 
@@ -610,6 +637,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nestedNestedStl_trans_where_it_is_composed_not_picking_decoys() = runTest {
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
@@ -635,6 +663,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_stl_trans_where_it_is_a_shared_element() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
@@ -658,6 +687,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_nested_idle_where_transition_claims_prio_but_doesnt_have_a_trans() = runTest {
         val expectedState = transition(NestedNestedSceneA, NestedNestedSceneB)
 
@@ -681,6 +711,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_with_current_and_overlay_when_no_match_anywhere() = runTest {
         val elementKey = TestElement
         val expectedState = Idle(SceneD, setOf(OverlayA))
@@ -711,6 +742,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_idle_with_no_match_in_nested_stl_even_when_matches_later_are_available() = runTest {
         val elementKey = TestElement
         val expectedState = Idle(NestedSceneB, setOf(OverlayB))
@@ -740,6 +772,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun defer_pick_to_nested_stl_when_parent_transition_has_content_but_no_transformation() =
         runTest {
             val Shade = SceneKey("Shade")
@@ -765,6 +798,7 @@ class ElementStateTest {
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_topLevel_trans_where_it_has_a_transformation() = runTest {
         val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
@@ -783,6 +817,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_stl_trans_where_it_has_a_transformation() = runTest {
         val key = TestElement
         val expectedState = transition(SceneE, SceneF).withTransformation(key, SceneE)
@@ -807,6 +842,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_state_when_parent_is_idle_and_element_in_child_scene() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
@@ -823,6 +859,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_state_when_parent_is_idle_and_element_in_child_overlay() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
@@ -840,6 +877,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun pick_nested_state_when_parent_has_fallback_and_element_in_child_overlay() = runTest {
         val expectedState = transition(NestedSceneA, NestedSceneB)
         val result =
@@ -859,6 +897,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun movableElementLookup_isComposedInNestedContent() = runTest {
         val movableKey =
             MovableElementKey(
@@ -874,6 +913,7 @@ class ElementStateTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REDESIGN_ELEMENT_STATE)
     fun movableElementLookup_getNestedState() = runTest {
         val movableKey =
             MovableElementKey(

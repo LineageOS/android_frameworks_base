@@ -43,6 +43,7 @@ import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.util.ImmutableArraySet
 import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
+import com.android.compose.animation.scene.util.StlFlags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -594,6 +595,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
     }
 
     override val idleRepresentation: TransitionState.Idle by derivedStateOf {
+        StlFlags.redesignElementState.assertInNewMode()
         val state = phaseSafeTransitionStates.last()
         TransitionState.Idle(state.currentScene, state.currentOverlays)
     }

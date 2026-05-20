@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.Element
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.compose.animation.scene.content.state.PhaseSafeStlState
+import com.android.compose.animation.scene.util.StlFlags
 import com.android.compose.animation.scene.util.fastForEach
 
 internal abstract class ElementLookup(val key: ElementKey) {
@@ -58,6 +59,7 @@ internal fun ElementLookup(element: Element): ElementLookup {
 
 internal class DefaultElementLookup(private val element: Element) : ElementLookup(element.key) {
     override fun isComposedInLocalContent(content: ContentKey): Boolean {
+        StlFlags.redesignElementState.assertInNewMode()
         val state = element.stateByContent[content] ?: return false
         return content == state.contents.last()
     }
@@ -66,6 +68,7 @@ internal class DefaultElementLookup(private val element: Element) : ElementLooku
         parentState: PhaseSafeStlState,
         parentContent: ContentKey,
     ): Boolean {
+        StlFlags.redesignElementState.assertInNewMode()
         return parentState.getNestedState(parentContent, element.key) != null
     }
 
@@ -73,6 +76,7 @@ internal class DefaultElementLookup(private val element: Element) : ElementLooku
         parentState: PhaseSafeStlState,
         parentContent: ContentKey,
     ): PhaseSafeStlState {
+        StlFlags.redesignElementState.assertInNewMode()
         return parentState.getNestedState(parentContent, element.key)
             ?: error(
                 "There is no matching child state for $parentContent and element " +
@@ -84,6 +88,7 @@ internal class DefaultElementLookup(private val element: Element) : ElementLooku
 internal class MovableElementLookup(private val movableElementKey: MovableElementKey) :
     ElementLookup(movableElementKey) {
     override fun isComposedInLocalContent(content: ContentKey): Boolean {
+        StlFlags.redesignElementState.assertInNewMode()
         return movableElementKey.contentPicker.contents.contains(content)
     }
 
@@ -91,6 +96,7 @@ internal class MovableElementLookup(private val movableElementKey: MovableElemen
         parentState: PhaseSafeStlState,
         parentContent: ContentKey,
     ): Boolean {
+        StlFlags.redesignElementState.assertInNewMode()
         return movableElementKey.contentPicker.nestedInContents.contains(parentContent)
     }
 
@@ -106,6 +112,7 @@ internal class MovableElementLookup(private val movableElementKey: MovableElemen
         parentState: PhaseSafeStlState,
         parentContent: ContentKey,
     ): PhaseSafeStlState {
+        StlFlags.redesignElementState.assertInNewMode()
         movableElementKey.contentPicker.contents.fastForEach {
             val nestedState = parentState.getNestedState(parentContent, it)
             if (nestedState != null) return nestedState

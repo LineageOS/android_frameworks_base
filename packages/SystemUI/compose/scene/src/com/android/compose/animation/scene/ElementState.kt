@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig.logElementsVerbose
 import com.android.compose.animation.scene.debug.filterOutElementExclusive
+import com.android.compose.animation.scene.util.StlFlags
 import com.android.compose.animation.scene.util.fastAny
 import com.android.compose.animation.scene.util.fastForEach
 
@@ -30,6 +31,7 @@ internal fun elementStateWithInterruption(
     element: Element,
     lookup: ElementLookup,
 ): TransitionState {
+    StlFlags.redesignElementState.assertInNewMode()
     val state = elementState(layoutImpl, lookup)
     handlePotentialInterruption(state, element, layoutImpl)
     return state
@@ -40,6 +42,7 @@ internal fun elementStateWithInterruption(
     element: Element,
     transitionStates: List<List<TransitionState>>,
 ): TransitionState? {
+    StlFlags.redesignElementState.assertInLegacyMode()
     val state =
         elementState(transitionStates, element.key, isInContent = { it in element.stateByContent })
     handlePotentialInterruption(state, element, layoutImpl)

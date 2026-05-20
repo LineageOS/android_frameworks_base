@@ -74,6 +74,7 @@ import com.android.compose.animation.scene.transformation.TransformationWithRang
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.animation.scene.util.Cache
 import com.android.compose.animation.scene.util.ReferenceCache
+import com.android.compose.animation.scene.util.StlFlags
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
@@ -814,6 +815,7 @@ internal inline fun elementState(
     elementKey: ElementKey,
     isInContent: (ContentKey) -> Boolean,
 ): TransitionState? {
+    StlFlags.redesignElementState.assertInLegacyMode()
     // transitionStates is a list of all ancestor transition states + transitionState of the local
     // STL. By traversing the list in normal order we by default prioritize the transitionState of
     // the highest ancestor if it is running and has a transformation for this element.
