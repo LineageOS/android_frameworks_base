@@ -333,7 +333,7 @@ public class SplitScreenUtils {
     public static int getTargetWindowingModeWhenExitSplit(
             @NonNull RootTaskDisplayAreaOrganizer rootTDAOrganizer, int displayId) {
         final DisplayAreaInfo tdaInfo = rootTDAOrganizer.getDisplayAreaInfo(displayId);
-        Objects.requireNonNull(tdaInfo);
+        Objects.requireNonNull(tdaInfo, "no TDA found for displayId: " + displayId);
         final int displayWindowingMode =
                 tdaInfo.configuration.windowConfiguration.getWindowingMode();
         return displayWindowingMode == WINDOWING_MODE_FREEFORM

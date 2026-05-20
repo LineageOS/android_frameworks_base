@@ -3154,20 +3154,23 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * This is only called if request Split to PiP returns `true`.
      */
     public void removePipFromSplitIfNeeded(@NonNull TransitionRequestInfo request,
-            @NonNull WindowContainerTransaction outWCT) {
+            @NonNull WindowContainerTransaction outWCT, boolean splitToTop) {
         if (request.getPipChange() == null || request.getPipChange().getTaskInfo() == null) {
             return;
         }
-        final TaskInfo info = request.getPipChange().getTaskInfo();
         @StageType int topStage = STAGE_TYPE_UNDEFINED;
-        @StageType int pipStage = getCurrentStageTypeOfTask(info.taskId);
-        if (pipStage == STAGE_TYPE_MAIN) {
-            topStage = STAGE_TYPE_SIDE;
-        } else if (pipStage == STAGE_TYPE_SIDE) {
-            topStage = STAGE_TYPE_MAIN;
+        if (splitToTop) {
+            final TaskInfo info = request.getPipChange().getTaskInfo();
+            @StageType int pipStage = getCurrentStageTypeOfTask(info.taskId);
+            if (pipStage == STAGE_TYPE_MAIN) {
+                topStage = STAGE_TYPE_SIDE;
+            } else if (pipStage == STAGE_TYPE_SIDE) {
+                topStage = STAGE_TYPE_MAIN;
+            }
         }
         prepareExitSplitScreen(topStage, outWCT, EXIT_REASON_CHILD_TASK_ENTER_PIP);
     }
+
 
     /**
      * This is used for mixed-transition scenarios (specifically when transitioning one split task
