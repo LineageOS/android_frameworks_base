@@ -605,6 +605,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 && mAnimatedNotificationBackground.getParent() != null;
     }
 
+    private boolean isDisappearing() {
+        return isDrawingAppearAnimation() && !mIsAppearing;
+    }
+
     /**
      * Sets animations running in the layouts of this row, including public, private, and children.
      *
@@ -3148,7 +3152,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setClipToActualHeight(boolean clipToActualHeight) {
-        if (usingAnimatedBackground() || mForceUnclippedBackground) {
+        if ((usingAnimatedBackground() && !isDisappearing()) || mForceUnclippedBackground) {
             clipToActualHeight = false;
         }
         super.setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
@@ -3949,7 +3953,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mIsAppearing = isAppear;
         mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
         if (usingAnimatedBackground()) {
-            mForceUnclippedBackground = true;
+            mForceUnclippedBackground = isAppear;
             if (isAppear) {
                 mAnimatedNotificationBackground.onAppearAnimationStart(
                         getWidth(), getIntrinsicHeight(), clipSide);
@@ -3961,7 +3965,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     private void updateBackgroundClippingBehavior() {
-        boolean clipBackground = !(usingAnimatedBackground() || mForceUnclippedBackground);
+        boolean clipBackground = !((usingAnimatedBackground() && !isDisappearing())
+                || mForceUnclippedBackground);
 
         setClipToActualHeight(clipBackground);
         setClipToPadding(clipBackground);
@@ -4611,6 +4616,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             }
         } else if (child instanceof NotificationGuts) {
             return hasRoundedCorner();
+        } else if (child instanceof AnimatedNotificationBackground) {
+            return isClippingNeeded();
         }
         return super.childNeedsClipping(child);
     }
