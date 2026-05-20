@@ -1656,6 +1656,54 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_EXCLUDE_TILED_TASKS_FROM_REMEMBERED_BOUNDS,
+    )
+    fun getInitialBounds_withRememberedBounds_taskIsLeftTiled_returnsNull() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val deskId = 1
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId)
+        val task =
+            setUpFreeformTask(deskId = deskId).apply {
+                baseActivity = ComponentName(packageName, "")
+            }
+        taskRepository.addLeftTiledTaskToDesk(DEFAULT_DISPLAY, task.taskId, deskId)
+        val nonRememberedTask = setUpFreeformTask(deskId = deskId)
+        val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        assertThat(controller.getInitialBounds(displayLayout, task, deskId))
+            .isEqualTo(controller.getInitialBounds(displayLayout, nonRememberedTask, deskId))
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_EXCLUDE_TILED_TASKS_FROM_REMEMBERED_BOUNDS,
+    )
+    fun getInitialBounds_withRememberedBounds_taskIsRightTiled_returnsNull() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val deskId = 1
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId)
+        val task =
+            setUpFreeformTask(deskId = deskId).apply {
+                baseActivity = ComponentName(packageName, "")
+            }
+        taskRepository.addRightTiledTaskToDesk(DEFAULT_DISPLAY, task.taskId, deskId)
+        val nonRememberedTask = setUpFreeformTask(deskId = deskId)
+        val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        assertThat(controller.getInitialBounds(displayLayout, task, deskId))
+            .isEqualTo(controller.getInitialBounds(displayLayout, nonRememberedTask, deskId))
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
     fun rememberedBounds_clearedOnRemoved() {
         val callbackCaptor = argumentCaptor<LauncherApps.Callback>()

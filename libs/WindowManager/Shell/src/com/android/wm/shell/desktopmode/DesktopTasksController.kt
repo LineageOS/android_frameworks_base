@@ -3013,6 +3013,19 @@ class DesktopTasksController(
         if (!Flags.enableRememberedBounds()) {
             return null
         }
+        val taskId = taskInfo?.taskId
+        if (
+            Flags.enableExcludeTiledTasksFromRememberedBounds() &&
+                taskId != null &&
+                repository.isTaskTiled(taskId)
+        ) {
+            logV(
+                "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
+                    "the task is tiled.",
+                taskId,
+            )
+            return null
+        }
         if (taskInfo?.leafTaskBoundsFromOptions == true) {
             // ActivityOptions have a higher priority.
             logV(

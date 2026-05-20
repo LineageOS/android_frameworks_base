@@ -567,6 +567,16 @@ flag {
 }
 
 flag {
+    name: "enable_exclude_tiled_tasks_from_remembered_bounds"
+    namespace: "lse_desktop_experience"
+    description: "Excludes tiled tasks from floating remembered bounds in Desktop Mode."
+    bug: "505299275"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_external_display_connection_while_locked"
     namespace: "lse_desktop_experience"
     description: "Allows device in extended mode to connect to external display and start connected display mode while locked."

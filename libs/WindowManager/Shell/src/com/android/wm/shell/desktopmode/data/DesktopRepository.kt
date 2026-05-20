@@ -26,7 +26,6 @@ import android.util.Slog
 import android.util.SparseArray
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
-import android.window.DesktopModeFlags
 import androidx.core.util.forEach
 import androidx.core.util.valueIterator
 import androidx.tracing.Trace
@@ -503,6 +502,12 @@ class DesktopRepository(
     /** Returns the id of the desk to which this task belongs. */
     fun getDeskIdForTask(taskId: Int): Int? =
         desktopData.desksSequence().find { desk -> desk.activeTasks.contains(taskId) }?.deskId
+
+    /** Returns whether the given task is currently tiled on its desk. */
+    fun isTaskTiled(taskId: Int): Boolean {
+        val deskId = getDeskIdForTask(taskId) ?: return false
+        return getLeftTiledTask(deskId) == taskId || getRightTiledTask(deskId) == taskId
+    }
 
     /**
      * Adds task with [taskId] to the list of freeform tasks on [displayId]'s active desk.
