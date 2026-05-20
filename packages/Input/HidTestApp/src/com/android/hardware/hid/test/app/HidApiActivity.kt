@@ -237,6 +237,8 @@ private fun toggleDeviceConnection(
                 deviceErrors[device] = null
                 Toast.makeText(context, "Device closed", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
+                deviceStates[device] = DeviceState.CLOSED
+                deviceErrors[device] = null
                 Toast.makeText(context, "Failed to close: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
