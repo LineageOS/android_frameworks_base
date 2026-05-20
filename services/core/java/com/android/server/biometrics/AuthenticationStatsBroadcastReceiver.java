@@ -45,12 +45,12 @@ public class AuthenticationStatsBroadcastReceiver extends BroadcastReceiver {
     public AuthenticationStatsBroadcastReceiver(@NonNull Context context,
             @BiometricAuthenticator.Modality int modality,
             @NonNull Consumer<AuthenticationStatsCollector> callback) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_USER_UNLOCKED);
-        context.registerReceiver(this, intentFilter);
-
         mCollectorConsumer = callback;
         mModality = modality;
+
+        final IntentFilter intentFilter = new IntentFilter();
+        intentFilter.addAction(Intent.ACTION_USER_UNLOCKED);
+        context.registerReceiver(this, intentFilter);
     }
 
     @Override
