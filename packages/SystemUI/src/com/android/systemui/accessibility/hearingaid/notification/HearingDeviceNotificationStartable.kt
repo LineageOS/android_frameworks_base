@@ -64,8 +64,8 @@ constructor(
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
 
     override fun start() {
-        if (!Flags.hearingDeviceStatusNotification()) {
-            Log.d(TAG, "Hearing device status notification flag is disabled, not starting.")
+        if (!Flags.hearingDeviceControlNotification()) {
+            Log.d(TAG, "Hearing device control notification flag is disabled, not starting.")
             return
         }
         createNotificationChannel()

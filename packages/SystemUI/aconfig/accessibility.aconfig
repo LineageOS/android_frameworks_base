@@ -68,10 +68,10 @@ flag {
 }
 
 flag {
-    name: "hearing_device_status_notification"
+    name: "hearing_device_control_notification"
     namespace: "accessibility"
-    description: "Display a notification to show the status of a hearing device when it's connected"
-    bug: "467224908"
+    description: "Display a notification to show the control of a hearing device when it's connected"
+    bug: "514534852"
 }
 
 flag {
