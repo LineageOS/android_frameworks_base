@@ -1786,6 +1786,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         // stop while they are in a transition thus their stop could still be pending.
         mController.mAtm.mTaskSupervisor
                 .scheduleProcessStoppingAndFinishingActivitiesIfNeeded();
+        if (hasVisibleTransientLaunch && !committedSomeInvisible
+                && mController.mAtm.mayBeLaunchingApp()) {
+            // End launch power mode if all activities are idle.
+            mWmService.mRoot.allResumedActivitiesIdle();
+        }
 
         sendRemoteCallback(mClientAnimationFinishCallback);
 

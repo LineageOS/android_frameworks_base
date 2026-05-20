@@ -1930,6 +1930,8 @@ public class TransitionTests extends WindowTestsBase {
         assertFalse(translucentApp.isVisible());
 
         // Simulate switching/returning to the translucent activity while the recent is running.
+        clearInvocations(mAtm);
+        mAtm.startPowerMode(ActivityTaskManagerService.POWER_MODE_REASON_START_ACTIVITY);
         recent.setState(ActivityRecord.State.RESUMED, "test");
         final Transition transition2 = createTestTransition(TRANSIT_OPEN, player.mController);
         player.mController.moveToCollecting(transition2);
@@ -1941,7 +1943,8 @@ public class TransitionTests extends WindowTestsBase {
         player.start();
         player.finish();
         // The translucent activity is moved to top, so the recent should be scheduled to pause.
-        assertEquals(recent.getState(), ActivityRecord.State.PAUSING);
+        assertEquals(ActivityRecord.State.PAUSING, recent.getState());
+        verify(mAtm).endPowerMode(ActivityTaskManagerService.POWER_MODE_REASON_START_ACTIVITY);
     }
 
     @Test
