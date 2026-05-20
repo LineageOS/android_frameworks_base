@@ -19,6 +19,7 @@ package com.android.server.am;
 import static android.Manifest.permission.INTERACT_ACROSS_PROFILES;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+import static android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON;
 import static android.Manifest.permission.MANAGE_USERS;
 import static android.app.ActivityManager.STOP_USER_ON_SWITCH_DEFAULT;
 import static android.app.ActivityManager.STOP_USER_ON_SWITCH_TRUE;
@@ -3381,7 +3382,10 @@ class UserController implements Handler.Callback {
                 // we then allow it to access its profiles.
                 allow = true;
             } else if (mInjector.checkComponentPermission(INTERACT_ACROSS_USERS_FULL, callingPid,
-                    callingUid, -1, true) == PackageManager.PERMISSION_GRANTED) {
+                    callingUid, -1, true) == PackageManager.PERMISSION_GRANTED
+                    || (android.multiuser.Flags.singletonProcessPermissionFeature()
+                    && mInjector.checkComponentPermission(INTERACT_ACROSS_USERS_SINGLETON,
+                    callingPid, callingUid, -1, true) == PackageManager.PERMISSION_GRANTED)) {
                 // If the caller has this permission, they always pass go.  And collect $200.
                 allow = true;
             } else if (allowMode == ALLOW_FULL_ONLY) {
