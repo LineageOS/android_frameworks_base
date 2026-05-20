@@ -29,6 +29,10 @@ import android.content.LocusId;
 interface IContentRestrictionService {
     oneway void requestClassification(int userId, in ClassifiableContent content, in IContentSafetyCallback callback);
     boolean isContentRestrictionEnabledForUser(int userId);
+    @EnforcePermission("MANAGE_ROLE_HOLDERS")
+    boolean shouldAllowBypassingContentSafetyRoleQualification();
+    @EnforcePermission("BYPASS_ROLE_QUALIFICATION")
+    void setShouldAllowBypassingContentSafetyRoleQualification(boolean enabled);
     boolean shouldAllowBypassingContentSafetySandboxingForUser(int userId);
     void setShouldAllowBypassingContentSafetySandboxingForUser(int userId, boolean enabled);
     Intent createContentRestrictedIntent(in LocusId locusId);

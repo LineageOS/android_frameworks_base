@@ -16,6 +16,8 @@
 
 package android.app.contentsafety;
 
+import static android.Manifest.permission.BYPASS_ROLE_QUALIFICATION;
+import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
 import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API;
 import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
@@ -678,6 +680,39 @@ public final class ContentSafetyManager {
             try {
                 mRestrictionService.setShouldAllowBypassingContentSafetySandboxingForUser(
                         userId, enabled);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
+     * Returns whether content safety role qualification bypassing is allowed.
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    @RequiresPermission(MANAGE_ROLE_HOLDERS)
+    public boolean shouldAllowBypassingContentSafetyRoleQualification() {
+        if (mRestrictionService != null) {
+            try {
+                return mRestrictionService.shouldAllowBypassingContentSafetyRoleQualification();
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Sets whether content safety role qualification bypassing is allowed.
+     */
+    @TestApi
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    @RequiresPermission(BYPASS_ROLE_QUALIFICATION)
+    public void setShouldAllowBypassingContentSafetyRoleQualification(boolean enabled) {
+        if (mRestrictionService != null) {
+            try {
+                mRestrictionService.setShouldAllowBypassingContentSafetyRoleQualification(enabled);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }

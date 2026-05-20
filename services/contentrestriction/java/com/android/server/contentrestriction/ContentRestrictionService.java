@@ -18,10 +18,12 @@ package com.android.server.contentrestriction;
 
 import static android.Manifest.permission.BYPASS_ROLE_QUALIFICATION;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import static com.android.internal.util.Preconditions.checkCallAuthorization;
 
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
@@ -84,6 +86,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private final ContentRestrictionSettings mContentRestrictionSettings;
 
     private boolean mAllowBypassingContentSafetySandboxing;
+    private boolean mAllowBypassingContentSafetyRoleQualification;
 
     final ContentRestrictionManagerInternal mInternal = new ContentRestrictionManagerInternalImpl();
 
@@ -308,6 +311,44 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         enforcePermission(BYPASS_ROLE_QUALIFICATION);
         mAllowBypassingContentSafetySandboxing = enabled;
+    }
+
+    @Override
+    @EnforcePermission(MANAGE_ROLE_HOLDERS)
+    public boolean shouldAllowBypassingContentSafetyRoleQualification() {
+        shouldAllowBypassingContentSafetyRoleQualification_enforcePermission();
+
+        if (hasNonTestDefaultUsers()) {
+            return false;
+        }
+
+        synchronized (mLock) {
+            return mAllowBypassingContentSafetyRoleQualification;
+        }
+    }
+
+    @Override
+    @EnforcePermission(BYPASS_ROLE_QUALIFICATION)
+    public void setShouldAllowBypassingContentSafetyRoleQualification(boolean enabled) {
+        setShouldAllowBypassingContentSafetyRoleQualification_enforcePermission();
+
+        synchronized (mLock) {
+            mAllowBypassingContentSafetyRoleQualification = enabled;
+        }
+    }
+
+    /**
+     * Returns true if there are any non-default non-test users.
+     *
+     * <p>This excludes the system and main user(s) as those users are created by default.
+     */
+    private boolean hasNonTestDefaultUsers() {
+        // Headless system user mode has two default users: system and main/primary users.
+        int numOfDefaultUsers = mUserManagerInternal.isHeadlessSystemUserMode() ? 2 : 1;
+        List<UserInfo> users =
+                mUserManagerInternal.getUsers(
+                        UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS);
+        return users.stream().filter(user -> !user.isForTesting()).count() > numOfDefaultUsers;
     }
 
     @Override
