@@ -247,3 +247,13 @@ flag {
     bug: "493351958"
     is_exported: true
 }
+
+flag {
+    name: "asynchronous_fgs_logging_lms"
+    namespace: "location"
+    description: "Whether to log FGS API begin/end asynchronously in LocationManagerService."
+    bug: "504874778"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
