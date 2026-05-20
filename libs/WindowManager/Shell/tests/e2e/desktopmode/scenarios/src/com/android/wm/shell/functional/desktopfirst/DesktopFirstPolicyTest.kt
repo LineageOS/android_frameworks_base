@@ -17,7 +17,6 @@
 package com.android.wm.shell.functional.desktopfirst
 
 import android.platform.test.annotations.Postsubmit
-import android.platform.test.rule.ScreenRecordRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.wm.shell.scenarios.DesktopFirstPolicy
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -27,7 +26,6 @@ import org.junit.runners.Parameterized
 /* Functional test for [DesktopFirstPolicyTest]. */
 @RunWith(Parameterized::class)
 @Postsubmit
-@ScreenRecordRule.ScreenRecord
 class DesktopFirstPolicyTest(
     private val launchSource: LaunchSource,
     private val backgroundState: BackgroundState,
