@@ -345,7 +345,6 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
                               "The surface has been released");
             return;
         }
-        surface->incStrong((void*)decVideoSurfaceRef);
     }
 #else
     sp<IGraphicBufferProducer> surface;
