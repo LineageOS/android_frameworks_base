@@ -30,6 +30,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.android.launcher3.tapl.HomeAppIcon
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.NotificationAppHelper
@@ -140,10 +141,16 @@ abstract class DesktopFirstPolicy(
         } else if (launchSource == LaunchSource.HOME_SHORTCUT) {
             // Ensure the target app shortcut is on the workspace
             if (tapl.workspace.tryGetWorkspaceAppIcon(targetApp.appName) == null) {
-                tapl.workspace
-                    .switchToAllApps()
-                    .getAppIcon(targetApp.appName)
-                    .dragToWorkspace(/* startsActivity= */ false, /* isWidgetShortcut= */ false)
+                val allApps = tapl.workspace.switchToAllApps()
+                val appIcon = allApps.getAppIcon(targetApp.appName)
+                Assume.assumeTrue(
+                    "Drag and drop only supported for HomeAppIcon",
+                    appIcon is HomeAppIcon,
+                )
+                (appIcon as HomeAppIcon).dragToWorkspace(
+                    /* startsActivity= */ false,
+                    /* isWidgetShortcut= */ false,
+                )
             }
         }
         wmHelper
