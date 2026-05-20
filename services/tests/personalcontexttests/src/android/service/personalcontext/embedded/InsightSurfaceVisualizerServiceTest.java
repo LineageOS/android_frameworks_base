@@ -16,9 +16,11 @@
 
 package android.service.personalcontext.embedded;
 
+import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -345,6 +347,37 @@ public class InsightSurfaceVisualizerServiceTest {
         rootView.executeOnRequestLayoutAction();
 
         verify(mClientInfo).onSizeChanged(anyInt(), anyInt());
+    }
+
+    private InsightSurfaceVisualizerService.RootView createRootViewWithThrowingChild() {
+        final InsightSurfaceVisualizerService.RootView rootView =
+                new InsightSurfaceVisualizerService.RootView(
+                        ApplicationProvider.getApplicationContext(),
+                        mClientInfo,
+                        mSurfaceControlViewHost);
+        when(mClientInfo.getMeasureSpecWidth()).thenReturn(
+                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
+        when(mClientInfo.getMeasureSpecHeight()).thenReturn(
+                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
+
+        // Create a child view that intentionally throws an exception during measurement
+        final View childView = new View(ApplicationProvider.getApplicationContext()) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                throw new RuntimeException("Test exception");
+            }
+        };
+        rootView.setContentView(childView);
+        return rootView;
+    }
+
+    @Test
+    public void testRemeasure_throwsException_reportsCreateSessionError() {
+        final InsightSurfaceVisualizerService.RootView rootView = createRootViewWithThrowingChild();
+
+        assertThrows(RuntimeException.class, () -> rootView.executeOnRequestLayoutAction());
+
+        verify(mClientInfo).onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
     }
 
     @Test
