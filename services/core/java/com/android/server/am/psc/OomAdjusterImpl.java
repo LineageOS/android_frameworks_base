@@ -2416,10 +2416,14 @@ public class OomAdjusterImpl extends OomAdjuster {
     @Override
     public boolean computeProviderHostOomAdjLSP(ContentProviderConnectionInternal conn,
             ProcessRecordInternal app, ProcessRecordInternal client, boolean dryRun) {
+        // LINT.IfChange(computeProviderHostOomAdjLSP_isPendingFinishAttach)
         if (app.isPendingFinishAttach()) {
-            // We've set the attaching process state in the computeInitialOomAdjLSP. Skip it here.
+            // We've set the attaching process state in the setAttachingProcessStatesLSP.
+            // Skip it here.
             return false;
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:evaluateProcState_ProviderBindingEdge_isPendingFinishAttach)
 
         if (client == app) {
             // Being our own client is not interesting.
@@ -2447,6 +2451,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         capability |= getBfslCapabilityFromClient(client);
         capability |= getCpuCapabilitiesFromClient(app, client, conn);
 
+        // LINT.IfChange(computeProviderHostOomAdjLSP_ProcState)
         if (clientProcState >= PROCESS_STATE_CACHED_ACTIVITY) {
             // If the other app is cached for any reason, for purposes here
             // we are going to consider it empty.
@@ -2491,6 +2496,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 clientProcState = PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
             }
         }
+        // LINT.ThenChange(ProcStateController.java:evaluateProviderPolicy)
 
         if (!dryRun) {
             conn.trackProcState(clientProcState, mAdjSeq);

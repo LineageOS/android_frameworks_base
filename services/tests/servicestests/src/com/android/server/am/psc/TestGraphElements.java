@@ -31,6 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
@@ -712,15 +713,22 @@ final class TestGraphElements {
      * A test implementation of {@link ProviderBindingEdge}.
      */
     static class TestProviderBindingEdge extends ProviderBindingEdge {
+        private final ProcessNode mSource;
         private final ProcessNode mTarget;
 
-        TestProviderBindingEdge(@NonNull ProcessNode target) {
+        TestProviderBindingEdge(@NonNull ProcessNode source, @Nullable ProcessNode target) {
             super(mock(ContentProviderConnectionInternal.class));
+            mSource = source;
             mTarget = target;
         }
 
         @Override
-        @NonNull ProcessNode getTarget() {
+        @NonNull ProcessNode getSource() {
+            return mSource;
+        }
+
+        @Override
+        @Nullable ProcessNode getTarget() {
             return mTarget;
         }
     }

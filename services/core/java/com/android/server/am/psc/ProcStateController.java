@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
@@ -29,11 +30,13 @@ import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
+import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
@@ -831,10 +834,73 @@ final class ProcStateController {
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to
      * its target.
+     *
+     * @param edge The provider binding edge representing the connection.
+     * @param globalArgs The global arguments for evaluation.
+     * @return The propagated process state.
      */
+    @GuardedBy({"edge.getSource().mServiceLock", "edge.getSource().mProcLock"})
     static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
-        // TODO: b/479360024 - Implement the method.
-        return MAX_PROCESS_STATE;
+        final ProcessNode target = edge.getTarget();
+        if (target == null) {
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.IfChange(evaluateProcState_ProviderBindingEdge_isPendingFinishAttach)
+        if (target.isPendingFinishAttach()) {
+            // This process is still in the process of being attached, its process state shouldn't
+            // be affected by bindings yet. We bail out here, and the correct process state will
+            // be calculated in a follow-up update once the attachment is complete.
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeProviderHostOomAdjLSP_isPendingFinishAttach)
+
+        return evaluateProviderPolicy(edge);
     }
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from a source process to a provider target
+     * node.
+     *
+     * @param edge The provider binding edge representing the connection.
+     * @return The propagated process state.
+     */
+    @VisibleForTesting
+    @GuardedBy("edge.getSource().mProcLock")
+    // LINT.IfChange(evaluateProviderPolicy)
+    static @ProcessState int evaluateProviderPolicy(@NonNull ProviderBindingEdge edge) {
+        final @ProcessState int sourceProcState = edge.getSource().getProcState();
+
+        return switch (sourceProcState) {
+            case PROCESS_STATE_PERSISTENT,
+                 PROCESS_STATE_PERSISTENT_UI
+                    -> PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+            case PROCESS_STATE_TOP
+                    -> PROCESS_STATE_BOUND_TOP;
+            case PROCESS_STATE_BOUND_TOP,
+                 PROCESS_STATE_FOREGROUND_SERVICE
+                    -> PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+            case PROCESS_STATE_BOUND_FOREGROUND_SERVICE,
+                 PROCESS_STATE_IMPORTANT_FOREGROUND,
+                 PROCESS_STATE_IMPORTANT_BACKGROUND,
+                 PROCESS_STATE_TRANSIENT_BACKGROUND,
+                 PROCESS_STATE_BACKUP,
+                 PROCESS_STATE_SERVICE,
+                 PROCESS_STATE_RECEIVER,
+                 PROCESS_STATE_TOP_SLEEPING,
+                 PROCESS_STATE_HEAVY_WEIGHT,
+                 PROCESS_STATE_HOME,
+                 PROCESS_STATE_LAST_ACTIVITY
+                    -> sourceProcState;
+            case PROCESS_STATE_CACHED_ACTIVITY,
+                 PROCESS_STATE_CACHED_ACTIVITY_CLIENT,
+                 PROCESS_STATE_CACHED_RECENT,
+                 PROCESS_STATE_CACHED_EMPTY
+                    -> PROCESS_STATE_CACHED_EMPTY;
+            case PROCESS_STATE_NONEXISTENT
+                    -> PROCESS_STATE_NONEXISTENT;
+            default -> PROCESS_STATE_UNKNOWN;
+        };
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeProviderHostOomAdjLSP_ProcState)
 }

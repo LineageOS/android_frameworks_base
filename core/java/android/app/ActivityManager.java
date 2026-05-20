@@ -782,7 +782,9 @@ public class ActivityManager {
     public @interface ProcessState {}
     // LINT.ThenChange(
     //     /core/java/com/android/internal/app/procstats/ProcessState.java:process_state_to_state,
-    //     /services/core/java/com/android/server/am/ProcessList.java:process_state_to_memory
+    //     /services/core/java/com/android/server/am/ProcessList.java:process_state_to_memory,
+    //     /services/core/java/com/android/server/am/psc/\
+    //         ProcStateController.java:evaluateProviderPolicy
     // )
 
     /*

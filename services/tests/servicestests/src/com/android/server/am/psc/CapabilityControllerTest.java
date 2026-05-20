@@ -539,20 +539,22 @@ public class CapabilityControllerTest {
 
     @Test
     public void testDefaultProviderBindingEdge_FgsTarget_GrantsOnlyBfslAndCpuTime() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder()
                 .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
                 .build();
-        final TestProviderBindingEdge edge = new TestProviderBindingEdge(target);
+        final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, target);
         assertEquals(PROCESS_CAPABILITY_BFSL | ALL_CPU_TIME_CAPABILITIES,
                 edge.evaluateCapabilityFilter());
     }
 
     @Test
     public void testDefaultProviderBindingEdge_ImpfTarget_GrantsOnlyCpuTime() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder()
                 .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
                 .build();
-        final TestProviderBindingEdge edge = new TestProviderBindingEdge(target);
+        final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, target);
         // BFSL is not granted.
         assertEquals(ALL_CPU_TIME_CAPABILITIES, edge.evaluateCapabilityFilter());
     }
