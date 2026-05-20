@@ -17,6 +17,7 @@
 package com.android.server.input.data;
 
 import android.annotation.NonNull;
+import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.KeyCustomizationTrigger;
@@ -52,11 +53,15 @@ public final class PeripheralCustomizationPersistedData
     private static final String TAG_PERIPHERAL = "peripheral";
     private static final String TAG_CUSTOMIZATION = "customization";
     private static final String TAG_KEY_TRIGGER = "key-trigger";
+    private static final String TAG_BUTTON_TRIGGER = "button-trigger";
+
     private static final String TAG_SYSTEM_ACTION = "system-action";
 
     private static final String ATTR_VENDOR_ID = "vendorId";
     private static final String ATTR_PRODUCT_ID = "productId";
     private static final String ATTR_PACKAGE_NAME = "packageName";
+    private static final String ATTR_BUTTON = "button";
+
     private static final String ATTR_KEYCODE = "keycode";
     private static final String ATTR_TYPE = "type";
 
@@ -137,6 +142,14 @@ public final class PeripheralCustomizationPersistedData
                     int keycode = parser.getAttributeInt(null, ATTR_KEYCODE);
                     trigger = new KeyCustomizationTrigger(keycode);
                 }
+                case TAG_BUTTON_TRIGGER -> {
+                    if (trigger != null) {
+                        Slog.w(TAG, "Found multiple triggers in a single customization block. "
+                                + "Overwriting previous trigger.");
+                    }
+                    int buttonCode = parser.getAttributeInt(null, ATTR_BUTTON);
+                    trigger = new ButtonCustomizationTrigger(buttonCode);
+                }
                 case TAG_SYSTEM_ACTION -> {
                     if (action != null) {
                         Slog.w(TAG, "Found multiple actions in a single customization block. "
@@ -200,6 +213,12 @@ public final class PeripheralCustomizationPersistedData
                             serializer.attributeInt(null, ATTR_KEYCODE,
                                     keyTrigger.getKeyCode());
                             serializer.endTag(null, TAG_KEY_TRIGGER);
+                        }
+                        case ButtonCustomizationTrigger buttonTrigger -> {
+                            serializer.startTag(null, TAG_BUTTON_TRIGGER);
+                            serializer.attributeInt(null, ATTR_BUTTON,
+                                    buttonTrigger.getButtonCode());
+                            serializer.endTag(null, TAG_BUTTON_TRIGGER);
                         }
                         default -> throw new IllegalArgumentException(
                                 "Unexpected trigger type: " + trigger.getClass().getName());

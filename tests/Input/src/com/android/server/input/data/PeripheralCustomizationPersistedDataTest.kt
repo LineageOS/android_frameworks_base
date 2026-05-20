@@ -16,6 +16,7 @@
 
 package com.android.server.input.data
 
+import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.KeyCustomizationTrigger
@@ -68,6 +69,9 @@ class PeripheralCustomizationPersistedDataTest {
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                    ButtonCustomizationTrigger(
+                        ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK
+                    ) to SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
                 ),
             )
 
@@ -93,6 +97,10 @@ class PeripheralCustomizationPersistedDataTest {
                         <key-trigger keycode="${KeyEvent.KEYCODE_F2}" />
                         <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN}" />
                     </customization>
+                    <customization>
+                        <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK}" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                    </customization>
                 </peripheral>
             </peripheral-device-customizations>
             """
@@ -112,6 +120,10 @@ class PeripheralCustomizationPersistedDataTest {
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
                         <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
+                    </customization>
+                    <customization>
+                        <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD}" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
                     </customization>
                 </peripheral>
             </peripheral-device-customizations>
@@ -133,6 +145,8 @@ class PeripheralCustomizationPersistedDataTest {
             .containsExactly(
                 KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1),
                 SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD),
+                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
             )
     }
 
@@ -197,6 +211,9 @@ class PeripheralCustomizationPersistedDataTest {
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                    ButtonCustomizationTrigger(
+                        ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY
+                    ) to SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE),
                 ),
             )
 
