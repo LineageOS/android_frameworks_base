@@ -2744,6 +2744,18 @@ public class InputManagerService extends IInputManager.Stub
                 inputApplicationHandle, eventId, elapsedDurationMs, timeoutDurationMs);
     }
 
+    /**
+     * Native callback.
+     *
+     * This callback is fired synchronously on the InputReader thread when a customizable mouse
+     * button click is intercepted. The policy must offload any heavy system shortcut processing
+     * to an asynchronous handler thread to prevent blocking the InputReader thread.
+     */
+    @SuppressWarnings("unused")
+    private void notifyButtonIntercepted(int deviceId, int button, int action) {
+        // TODO(b/504464477): Implement notifyButtonIntercepted policy routing.
+    }
+
     // Native callback.
     @SuppressWarnings("unused")
     private void notifySensorEvent(int deviceId, int sensorType, int accuracy, long timestamp,
