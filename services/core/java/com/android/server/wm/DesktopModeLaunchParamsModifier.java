@@ -121,7 +121,6 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_DONE;
         }
 
-        boolean hasLaunchWindowingMode = false;
         final boolean inDesktopMode = suggestedDisplayArea.inFreeformWindowingMode()
                 || suggestedDisplayArea.getTopMostVisibleNonAotFreeformActivity() != null;
         appendLog("inDesktopMode=" + inDesktopMode);
@@ -153,6 +152,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
         }
 
+        boolean hasLaunchWindowingMode = false;
         final int desktopFirstOverrideWindowingMode = getWindowingModeForDesktopFirstPolicy(
                 activity, task, source, options, suggestedDisplayArea);
         if (desktopFirstOverrideWindowingMode != WINDOWING_MODE_UNDEFINED) {
@@ -176,7 +176,8 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        if (!isEnteringDesktopMode(activity, task, source, options, suggestedDisplayArea)) {
+        if (!isEnteringDesktopMode(activity, task, source, options, suggestedDisplayArea)
+                && outParams.mWindowingMode != WINDOWING_MODE_FREEFORM) {
             appendLog("not entering desktop mode, skipping");
             if (currentParams.mWindowingMode == WINDOWING_MODE_FREEFORM) {
                 appendLog("clearing freeform windowing mode from current params");
@@ -186,9 +187,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        boolean requestFullscreen = options != null
-                && options.getLaunchWindowingMode() == WINDOWING_MODE_FULLSCREEN;
-        if (requestFullscreen) {
+        if (options != null && options.getLaunchWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
             appendLog("respecting fullscreen activity option");
             outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
             return RESULT_DONE;
@@ -239,24 +238,13 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
-        boolean isFullscreenInDeskTask = inDesktopFirstContainer && requestFullscreen;
         if (source != null && source.getTask() != null) {
             final Task sourceTask = source.getTask();
             // Don't explicitly set to freeform if task is launching in full-screen in desktop-first
             // container, as it should already inherit freeform by default if undefined.
-            requestFullscreen |= task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN;
-            if (hasLaunchWindowingMode && outParams.mWindowingMode != WINDOWING_MODE_FULLSCREEN) {
-                // The windowing mode is already resolved to non-fullscreen by other policy.
-                requestFullscreen = false;
-            }
-            isFullscreenInDeskTask = inDesktopFirstContainer && requestFullscreen;
-            if (isEnteringDesktopMode(
-                    source,
-                    sourceTask,
-                    source,
-                    options,
-                    suggestedDisplayArea)
-                    && !isFullscreenInDeskTask) {
+            boolean isFullscreenInDeskTask = inDesktopFirstContainer && !hasLaunchWindowingMode
+                    && task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN;
+            if (!isFullscreenInDeskTask) {
                 // If trampoline source is not freeform but we are entering or in desktop mode,
                 // ignore the source windowing mode and set the windowing mode to freeform.
                 outParams.mWindowingMode = WINDOWING_MODE_FREEFORM;
@@ -275,13 +263,12 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 appendLog("inherit-from-source=" + outParams.mWindowingMode);
             }
             hasLaunchWindowingMode = true;
-        }
-
-        if (isFullscreenInDeskTask) {
-            // Return early to prevent freeform bounds always being set in multi-desk mode for
-            // fullscreen tasks. Tasks should inherit from parent bounds.
-            appendLog("launch-in-fullscreen");
-            return RESULT_DONE;
+            if (isFullscreenInDeskTask) {
+                // Return early to prevent freeform bounds always being set in multi-desk mode for
+                // fullscreen tasks. Tasks should inherit from parent bounds.
+                appendLog("launch-in-fullscreen");
+                return RESULT_DONE;
+            }
         }
 
         if (phase == PHASE_WINDOWING_MODE) {
@@ -374,12 +361,6 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         if (!checkSourceWindowModesCompatible(task, options)) {
             // It's launching in incompatible mode.
             return false;
-        }
-
-        if (getWindowingModeForDesktopFirstPolicy(activity, task, source, options, taskDisplayArea)
-                == WINDOWING_MODE_FREEFORM) {
-            // It's a target of desktop-first policy.
-            return true;
         }
 
         if (taskDisplayArea.inFreeformWindowingMode()) {
