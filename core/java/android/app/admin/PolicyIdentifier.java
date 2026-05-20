@@ -56,6 +56,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -364,6 +365,7 @@ public final class PolicyIdentifier<T> {
      * <p>When a package is removed from this list, the role will be removed from the package as
      * well.
      */
+    @SystemApi
     @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
     @NonNull
     @ListOfPackagePolicyDefinition(
@@ -375,8 +377,9 @@ public final class PolicyIdentifier<T> {
                             requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL,
                             allowedDpcTypes =
                                     @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
