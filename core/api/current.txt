@@ -40217,6 +40217,84 @@ package android.provider {
     field public static final String SIZE = "_size";
   }
 
+  @FlaggedApi("android.provider.enable_people_contract") public final class PeopleContract {
+    field public static final String AUTHORITY = "com.android.people";
+    field @NonNull public static final android.net.Uri AUTHORITY_URI;
+    field public static final String QUERY_ARG_PACKAGE = "android:query-arg-package";
+    field public static final String QUERY_ARG_QUERIES = "android:query-arg-queries";
+    field public static final String QUERY_ARG_SELECTION_TYPE = "android:query-arg-selection-type";
+    field public static final String QUERY_ARG_SELECTION_VALUE = "android:query-arg-selection-value";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Capability {
+    field public static final int TEXT_REACHABILITY = 4; // 0x4
+    field public static final int VIDEO_REACHABILITY = 2; // 0x2
+    field public static final int VOICE_REACHABILITY = 1; // 0x1
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Directory {
+    method public static boolean notifyChange(@NonNull android.content.Context, @NonNull android.net.Uri, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal);
+    field @NonNull public static final android.net.Uri CONTENT_URI;
+    field public static final String DIRECTORY_AUTHORITY = "authority";
+    field public static final String DIRECTORY_METADATA = "android.content.PeopleDirectory";
+    field public static final String PACKAGE_NAME = "package_name";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Groups {
+    field @NonNull public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_group";
+    field @NonNull public static final android.net.Uri CONTENT_LOOKUP_URI;
+    field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_groups";
+    field @NonNull public static final android.net.Uri CONTENT_URI;
+    field public static final String DISPLAY_NAME = "display_name";
+    field public static final String LOOKUP_KEY = "lookup_key";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Groups.Query {
+    field public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Groups.Query.Builder {
+    ctor public PeopleContract.Groups.Query.Builder();
+    method @NonNull public android.provider.PeopleContract.Groups.Query.Builder addLookupQuery(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public android.os.Bundle build();
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Intents {
+    field public static final String ACTION_START_PEOPLE_INTERACTION = "android.provider.action.START_PEOPLE_INTERACTION";
+    field public static final String EXTRA_PEOPLE_INTERACTION_TYPE = "android.provider.extra.PEOPLE_INTERACTION_TYPE";
+    field public static final String EXTRA_PEOPLE_LOOKUP_URI = "android.provider.extra.PEOPLE_LOOKUP_URI";
+    field public static final String PEOPLE_INTERACTION_TYPE_MESSAGE = "com.android.people.PEOPLE_INTERACTION_TYPE_MESSAGE";
+    field public static final String PEOPLE_INTERACTION_TYPE_VIDEO = "com.android.people.PEOPLE_INTERACTION_TYPE_VIDEO";
+    field public static final String PEOPLE_INTERACTION_TYPE_VOICE = "com.android.people.PEOPLE_INTERACTION_TYPE_VOICE";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Persons {
+    field public static final String CAPABILITY = "capability";
+    field @NonNull public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_person";
+    field @NonNull public static final android.net.Uri CONTENT_LOOKUP_URI;
+    field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_persons";
+    field @NonNull public static final android.net.Uri CONTENT_URI;
+    field public static final String DISPLAY_NAME = "display_name";
+    field public static final String LOOKUP_KEY = "lookup_key";
+    field public static final String PHOTO_URI = "photo_uri";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Persons.Query {
+    field public static final String SELECTION_TYPE_EMAIL = "selection-type-email";
+    field public static final String SELECTION_TYPE_GROUP_LOOKUP_KEY = "selection-type-group-lookup-key";
+    field public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
+    field public static final String SELECTION_TYPE_PHONE = "selection-type-phone";
+  }
+
+  @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Persons.Query.Builder {
+    ctor public PeopleContract.Persons.Query.Builder();
+    method @NonNull public android.provider.PeopleContract.Persons.Query.Builder addEmailQuery(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public android.provider.PeopleContract.Persons.Query.Builder addGroupQuery(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public android.provider.PeopleContract.Persons.Query.Builder addLookupQuery(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public android.provider.PeopleContract.Persons.Query.Builder addPhoneQuery(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public android.os.Bundle build();
+  }
+
   public class SearchRecentSuggestions {
     ctor public SearchRecentSuggestions(android.content.Context, String, int);
     method public void clearHistory();
