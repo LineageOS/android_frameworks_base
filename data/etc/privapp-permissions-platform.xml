@@ -252,6 +252,7 @@ applications that come with the platform
     <privapp-permissions package="com.android.server.security.authenticationpolicy">
         <permission name="android.permission.INTERACT_ACROSS_USERS"/>
         <permission name="android.permission.MANAGE_SECURE_LOCK_DEVICE"/>
+        <permission name="android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES" />
         <permission name="android.permission.SET_BIOMETRIC_DIALOG_ADVANCED"/>
         <permission name="android.permission.USE_BIOMETRIC"/>
         <permission name="android.permission.USE_BIOMETRIC_INTERNAL"/>
@@ -519,6 +520,7 @@ applications that come with the platform
         <permission name="android.permission.MANAGE_BIOMETRIC" />
         <!-- Permission required for CTS test - AuthenticationPolicyManagerTest -->
         <permission name="android.permission.MANAGE_SECURE_LOCK_DEVICE" />
+        <permission name="android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES" />
         <!-- Permissions required for CTS test - CtsContactsProviderTestCases -->
         <permission name="android.contacts.permission.MANAGE_SIM_ACCOUNTS" />
         <!-- Permissions required for CTS test - CtsHdmiCecHostTestCases -->

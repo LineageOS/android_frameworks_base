@@ -135,5 +135,6 @@ flag {
     name: "agent_auth_xdevice_token"
     namespace: "biometrics_framework"
     description: "Feature flag for xdevice auth token APIs initially targeted at gating automation APIs"
+    is_exported: true
     bug: "436918571"
 }
