@@ -211,6 +211,14 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "manage_displays_role_permission"
+    is_exported: true
+    description: "Modify MANAGE_DISPLAYS permission to signature|role"
+    bug: "506210829"
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "respect_display_phase_in_modifiers"
     description: "Respect PHASE_DISPLAY in DesktopModeLaunchParamsModifier and CarLaunchParamsModifierUpdatableImpl to avoid unnecessary calculations."
     bug: "509758732"
