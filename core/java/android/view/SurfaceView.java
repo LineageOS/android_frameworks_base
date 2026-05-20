@@ -2044,7 +2044,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     Log.d(TAG, String.format(
                             "%d updateSurfacePosition RenderWorker, frameNr = %d, "
                                     + "position = [%d, %d, %d, %d] clip = [%d, %d, %d, %d] "
-                                    + "surfaceSize = %dx%d renderNodeSize = %d%d"
+                                    + "surfaceSize = %dx%d renderNodeSize = %dx%d "
                                     + "shouldDisableClip = %b",
                             System.identityHashCode(SurfaceView.this), frameNumber,
                             left, top, right, bottom, clipLeft, clipTop, clipRight, clipBottom,
