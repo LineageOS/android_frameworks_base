@@ -63,6 +63,8 @@ interface NativeInputManagerService {
 
     void setAxisRemappingForDevice(int deviceId, int[] fromAxisIds, int[] toAxisIds);
 
+    void requestPolicyInterceptionForButtons(int deviceId, int buttonMask);
+
     boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes, boolean[] keyExists);
 
     int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode);
@@ -422,6 +424,9 @@ interface NativeInputManagerService {
         @Override
         public native void setAxisRemappingForDevice(int deviceId, int[] fromAxisIds,
                 int[] toAxisIds);
+
+        @Override
+        public native void requestPolicyInterceptionForButtons(int deviceId, int buttonMask);
 
         @Override
         public native boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes,

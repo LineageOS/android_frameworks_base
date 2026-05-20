@@ -2629,6 +2629,12 @@ static void nativeSetAxisRemappingForDevice(JNIEnv* env, jobject nativeImplObj, 
     im->setAxisRemappingForDevice(deviceId, axisRemapping);
 }
 
+static void nativeRequestPolicyInterceptionForButtons(JNIEnv* env, jobject nativeImplObj,
+                                                      jint deviceId, jint buttons) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    im->getInputManager()->requestPolicyInterceptionForButtons(deviceId, buttons);
+}
+
 static jboolean nativeHasKeys(JNIEnv* env, jobject nativeImplObj, jint deviceId, jint sourceMask,
                               jintArray keyCodes, jbooleanArray outFlags) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
@@ -3728,6 +3734,8 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setKeyRemappingForDevice", "(I[I[I)V", (void*)nativeSetKeyRemappingForDevice},
         {"setKeyToAxisRemappingForDevice", "(I[I[I)V", (void*)nativeSetKeyToAxisRemappingForDevice},
         {"setAxisRemappingForDevice", "(I[I[I)V", (void*)nativeSetAxisRemappingForDevice},
+        {"requestPolicyInterceptionForButtons", "(II)V",
+         (void*)nativeRequestPolicyInterceptionForButtons},
         {"hasKeys", "(II[I[Z)Z", (void*)nativeHasKeys},
         {"getKeyCodeForKeyLocation", "(II)I", (void*)nativeGetKeyCodeForKeyLocation},
         {"createInputChannel", "(Ljava/lang/String;)Landroid/view/InputChannel;",
