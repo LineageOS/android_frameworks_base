@@ -49,6 +49,7 @@ import static com.android.server.wm.PendingRemoteAnimationRegistry.TIMEOUT_MS;
 import static com.android.server.wm.WindowContainer.alwaysTruePredicate;
 import static com.android.window.flags.Flags.balAsmOptInNullTopActivity;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
+import static com.android.window.flags.Flags.balUseCommonAllowlistedComponentLogic;
 import static com.android.window.flags.Flags.differentDisplayLaunchFocusRestriction;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
@@ -1308,13 +1309,18 @@ public class BackgroundActivityStartController {
         return BalVerdict.BLOCK;
     };
 
-    private final BalExemptionCheck mCheckCallerIsAllowlistedComponent = state -> {
+    private final BalExemptionCheck mCheckCallerIsAllowlistedComponent = state ->
+            checkAllowlistedComponent(state.mCallingUid, state.mCallingPackage,
+                    state.mIsCallingUidPersistentSystemProcess);
+
+    private BalVerdict checkAllowlistedComponent(int uid, String packageName,
+            boolean isPersistentSystemProcess) {
         // Always allow home application to start activities.
-        if (isHomeApp(state.mCallingUid, state.mCallingPackage)) {
+        if (isHomeApp(uid, packageName)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Home app").allowNewTask();
         }
 
-        final int callingAppId = UserHandle.getAppId(state.mCallingUid);
+        final int callingAppId = UserHandle.getAppId(uid);
         // IME should always be allowed to start activity, like IME settings.
         final WindowState imeWindow = getService().mRootWindowContainer.getCurrentImeWindow();
         if (imeWindow != null && callingAppId == imeWindow.getUid()) {
@@ -1322,28 +1328,28 @@ public class BackgroundActivityStartController {
         }
 
         // don't abort if the callingUid is a persistent system process
-        if (state.mIsCallingUidPersistentSystemProcess) {
+        if (isPersistentSystemProcess) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT,
-                    "callingUid is persistent system process").allowNewTask();
+                    "Persistent system process").allowNewTask();
         }
 
         // don't abort if the caller has the same uid as the recents component
-        if (getSupervisor().mRecentTasks.isCallerRecents(state.mCallingUid)) {
+        if (getSupervisor().mRecentTasks.isCallerRecents(uid)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Recents Component")
                     .allowNewTask();
         }
         // don't abort if the callingUid is the device owner
-        if (getService().isDeviceOwner(state.mCallingUid)) {
+        if (getService().isDeviceOwner(uid)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Device Owner").allowNewTask();
         }
         // don't abort if the callingUid is a affiliated profile owner
-        if (getService().isAffiliatedProfileOwner(state.mCallingUid)) {
+        if (getService().isAffiliatedProfileOwner(uid)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Affiliated Profile Owner")
                     .allowNewTask();
         }
         // don't abort if the callingUid has companion device
-        final int callingUserId = UserHandle.getUserId(state.mCallingUid);
-        if (getService().isAssociatedCompanionApp(callingUserId, state.mCallingUid)) {
+        final int callingUserId = UserHandle.getUserId(uid);
+        if (getService().isAssociatedCompanionApp(callingUserId, uid)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Companion App").allowNewTask();
         }
         return BalVerdict.BLOCK;
@@ -1485,6 +1491,10 @@ public class BackgroundActivityStartController {
     };
 
     private final BalExemptionCheck mCheckRealCallerAllowlistedComponent = state -> {
+        if (balUseCommonAllowlistedComponentLogic()) {
+            return checkAllowlistedComponent(state.mRealCallingUid, state.mRealCallingPackage,
+                    state.mIsRealCallingUidPersistentSystemProcess);
+        }
         // don't abort if the realCallingUid is an associated companion app
         if (getService().isAssociatedCompanionApp(
                 UserHandle.getUserId(state.mRealCallingUid), state.mRealCallingUid)) {
