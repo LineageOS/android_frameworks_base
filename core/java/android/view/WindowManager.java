@@ -7095,7 +7095,7 @@ public interface WindowManager extends ViewManager {
     @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    @RequiresPermission(permission.MANAGE_DISPLAYS)
+    @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     default void setDisplayEngagementMode(
             int displayId, @EngagementModeFlags int engagementModeFlags) {
         throw new UnsupportedOperationException("setDisplayEngagementMode is not implemented");
@@ -7237,7 +7237,7 @@ public interface WindowManager extends ViewManager {
     @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @SystemApi
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    @RequiresPermission(permission.MANAGE_DISPLAYS)
+    @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     default void addEngagementControlRequestConsumer(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<EngagementControlRequest> consumer) {
@@ -7254,7 +7254,7 @@ public interface WindowManager extends ViewManager {
     @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @SystemApi
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    @RequiresPermission(permission.MANAGE_DISPLAYS)
+    @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     default void removeEngagementControlRequestConsumer(
             @NonNull Consumer<EngagementControlRequest> consumer) {
         throw new UnsupportedOperationException(
