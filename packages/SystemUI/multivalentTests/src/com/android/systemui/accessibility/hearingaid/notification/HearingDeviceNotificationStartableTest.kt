@@ -117,7 +117,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
                     R.string.accessibility_hearing_device_left_right_battery_level,
                     "50%",
                     "60%",
-                )
+                ) + " • " + context.getString(R.string.quick_settings_bluetooth_device_connected)
             assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
                 .isEqualTo(expectedMessage)
         }
@@ -136,7 +136,9 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
             val notification = notificationCaptor.firstValue
             val expectedMessage =
-                context.getString(R.string.accessibility_hearing_device_left_battery_level, "50%")
+                context.getString(R.string.accessibility_hearing_device_left_battery_level, "50%") +
+                    " • " +
+                    context.getString(R.string.quick_settings_bluetooth_device_connected)
             assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
                 .isEqualTo(expectedMessage)
         }
@@ -155,7 +157,10 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
             val notification = notificationCaptor.firstValue
             val expectedMessage =
-                context.getString(R.string.accessibility_hearing_device_right_battery_level, "60%")
+                context.getString(
+                    R.string.accessibility_hearing_device_right_battery_level,
+                    "60%",
+                ) + " • " + context.getString(R.string.quick_settings_bluetooth_device_connected)
             assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
                 .isEqualTo(expectedMessage)
         }
@@ -189,8 +194,12 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             val notificationCaptor = argumentCaptor<Notification>()
             verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
             val notification = notificationCaptor.firstValue
-            assertThat(notification.extras.getString(Notification.EXTRA_SUB_TEXT))
-                .isEqualTo(context.getString(R.string.quick_settings_hearing_devices_connected))
+            val expectedMessage =
+                context.getString(R.string.accessibility_hearing_device_battery_level, "50%") +
+                    " • " +
+                    context.getString(R.string.quick_settings_hearing_devices_connected)
+            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
+                .isEqualTo(expectedMessage)
         }
 
     @Test
@@ -208,8 +217,12 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             val notificationCaptor = argumentCaptor<Notification>()
             verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
             val notification = notificationCaptor.firstValue
-            assertThat(notification.extras.getString(Notification.EXTRA_SUB_TEXT))
-                .isEqualTo(context.getString(R.string.quick_settings_bluetooth_device_connected))
+            val expectedMessage =
+                context.getString(R.string.accessibility_hearing_device_battery_level, "50%") +
+                    " • " +
+                    context.getString(R.string.quick_settings_bluetooth_device_connected)
+            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
+                .isEqualTo(expectedMessage)
         }
 
     @Test
