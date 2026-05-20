@@ -362,6 +362,7 @@ import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.StorageManagerInternal;
+import com.android.server.SystemServiceManager;
 import com.android.server.UiThread;
 import com.android.server.Watchdog;
 import com.android.server.am.ActivityManagerService;
@@ -4308,6 +4309,11 @@ public class WindowManagerService extends IWindowManager.Stub
      */
     public void moveUserToForeground(@UserIdInt int newUserId, UserState uss, String reason) {
         boolean homeInFront = mAtmService.mInternal.switchUser(newUserId, uss);
+        if (!LocalServices.getService(SystemServiceManager.class).isBootCompleted()) {
+            Slog.i(TAG_WM, "#moveUserToForeground - Boot is not complete yet, returning early "
+                    + "to prevent duplicate HOME intent launch during HSUM boot.");
+            return;
+        }
         if (homeInFront) {
             mAtmService.mInternal.startHomeActivity(newUserId, reason);
         } else {
