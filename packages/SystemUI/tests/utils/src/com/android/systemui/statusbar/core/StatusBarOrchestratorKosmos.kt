@@ -29,6 +29,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.mockDemoModeController
 import com.android.systemui.plugins.mockPluginDependencyProvider
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.shade.mockShadeSurface
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.data.repository.lightBarControllerStore
@@ -77,10 +78,12 @@ val Kosmos.statusBarIconRefreshPerDisplayRepository by
         }
     }
 
+var Kosmos.statusBarOrchestratorDisplayId by Kosmos.Fixture { applicationContext.displayId }
+
 val Kosmos.statusBarOrchestrator by
     Kosmos.Fixture {
         StatusBarOrchestrator(
-            applicationContext.displayId,
+            statusBarOrchestratorDisplayId,
             applicationCoroutineScope,
             fakeStatusBarWindowStatePerDisplayRepository,
             fakeStatusBarModePerDisplayRepository,
@@ -92,6 +95,7 @@ val Kosmos.statusBarOrchestrator by
             mockDemoModeController,
             mockPluginDependencyProvider,
             mockNotificationRemoteInputManager,
+            shadeDisplaysInteractor,
             mockShadeSurface,
             bubblesOptional,
             dumpManager,

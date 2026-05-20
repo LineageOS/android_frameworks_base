@@ -29,6 +29,7 @@ import com.android.systemui.plugins.PluginDependencyProvider
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.shade.ShadeSurface
+import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.statusbar.AutoHideUiElement
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.data.model.StatusBarMode
@@ -38,6 +39,7 @@ import com.android.systemui.statusbar.phone.AutoHideController
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.phone.PhoneStatusBarTransitions
 import com.android.systemui.statusbar.phone.PhoneStatusBarViewController
+import com.android.systemui.statusbar.phone.shared.FixMultiDisplayAutoHide
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.data.repository.StatusBarWindowStatePerDisplayRepository
 import com.android.systemui.statusbar.window.shared.model.StatusBarWindowState
@@ -75,7 +77,8 @@ constructor(
     @Assisted private val autoHideController: AutoHideController,
     private val demoModeController: DemoModeController,
     private val pluginDependencyProvider: PluginDependencyProvider,
-    private val remoteInputManager: NotificationRemoteInputManager,
+    private val notificationRemoteInputManager: NotificationRemoteInputManager,
+    private val shadeDisplaysInteractor: ShadeDisplaysInteractor,
     private val shadeSurface: ShadeSurface,
     private val bubblesOptional: Optional<Bubbles>,
     private val dumpManager: DumpManager,
@@ -158,6 +161,12 @@ constructor(
             Triple(it.barTransitions, it.statusBarMode, it.isTransientShown)
         }
 
+    private val isShadeOnCurrentDisplay
+        get() = shadeDisplaysInteractor.displayId.value == displayId
+
+    private val isNotificationInputActiveOnCurrentDisplay
+        get() = isShadeOnCurrentDisplay && notificationRemoteInputManager.isRemoteInputActive
+
     /** Starts status bar orchestration. To be called when status bar is created. */
     fun start() {
         startJob =
@@ -230,7 +239,11 @@ constructor(
                 override fun synchronizeState() {}
 
                 override fun shouldHideOnTouch(): Boolean {
-                    return !remoteInputManager.isRemoteInputActive
+                    return if (FixMultiDisplayAutoHide.isEnabled) {
+                        !isNotificationInputActiveOnCurrentDisplay
+                    } else {
+                        !notificationRemoteInputManager.isRemoteInputActive
+                    }
                 }
 
                 override fun isVisible(): Boolean {
