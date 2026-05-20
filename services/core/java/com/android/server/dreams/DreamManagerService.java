@@ -1111,11 +1111,21 @@ public final class DreamManagerService extends SystemService {
         return TextUtils.equals(componentName.getPackageName(), packageName);
     }
 
-    private void setDreamComponentsForUser(int userId, ComponentName[] componentNames) {
+    @VisibleForTesting
+    void setDreamComponentsForUser(int userId, ComponentName[] componentNames) {
         Settings.Secure.putStringForUser(mContext.getContentResolver(),
                 Settings.Secure.SCREENSAVER_COMPONENTS,
                 DreamComponentNameUtils.toCommaSeparatedString(componentNames),
                 userId);
+
+        // Fallback: If the last active screensaver package is uninstalled or cleared by a device
+        // policy, we disable the screensaver master toggle so the device doesn't enter an invalid
+        // state.
+        if (dreamsSwitcher() && (componentNames == null || componentNames.length == 0)) {
+            Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.SCREENSAVER_ENABLED, 0, userId);
+            mPowerManagerInternal.updateSettings();
+        }
     }
 
     @VisibleForTesting
