@@ -1175,6 +1175,17 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionAdjustVolume(mMediaDevice1)
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
+    fun connectDevice_triggersLogInteractionSelectDevice() {
+        val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
+        mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+
+        mMediaSwitchingController.connectDevice(mMediaDevice1)
+
+        verify(spyMediaOutputMetricLogger).logInteractionSelectDevice(mMediaDevice1)
+    }
+
     @Test
     fun getSessionVolumeMax_triggersFromLocalMediaManager() {
         mMediaSwitchingController.getSessionVolumeMax()

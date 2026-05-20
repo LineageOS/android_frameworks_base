@@ -635,6 +635,9 @@ constructor(
             return
         }
 
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionSelectDevice(device)
+        }
         mMetricLogger.updateOutputEndPoints(getCurrentConnectedMediaDevice(), device)
         mBackgroundExecutor.execute {
             mLocalMediaManager.connectDevice(
