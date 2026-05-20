@@ -1380,12 +1380,12 @@ private fun AvailableTileGridCell(
             Box(
                 Modifier.then(draggableModifier)
                     .fillMaxSize()
+                    .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
                     .indication(
                         interactionSource = interactionSource,
                         indication =
                             ripple(focusRingShape = RoundedCornerShape(InactiveTileCornerRadius)),
                     )
-                    .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
