@@ -840,7 +840,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     public void handOverApplications() {
         Binder.withCleanCallingIdentity(
                 () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId));
-        close(CLOSE_REASON_SESSION_EMPTY);
+        close(CLOSE_REASON_CALLER_INITIATED);
     }
 
     @Override

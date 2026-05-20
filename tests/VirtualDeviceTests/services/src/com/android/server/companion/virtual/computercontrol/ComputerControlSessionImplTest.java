@@ -1766,7 +1766,7 @@ public class ComputerControlSessionImplTest {
         mSession.handOverApplications();
         waitForIdle();
 
-        verify(mLifecycleCallback).onClosed(CLOSE_REASON_SESSION_EMPTY);
+        verify(mLifecycleCallback).onClosed(CLOSE_REASON_CALLER_INITIATED);
     }
 
     @Test
