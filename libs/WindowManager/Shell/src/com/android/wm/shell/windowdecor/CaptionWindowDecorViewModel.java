@@ -392,7 +392,11 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
         private final int mDisplayId;
 
         private int mDragPointerId = -1;
+        // Tracks if user physically dragged past touch slop.
         private boolean mIsDragging;
+        // Tracks if WM drag session started. Can be true even if user hasn't moved
+        // (mIsDragging is false).
+        private boolean mDragPositioningStarted;
 
         private CaptionTouchEventListener(
                 RunningTaskInfo taskInfo,
@@ -505,6 +509,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                     mDragPositioningCallback.onDragPositioningStart(
                             0 /* ctrlType */, e.getDisplayId(), e.getRawX(0), e.getRawY(0),
                             getInputMethodFromMotionEvent(e));
+                    mDragPositioningStarted = true;
                     mIsDragging = false;
                     return false;
                 }
@@ -528,6 +533,10 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                         mDragPointerId = e.getPointerId(0);
                     }
                     final int dragPointerIdx = e.findPointerIndex(mDragPointerId);
+                    if (!mDragPositioningStarted) {
+                        return false;
+                    }
+                    mDragPositioningStarted = false;
                     final Rect newTaskBounds = mDragPositioningCallback.onDragPositioningEnd(
                             e.getDisplayId(),
                             e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx));
