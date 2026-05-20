@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_DEFAULT;
 import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
+
 import static com.android.server.devicepolicy.DevicePolicyManagerService.multiuserManagedDeviceProvisioningStateToString;
 
 import android.annotation.Nullable;
@@ -74,6 +75,7 @@ class OwnersData {
     private static final String TAG_DEVICE_OWNER_PROTECTED_PACKAGES =
             "device-owner-protected-packages";
     private static final String TAG_POLICY_ENGINE_MIGRATION = "policy-engine-migration";
+    private static final String TAG_DEVICE_CONTROLLER_PACKAGE = "device-controller-package";
 
     private static final String ATTR_NAME = "name";
     private static final String ATTR_PACKAGE = "package";
@@ -164,6 +166,9 @@ class OwnersData {
 
     boolean mPoliciesMigratedPostUpdate = false;
 
+    @Nullable
+    String mDeviceControllerPackage;
+
     OwnersData(PolicyPathProvider pathProvider) {
         mPathProvider = pathProvider;
     }
@@ -222,6 +227,7 @@ class OwnersData {
             + mMultiuserManagedDeviceProvisioningState
             + " (" + multiuserManagedDeviceProvisioningStateToString(
                     mMultiuserManagedDeviceProvisioningState) +")");
+            pw.println("Device Controller Package: " + mDeviceControllerPackage);
             needBlank = true;
         }
         if (mSystemUpdatePolicy != null) {
@@ -433,6 +439,12 @@ class OwnersData {
                 out.attributeInt(null, ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
                         mMultiuserManagedDeviceProvisioningState);
                 out.endTag(null, TAG_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE);
+
+                if (mDeviceControllerPackage != null) {
+                    out.startTag(null, TAG_DEVICE_CONTROLLER_PACKAGE);
+                    out.attribute(null, ATTR_PACKAGE, mDeviceControllerPackage);
+                    out.endTag(null, TAG_DEVICE_CONTROLLER_PACKAGE);
+                }
             }
 
             if (!mDeviceOwnerTypes.isEmpty()) {
@@ -532,6 +544,9 @@ class OwnersData {
                             parser.getAttributeInt(null,
                             ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
                                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
+                    break;
+                case TAG_DEVICE_CONTROLLER_PACKAGE:
+                    mDeviceControllerPackage = parser.getAttributeValue(null, ATTR_PACKAGE);
                     break;
                 case TAG_DEVICE_OWNER_CONTEXT: {
                     mDeviceOwnerUserId =

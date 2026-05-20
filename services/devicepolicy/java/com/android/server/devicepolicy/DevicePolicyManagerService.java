@@ -9649,7 +9649,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.getOwners().setDeviceManaged(false);
             mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
-            mDeviceAdmins.getOwners().writeDeviceOwner();
+            mDeviceAdmins.getOwners().setDeviceControllerPackageName(null);
             if (Flags.managedDeviceDefinitionExtended()) {
                 invalidateBinderCaches();
             }
@@ -22404,12 +22404,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
         enableAndSetActiveAdmin(UserHandle.USER_SYSTEM, UserHandle.USER_SYSTEM, deviceAdmin);
 
-        mDeviceAdmins.getOwners().setDeviceManaged(true);
-        mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
-                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
-        mDeviceAdmins.getOwners().writeDeviceOwner();
-        if (Flags.managedDeviceDefinitionExtended()) {
-            invalidateBinderCaches();
+        synchronized (getLockObject()) {
+            mDeviceAdmins.getOwners().setDeviceManaged(true);
+            mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
+                    MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+            mDeviceAdmins.getOwners().setDeviceControllerPackageName(
+                    provisioningParams.deviceControllerPackageName);
+            if (Flags.managedDeviceDefinitionExtended()) {
+                invalidateBinderCaches();
+            }
         }
 
         onProvisionMultiuserManagedDeviceCompleted(provisioningParams);

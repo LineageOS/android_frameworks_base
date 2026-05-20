@@ -54,7 +54,6 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.File;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -481,6 +480,13 @@ class Owners {
         }
     }
 
+    void setDeviceControllerPackageName(@Nullable String packageName) {
+        synchronized (mData) {
+            mData.mDeviceControllerPackage = packageName;
+            writeDeviceOwner();
+        }
+    }
+
     boolean isDeviceOwnerUserId(int userId) {
         synchronized (mData) {
             return mData.mDeviceOwner != null && mData.mDeviceOwnerUserId == userId;
@@ -588,14 +594,13 @@ class Owners {
      * Returns the package name of the device controller, if it exists.
      */
     @Nullable
-    private String getDeviceControllerPackage() {
+    String getDeviceControllerPackage() {
         if (!Flags.multiUserManagementDeviceProvisioning()) {
             return null;
         }
-        List<String> deviceControllerPackages = mRoleManager.getRoleHoldersAsUser(
-                RoleManager.ROLE_DEVICE_CONTROLLER, UserHandle.of(UserHandle.USER_SYSTEM));
-        // There can only be one device controller package.
-        return deviceControllerPackages.isEmpty() ? null : deviceControllerPackages.get(0);
+        synchronized (mData) {
+            return mData.mDeviceControllerPackage;
+        }
     }
 
 

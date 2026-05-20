@@ -23,13 +23,17 @@ import static android.app.admin.SystemUpdatePolicy.TYPE_INSTALL_WINDOWED;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.os.IpcDataCache;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -47,6 +51,9 @@ public class OwnersTest extends DpmTestBase {
     private static final int TEST_PO_USER = 10;
     private static final String TESTDPC_PACKAGE = "com.afwsamples.testdpc";
     private final DeviceStateCache mDeviceStateCache = new DeviceStateCache();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -129,6 +136,32 @@ public class OwnersTest extends DpmTestBase {
                 TESTDPC_PACKAGE, DEVICE_OWNER_TYPE_DEFAULT, /* isAdminTestOnly= */ false);
         assertThat(owners.getDeviceOwnerType(TESTDPC_PACKAGE))
                 .isEqualTo(DEVICE_OWNER_TYPE_FINANCED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testDeviceControllerPackage() throws Exception {
+        final Owners owners = makeOwners();
+        owners.load(); // Load empty
+
+        assertThat(owners.getDeviceControllerPackage()).isNull();
+
+        owners.setDeviceControllerPackageName("com.example.controller");
+        assertThat(owners.getDeviceControllerPackage()).isEqualTo("com.example.controller");
+
+        // Reload to verify persistence
+        final Owners owners2 = makeOwners();
+        owners2.load();
+        assertThat(owners2.getDeviceControllerPackage()).isEqualTo("com.example.controller");
+
+        // Clear it
+        owners2.setDeviceControllerPackageName(null);
+        assertThat(owners2.getDeviceControllerPackage()).isNull();
+
+        // Reload to verify cleared
+        final Owners owners3 = makeOwners();
+        owners3.load();
+        assertThat(owners3.getDeviceControllerPackage()).isNull();
     }
 
     private Owners makeOwners() {
