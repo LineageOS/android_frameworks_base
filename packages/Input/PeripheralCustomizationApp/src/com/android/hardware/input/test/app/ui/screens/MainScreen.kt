@@ -16,22 +16,31 @@
 
 package com.android.hardware.input.test.app.ui.screens
 
+import android.app.AppOpsManager
 import android.content.Context
+import android.content.Intent
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
+import android.net.Uri
+import android.os.Process
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.android.hardware.input.test.app.CustomizableTriggers
 import com.android.hardware.input.test.app.model.ActionOption
 import com.android.hardware.input.test.app.model.InputDeviceInfo
@@ -60,6 +69,30 @@ fun MainScreen() {
     var selectedDevice by remember { mutableStateOf<InputDeviceInfo?>(null) }
     var selectedTrigger by remember { mutableStateOf<TriggerOption?>(null) }
     var mappings by remember { mutableStateOf(listOf<Mapping>()) }
+    var showPermissionDialog by remember { mutableStateOf(false) }
+
+    val hasPermission = { ctx: Context ->
+        val appOps = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode =
+            appOps.checkOpRawNoThrow(
+                "android:manage_peripheral_customization",
+                Process.myUid(),
+                ctx.packageName,
+                ctx.attributionTag,
+            )
+        mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    val windowInfo = LocalWindowInfo.current
+
+    LaunchedEffect(windowInfo.isWindowFocused) {
+        if (windowInfo.isWindowFocused) {
+            val permitted = hasPermission(context)
+            if (selectedDevice != null && permitted) {
+                currentScreen = Screen.Details
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         val listener =
@@ -137,7 +170,11 @@ fun MainScreen() {
                     deviceList = availableDevices,
                     onDeviceClick = {
                         selectedDevice = it
-                        currentScreen = Screen.Details
+                        if (hasPermission(context)) {
+                            currentScreen = Screen.Details
+                        } else {
+                            showPermissionDialog = true
+                        }
                     },
                 )
 
@@ -205,6 +242,47 @@ fun MainScreen() {
                     },
                     onBack = { currentScreen = Screen.Trigger },
                 )
+        }
+
+        if (showPermissionDialog) {
+            val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
+            val deviceName = selectedDevice?.name ?: "Unknown Device"
+            AlertDialog(
+                onDismissRequest = {
+                    showPermissionDialog = false
+                    selectedDevice = null
+                },
+                title = { Text("$appName needs access to your $deviceName") },
+                text = {
+                    Text(
+                        "$appName needs permission to change how your input devices behave. You can turn on access in Settings."
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showPermissionDialog = false
+                            val intent =
+                                Intent("android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION").apply {
+                                    data = Uri.fromParts("package", context.packageName, null)
+                                }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Text("Settings")
+                    }
+                },
+                dismissButton = {
+                    Button(
+                        onClick = {
+                            showPermissionDialog = false
+                            selectedDevice = null
+                        }
+                    ) {
+                        Text("Cancel")
+                    }
+                },
+            )
         }
     }
 }
