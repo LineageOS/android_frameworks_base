@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.shade.ui.composable.ShadeHeader.Dimensions.ChipMinimumHeight
 import com.android.systemui.shade.ui.composable.ShadeHeader.Dimensions.ChipPaddingHorizontal
 import com.android.systemui.shade.ui.composable.ShadeHeader.Dimensions.ChipPaddingVertical
 
@@ -141,20 +143,24 @@ fun ShadeHighlightChip(
     // Wrapper for the rounded chip, intended to increase the click target.
     Box(
         modifier =
-            if (isClickable)
+            if (isClickable) {
                 Modifier.clickableWithoutFocus(
                         interactionSource = interactionSource,
                         indication = null, // The indication is applied in the Row below instead.
                         onClick = onClick,
                     )
                     .then(clickTargetModifier)
-            else clickTargetModifier
+            } else {
+                clickTargetModifier
+            }
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = horizontalArrangement,
             modifier =
-                modifier.align(Alignment.CenterStart).thenIf(isClickable) {
+                modifier.heightIn(min = ChipMinimumHeight).align(Alignment.CenterStart).thenIf(
+                    isClickable
+                ) {
                     Modifier.clip(CircleShape)
                         .indication(
                             interactionSource = interactionSource,
