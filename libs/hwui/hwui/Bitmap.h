@@ -269,6 +269,8 @@ private:
     static size_t mTotalBitmapCount;
     void traceBitmapCreate();
     void traceBitmapDelete();
+
+    void initOoprNode();
 };
 
 }  // namespace android

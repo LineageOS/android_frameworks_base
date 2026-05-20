@@ -74,13 +74,37 @@ public class IPCVriActivity extends Activity {
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // 1. Hardware Bitmap
-        addLabel(content, "Hardware Bitmap:");
+        // 1. Bitmaps
+        addLabel(content, "Hardware, Ashmem, Heap Bitmaps:");
+        LinearLayout bitmapRow = new LinearLayout(this);
+        bitmapRow.setOrientation(LinearLayout.HORIZONTAL);
+        bitmapRow.setGravity(Gravity.START);
+
         Bitmap fractal = createFractalBitmap(256, 256);
-        Bitmap hwFractal = fractal.copy(Bitmap.Config.HARDWARE, false);
-        ImageView iv = new ImageView(this);
-        iv.setImageBitmap(hwFractal);
-        content.addView(iv, new LinearLayout.LayoutParams(256, 256));
+
+        int padding = 10;
+
+        // Helper to add bitmap
+        java.util.function.BiConsumer<Bitmap, String> addBitmap = (bitmap, desc) -> {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(bitmap);
+            iv.setContentDescription(desc);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(256, 256);
+            params.setMargins(padding, padding, padding, padding);
+            bitmapRow.addView(iv, params);
+        };
+
+        // Hardware Bitmap
+        Bitmap hwBitmap = fractal.copy(Bitmap.Config.HARDWARE, false);
+        addBitmap.accept(hwBitmap, "HardwareBitmap");
+
+        // Ashmem (PixelStorageType::Ashmem)
+        addBitmap.accept(fractal.asShared(), "AshmemBitmap");
+
+        // Heap (PixelStorageType::Heap)
+        addBitmap.accept(fractal.copy(Bitmap.Config.ARGB_8888, false), "HeapBitmap");
+
+        content.addView(bitmapRow);
 
         // 2. Oval
         addLabel(content, "ShapeDrawable:");

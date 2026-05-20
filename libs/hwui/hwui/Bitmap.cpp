@@ -121,6 +121,14 @@ bool Bitmap::computeAllocationSize(size_t rowBytes, int height, size_t* size) {
            *size <= std::numeric_limits<int32_t>::max();
 }
 
+void Bitmap::initOoprNode() {
+#ifdef __ANDROID__
+    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+        oopr->createNode(getOoprNodeHandle());
+    }
+#endif
+}
+
 typedef sk_sp<Bitmap> (*AllocPixelRef)(size_t allocSize, const SkImageInfo& info, size_t rowBytes);
 
 static sk_sp<Bitmap> allocateBitmap(SkBitmap* bitmap, AllocPixelRef alloc) {
@@ -328,13 +336,7 @@ Bitmap::Bitmap(void* address, size_t size, const SkImageInfo& info, size_t rowBy
     mPixelStorage.heap.address = address;
     mPixelStorage.heap.size = size;
     traceBitmapCreate();
-
-#ifdef __ANDROID__
-    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        OoprNodeHandle handle = getOoprNodeHandle();
-        oopr->createNode(handle);
-    }
-#endif
+    initOoprNode();
 }
 
 Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
@@ -345,6 +347,7 @@ Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
     pixelRef.ref();
     mPixelStorage.wrapped.pixelRef = &pixelRef;
     traceBitmapCreate();
+    initOoprNode();
 }
 
 Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info, size_t rowBytes,
@@ -357,6 +360,7 @@ Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info
     mPixelStorage.ashmem.fd = fd;
     mPixelStorage.ashmem.size = mappedSize;
     traceBitmapCreate();
+    initOoprNode();
 }
 
 #ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
@@ -376,10 +380,10 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
                                                    mInfo.refColorSpace());
 
     traceBitmapCreate();
+    initOoprNode();
 
     if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
         OoprNodeHandle handle = getOoprNodeHandle();
-        oopr->createNode(handle);
         oopr->setNodeGraphicBuffer(handle, GraphicBuffer::fromAHardwareBuffer(buffer));
         oopr->bindSkImage(mImage, {handle, kOoprNodeImageIndex_Raw});
     }
@@ -407,18 +411,12 @@ Bitmap::~Bitmap() {
         case PixelStorageType::Heap:
             free(mPixelStorage.heap.address);
 #ifdef __ANDROID__
-            if (OoprClient::getInstance()->isEnabled()) {
-                OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
-            }
             // Use a purge that will not block for a long time.
             mallopt(M_PURGE_FAST, 0);
 #endif
             break;
         case PixelStorageType::Hardware:
-#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
-            if (OoprClient::getInstance()->isEnabled()) {
-                OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
-            }
+#ifdef __ANDROID__  // Layoutlib does not support hardware acceleration
             auto buffer = mPixelStorage.hardware.buffer;
             AHardwareBuffer_release(buffer);
             mPixelStorage.hardware.buffer = nullptr;
@@ -510,12 +508,10 @@ sk_sp<SkImage> Bitmap::makeImage() {
 #ifdef __ANDROID__
 
         if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-            if (mPixelStorageType == PixelStorageType::Heap) {
-                image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
-                OoprNodeHandle handle = getOoprNodeHandle();
-                oopr->setNodeHeapBitmap(handle, skiaBitmap);
-                oopr->bindSkImage(image, {handle, kOoprNodeImageIndex_Raw});
-            }
+            image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
+            OoprNodeHandle handle = getOoprNodeHandle();
+            oopr->setNodeHeapBitmap(handle, skiaBitmap);
+            oopr->bindSkImage(image, {handle, kOoprNodeImageIndex_Raw});
         } else {
             // pinnable images are only supported with the Ganesh GPU backend compiled in.
             image = SkImages::PinnableRasterFromBitmap(skiaBitmap);
