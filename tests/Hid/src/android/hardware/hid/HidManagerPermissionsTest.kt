@@ -23,7 +23,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.hardware.input.Flags.FLAG_HID_API
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -38,6 +40,7 @@ private const val TAG = "HidManagerPermissionsTest"
  * Build/Install/Run: atest HidTests:HidManagerPermissionsTest
  */
 @RunWith(AndroidJUnit4::class)
+@RequiresFlagsEnabled(FLAG_HID_API)
 class HidManagerPermissionsTest {
     @get:Rule val setFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
@@ -63,23 +66,90 @@ class HidManagerPermissionsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_HID_API)
     fun canEnumerateDevices_trueWhenAppOpAllowed() {
         modifyHidAccessAppOp(AppOpsManager.MODE_ALLOWED)
         assertTrue(hidManager.canEnumerateDevices())
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_HID_API)
     fun canEnumerateDevices_falseWhenAppOpIgnored() {
         modifyHidAccessAppOp(AppOpsManager.MODE_IGNORED)
         assertFalse(hidManager.canEnumerateDevices())
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_HID_API)
     fun canEnumerateDevices_falseWhenAppOpErrored() {
         modifyHidAccessAppOp(AppOpsManager.MODE_ERRORED)
         assertFalse(hidManager.canEnumerateDevices())
     }
+
+    @Test
+    fun binder_getDevices_appOpsAllowed() {
+        modifyHidAccessAppOp(AppOpsManager.MODE_ALLOWED)
+        val service =
+            IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
+        service.getDevices()
+    }
+
+    @Test
+    fun binder_getDevices_appOpsDenied_throwsSecurityException() {
+        modifyHidAccessAppOp(AppOpsManager.MODE_ERRORED)
+        val service =
+            IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
+        assertThrows(SecurityException::class.java) { service.getDevices() }
+    }
+
+    @Test
+    fun binder_open_appOpsAllowed() {
+        modifyHidAccessAppOp(AppOpsManager.MODE_ALLOWED)
+
+        val service =
+            IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
+        val dummyInfo = createDummyHidDeviceInfo()
+        val token = android.os.Binder()
+
+        try {
+            service.open(dummyInfo, context.getPackageName(), token)
+        } catch (e: android.os.ServiceSpecificException) {
+            assertEquals(IHidManager.ERROR_DEVICE_NOT_FOUND, e.errorCode)
+        }
+    }
+
+    @Test
+    fun binder_open_appOpsDenied_throwsSecurityException() {
+        modifyHidAccessAppOp(AppOpsManager.MODE_ERRORED)
+        val service =
+            IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
+        val dummyInfo = createDummyHidDeviceInfo()
+        val token = android.os.Binder()
+
+        assertThrows(SecurityException::class.java) {
+            service.open(dummyInfo, context.getPackageName(), token)
+        }
+    }
+
+    @Test
+    fun binder_open_spoofedPackageName_throwsSecurityException() {
+        modifyHidAccessAppOp(AppOpsManager.MODE_ALLOWED)
+
+        val service =
+            IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
+        val dummyInfo = createDummyHidDeviceInfo()
+        val token = android.os.Binder()
+
+        assertThrows(SecurityException::class.java) {
+            service.open(dummyInfo, "com.malicious.spoofed.package", token)
+        }
+    }
+
+    private fun createDummyHidDeviceInfo() =
+        HidDeviceInfo().apply {
+            name = "dummy"
+            vendorId = 0x1234
+            productId = 0x5678
+            physicalAddress = "1-1"
+            uniqueId = "serial123"
+            reportDescriptor = byteArrayOf(0x05, 0x01)
+            hidrawPath = "/dev/hidraw0"
+        }
 }
