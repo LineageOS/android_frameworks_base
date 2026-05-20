@@ -50,7 +50,7 @@ def addProperties(module, properties, update=False):
             if not update:
                 raise AttributeError(f"{k} already defined in module.")
             # Delete the key. We'll add it back in a moment (or not if v is None)
-            items = [i for i in items if i.name != k]
+            items = [i for i in items if i.name.value != k]
         if v is None:
             continue
         items.append(Property(Identifier(k), _to_bp_value(v)))

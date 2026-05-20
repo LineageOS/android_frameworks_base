@@ -113,6 +113,49 @@ class TestPodCreate(unittest.TestCase):
         self.assertTrue(self._has_module("dagger"))
         self.assertTrue(self._has_module("main"))
 
+    def test_CreateTestFixtures(self):
+        self._basic_create(["test-fixtures"])
+
+        self.assertTrue(self._has_module("fixtureFiles"))
+
+        module = self._get_module("fixtureFiles")
+
+        self.assertEqual(module.module_type, "filegroup")
+        self.assertEqual(module["name"].value, self._module_name("fixtureFiles"))
+
+    def test_CreatePreview(self):
+        self._basic_create(["preview"])
+
+        self.assertTrue(self._has_module("preview"))
+
+        module = self._get_module("preview")
+
+        self.assertEqual(module.module_type, "java_library")
+        self.assertEqual(module["name"].value, self._module_name("preview"))
+
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
+
+        self.assertIn("static_libs", module)
+        self.assertIn(self._module_name("main"), self._get_static_libs(module))
+
+    def test_CreateTest(self):
+        self._basic_create(["test"])
+
+        self.assertTrue(self._has_module("testlib"))
+
+        module = self._get_module("testlib")
+
+        self.assertEqual(module.module_type, "java_library")
+        self.assertEqual(module["name"].value, self._module_name("testlib"))
+
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
+
+        self.assertIn("static_libs", module)
+        self.assertIn(self._module_name("api"), self._get_static_libs(module))
+        self.assertIn(self._module_name("main"), self._get_static_libs(module))
+
     def test_CreateApiManifestWithoutApi(self):
         self._basic_create(["api-manifest"])
 
@@ -122,6 +165,8 @@ class TestPodCreate(unittest.TestCase):
 
         module = self._get_module("api")
         self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api_android")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
 
@@ -137,6 +182,8 @@ class TestPodCreate(unittest.TestCase):
 
         module = self._get_module("api")
         self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api_android")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
 
@@ -149,6 +196,8 @@ class TestPodCreate(unittest.TestCase):
 
         module = self._get_module("main")
         self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main_android")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
 
@@ -164,8 +213,70 @@ class TestPodCreate(unittest.TestCase):
 
         module = self._get_module("main")
         self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main_android")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
+
+    def test_CreatePreviewManifestWithoutPreview(self):
+        self._basic_create(["preview-manifest"])
+
+        self.assertTrue((self.pod_dir / "PreviewAndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("preview"))
+
+        module = self._get_module("preview")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview_android")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "PreviewAndroidManifest.xml")
+
+    def test_CreatePreviewManifestWithPreview(self):
+        self._basic_create(["preview"])
+
+        self.assertTrue(self._has_module("preview"))
+        self.assertFalse((self.pod_dir / "PreviewAndroidManifest.xml").exists())
+
+        self._basic_create(["preview-manifest"])
+
+        self.assertTrue((self.pod_dir / "PreviewAndroidManifest.xml").exists())
+
+        module = self._get_module("preview")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview_android")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "PreviewAndroidManifest.xml")
+
+    def test_CreateTestManifestWithoutTest(self):
+        self._basic_create(["test-manifest"])
+
+        self.assertTrue((self.pod_dir / "TestAndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("testlib"))
+
+        module = self._get_module("testlib")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib_android")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "TestAndroidManifest.xml")
+
+    def test_CreateTestManifestWithTest(self):
+        self._basic_create(["test"])
+
+        self.assertTrue(self._has_module("testlib"))
+        self.assertFalse((self.pod_dir / "TestAndroidManifest.xml").exists())
+
+        self._basic_create(["test-manifest"])
+
+        self.assertTrue((self.pod_dir / "TestAndroidManifest.xml").exists())
+
+        module = self._get_module("testlib")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib_android")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "TestAndroidManifest.xml")
 
     def _basic_create(self, modules):
         pod_info = PodInfo(
