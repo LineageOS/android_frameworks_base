@@ -37,12 +37,13 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.transition.Transitions
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
@@ -74,7 +75,9 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val transactionProvider =
         mock<TransactionSupplier> { on { get() } doReturn mockUpdateTransaction }
-    private val mockFinishCallback = mock<Transitions.TransitionFinishCallback>()
+    private val finishLatch = CountDownLatch(1)
+    private val finishCallback =
+        Transitions.TransitionFinishCallback { _ -> finishLatch.countDown() }
     private val mockDesksOrganizer = mock<DesksOrganizer>()
     private val testExecutor = TestSyncExecutor()
 
@@ -172,10 +175,11 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 info,
                 startTransaction = mockStartTransaction,
                 finishTransaction = mockFinishTransaction,
-                finishCallback = {},
+                finishCallback = finishCallback,
             )
 
         assertThat(result).isTrue()
+        waitForAnimation { isFinished -> assertThat(isFinished).isTrue() }
     }
 
     @Test
@@ -275,16 +279,17 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
             info,
             startTransaction = mockStartTransaction,
             finishTransaction = mockFinishTransaction,
-            finishCallback = mockFinishCallback,
+            finishCallback = finishCallback,
         )
 
-        verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
-        verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
-        verify(mockFinishTransaction)
-            .setPosition(deskContainerChange.leash, mockDisplayLayout.width().toFloat(), 0f)
-        verify(mockFinishTransaction).setAlpha(deskContainerChange.leash, 1f)
-
-        verify(mockFinishCallback).onTransitionFinished(anyOrNull())
+        waitForAnimation { isFinished ->
+            assertThat(isFinished).isTrue()
+            verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
+            verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
+            verify(mockFinishTransaction)
+                .setPosition(deskContainerChange.leash, mockDisplayLayout.width().toFloat(), 0f)
+            verify(mockFinishTransaction).setAlpha(deskContainerChange.leash, 1f)
+        }
     }
 
     @Test
@@ -300,18 +305,23 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 info,
                 startTransaction = mockStartTransaction,
                 finishTransaction = mockFinishTransaction,
-                finishCallback = mockFinishCallback,
+                finishCallback = finishCallback,
             )
 
         assertThat(result).isTrue()
 
-        verify(mockStartTransaction)
-            .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
-        verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
-        verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
-        verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
+        waitForAnimation { isFinished ->
+            assertThat(isFinished).isTrue()
+            verify(mockStartTransaction)
+                .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
+            verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
+            verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
+            verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
+        }
+    }
 
-        verify(mockFinishCallback).onTransitionFinished(anyOrNull())
+    private fun waitForAnimation(verificationBlock: (Boolean) -> Unit) {
+        verificationBlock(finishLatch.await(5, TimeUnit.SECONDS))
     }
 
     private companion object {
