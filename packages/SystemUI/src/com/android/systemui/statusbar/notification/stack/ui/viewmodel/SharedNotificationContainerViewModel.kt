@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Resources
 import android.view.View
 import android.view.WindowInsets.Type.defaultVisible
 import android.view.WindowInsets.Type.systemGestures
@@ -106,6 +107,7 @@ import com.android.systemui.shade.LargeScreenHeaderHelper
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.shared.model.ShadeMode.Dual
 import com.android.systemui.shade.shared.model.ShadeMode.Single
 import com.android.systemui.shade.shared.model.ShadeMode.Split
@@ -307,40 +309,8 @@ constructor(
                     configurationInteractor.onAnyConfigurationChange,
                 ) { horizontalAlignment, shadeMode, _ ->
                     with(context.resources) {
-                        val marginHorizontal =
-                            getDimensionPixelSize(
-                                if (shadeMode is Dual) {
-                                    R.dimen.overlay_panel_margin_horizontal
-                                } else {
-                                    R.dimen.notification_panel_margin_horizontal
-                                }
-                            )
-
                         val (marginStart, marginEnd) =
-                            if (shadeMode is Single) {
-                                marginHorizontal to marginHorizontal
-                            } else {
-                                val isRtl =
-                                    configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                                val insets =
-                                    withContext(backgroundDispatcher) {
-                                        getInsetsOf(
-                                            context,
-                                            // All inset types combined, except IME & SystemGestures
-                                            typeMask = defaultVisible() and systemGestures().inv(),
-                                        )
-                                    }
-                                val (insetStart, insetEnd) =
-                                    with(insets) { if (isRtl) right to left else left to right }
-
-                                when (horizontalAlignment) {
-                                    Alignment.Start ->
-                                        marginHorizontal.coerceAtLeast(insetStart) to 0
-
-                                    Alignment.End -> 0 to marginHorizontal.coerceAtLeast(insetEnd)
-                                    else -> 0 to 0
-                                }
-                            }
+                            calculateNotificationContainerMargins(shadeMode, horizontalAlignment)
 
                         val maxWidth =
                             if (shadeMode is Dual) {
@@ -372,8 +342,11 @@ constructor(
                 interactor.configurationBasedDimensions.map {
                     ConfigurationBasedDimensions(
                         horizontalPosition =
-                            if (it.useSplitShade) HorizontalPosition.MiddleToEdge()
-                            else HorizontalPosition.EdgeToEdge,
+                            if (it.useSplitShade) {
+                                HorizontalPosition.MiddleToEdge()
+                            } else {
+                                HorizontalPosition.EdgeToEdge
+                            },
                         marginStart = if (it.useSplitShade) 0 else it.marginHorizontal,
                         marginEnd = it.marginHorizontal,
                         marginBottom = it.marginBottom,
@@ -877,6 +850,7 @@ constructor(
                 .merge()
                 .dumpWhileCollecting("blurRadius")
         }
+
     /**
      * Flow of view scale values for the zoom animation between the lockscreen and glanceable hub.
      * 1.0f means no visual change to the view.
@@ -966,7 +940,7 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
             // with SceneContainer, x translation is handled by views, y is handled by compose
             flowOf(0f)
-        } else
+        } else {
             combine(
                     aodBurnInViewModel.movement
                         .map { it.translationY.toFloat() }
@@ -984,6 +958,7 @@ constructor(
                     }
                 }
                 .dumpWhileCollecting("translationY")
+        }
 
     /** Horizontal translation to apply to the container. */
     val translationX: Flow<Float> =
@@ -1205,6 +1180,47 @@ constructor(
                 initialValue = DiffableAlpha(1.0f, columnName, "initial"),
             )
             .map { it.alpha }
+    }
+
+    private suspend fun Resources.calculateNotificationContainerMargins(
+        shadeMode: ShadeMode,
+        horizontalAlignment: Alignment.Horizontal,
+    ): Pair<Int, Int> {
+        check(SceneContainerFlag.isEnabled)
+
+        val marginHorizontal =
+            getDimensionPixelSize(
+                if (shadeMode is Dual) {
+                    R.dimen.overlay_panel_margin_horizontal
+                } else {
+                    R.dimen.notification_panel_margin_horizontal
+                }
+            )
+
+        if (shadeMode is Single) {
+            return marginHorizontal to marginHorizontal
+        }
+
+        val isRtl = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val insets =
+            withContext(backgroundDispatcher) {
+                // All inset types combined, except IME & SystemGestures
+                getInsetsOf(context, typeMask = defaultVisible() and systemGestures().inv())
+            }
+        val (insetStart, insetEnd) = with(insets) { if (isRtl) right to left else left to right }
+
+        val marginFromMiddle =
+            if (shadeMode is Dual) {
+                getDimensionPixelSize(R.dimen.overlay_panel_margin_from_middle)
+            } else {
+                0
+            }
+
+        return when (horizontalAlignment) {
+            Alignment.Start -> marginHorizontal.coerceAtLeast(insetStart) to marginFromMiddle
+            Alignment.End -> marginFromMiddle to marginHorizontal.coerceAtLeast(insetEnd)
+            else -> 0 to 0
+        }
     }
 
     data class ConfigurationBasedDimensions(

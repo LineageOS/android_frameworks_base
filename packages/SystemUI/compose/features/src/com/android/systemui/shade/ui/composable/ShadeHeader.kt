@@ -389,7 +389,7 @@ fun ContentScope.OverlayShadeHeader(
         maxOf(
             LocalScreenCornerRadius.current / 2f,
             Shade.Dimensions.HorizontalPadding,
-            OverlayPanel.Dimensions.PanelPaddingHorizontal,
+            OverlayPanel.Dimensions.PanelMarginHorizontal,
         )
 
     // This layout assumes it is globally positioned at (0, 0) and is the same width as the screen.

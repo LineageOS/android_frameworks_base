@@ -57,6 +57,9 @@ import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
 import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions
+import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.HalfScreenWidth
+import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.PanelMarginFromMiddle
+import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.PanelMarginHorizontal
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.composable.OverlayScrim
@@ -86,7 +89,6 @@ fun ContentScope.OverlayPanel(
             else -> Alignment.TopStart
         }
     val panelSpec = rememberPanelExpansionMotion(isFullWidth)
-    val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
 
     Box(modifier) {
         OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
@@ -216,11 +218,6 @@ private fun ContentScope.Panel(
 }
 
 @Composable
-@ReadOnlyComposable
-@SuppressLint("ConfigurationScreenWidthHeight")
-private fun getHalfScreenWidth() = LocalConfiguration.current.screenWidthDp.dp / 2
-
-@Composable
 private fun Modifier.panelContainerPadding(
     isFullWidthPanel: Boolean,
     alignment: Alignment.Horizontal,
@@ -229,13 +226,13 @@ private fun Modifier.panelContainerPadding(
     if (isFullWidthPanel) {
         return this
     }
-    // On wide screens, the overlay panel width is limited to half the screen width.
-    val halfScreenWidth = getHalfScreenWidth()
     val (startPadding, endPadding) =
         when (alignment) {
-            Alignment.Start -> Dimensions.PanelPaddingHorizontal to halfScreenWidth
-            Alignment.End -> halfScreenWidth to Dimensions.PanelPaddingHorizontal
-            else -> Dimensions.PanelPaddingHorizontal to Dimensions.PanelPaddingHorizontal
+            // On wide screens, the overlay panel width is limited to half the screen width (minus
+            // margins).
+            Alignment.Start -> PanelMarginHorizontal to HalfScreenWidth + PanelMarginFromMiddle
+            Alignment.End -> HalfScreenWidth + PanelMarginFromMiddle to PanelMarginHorizontal
+            else -> PanelMarginHorizontal to PanelMarginHorizontal
         }
     val paddings = PaddingValues(start = startPadding, end = endPadding)
     val layoutDirection = LocalLayoutDirection.current
@@ -272,13 +269,24 @@ object OverlayPanel {
             @ReadOnlyComposable
             get() = dimensionResource(R.dimen.overlay_panel_shape_radius)
 
-        val PanelPaddingHorizontal: Dp
+        val PanelMarginHorizontal: Dp
             @Composable
             @ReadOnlyComposable
             get() = dimensionResource(R.dimen.overlay_panel_margin_horizontal)
 
+        val PanelMarginFromMiddle: Dp
+            @Composable
+            @ReadOnlyComposable
+            get() = dimensionResource(R.dimen.overlay_panel_margin_from_middle)
+
         val PanelWidth: Dp
             @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.overlay_panel_width)
+
+        val HalfScreenWidth: Dp
+            @Composable
+            @ReadOnlyComposable
+            @SuppressLint("ConfigurationScreenWidthHeight")
+            get() = LocalConfiguration.current.screenWidthDp.dp / 2
     }
 
     @Composable
