@@ -169,4 +169,16 @@ public class FooterViewTest extends SysuiTestCase {
         assertThat(mView.findViewById(R.id.unlock_prompt_footer).getVisibility())
                 .isEqualTo(View.GONE);
     }
+
+    @Test
+    public void testSetClearAllButtonVisible_whenVisible_isFocusable() {
+        mView.setClearAllButtonVisible(/* visible= */ true, /* animate= */ false);
+        assertTrue(mView.findSecondaryView().isFocusable());
+    }
+
+    @Test
+    public void testSetClearAllButtonVisible_whenInvisible_isNotFocusable() {
+        mView.setClearAllButtonVisible(/* visible= */ false, /* animate= */ false);
+        assertFalse(mView.findSecondaryView().isFocusable());
+    }
 }

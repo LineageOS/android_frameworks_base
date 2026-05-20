@@ -114,6 +114,9 @@ public class FooterView extends StackScrollerDecorView {
     public void setClearAllButtonVisible(boolean visible, boolean animate,
             Consumer<Boolean> onAnimationEnded) {
         setSecondaryVisible(visible, animate, onAnimationEnded);
+        if (mClearAllButton != null) {
+            mClearAllButton.setFocusable(visible);
+        }
     }
 
     /** See {@link this#setShouldBeHidden} below. */
@@ -236,6 +239,9 @@ public class FooterView extends StackScrollerDecorView {
         }
         super.onFinishInflate();
         mClearAllButton = (FooterViewButton) findSecondaryView();
+        if (mClearAllButton != null) {
+            mClearAllButton.setFocusable(isClearAllButtonVisible());
+        }
         mSettingsButton = findViewById(R.id.settings_button);
         mHistoryButton = findViewById(R.id.history_button);
         mSeenNotifsFooterTextView = findViewById(R.id.unlock_prompt_footer);
