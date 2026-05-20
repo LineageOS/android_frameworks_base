@@ -221,6 +221,46 @@ public class CpuCyclePerUidCollectorTest {
         assertThat(success).isFalse();
     }
 
+    @Test
+    public void testInitializationRetryAndLeakFix() throws Exception {
+        when(mMockKernelCpuCycleReader.startTracking()).thenReturn(false);
+        CpuCyclePerUidCollector collector = createCollector();
+        collector.setEnabled(true);
+
+        collector.schedule();
+        waitForIdle();
+
+        Runnable pollingTask = collector.getPollingTask();
+        assertThat(pollingTask).isNotNull();
+
+        // Simulate the remaining RETRY_MAX_LIMIT retry calls directly to bypass real-time
+        // Handler delays
+        for (int i = 0; i < CpuCyclePerUidCollector.RETRY_MAX_LIMIT; i++) {
+            pollingTask.run();
+        }
+
+        // Verify that mPollingTask is cleared after exhausting retries
+        assertThat(collector.getPollingTask()).isNull();
+        mHandler.removeCallbacksAndMessages(null);
+    }
+
+    @Test
+    public void testSetEnabledFalseClearsPollingTask() {
+        when(mMockKernelCpuCycleReader.startTracking()).thenReturn(false);
+        CpuCyclePerUidCollector collector = createCollector();
+        collector.setEnabled(true);
+
+        collector.schedule();
+        waitForIdle();
+
+        assertThat(collector.getPollingTask()).isNotNull();
+
+        collector.setEnabled(false);
+        waitForIdle();
+
+        assertThat(collector.getPollingTask()).isNull();
+    }
+
     private void initBaseline(CpuCyclePerUidCollector collector) {
         when(mMockKernelCpuCycleReader.readUidPowerDelta())
                 .thenReturn(new long[]{UID_1, 1000, UID_2, 2000});
