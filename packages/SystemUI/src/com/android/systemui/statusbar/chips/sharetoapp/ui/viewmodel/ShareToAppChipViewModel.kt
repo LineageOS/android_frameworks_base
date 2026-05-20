@@ -22,10 +22,12 @@ import com.android.internal.jank.Cuj
 import com.android.systemui.CoreStartable
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.res.R
@@ -77,6 +79,9 @@ constructor(
 ) : OngoingActivityChipViewModel, CoreStartable {
     // There can only be 1 active cast-to-other-device chip at a time, so we can re-use the ID.
     private val instanceId = uiEventLogger.createNewInstanceId()
+
+    /** The cross-container animation coordinator for the chip. */
+    private val expandable = Expandable.empty()
 
     private val _stopDialogToShow: MutableStateFlow<MediaProjectionStopDialogModel> =
         MutableStateFlow(MediaProjectionStopDialogModel.Hidden)
@@ -273,6 +278,12 @@ constructor(
                         )
                 ),
             managingPackageName = state.projectionState.hostPackage,
+            expandable =
+                if (StatusBarHeadline.isEnabled) {
+                    expandable
+                } else {
+                    null
+                },
             instanceId = instanceId,
         )
     }
@@ -308,6 +319,12 @@ constructor(
                         tag = TAG,
                     )
                 ),
+            expandable =
+                if (StatusBarHeadline.isEnabled) {
+                    expandable
+                } else {
+                    null
+                },
             instanceId = instanceId,
         )
     }

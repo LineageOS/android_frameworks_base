@@ -23,6 +23,7 @@ java_library {
     static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         // go/keep-sorted start
+        "PlatformAnimationLib",
         "PlatformComposeSceneTransitionLayout",
         "androidx.compose.animation_animation-core",
         "androidx.compose.ui_ui",
@@ -87,6 +88,7 @@ android_library {
     defaults: ["sysui_preview"],
     resource_dirs: ["src/resPreview"],
     static_libs: [
+        "PlatformAnimationLib",
         "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
         "androidx.compose.foundation_foundation",
@@ -123,6 +125,7 @@ java_library {
     name: "com.android.systemui.headline.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "PlatformAnimationLib",
         "PlatformComposeSceneTransitionLayout",
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation-layout",

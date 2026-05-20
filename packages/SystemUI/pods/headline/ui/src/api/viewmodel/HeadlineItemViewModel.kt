@@ -16,6 +16,7 @@
 
 package com.android.systemui.headline.ui.viewmodel
 
+import com.android.systemui.animation.Expandable
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 
 /** A single item in the Headline. */
@@ -50,6 +51,9 @@ sealed interface HeadlineItemViewModel {
      */
     val endContents: List<HeadlineItemContent>
 
+    /** The cross-container animation coordinator for this Headline item. */
+    val expandable: Expandable
+
     /** The [ClickBehavior] to use for this item. */
     val clickBehavior: ClickBehavior
 
@@ -57,6 +61,7 @@ sealed interface HeadlineItemViewModel {
         override val key: HeadlineItemKey.HeadlineBriefItemKey,
         override val startContents: List<HeadlineItemContent>,
         override val endContents: List<HeadlineItemContent>,
+        override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 
@@ -64,6 +69,7 @@ sealed interface HeadlineItemViewModel {
         override val key: HeadlineItemKey.HeadlineChipItemKey,
         override val startContents: List<HeadlineItemContent>,
         override val endContents: List<HeadlineItemContent>,
+        override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 }

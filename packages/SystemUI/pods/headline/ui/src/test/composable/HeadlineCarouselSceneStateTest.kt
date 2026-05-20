@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
@@ -160,6 +161,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
                 CHIP_2.key,
                 listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded("some text"))),
                 emptyList(),
+                Expandable.empty(),
             )
 
         viewModel.updateChips(listOf(CHIP_1, newChip2, CHIP_3))
@@ -225,10 +227,25 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     private companion object {
         val CHIP_1 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip1"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip1"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val CHIP_2 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip2"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip2"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val CHIP_3 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip3"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip3"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
     }
 }

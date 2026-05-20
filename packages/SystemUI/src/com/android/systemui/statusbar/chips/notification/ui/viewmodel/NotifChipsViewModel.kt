@@ -25,6 +25,7 @@ import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -80,6 +81,12 @@ constructor(
 ) {
     private val logger = Logger(logBuffer, "NotifChipVM".pad())
 
+    /**
+     * The cross-container animation coordinators for the currently active chips, indexed by their
+     * associated notification keys.
+     */
+    private val expandables = MutableStateFlow(mapOf<String, Expandable>())
+
     // Since we're combining the chip state and the transition state flows, getting the old value by
     // using [pairwise()] would confuse things. This is because if the calculation is triggered by
     // a change in transition state, the chip state will still show the previous and current values,
@@ -107,9 +114,13 @@ constructor(
      * each status bar chip needs.
      */
     private val notificationChipsWithPrunedContent: Flow<List<PrunedNotificationChipModel>> =
-        notifChipsInteractor.allNotificationChips
-            .pairwise(initialValue = emptyList())
-            .map { (oldChips, currentChips) ->
+        combine(
+                notifChipsInteractor.allNotificationChips.pairwise(initialValue = emptyList()),
+                expandables,
+                ::Pair,
+            )
+            .map { (oldAndCurrentChips, expandables) ->
+                val (oldChips, currentChips) = oldAndCurrentChips
                 if (StatusBarChipsReturnAnimations.isEnabled) {
                     // Find chips that were present before and are gone, and unregister their
                     // transitions.
@@ -123,9 +134,16 @@ constructor(
                         }
                 }
 
-                currentChips.filterByPackage().map { it.toPrunedModel() }
+                currentChips.filterByPackage().map { it.toPrunedModel(expandables[it.key]) }
             }
             .distinctUntilChanged()
+
+    fun updateExpandables(chips: List<NotificationChipModel>) {
+        expandables.value =
+            chips.filterByPackage().associate { chip ->
+                chip.key to (expandables.value[chip.key] ?: Expandable.empty())
+            }
+    }
 
     /**
      * Filters all the chips down to just the most important chip per package so we don't show
@@ -135,7 +153,9 @@ constructor(
         return this.groupBy { it.packageName }.map { (_, chips) -> chips[0] }
     }
 
-    private fun NotificationChipModel.toPrunedModel(): PrunedNotificationChipModel {
+    private fun NotificationChipModel.toPrunedModel(
+        expandable: Expandable?
+    ): PrunedNotificationChipModel {
         // Chips are never shown when locked, so it's safe to use the version with sensitive content
         val content = promotedContent.privateVersion
 
@@ -208,6 +228,7 @@ constructor(
             packageName = packageName,
             appName = appName,
             componentName = componentName,
+            expandable = expandable,
             statusBarChipIconView = statusBarChipIconView,
             textVariants = chipTextVariants,
             time = chipTime,
@@ -468,6 +489,7 @@ constructor(
             colors = colors,
             clickBehavior = clickBehavior,
             isHidden = isHidden,
+            expandable = expandable,
             transitionManager = transitionManager,
             instanceId = instanceId,
             isScreenShareNotification = isScreenShareNotification,
@@ -503,6 +525,7 @@ constructor(
         val packageName: String,
         val appName: String,
         val componentName: ComponentName?,
+        val expandable: Expandable?,
         val statusBarChipIconView: StatusBarIconView?,
         /**
          * Options for the text to show in the chip, or null if text shouldn't be shown. Text takes

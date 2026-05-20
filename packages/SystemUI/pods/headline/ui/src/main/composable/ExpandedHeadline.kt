@@ -141,7 +141,7 @@ fun ExpandedHeadline(
                                                 HeadlineCompactChipState.Visible
                                     ) {
                                         // TODO(b/487716357): Add dot click to expand shade
-                                        viewModel.onItemClicked(chip.item)
+                                        viewModel.onItemClicked(chip.item, chip.item.expandable)
                                     },
                             contentAlignment = Alignment.Center,
                         ) {

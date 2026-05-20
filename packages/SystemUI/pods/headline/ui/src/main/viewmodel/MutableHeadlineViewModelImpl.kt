@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import com.android.systemui.animation.Expandable
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
@@ -38,17 +39,16 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         this.briefs = newBriefs
     }
 
-    override fun onItemClicked(item: HeadlineItemViewModel) {
+    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable) {
         when (val clickBehavior = item.clickBehavior) {
             is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> {
-                clickBehavior.onClick()
+                clickBehavior.onClick(expandable)
             }
             is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification -> {
-                clickBehavior.onClick()
+                clickBehavior.onClick(expandable)
             }
             is OngoingActivityChipModel.ClickBehavior.ExpandAction -> {
-                // TODO(b/489457110): Support expandables
-                clickBehavior.onClick(null)
+                clickBehavior.onClick(expandable)
             }
             OngoingActivityChipModel.ClickBehavior.None -> {}
         }

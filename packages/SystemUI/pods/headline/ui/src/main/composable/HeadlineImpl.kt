@@ -23,8 +23,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -57,7 +56,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -83,6 +81,7 @@ import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
+import com.android.compose.animation.Expandable
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.SceneKey
@@ -94,6 +93,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -249,7 +249,7 @@ private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifi
 @Composable
 private fun ContentScope.HeadlineBriefItemScene(
     item: HeadlineItemViewModel,
-    onItemClicked: (HeadlineItemViewModel) -> Unit,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     onNewBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -282,26 +282,32 @@ private fun ContentScope.HeadlineBriefItemScene(
 @Composable
 private fun ContentScope.HeadlinePill(
     item: HeadlineItemViewModel,
-    onItemClicked: (HeadlineItemViewModel) -> Unit,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isClickable = item.clickBehavior !is ClickBehavior.None
     val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
-    Box(
-        // TODO(b/489457110): Support expandables
-        modifier =
-            modifier
-                .sysuiResTag(item.key.key.toString())
-                .element(item.key.toPillElementKey())
-                .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
-                .clip(CircleShape)
-                .background(color = Color.Black)
-                .clickable(enabled = isClickable, onClickLabel = clickLabel) {
-                    onItemClicked(item)
+
+    Box(modifier = modifier) {
+        Expandable(
+            color = Color.Black,
+            shape = RoundedCornerShape(percent = 50),
+            modifier =
+                Modifier.element(item.key.toPillElementKey()).sysuiResTag(item.key.key.toString()),
+            borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
+            expandable = item.expandable,
+            onClick =
+                if (isClickable) {
+                    { expandable -> onItemClicked(item, expandable) }
+                } else {
+                    null
                 },
-        content = content,
-    )
+            onClickLabel = clickLabel,
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -309,7 +315,7 @@ private fun ContentScope.HeadlineItemScene(
     item: HeadlineItemViewModel,
     previousItem: HeadlineItemViewModel?,
     nextItem: HeadlineItemViewModel?,
-    onItemClicked: (HeadlineItemViewModel) -> Unit,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
     onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     onNewBounds: (Rect) -> Unit,

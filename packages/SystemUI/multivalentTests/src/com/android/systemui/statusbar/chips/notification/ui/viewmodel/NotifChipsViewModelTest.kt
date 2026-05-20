@@ -48,8 +48,10 @@ import com.android.systemui.notifications.data.repository.ActiveNotificationsSto
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
+import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.chips.notification.domain.model.NotificationChipModel
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
 import com.android.systemui.statusbar.chips.ui.model.EventTime
@@ -2094,7 +2096,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                 )
 
             (chip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification)
-                .onClick()
+                .onClick(mock<Expandable>())
 
             assertThat(latestChipTapKey).isEqualTo(key)
         }
@@ -2353,6 +2355,41 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(latest!![0].transitionManager!!.hideChipForTransition).isFalse()
         }
 
+    @Test
+    fun chips_hasExpandables() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+
+            fakeSystemClock.setCurrentTimeMillis(1000)
+            val notif1 =
+                activeNotificationModel(
+                    key = "notif1",
+                    packageName = "onePackage",
+                    uid = 10,
+                    statusBarChipIcon = null,
+                    promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                )
+            activeNotificationListRepository.addNotif(notif1)
+
+            fakeSystemClock.advanceTime(1000)
+            val notif2 =
+                activeNotificationModel(
+                    key = "notif2",
+                    packageName = "anotherPackage",
+                    uid = 10,
+                    statusBarChipIcon = null,
+                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                )
+            activeNotificationListRepository.addNotif(notif2)
+
+            underTest.updateExpandables(
+                listOf(notif1.toNotificationChipModel(), notif2.toNotificationChipModel())
+            )
+
+            assertThat(latest!![0].expandable).isNotNull()
+            assertThat(latest!![1].expandable).isNotNull()
+        }
+
     private fun setNotifs(notifs: List<ActiveNotificationModel>) {
         activeNotificationListRepository.activeNotifications.value =
             ActiveNotificationsStoreImpl.Builder()
@@ -2381,6 +2418,21 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         return builder
     }
+
+    private fun ActiveNotificationModel.toNotificationChipModel() =
+        NotificationChipModel(
+            key = key,
+            appName = appName,
+            packageName = packageName,
+            componentName = contentIntent?.intent?.component,
+            isScreenShareNotification = isScreenShareNotification,
+            statusBarChipIconView = statusBarChipIconViewProxy as? StatusBarIconView,
+            promotedContent = promotedContent!!,
+            creationTime = 0L,
+            isAppVisible = false,
+            lastAppVisibleTime = null,
+            instanceId = instanceId,
+        )
 
     companion object {
         @JvmStatic

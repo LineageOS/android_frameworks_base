@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.widget.ImageView
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
@@ -29,6 +30,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
 import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
@@ -50,6 +52,8 @@ constructor(
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)
 
+    private var briefExpandable: Pair<ActiveNotificationsStore.Key.Individual, Expandable>? = null
+
     override fun iconView(key: String): ImageView? {
         return iconViewStore.iconView(key)
     }
@@ -61,14 +65,25 @@ constructor(
             launch {
                 briefsInteractor.currentBrief.collect { brief ->
                     delegateViewModel.updateBriefs(
-                        brief?.let { listOf(briefItem(it)) } ?: emptyList()
+                        brief?.let {
+                            val cachedExpandable = briefExpandable
+                            val expandable =
+                                if (cachedExpandable?.first != it.key) {
+                                    val newExpandable = Expandable.empty()
+                                    briefExpandable = Pair(it.key, newExpandable)
+                                    newExpandable
+                                } else {
+                                    cachedExpandable.second
+                                }
+                            listOf(briefItem(brief, expandable))
+                        } ?: emptyList()
                     )
                 }
             }
         }
     }
 
-    private fun briefItem(brief: NotificationBriefModel) =
+    private fun briefItem(brief: NotificationBriefModel, expandable: Expandable) =
         HeadlineBriefItemViewModel(
             key = HeadlineBriefItemKey(brief.key),
             startContents =
@@ -78,6 +93,7 @@ constructor(
                 },
             endContents =
                 brief.model.text?.let { listOf(TextItem(Loaded(it.toString()))) } ?: emptyList(),
+            expandable = expandable,
             clickBehavior =
                 OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification {
                     enqueueOnActivatedScope { briefsInteractor.requestBriefToHeadsUp(brief.key) }
