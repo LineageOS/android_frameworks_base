@@ -19,7 +19,6 @@ java_library {
     libs: [
         "junit",
         "mockito-ravenwood-prebuilt",
-        "ravenwood-common-utils",
     ],
 }
 
@@ -28,9 +27,8 @@ java_library {
     name: "extended-mockito-wrapper-bridge",
     host_supported: false,
     sdk_version: "core_current",
-    srcs: ["src-bridge/**/*.java"],
-    libs: [
-        "mockito-ravenwood-prebuilt",
+    static_libs: [
         "extended-mockito-wrapper",
     ],
+    jarjar_rules: "jarjar-rules-make-bridge.txt",
 }
