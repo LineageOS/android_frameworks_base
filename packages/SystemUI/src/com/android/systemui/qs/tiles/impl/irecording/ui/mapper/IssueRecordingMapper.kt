@@ -33,24 +33,19 @@ constructor(@ShadeDisplayAware private val resources: Resources, private val the
     QSTileDataToStateMapper<IssueRecordingModel> {
     override fun map(config: QSTileConfig, data: IssueRecordingModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            icon =
-                if (data.isRecording) {
-                    activationState = QSTileState.ActivationState.ACTIVE
-                    secondaryLabel = resources.getString(R.string.qs_record_issue_stop)
-                    Icon.Loaded(
-                        resources.getDrawable(R.drawable.qs_record_issue_icon_on, theme),
-                        null,
-                        R.drawable.qs_record_issue_icon_on,
-                    )
-                } else {
-                    activationState = QSTileState.ActivationState.INACTIVE
-                    secondaryLabel = resources.getString(R.string.qs_record_issue_start)
-                    Icon.Loaded(
-                        resources.getDrawable(R.drawable.qs_record_issue_icon_off, theme),
-                        null,
-                        R.drawable.qs_record_issue_icon_off,
-                    )
-                }
+            var iconResourceId: Int
+            if (data.isRecording) {
+                activationState = QSTileState.ActivationState.ACTIVE
+                secondaryLabel = resources.getString(R.string.qs_record_issue_stop)
+                iconResourceId = R.drawable.qs_record_issue_icon_on
+            } else {
+                activationState = QSTileState.ActivationState.INACTIVE
+                secondaryLabel = resources.getString(R.string.qs_record_issue_start)
+                iconResourceId = R.drawable.qs_record_issue_icon_off
+            }
+            if (iconResourceId != config.uiConfig.iconRes) {
+                Icon.Loaded(resources.getDrawable(iconResourceId, theme), null, iconResourceId)
+            }
             supportedActions = setOf(QSTileState.UserAction.CLICK)
             contentDescription = "$label, $secondaryLabel"
         }
