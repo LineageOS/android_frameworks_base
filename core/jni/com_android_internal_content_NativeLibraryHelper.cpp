@@ -80,7 +80,8 @@ struct {
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_ERROR = -1;
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED = 0;
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED = 1 << 1;
-constexpr int PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED = 1 << 2;
+constexpr int PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED = 1 << 2;
+constexpr int PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED = 1 << 8;
 
 typedef install_status_t (*iterFunc)(JNIEnv*, void*, ZipFileRO*, ZipEntryRO, const char*);
 
@@ -651,7 +652,7 @@ com_android_internal_content_NativeLibraryHelper_openApkFd(JNIEnv *env, jclass,
     return reinterpret_cast<jlong>(zipFile);
 }
 
-static jint checkLoadSegmentAlignment(const char* fileName, off64_t offset) {
+static jint checkElfAlignment(const char* fileName, off64_t offset) {
     std::unique_ptr<android::elfutils::ElfFile> elfFile =
             android::elfutils::ElfFile::createFromIdent(fileName, offset);
     if (!elfFile) {
@@ -669,14 +670,27 @@ static jint checkLoadSegmentAlignment(const char* fileName, off64_t offset) {
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
 
-    std::string errorMsg;
-    if (!android::elfpolicy::VerifyLoadSegmentsAlignment(*elfFile, 16384, errorMsg)) {
-        ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED: %s",
-              errorMsg.c_str());
-        return PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED;
+    if (!elfFile->parseSections()) {
+        ALOGE("Failed to parse section headers from ELF file: %s", fileName);
+        return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
 
-    return PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
+    int mode = PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
+    std::string errorMsg;
+    if (!android::elfpolicy::VerifyLoadSegmentsAlignment(*elfFile, 16384, errorMsg)) {
+        ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED: %s",
+              errorMsg.c_str());
+        mode |= PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED;
+    }
+
+    errorMsg.clear();
+    if (!android::elfpolicy::VerifyRelroSegments(*elfFile, 16384, errorMsg)) {
+        ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED: %s",
+              errorMsg.c_str());
+        mode |= PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED;
+    }
+
+    return mode;
 }
 
 static jint checkExtractedLibAlignment(ZipFileRO* zipFile, ZipEntryRO zipEntry,
@@ -706,7 +720,7 @@ static jint checkExtractedLibAlignment(ZipFileRO* zipFile, ZipEntryRO zipEntry,
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
 
-    return checkLoadSegmentAlignment(localFileName, 0);
+    return checkElfAlignment(localFileName, 0);
 }
 
 static jint checkAlignment(JNIEnv* env, jstring javaNativeLibPath, jboolean extractNativeLibs,
@@ -746,7 +760,7 @@ static jint checkAlignment(JNIEnv* env, jstring javaNativeLibPath, jboolean extr
               zipFile->getZipFileName());
     }
 
-    int loadMode = checkLoadSegmentAlignment(zipFile->getZipFileName(), offset);
+    int loadMode = checkElfAlignment(zipFile->getZipFileName(), offset);
     if (loadMode == PAGE_SIZE_APP_COMPAT_FLAG_ERROR) {
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
