@@ -1,2 +1,0 @@
-keep com.android.ravenwood.**
-zap com.android.dx.**

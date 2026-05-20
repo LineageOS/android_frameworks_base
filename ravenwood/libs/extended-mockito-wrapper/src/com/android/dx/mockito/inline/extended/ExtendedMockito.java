@@ -15,6 +15,8 @@
  */
 package com.android.dx.mockito.inline.extended;
 
+import android.platform.test.ravenwood.RavenwoodUnsupportedApiException;
+
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
@@ -29,7 +31,8 @@ public class ExtendedMockito extends Mockito {
     private static void ensureEnabled() {
         if (!"1".equals(System.getProperty(
                 "android.ravenwood.prop.ravenwood.enable_extended_mockito", ""))) {
-            throw new RuntimeException("ExtendedMockito wrapper is not enabled for this test.");
+            throw new RavenwoodUnsupportedApiException()
+                    .setReason("com.android.dx.mockito.inline.extended.ExtendedMockito");
         }
     }
 
