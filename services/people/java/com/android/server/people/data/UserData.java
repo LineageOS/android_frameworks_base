@@ -35,8 +35,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /** The data associated with a user profile. */
@@ -52,7 +51,7 @@ class UserData {
 
     private final ScheduledExecutorService mScheduledExecutorService;
 
-    private final ReadWriteLock mPackageDataLock = new ReentrantReadWriteLock();
+    private final ReentrantLock mPackageDataLock = new ReentrantLock();
 
     private boolean mIsUnlocked;
 
@@ -76,13 +75,13 @@ class UserData {
     }
 
     void forAllPackages(@NonNull Consumer<PackageData> consumer) {
-        mPackageDataLock.writeLock().lock();
+        mPackageDataLock.lock();
         try {
             for (PackageData packageData : mPackageDataMap.values()) {
                 consumer.accept(packageData);
             }
         } finally {
-            mPackageDataLock.writeLock().unlock();
+            mPackageDataLock.unlock();
         }
     }
 
@@ -104,11 +103,11 @@ class UserData {
         Map<String, PackageData> packageDataMap = PackageData.packagesDataFromDisk(
                 mUserId, this::isDefaultDialer, this::isDefaultSmsApp, mScheduledExecutorService,
                 mPerUserPeopleDataDir);
-        mPackageDataLock.writeLock().lock();
+        mPackageDataLock.lock();
         try {
             mPackageDataMap.putAll(packageDataMap);
         } finally {
-            mPackageDataLock.writeLock().unlock();
+            mPackageDataLock.unlock();
         }
     }
 
@@ -118,12 +117,12 @@ class UserData {
      */
     @NonNull
     PackageData getOrCreatePackageData(String packageName) {
-        mPackageDataLock.writeLock().lock();
+        mPackageDataLock.lock();
         try {
             return mPackageDataMap.computeIfAbsent(
                     packageName, key -> createPackageData(packageName));
         } finally {
-            mPackageDataLock.writeLock().unlock();
+            mPackageDataLock.unlock();
         }
     }
 
@@ -133,22 +132,22 @@ class UserData {
      */
     @Nullable
     PackageData getPackageData(@NonNull String packageName) {
-        mPackageDataLock.readLock().lock();
+        mPackageDataLock.lock();
         try {
             return mPackageDataMap.get(packageName);
         } finally {
-            mPackageDataLock.readLock().unlock();
+            mPackageDataLock.unlock();
         }
     }
 
     /** Deletes the specified package data. */
     void deletePackageData(@NonNull String packageName) {
         PackageData packageData = null;
-        mPackageDataLock.writeLock().lock();
+        mPackageDataLock.lock();
         try {
             packageData = mPackageDataMap.remove(packageName);
         } finally {
-            mPackageDataLock.writeLock().unlock();
+            mPackageDataLock.unlock();
         }
         if (packageData != null) {
             packageData.onDestroy();
@@ -177,7 +176,7 @@ class UserData {
     byte[] getBackupPayload() {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(baos);
-        mPackageDataLock.readLock().lock();
+        mPackageDataLock.lock();
         try {
             for (PackageData packageData : mPackageDataMap.values()) {
                 try {
@@ -192,7 +191,7 @@ class UserData {
                 }
             }
         } finally {
-            mPackageDataLock.readLock().unlock();
+            mPackageDataLock.unlock();
         }
         try {
             out.writeInt(CONVERSATIONS_END_TOKEN);
