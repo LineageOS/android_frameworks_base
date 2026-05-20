@@ -35,3 +35,10 @@ flag {
     description: "Gated improvements to SystemServiceManager dump output and argument parsing."
     bug: "518858111"
 }
+
+flag {
+    name: "enable_hsum_mount_restrictions_for_pluggables"
+    namespace: "storage"
+    description: "Mount restrictions for pluggable volumes when HSUM is supported"
+    bug: "470461244"
+}
