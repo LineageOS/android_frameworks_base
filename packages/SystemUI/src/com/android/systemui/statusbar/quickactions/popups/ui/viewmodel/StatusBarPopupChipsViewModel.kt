@@ -66,7 +66,7 @@ constructor(
     private val assistantIcon by lazy { assistantIconFactory.create() }
     private val imeIndicatorChip by lazy { imeIndicatorChipFactory.create(displayId) }
     private val largeScreenRecordingChip by lazy {
-        largeScreenRecordingChipViewModelFactory.create()
+        largeScreenRecordingChipViewModelFactory.create(displayId)
     }
     private val contextualCursorChip by lazy { contextualCursorChipFactory.create() }
 
