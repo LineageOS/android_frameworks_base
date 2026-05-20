@@ -19,7 +19,6 @@ package com.android.server.devicepolicy;
 import static com.android.server.devicepolicy.DevicePolicyManagerService.LOG_TAG;
 
 import android.annotation.Nullable;
-import android.app.admin.flags.Flags;
 import android.content.pm.PackageManagerInternal;
 import android.util.ArraySet;
 
@@ -120,8 +119,7 @@ public class PackageSuspender {
     public String[] unsuspend(Set<String> packages) {
         // Unlike suspend(), when unsuspending, take suspension by other admins into account: only
         // packages not suspended by other admins are passed to PackageManager.
-        Set<String> packagesToUnsuspend = new ArraySet<>(
-                Flags.unsuspendNotSuspended() ? packages : mSuspendedPackageBefore);
+        Set<String> packagesToUnsuspend = new ArraySet<>(packages);
         packagesToUnsuspend.removeAll(mSuspendedPackageAfter);
 
         // To calculate the result (which packages are not unsuspended), start with packages that
