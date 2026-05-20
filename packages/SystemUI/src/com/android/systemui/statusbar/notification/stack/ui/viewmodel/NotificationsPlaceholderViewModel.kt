@@ -60,7 +60,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -77,7 +76,7 @@ constructor(
     private val activeNotificationsInteractor: ActiveNotificationsInteractor,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     private val sceneInteractor: LegacySceneInteractor,
-    shadeInteractor: ShadeInteractor,
+    private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     remoteInputInteractor: RemoteInputInteractor,
@@ -174,9 +173,20 @@ constructor(
             launch { activateFlowDumper() }
 
             launch {
-                sceneInteractor.transitionStateFlow
-                    .filter { it is ObservableTransitionState.Idle }
-                    .collect { headsUpNotificationInteractor.onTransitionIdle() }
+                var wasShadeExpanded = shadeInteractor.isAnyExpanded.value
+                combine(sceneInteractor.transitionStateFlow, shadeInteractor.isAnyExpanded) {
+                        transitionState,
+                        isAnyExpanded ->
+                        Pair(transitionState, isAnyExpanded)
+                    }
+                    .collect { (transitionState, isAnyExpanded) ->
+                        if (transitionState is ObservableTransitionState.Idle) {
+                            if (!wasShadeExpanded && isAnyExpanded) {
+                                headsUpNotificationInteractor.onShadeExpanded()
+                            }
+                            wasShadeExpanded = isAnyExpanded
+                        }
+                    }
             }
         }
     }

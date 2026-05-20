@@ -203,8 +203,8 @@ constructor(
         headsUpRepository.unpinAll(userUnPinned, reason)
     }
 
-    /** Notifies that the current scene transition is idle. */
-    fun onTransitionIdle() {
+    /** Notifies that the shade has finished expanding. */
+    fun onShadeExpanded() {
         headsUpRepository.releaseAfterExpansion()
     }
 
