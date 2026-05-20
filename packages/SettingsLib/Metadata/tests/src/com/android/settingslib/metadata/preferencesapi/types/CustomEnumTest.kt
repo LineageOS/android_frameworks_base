@@ -19,8 +19,11 @@ package com.android.settingslib.metadata.preferencesapi.types
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.settingslib.metadata.preferencesapi.safe
 import com.android.settingslib.metadata.test.R
+import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -29,6 +32,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CustomEnumTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val apiContext = GraphTestUtils.MockApiContext(context)
 
     /** A mock Integer-based Enum to test generic type <Int>, with string res purposes. */
     private enum class TestIntEnum(override val asApiValue: Int, override val purpose: Int) :
@@ -56,7 +60,7 @@ class CustomEnumTest {
 
     @Test
     fun instantiateCustomEnum_wrongEnumApiInterface_returnsInitError() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(ApiDslValidationException::class.java) {
             CustomEnum(IncorrectEnum::class, "Incorrect enum")
         }
     }
@@ -64,27 +68,27 @@ class CustomEnumTest {
     @Test
     fun getOptions_integerEnum_returnCorrectPairValuePurpose() {
         val customEnumOptions = runBlocking {
-            CustomEnum(TestIntEnum::class, "Test Int enum").getOptions(context)
+            CustomEnum(TestIntEnum::class, "Test Int enum").getOptions(context, apiContext)
         }
 
         assertThat(customEnumOptions[0])
-            .isEqualTo(TestIntEnum.FIRST to context.getString(R.string.enum_api_purpose_message1))
+            .isEqualTo(TestIntEnum.FIRST.asApiValue.safe() to context.getString(R.string.enum_api_purpose_message1).safe())
         assertThat(customEnumOptions[1])
-            .isEqualTo(TestIntEnum.SECOND to context.getString(R.string.enum_api_purpose_message2))
+            .isEqualTo(TestIntEnum.SECOND.asApiValue.safe() to context.getString(R.string.enum_api_purpose_message2).safe())
         assertThat(customEnumOptions[2])
             .isEqualTo(
-                TestIntEnum.NEGATIVE to context.getString(R.string.enum_api_purpose_message3)
+                TestIntEnum.NEGATIVE.asApiValue.safe() to context.getString(R.string.enum_api_purpose_message3).safe()
             )
     }
 
     @Test
     fun getOptions_stringEnum_returnCorrectPairValuePurpose() {
         val customEnumOptions = runBlocking {
-            CustomEnum(TestStringEnum::class, "Test String enum").getOptions(context)
+            CustomEnum(TestStringEnum::class, "Test String enum").getOptions(context, apiContext)
         }
 
-        assertThat(customEnumOptions[0]).isEqualTo(TestStringEnum.ACTIVE to ENUM_PURPOSE_MESSAGE)
-        assertThat(customEnumOptions[1]).isEqualTo(TestStringEnum.INACTIVE to ENUM_PURPOSE_MESSAGE2)
+        assertThat(customEnumOptions[0]).isEqualTo(TestStringEnum.ACTIVE.asApiValue.safe() to ENUM_PURPOSE_MESSAGE.safe())
+        assertThat(customEnumOptions[1]).isEqualTo(TestStringEnum.INACTIVE.asApiValue.safe() to ENUM_PURPOSE_MESSAGE2.safe())
     }
 
     @Test

@@ -45,6 +45,7 @@ import com.android.settingslib.metadata.preferencesapi.GetConfig
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
+import com.android.settingslib.testutils.GraphTestUtils
 import kotlinx.coroutines.CoroutineScope
 import org.junit.After
 import org.junit.Before
@@ -57,6 +58,8 @@ import org.robolectric.shadows.ShadowBuild
 class PreferenceGraphBuilderTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private val apiContext = GraphTestUtils.MockApiContext(context)
 
     private lateinit var originalProvider: CatalystFlagProvider
 
@@ -127,7 +130,7 @@ class PreferenceGraphBuilderTest {
         Settings.Global.putInt(context.contentResolver, SETTING_KEY, 1)
         val preference = TestPreference(SensitivityLevel.DO_NOT_EXPOSE)
 
-        val result = preference.evalWritePermit(context, 0, 0)
+        val result = preference.evalWritePermit(context, apiContext, 0, 0)
 
         // Allowed because it is debuggable AND the flag is set
         assertThat(result).isEqualTo(ReadWritePermit.ALLOW)
@@ -139,7 +142,7 @@ class PreferenceGraphBuilderTest {
         Settings.Global.putInt(context.contentResolver, SETTING_KEY, 0)
         val preference = TestPreference(SensitivityLevel.DO_NOT_EXPOSE)
 
-        val result = preference.evalWritePermit(context, 0, 0)
+        val result = preference.evalWritePermit(context, apiContext, 0, 0)
 
         // Disallowed because the flag is off, even on userdebug
         assertThat(result).isEqualTo(ReadWritePermit.DISALLOW)
@@ -151,7 +154,7 @@ class PreferenceGraphBuilderTest {
         Settings.Global.putInt(context.contentResolver, SETTING_KEY, 1)
         val preference = TestPreference(SensitivityLevel.DO_NOT_EXPOSE)
 
-        val result = preference.evalWritePermit(context, 0, 0)
+        val result = preference.evalWritePermit(context, apiContext, 0, 0)
 
         // Disallowed because it is not a debuggable build
         assertThat(result).isEqualTo(ReadWritePermit.DISALLOW)
@@ -163,7 +166,7 @@ class PreferenceGraphBuilderTest {
         Settings.Global.putInt(context.contentResolver, SETTING_KEY, 1)
         val preference = TestPreference(SensitivityLevel.DEEP_LINK_ONLY)
 
-        val result = preference.evalWritePermit(context, 0, 0)
+        val result = preference.evalWritePermit(context, apiContext, 0, 0)
 
         assertThat(result).isEqualTo(ReadWritePermit.DISALLOW)
     }
@@ -177,7 +180,7 @@ class PreferenceGraphBuilderTest {
         val preference = TestPreference(SensitivityLevel.REQUIRES_CONFIRMATION)
 
         // Act: Evaluate the write permit.
-        val result = preference.evalWritePermit(context, 0, 0)
+        val result = preference.evalWritePermit(context, apiContext, 0, 0)
 
         // Assert: The result should be DISALLOW, as this sensitivity level is strictly disallowed.
         assertThat(result).isEqualTo(ReadWritePermit.DISALLOW)
@@ -215,7 +218,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
         assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("screen_precondition_desc")
     }
 
@@ -239,7 +242,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("precondition_desc")
     }
@@ -266,7 +269,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("get_precondition_desc")
     }
@@ -296,7 +299,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setPreconditionsStatusList.map { it.precondition }).containsExactly("set_precondition_desc")
     }
@@ -326,7 +329,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setPreconditionsStatusList.map { it.precondition }).containsExactly("set_value_precondition_desc")
     }
@@ -343,7 +346,7 @@ class PreferenceGraphBuilderTest {
                 precondition("get_precondition_desc") { Allowed }
             }
         }
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("get_precondition_desc")
     }
@@ -368,7 +371,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.writable).isTrue()
     }
@@ -392,7 +395,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.writable).isFalse()
     }
@@ -405,7 +408,7 @@ class PreferenceGraphBuilderTest {
             fragment = Fragment::class,
             purpose = 0,
         ) {}
-        val proto = screen.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = screen.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.writable).isFalse()
     }
@@ -423,7 +426,7 @@ class PreferenceGraphBuilderTest {
             parameters = params
         )
 
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.hasParametersSchema()).isTrue()
         assertThat(proto.hasKeyParameters()).isTrue()
@@ -451,7 +454,7 @@ class PreferenceGraphBuilderTest {
             ): PreferenceHierarchy = preferenceHierarchy(context) {}
         }
 
-        val proto = screenMetadataWithParams.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = screenMetadataWithParams.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.hasParametersSchema()).isTrue()
         assertThat(proto.hasKeyParameters()).isTrue()
@@ -471,7 +474,7 @@ class PreferenceGraphBuilderTest {
             parameters = params
         )
 
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.hasParametersSchema()).isTrue()
         assertThat(proto.parametersSchema.parametersMap).containsKey("test_param")
@@ -501,7 +504,7 @@ class PreferenceGraphBuilderTest {
             ): PreferenceHierarchy = preferenceHierarchy(context) {}
         }
 
-        val proto = screenMetadataWithParams.toProto(context, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
+        val proto = screenMetadataWithParams.toProto(context, apiContext, 0, 0, screenMetadata, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.hasParametersSchema()).isTrue()
         assertThat(proto.parametersSchema.parametersMap).containsKey("test_param")
@@ -537,7 +540,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setWarning.preconditionsList).isEmpty()
         assertThat(proto.setWarning.warning).isEqualTo("set_warning_with_preconditions_message")
@@ -571,7 +574,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setWarning.preconditionsList).containsExactly("set_warning_preconditions_desc")
         assertThat(proto.setWarning.warning).isEqualTo("set_warning_with_preconditions_message")
@@ -605,7 +608,7 @@ class PreferenceGraphBuilderTest {
             }
         }
         val preference = screen.preferences.first()
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setWarning.preconditionsList).containsExactly("set_warning_value_preconditions_desc")
         assertThat(proto.setWarning.warning).isEqualTo("set_warning_with_value_preconditions_message")
@@ -634,7 +637,7 @@ class PreferenceGraphBuilderTest {
         }
 
         val preference = TestPreference(SensitivityLevel.NO_SENSITIVITY)
-        val proto = preference.toProto(context, 0, 0, screenMetadataWithParams, false, PreferenceGetterFlags.METADATA)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadataWithParams, false, PreferenceGetterFlags.METADATA)
 
         assertThat(proto.hasParametersSchema()).isTrue()
         assertThat(proto.hasKeyParameters()).isTrue()
@@ -644,7 +647,7 @@ class PreferenceGraphBuilderTest {
     @Test
     fun toProto_legacyPreferenceWithPreferenceSetWarningProvider_includesSetWarningInfo() {
         val preference = TestPreference(SensitivityLevel.NO_SENSITIVITY)
-        val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
+        val proto = preference.toProto(context, apiContext, 0, 0, screenMetadata, false, 0)
 
         assertThat(proto.setWarning.preconditionsList).containsExactly("set_warning_preconditions_description")
         assertThat(proto.setWarning.warning).isEqualTo("set_warning_message")
@@ -674,6 +677,7 @@ class PreferenceGraphBuilderTest {
         val preference = TestDiscreteIntPreference()
         val proto = preference.toProto(
             context,
+            apiContext,
             0,
             0,
             screenMetadata,
@@ -709,6 +713,7 @@ class PreferenceGraphBuilderTest {
         val preference = TestDiscreteTextPreference()
         val proto = preference.toProto(
             context,
+            apiContext,
             0,
             0,
             screenMetadata,
@@ -744,6 +749,7 @@ class PreferenceGraphBuilderTest {
         val preference = TestDiscreteStringPreference()
         val proto = preference.toProto(
             context,
+            apiContext,
             0,
             0,
             screenMetadata,

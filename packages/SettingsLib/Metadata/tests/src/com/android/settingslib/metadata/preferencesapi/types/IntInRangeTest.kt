@@ -19,6 +19,7 @@ package com.android.settingslib.metadata.preferencesapi.types
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -31,7 +32,7 @@ class IntInRangeTest {
 
     @Test
     fun initialize_noMinAndMax_throwsException() {
-        assertThrows(IllegalArgumentException::class.java) { IntInRange(null, null) }
+        assertThrows(ApiDslValidationException::class.java) { IntInRange(null, null) }
     }
 
     @Test

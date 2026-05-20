@@ -20,6 +20,10 @@ import android.content.Context
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.settingslib.metadata.preferencesapi.safe
+import com.android.settingslib.metadata.preferencesapi.unsafe
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
+import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -32,6 +36,7 @@ import org.mockito.MockitoAnnotations
 
 @RunWith(AndroidJUnit4::class)
 class SubscriptionIdTest {
+    private val systemServiceWrapper by lazy { GraphTestUtils.MockApiContext(context) }
 
     @Mock private lateinit var context: Context
     @Mock private lateinit var subscriptionManager: SubscriptionManager
@@ -48,19 +53,19 @@ class SubscriptionIdTest {
         SubscriptionId(includeActive = true, includeInactive = false)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test(expected = ApiDslValidationException::class)
     fun constructor_includeInactive_throwsException() {
         SubscriptionId(includeActive = true, includeInactive = true)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test(expected = ApiDslValidationException::class)
     fun constructor_notIncludeActive_throwsException() {
         SubscriptionId(includeActive = false, includeInactive = false)
     }
 
     @Test
     fun getType_returnsIntClass() {
-        assertThat(SubscriptionId().getType()).isEqualTo(Int::class.java)
+        assertThat(SubscriptionId().getType()).isEqualTo(java.lang.Integer::class.java)
     }
 
     @Test
@@ -71,7 +76,7 @@ class SubscriptionIdTest {
 
     @Test
     fun getKey_returnsCorrectKey() {
-        assertThat(SubscriptionId().getKey()).isEqualTo("SubscriptionId:true:false")
+        assertThat(SubscriptionId().getKey()).isEqualTo("SubscriptionId_ActiveOnly")
     }
 
     @Test
@@ -87,9 +92,9 @@ class SubscriptionIdTest {
 
             `when`(subscriptionManager.activeSubscriptionInfoList).thenReturn(listOf(sub1, sub2))
 
-            val options = SubscriptionId().getOptions(context)
+            val options = SubscriptionId().getOptions(context, systemServiceWrapper)
 
-            assertThat(options).containsExactly(1 to "Sub 1", 2 to "Sub 2")
+            assertThat(options).containsExactly(1.safe() to "Sub 1".unsafe(), 2.safe() to "Sub 2".unsafe())
         }
     }
 
@@ -98,7 +103,7 @@ class SubscriptionIdTest {
         runBlocking {
             `when`(subscriptionManager.activeSubscriptionInfoList).thenReturn(null)
 
-            val options = SubscriptionId().getOptions(context)
+            val options = SubscriptionId().getOptions(context, systemServiceWrapper)
 
             assertThat(options).isEmpty()
         }
@@ -110,7 +115,7 @@ class SubscriptionIdTest {
             `when`(subscriptionManager.activeSubscriptionInfoList)
                 .thenThrow(UnsupportedOperationException("Not supported"))
 
-            val options = SubscriptionId().getOptions(context)
+            val options = SubscriptionId().getOptions(context, systemServiceWrapper)
 
             assertThat(options).isEmpty()
         }

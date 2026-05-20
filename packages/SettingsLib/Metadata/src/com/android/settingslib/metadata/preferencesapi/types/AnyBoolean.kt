@@ -17,17 +17,22 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.R
 
 import com.android.settingslib.metadata.preferencesapi.safe
 import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** A boolean value. */
-object AnyBoolean : DirectFiniteOptionsType<Boolean>
-{
+object AnyBoolean : DirectFiniteOptionsType<Boolean> {
     override val externalType = EType.Boolean
     override fun getDescription(context: Context): String =
         context.getString(R.string.any_boolean_type_description)
-    override suspend fun getOptions(context: Context) = listOf(false.safe() to "False".safe(), true.safe() to "True".safe())
+
+    override suspend fun getOptions(
+        context: Context,
+        apiContext: ApiContext
+    ) = listOf(false.safe() to "False".safe(), true.safe() to "True".safe())
+
     override fun getKey(): String = "AnyBoolean"
 }

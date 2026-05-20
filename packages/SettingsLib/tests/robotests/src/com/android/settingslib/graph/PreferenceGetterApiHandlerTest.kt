@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.settingslib.graph
 
 import android.Manifest.permission.INTERACT_ACROSS_PROFILES
@@ -25,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.catalyst.flags.Flags
 import com.android.settingslib.datastore.Permissions
 import com.android.settingslib.graph.PreferenceGetterFlags.setEagerMode
+import com.android.settingslib.graph.proto.PreconditionStatusProto
 import com.android.settingslib.ipc.ApiPermissionChecker
 import com.android.settingslib.metadata.PreferenceCoordinate
 import com.android.settingslib.metadata.ReadWritePermit
@@ -44,6 +44,8 @@ import com.android.settingslib.robotests.R
 import com.android.settingslib.testutils.GraphTestUtils.PersistentPreferenceConfig
 import com.android.settingslib.testutils.GraphTestUtils.PreferenceConfig
 import com.android.settingslib.testutils.GraphTestUtils.PreferenceScreenConfig
+import com.android.settingslib.testutils.GraphTestUtils.setRegistryApiContextGenerator
+import org.junit.Before
 
 @RunWith(RobolectricTestRunner::class)
 @EnableFlags(Flags.FLAG_CATALYST_USE_KEY_PARAMETERS)
@@ -78,6 +80,13 @@ class PreferenceGetterApiHandlerTest {
                 )
             )
         }
+
+    @Before
+    fun setUp() {
+        setRegistryApiContextGenerator{
+            context -> GraphTestUtils.MockApiContext(context)
+        }
+    }
 
     @Test
     fun invoke_onStringPreference_succeeds() {
@@ -120,7 +129,12 @@ class PreferenceGetterApiHandlerTest {
             persistent = true
             sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
             writable = true
-            addGetPreconditions("availability description")
+            addGetPreconditionsStatus(
+                PreconditionStatusProto.newBuilder()
+                    .setPrecondition("availability description")
+                    .setSatisfied(true)
+                    .build()
+            )
             readPermissions = Permissions.allOf(
                 INTERACT_ACROSS_USERS
             ).toProto()
@@ -560,5 +574,64 @@ class PreferenceGetterApiHandlerTest {
         ]).isEqualTo(PreferenceGetterErrorCode.NOT_FOUND)
     }
 
+    @Test
+    fun invoke_onTwoScreensWithTwoPreferences_useTheSameWrapper() = runBlocking {
+        var generatorCalls = 0
+        lateinit var mockWrapper: GraphTestUtils.MockApiContext
+        setRegistryApiContextGenerator { context ->
+            generatorCalls++
+            mockWrapper = GraphTestUtils.MockApiContext(context)
+            mockWrapper
+        }
+
+        setRegistryFactories(
+            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
+            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_2", R.string.preference_purpose, "preference_key_3", "preference_key_4")
+        )
+
+        preferenceGetterApiHandler.invoke(
+            application,
+            0,
+            0,
+            PreferenceGetterRequest(
+                preferences = arrayOf(
+                    PreferenceCoordinate(screenKey = "screen_key_1", key = "preference_key_1"),
+                    PreferenceCoordinate(screenKey = "screen_key_2", key = "preference_key_3")
+                ),
+                flags = PreferenceGetterFlags.ALL.setEagerMode()
+            )
+        )
+
+        assertThat(generatorCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(6)
+        assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(4)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(4)
+        assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun invoke_onSingleScreen_useTheSameWrapper() = runBlocking {
+        var generatorCalls = 0
+        lateinit var mockWrapper: GraphTestUtils.MockApiContext
+        setRegistryApiContextGenerator { context ->
+            generatorCalls++
+            mockWrapper = GraphTestUtils.MockApiContext(context)
+            mockWrapper
+        }
+
+        setRegistryFactories(
+            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2")
+        )
+
+        invokeWithRequest("screen_key_1", "preference_key_1")
+
+        assertThat(generatorCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(3)
+        assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(1)
+        assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(0)
+    }
 
 }

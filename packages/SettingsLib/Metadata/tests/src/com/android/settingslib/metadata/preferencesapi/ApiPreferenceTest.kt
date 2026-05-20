@@ -17,7 +17,6 @@
 package com.android.settingslib.metadata.preferencesapi
 
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,17 +29,18 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.test.R
+import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.shadows.ShadowBuild
-import org.robolectric.util.ReflectionHelpers
 
 @RunWith(AndroidJUnit4::class)
 class ApiPreferenceTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val apiContext = GraphTestUtils.MockApiContext(context)
 
     @Test
     fun create_ApiPreference_doesNotCreateApiOperationContext() {
@@ -89,7 +89,7 @@ class ApiPreferenceTest {
             }.build()
 
 
-            val result = preference.getReadPermit(context, 0, 0)
+            val result = preference.getReadPermit(context, apiContext)
 
             assertThat(result).isEqualTo(ReadWritePermit.ALLOW)
             assertThat(testCounter).isEqualTo(0)
@@ -121,7 +121,7 @@ class ApiPreferenceTest {
         }.build()
 
 
-        val result = preference.getReadPermit(context, 0, 0)
+        val result = preference.getReadPermit(context, apiContext)
 
         assertThat(result).isEqualTo(ReadWritePermit.ALLOW)
         assertThat(testCounter).isEqualTo(1)
@@ -149,7 +149,7 @@ class ApiPreferenceTest {
         }.build()
 
 
-        val result = preference.storage(context)
+        val result = preference.storage(context, apiContext)
 
         assertThat(result.contains(KEY)).isTrue()
         assertThat(testCounter).isEqualTo(0)
@@ -177,7 +177,7 @@ class ApiPreferenceTest {
         }.build()
 
 
-        val result = preference.storage(context).getValue("Key2737", Boolean::class.java)
+        val result = preference.storage(context, apiContext).getValue("Key2737", Boolean::class.java)
 
         assertThat(result).isNull()
         assertThat(testCounter).isEqualTo(0)
@@ -205,7 +205,7 @@ class ApiPreferenceTest {
         }.build()
 
 
-        val result = preference.storage(context).getValue(KEY, Boolean::class.java)
+        val result = preference.storage(context, apiContext).getValue(KEY, Boolean::class.java)
 
         assertThat(result).isEqualTo(true)
         assertThat(testCounter).isEqualTo(1)
@@ -233,7 +233,7 @@ class ApiPreferenceTest {
             set { execute { executed = true } }
         }.build()
 
-        preference.storage(context).setValue("key2737", Boolean::class.java, true)
+        preference.storage(context, apiContext).setValue("key2737", Boolean::class.java, true)
 
         assertThat(executed).isFalse()
         assertThat(testCounter).isEqualTo(0)
@@ -261,7 +261,7 @@ class ApiPreferenceTest {
         }.build()
 
         assertThrows(IllegalArgumentException::class.java) {
-            preference.storage(context).setValue(KEY, Int::class.java, 2737)
+            preference.storage(context, apiContext).setValue(KEY, Int::class.java, 2737)
         }
         assertThat(testCounter).isEqualTo(0)
     }
@@ -293,7 +293,7 @@ class ApiPreferenceTest {
         }.build()
 
         assertThrows(IllegalStateException::class.java) {
-            preference.storage(context).setValue(KEY, Boolean::class.java, true)
+            preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
         }
         assertThat(testCounter).isEqualTo(1)
     }
@@ -320,7 +320,7 @@ class ApiPreferenceTest {
             set { execute { value -> executedValue = value } }
         }.build()
 
-        preference.storage(context).setValue(KEY, Boolean::class.java, true)
+        preference.storage(context, apiContext).setValue(KEY, Boolean::class.java, true)
 
         assertThat(executedValue).isTrue()
         assertThat(testCounter).isEqualTo(1)

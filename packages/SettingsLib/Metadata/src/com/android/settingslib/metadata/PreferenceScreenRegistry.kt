@@ -20,10 +20,14 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import com.android.settingslib.datastore.KeyValueStore
+import com.android.settingslib.datastore.ApiContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
+
+/** Generator of [ApiContext] */
+typealias ApiContextGenerator = (Context) -> ApiContext
 
 /** Registry of all available preference screens in the app. */
 object PreferenceScreenRegistry {
@@ -44,6 +48,9 @@ object PreferenceScreenRegistry {
      * The map key is preference screen key.
      */
     var preferenceScreenMetadataFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>()
+
+    /** Generator to instantiate [ApiContext] for the application context. */
+    lateinit var apiContextGenerator: ApiContextGenerator
 
     /** Metrics logger for preference actions triggered by user interaction. */
     var preferenceUiActionMetricsLogger: PreferenceUiActionMetricsLogger? = null
@@ -80,8 +87,13 @@ object PreferenceScreenRegistry {
         return (preferenceScreenMetadataFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parameters(context) ?: emptyFlow()
     }
 
-    fun getKeyParameters(context: Context, screenKey: String): Flow<ValidatedKeyParameters> {
-        return (preferenceScreenMetadataFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.keyParameters(context) ?: emptyFlow()
+    fun getKeyParameters(
+        context: Context,
+        apiContext: ApiContext,
+        screenKey: String
+    ): Flow<ValidatedKeyParameters> = when(val factory = preferenceScreenMetadataFactories[screenKey]) {
+        is PreferenceScreenMetadataParameterizedFactory  -> factory.keyParameters(context, apiContext)
+        else -> emptyFlow()
     }
 
     fun getScreenParametersSchema(screenKey: String): KeyParametersSchema? {
@@ -142,36 +154,44 @@ object PreferenceScreenRegistry {
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(context: Context, screenKey:String?) : PreferenceScreenMetadata? {
-        val screenFactory = if(screenKey != null) preferenceScreenMetadataFactories[screenKey] else null
-        if(screenFactory == null)
-            return null
-        return createScreenInstanceForMetadata(context, screenFactory)
-    }
+    fun createScreenInstanceForMetadata(
+        context: Context,
+        screenKey:String?,
+        apiContext: ApiContext
+    ) : PreferenceScreenMetadata? =
+        screenKey
+            ?.let {preferenceScreenMetadataFactories[it]}
+            ?.let {
+                createScreenInstanceForMetadata(
+                    context,
+                    it,
+                    apiContext
+                )
+            }
 
     /**
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory): PreferenceScreenMetadata? {
-        return if (factory !is PreferenceScreenMetadataParameterizedFactory)
-            factory.create(context)
-        else {
-            if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                val firstKeyParameter = runBlocking {
-                    factory.keyParameters(context).firstOrNull()
-                } ?: ValidatedKeyParameters(factory.parametersSchema, emptyMap())
-                factory.createWithKeyParameters(context, firstKeyParameter)
-            } else {
-                val firstParameter = runBlocking {
-                    factory.parameters(context).firstOrNull()
+    fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory, apiContext: ApiContext): PreferenceScreenMetadata? =
+        when (factory) {
+            !is PreferenceScreenMetadataParameterizedFactory -> factory.create(context)
+            else -> {
+                if(CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                    runBlocking {
+                        factory.keyParameters(context, apiContext).firstOrNull()?.let {
+                            factory.createWithKeyParameters(context, it)
+                        }
+                    }
+                } else {
+                    runBlocking {
+                        factory.parameters(context).firstOrNull() ?.let {
+                            factory.create(context, it)
+                        }
+                    }
                 }
-                if (firstParameter == null)
-                    null
-                else factory.create(context, firstParameter)
             }
         }
-    }
 }
 
 /** Provider of [KeyValueStore]. */

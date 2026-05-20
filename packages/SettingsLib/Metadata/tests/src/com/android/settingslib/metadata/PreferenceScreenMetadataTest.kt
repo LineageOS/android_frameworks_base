@@ -22,6 +22,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.android.settingslib.metadata.test.R
 import com.android.settingslib.metadata.PreferenceScreenMetadata.Companion.EXTRA_FRAGMENT_ARG_KEY
@@ -307,7 +308,7 @@ class PreferenceScreenMetadataTest {
         override fun create(context: Context, args: Bundle): PreferenceScreenMetadata = TODO("Not yet implemented")
         override fun parameters(context: Context): Flow<Bundle> = flowOf(0.toArgument())
         override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters): PreferenceScreenMetadata = TODO("Not yet implemented")
-        override fun keyParameters(context: Context): Flow<ValidatedKeyParameters> = parameters(context).map { parametersSchema.prepare(it) }
+        override fun keyParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters> = parameters(context).map { parametersSchema.prepare(it) }
         override val parametersSchema: KeyParametersSchema get() = KeyParametersSchema {}
     }
 

@@ -32,6 +32,8 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
 import androidx.preference.TwoStatePreference
+import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.graph.PreferenceGetterFlags.forceIncludeAllScreens
 import com.android.settingslib.graph.PreferenceGetterFlags.includeMetadata
 import com.android.settingslib.graph.PreferenceGetterFlags.includeValue
@@ -120,6 +122,7 @@ private constructor(
     private val includeParameters = (request.flags and PreferenceGetterFlags.PARAMETERS) != 0
     private val includeHierarchy = (request.flags and PreferenceGetterFlags.EXCLUDE_HIERARCHY) == 0
     private val shrinkHierarchy = (request.flags and PreferenceGetterFlags.SHRINK_HIERARCHY) != 0
+    private val apiContext : ApiContext = PreferenceScreenRegistry.apiContextGenerator(context)
 
     private suspend fun init() {
         val factories = PreferenceScreenRegistry.preferenceScreenMetadataFactories
@@ -272,7 +275,7 @@ private constructor(
         screenKey: String,
         factory: PreferenceScreenMetadataFactory,
     ): Boolean {
-        val screenMetadata = createScreenInstanceForMetadata(context, factory)
+        val screenMetadata = createScreenInstanceForMetadata(context, factory, apiContext)
         val isScreenExposable = screenMetadata?.isExposable(context) ?: false
         if (!isScreenExposable) return false
         if (factory !is PreferenceScreenMetadataParameterizedFactory) {
@@ -284,11 +287,11 @@ private constructor(
             screen.parameterized = true
             if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
                 screen.parametersSchema =
-                    factory.parametersSchema.toProto(context, valueDescriptors)
+                    factory.parametersSchema.toProto(context, apiContext, valueDescriptors)
             }
             if (includeParameters) {
                 if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                    factory.keyParameters(context).collect { screen.addKeyParameters(it.toProto()) }
+                    factory.keyParameters(context, apiContext).collect { screen.addKeyParameters(it.toProto()) }
                 } else {
                     factory.parameters(context).collect { screen.addParameters(it.toProto()) }
                 }
@@ -298,7 +301,7 @@ private constructor(
                 if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
                     // We need to instantiate without parameters to add an empty default entry
                     // if there are no valid parameter sets
-                    val parameters = factory.keyParameters(context).toList()
+                    val parameters = factory.keyParameters(context, apiContext).toList()
                     if (parameters.isEmpty()) {
                         runSafelyAsync(TAG, "create screen with empty key parameters") {
                             addPreferenceScreen(
@@ -429,7 +432,7 @@ private constructor(
             PreferenceScreenProto.newBuilder().also {
                 it.parameterized = true
                 PreferenceScreenRegistry.getScreenParametersSchema(key)?.let { schema ->
-                    it.parametersSchema = schema.toProto(context, valueDescriptors)
+                    it.parametersSchema = schema.toProto(context, apiContext, valueDescriptors)
                 }
             }
 
@@ -534,6 +537,7 @@ private constructor(
             metadata
                 .toProto(
                     context,
+                    apiContext,
                     callingPid,
                     callingUid,
                     screenMetadata,
@@ -674,6 +678,7 @@ private fun PreferenceProto.Builder.addPreconditionStatus(
 
 fun PreferenceMetadata.toProto(
     context: Context,
+    apiContext: ApiContext,
     callingPid: Int,
     callingUid: Int,
     screenMetadata: PreferenceScreenMetadata,
@@ -710,19 +715,19 @@ fun PreferenceMetadata.toProto(
             if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
                 if (metadata is PreferenceScreenMetadata) {
                     metadata.keyParametersSchema?.let {
-                        parametersSchema = it.toProto(context, valueDescriptors)
+                        parametersSchema = it.toProto(context, apiContext, valueDescriptors)
                     }
                     metadata.keyParameters?.let { keyParameters = it.toProto() }
                 } else if (metadata is ApiPreference<*, *>) {
                     metadata.getParametersSchema()?.let {
-                        parametersSchema = it.toProto(context, valueDescriptors)
+                        parametersSchema = it.toProto(context, apiContext, valueDescriptors)
                     }
                     metadata.getParameters()?.let { keyParameters = it.toProto() }
                 } else {
                     // We don't automatically add key parameters onto the
                     // preferences in catalyst v1 so we can add them here.
                     screenMetadata.keyParametersSchema?.let {
-                        parametersSchema = it.toProto(context, valueDescriptors)
+                        parametersSchema = it.toProto(context, apiContext, valueDescriptors)
                     }
                     screenMetadata.keyParameters?.let { keyParameters = it.toProto() }
                 }
@@ -735,7 +740,7 @@ fun PreferenceMetadata.toProto(
         purpose = metadata.purpose
         val includeValue = flags.includeValue()
         if (metadata is ApiPreference<*, *>) {
-            val operationContext = metadata.getApiOperationContext(context)
+            val operationContext = metadata.getApiOperationContext(context, apiContext)
 
             for (precondition in metadata.screenPreconditions) {
                 addPreconditionStatus(
@@ -806,7 +811,7 @@ fun PreferenceMetadata.toProto(
                 }
             }
         } else if (metadata is PreferencesApiScreen) {
-            val operationContext = ApiOperationContext(context, parameters = metadata.keyParameters ?: ValidatedKeyParameters.EMPTY)
+            val operationContext = ApiOperationContext(context, apiContext, parameters = metadata.keyParameters ?: ValidatedKeyParameters.EMPTY)
             for (precondition in metadata.screenPreconditions) {
                 addPreconditionStatus(
                     context,
@@ -863,7 +868,7 @@ fun PreferenceMetadata.toProto(
         sensitivityLevel = metadata.sensitivityLevel
         if (metadata !is PersistentPreference<*> || metadata is PreferenceScreenMetadata) {
             if (metadata is PreferencesApiScreen && flags.includeValue()) {
-                val preconditions = runBlocking { metadata.evaluatePreconditions(context) }
+                val preconditions = runBlocking { metadata.evaluatePreconditions(context, apiContext) }
                 if (preconditions is Disallowed) {
                     value = preferenceValueProto {
                         error = preferenceErrorProto {
@@ -889,9 +894,9 @@ fun PreferenceMetadata.toProto(
         metadata.getWritePermissions(context)?.let {
             if (it.size > 0) writePermissions = it.toProto()
         }
-        val readPermit = metadata.evalReadPermit(context, callingPid, callingUid)
+        val readPermit = metadata.evalReadPermit(context, apiContext, callingPid, callingUid)
         val writePermit =
-            metadata.evalWritePermit(context, callingPid, callingUid) ?: ReadWritePermit.ALLOW
+            metadata.evalWritePermit(context, apiContext, callingPid, callingUid) ?: ReadWritePermit.ALLOW
         readWritePermit = ReadWritePermit.make(readPermit, writePermit)
         if (flags.includeValue()) {
             val errorString =
@@ -913,7 +918,7 @@ fun PreferenceMetadata.toProto(
                 } else if (readPermit != ReadWritePermit.ALLOW) {
                     if (metadata is ApiPreference<*, *>) {
                         val failure = runBlocking {
-                            metadata.evaluatePreconditions(context, metadata.get.preconditions)
+                            metadata.evaluatePreconditions(context, apiContext, metadata.get.preconditions)
                         }
                         if (failure is Disallowed) {
                             failure.getReason(context)
@@ -932,7 +937,7 @@ fun PreferenceMetadata.toProto(
                     error = preferenceErrorProto { error = errorString }
                 }
             } else {
-                val storage = metadata.storage(context)
+                val storage = metadata.getStorage(context, apiContext)
                 try {
                     value = preferenceValueProto {
                         val key = metadata.key
@@ -980,7 +985,7 @@ fun PreferenceMetadata.toProto(
         }
         if (flags.includeValueDescriptor()) {
             if (metadata is ApiPreference<*, *>) {
-                valueDescriptor = metadata.type.toProto(context, valueDescriptors)
+                valueDescriptor = metadata.type.toProto(context, apiContext, valueDescriptors)
             } else {
                 valueDescriptor = preferenceValueDescriptorProto {
                     if (metadata is IntRangeValuePreference) {
@@ -1064,9 +1069,19 @@ fun PreferenceMetadata.toProto(
     }
 }
 
+fun <T> PersistentPreference<T>.getStorage(
+    context: Context,
+    apiContext: ApiContext
+): KeyValueStore =
+    when(this) {
+        is ApiPreference<*, *> -> this.storage(context, apiContext)
+        else -> this.storage(context)
+    }
+
 /** Evaluates the read permit of a persistent preference. */
 fun <T> PersistentPreference<T>.evalReadPermit(
     context: Context,
+    apiContext: ApiContext,
     callingPid: Int,
     callingUid: Int,
 ): Int =
@@ -1077,13 +1092,17 @@ fun <T> PersistentPreference<T>.evalReadPermit(
 
         else ->
             runSafely(TAG, "getReadPermit for $key", ReadWritePermit.DISALLOW) {
-                getReadPermit(context, callingPid, callingUid)
+                when(this) {
+                    is ApiPreference<*, *> -> getReadPermit(context, apiContext)
+                    else -> getReadPermit(context, callingPid, callingUid)
+                }
             }
     }
 
 /** Evaluates the write permit of a persistent preference. */
 fun <T> PersistentPreference<T>.evalWritePermit(
     context: Context,
+    apiContext: ApiContext,
     callingPid: Int,
     callingUid: Int,
 ): Int? {
@@ -1118,7 +1137,10 @@ fun <T> PersistentPreference<T>.evalWritePermit(
         // Otherwise, delegate to the specific permit logic.
         else ->
             runSafely(TAG, "getWritePermit for $key", ReadWritePermit.DISALLOW) {
-                getWritePermit(context, callingPid, callingUid)
+                when(this) {
+                    is ApiPreference<*, *> -> getWritePermit(context, apiContext)
+                    else -> getWritePermit(context, callingPid, callingUid)
+                }
             }
     }
 }
@@ -1132,6 +1154,7 @@ private fun Intent.toActionTarget(context: Context): ActionTarget {
 
 private fun KeyParametersSchema.toProto(
     context: Context,
+    apiContext: ApiContext,
     valueDescriptors: MutableMap<String, PreferenceValueDescriptorProto>? = null,
 ): KeyParametersSchemaProto {
     val builder = KeyParametersSchemaProto.newBuilder()
@@ -1143,7 +1166,7 @@ private fun KeyParametersSchema.toProto(
         val paramProto = ParameterDefinitionProto.newBuilder().setRequired(required)
         purpose?.let { paramProto.setPurpose(it) }
 
-        paramProto.setValueDescriptor(definition.type.toProto(context, valueDescriptors))
+        paramProto.setValueDescriptor(definition.type.toProto(context, apiContext, valueDescriptors))
 
         builder.putParameters(name, paramProto.build())
     }
@@ -1152,6 +1175,7 @@ private fun KeyParametersSchema.toProto(
 
 private fun ApiType<*, *>.toProto(
     context: Context,
+    apiContext: ApiContext,
     valueDescriptors: MutableMap<String, PreferenceValueDescriptorProto>?,
 ): PreferenceValueDescriptorProto {
     val descriptorKey = getKey()
@@ -1192,7 +1216,7 @@ private fun ApiType<*, *>.toProto(
         valueDescriptorKey = descriptorKey
         description = this@toProto.getDescription(context)
         this@toProto.getParametersSchema()?.let {
-            parametersSchema = it.toProto(context, valueDescriptors)
+            parametersSchema = it.toProto(context, apiContext, valueDescriptors)
         }
         this@toProto.getParameters()?.let { parameters = it.toProto() }
 
@@ -1200,7 +1224,7 @@ private fun ApiType<*, *>.toProto(
 
         if (this@toProto is FiniteOptionsType<*, *>) {
             runBlocking {
-                this@toProto.getCachedOptions(context).forEach {
+                this@toProto.getCachedOptions(context, apiContext).forEach {
                     addPossibleValues(
                         possibleValueProto {
                             value = preferenceValueProto {

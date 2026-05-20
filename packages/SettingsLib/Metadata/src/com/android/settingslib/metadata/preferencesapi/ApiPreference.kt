@@ -22,6 +22,7 @@ import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
 import androidx.annotation.StringRes
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
@@ -40,8 +41,6 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
-import com.android.settingslib.metadata.preferencesapi.types.CustomEnum
-import com.android.settingslib.metadata.preferencesapi.types.EnumApi
 import com.android.settingslib.utils.applications.AppUtils
 import kotlinx.coroutines.runBlocking
 
@@ -51,6 +50,7 @@ import kotlinx.coroutines.runBlocking
  * operations, ensuring that each operation has a consistent and secure context to run in.
  *
  * @property context The application context, used for accessing system services and resources.
+ * @property apiContext A wrapper for accessing system services
  * @property userId The user id of the user to which the preference belongs.
  * @property userHandle The user handle of the user to which the preference belongs.
  * @property parameters A map of validated key-value pairs that can be used to parameterize
@@ -58,7 +58,8 @@ import kotlinx.coroutines.runBlocking
  *   configuration and are guaranteed to be valid.
  */
 class ApiOperationContext(
-    val context: Context,
+    @Deprecated("All context usages will be replaced with ApiContext") val context: Context,
+    val apiContext: ApiContext,
     val userId: Int = Process.myUserHandle().hashCode(),
     val userHandle: UserHandle = Process.myUserHandle(),
     val parameters: ValidatedKeyParameters
@@ -243,10 +244,15 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
      * to an empty set of parameters.
      *
      * @param context The application context to be used in the operation context.
+     * @param apiContext The API context to be used when calling external services.
      * @return An initialized [ApiOperationContext] instance.
      */
-    fun getApiOperationContext(context: Context) =
-        ApiOperationContext(context = context, parameters = cachedKeyParameters)
+    fun getApiOperationContext(context: Context, apiContext: ApiContext) =
+        ApiOperationContext(
+            context = context,
+            apiContext = apiContext,
+            parameters = cachedKeyParameters
+        )
 
     /**
      * Evaluates preconditions in order: screen-level, common, and operation-specific.
@@ -255,9 +261,12 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
      */
     suspend fun evaluatePreconditions(
         context: Context,
-        operationPreconditions: List<PreconditionConfig>
+        apiContext: ApiContext,
+        operationPreconditions: List<PreconditionConfig>,
     ): ApiPreconditions {
-        val operationContext: ApiOperationContext by lazy { getApiOperationContext(context) }
+        val operationContext: ApiOperationContext by lazy {
+            getApiOperationContext(context, apiContext)
+        }
 
         for (precondition in screenPreconditions) {
             val it = precondition.check(operationContext)
@@ -289,31 +298,61 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
     override fun getReadPermissions(context: Context) = buildPermissions(get.permissions)
     override fun getWritePermissions(context: Context) = buildPermissions(set?.permissions)
 
+    // This method is part of the legacy PersistentPreference interface and is not intended
+    // for direct use within the Api-First framework. In an Api-First context, permissions
+    // and preconditions are checked via the getReadPermit method that accepts ApiContext.
+    // Throwing ApiDslValidationException helps catch misconfigurations during development.
     override fun getReadPermit(context: Context, callingPid: Int, callingUid: Int) =
+        throw ApiDslValidationException(
+            "The getReadPermit operation should not be called without an ApiContext. " +
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
+        )
+
+    fun getReadPermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
         // TODO(b/469317113): This should run asynchronously
         runBlocking {
-            when (evaluatePreconditions(context, get.preconditions)) {
+            when (evaluatePreconditions(context, apiContext, get.preconditions)) {
                 Allowed -> ReadWritePermit.ALLOW
                 else -> ReadWritePermit.DISALLOW
             }
         }
 
+    // This method is part of the legacy PersistentPreference interface and is not intended
+    // for direct use within the Api-First framework. In an Api-First context, permissions
+    // and preconditions are checked via the getWritePermit method that accepts ApiContext.
+    // Throwing ApiDslValidationException helps catch misconfigurations during development.
     override fun getWritePermit(context: Context, callingPid: Int, callingUid: Int) =
+        throw ApiDslValidationException(
+            "The getWritePermit operation should not be called without an ApiContext. " +
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
+        )
+
+    fun getWritePermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
         // TODO(b/469317113): This should run asynchronously
         runBlocking {
             if (!supportsWrite) {
                 return@runBlocking ReadWritePermit.DISALLOW
             }
-            when (evaluatePreconditions(context, set?.preconditions ?: emptyList())) {
+            when (evaluatePreconditions(context, apiContext, set?.preconditions ?: emptyList())) {
                 Allowed -> ReadWritePermit.ALLOW
                 else -> ReadWritePermit.DISALLOW
             }
         }
 
-    override fun storage(context: Context): KeyValueStore =
+    // This method is part of the legacy PersistentPreference interface and is not intended
+    // for direct use within the Api-First framework. In an Api-First context, permissions
+    // and preconditions are checked via the storage method that accepts ApiContext.
+    // Throwing ApiDslValidationException helps catch misconfigurations during development.
+    override fun storage(context: Context) : KeyValueStore =
+        throw ApiDslValidationException(
+            "The storage operation should not be called without an ApiContext. " +
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
+        )
+
+    fun storage(context: Context, apiContext: ApiContext): KeyValueStore =
         object : NoOpKeyedObservable<String>(), KeyValueStore {
-            private val operationContext: ApiOperationContext by lazy {
-                getApiOperationContext(context)
+            private val operationContext by lazy {
+                getApiOperationContext(context, apiContext)
             }
 
             override fun contains(storeKey: String): Boolean = storeKey == key

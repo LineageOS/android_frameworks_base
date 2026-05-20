@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceRestrictionProvider
@@ -444,5 +445,20 @@ class GraphTestUtilsTest {
             )
         )
         assertThat(persistentPreference.isUiOnlyPreference(context)).isTrue()
+    }
+    @Test
+    fun setRegistryApiContextGenerator_setsGeneratorCorrectly() {
+        val generator: (Context) -> ApiContext = { ctx -> GraphTestUtils.MockApiContext(ctx) }
+        GraphTestUtils.setRegistryApiContextGenerator(generator)
+        assertThat(PreferenceScreenRegistry.apiContextGenerator).isEqualTo(generator)
+    }
+
+    @Test
+    fun createApiFirstScreenWithWrapper_createsScreenWithCorrectKeyAndPreferences() {
+        val screen = GraphTestUtils.createApiFirstScreenWithWrapper("screen_key", R.string.preference_purpose, "pref1", "pref2")
+        assertThat(screen.key).isEqualTo("screen_key")
+        assertThat(screen.preferences).hasSize(2)
+        assertThat(screen.preferences[0].key).isEqualTo("pref1")
+        assertThat(screen.preferences[1].key).isEqualTo("pref2")
     }
 }

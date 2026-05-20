@@ -199,7 +199,8 @@ class ValidatedKeyParametersTest {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             params.get("unknown_key")
         }
-        assertThat(exception.message).isEqualTo("Parameter 'unknown_key' is not defined in the schema.")
+        assertThat(exception.message).isEqualTo("Parameter 'unknown_key' is not defined in the schema "
+                + "(contains [required_param, optional_param]).")
     }
 
     @Test
@@ -214,7 +215,9 @@ class ValidatedKeyParametersTest {
         val exception = assertThrows(IllegalArgumentException::class.java) {
             params.getRequired("unknown_key")
         }
-        assertThat(exception.message).isEqualTo("Parameter 'unknown_key' is not defined in the schema.")
+        assertThat(exception.message).isEqualTo(
+            "Parameter 'unknown_key' is not defined in the schema. " +
+                    "(contains [required_param, optional_param])")
     }
 
     @Test

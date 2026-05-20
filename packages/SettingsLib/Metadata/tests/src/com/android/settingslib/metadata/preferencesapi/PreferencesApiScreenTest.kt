@@ -32,7 +32,6 @@ import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreenTest.
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreenTest.Companion.ApiPreconditionsMapper.HARDWARE_UNSUPPORTED
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreenTest.Companion.ApiPreconditionsMapper.INVALID_PREFERENCE
 import com.android.settingslib.metadata.preferencesapi.Utils.EXCEPTION_MESSAGE_NO_PARAMETER_DEFINED
-import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageAlreadyDefined
 import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageMultipleDefines
 import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageMultipleParametersDefined
 import com.android.settingslib.metadata.preferencesapi.Utils.getExceptionMessageWrongOrder
@@ -50,6 +49,7 @@ import com.android.settingslib.metadata.preferencesapi.types.GeneratedParameterT
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedValue
 import com.android.settingslib.metadata.test.R
 import com.android.settingslib.preference.PreferenceFragment
+import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -62,6 +62,7 @@ import org.robolectric.shadows.ShadowBuild
 @RunWith(AndroidJUnit4::class)
 class PreferencesApiScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val apiContext = GraphTestUtils.MockApiContext(context)
 
     @Test
     fun createPreferencesApiScreenWithoutGetter_throwsError() {
@@ -241,7 +242,7 @@ class PreferencesApiScreenTest {
 
         assertThat(preferenceScreen.fragment).isNull()
         assertThat(preferenceScreen.spaRoutePrefix).isNull()
-        assertThat(preferenceScreen.getLaunchIntent(context, null)).isEqualTo(intent)
+        assertThat(preferenceScreen.getLaunchIntent(context, apiContext, null)).isEqualTo(intent)
     }
 
     @Test
@@ -282,7 +283,7 @@ class PreferencesApiScreenTest {
         assertThat(preferenceScreen.preferences.size).isEqualTo(1)
 
         val apiOperationContext =
-            ApiOperationContext(context = context, parameters = ValidatedKeyParameters.EMPTY)
+            ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Int, Int>
         assertThat(preference.key).isEqualTo("ApiPreference")
@@ -330,12 +331,12 @@ class PreferencesApiScreenTest {
 
         // Check that getters return the correct value
         val firstPreference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(firstPreference.storage(context).getValue(preferenceKey1, Boolean::class.java))
+        assertThat(firstPreference.storage(context, apiContext).getValue(preferenceKey1, Boolean::class.java))
             .isEqualTo(preferenceValue1)
 
         val secondPreference = preferenceScreen.preferences[1] as ApiPreference<Int, Int>
         assertThat(secondPreference.key).isEqualTo("ApiPreference2")
-        assertThat(secondPreference.storage(context).getValue(preferenceKey2, Int::class.java))
+        assertThat(secondPreference.storage(context, apiContext).getValue(preferenceKey2, Int::class.java))
             .isEqualTo(preferenceValue2)
     }
 
@@ -382,17 +383,17 @@ class PreferencesApiScreenTest {
         // First preference doesn't have a setter, so the getter should return the same value
         val firstPreference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(firstPreference.key).isEqualTo(preferenceKey1)
-        firstPreference.storage(context).setValue(preferenceKey1, Boolean::class.java, true)
-        assertThat(firstPreference.storage(context).getValue(preferenceKey1, Boolean::class.java))
+        firstPreference.storage(context, apiContext).setValue(preferenceKey1, Boolean::class.java, true)
+        assertThat(firstPreference.storage(context, apiContext).getValue(preferenceKey1, Boolean::class.java))
             .isEqualTo(preferenceValue1)
 
         // Value of the second preference should be changed by setter
         val secondPreference = preferenceScreen.preferences[1] as ApiPreference<Int, Int>
         assertThat(secondPreference.key).isEqualTo(preferenceKey2)
         secondPreference
-            .storage(context)
+            .storage(context, apiContext)
             .setValue(preferenceKey2, Int::class.java, newPreferenceValue2)
-        assertThat(secondPreference.storage(context).getValue(preferenceKey2, Int::class.java))
+        assertThat(secondPreference.storage(context, apiContext).getValue(preferenceKey2, Int::class.java))
             .isEqualTo(newPreferenceValue2)
     }
 
@@ -452,7 +453,7 @@ class PreferencesApiScreenTest {
             .isEqualTo(context.getString(R.string.preconditions_description1))
 
         // Create the API operation context to be used in ApiPreference calls
-        val apiOperationContext = ApiOperationContext(context = context, parameters = ValidatedKeyParameters.EMPTY)
+        val apiOperationContext = ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
 
         // Evaluate each preconditions case
         for (case in ApiPreconditionsMapper.entries) {
@@ -569,7 +570,7 @@ class PreferencesApiScreenTest {
             .isEqualTo(preconditionDescription)
 
         // Create the API operation context to be used in ApiPreference calls
-        val apiOperationContext = ApiOperationContext(context = context, parameters = ValidatedKeyParameters.EMPTY)
+        val apiOperationContext = ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
 
         // Evaluate each preconditions case
         for (case in ApiPreconditionsMapper.entries) {
@@ -671,18 +672,18 @@ class PreferencesApiScreenTest {
         val exception =
             assertThrows(IllegalStateException::class.java) {
                 preference
-                    .storage(context)
+                    .storage(context, apiContext)
                     .setValue(preferenceKey, Int::class.java, newPreferenceWrongValue)
             }
         assertThat(exception.message)
             .isEqualTo(context.getString(R.string.value_preconditions_disallow_custom_reason))
-        assertThat(preference.storage(context).getValue(preferenceKey, Int::class.java))
+        assertThat(preference.storage(context, apiContext).getValue(preferenceKey, Int::class.java))
             .isEqualTo(initialPreferenceValue)
 
         // Setting correct value succeeds
         assertThat(preference.key).isEqualTo(preferenceKey)
-        preference.storage(context).setValue(preferenceKey, Int::class.java, newPreferenceValue)
-        assertThat(preference.storage(context).getValue(preferenceKey, Int::class.java))
+        preference.storage(context, apiContext).setValue(preferenceKey, Int::class.java, newPreferenceValue)
+        assertThat(preference.storage(context, apiContext).getValue(preferenceKey, Int::class.java))
             .isEqualTo(newPreferenceValue)
     }
 
@@ -970,7 +971,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        val allPossibleParameters = screen.getAllPossibleParameters(context).toList()
+        val allPossibleParameters = screen.getAllPossibleParameters(context, apiContext).toList()
 
         assertThat(allPossibleParameters).hasSize(1)
         assertThat(allPossibleParameters[0].getRequired("package")).isEqualTo("value")
@@ -1539,7 +1540,7 @@ class PreferencesApiScreenTest {
                                 precondition(R.string.warning_preconditions_description1) {
                                     Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                 }
-                                valuePrecondition(R.string.warning_preconditions_description1) { value ->
+                                precondition(R.string.warning_preconditions_description1) {
                                     Allowed
                                 }
                                 warn(R.string.warning_message1)
@@ -1552,8 +1553,8 @@ class PreferencesApiScreenTest {
             }
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(1)
-        assertThat(preference.set!!.warning!!.valuePreconditions.size).isEqualTo(1)
+        assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(2)
+        assertThat(preference.set!!.warning!!.valuePreconditions.size).isEqualTo(0)
     }
 
     @Test
@@ -1900,7 +1901,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(preferenceScreen.getLaunchIntent(context, null)).isNull()
+        assertThat(preferenceScreen.getLaunchIntent(context, apiContext, null)).isNull()
     }
 
     @Test
@@ -1918,7 +1919,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(preferenceScreen.getLaunchIntent(context, null)).isNotNull()
+        assertThat(preferenceScreen.getLaunchIntent(context, apiContext, null)).isNotNull()
     }
 
     @Test

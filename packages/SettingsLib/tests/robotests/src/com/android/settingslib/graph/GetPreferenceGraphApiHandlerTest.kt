@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.settingslib.graph
 
 import android.app.Application
@@ -35,10 +34,12 @@ import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.robotests.R
 import com.android.settingslib.testutils.GraphTestUtils
 import com.android.settingslib.testutils.GraphTestUtils.PreferenceScreenConfig
+import com.android.settingslib.testutils.GraphTestUtils.createApiFirstScreenWithWrapper
 import com.android.settingslib.testutils.GraphTestUtils.createPersistentPreference
 import com.android.settingslib.testutils.GraphTestUtils.createScreen
 import com.android.settingslib.testutils.GraphTestUtils.createSimplePreference
 import com.android.settingslib.testutils.GraphTestUtils.setRegistryFactories
+import com.android.settingslib.testutils.GraphTestUtils.setRegistryApiContextGenerator
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
@@ -93,6 +94,10 @@ class GetPreferenceGraphApiHandlerTest {
             "com.android.settings.EXCLUDE_UI_ONLY_PREFERENCES",
             null
         )
+        setRegistryApiContextGenerator{
+            context -> GraphTestUtils.MockApiContext(context)
+        }
+
     }
 
     @Test
@@ -565,6 +570,60 @@ class GetPreferenceGraphApiHandlerTest {
         assertThat(preferenceProto?.sensitivityLevel).isEqualTo(SensitivityLevel.NO_SENSITIVITY)
     }
 
+    @Test
+    fun invoke_onTwoScreensWithTwoPreferences_useTheSameWrapper() {
+        var generatorCalls = 0
+        lateinit var mockWrapper: GraphTestUtils.MockApiContext
+        setRegistryApiContextGenerator { context ->
+            generatorCalls++
+            mockWrapper = GraphTestUtils.MockApiContext(context)
+            mockWrapper
+        }
+
+        setRegistryFactories(
+            createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
+            createApiFirstScreenWithWrapper("screen_key_2", R.string.preference_purpose, "preference_key_3", "preference_key_4")
+        )
+
+        invokeWithFlags(
+            null,
+            PreferenceGetterFlags.METADATA
+        )
+
+        assertThat(generatorCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(8)
+        assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(4)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(4)
+        assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(0)
+        assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun invoke_onSingleScreen_useTheSameWrapper() {
+        var generatorCalls = 0
+        lateinit var mockWrapper: GraphTestUtils.MockApiContext
+        setRegistryApiContextGenerator { context ->
+            generatorCalls++
+            mockWrapper = GraphTestUtils.MockApiContext(context)
+            mockWrapper
+        }
+
+        setRegistryFactories(
+            createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
+        )
+
+        invokeWithFlags(
+            "screen_key_1",
+            PreferenceGetterFlags.METADATA
+        )
+
+        assertThat(generatorCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(4)
+        assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(0)
+        assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(0)
+    }
 
     private fun screenWithUiPreferencesProtoHasOnlyNonUiOnly(responseProto: PreferenceGraphProto) {
         assertThat(responseProto.screensMap).hasSize(1)

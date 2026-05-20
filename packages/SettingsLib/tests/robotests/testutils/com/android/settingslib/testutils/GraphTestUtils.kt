@@ -21,6 +21,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.fragment.app.Fragment
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
 import com.android.settingslib.datastore.Permissions
@@ -39,6 +40,12 @@ import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.UI_ONLY_PREFERENCE
 import com.android.settingslib.metadata.preferenceHierarchy
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
+import com.android.settingslib.metadata.preferencesapi.category.Category
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
+import com.android.settingslib.metadata.preferencesapi.types.DirectFiniteOptionsType
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.whenever
 
@@ -142,6 +149,15 @@ object GraphTestUtils {
                     screens.put(preferenceScreen.key) { _ -> preferenceScreen }
                 }
             }
+    }
+
+    /**
+     * Sets the [ApiContext] generator in [PreferenceScreenRegistry].
+     *
+     * @param lambda The generator function to create a [ApiContext] from a [Context].
+     */
+    fun setRegistryApiContextGenerator(lambda: (Context) -> ApiContext ) {
+        PreferenceScreenRegistry.apiContextGenerator = lambda
     }
 
     /**
@@ -464,6 +480,167 @@ object GraphTestUtils {
             ) {
                 if (throwsError) throw java.lang.RuntimeException("Storage error")
                 hashMap[defaultKey] = value as Any
+            }
+        }
+    }
+
+    /**
+     * A mock implementation of [ApiContext] that tracks service invocations.
+     *
+     * Useful for verifying that API-first preferences correctly delegate their operations
+     * to the provided system service wrapper instance.
+     *
+     * @property context The base application context.
+     */
+    class MockApiContext(private val context: Context) : ApiContext {
+        var getPreconditionServiceCalls = 0
+        var setPreconditionServiceCalls = 0
+        var getExecuteServiceCalls = 0
+        var setExecuteServiceCalls = 0
+        var preferencePreconditionServiceCalls = 0
+        var preferenceOptionsServiceCalls = 0
+        var parameterOptionsServiceCalls = 0
+        var prepareScreenExtrasServiceCalls = 0
+
+        override fun getString(resId: Int): String {
+            return context.getString(resId)
+        }
+        fun callGetPreconditionService() {
+            getPreconditionServiceCalls++
+        }
+        fun callSetPreconditionService() {
+            setPreconditionServiceCalls++
+        }
+        fun callGetExecuteService() {
+            getExecuteServiceCalls++
+        }
+        fun callSetExecuteService() {
+            setExecuteServiceCalls++
+        }
+        fun callPreferencePreconditionService() {
+            preferencePreconditionServiceCalls++
+        }
+        fun callPreferenceOptionsService() {
+            preferenceOptionsServiceCalls++
+        }
+        fun callParameterOptionsService() {
+            parameterOptionsServiceCalls++
+        }
+        fun callPrepareScreenExtrasService() {
+            prepareScreenExtrasServiceCalls++
+        }
+
+    }
+
+    object WrappedPreferenceType: DirectFiniteOptionsType<Boolean> by AnyBoolean {
+        override suspend fun getOptions(
+            context: Context,
+            apiContext: ApiContext
+        ): List<Pair<SafetyAnnotated<Boolean>, SafetyAnnotated<String>>> {
+            (apiContext as MockApiContext).callPreferenceOptionsService()
+            return AnyBoolean.getOptions(context, apiContext)
+        }
+    }
+
+    object WrappedParameterType: DirectFiniteOptionsType<Boolean> by AnyBoolean {
+        override suspend fun getOptions(
+            context: Context,
+            apiContext: ApiContext
+        ): List<Pair<SafetyAnnotated<Boolean>, SafetyAnnotated<String>>> {
+            (apiContext as MockApiContext).callParameterOptionsService()
+            return AnyBoolean.getOptions(context, apiContext)
+        }
+    }
+
+    /**
+     * Creates a [PreferencesApiScreen] implementation configured to use wrapped types.
+     *
+     * The screen defines a parameter and two preferences whose operations delegate to
+     * tracking hooks inside [MockApiContext].
+     *
+     * @param key The unique screen key.
+     * @param purpose The screen purpose string resource id.
+     * @param preferenceKey The key for the first preference.
+     * @param preferenceKey2 The key for the second preference.
+     * @return A configured [PreferencesApiScreen] instance.
+     */
+    fun createApiFirstScreenWithWrapper(
+        key: String,
+        purpose: Int,
+        preferenceKey: String,
+        preferenceKey2: String,
+    ): PreferencesApiScreen = object: PreferencesApiScreen(
+        key = key,
+        topLevelSettingsCategory = Category.ABOUT_DEVICE,
+        fragment = Fragment::class,
+        purpose = purpose
+    ) {
+        init {
+            parameters {
+                parameter("parameter", purpose, type = WrappedParameterType)
+                prepareScreenExtras {
+                    (apiContext as MockApiContext).callPrepareScreenExtrasService()
+                }
+            }
+            preference(
+                key = preferenceKey,
+                purpose = purpose,
+                type = WrappedPreferenceType
+            ) {
+                sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                precondition("Preference precondition using wrapper") {
+                    (apiContext as MockApiContext).callPreferencePreconditionService()
+                    Allowed
+                }
+                get {
+                    precondition("Preference get precondition using wrapper") {
+                        (apiContext as MockApiContext).callGetPreconditionService()
+                        Allowed
+                    }
+                    execute {
+                        (apiContext as MockApiContext).callGetExecuteService()
+                        true
+                    }
+                }
+                set {
+                    precondition("Preference set precondition using wrapper") {
+                        (apiContext as MockApiContext).callSetPreconditionService()
+                        Allowed
+                    }
+                    execute {
+                        (apiContext as MockApiContext).callSetExecuteService()
+                    }
+                }
+            }
+            preference(
+                key = preferenceKey2,
+                purpose = purpose,
+                type = WrappedPreferenceType
+            ) {
+                sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                precondition("Preference precondition using wrapper") {
+                    (apiContext as MockApiContext).callPreferencePreconditionService()
+                    Allowed
+                }
+                get {
+                    precondition("Preference get precondition using wrapper") {
+                        (apiContext as MockApiContext).callGetPreconditionService()
+                        Allowed
+                    }
+                    execute {
+                        (apiContext as MockApiContext).callGetExecuteService()
+                        true
+                    }
+                }
+                set {
+                    precondition("Preference set precondition using wrapper") {
+                        (apiContext as MockApiContext).callSetPreconditionService()
+                        Allowed
+                    }
+                    execute {
+                        (apiContext as MockApiContext).callSetExecuteService()
+                    }
+                }
             }
         }
     }
