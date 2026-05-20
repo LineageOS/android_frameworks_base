@@ -549,3 +549,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "fix_enter_split_with_rotation"
+  namespace: "windowing_frontend"
+  description: "Fix for entering split-screen in landscape which triggered a display rotation animation issue."
+  bug: "359461018"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
