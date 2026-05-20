@@ -188,22 +188,40 @@ fun ContentScope.BouncerContentLayout(
                 modifier = Modifier.align(Alignment.BottomStart).testTag("BackButton"),
             )
         }
-        if (viewModel.showSignInButton) {
-            FilledTextButton(
-                onClick = viewModel::onSignIn,
-                text = stringResource(R.string.sign_in_button_on_bouncer),
-                modifier = Modifier.align(Alignment.BottomEnd).testTag("SignInButton"),
-                enabled = viewModel.isSignInButtonEnabled,
-            )
-        }
-        if (viewModel.showAccessibilityButton) {
-            IconButton(
-                onClick = viewModel::showAccessibilityDialog,
-                imageVector = Icons.Default.AccessibilityNew,
-                contentDescription =
-                    stringResource(R.string.accessibility_button_on_bouncer_description),
-                modifier = Modifier.align(Alignment.BottomEnd).testTag("AccessibilityButton"),
-            )
+        if (
+            viewModel.showForgetPasswordButton ||
+                viewModel.showSignInButton ||
+                viewModel.showAccessibilityButton
+        ) {
+            Row(
+                modifier = Modifier.align(Alignment.BottomEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (viewModel.showForgetPasswordButton) {
+                    TextButton(
+                        onClick = viewModel::onForgetPasswordClicked,
+                        text = stringResource(R.string.forget_password),
+                        modifier = Modifier.testTag("ForgetPasswordButton"),
+                    )
+                }
+                if (viewModel.showSignInButton) {
+                    FilledTextButton(
+                        onClick = viewModel::onSignIn,
+                        text = stringResource(R.string.sign_in_button_on_bouncer),
+                        modifier = Modifier.testTag("SignInButton"),
+                        enabled = viewModel.isSignInButtonEnabled,
+                    )
+                }
+                if (viewModel.showAccessibilityButton) {
+                    IconButton(
+                        onClick = viewModel::showAccessibilityDialog,
+                        imageVector = Icons.Default.AccessibilityNew,
+                        contentDescription =
+                            stringResource(R.string.accessibility_button_on_bouncer_description),
+                        modifier = Modifier.testTag("AccessibilityButton"),
+                    )
+                }
+            }
         }
     }
 }
@@ -833,7 +851,9 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
             derivedStateOf { (1 - appearMoveAnimatable.value) * appearAnimationInitialOffset }
         }
 
-    viewModel.actionButton?.let { actionButtonModel ->
+    val actionButtonModel = viewModel.actionButton
+
+    if (actionButtonModel != null) {
         LaunchedEffect(Unit) {
             appearFadeInAnimatable.animateTo(
                 targetValue = 1f,
