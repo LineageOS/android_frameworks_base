@@ -521,6 +521,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_UPDATE_APP_COMPAT_PROPERTIES_ON_ROOT_CHANGE_BUGFIX)
     public void testIsResizeable_resizeable_forceNonResize_overridesEnabled_nonResizeable() {
         final Task task = new TaskBuilder(mSupervisor)
                 .setCreateActivity(true)
@@ -533,13 +534,14 @@ public class TaskTests extends WindowTestsBase {
         spyOn(resizeOverrides);
         doReturn(true).when(resizeOverrides).shouldOverrideForceNonResizeApp();
         task.intent = null;
-        task.setIntent(activity);
+        task.onDescendantActivityAdded(false, activity.getActivityType(), activity);
 
         // Override should take effect and task should be un-resizeable.
         assertFalse(task.getTaskInfo().isResizeable);
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_UPDATE_APP_COMPAT_PROPERTIES_ON_ROOT_CHANGE_BUGFIX)
     public void testIsResizeable_resizeableTask_fullscreenOverride_resizeable() {
         final Task task = new TaskBuilder(mSupervisor)
                 .setCreateActivity(true)
@@ -549,9 +551,9 @@ public class TaskTests extends WindowTestsBase {
         final AppCompatAspectRatioOverrides aspectRatioOverrides =
                 activity.mAppCompatController.getAspectRatioOverrides();
         spyOn(aspectRatioOverrides);
-        doReturn(true).when(aspectRatioOverrides).hasFullscreenOverride();
+        doReturn(true).when(aspectRatioOverrides).hasFullscreenOverride(any());
         task.intent = null;
-        task.setIntent(activity);
+        task.onDescendantActivityAdded(false, activity.getActivityType(), activity);
 
         // Override should take effect and task should be resizeable.
         assertTrue(task.getTaskInfo().isResizeable);
