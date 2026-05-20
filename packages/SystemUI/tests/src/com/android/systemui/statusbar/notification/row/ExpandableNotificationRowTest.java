@@ -1471,6 +1471,25 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         verify(mAnimatedNotificationBackground.getWrappedMock()).setRadii(32f, 32f);
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void disappearAnimation_callsCorrectAnimatedUICallbacks() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        boolean isAppear = false;
+        boolean cancelled = false;
+        ClipSide clipSide = ClipSide.BOTTOM;
+        row.onAppearAnimationStarted(isAppear, clipSide);
+        row.onAppearAnimationFinished(isAppear, cancelled);
+
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onDisappearAnimationStarted(clipSide);
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onDisappearAnimationFinished(cancelled);
+    }
+
     @After
     public void tearDown() throws Exception {
         Mockito.framework().clearInlineMocks();
