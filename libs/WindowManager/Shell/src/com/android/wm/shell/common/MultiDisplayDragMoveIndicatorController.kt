@@ -158,6 +158,8 @@ class MultiDisplayDragMoveIndicatorController(
 
         if (
             Flags.enableAttachDragIndicatorToDesk() &&
+                // Make sure task in active desk so that we won't create indicators for tasks that
+                // are not belonging to desks, e.g. PiP tasks.
                 desksController.isTaskInActiveDesk(
                     taskInfo.taskId,
                     taskInfo.displayId,
@@ -168,21 +170,26 @@ class MultiDisplayDragMoveIndicatorController(
             val deskId =
                 activeDeskId ?: desksController.getDefaultDeskId(displayId, taskInfo.userId)
 
-            if (activeDeskId == null) {
-                // Force-show the inactive desk that will be the parent of the indicator during
-                // the duration of the gesture.
-                if (deskId != null) {
-                    desksController.showDesk(deskId, transaction)
+            if (deskId != null) {
+                // Always call showDesk to ensure that the desk surface is physically visible even
+                // if it's already logically active. This covers cases where the physical surface
+                // might have been hidden by a transition but remains logically active in the
+                // repository.
+                desksController.showDesk(deskId, transaction)
+
+                if (activeDeskId == null) {
+                    // If the desk wasn't the active one, we force-show it as a parent for the
+                    // indicator and track it so it can be hidden again when the gesture ends.
                     taskToShownDesksMap.getOrPut(taskInfo.taskId) { mutableSetOf() }.add(deskId)
-                } else {
-                    ProtoLog.w(
-                        WM_SHELL_DESKTOP_MODE,
-                        "%s: (taskId=%d) No desk found to show on display %d",
-                        TAG,
-                        taskInfo.taskId,
-                        displayId,
-                    )
                 }
+            } else {
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: (taskId=%d) No desk found to show on display %d",
+                    TAG,
+                    taskInfo.taskId,
+                    displayId,
+                )
             }
 
             newIndicator.show(
