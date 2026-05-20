@@ -484,9 +484,10 @@ public class CommandQueueTest extends SysuiTestCase {
 
     @Test
     public void testOnRecentsAnimationStateChanged() {
-        mCommandQueue.onRecentsAnimationStateChanged(true);
+        int displayId = 123;
+        mCommandQueue.onRecentsAnimationStateChanged(displayId, true);
         waitForIdleSync();
-        verify(mCallbacks).onRecentsAnimationStateChanged(eq(true));
+        verify(mCallbacks).onRecentsAnimationStateChanged(eq(displayId), eq(true));
     }
 
     @Test

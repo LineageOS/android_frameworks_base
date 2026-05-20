@@ -1187,7 +1187,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     }
 
     @Override
-    public void onRecentsAnimationStateChanged(boolean running) {
+    public void onRecentsAnimationStateChanged(int displayId, boolean running) {
         mView.getRotationButtonController().setRecentsAnimationRunning(running);
     }
 
