@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -119,7 +120,8 @@ fun ShadeHighlightChip(
     hoverBackgroundColor: Color = Color.Unspecified,
     rippleColor: Color = Color.Unspecified,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
-    includePadding: Boolean = true,
+    contentPadding: PaddingValues =
+        PaddingValues(horizontal = ChipPaddingHorizontal, vertical = ChipPaddingVertical),
     isClickable: Boolean = true,
     onClick: () -> Unit = {},
     clickTargetModifier: Modifier = Modifier,
@@ -152,32 +154,28 @@ fun ShadeHighlightChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = horizontalArrangement,
             modifier =
-                modifier
-                    .align(Alignment.CenterStart)
-                    .thenIf(isClickable) {
-                        Modifier.clip(CircleShape)
-                            .indication(
-                                interactionSource = interactionSource,
-                                indication = ripple(
+                modifier.align(Alignment.CenterStart).thenIf(isClickable) {
+                    Modifier.clip(CircleShape)
+                        .indication(
+                            interactionSource = interactionSource,
+                            indication =
+                                ripple(
                                     color = rippleColor,
                                     enableFocusIndication = enableFocusIndication,
                                     focusRingShape = CircleShape,
                                 ),
-                            )
-                            .drawBehind {
-                                val bgColor = animatedBackgroundColor.value
-                                if (bgColor != Color.Unspecified) {
-                                    drawRoundRect(color = bgColor)
-                                }
+                        )
+                        .drawBehind {
+                            val bgColor = animatedBackgroundColor.value
+                            if (bgColor != Color.Unspecified) {
+                                drawRoundRect(color = bgColor)
                             }
-                            .thenIf(backgroundColor != Color.Unspecified && includePadding) {
-                                Modifier.padding(
-                                    horizontal = ChipPaddingHorizontal,
-                                    vertical = ChipPaddingVertical,
-                                )
-                            }
-                            .hoverable(interactionSource = interactionSource)
-                    },
+                        }
+                        .thenIf(backgroundColor != Color.Unspecified) {
+                            Modifier.padding(contentPadding)
+                        }
+                        .hoverable(interactionSource = interactionSource)
+                },
             content = content,
         )
     }

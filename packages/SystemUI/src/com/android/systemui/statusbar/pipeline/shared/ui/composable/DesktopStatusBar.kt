@@ -307,7 +307,7 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                     DesktopStatusBar.Dimensions.ChipInternalSpacing,
                     Alignment.CenterHorizontally,
                 ),
-            includePadding = false,
+            contentPadding = PaddingValues(0.dp),
             isClickable = viewModel.isNotificationsChipClickable,
         ) {
             if (viewModel.hasStatusBarNotifications) {
@@ -377,10 +377,7 @@ private fun QuickSettingsChip(
         val interactionSource = remember { MutableInteractionSource() }
 
         ShadeHighlightChip(
-            modifier =
-                modifier
-                    .height(DesktopStatusBar.Dimensions.chipHeight())
-                    .padding(horizontal = 6.dp),
+            modifier = modifier.height(DesktopStatusBar.Dimensions.chipHeight()),
             onClick = viewModel::onQuickSettingsChipClicked,
             enableFocusIndication = true,
             interactionSource = interactionSource,
@@ -407,7 +404,7 @@ private fun QuickSettingsChip(
                     Alignment.Start,
                 ),
             isClickable = viewModel.isQuickSettingsChipClickable,
-            includePadding = false,
+            contentPadding = PaddingValues(horizontal = 6.dp),
         ) {
             if (SystemStatusIconsInCompose.isEnabled) {
                 SystemStatusIcons(
