@@ -196,7 +196,6 @@ constructor(
     /** Snooze the currently pinned HUN. */
     fun snooze() {
         headsUpRepository.snooze()
-        headsUpRepository.releaseAfterExpansion()
     }
 
     /** Unpin all currently pinned HUNs. */
