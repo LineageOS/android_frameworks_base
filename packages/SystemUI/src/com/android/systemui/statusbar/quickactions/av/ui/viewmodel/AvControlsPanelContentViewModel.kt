@@ -41,6 +41,7 @@ constructor(
     val studioMicViewModelFactory: StudioMicViewModel.Factory,
     val liveCaptionsViewModelFactory: LiveCaptionsViewModel.Factory,
     val cameraFramingViewModelFactory: CameraFramingViewModel.Factory,
+    val privacyButtonsViewModelFactory: PrivacyButtonsViewModel.Factory,
     @Assisted val setCurrentPage: (PageType) -> Unit,
 ) : HydratedActivatable() {
 
