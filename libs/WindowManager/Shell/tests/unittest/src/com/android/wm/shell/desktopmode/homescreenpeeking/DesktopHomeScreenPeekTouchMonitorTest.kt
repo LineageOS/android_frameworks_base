@@ -20,9 +20,14 @@ import android.content.Context
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.IWindowSession
 import android.view.SurfaceControl
+import android.view.WindowInputChannelParams
+import android.view.WindowManagerGlobal
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.dx.mockito.inline.extended.StaticMockitoSession
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
@@ -32,10 +37,13 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
@@ -47,6 +55,7 @@ import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.quality.Strictness
 
 /**
  * Tests for [DesktopHomeScreenPeekTouchMonitor].
@@ -67,15 +76,28 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
 
     private lateinit var monitor: DesktopHomeScreenPeekTouchMonitor
     private lateinit var spyContext: Context
+    private lateinit var mockitoSession: StaticMockitoSession
+    private lateinit var spyWindowSession: IWindowSession
 
     @Before
     fun setUp() {
+        val realWindowSession = WindowManagerGlobal.getWindowSession()
+        spyWindowSession = spy(realWindowSession)
+        mockitoSession =
+            ExtendedMockito.mockitoSession()
+                .strictness(Strictness.LENIENT)
+                .mockStatic(WindowManagerGlobal::class.java, Mockito.CALLS_REAL_METHODS)
+                .startMocking()
+        whenever(WindowManagerGlobal.getWindowSession()).thenReturn(spyWindowSession)
         spyContext = spy(mContext)
         val spyResources = spy(mContext.resources)
         doReturn(spyResources).whenever(spyContext).resources
-        doReturn(10)
+        doReturn(EDGE_MARGIN)
             .whenever(spyResources)
             .getDimensionPixelSize(R.dimen.freeform_edge_handle_outset)
+        doReturn(CORNER_RADIUS)
+            .whenever(spyResources)
+            .getDimensionPixelSize(R.dimen.desktop_mode_corner_resize_large)
         doReturn(spyContext).whenever(spyContext).createDisplayContext(any())
 
         val transaction = spy(StubTransaction())
@@ -197,5 +219,58 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
 
         verify(peekState).removeListener(any())
         verify(transaction).remove(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onPeekFinished_calculatesAndAppliesCorrectTouchableRegion() {
+        monitor.onInitialized(rootSurface)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+        val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
+        verify(peekState).addListener(listenerCaptor.capture())
+        val bounds = Rect(100, 100, 500, 500)
+        whenever(peekState.getAllPeekedTaskBounds()).thenReturn(listOf(bounds))
+
+        listenerCaptor.firstValue.onPeekFinished(DEFAULT_DISPLAY)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        val paramsCaptor = argumentCaptor<WindowInputChannelParams>()
+        verify(spyWindowSession, atLeastOnce()).updateInputChannel(paramsCaptor.capture())
+        val actualRegion = paramsCaptor.lastValue.region
+        assertThat(actualRegion).isNotNull()
+        assertThat(actualRegion.contains(bounds.left, bounds.top)).isTrue()
+        assertThat(
+                actualRegion.contains(
+                    bounds.left - SMALLER_THAN_CORNER_RADIUS,
+                    bounds.top - SMALLER_THAN_CORNER_RADIUS,
+                )
+            )
+            .isTrue()
+        assertThat(
+                actualRegion.contains(
+                    bounds.right + SMALLER_THAN_CORNER_RADIUS,
+                    bounds.bottom + SMALLER_THAN_CORNER_RADIUS,
+                )
+            )
+            .isTrue()
+        assertThat(
+                actualRegion.contains(
+                    bounds.right + LARGER_THAN_CORNER_RADIUS,
+                    bounds.bottom + LARGER_THAN_CORNER_RADIUS,
+                )
+            )
+            .isFalse()
+    }
+
+    @After
+    fun tearDown() {
+        mockitoSession.finishMocking()
+    }
+
+    companion object {
+        private const val EDGE_MARGIN = 10
+        private const val CORNER_RADIUS = 40
+        private const val SMALLER_THAN_CORNER_RADIUS = 10
+        private const val LARGER_THAN_CORNER_RADIUS = 100
     }
 }
