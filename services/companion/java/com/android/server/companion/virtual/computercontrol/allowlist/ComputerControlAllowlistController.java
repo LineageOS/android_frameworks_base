@@ -26,9 +26,11 @@ import static com.android.server.companion.virtual.computercontrol.utils.Compute
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -43,7 +45,6 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.allowlist.AllowlistManager;
-import android.provider.DeviceConfig;
 import android.util.Slog;
 
 import com.android.internal.R;
@@ -56,38 +57,25 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
  * Manages allowlists/denylists for computer control.
  */
-public final class ComputerControlAllowlistController implements
-        DeviceConfig.OnPropertiesChangedListener {
+public final class ComputerControlAllowlistController {
     private static final String TAG = "ComputerControlAllowlistController";
     private static final String COMPUTER_CONTROL_DIR = "computercontrol";
     private static final String SESSION_OWNER_ALLOWLIST_FILE_NAME = "session_owner_allowlist.txt";
     private static final String AUTOMATABLE_APP_ALLOWLIST_FILE_NAME =
             "automatable_app_allowlist.txt";
     private static final String AUTOMATABLE_APP_DENYLIST_FILE_NAME = "automatable_app_denylist.txt";
-    @VisibleForTesting
-    static final String COMPUTER_CONTROL_NAMESPACE = "computer_control";
-    @VisibleForTesting
-    static final String COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY = "allowed_session_owner_apps";
-    @VisibleForTesting
-    static final String COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY = "allowed_automatable_apps";
-    @VisibleForTesting
-    static final String COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY = "blocked_automatable_apps";
 
     private final Context mContext;
-    private final Executor mBackgroundExecutor;
-    private final SignedPackageList mSessionOwnerAllowlist;
-    private final SignedPackageList mAutomatableAppAllowlist;
-    private final SignedPackageList mAutomatableAppDenylist;
+    private final DeviceConfigAllowlistBackend mDeviceConfigBackend;
+    @Nullable
+    private final AllowlistManagerBackend mAllowlistManagerBackend;
     private final boolean mBuildIsDebuggable;
     private final PermissionManagerServiceInterface mPermissionManager;
-    @Nullable
-    private final AllowlistManager mAllowlistManager;
     // In debuggable builds, we can have a list of "super agents" (defined by a config resource)
     // which are allowed to automate any app.
     private final SignedPackageList mSuperAgentPackages = new SignedPackageList();
@@ -107,35 +95,22 @@ public final class ComputerControlAllowlistController implements
 
     @VisibleForTesting
     ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
-            @Nullable AllowlistManager allowlistManager,
-            @NonNull File agentAllowlistFile, @NonNull File automatableAppsAllowlistFile,
-            @NonNull File automatableAppsDenylistFile,
+            @Nullable AllowlistManager allowlistManager, @NonNull File agentAllowlistFile,
+            @NonNull File automatableAppsAllowlistFile, @NonNull File automatableAppsDenylistFile,
             @NonNull PermissionManagerServiceInterface permissionManager,
             boolean buildIsDebuggable) {
         mContext = context;
-        mBackgroundExecutor = executor;
         mPermissionManager = permissionManager;
-        mAllowlistManager = allowlistManager;
         mBuildIsDebuggable = buildIsDebuggable;
 
-        if (android.companion.virtualdevice.flags.Flags
-                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
-            mSessionOwnerAllowlist = new AllowlistManagerRemoteList(mAllowlistManager,
-                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, mBackgroundExecutor);
-            mAutomatableAppAllowlist = new AllowlistManagerRemoteList(mAllowlistManager,
-                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL, mBackgroundExecutor,
-                    true /* skipCertificateChecks */, true /* supportWildcards */);
-            mAutomatableAppDenylist = new AllowlistManagerRemoteList(mAllowlistManager,
-                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
-                    mBackgroundExecutor, true /* skipCertificateChecks */,
-                    true /* supportWildcards */);
+        mDeviceConfigBackend = new DeviceConfigAllowlistBackend(executor,
+                agentAllowlistFile, automatableAppsAllowlistFile, automatableAppsDenylistFile);
+
+        if (Flags.computerControlAllowlistFromAllowlistManager() && allowlistManager != null) {
+            mAllowlistManagerBackend = new AllowlistManagerBackend(allowlistManager,
+                    executor);
         } else {
-            mSessionOwnerAllowlist = new DeviceConfigRemoteList(agentAllowlistFile,
-                    COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY);
-            mAutomatableAppAllowlist = new DeviceConfigRemoteList(automatableAppsAllowlistFile,
-                    COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY);
-            mAutomatableAppDenylist = new DeviceConfigRemoteList(automatableAppsDenylistFile,
-                    COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY);
+            mAllowlistManagerBackend = null;
         }
 
         final Resources resources = context.getResources();
@@ -153,50 +128,34 @@ public final class ComputerControlAllowlistController implements
     }
 
     public void monitor() {
-        mAutomatableAppAllowlist.monitor();
-        mSessionOwnerAllowlist.monitor();
-        mAutomatableAppDenylist.monitor();
-    }
-
-    @Override
-    public void onPropertiesChanged(@NonNull DeviceConfig.Properties properties) {
-        if (android.companion.virtualdevice.flags.Flags
-                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
-            return;
-        }
-        final Set<String> keySet = properties.getKeyset();
-        if (keySet.contains(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY)) {
-            Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating session owner allowlist");
-            mSessionOwnerAllowlist.update();
-        }
-        if (keySet.contains(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY)) {
-            Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating automatable app allowlist");
-            mAutomatableAppAllowlist.update();
-        }
-        if (keySet.contains(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY)) {
-            Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating automatable app denylist");
-            mAutomatableAppDenylist.update();
+        mDeviceConfigBackend.monitor();
+        if (mAllowlistManagerBackend != null) {
+            mAllowlistManagerBackend.monitor();
         }
     }
 
     public void initialize() {
         Slog.v(TAG, "Initialize called");
-        if (android.companion.virtualdevice.flags.Flags
-                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
-            return;
+        mDeviceConfigBackend.initialize();
+        if (mAllowlistManagerBackend != null) {
+            mAllowlistManagerBackend.initialize();
         }
-        mBackgroundExecutor.execute(() -> {
-            mSessionOwnerAllowlist.update();
-            mAutomatableAppAllowlist.update();
-            mAutomatableAppDenylist.update();
-        });
-        DeviceConfig.addOnPropertiesChangedListener(
-                COMPUTER_CONTROL_NAMESPACE, mBackgroundExecutor, this);
     }
 
+    /**
+     * Closes the controller and cleans up resources.
+     */
+    @VisibleForTesting
+    void close() {
+        mDeviceConfigBackend.close();
+        if (mAllowlistManagerBackend != null) {
+            mAllowlistManagerBackend.close();
+        }
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     public boolean isPackageAllowedToCreateSession(@Nullable String packageName,
-            @NonNull PackageManager packageManager,
-            @NonNull UserHandle ownerUser) {
+            @NonNull PackageManager packageManager, @NonNull UserHandle ownerUser) {
         if (packageName == null) {
             return false;
         }
@@ -286,7 +245,11 @@ public final class ComputerControlAllowlistController implements
             Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
             return true;
         }
-        final boolean isInAllowlist = mSessionOwnerAllowlist.anyMatch(packageName, signingDetails);
+        final boolean isInAllowlist =
+                mDeviceConfigBackend.isSessionOwnerAllowlisted(packageName, signingDetails)
+                || (mAllowlistManagerBackend != null
+                        && mAllowlistManagerBackend.isSessionOwnerAllowlisted(packageName,
+                                signingDetails));
         Slog.i(TAG, "isPackageAllowedToCreateSession: Is there any allowlist entry for "
                 + packageName + " : " + isInAllowlist);
         return isInAllowlist;
@@ -402,7 +365,11 @@ public final class ComputerControlAllowlistController implements
             return false;
         }
 
-        if (mSessionOwnerAllowlist.anyMatch(targetPackage, targetPackageSigningDetails)) {
+        if (mDeviceConfigBackend.isSessionOwnerAllowlisted(targetPackage,
+                targetPackageSigningDetails)
+                || (mAllowlistManagerBackend != null
+                        && mAllowlistManagerBackend.isSessionOwnerAllowlisted(targetPackage,
+                                targetPackageSigningDetails))) {
             Slog.i(
                     TAG,
                     "isPackageAutomatable: Cannot automate an approved agent application: "
@@ -411,13 +378,22 @@ public final class ComputerControlAllowlistController implements
         }
 
         // Check if the app is denylisted first.
-        if (mAutomatableAppDenylist.anyMatch(targetPackage, targetPackageSigningDetails)) {
+        if (mDeviceConfigBackend.isAutomatableAppDenylisted(targetPackage,
+                targetPackageSigningDetails)
+                || (mAllowlistManagerBackend != null
+                        && mAllowlistManagerBackend.isAutomatableAppDenylisted(targetPackage,
+                                targetPackageSigningDetails))) {
             Slog.i(TAG, "isPackageAutomatable: Found denylist entry for " + targetPackage);
             return false;
         }
         final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
-        final boolean isInAllowlist = mAutomatableAppAllowlist.anyMatch(targetPackage,
-                targetPackageSigningDetails, isPreInstalledApp(appInfo));
+        final boolean isPreinstalled = isPreInstalledApp(appInfo);
+        final boolean isInAllowlist =
+                mDeviceConfigBackend.isAutomatableAppAllowlisted(targetPackage,
+                        targetPackageSigningDetails, isPreinstalled)
+                || (mAllowlistManagerBackend != null
+                        && mAllowlistManagerBackend.isAutomatableAppAllowlisted(targetPackage,
+                                targetPackageSigningDetails, isPreinstalled));
         Slog.i(TAG, "isPackageAutomatable: Is there any allowlist entry for " + targetPackage
                 + " : " + isInAllowlist);
         return isInAllowlist;
