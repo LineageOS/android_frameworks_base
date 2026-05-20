@@ -126,16 +126,6 @@ public final class DreamManagerService extends SystemService {
     private static final String DOZE_WAKE_LOCK_TAG = "dream:doze";
     private static final String DREAM_WAKE_LOCK_TAG = "dream:dream";
 
-    /** Constants for the when to activate dreams. */
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef({DREAM_DISABLED, DREAM_ON_DOCK, DREAM_ON_CHARGE, DREAM_ON_POSTURED})
-    public @interface WhenToDream {}
-
-    private static final int DREAM_DISABLED = 0;
-    private static final int DREAM_ON_DOCK = 1 << 0;
-    private static final int DREAM_ON_CHARGE = 1 << 1;
-    private static final int DREAM_ON_POSTURED = 1 << 2;
-
     /**
      * Battery percentage at which the device stops charging when the charge limit feature is
      * enabled.
@@ -163,14 +153,6 @@ public final class DreamManagerService extends SystemService {
     private final ComponentName mAmbientDisplayComponent;
     private final boolean mDismissDreamOnActivityStart;
     private final boolean mDreamsOnlyEnabledForDockUser;
-    private final boolean mDreamsEnabledByDefaultConfig;
-    private final boolean mDreamsActivatedOnChargeByDefault;
-    private final boolean mDreamsActivatedOnDockByDefault;
-    private final boolean mDreamsActivatedOnPosturedByDefault;
-    private final boolean mOnlyDreamOnWirelessChargingDefault;
-    private final boolean mKeepDreamingWhenUnpluggingDefault;
-    private final boolean mDreamsDisabledByAmbientModeSuppressionConfig;
-    private final boolean mSupportDreamWirelessChargingRestriction;
 
     private final CopyOnWriteArrayList<DreamManagerInternal.DreamManagerStateListener>
             mDreamManagerStateListeners = new CopyOnWriteArrayList<>();
@@ -178,21 +160,14 @@ public final class DreamManagerService extends SystemService {
     private final DreamPlaylistUpdater mDreamPlaylistUpdater;
 
     @GuardedBy("mLock")
+    private final DreamPolicyState mPolicyState;
+
+    @GuardedBy("mLock")
     private DreamRecord mCurrentDream;
 
     private boolean mForceAmbientDisplayEnabled;
     private SettingsObserver mSettingsObserver;
-    private boolean mDreamsEnabledSetting;
-    @WhenToDream private int mWhenToDream;
 
-    /**
-     * If true, the user has enabled the setting to only dream when charging wirelessly.
-     */
-    private boolean mOnlyDreamOnWirelessChargingSetting;
-    private boolean mIsDocked;
-    private boolean mIsCharging;
-    private boolean mIsWirelessCharging;
-    private boolean mIsPostured;
     private int mDeviceAngleDegrees = DreamUiEventLogger.INVALID_ANGLE;
 
     // A temporary dream component that, when present, takes precedence over user configured dream
@@ -261,9 +236,13 @@ public final class DreamManagerService extends SystemService {
             if (allowDreamWithChargeLimit()) {
                 updateChargingStatus(batteryChangedIntent);
             } else {
-                mIsCharging = mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY);
-                mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+                boolean isCharging = mBatteryManagerInternal.isPowered(
+                        BatteryManager.BATTERY_PLUGGED_ANY);
+                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                         BatteryManager.BATTERY_PLUGGED_WIRELESS);
+                synchronized (mLock) {
+                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
+                }
             }
         }
     };
@@ -274,7 +253,10 @@ public final class DreamManagerService extends SystemService {
             if (Intent.ACTION_DOCK_EVENT.equals(intent.getAction())) {
                 int dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED);
-                mIsDocked = dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED;
+                synchronized (mLock) {
+                    mPolicyState.updateDockStatus(
+                            dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED);
+                }
             }
         }
     };
@@ -393,6 +375,7 @@ public final class DreamManagerService extends SystemService {
         mContext = injector.getContext();
         mHandler = injector.getHandler();
         mController = injector.getDreamController(mControllerListener);
+        mPolicyState = new DreamPolicyState(mContext.getResources());
         mInjector = injector;
 
         mPowerManager = mContext.getSystemService(PowerManager.class);
@@ -412,23 +395,7 @@ public final class DreamManagerService extends SystemService {
         mDismissDreamOnActivityStart = mContext.getResources().getBoolean(
                 R.bool.config_dismissDreamOnActivityStart);
 
-        mDreamsEnabledByDefaultConfig = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledByDefault);
-        mDreamsActivatedOnChargeByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnSleepByDefault);
-        mDreamsActivatedOnDockByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnDockByDefault);
-        mDreamsActivatedOnPosturedByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnPosturedByDefault);
-        mOnlyDreamOnWirelessChargingDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_onlyDreamWhenWirelessChargingDefault);
         mSettingsObserver = new SettingsObserver(mHandler);
-        mKeepDreamingWhenUnpluggingDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_keepDreamingWhenUnplugging);
-        mDreamsDisabledByAmbientModeSuppressionConfig = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig);
-        mSupportDreamWirelessChargingRestriction = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction);
 
         mBatteryManagerInternal = getLocalService(BatteryManagerInternal.class);
         mSystemDreamComponentDeathRecipient = new SystemDreamComponentDeathRecipient();
@@ -564,9 +531,13 @@ public final class DreamManagerService extends SystemService {
             if (!allowDreamWithChargeLimit()) {
                 // We don't get an initial broadcast for the battery state, so we have to initialize
                 // directly from BatteryManager.
-                mIsCharging = mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY);
-                mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+                boolean isCharging = mBatteryManagerInternal.isPowered(
+                        BatteryManager.BATTERY_PLUGGED_ANY);
+                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                         BatteryManager.BATTERY_PLUGGED_WIRELESS);
+                synchronized (mLock) {
+                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
+                }
             }
 
             updateWhenToDreamSettings();
@@ -640,22 +611,11 @@ public final class DreamManagerService extends SystemService {
             pw.println("mCurrentDream=" + mCurrentDream);
             pw.println("mForceAmbientDisplayEnabled=" + mForceAmbientDisplayEnabled);
             pw.println("mDreamsOnlyEnabledForDockUser=" + mDreamsOnlyEnabledForDockUser);
-            pw.println("mDreamsEnabledSetting=" + mDreamsEnabledSetting);
-            pw.println("mDreamsActivatedOnDockByDefault=" + mDreamsActivatedOnDockByDefault);
-            pw.println("mDreamsActivatedOnChargeByDefault=" + mDreamsActivatedOnChargeByDefault);
-            pw.println("mDreamsActivatedOnPosturedByDefault="
-                    + mDreamsActivatedOnPosturedByDefault);
-            pw.println("mOnlyDreamOnWirelessChargingSetting="
-                    + mOnlyDreamOnWirelessChargingSetting);
-            pw.println("mOnlyDreamOnWirelessChargingDefault="
-                    + mOnlyDreamOnWirelessChargingDefault);
-            pw.println("mIsDocked=" + mIsDocked);
-            pw.println("mIsCharging=" + mIsCharging);
-            pw.println("mWhenToDream=" + mWhenToDream);
-            pw.println("mKeepDreamingWhenUnpluggingDefault=" + mKeepDreamingWhenUnpluggingDefault);
             pw.println("getDozeComponent()=" + getDozeComponent());
             pw.println("mDreamOverlayServiceName="
                     + ComponentName.flattenToShortString(mDreamOverlayServiceName));
+            pw.println();
+            mPolicyState.dump(pw);
             pw.println();
 
             if (dreamsSwitcher()) {
@@ -671,11 +631,12 @@ public final class DreamManagerService extends SystemService {
     }
 
     private void updateChargingStatus(Intent batteryChangedIntent) {
-        mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+        boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                 BatteryManager.BATTERY_PLUGGED_WIRELESS);
 
+        boolean isCharging;
         if (mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY)) {
-            mIsCharging = true;
+            isCharging = true;
         } else {
             // When charge limit is enabled and the device is at the charge limit battery %, the
             // device stops charging entirely and the plug type is reported as BATTERY_PLUGGED_NONE.
@@ -693,45 +654,16 @@ public final class DreamManagerService extends SystemService {
                     mBatteryManagerInternal.getBatteryLevel() >= CHARGE_LIMIT_PERCENTAGE
                             && chargingStatus == BatteryChargingState.LONG_LIFE;
 
-            mIsCharging = isChargeLimitEnabled && isChargeLimitActive;
+            isCharging = isChargeLimitEnabled && isChargeLimitActive;
+        }
+        synchronized (mLock) {
+            mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
         }
     }
 
     private void updateWhenToDreamSettings() {
         synchronized (mLock) {
-            final ContentResolver resolver = mContext.getContentResolver();
-
-            mOnlyDreamOnWirelessChargingSetting = Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING,
-                    mOnlyDreamOnWirelessChargingDefault ? 1 : 0, UserHandle.USER_CURRENT) != 0;
-
-            mWhenToDream = DREAM_DISABLED;
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP,
-                    mDreamsActivatedOnChargeByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_CHARGE;
-            }
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK,
-                    mDreamsActivatedOnDockByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_DOCK;
-            }
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
-                    mDreamsActivatedOnPosturedByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_POSTURED;
-            }
-
-            mDreamsEnabledSetting = (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ENABLED,
-                    mDreamsEnabledByDefaultConfig ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0);
+            mPolicyState.updateSettings(mContext.getContentResolver());
         }
     }
 
@@ -792,36 +724,16 @@ public final class DreamManagerService extends SystemService {
         }
     }
 
+    @GuardedBy("mLock")
     private boolean dreamConditionActiveInternalLocked() {
-        if ((mWhenToDream & DREAM_ON_CHARGE) == DREAM_ON_CHARGE) {
-            if (dreamsV2() && mSupportDreamWirelessChargingRestriction
-                    && mOnlyDreamOnWirelessChargingSetting) {
-                return mIsWirelessCharging;
-            } else {
-                return mIsCharging;
-            }
-        }
-
-        if ((mWhenToDream & DREAM_ON_DOCK) == DREAM_ON_DOCK) {
-            // Don't check wireless charging on dock as wireless charging is mutually exclusive with
-            // docking.
-            return mIsDocked;
-        }
-
-        if ((mWhenToDream & DREAM_ON_POSTURED) == DREAM_ON_POSTURED) {
-            if (dreamsV2() && mSupportDreamWirelessChargingRestriction
-                    && mOnlyDreamOnWirelessChargingSetting && !mIsWirelessCharging) {
-                return false;
-            }
-            return mIsPostured;
-        }
-
-        return false;
+        return mPolicyState.isDreamConditionActive();
     }
 
     @VisibleForTesting
     boolean dreamsEnabled() {
-        return mDreamsEnabledSetting;
+        synchronized (mLock) {
+            return mPolicyState.areDreamsEnabled();
+        }
     }
 
     /** Whether dreaming can start given user settings and the current dock/charge state. */
@@ -841,7 +753,7 @@ public final class DreamManagerService extends SystemService {
                 return false;
             }
 
-            if (!mDreamsEnabledSetting) {
+            if (!mPolicyState.areDreamsEnabled()) {
                 return false;
             }
 
@@ -851,7 +763,7 @@ public final class DreamManagerService extends SystemService {
                 return false;
             }
 
-            if (mDreamsDisabledByAmbientModeSuppressionConfig
+            if (mPolicyState.areDreamsDisabledByAmbientModeSuppression()
                     && mPowerManagerInternal.isAmbientDisplaySuppressed()) {
                 // Don't dream if Bedtime (or something else) is suppressing ambient.
                 Slog.i(TAG, "Can't start dreaming because ambient is suppressed.");
@@ -1065,7 +977,7 @@ public final class DreamManagerService extends SystemService {
     void setDevicePosturedInternal(boolean isPostured, int deviceAngle) {
         Slog.d(TAG, "Device postured: " + isPostured + ", angle: " + deviceAngle);
         synchronized (mLock) {
-            mIsPostured = isPostured;
+            mPolicyState.updatePosturedStatus(isPostured);
             mDeviceAngleDegrees = isPostured ? deviceAngle : DreamUiEventLogger.INVALID_ANGLE;
             mHandler.post(() -> mPowerManagerInternal.setDevicePostured(isPostured));
         }
@@ -1215,7 +1127,8 @@ public final class DreamManagerService extends SystemService {
      */
     @GuardedBy("mLock")
     private void handleSystemDreamChangedLocked() {
-        reportKeepDreamingWhenUnpluggingChanged(shouldKeepDreamingWhenUnplugging());
+        mPolicyState.updateSystemComponentStatus(mSystemDreamComponent != null);
+        reportKeepDreamingWhenUnpluggingChanged(mPolicyState.shouldKeepDreamingWhenUnplugging());
 
         if (dreamsSwitcher()) {
             final int userId = mInjector.getCurrentUser();
@@ -1233,10 +1146,6 @@ public final class DreamManagerService extends SystemService {
                             : DREAM_START_REASON_SYSTEM_COMPONENT_SET);
             }
         }
-    }
-
-    private boolean shouldKeepDreamingWhenUnplugging() {
-        return mKeepDreamingWhenUnpluggingDefault && mSystemDreamComponent == null;
     }
 
     private ComponentName getDefaultDreamComponentForUser(int userId) {
@@ -2039,7 +1948,11 @@ public final class DreamManagerService extends SystemService {
         public void registerDreamManagerStateListener(DreamManagerStateListener listener) {
             mDreamManagerStateListeners.add(listener);
             // Initialize the listener's state.
-            listener.onKeepDreamingWhenUnpluggingChanged(shouldKeepDreamingWhenUnplugging());
+            boolean shouldKeepDreaming;
+            synchronized (mLock) {
+                shouldKeepDreaming = mPolicyState.shouldKeepDreamingWhenUnplugging();
+            }
+            listener.onKeepDreamingWhenUnpluggingChanged(shouldKeepDreaming);
         }
 
         @Override
