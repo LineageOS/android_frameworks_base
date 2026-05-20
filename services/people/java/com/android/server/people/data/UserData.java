@@ -25,8 +25,6 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Slog;
 
-import com.android.internal.annotations.GuardedBy;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -35,7 +33,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /** The data associated with a user profile. */
@@ -51,11 +48,8 @@ class UserData {
 
     private final ScheduledExecutorService mScheduledExecutorService;
 
-    private final ReentrantLock mPackageDataLock = new ReentrantLock();
-
     private boolean mIsUnlocked;
 
-    @GuardedBy("mPackageDataLock")
     private Map<String, PackageData> mPackageDataMap = new ArrayMap<>();
 
     @Nullable
@@ -75,13 +69,8 @@ class UserData {
     }
 
     void forAllPackages(@NonNull Consumer<PackageData> consumer) {
-        mPackageDataLock.lock();
-        try {
-            for (PackageData packageData : mPackageDataMap.values()) {
-                consumer.accept(packageData);
-            }
-        } finally {
-            mPackageDataLock.unlock();
+        for (PackageData packageData : mPackageDataMap.values()) {
+            consumer.accept(packageData);
         }
     }
 
@@ -103,12 +92,7 @@ class UserData {
         Map<String, PackageData> packageDataMap = PackageData.packagesDataFromDisk(
                 mUserId, this::isDefaultDialer, this::isDefaultSmsApp, mScheduledExecutorService,
                 mPerUserPeopleDataDir);
-        mPackageDataLock.lock();
-        try {
-            mPackageDataMap.putAll(packageDataMap);
-        } finally {
-            mPackageDataLock.unlock();
-        }
+        mPackageDataMap.putAll(packageDataMap);
     }
 
     /**
@@ -117,13 +101,7 @@ class UserData {
      */
     @NonNull
     PackageData getOrCreatePackageData(String packageName) {
-        mPackageDataLock.lock();
-        try {
-            return mPackageDataMap.computeIfAbsent(
-                    packageName, key -> createPackageData(packageName));
-        } finally {
-            mPackageDataLock.unlock();
-        }
+        return mPackageDataMap.computeIfAbsent(packageName, key -> createPackageData(packageName));
     }
 
     /**
@@ -132,23 +110,12 @@ class UserData {
      */
     @Nullable
     PackageData getPackageData(@NonNull String packageName) {
-        mPackageDataLock.lock();
-        try {
-            return mPackageDataMap.get(packageName);
-        } finally {
-            mPackageDataLock.unlock();
-        }
+        return mPackageDataMap.get(packageName);
     }
 
     /** Deletes the specified package data. */
     void deletePackageData(@NonNull String packageName) {
-        PackageData packageData = null;
-        mPackageDataLock.lock();
-        try {
-            packageData = mPackageDataMap.remove(packageName);
-        } finally {
-            mPackageDataLock.unlock();
-        }
+        PackageData packageData = mPackageDataMap.remove(packageName);
         if (packageData != null) {
             packageData.onDestroy();
         }
@@ -176,22 +143,17 @@ class UserData {
     byte[] getBackupPayload() {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(baos);
-        mPackageDataLock.lock();
-        try {
-            for (PackageData packageData : mPackageDataMap.values()) {
-                try {
-                    byte[] conversationsBackupPayload =
-                            packageData.getConversationStore().getBackupPayload();
-                    out.writeInt(conversationsBackupPayload.length);
-                    out.write(conversationsBackupPayload);
-                    out.writeUTF(packageData.getPackageName());
-                } catch (IOException e) {
-                    Slog.e(TAG, "Failed to write conversations to backup payload.", e);
-                    return null;
-                }
+        for (PackageData packageData : mPackageDataMap.values()) {
+            try {
+                byte[] conversationsBackupPayload =
+                        packageData.getConversationStore().getBackupPayload();
+                out.writeInt(conversationsBackupPayload.length);
+                out.write(conversationsBackupPayload);
+                out.writeUTF(packageData.getPackageName());
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write conversations to backup payload.", e);
+                return null;
             }
-        } finally {
-            mPackageDataLock.unlock();
         }
         try {
             out.writeInt(CONVERSATIONS_END_TOKEN);
