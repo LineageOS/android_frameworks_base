@@ -364,29 +364,29 @@ public final class CallQuality implements Parcelable {
 
     /**
      * Returns the codec type. This value corresponds to the AUDIO_QUALITY_* constants in
-     * {@link ImsStreamMediaProfile}.
+     * {@link android.telephony.ims.ImsStreamMediaProfile}.
      *
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_NONE
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_AMR
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_AMR_WB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_QCELP13K
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVRC
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_B
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_WB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_NW
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_GSM_EFR
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_GSM_FR
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_GSM_HR
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G711U
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G723
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G711A
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G722
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G711AB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_G729
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVS_NB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVS_WB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVS_SWB
-     * @see ImsStreamMediaProfile#AUDIO_QUALITY_EVS_FB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_NONE
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_AMR
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_AMR_WB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_QCELP13K
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVRC
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_B
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_WB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVRC_NW
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_GSM_EFR
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_GSM_FR
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_GSM_HR
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G711U
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G723
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G711A
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G722
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G711AB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_G729
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVS_NB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVS_WB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVS_SWB
+     * @see android.telephony.ims.ImsStreamMediaProfile#AUDIO_QUALITY_EVS_FB
      */
     public int getCodecType() {
         return mCodecType;
