@@ -239,6 +239,8 @@ public final class VibrationAttributes implements Parcelable {
      * OEMs support these effects, see the
      * <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
      * Android Haptics Implementation Guidelines</a>.
+     *
+     * @hide
      */
     @FlaggedApi(FLAG_COMPOSITION_API)
     public static final int FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION = 1 << 4;
