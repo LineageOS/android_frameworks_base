@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -319,6 +320,15 @@ internal class ContentScopeImpl(
         return element(layoutImpl, content, key, currentTransitionStates)
     }
 
+    private val isAlwaysComposedVisible by lazy {
+        derivedStateOf {
+            isAlwaysComposedContentVisible(layoutImpl.state, contentKey) &&
+                layoutImpl.ancestors.all { ancestor ->
+                    isAlwaysComposedContentVisible(ancestor.layoutImpl.state, ancestor.inContent)
+                }
+        }
+    }
+
     @Composable
     override fun Element(
         key: ElementKey,
@@ -439,10 +449,7 @@ internal class ContentScopeImpl(
     }
 
     override fun isAlwaysComposedContentVisible(): Boolean {
-        return isAlwaysComposedContentVisible(layoutImpl.state, contentKey) &&
-            layoutImpl.ancestors.all { ancestor ->
-                isAlwaysComposedContentVisible(ancestor.layoutImpl.state, ancestor.inContent)
-            }
+        return isAlwaysComposedVisible.value
     }
 
     private fun isAlwaysComposedContentVisible(
