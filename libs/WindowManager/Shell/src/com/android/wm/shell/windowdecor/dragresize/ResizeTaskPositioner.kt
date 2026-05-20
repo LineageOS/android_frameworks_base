@@ -156,6 +156,9 @@ class ResizeTaskPositioner(
 
         if (isResizing) {
             taskResizer.onResizeStart(newDragSession)
+            if (!windowDecoration.hasGlobalFocus) {
+                desktopTasksController.moveTaskToFront(windowDecoration.taskInfo)
+            }
             // Capture CUJ for re-sizing window in DW mode.
             interactionJankMonitor.begin(
                 createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)

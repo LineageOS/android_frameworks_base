@@ -319,6 +319,36 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         verifyNoInteractions(mockTaskMover)
     }
 
+    @Test
+    fun testResize_windowNotFocused_movesToFront() = runOnUiThread {
+        whenever(mockWindowDecoration.hasGlobalFocus).thenReturn(false)
+
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_RIGHT,
+            0,
+            100f,
+            100f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        verify(mockDesktopTasksController).moveTaskToFront(mockWindowDecoration.taskInfo)
+    }
+
+    @Test
+    fun testResize_windowFocused_doesNotMoveToFront() = runOnUiThread {
+        whenever(mockWindowDecoration.hasGlobalFocus).thenReturn(true)
+
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_RIGHT,
+            0,
+            100f,
+            100f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        verify(mockDesktopTasksController, never()).moveTaskToFront(any())
+    }
+
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)
