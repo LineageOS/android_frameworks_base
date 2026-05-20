@@ -1519,7 +1519,7 @@ public class ProcessedPerfettoProtoLogImplTest {
         final var clearPackets = trace.getPacketList().stream()
                 .filter(it -> (it.getSequenceFlags()
                         & SEQ_INCREMENTAL_STATE_CLEARED.getNumber()) != 0
-                        && !it.getPreviousPacketDropped())
+                        && !it.getFirstPacketOnSequence())
                 .toList();
         Truth.assertThat(clearPackets).hasSize(1);
     }
