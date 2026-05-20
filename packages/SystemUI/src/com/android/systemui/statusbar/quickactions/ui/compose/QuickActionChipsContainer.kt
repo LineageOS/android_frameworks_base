@@ -128,7 +128,7 @@ private fun Launch(chip: QuickActionChipModel.LaunchChip, isDarkProvider: (Rect)
                     DesktopStatusBar.Dimensions.ChipInternalSpacing,
                     Alignment.CenterHorizontally,
                 ),
-            includePadding = false,
+            contentPadding = PaddingValues(0.dp),
         ) {
             when (val content = chip.chipContent) {
                 is ChipContent.IconOnly ->
