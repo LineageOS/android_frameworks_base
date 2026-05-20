@@ -2009,7 +2009,7 @@ interface ITelephony {
 
     boolean isApnMetered(int apnType, int subId);
 
-    oneway void setSystemSelectionChannels(
+    void setSystemSelectionChannels(
             in List<RadioAccessSpecifier> specifiers, int subId, IBooleanConsumer resultCallback);
 
     List<RadioAccessSpecifier> getSystemSelectionChannels(int subId);

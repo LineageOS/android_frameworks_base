@@ -16038,6 +16038,8 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
+     * @throws SecurityException If the caller does not have the
+     *          {@link android.Manifest.permission#MODIFY_PHONE_STATE} permission.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -16058,6 +16060,8 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
+     * @throws SecurityException If the caller does not have the
+     *          {@link android.Manifest.permission#MODIFY_PHONE_STATE} permission.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
