@@ -2162,7 +2162,7 @@ public class RemoteViews implements Parcelable, Filter {
                     this.value = in.readTypedObject(Bitmap.CREATOR);
                     break;
                 case BUNDLE:
-                    this.mValue = in.readBundle();
+                    this.value = in.readBundle();
                     break;
                 case INTENT:
                     this.value = in.readTypedObject(Intent.CREATOR);
