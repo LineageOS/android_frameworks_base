@@ -25,7 +25,9 @@ import android.graphics.Rect
 import android.security.Flags.secureLockDevice
 import android.util.RotationUtils
 import androidx.compose.runtime.getValue
+import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
+import com.android.systemui.biometrics.shared.model.PeripheralFingerprintSensorLocation
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.PromptIconState
 import com.android.systemui.dagger.qualifiers.Application
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /** Base ViewModel class for modeling UI of icon in biometric authentication dialogs. */
 class BiometricAuthIconViewModel
@@ -66,6 +69,7 @@ constructor(
     private val displayStateInteractor: DisplayStateInteractor,
     deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
     udfpsOverlayInteractor: UdfpsOverlayInteractor,
+    private val fingerprintPropertyInteractor: FingerprintPropertyInteractor,
 ) : HydratedActivatable() {
 
     /** Biometric auth modalities for the UI to display */
@@ -75,6 +79,7 @@ constructor(
         Face,
         SfpsCoex,
         NonSfpsCoex, // UDFPS, REAR, HOME_BUTTON
+        StandaloneFps,
         None,
     }
 
@@ -83,6 +88,7 @@ constructor(
         if (promptViewModel != null) {
             combine(promptViewModel.modalities, promptViewModel.faceMode) { modalities, faceMode ->
                 when {
+                    modalities.hasStandaloneFps -> BiometricAuthModalities.StandaloneFps
                     modalities.hasFace && modalities.hasSfps && !faceMode ->
                         BiometricAuthModalities.SfpsCoex
                     modalities.hasFaceAndFingerprint && !faceMode ->
@@ -97,6 +103,7 @@ constructor(
         } else if (secureLockDevice() && secureLockDeviceViewModel != null) {
             secureLockDeviceViewModel.enrolledStrongBiometrics.map { modalities ->
                 when {
+                    modalities.isStandaloneFpsStrong -> BiometricAuthModalities.StandaloneFps
                     modalities.isSfpsStrong && modalities.isFaceStrong ->
                         BiometricAuthModalities.SfpsCoex
                     modalities.isUdfpsStrong && modalities.isFaceStrong ->
@@ -295,6 +302,25 @@ constructor(
                                 showingError,
                             )
                         }
+                BiometricAuthModalities.StandaloneFps ->
+                    combine(
+                            fingerprintPropertyInteractor.peripheralSensorLocation,
+                            isAuthenticated,
+                            showingError,
+                            ::Triple,
+                        )
+                        .sample(previousIconWasError) {
+                            (
+                                location: PeripheralFingerprintSensorLocation,
+                                authState: PromptAuthState,
+                                showingError: Boolean),
+                            previousIconWasError: Boolean ->
+                            getStandaloneFpsIconViewAsset(
+                                authState.isAuthenticated,
+                                showingError,
+                                location,
+                            )
+                        }
                 else -> flowOf(-1)
             }
         }
@@ -375,7 +401,8 @@ constructor(
                 BiometricAuthModalities.Sfps,
                 BiometricAuthModalities.SfpsCoex,
                 BiometricAuthModalities.NonSfps,
-                BiometricAuthModalities.NonSfpsCoex ->
+                BiometricAuthModalities.NonSfpsCoex,
+                BiometricAuthModalities.StandaloneFps ->
                     combine(
                         hasSfps,
                         isAuthenticated,
@@ -422,7 +449,8 @@ constructor(
         activeBiometricAuthType.flatMapLatest { modalities ->
             when (modalities) {
                 BiometricAuthModalities.Sfps,
-                BiometricAuthModalities.SfpsCoex -> flowOf(true)
+                BiometricAuthModalities.SfpsCoex,
+                BiometricAuthModalities.StandaloneFps -> flowOf(true)
                 BiometricAuthModalities.NonSfps ->
                     combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
                         previousIconWasError
@@ -490,7 +518,8 @@ constructor(
                 BiometricAuthModalities.Sfps,
                 BiometricAuthModalities.NonSfps,
                 BiometricAuthModalities.SfpsCoex,
-                BiometricAuthModalities.NonSfpsCoex -> flowOf(false)
+                BiometricAuthModalities.NonSfpsCoex,
+                BiometricAuthModalities.StandaloneFps -> flowOf(false)
                 else -> emptyFlow()
             }
         }
@@ -580,6 +609,40 @@ constructor(
                 }
             showingError -> R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
             else -> R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
+        }
+    }
+
+    @RawRes
+    fun getStandaloneFpsIconViewAsset(
+        isAuthenticated: Boolean,
+        showingError: Boolean,
+        location: PeripheralFingerprintSensorLocation,
+    ): Int {
+        return when {
+            isAuthenticated -> R.raw.fingerprint_dialogue_fingerprint_to_success_lottie
+            showingError -> R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
+            else -> getStandaloneFpsAuthenticatingAsset(location)
+        }
+    }
+
+    @RawRes
+    private fun getStandaloneFpsAuthenticatingAsset(
+        location: PeripheralFingerprintSensorLocation
+    ): Int {
+        return when (location) {
+            PeripheralFingerprintSensorLocation.KEYBOARD_BOTTOM_LEFT ->
+                R.raw.fingerprint_standalone_keyboard_bottom_left
+            PeripheralFingerprintSensorLocation.KEYBOARD_BOTTOM_RIGHT ->
+                R.raw.fingerprint_standalone_keyboard_bottom_right
+            PeripheralFingerprintSensorLocation.RIGHT_SIDE ->
+                R.raw.fingerprint_standalone_right_side
+            PeripheralFingerprintSensorLocation.LEFT_SIDE ->
+                R.raw.fingerprint_standalone_left_side
+            PeripheralFingerprintSensorLocation.LEFT_OF_POWER_BUTTON_TOP_RIGHT ->
+                R.raw.fingerprint_standalone_left_of_power_button_top_right
+            PeripheralFingerprintSensorLocation.POWER_BUTTON_TOP_RIGHT_KEY ->
+                R.raw.fingerprint_standalone_power_button_top_right
+            else -> R.raw.fingerprint_standalone
         }
     }
 

@@ -103,6 +103,21 @@ class FakeFingerprintPropertyRepository @Inject constructor() : FingerprintPrope
             sensorLocations = emptyMap(),
         )
     }
+
+    /** setProperties as if the device supports the standalone fingerprint sensor. */
+    fun supportsStandaloneFps(
+        sensorStrength: SensorStrength = SensorStrength.STRONG,
+        peripheralSensorLocation: PeripheralFingerprintSensorLocation =
+            PeripheralFingerprintSensorLocation.KEYBOARD_BOTTOM_LEFT,
+    ) {
+        setProperties(
+            sensorId = 0,
+            strength = sensorStrength,
+            sensorType = FingerprintSensorType.STANDALONE,
+            sensorLocations = emptyMap(),
+            peripheralSensorLocation = peripheralSensorLocation,
+        )
+    }
 }
 
 @Module

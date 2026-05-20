@@ -93,6 +93,7 @@ fun LottieAnimationView.updateAsset(
     }
     LottieColorUtils.applyDynamicColors(context, this)
     LottieColorUtils.applyMaterialColor(context, this)
+    LottieColorUtils.applyIlloColors(context, this)
 }
 
 private fun LottieAnimationView.setFailureListener(
