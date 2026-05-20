@@ -397,7 +397,7 @@ class AppCompatDisplayCompatPolicy {
 
         void onActivityRelaunching(int configChangeFlags) {
             if ((configChangeFlags & DISPLAY_COMPAT_MODE_CONFIG_MASK) == 0) {
-                // For now, we apply sel-kill recovery only when the activity gets restarted by
+                // For now, we apply self-kill recovery only when the activity gets restarted by
                 // display-related config changes.
                 // TODO(b/446998828): Consider expanding this to more config changes.
                 return;

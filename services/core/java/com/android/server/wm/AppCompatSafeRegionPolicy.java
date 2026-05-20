@@ -29,7 +29,7 @@ import java.io.PrintWriter;
 import java.util.function.BooleanSupplier;
 
 /**
- * Encapsulate app compat policy logic related to a safe region.
+ * Encapsulates app compat policy logic related to a safe region.
  */
 class AppCompatSafeRegionPolicy {
     @NonNull

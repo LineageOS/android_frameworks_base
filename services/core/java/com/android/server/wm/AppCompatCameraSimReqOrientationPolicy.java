@@ -271,7 +271,7 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
         // Put a placeholder before the activity configuration is recomputed, to make sure the
         // CameraCompatibilityInfo is up to date when queried by other policies, and to skip
         // computation for any app that doesn't have camera opened (i.e. if there are no entries in
-        // mActiveCameraCompat with queried activitiy/task/packageName, return early).
+        // mActiveCameraCompat with queried activity/task/packageName, return early).
         mActiveCameraCompat.put(taskId, null);
         if (activity != null) {
             activity.recomputeConfiguration();
@@ -431,12 +431,12 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     }
 
     private boolean isRotateAndCropModeSupported(@NonNull ActivityRecord activityRecord,
-            @Surface.Rotation int rotateAnCropRotation) {
-        if (rotateAnCropRotation == ROTATION_0 || rotateAnCropRotation == ROTATION_UNDEFINED) {
+            @Surface.Rotation int rotateAndCropRotation) {
+        if (rotateAndCropRotation == ROTATION_0 || rotateAndCropRotation == ROTATION_UNDEFINED) {
             return true;
         }
         return mCameraStateMonitor.isRotateAndCropModeSupported(activityRecord,
-                rotateAnCropRotation);
+                rotateAndCropRotation);
     }
 
     private static int getRotationToDegrees(@Surface.Rotation int rotation) {

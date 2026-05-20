@@ -22,7 +22,7 @@ import android.content.pm.PackageManager;
 import com.android.server.wm.utils.OptPropFactory;
 
 /**
- * Encapsulate logic related to operations guarded by an app override.
+ * Encapsulates logic related to operations guarded by an app override.
  */
 public class AppCompatOverrides {
 
