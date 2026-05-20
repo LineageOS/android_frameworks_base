@@ -821,7 +821,7 @@ public interface ImeTracker {
          */
         @NonNull
         private static String createTag(@NonNull String component) {
-            return component + ":" + Integer.toHexString(ThreadLocalRandom.current().nextInt());
+            return String.format("%s:%08x", component, ThreadLocalRandom.current().nextInt());
         }
 
         /** Returns a new token with an empty id. */
