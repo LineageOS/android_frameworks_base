@@ -1875,8 +1875,7 @@ class UserController implements Handler.Callback {
     }
 
     private void stopPreviousUserPackagesIfEnabled(int fromUserId, int toUserId) {
-        if (!android.multiuser.Flags.stopPreviousUserApps()
-                || !isEarlyPackageKillEnabledForUserSwitch(fromUserId, toUserId)) {
+        if (!isEarlyPackageKillEnabledForUserSwitch(fromUserId, toUserId)) {
             return;
         }
         // Stop the previous user's packages early to reduce resource usage
