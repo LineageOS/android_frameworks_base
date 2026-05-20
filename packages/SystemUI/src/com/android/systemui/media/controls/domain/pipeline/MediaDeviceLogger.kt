@@ -127,6 +127,25 @@ class MediaDeviceLogger @Inject constructor(@param:MediaDeviceLog private val bu
         )
     }
 
+    fun logMediaDeviceUpdate(
+        key: String,
+        mediaDeviceData: MediaDeviceData?,
+        isMediaAvailable: Boolean = true,
+    ) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 = key
+                str2 = mediaDeviceData?.name?.toString()
+                bool1 = isMediaAvailable
+            },
+            {
+                "media device is updated, key: $str1, isMediaDataAvailable: $bool1, deviceName: $str2"
+            },
+        )
+    }
+
     companion object {
         private const val TAG = "MediaDeviceLog"
     }
