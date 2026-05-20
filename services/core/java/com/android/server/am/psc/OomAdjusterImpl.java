@@ -1904,10 +1904,18 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
         }
 
+        // b/513452568 Inconsistent behavior in ProcStateController:
+        // ProcStateController removes the `procState >= PROCESS_STATE_CACHED_EMPTY` condition when
+        // promoting the ProcState. Also, it makes the hasClientActivities and isTreatLikeActivity
+        // handling independent.
+        // LINT.IfChange(computeOomAdjLSP_hasClientActivities)
         if (procState >= PROCESS_STATE_CACHED_EMPTY) {
             if (psr.hasClientActivities()) {
                 // This is a cached process, but with client activities.  Mark it so.
                 procState = PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateHasClientActivitiesPolicy)
+
                 app.setAdjType("cch-client-act");
             } else if (psr.isTreatLikeActivity()) {
                 // This is a cached process, but somebody wants us to treat it like it has

@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_RECENT;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
@@ -1000,6 +1001,42 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateHasClientActivitiesPolicy_HasClientActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasClientActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasClientActivitiesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY_CLIENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY_CLIENT);
+    }
+
+    @Test
+    public void evaluateHasClientActivitiesPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withHasClientActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_CACHED_ACTIVITY_CLIENT,
+                ProcStateController.evaluateHasClientActivitiesPolicy(edge));
+    }
+
+    @Test
+    public void evaluateHasClientActivitiesPolicy_NoClientActivities() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasClientActivities(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasClientActivitiesPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 

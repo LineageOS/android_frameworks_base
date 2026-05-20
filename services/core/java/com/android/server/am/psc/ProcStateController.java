@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_RECENT;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
@@ -242,6 +243,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateHasClientActivitiesPolicy(edge));
         result = Math.min(result, evaluateHasRecentTasksPolicy(edge));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
@@ -604,6 +606,25 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPreviousProcess)
+
+    /**
+     * Evaluates the client activities policy for the given process edge.
+     *
+     * <p>This policy ensures that a process with client activities is assigned the
+     * {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY_CLIENT} state.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY_CLIENT} if the target has
+     *         client activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasClientActivitiesPolicy)
+    static @ProcessState int evaluateHasClientActivitiesPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasClientActivities()
+                ? PROCESS_STATE_CACHED_ACTIVITY_CLIENT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasClientActivities)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to its
