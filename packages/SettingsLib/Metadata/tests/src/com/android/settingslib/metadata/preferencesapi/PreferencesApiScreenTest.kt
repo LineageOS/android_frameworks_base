@@ -1540,7 +1540,7 @@ class PreferencesApiScreenTest {
                                 precondition(R.string.warning_preconditions_description1) {
                                     Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
                                 }
-                                precondition(R.string.warning_preconditions_description1) {
+                                valuePrecondition(R.string.warning_preconditions_description1) {
                                     Allowed
                                 }
                                 warn(R.string.warning_message1)
@@ -1553,8 +1553,50 @@ class PreferencesApiScreenTest {
             }
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(2)
-        assertThat(preference.set!!.warning!!.valuePreconditions.size).isEqualTo(0)
+        assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(1)
+        assertThat(preference.set!!.warning!!.valuePreconditions.size).isEqualTo(1)
+    }
+
+    @Test
+    fun createPreferencesApiScreenPreferenceWithSetter_warningWrongOrderValuePreconditionsBeforePreconditions_fails() {
+        var preferenceValue = false
+        val preferenceKey = "ApiPreference"
+
+        val exception =
+            assertThrows(ApiDslValidationException::class.java) {
+                object :
+                    PreferencesApiScreen(
+                        key = SCREEN_KEY,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        fragment = PreferenceFragment::class,
+                        purpose = R.string.preference_screen_purpose,
+                    ) {
+                    init {
+                        preference(
+                            key = preferenceKey,
+                            purpose = R.string.preference_purpose1,
+                            type = AnyBoolean,
+                        ) {
+                            get { execute { false } }
+                            set {
+                                warning {
+                                    valuePrecondition(R.string.warning_preconditions_description1) { value ->
+                                        Allowed
+                                    }
+                                    precondition(R.string.warning_preconditions_description1) {
+                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                    }
+                                    warn(R.string.warning_message1)
+                                }
+
+                                execute { value -> preferenceValue = value }
+                            }
+                        }
+                    }
+                }
+            }
+
+        assertThat(exception.message).isEqualTo(getExceptionMessageWrongOrder("preconditions"))
     }
 
     @Test
