@@ -378,6 +378,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_first_policy_keyguard_locked_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to make desktop-first policy correctly handle locked keyguard."
+    bug: "512390593"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_first_policy_no_active_desk_bugfix"
     namespace: "lse_desktop_experience"
     description: "Enables a bugfix to make desktop-first policy correctly handle the case where there is no active desk."

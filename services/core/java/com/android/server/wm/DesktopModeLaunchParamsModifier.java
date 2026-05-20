@@ -446,6 +446,13 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return options.getLaunchWindowingMode();
         }
 
+        if (Flags.enableDesktopFirstPolicyKeyguardLockedBugfix()
+                && taskDisplayArea.getDisplayContent().isKeyguardLocked()) {
+            // The keyguard is locked so default to fullscreen.
+            appendLog("desktop-first-but-keyguard-locked");
+            return WINDOWING_MODE_FULLSCREEN;
+        }
+
         final boolean isFullscreenRelaunch = source != null && source.getTask() != null
                 && source.getTask().getWindowingMode() == WINDOWING_MODE_FULLSCREEN
                 && source.getTask() == task
