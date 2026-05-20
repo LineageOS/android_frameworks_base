@@ -37,12 +37,16 @@ class AppCompatFocusOverrides {
     @NonNull
     private final OptPropFactory.OptProp mFakeFocusOptProp;
 
+    private final boolean mIsFakeFocusOptPropEnabled;
+
     AppCompatFocusOverrides(@NonNull ActivityRecord activityRecord,
             @NonNull AppCompatConfiguration appCompatConfiguration,
             @NonNull OptPropFactory optPropBuilder) {
         mActivityRecord = activityRecord;
         mFakeFocusOptProp = optPropBuilder.create(PROPERTY_COMPAT_ENABLE_FAKE_FOCUS,
                 appCompatConfiguration::isCompatFakeFocusEnabled);
+        mIsFakeFocusOptPropEnabled = mFakeFocusOptProp.shouldEnableWithOverrideAndProperty(
+                isChangeEnabled(mActivityRecord, OVERRIDE_ENABLE_COMPAT_FAKE_FOCUS));
     }
 
     /**
@@ -59,8 +63,14 @@ class AppCompatFocusOverrides {
      */
     boolean shouldSendFakeFocus() {
         // TODO(b/263593361): Explore enabling compat fake focus for freeform.
-        return mFakeFocusOptProp.shouldEnableWithOverrideAndProperty(
-                isChangeEnabled(mActivityRecord, OVERRIDE_ENABLE_COMPAT_FAKE_FOCUS))
+        boolean isFakeFocusOptPropEnabled =
+                com.android.window.flags.Flags.appCompatPropertiesCaching()
+                        ? mIsFakeFocusOptPropEnabled
+                        : mFakeFocusOptProp.shouldEnableWithOverrideAndProperty(
+                                isChangeEnabled(mActivityRecord,
+                                        OVERRIDE_ENABLE_COMPAT_FAKE_FOCUS));
+
+        return isFakeFocusOptPropEnabled
                 && mActivityRecord.inMultiWindowMode() && !mActivityRecord.inPinnedWindowingMode()
                 && !mActivityRecord.inFreeformWindowingMode();
     }
