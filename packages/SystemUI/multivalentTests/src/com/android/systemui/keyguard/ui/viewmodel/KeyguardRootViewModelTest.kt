@@ -25,7 +25,6 @@ import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.systemui.Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.data.repository.communalSceneRepository
@@ -584,7 +583,6 @@ class KeyguardRootViewModelTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun scaleFromGlanceableHub_transitionFromLockscreenToHubAndBack() =
         testScope.runTest {
             val scaleToApply by collectLastValue(underTest.scaleFromZoomOut)
@@ -626,7 +624,6 @@ class KeyguardRootViewModelTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun scaleFromGlanceableHub_reset_transitionedAwayFromHub() =
         testScope.runTest {
             val scaleToApply by collectLastValue(underTest.scaleFromZoomOut)
@@ -653,7 +650,6 @@ class KeyguardRootViewModelTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun scaleFromGlanceableHub_reset_whenTransitionedFromHubToAod() =
         testScope.runTest {
             val scaleToApply by collectLastValue(underTest.scaleFromZoomOut)
@@ -716,7 +712,6 @@ class KeyguardRootViewModelTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun scaleFromGlanceableHub_whenTransitionedFromAodToHub() =
         testScope.runTest {
             val scaleToApply by collectLastValue(underTest.scaleFromZoomOut)

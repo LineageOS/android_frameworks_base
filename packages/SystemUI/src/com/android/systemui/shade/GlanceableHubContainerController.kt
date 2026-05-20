@@ -39,7 +39,6 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.annotations.VisibleForTesting
 import com.android.keyguard.UserActivityNotifier
-import com.android.systemui.Flags
 import com.android.systemui.ambient.touch.SURFACE_HUB
 import com.android.systemui.ambient.touch.TouchMonitor
 import com.android.systemui.ambient.touch.dagger.AmbientTouchComponent
@@ -426,7 +425,7 @@ constructor(
             CommunalWrapper(containerView.context, communalSettingsInteractor)
         communalContainerWrapper?.addView(communalContainerView)
 
-        if (communalContainerWrapper != null && Flags.gestureBetweenHubAndLockscreenMotion()) {
+        if (communalContainerWrapper != null) {
             collectFlow(
                 communalContainerWrapper!!,
                 communalSceneInteractor.isCommunalSceneTransitioning,

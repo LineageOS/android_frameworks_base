@@ -694,16 +694,6 @@ flag {
 }
 
 flag {
-    name: "gesture_between_hub_and_lockscreen_motion"
-    namespace: "systemui"
-    description: "Motion update when gestures into and out of glanceable hub from lockscreen."
-    bug: "404535174"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "glanceable_hub_allow_keyguard_when_dreaming"
   namespace: "systemui"
   description: "Allows users to exit dream to keyguard with glanceable hub enabled"

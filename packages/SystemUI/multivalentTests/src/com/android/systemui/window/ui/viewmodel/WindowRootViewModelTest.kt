@@ -16,7 +16,6 @@
 
 package com.android.systemui.window.ui.viewmodel
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -133,7 +132,6 @@ class WindowRootViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun blurScale_changes_onZoomOutFromGlanceableHubFlagEnabled() =
         testScope.runTest {
             kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
@@ -152,7 +150,6 @@ class WindowRootViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    @EnableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
     fun blurScale_reset_onExitCommunalScene() =
         testScope.runTest {
             kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
@@ -172,26 +169,6 @@ class WindowRootViewModelTest : SysuiTestCase() {
             transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
 
             // Scale is reset
-            assertThat(blurScale).isEqualTo(1f)
-        }
-
-    @Test
-    @DisableSceneContainer
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun blurScale_doesNotChange_onZoomOutFromGlanceableHubFlagDisabled() =
-        testScope.runTest {
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            val blurScale by collectLastValue(underTest.blurScale)
-
-            // Communal scene is visible
-            val transitionState: MutableStateFlow<ObservableTransitionState> =
-                MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Communal))
-            communalRepository.setTransitionState(transitionState)
-
-            kosmos.fakeGlanceableHubTransitions.first().zoomOut.value = 0.95f
-            runCurrent()
-
-            // Scale is not changed
             assertThat(blurScale).isEqualTo(1f)
         }
 }

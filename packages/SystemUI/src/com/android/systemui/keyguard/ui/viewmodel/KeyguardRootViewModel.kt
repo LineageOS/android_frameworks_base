@@ -23,7 +23,6 @@ import android.util.MathUtils
 import android.view.View.VISIBLE
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.coroutines.flow.traceAs
-import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -240,31 +239,27 @@ constructor(
         )
 
     private val zoomOutFromGlanceableHub: Flow<Float> =
-        if (!Flags.gestureBetweenHubAndLockscreenMotion()) {
-                emptyFlow()
+        // Use flatMapLatestConflated so the animation flows aren't collected at all when
+        // communal is not visible.
+        communalInteractor.isCommunalVisible.flatMapLatestConflated { isCommunalVisible ->
+            if (!isCommunalVisible) {
+                // reset zoom out once we've exited the communal scene
+                flowOf(0f)
             } else {
-                // Use flatMapLatestConflated so the animation flows aren't collected at all when
-                // communal is not visible.
-                communalInteractor.isCommunalVisible.flatMapLatestConflated { isCommunalVisible ->
-                    if (!isCommunalVisible) {
-                        // reset zoom out once we've exited the communal scene
-                        flowOf(0f)
-                    } else {
-                        merge(
-                                lockscreenToGlanceableHubTransitionViewModel.zoomOut,
-                                glanceableHubToLockscreenTransitionViewModel.zoomOut,
-                                aodToGlanceableHubTransitionViewModel.zoomOut,
-                                glanceableHubToAodTransitionViewModel.zoomOut,
-                                toLockscreenEndStateTransitionViewModel.zoomOut,
-                                toAodEndStateTransitionViewModel.zoomOut,
-                            )
-                            .map {
-                                // rate limit the zoom out by 5% step to avoid jank
-                                (round(it * 20) / 20f).coerceIn(0f, 1f)
-                            }
+                merge(
+                        lockscreenToGlanceableHubTransitionViewModel.zoomOut,
+                        glanceableHubToLockscreenTransitionViewModel.zoomOut,
+                        aodToGlanceableHubTransitionViewModel.zoomOut,
+                        glanceableHubToAodTransitionViewModel.zoomOut,
+                        toLockscreenEndStateTransitionViewModel.zoomOut,
+                        toAodEndStateTransitionViewModel.zoomOut,
+                    )
+                    .map {
+                        // rate limit the zoom out by 5% step to avoid jank
+                        (round(it * 20) / 20f).coerceIn(0f, 1f)
                     }
-                }
             }
+        }
             .distinctUntilChanged()
             .dumpWhileCollecting("zoomOutFromGlanceableHub")
 
