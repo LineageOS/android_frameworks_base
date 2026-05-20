@@ -38,7 +38,9 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +77,7 @@ import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 import com.android.systemui.common.ui.compose.gestures.detectTapGesturesStrict
+import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
@@ -291,6 +294,12 @@ fun StatusBarRoot(
     }
 
     Box {
+        val displayCutoutState = LocalDisplayCutout.current
+        val largeHeadline by remember {
+            // TODO(b/487716357): Update this logic
+            derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
+        }
+
         AndroidView(
             factory = { context ->
                 val inflater = LayoutInflater.from(context)
@@ -304,7 +313,11 @@ fun StatusBarRoot(
                     iconViewStore = iconViewStore,
                     appHandlesViewModel = appHandlesViewModel,
                     context = context,
-                )
+                    headlineComposer = headlineComposer,
+                    headlineViewModel = headlineViewModel,
+                ) {
+                    StatusBarHeadline.isEnabled && largeHeadline
+                }
 
                 touchableExclusionRegionDisposableHandle =
                     HomeStatusBarTouchExclusionRegionBinder.bind(
@@ -413,13 +426,13 @@ fun StatusBarRoot(
                                 )
                             }
                     }
-                    .thenIf(headlineViewModel != null) {
+                    .thenIf(headlineViewModel != null && !largeHeadline) {
                         Modifier.drawWithHeadlineScrim(headlineViewModel!!)
                     },
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
         )
 
-        if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
+        if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
             headlineComposer.Content(headlineViewModel, modifier = Modifier)
@@ -435,6 +448,9 @@ private fun addStartSideComposable(
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     appHandlesViewModel: AppHandlesViewModel,
     context: Context,
+    headlineComposer: Headline,
+    headlineViewModel: HeadlineViewModel?,
+    showHeadline: () -> Boolean,
 ) {
     val startSideExceptHeadsUp =
         phoneStatusBarView.requireViewById<LinearLayout>(R.id.status_bar_start_side_except_heads_up)
@@ -553,6 +569,28 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
+
+    if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
+        // TODO(b/487716357): Fix the icons jumping horizontally when opening app
+        val headlineComposeView =
+            ComposeView(context).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                    )
+                setContent {
+                    val shouldShow = showHeadline()
+                    LaunchedEffect(shouldShow) {
+                        visibility = if (shouldShow) View.VISIBLE else View.GONE
+                    }
+                    if (shouldShow) {
+                        headlineComposer.ExpandedContent(headlineViewModel, modifier = Modifier)
+                    }
+                }
+            }
+        startSideExceptHeadsUp.addView(headlineComposeView, notificationIconAreaIndex + 2)
+    }
 }
 
 @VisibleForTesting

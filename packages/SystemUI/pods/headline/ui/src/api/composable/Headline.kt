@@ -24,4 +24,6 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 public interface Headline {
     /** Renders the headline UI. */
     @Composable public fun Content(viewModel: HeadlineViewModel, modifier: Modifier)
+
+    @Composable public fun ExpandedContent(viewModel: HeadlineViewModel, modifier: Modifier)
 }

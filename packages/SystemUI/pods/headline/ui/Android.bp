@@ -124,6 +124,7 @@ java_library {
     defaults: ["sysui_testlib"],
     static_libs: [
         "PlatformComposeSceneTransitionLayout",
+        "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation-layout",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",

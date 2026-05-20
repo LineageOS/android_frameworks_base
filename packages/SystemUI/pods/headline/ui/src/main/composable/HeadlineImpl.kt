@@ -90,6 +90,14 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineChipWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.StatusBarIconViewId
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
@@ -110,6 +118,11 @@ public class HeadlineImpl @Inject constructor() : Headline {
     @Composable
     override fun Content(viewModel: HeadlineViewModel, modifier: Modifier) {
         Headline(viewModel, modifier = modifier)
+    }
+
+    @Composable
+    override fun ExpandedContent(viewModel: HeadlineViewModel, modifier: Modifier) {
+        ExpandedHeadline(viewModel, modifier = modifier)
     }
 }
 
@@ -134,7 +147,6 @@ fun Headline(
         // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it would
         // cause small horizontal jumps as the layout changes size during transitions.
         Box(modifier = modifier.fillMaxWidth().alignWithCutout(LocalDisplayCutout.current)) {
-
             // Each scene should report their target bounds for the scrim animation
             val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
 
@@ -313,7 +325,7 @@ private fun ContentScope.HeadlineItemScene(
             modifier =
                 Modifier.align(Alignment.Center)
                     .fillMaxHeight()
-                    .width(166.dp + DotIndicatorOffset * 2),
+                    .width(MaxHeadlineChipWidth + DotIndicatorOffset * 2),
         ) {
             // Dot indicator before the pill.
             DotIndicator(
@@ -330,7 +342,11 @@ private fun ContentScope.HeadlineItemScene(
             )
 
             // Pill.
-            HeadlinePill(item, onItemClicked, Modifier.width(166.dp).align(Alignment.Center)) {
+            HeadlinePill(
+                item,
+                onItemClicked,
+                Modifier.width(MaxHeadlineChipWidth).align(Alignment.Center),
+            ) {
                 HeadlinePillContentsLayout(
                     startContent = {
                         HeadlineItemContents(
@@ -499,8 +515,23 @@ private fun ContentScope.HeadlineItemContents(
     modifier: Modifier = Modifier,
     isReversed: Boolean = false,
 ) {
-    Row(
+    HeadlineItemContents(
+        contents = contents,
+        iconViewStore = iconViewStore,
         modifier = modifier.noResizeContentDuringTransitions(layoutState, isReversed).element(key),
+        isReversed = isReversed,
+    )
+}
+
+@Composable
+fun HeadlineItemContents(
+    contents: List<HeadlineItemContent>,
+    iconViewStore: (key: String) -> ImageView?,
+    modifier: Modifier = Modifier,
+    isReversed: Boolean = false,
+) {
+    Row(
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (isReversed) Arrangement.End else Arrangement.Start,
     ) {
@@ -731,10 +762,14 @@ private fun ContentScope.TrackBounds(
     )
 }
 
-private val HeadlineHeight: Dp = 36.dp
-private val IconSize: Dp = 20.dp
-private val DotIndicatorSize = 8.dp
-private val DotIndicatorOffset = DotIndicatorSize * 1.5f
-private val HeadlineHorizontalPadding: Dp = 8.dp
-private val OutlineWidth: Dp = 1.dp
-@IdRes private val StatusBarIconViewId = View.generateViewId()
+object HeadlineDefaults {
+    val HeadlineHeight: Dp = 36.dp
+    val MaxHeadlineChipWidth: Dp = 166.dp
+    val MaxHeadlineCompactChipWidth: Dp = 124.dp
+    val IconSize: Dp = 20.dp
+    val DotIndicatorSize = 8.dp
+    val DotIndicatorOffset = DotIndicatorSize * 1.5f
+    val HeadlineHorizontalPadding: Dp = 8.dp
+    val OutlineWidth: Dp = 1.dp
+    @IdRes val StatusBarIconViewId = View.generateViewId()
+}
