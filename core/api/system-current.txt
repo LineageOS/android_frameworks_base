@@ -21035,6 +21035,7 @@ package android.telephony.satellite {
     field public static final int SATELLITE_RESULT_NOT_SUPPORTED = 20; // 0x14
     field public static final int SATELLITE_RESULT_NO_RESOURCES = 12; // 0xc
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") public static final int SATELLITE_RESULT_NO_VALID_SATELLITE_SUBSCRIPTION = 30; // 0x1e
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_RESULT_PRIORITIZED_SCAN_FAILED = 31; // 0x1f
     field public static final int SATELLITE_RESULT_RADIO_NOT_AVAILABLE = 10; // 0xa
     field public static final int SATELLITE_RESULT_REQUEST_ABORTED = 15; // 0xf
     field public static final int SATELLITE_RESULT_REQUEST_FAILED = 9; // 0x9
