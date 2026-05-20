@@ -50,13 +50,17 @@ public final class HeuristicInferrer implements Parcelable {
                         checkNotNull(builder.mScorers, "scorers cannot be null"));
     }
 
-    private HeuristicInferrer(@NonNull Parcel in) {
-        List<Expression> filters = new ArrayList<>();
-        in.readTypedList(filters, Expression.CREATOR);
-        List<Expression> scorers = new ArrayList<>();
-        in.readTypedList(scorers, Expression.CREATOR);
-        mFilters = Collections.unmodifiableList(filters);
-        mScorers = Collections.unmodifiableList(scorers);
+    /**
+     * Creates a {@link HeuristicInferrer} from the given parcel with recursion depth check.
+     *
+     * @param in The parcel to read from.
+     * @param depth The current recursion depth.
+     * @hide
+     */
+    public HeuristicInferrer(@NonNull Parcel in, int depth) {
+        depth = ParcelUtils.checkRecursionDepth(depth);
+        mFilters = ParcelUtils.readTypedList(in, depth, Expression::new);
+        mScorers = ParcelUtils.readTypedList(in, depth, Expression::new);
     }
 
     /**
@@ -110,7 +114,7 @@ public final class HeuristicInferrer implements Parcelable {
             new Parcelable.Creator<HeuristicInferrer>() {
                 @Override
                 public HeuristicInferrer createFromParcel(@NonNull Parcel in) {
-                    return new HeuristicInferrer(in);
+                    return new HeuristicInferrer(in, /* depth= */ 0);
                 }
 
                 @Override
@@ -119,9 +123,7 @@ public final class HeuristicInferrer implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link HeuristicInferrer}.
-     */
+    /** Builder for {@link HeuristicInferrer}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {

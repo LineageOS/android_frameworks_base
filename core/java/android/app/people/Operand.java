@@ -17,6 +17,7 @@
 package android.app.people;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
+import static com.android.internal.util.Preconditions.checkState;
 
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
@@ -31,9 +32,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/**
- * Representation of an operand in an {@link Expression}.
- */
+/** Representation of an operand in an {@link Expression}. */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class Operand implements Parcelable {
@@ -53,8 +52,9 @@ public final class Operand implements Parcelable {
 
     /**
      * Denotes the type of operand as the key of a {@link Feature} or a common constant (e.g. pi).
-     * When it refers to a feature, the key should be either the name of a pre-defined base feature
-     * or the name of a derived feature as specified in {@link RankingSpec#getFeatures}.
+     * When it refers to a feature, the key should be either the id of a predefined base feature
+     * (defined by {@link Constants#BaseFeature}) or the id of a derived feature represented as map
+     * keys in {@link RankingSpec#getFeatures}.
      */
     public static final int TYPE_KEY = 1;
 
@@ -73,13 +73,35 @@ public final class Operand implements Parcelable {
     }
 
     /**
-     * Creates an {@link Operand} with the given key.
+     * Creates an {@link Operand} from the given parcel with recursion depth check.
+     *
+     * @param in The parcel to read from.
+     * @param depth The current recursion depth.
+     * @hide
+     */
+    public Operand(@NonNull Parcel in, int depth) {
+        depth = ParcelUtils.checkRecursionDepth(depth);
+        mType = in.readInt();
+        Object value =
+                switch (mType) {
+                    case TYPE_KEY -> in.readInt();
+                    case TYPE_CONSTANT -> in.readTypedObject(Feature.CREATOR);
+                    case TYPE_EXPRESSION -> ParcelUtils.readTypedObject(in, depth, Expression::new);
+                    default -> throw new IllegalArgumentException("Unknown operand type: " + mType);
+                };
+        mValue = checkNotNull(value, "value cannot be null");
+    }
+
+    /**
+     * Creates an {@link Operand} with the given key, which is either the id of a predefined base
+     * feature (defined by {@link Constants#BaseFeature}) or the id of a derived feature represented
+     * as map keys in {@link RankingSpec#getFeatures}.
      *
      * @param key The key of the operand.
      * @return A new {@link Operand} with the given key.
      */
     @NonNull
-    public static Operand key(@NonNull String key) {
+    public static Operand key(int key) {
         return new Operand(TYPE_KEY, key);
     }
 
@@ -111,10 +133,9 @@ public final class Operand implements Parcelable {
         return mType;
     }
 
-    /** Returns the key string if the operand is a key, otherwise returns null. */
-    @Nullable
-    public String getKey() {
-        return mType == TYPE_KEY ? (String) mValue : null;
+    /** Returns the int key if the operand is a key, otherwise returns {@link Integer#MIN_VALUE}. */
+    public int getKey() {
+        return mType == TYPE_KEY ? (int) mValue : Integer.MIN_VALUE;
     }
 
     /** Returns the constant if the operand is a constant, otherwise returns null. */
@@ -154,7 +175,7 @@ public final class Operand implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
         switch (mType) {
-            case TYPE_KEY -> dest.writeString8((String) mValue);
+            case TYPE_KEY -> dest.writeInt((int) mValue);
             case TYPE_CONSTANT -> dest.writeTypedObject((Feature) mValue, flags);
             case TYPE_EXPRESSION -> dest.writeTypedObject((Expression) mValue, flags);
         }
@@ -165,16 +186,7 @@ public final class Operand implements Parcelable {
             new Parcelable.Creator<Operand>() {
                 @Override
                 public Operand createFromParcel(@NonNull Parcel in) {
-                    int type = in.readInt();
-                    return switch (type) {
-                        case TYPE_KEY -> Operand.key(in.readString8());
-                        case TYPE_CONSTANT -> Operand.constant(in.readTypedObject(Feature.CREATOR));
-                        case TYPE_EXPRESSION ->
-                                Operand.expression(in.readTypedObject(Expression.CREATOR));
-                        default ->
-                                throw new IllegalArgumentException(
-                                        "Unsupported operand type: " + type);
-                    };
+                    return new Operand(in, /* depth= */ 0);
                 }
 
                 @Override

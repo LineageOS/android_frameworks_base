@@ -45,6 +45,8 @@ import java.util.Objects;
  * </ul>
  *
  * The expression will be evaluated as ReLU(|x1 - x2|^x3 / x4 + x5 + x6).
+ *
+ * <p>Note that only up to 2048 {@link Operand}s are supported per {@link Expression}.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
@@ -58,15 +60,21 @@ public final class Expression implements Parcelable {
         mOperands = Collections.unmodifiableList(builder.mOperands);
     }
 
-    private Expression(@NonNull Parcel in) {
+    /**
+     * Creates an {@link Expression} from the given parcel with recursion depth check.
+     *
+     * @param in The parcel to read from.
+     * @param depth The current recursion depth.
+     * @hide
+     */
+    public Expression(@NonNull Parcel in, int depth) {
+        depth = ParcelUtils.checkRecursionDepth(depth);
         List<Operator> operators = new ArrayList<>();
         in.readTypedList(operators, Operator.CREATOR);
         checkArgument(!operators.isEmpty(), "operators cannot be empty");
         mOperators = Collections.unmodifiableList(operators);
-        List<Operand> operands = new ArrayList<>();
-        in.readTypedList(operands, Operand.CREATOR);
-        checkArgument(!operands.isEmpty(), "operands cannot be empty");
-        mOperands = Collections.unmodifiableList(operands);
+        mOperands = ParcelUtils.readTypedList(in, depth, Operand::new);
+        checkArgument(!mOperands.isEmpty(), "operands cannot be empty");
     }
 
     /** Returns the operators of the expression. */
@@ -114,7 +122,7 @@ public final class Expression implements Parcelable {
             new Parcelable.Creator<Expression>() {
                 @Override
                 public Expression createFromParcel(@NonNull Parcel in) {
-                    return new Expression(in);
+                    return new Expression(in, /* depth= */ 0);
                 }
 
                 @Override
@@ -123,9 +131,7 @@ public final class Expression implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link Expression}.
-     */
+    /** Builder for {@link Expression}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {

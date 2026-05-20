@@ -16,6 +16,7 @@
 
 package android.app.people;
 
+import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.internal.util.Preconditions.checkNotNull;
 import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 
@@ -37,12 +38,14 @@ import java.util.Objects;
 /**
  * Configures how a ranked list of {@link Entity} should be computed, including filters for
  * determining the eligible {@link Entity}s and scorers for calculating their scores, etc.
+ *
+ * <p>Note that only up to 2048 {@link FeatureSpec}s are supported per {@link RankingSpec}.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class RankingSpec implements Parcelable {
     @Nullable private final String mPredefinedSpecName;
-    @NonNull private final Map<String, FeatureSpec> mFeatures;
+    @NonNull private final Map<Integer, FeatureSpec> mFeatures;
     @NonNull private final List<HeuristicInferrer> mHeuristicInferrers;
 
     /**
@@ -72,19 +75,8 @@ public final class RankingSpec implements Parcelable {
 
     private RankingSpec(@NonNull Parcel in) {
         mPredefinedSpecName = in.readString8();
-        int numFeatures = in.readInt();
-        Map<String, FeatureSpec> features = new HashMap<>(numFeatures);
-        for (int i = 0; i < numFeatures; i++) {
-            String key = in.readString8();
-            FeatureSpec featureSpec = in.readTypedObject(FeatureSpec.CREATOR);
-            features.put(
-                    checkStringNotEmpty(key, "Feature key cannot be null or empty"),
-                    checkNotNull(featureSpec, "FeatureSpec cannot be null, key: %s", key));
-        }
-        List<HeuristicInferrer> inferrers = new ArrayList<>();
-        in.readTypedList(inferrers, HeuristicInferrer.CREATOR);
-        mFeatures = Collections.unmodifiableMap(features);
-        mHeuristicInferrers = Collections.unmodifiableList(inferrers);
+        mFeatures = ParcelUtils.readIntMap(in, /* depth= */ 0, FeatureSpec::new);
+        mHeuristicInferrers = ParcelUtils.readTypedList(in, /* depth= */ 0, HeuristicInferrer::new);
     }
 
     /** Returns the name of the predefined {@link RankingSpec}, or null if not specified. */
@@ -95,7 +87,7 @@ public final class RankingSpec implements Parcelable {
 
     /** Returns the specifications of the features to be used in the {@link HeuristicInferrer}s. */
     @NonNull
-    public Map<String, FeatureSpec> getFeatures() {
+    public Map<Integer, FeatureSpec> getFeatures() {
         return mFeatures;
     }
 
@@ -134,11 +126,7 @@ public final class RankingSpec implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mPredefinedSpecName);
-        dest.writeInt(mFeatures.size());
-        for (Map.Entry<String, FeatureSpec> entry : mFeatures.entrySet()) {
-            dest.writeString8(entry.getKey());
-            dest.writeTypedObject(entry.getValue(), flags);
-        }
+        ParcelUtils.writeIntMap(mFeatures, dest, flags);
         dest.writeTypedList(mHeuristicInferrers, flags);
     }
 
@@ -156,13 +144,11 @@ public final class RankingSpec implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link RankingSpec}.
-     */
+    /** Builder for {@link RankingSpec}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
-        @NonNull private Map<String, FeatureSpec> mFeatures = Collections.emptyMap();
+        @NonNull private Map<Integer, FeatureSpec> mFeatures = Collections.emptyMap();
         @NonNull private final ArrayList<HeuristicInferrer> mHeuristicInferrers = new ArrayList<>();
 
         /**
@@ -173,7 +159,7 @@ public final class RankingSpec implements Parcelable {
          * @return The {@link Builder} for chaining.
          */
         @NonNull
-        public Builder setFeatures(@NonNull Map<String, FeatureSpec> features) {
+        public Builder setFeatures(@NonNull Map<Integer, FeatureSpec> features) {
             mFeatures = features;
             return this;
         }
