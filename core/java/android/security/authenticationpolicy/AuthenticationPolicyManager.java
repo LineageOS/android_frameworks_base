@@ -699,58 +699,6 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Checks if a cross device agent is authorized for automation on this device when locked.
-     *
-     * When the companionDeviceId is null this method assumes the agent is running on the same
-     * device.
-     *
-     * Local and remote agent access is gated by device policies, which vary by role and form
-     * factor. When there is not an explicit policy this method will return the same value as
-     * calling {@link KeyguardManager#isDeviceLocked()}.
-     *
-     * @param companionDeviceId DeviceId from the CompanionDeviceManager or null
-     * @return true if authorized now
-     *
-     * @hide
-     */
-    @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @UserHandleAware
-    @FlaggedApi(FLAG_SUPPORT_AI_AGENT)
-    public boolean isAgentAuthorized(@Nullable DeviceId companionDeviceId) {
-        try {
-            return mAuthenticationPolicyService.isAgentAuthorized(
-                    mContext.getUser(), mContext.getDeviceId(), companionDeviceId);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Per-user per-device version of {@link #isAgentAuthorized(DeviceId)}.
-     *
-     * Local and remote agent access is gated by device policies, which vary by role and form
-     * factor. When there is not an explicit policy this method will return the same value as
-     * calling {@link KeyguardManager#isDeviceLocked(int, int)}.
-     *
-     * @param userId user id
-     * @param deviceId local device id where agent will run
-     * @param companionDeviceId remote DeviceId or null for local agents
-     *
-     * @hide
-     */
-    @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_SUPPORT_AI_AGENT)
-    public boolean isAgentAuthorized(
-            @UserIdInt int userId, int deviceId, @Nullable DeviceId companionDeviceId) {
-        try {
-            return mAuthenticationPolicyService.isAgentAuthorized(
-                    UserHandle.of(userId), deviceId, companionDeviceId);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
      * Checks if watch ranging is available. Returns value using IProximityResultCallback.
      *
      * @hide
