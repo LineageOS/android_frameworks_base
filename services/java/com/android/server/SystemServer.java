@@ -1085,13 +1085,11 @@ public final class SystemServer implements Dumpable {
 
         // Register callback to report native memory metrics post GC cleanup
         // for system_server
-        if (com.android.libcore.readonly.Flags.postCleanupApis()) {
-            VMRuntime.addPostCleanupCallback(new Runnable() {
-                @Override public void run() {
-                    MetricsLoggerWrapper.logPostGcMemorySnapshot();
-                }
-            });
-        }
+        VMRuntime.addPostCleanupCallback(new Runnable() {
+            @Override public void run() {
+                MetricsLoggerWrapper.logPostGcMemorySnapshot();
+            }
+        });
 
         // Loop forever.
         Looper.loop();
