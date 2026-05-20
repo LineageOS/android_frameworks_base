@@ -46,7 +46,6 @@ import com.android.systemui.SysuiTestableContext
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.plugins.fakeDarkIconDispatcher
@@ -63,6 +62,7 @@ import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTarget
 import com.android.systemui.shade.domain.interactor.PanelExpansionInteractor
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.shade.domain.interactor.shadeMode
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.CommandQueue
@@ -621,7 +621,6 @@ class PhoneStatusBarViewControllerTest(flags: FlagsParameterization) : SysuiTest
         kosmos.runTest {
             enableDualShade(wideLayout = true)
 
-            val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
             attachToWindow(view)

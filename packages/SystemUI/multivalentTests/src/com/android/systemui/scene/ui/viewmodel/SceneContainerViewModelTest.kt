@@ -60,7 +60,6 @@ import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeMode
-import com.android.systemui.shade.domain.interactor.shadeModeFlow
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.data.repository.fakeRemoteInputRepository
 import com.android.systemui.statusbar.phone.BiometricUnlockController
@@ -506,7 +505,6 @@ class SceneContainerViewModelTest : SysuiTestCase() {
     @Test
     fun edgeDetector_singleShade_usesDynamicEdgeDetector() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
             enableSingleShade()
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
@@ -518,7 +516,6 @@ class SceneContainerViewModelTest : SysuiTestCase() {
     @DisableFlags(FLAG_DUAL_SHADE)
     fun edgeDetector_splitShade_usesDynamicEdgeDetector() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
             enableSplitShade()
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Split)
@@ -530,7 +527,6 @@ class SceneContainerViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     fun edgeDetector_dualShade_narrowScreen_usesSceneContainerSwipeDetector() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
             enableDualShade(wideLayout = false)
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
@@ -542,7 +538,6 @@ class SceneContainerViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     fun edgeDetector_dualShade_wideScreen_usesSceneContainerSwipeDetector() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
             enableDualShade(wideLayout = true)
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)

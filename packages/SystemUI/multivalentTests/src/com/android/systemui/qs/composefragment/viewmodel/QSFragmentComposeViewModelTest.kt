@@ -46,14 +46,12 @@ import com.android.systemui.qs.panels.ui.viewmodel.setConfigurationForMediaInRow
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.largeScreenHeaderHelper
-import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.sysuiStatusBarStateController
 import com.android.systemui.util.animation.DisappearParameters
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -264,8 +262,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
 
     @Test
     fun mediaInRow_mediaActive_bothInRow() = runTest {
-        skipInSplitShade() // mediaInRow is always false on Split shade.
-
         setConfigurationForMediaInRow(mediaInRow = true)
         setMediaState(ACTIVE_MEDIA)
 
@@ -275,8 +271,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
 
     @Test
     fun mediaInRow_mediaNotActive_onlyQSInRow() = runTest {
-        skipInSplitShade() // mediaInRow is always false on Split shade.
-
         setConfigurationForMediaInRow(mediaInRow = true)
         setMediaState(ANY_MEDIA)
 
@@ -297,8 +291,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun qqsMediaExpansion_collapsedMediaInLandscape() = runTest {
-        skipInSplitShade() // QQS is unavailable in Split shade mode.
-
         setCollapsedMediaInLandscape(true)
         setMediaState(ACTIVE_MEDIA)
 
@@ -313,8 +305,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun qqsMediaExpansion_notCollapsedMediaInLandscape_alwaysExpanded() = runTest {
-        skipInSplitShade() // QQS is unavailable in Split shade mode.
-
         setCollapsedMediaInLandscape(false)
         setMediaState(ACTIVE_MEDIA)
 
@@ -329,8 +319,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun qqsMediaExpansion_reactsToChangesInCollapsedMediaInLandscape() = runTest {
-        skipInSplitShade() // QQS is unavailable in Split shade mode.
-
         setConfigurationForMediaInRow(mediaInRow = true)
         setMediaState(ACTIVE_MEDIA)
 
@@ -360,8 +348,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun shouldUpdateMediaSquishiness_inSplitShadeFalse_mediaSquishinessSet() = runTest {
-        skipInSplitShade()
-
         underTest.isInSplitShade = false
         underTest.squishinessFraction = 0.3f
 
@@ -379,8 +365,7 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun inSplitShade_differentStatusBarState_mediaSquishinessSet() = runTest {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
-        assumeTrue(shadeMode is ShadeMode.Split)
+        assumeTrue(shadeModeInteractor.isSplitShade)
 
         underTest.isInSplitShade = true
         underTest.squishinessFraction = 0.3f
@@ -402,12 +387,11 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
     @DisableSceneContainer
     @DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     fun disappearParams() = runTest {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
         setMediaState(ACTIVE_MEDIA)
 
         setConfigurationForMediaInRow(false)
 
-        if (shadeMode is ShadeMode.Split) {
+        if (shadeModeInteractor.isSplitShade) {
             // mediaInRow is always false on Split shade, and QQS is never shown.
             assertThat(underTest.qsMediaHost.disappearParameters).isEqualTo(disappearParamsColumn)
         } else {
@@ -500,13 +484,6 @@ class QSFragmentComposeViewModelTest : AbstractQSFragmentComposeViewModelTest() 
         overrideResource(R.bool.config_quickSettingsMediaLandscapeCollapsed, collapsed)
         fakeConfigurationRepository.onAnyConfigurationChange()
         runCurrent()
-    }
-
-    // TODO(b/478844187): This should be removed once the bug is fixed.
-    private fun Kosmos.skipInSplitShade() {
-        val shadeMode by collectLastValue(shadeModeInteractor.shadeModeFlow)
-        runCurrent()
-        assumeFalse(shadeMode is ShadeMode.Split)
     }
 
     companion object {

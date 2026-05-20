@@ -84,7 +84,6 @@ class FakeShadeModeInteractorImpl : ShadeModeInteractor {
 }
 
 val Kosmos.shadeMode by Fixture { shadeModeInteractor.shadeMode }
-val Kosmos.shadeModeFlow by Fixture { shadeModeInteractor.shadeModeFlow }
 
 // TODO(b/391578667): Make this user-aware once supported by FakeSecureSettingsRepository.
 /**
