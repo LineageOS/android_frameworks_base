@@ -25,6 +25,7 @@ package {
         "//visibility:override",
         "//frameworks/base/libs/WindowManager/Shell:__subpackages__",
         "//frameworks/base/packages/SystemUI:__subpackages__",
+        "//frameworks/libs/systemui/mechanics/compose:__subpackages__",
         "//frameworks/libs/systemui/tracinglib:__subpackages__",
         "//frameworks/base/services/accessibility:__subpackages__",
         "//frameworks/base/services/tests:__subpackages__",
