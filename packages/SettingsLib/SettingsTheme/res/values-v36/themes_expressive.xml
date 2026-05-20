@@ -67,13 +67,10 @@
         <item name="android:buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
         <item name="buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
         <item name="android:borderlessButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Borderless.FocusRing</item>
-        <item name="borderlessButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Borderless.FocusRing</item>
         <item name="android:imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
         <item name="imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
         <item name="android:checkboxStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.CheckBox.FocusRing</item>
-        <item name="checkboxStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.CheckBox.FocusRing</item>
         <item name="android:radioButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.RadioButton.FocusRing</item>
-        <item name="radioButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.RadioButton.FocusRing</item>
     </style>
 
     <!-- Using in SubSettings page including injected settings page -->
