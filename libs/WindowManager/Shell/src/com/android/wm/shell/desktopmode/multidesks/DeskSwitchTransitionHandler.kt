@@ -201,7 +201,6 @@ class DeskSwitchTransitionHandler(
                     toDeskStartBounds.top.toFloat(),
                 )
             }
-            setFrameTimeline(Choreographer.getInstance().vsyncId)
             apply()
         }
 
