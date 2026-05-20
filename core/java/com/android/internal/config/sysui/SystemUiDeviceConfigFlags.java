@@ -590,6 +590,23 @@ public final class SystemUiDeviceConfigFlags {
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_COUNT =
             "contextual_cursor_gesture_v2_level_0_min_turn_count";
 
+    /**
+     * (int) The length of the cursor path over the window, normalized to the size of its bounding
+     * box. The value is a positive integer. The unit is device independent pixels (DIP).
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PATH_LENGTH_DIP =
+            "contextual_cursor_gesture_v2_level_0_min_path_length_dip";
+
+    /**
+     * (float) The peak instantaneous velocity over the window.
+     * The value is a positive floating point.
+     * The unit is device independent pixels per milliseconds.
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PEAK_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_0_min_turn_count";
+
     // The following V2 flags have the same type and meaning as above but for different sensitivity
     // level settings.
 
@@ -599,6 +616,10 @@ public final class SystemUiDeviceConfigFlags {
             "contextual_cursor_gesture_v2_level_1_max_turn_cosine";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_COUNT =
             "contextual_cursor_gesture_v2_level_1_min_turn_count";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP =
+            "contextual_cursor_gesture_v2_level_1_min_path_length_dip";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_1_min_turn_count";
 
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS =
             "contextual_cursor_gesture_v2_level_2_window_size_ms";
@@ -606,12 +627,20 @@ public final class SystemUiDeviceConfigFlags {
             "contextual_cursor_gesture_v2_level_2_max_turn_cosine";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT =
             "contextual_cursor_gesture_v2_level_2_min_turn_count";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP =
+            "contextual_cursor_gesture_v2_level_2_min_path_length_dip";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_2_min_turn_count";
 
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_WINDOW_SIZE_MS =
             "contextual_cursor_gesture_v2_level_3_window_size_ms";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MAX_TURN_COSINE =
             "contextual_cursor_gesture_v2_level_3_max_turn_cosine";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_COUNT =
+            "contextual_cursor_gesture_v2_level_3_min_turn_count";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PATH_LENGTH_DIP =
+            "contextual_cursor_gesture_v2_level_3_min_path_length_dip";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PEAK_SPEED_DIPMS =
             "contextual_cursor_gesture_v2_level_3_min_turn_count";
 
     // V3 gesture detection parameters

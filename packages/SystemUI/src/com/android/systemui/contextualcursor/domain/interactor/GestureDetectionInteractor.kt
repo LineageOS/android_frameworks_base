@@ -19,7 +19,6 @@ package com.android.systemui.contextualcursor.domain.interactor
 import android.util.Log
 import android.view.MotionEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
-import com.android.systemui.contextualcursor.data.model.GestureDetectionParameters
 import com.android.systemui.contextualcursor.data.repository.GestureDetectionRepository
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.interactor.MultiDisplayCursorPositionInteractor
@@ -281,11 +280,12 @@ constructor(
             if (magProduct > 0.0f) {
                 // Use cos between the 2 vectors to measure the angle of the turn.
                 val cos = dot / magProduct
-                val conditionAngle = cos <= currentLevelV2Parameters().maxTurnCosine
+                val parameters = currentLevelV2Parameters()
+                val conditionAngle = cos <= parameters.maxTurnCosine
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_DIP_MS
+                val conditionTurnSpeed = speed >= parameters.minPeakSpeedDipms
                 isSharpTurn = conditionAngle && conditionTurnSpeed
             }
         }
@@ -419,6 +419,8 @@ constructor(
     }
 
     private fun detectionV2(positions: List<TimedPosition>): Boolean {
+        val parameters = currentLevelV2Parameters()
+
         // detectionV2 requires there to be at least 2 samples in the window.
         // Additionally, we may choose to require a higher sample count as an optimization.
         if (positions.size < max(2, MIN_SAMPLE_COUNT_IN_WINDOW)) return false
@@ -427,28 +429,22 @@ constructor(
         val ratioPxToDp = getPxDipRatioForDisplay(positions.last().pos.displayId)
 
         // Compute and score the Length feature as pass / fail.
-        val diffPath = computeFeaturePathLength(positions, MIN_PATH_LENGTH_DIP, null, ratioPxToDp)
+        val diffPath =
+            computeFeaturePathLength(positions, parameters.minPathLengthDip, null, ratioPxToDp)
         val conditionPath = diffPath >= 0
         if (!conditionPath) return false
 
         // Compute and score the Speed feature as pass / fail.
-        val diffSpeed = computeFeaturePeakSpeed(positions, MIN_PEAK_SPEED_DIP_MS)
+        val diffSpeed = computeFeaturePeakSpeed(positions, parameters.minPeakSpeedDipms)
         val conditionSpeed = diffSpeed >= 0
         if (!conditionSpeed) return false
 
         // Compute and score the Turn feature as pass / fail.
-        val diffTurn =
-            computeFeatureSharpTurns(positions, currentLevelV2Parameters().minTurnCount, null)
+        val diffTurn = computeFeatureSharpTurns(positions, parameters.minTurnCount, null)
         val conditionTurn = diffTurn >= 0
         if (!conditionTurn) return false
 
         return true
-    }
-
-    internal fun getSharpTurnFrequency(
-        parameters: GestureDetectionParameters.V2LevelParameters
-    ): Float {
-        return parameters.minTurnCount.toFloat() / parameters.windowSizeMs.toFloat()
     }
 
     // TODO: b/511877695 - Read the current sensitivity setting value.
@@ -487,15 +483,6 @@ constructor(
     // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
         private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
-
-        // Minium value for the peak speed over the window, in density independent units / ms.
-        private const val MIN_PEAK_SPEED_DIP_MS = 0.2f
-
-        // Total cursor path length traversed over the time window, in density independent units.
-        private const val MIN_PATH_LENGTH_DIP = 40
-
-        // Minimum speed when turning to be considered a sharp turn.
-        private const val MIN_TURN_SPEED_DIP_MS = MIN_PEAK_SPEED_DIP_MS
 
         // Cooldown between the last positive trigger event and next detection cycle.
         const val COOLDOWN_MS = 1000L
