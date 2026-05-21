@@ -19,7 +19,6 @@ import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
@@ -65,8 +64,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import org.junit.Assume.assumeFalse
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -110,8 +107,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(Flags.FLAG_STABILIZE_HEADS_UP_GROUP_V2)
-                .andSceneContainer()
+            return FlagsParameterization.allCombinationsOf().andSceneContainer()
         }
     }
 
@@ -696,25 +692,8 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun everyChangeAllowed_onReorderingEnabled_legacy() =
+    fun everyChangeAllowed_whenNoActiveHeadsUpGroup() =
         testScope.runTest {
-            assumeFalse(StabilizeHeadsUpGroup.isEnabled)
-            // GIVEN - reordering is allowed.
-            setPulsing(false)
-            setPanelExpanded(false)
-
-            // THEN
-            assertThat(notifStabilityManager.isEveryChangeAllowed()).isTrue()
-            assertThat(notifStabilityManager.isParentChangeAllowed(entry)).isTrue()
-            assertThat(notifStabilityManager.isGroupPruneAllowed(groupEntry)).isTrue()
-            assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
-            assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isTrue()
-        }
-
-    @Test
-    fun everyChangeAllowed_noActiveHeadsUpGroup_onReorderingEnabled() =
-        testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -731,9 +710,8 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun everyChangeDisallowed_activeHeadsUpGroup_onReorderingEnabled() =
+    fun everyChangeDisallowed_whenActiveHeadsUpGroup() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -748,7 +726,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun nonHeadsUpGroup_changesAllowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -776,7 +753,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun headsUpGroup_changesDisallowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -810,7 +786,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun headsUpGroupSummaries_changesDisallowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -846,7 +821,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun notificationInNonHUNGroup_changesAllowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -882,7 +856,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun notificationInHUNGroup_changesDisallowed_reorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
