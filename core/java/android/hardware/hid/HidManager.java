@@ -38,7 +38,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -393,47 +392,5 @@ public final class HidManager {
             mDeviceCache.put(info, device);
         }
         return device;
-    }
-
-    /**
-     * Returns a list of all composite permission keys granted to the given packageName.
-     *
-     * @param packageName The package name to query permissions for.
-     * @return A list of composite permission keys granted to the package.
-     * @hide
-     */
-    public @NonNull List<HidDevicePermission> getGrantedPermissions(@NonNull String packageName) {
-        Objects.requireNonNull(packageName, "packageName must not be null");
-        try {
-            IHidManager service = getService();
-            if (service == null) {
-                Log.w(TAG, "Service not found");
-                return Collections.emptyList();
-            }
-            return service.getGrantedPermissions(packageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Updates the permission state for the given device permission profile.
-     *
-     * @param permission The device permission profile to update.
-     * @param granted    True to grant the permission, false to revoke it.
-     * @hide
-     */
-    public void updatePermission(@NonNull HidDevicePermission permission, boolean granted) {
-        Objects.requireNonNull(permission, "permission must not be null");
-        try {
-            IHidManager service = getService();
-            if (service == null) {
-                Log.w(TAG, "Service not found");
-                return;
-            }
-            service.updatePermission(permission, granted);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
     }
 }
