@@ -3481,15 +3481,36 @@
 
   <!-- Strings for page size app compat dialog -->
   <java-symbol type="string" name="page_size_compat_apk_warning" />
-  <java-symbol type="string" name="page_size_compat_elf_warning" />
-  <java-symbol type="string" name="page_size_compat_apk_and_elf_warning" />
+  <java-symbol type="string" name="page_size_compat_load_warning" />
+  <java-symbol type="string" name="page_size_compat_apk_and_load_warning" />
+  <java-symbol type="string" name="page_size_compat_relro_warning" />
+  <java-symbol type="string" name="page_size_compat_apk_and_relro_warning" />
+  <java-symbol type="string" name="page_size_compat_load_and_relro_warning" />
+  <java-symbol type="string" name="page_size_compat_apk_load_and_relro_warning" />
   <java-symbol type="string" name="page_size_compat_apk_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_load_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_apk_and_load_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_relro_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_apk_and_relro_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_load_and_relro_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_apk_load_and_relro_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_prefix" />
+  <java-symbol type="string" name="page_size_compat_common_explanation" />
+  <java-symbol type="string" name="page_size_compat_common_explanation_4kb" />
+  <java-symbol type="string" name="page_size_compat_elf_warning" />
   <java-symbol type="string" name="page_size_compat_elf_warning_4kb" />
+  <java-symbol type="string" name="page_size_compat_apk_and_elf_warning" />
   <java-symbol type="string" name="page_size_compat_apk_and_elf_warning_4kb" />
-  <java-symbol type="string" name="page_size_compat_never_show" />
   <java-symbol type="string" name="page_size_compat_elf_not_aligned" />
-  <java-symbol type="string" name="page_size_compat_apk_not_aligned" />
   <java-symbol type="string" name="page_size_compat_apk_and_elf_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_never_show" />
+  <java-symbol type="string" name="page_size_compat_load_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_apk_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_relro_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_apk_and_load_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_apk_and_relro_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_load_and_relro_not_aligned" />
+  <java-symbol type="string" name="page_size_compat_apk_load_and_relro_not_aligned" />
   <java-symbol type="string" name="page_size_compat_unknown" />
   <java-symbol type="string" name="page_size_compat_title" />
 
