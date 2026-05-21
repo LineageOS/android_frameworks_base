@@ -16,7 +16,7 @@
 
 package com.android.systemui.agenticon.shared
 
-import com.android.systemui.Flags
+import android.app.Flags
 import com.android.systemui.flags.FlagToken
 import com.android.systemui.flags.RefactorFlagUtils
 
