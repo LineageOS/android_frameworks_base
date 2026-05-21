@@ -110,6 +110,7 @@ import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.logging.BubbleProtoLog;
 import com.android.wm.shell.bubbles.logging.BubbleSessionTracker;
 import com.android.wm.shell.bubbles.logging.BubbleSessionTracker.SessionEvent;
+import com.android.wm.shell.bubbles.logging.PreCrashDumpLogger;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
 import com.android.wm.shell.bubbles.util.BubbleShellCommandHandler;
 import com.android.wm.shell.bubbles.util.BubbleUtils;
@@ -351,6 +352,10 @@ public class BubbleController implements ConfigurationChangeListener,
     // Experimental listener for app requests for bubble actions.
     private BubbleMultitaskingDelegate mBubbleMultitaskingDelegate;
 
+    /** Only used when the flag bubbles_throw_in_unexpected_state is enabled. */
+    @Nullable
+    private PreCrashDumpLogger mPreCrashDumpLogger = null;
+
     public BubbleController(Context context,
             ShellInit shellInit,
             ShellCommandHandler shellCommandHandler,
@@ -390,6 +395,7 @@ public class BubbleController implements ConfigurationChangeListener,
             BubbleHelper bubbleHelper,
             BubbleFeatureConfig featureConfig) {
         BubbleLog.addLogger(new BubbleProtoLog());
+        BubbleLog.setDoOnError(this::preCrashDump);
         mContext = context;
         mShellCommandHandler = shellCommandHandler;
         mShellController = shellController;
@@ -452,6 +458,10 @@ public class BubbleController implements ConfigurationChangeListener,
         mBubbleHelper = bubbleHelper;
         mFeatureConfig = featureConfig;
         shellInit.addInitCallback(this::onInit, this);
+
+        if (Flags.bubblesThrowInUnexpectedState()) {
+            mPreCrashDumpLogger = new PreCrashDumpLogger(mContext);
+        }
 
         if (unfoldProgressProvider.isPresent() && Flags.enableBubbleBar()) {
             addUnfoldProgressProviderListener(unfoldProgressProvider.get());
@@ -3136,6 +3146,12 @@ public class BubbleController implements ConfigurationChangeListener,
         return !mIsStatusBarShade;
     }
 
+    private void preCrashDump() {
+        if (mPreCrashDumpLogger != null) {
+            mPreCrashDumpLogger.dump(pw -> dump(pw, ""));
+        }
+    }
+
     /**
      * Description of current bubble state.
      */
@@ -3173,6 +3189,13 @@ public class BubbleController implements ConfigurationChangeListener,
         mBubblePositioner.dump(pw);
 
         BubbleLog.dump(pw, prefix);
+
+        if (mPreCrashDumpLogger != null) {
+            String preCrashDump = mPreCrashDumpLogger.readDumpFileContent();
+            if (preCrashDump != null) {
+                pw.println(preCrashDump);
+            }
+        }
         pw.println();
     }
 
