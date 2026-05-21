@@ -22,6 +22,7 @@ import android.app.ActivityManagerInternal
 import android.app.FullscreenRequestHandler.REMOTE_CALLBACK_RESULT_KEY
 import android.app.FullscreenRequestHandler.RESULT_FAILED_PERMISSION_DENIED
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager.PERMISSION_DENIED
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.res.Resources
@@ -31,19 +32,25 @@ import android.os.IRemoteCallback
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
+import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.window.flags.Flags
 import androidx.test.filters.SmallTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.clearInvocations
 
 /**
  * Tests for the [ActivityClientController] class.
@@ -73,6 +80,28 @@ class ActivityClientControllerTest : WindowTestsBase() {
             } doReturn true
         }
         context.stub { on { resources } doReturn mockResources }
+    }
+
+    @Test
+    fun testSetRequestedOrientation_noChange_abortsTransition() {
+        registerTestTransitionPlayer()
+        val transitionController = mRootWindowContainer.mTransitionController
+        spyOn(transitionController)
+        val activity = ActivityBuilder(mAtm).setCreateTask(true).build()
+        doReturn(false).whenever(activity).handlesOrientationChangeFromDescendant(anyInt())
+        doNothing().whenever(activity).setRequestedOrientation(anyInt())
+        clearInvocations(activity)
+
+        mAtm.mActivityClientController.setRequestedOrientation(
+            activity.token,
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        )
+
+        verify(activity).handlesOrientationChangeFromDescendant(
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        )
+        verify(transitionController).createTransition(anyInt())
+        assertFalse(transitionController.isCollecting)
     }
 
     @Test

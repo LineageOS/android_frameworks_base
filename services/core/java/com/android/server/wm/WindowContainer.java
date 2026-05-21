@@ -1451,7 +1451,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
      * @return {@code true} if it handles or will handle orientation change in the future; {@code
      *         false} if it won't handle the change at anytime.
      */
-    boolean handlesOrientationChangeFromDescendant(int orientation) {
+    boolean handlesOrientationChangeFromDescendant(@ScreenOrientation int orientation) {
         final WindowContainer parent = getParent();
         return parent != null && parent.handlesOrientationChangeFromDescendant(orientation);
     }
