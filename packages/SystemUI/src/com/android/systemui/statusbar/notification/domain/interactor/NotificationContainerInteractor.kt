@@ -21,7 +21,9 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.util.kotlin.pairwise
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /**
  * Manages notification-related logic that needs to persist across scene changes within the scene
@@ -36,10 +38,12 @@ constructor(
 ) : ExclusiveActivatable() {
 
     override suspend fun onActivated() {
-        // Unpin all HUNs only when the shade becomes fully expanded.
-        shadeInteractor.shadeExpansionFlow
+        // Unpin all HUNs as soon as the shade or QS expands past 40% fraction.
+        shadeInteractor.anyExpansion
+            .map { it > 0.4f }
+            .distinctUntilChanged()
             .pairwise()
-            .filter { (prev, current) -> prev < 1f && current == 1f }
+            .filter { (prev, current) -> !prev && current }
             .collect {
                 headsUpNotificationInteractor.unpinAll(
                     true,

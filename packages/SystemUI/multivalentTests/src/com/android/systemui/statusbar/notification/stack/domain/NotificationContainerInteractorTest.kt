@@ -49,6 +49,10 @@ class NotificationContainerInteractorTest : SysuiTestCase() {
         shadeTestUtil.setShadeExpansion(1f)
     }
 
+    private fun partiallyExpandShade() {
+        shadeTestUtil.setShadeExpansion(0.5f)
+    }
+
     private fun collapseShade() {
         shadeTestUtil.setShadeExpansion(0f)
     }
@@ -106,6 +110,22 @@ class NotificationContainerInteractorTest : SysuiTestCase() {
             expandShade()
 
             // THEN unpinned IS called
+            assertThat(headsUpNotificationRepository.orderedHeadsUpRows.value[0].pinnedStatus.value)
+                .isEqualTo(PinnedStatus.NotPinned)
+        }
+
+    @Test
+    fun activate_collapsedToPartiallyExpanded_unpinAll() =
+        kosmos.runTest {
+            // GIVEN one pinned notif in COLLAPSED shade
+            pinNotif()
+            collapseShade()
+            underTest.activateIn(testScope)
+
+            // WHEN the shade PARTIALLY EXPANDS (starts expanding)
+            partiallyExpandShade()
+
+            // THEN unpinned IS called immediately
             assertThat(headsUpNotificationRepository.orderedHeadsUpRows.value[0].pinnedStatus.value)
                 .isEqualTo(PinnedStatus.NotPinned)
         }
