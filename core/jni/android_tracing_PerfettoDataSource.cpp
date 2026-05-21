@@ -288,6 +288,9 @@ void PerfettoDataSource::WritePackets(JNIEnv* env, jobjectArray packets) {
         jbyteArray packet_proto_buffer = (jbyteArray)env->GetObjectArrayElement(packets, i);
 
         jbyte* raw_proto_buffer = env->GetByteArrayElements(packet_proto_buffer, nullptr);
+        if (!raw_proto_buffer) {
+            return;
+        }
         int buffer_size = env->GetArrayLength(packet_proto_buffer);
 
         struct PerfettoDsRootTracePacket trace_packet;
@@ -389,7 +392,8 @@ void* onSetupCb(struct PerfettoDsImpl* ds, PerfettoDsInstanceIndex inst_id, void
 
 void nativeRegisterDataSource(JNIEnv* env, jclass clazz, jlong datasource_ptr,
                               jint buffer_exhausted_policy, jboolean will_notify_on_stop,
-                              jboolean no_flush, jboolean postpone_stop) {
+                              jboolean no_flush, jboolean postpone_stop,
+                              jbyteArray proto_vm_program) {
     sp<PerfettoDataSource> datasource = reinterpret_cast<PerfettoDataSource*>(datasource_ptr);
 
     struct PerfettoDsParams params = PerfettoDsParamsDefault();
@@ -397,6 +401,20 @@ void nativeRegisterDataSource(JNIEnv* env, jclass clazz, jlong datasource_ptr,
     params.buffer_exhausted_policy = (PerfettoDsBufferExhaustedPolicy)buffer_exhausted_policy;
 
     params.user_arg = reinterpret_cast<void*>(datasource.get());
+
+    jbyte* raw_program = nullptr;
+    int program_size = 0;
+    if (proto_vm_program != nullptr) {
+        raw_program = env->GetByteArrayElements(proto_vm_program, nullptr);
+        if (!raw_program) {
+            return;
+        }
+        program_size = env->GetArrayLength(proto_vm_program);
+        // The Perfetto SDK receives the ProtoVM program (raw pointer) and makes a copy. So the
+        // pointer must remain valid during PerfettoDsRegister() and can be freed afterwards.
+        params.protovm_program = reinterpret_cast<const uint8_t*>(raw_program);
+        params.protovm_program_size = program_size;
+    }
 
     if (postpone_stop == JNI_TRUE) {
         params.on_setup_cb = onSetupCb<true>;
@@ -486,6 +504,10 @@ void nativeRegisterDataSource(JNIEnv* env, jclass clazz, jlong datasource_ptr,
     };
 
     PerfettoDsRegister(&datasource->dataSource, datasource->dataSourceName.c_str(), params);
+
+    if (raw_program != nullptr) {
+        env->ReleaseByteArrayElements(proto_vm_program, raw_program, JNI_ABORT);
+    }
 }
 
 jobject nativeGetPerfettoInstanceLocked(JNIEnv* /* env */, jclass /* clazz */, jlong dataSourcePtr,
@@ -569,7 +591,7 @@ const JNINativeMethod gMethods[] = {
          (void*)nativeCreate},
         {"nativeFlushAll", "(J)V", (void*)nativeFlushAll},
         {"nativeGetFinalizer", "()J", (void*)nativeGetFinalizer},
-        {"nativeRegisterDataSource", "(JIZZZ)V", (void*)nativeRegisterDataSource},
+        {"nativeRegisterDataSource", "(JIZZZ[B)V", (void*)nativeRegisterDataSource},
         {"nativeGetPerfettoInstanceLocked", "(JI)Landroid/tracing/perfetto/DataSourceInstance;",
          (void*)nativeGetPerfettoInstanceLocked},
         {"nativeReleasePerfettoInstanceLocked", "(JI)V",
