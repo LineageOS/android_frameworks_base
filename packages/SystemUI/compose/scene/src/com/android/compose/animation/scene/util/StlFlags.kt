@@ -18,10 +18,13 @@
 
 package com.android.compose.animation.scene.util
 
+import com.android.compose.animation.scene.Flags
 import com.android.systemui.util.Compile
 import kotlin.reflect.KFunction0
 
-internal object StlFlags
+internal object StlFlags {
+    val redesignElementState = Flag(Flags::redesignElementState)
+}
 
 internal class Flag(private val isEnabledBlock: KFunction0<Boolean>) {
 
