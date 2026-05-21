@@ -190,35 +190,13 @@ public class MemoryLimiterTest {
 
         private final String mConfigFile;
 
-        private final boolean mLimitMode;
-
-        TestInjector(String config, boolean limitMode) {
+        TestInjector(String config) {
             super(MemoryLimiterTest.this.mContext);
             mConfigFile = (config != null) ? dataFile(config) : super.configFile();
-            mLimitMode = limitMode;
-        }
-
-        TestInjector(String config) {
-            this(config, true);
         }
 
         TestInjector() {
             this("config-testing.xml");
-        }
-
-        @Override
-        boolean isMonitoringEnabled() {
-            return true;
-        }
-
-        @Override
-        boolean isSwapMonitoringEnabled() {
-            return true;
-        }
-
-        @Override
-        boolean limitMode() {
-            return mLimitMode;
         }
 
         @Override
@@ -258,12 +236,7 @@ public class MemoryLimiterTest {
 
         // The instance is created with the expected number of events.
         EventCounter(int expected) {
-            this(expected, true);
-        }
-
-        // The instance is created with the expected number of events and the limit mode.
-        EventCounter(int expected, boolean limitMode) {
-            super(new TestInjector("config-testing.xml", limitMode));
+            super(new TestInjector("config-testing.xml"));
             mLatch = new CountDownLatch(expected);
         }
 
@@ -642,7 +615,6 @@ public class MemoryLimiterTest {
                 assertThat(counter.eventCount()).isEqualTo(1);
                 counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_MEMORY, limitsFG);
 
-                // Verify that limitMode is honored.
                 assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryFG + MEM_MARGIN);
             }
         }
@@ -684,31 +656,6 @@ public class MemoryLimiterTest {
                 // The memory.high and memory.swap.high limits have been released.
                 assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
                 assertThat(helper.currentSwapMax()).isEqualTo(sProcessMemoryMax);
-            }
-        }
-    }
-
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
-    @Test
-    public void testLimiterSenseMode() throws Exception {
-        try (EventCounter counter = new EventCounter(1, false)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
-
-                Helper helper = new Helper();
-                helper.attach(limiter);
-
-                // Set the limit, grow the app, and wait for the over-limit event.
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
-                helper.resize(sProcessSizeOverHigh);
-                assertTrue(counter.await(10));
-
-                // There should be exactly one event in the counter.
-                assertThat(counter.eventCount()).isEqualTo(1);
-                counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_MEMORY, limitsFG);
-
-                // Verify that limitMode is honored.
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
             }
         }
     }
@@ -995,8 +942,7 @@ public class MemoryLimiterTest {
      * test app is not moved out of a foreground (visible) procstate before the memory limit is
      * checked.
      */
-    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_ENABLE,
-            Flags.FLAG_MEMORY_LIMITER_DEFAULT_APP_LIMITS})
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testOperation() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -1041,8 +987,7 @@ public class MemoryLimiterTest {
      * control back, configures a much lower limit, and forces the app over-limit.  system_server
      * will generate a statsd atom in response.
      */
-    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_ENABLE,
-            Flags.FLAG_MEMORY_LIMITER_DEFAULT_APP_LIMITS})
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testStatsdAtom() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -1057,26 +1002,12 @@ public class MemoryLimiterTest {
                 Helper helper = new Helper();
                 helper.attach(limiter);
 
-                // Wait for the system server to set its limit.  Any limit that is not "max" is
+                // Wait for the system server to set its limits.  Any limit that is not "max" is
                 // okay.  This test only runs if default app limits are configured, and none of
                 // thse are "max".
-                for (int i = 0; i < 100 && helper.currentMemHigh() != sProcessMemoryMax; i++) {
-                    Thread.sleep(100); // Wait a bit before polling again.
-                }
-                assertThat(helper.currentMemHigh()).isNotEqualTo(sProcessMemoryMax);
-
-                if (Flags.memoryLimiterSwap()) {
-                    for (int i = 0; i < 100 && helper.currentSwapMax() != sProcessMemoryMax; i++) {
-                        Thread.sleep(100); // Wait a bit before polling again.
-                    }
-                    assertThat(helper.currentSwapMax()).isNotEqualTo(sProcessMemoryMax);
-                } else {
-                    // The flag is off, so the swap limit should always be "max".  Wait 200ms ,
-                    // because limit are set asynchronously, and then verify that the limit is still
-                    // max.
-                    Thread.sleep(200);
-                    assertThat(helper.currentSwapMax()).isEqualTo(sProcessMemoryMax);
-                }
+                assertTrue(waitUntil(() ->
+                        helper.currentMemHigh() != sProcessMemoryMax
+                        && helper.currentSwapMax() != sProcessMemoryMax, 5000));
 
                 // Now make system server stop watching the UID.  The native layer may still be
                 // watching the pid; that's fine.
