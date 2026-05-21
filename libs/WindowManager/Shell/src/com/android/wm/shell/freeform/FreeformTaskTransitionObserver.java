@@ -32,9 +32,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.window.flags.Flags;
+import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.desktopmode.DesktopInOrderTransitionObserver;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionObserver;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.Transitions;
@@ -66,6 +68,8 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             new HashMap<>();
     private IBinder mTransientTransition;
 
+    private Optional<BubbleController> mBubbleController;
+
     public FreeformTaskTransitionObserver(
             ShellInit shellInit,
             Transitions transitions,
@@ -74,13 +78,15 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             DesksOrganizer desksOrganizer,
             DesktopState desktopState,
             Optional<DesktopInOrderTransitionObserver> desktopInOrderTransitionObserver,
-            Optional<FreeformFallbackTransitionObserver> freeformFallbackTransitionObserver) {
+            Optional<FreeformFallbackTransitionObserver> freeformFallbackTransitionObserver,
+            Optional<BubbleController> bubbleController) {
         mTransitions = transitions;
         mWindowDecorViewModel = windowDecorViewModel;
         mTaskChangeListener = taskChangeListener;
         mDesksOrganizer = desksOrganizer;
         mDesktopInOrderTransitionObserver = desktopInOrderTransitionObserver;
         mFreeformFallbackTransitionObserver = freeformFallbackTransitionObserver;
+        mBubbleController = bubbleController;
         if (FreeformComponents.requiresFreeformComponents(desktopState)) {
             shellInit.addInitCallback(this::onInit, this);
         }
@@ -171,6 +177,12 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             return true;
         }
 
+        // TODO b/515173357 - Enable window decoration on bubbles
+        if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
+                && isBubblesTask(taskInfo)) {
+            return true;
+        }
+
         // Skip non standard activities so that window decorations are not added to recents and
         // and launcher tasks
         if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
@@ -188,6 +200,20 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             taskParents.add(change.getParent());
         }
         return taskParents.contains(change.getContainer());
+    }
+
+    private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
+        if (mBubbleController.isEmpty() || !BubbleFlagHelper.enableCreateAnyBubble()) {
+            return false;
+        }
+        // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
+        // the other bubble tasks (e.g. chat bubbles) reset alwaysOnTop when reordering its task
+        // to the bottom to hide its task view. So, we need to explicitly check here to prevent
+        // showing app handles for bubbles.
+        final BubbleController controller = mBubbleController.get();
+        return controller.hasStableBubbleForTask(taskInfo.taskId)
+                || (BubbleFlagHelper.enableRootTaskForBubble()
+                && controller.getBubbleHelper().isAppBubbleTask(taskInfo));
     }
 
     private void onOpenTransitionReady(

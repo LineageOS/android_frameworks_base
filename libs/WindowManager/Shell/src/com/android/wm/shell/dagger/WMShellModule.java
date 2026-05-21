@@ -476,7 +476,8 @@ public abstract class WMShellModule {
             @DynamicOverride DesksOrganizer desksOrganizer,
             DesktopState desktopState,
             Optional<DesktopInOrderTransitionObserver> desktopInOrderTransitionObserver,
-            Optional<FreeformFallbackTransitionObserver> freeformFallbackTransitionObserver) {
+            Optional<FreeformFallbackTransitionObserver> freeformFallbackTransitionObserver,
+            Optional<BubbleController> bubbleController) {
         return new FreeformTaskTransitionObserver(
                 shellInit,
                 transitions,
@@ -485,7 +486,8 @@ public abstract class WMShellModule {
                 desksOrganizer,
                 desktopState,
                 desktopInOrderTransitionObserver,
-                freeformFallbackTransitionObserver);
+                freeformFallbackTransitionObserver,
+                bubbleController);
     }
 
     @WMSingleton
