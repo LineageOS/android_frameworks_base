@@ -19,6 +19,7 @@ package android.app;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.StrictMode.vmIncorrectContextUseEnabled;
+import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.permission.flags.Flags.shouldRegisterAttributionSource;
 import static android.view.WindowManager.LayoutParams.WindowType;
 
@@ -118,10 +119,10 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 
+import dalvik.system.BlockGuard;
+
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
-
-import dalvik.system.BlockGuard;
 
 import libcore.io.Memory;
 
@@ -949,23 +950,17 @@ class ContextImpl extends Context {
         // NOTE: if you change any Log call below, you'll need to update ContextImplTest as
         // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
 
-        int userId = getUserId();
-        int uid = Process.myUid();
         UserManager um = getSystemService(UserManager.class);
         if (um == null) {
             logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser: %d - "
                     + "can't check if user is unlocked because UserManager is not set yet)",
-                    file, getPackageName(), uid, userId);
+                    file, getPackageName(), Process.myUid(), getUserId());
             return;
         }
-        String unlocking;
-        try {
-            unlocking = Boolean.toString(um.isUserUnlockingOrUnlocked(userId));
-        } catch (Exception ignored) {
-            unlocking = "N/A";
-        }
-        logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser:%d, "
-                + "unlock[ing|ed]:%s)", file, getPackageName(), uid, userId, unlocking);
+        int userLockStatus = um.getUserLockLoggingStatus();
+        logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser:%d, lockState: %s)",
+                file, getPackageName(), Process.myUid(), getUserId(),
+                userLockLoggingStatusToString(userLockStatus));
         // TODO(b/414326600): for now it's only logging (on logcat), but it should also report the
         // error to UserManager (so it's shown on bugreports and statsd) - that will be done in a
         // separate CL
