@@ -466,7 +466,8 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).createVirtualDisplay(
                 mVirtualDisplayConfigArgumentCaptor.capture(), any(), any());
         VirtualDisplayConfig virtualDisplayConfig = mVirtualDisplayConfigArgumentCaptor.getValue();
-        assertThat(virtualDisplayConfig.getName()).contains(mDefaultParams.getName());
+        assertThat(virtualDisplayConfig.getName()).matches(
+                "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
         assertThat(virtualDisplayConfig.getDensityDpi()).isEqualTo(DISPLAY_DPI);
         assertThat(virtualDisplayConfig.getHeight()).isEqualTo(DISPLAY_HEIGHT);
