@@ -20,8 +20,10 @@
     <option name="config-descriptor:metadata" key="parameter" value="not_multi_abi" />
     <option name="config-descriptor:metadata" key="parameter" value="secondary_user" />
 
-    <object type="module_controller" class="com.android.tradefed.testtype.suite.module.CommandSuccessModuleController">
-        <option name="run-command" value="aflags list | grep android.content.res.bag_readwrite_flags | grep read-write" />
+    <object type="module_controller"
+        class="com.android.tradefed.testtype.suite.module.CommandSuccessModuleController">
+        <option name="run-command"
+            value="aflags list | grep android.content.res.bag_readwrite_flags | grep read-write" />
     </object>
 
     <target_preparer class="com.android.tradefed.targetprep.suite.SuiteApkInstaller">
