@@ -23,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
@@ -41,10 +42,16 @@ fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Mod
                         color = LocalContentColor.current,
                     )
                 }
-                StatusBarIcon(icon = icon)
+                StatusBarIcon(
+                    icon = icon,
+                    iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
+                )
             }
         } else {
-            StatusBarIcon(icon = icon)
+            StatusBarIcon(
+                icon = icon,
+                iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
+            )
         }
     }
 }

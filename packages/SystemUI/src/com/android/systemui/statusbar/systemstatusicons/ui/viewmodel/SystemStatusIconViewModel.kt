@@ -16,11 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ui.viewmodel
 
+import androidx.annotation.DimenRes
 import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsState
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
+
+data class IconSpecs(@DimenRes val heightRes: Int = R.dimen.status_bar_composable_icon_height)
 
 /** Common interface for all system status icon view models. */
 sealed interface SystemStatusIconViewModel {
@@ -29,6 +33,10 @@ sealed interface SystemStatusIconViewModel {
 
     /** Whether this icon should be visible in the status bar. */
     val visible: Boolean
+
+    /** Specs for the icon, such as size and padding. */
+    val iconSpecs: IconSpecs
+        get() = IconSpecs()
 
     interface Default : SystemStatusIconViewModel {
         /**

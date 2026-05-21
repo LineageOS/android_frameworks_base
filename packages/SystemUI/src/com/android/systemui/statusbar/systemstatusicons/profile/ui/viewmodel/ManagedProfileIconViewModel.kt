@@ -22,9 +22,11 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.profile.domain.interactor.ManagedProfileInteractor
 import com.android.systemui.statusbar.policy.profile.shared.model.ProfileInfo
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.IconSpecs
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
 import javax.inject.Inject
 
@@ -45,6 +47,9 @@ constructor(@Application private val context: Context, interactor: ManagedProfil
     override val slotName: String =
         context.getString(com.android.internal.R.string.status_bar_managed_profile)
 
+    override val iconSpecs: IconSpecs =
+        IconSpecs(heightRes = R.dimen.status_bar_composable_icon_height_with_embedded_padding)
+
     private val profileInfo by
         interactor.currentProfileInfo.hydratedStateOf(traceName = null, initialValue = null)
 
@@ -57,9 +62,7 @@ constructor(@Application private val context: Context, interactor: ManagedProfil
     private fun ProfileInfo.toIcon(): Icon {
         val contentDescriptionString =
             contentDescription.takeUnless { it.isNullOrBlank() }
-                ?: context.resources.getString(
-                    com.android.systemui.res.R.string.accessibility_managed_profile
-                )
+                ?: context.resources.getString(R.string.accessibility_managed_profile)
 
         return Icon.Resource(
             resId = iconResId,
