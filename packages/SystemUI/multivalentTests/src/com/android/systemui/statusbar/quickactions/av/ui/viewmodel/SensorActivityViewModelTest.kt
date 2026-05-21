@@ -30,11 +30,14 @@ import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareIn
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -45,12 +48,14 @@ class SensorActivityViewModelTest : SysuiTestCase() {
             val res =
                 SensorActivityViewModel(
                     avControlsChipInteractor = interactor,
+                    quickActionsInteractor = mockQuickActionsInteractor,
                     setCurrentPage = { currentPage = it },
                 )
-            res.activateIn(testScope)
+            res.activateIn(kosmos.testScope)
             res
         }
     private val interactor = FakeInteractor()
+    private val mockQuickActionsInteractor = mock(QuickActionsInteractor::class.java)
     private var currentPage: PageType? = null
 
     @Test
@@ -68,10 +73,27 @@ class SensorActivityViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun closeApp_callsInteractor() =
+    fun closeApp_callsInteractorAndCloses() =
         kosmos.runTest {
             underTest.closeApp("com.example.app")
             assertThat(interactor.closedApps).contains("com.example.app")
+            verify(mockQuickActionsInteractor).close()
+        }
+
+    @Test
+    fun manageApp_callsInteractorAndCloses() =
+        kosmos.runTest {
+            underTest.manageApp("com.example.app")
+            assertThat(interactor.managedApps).contains("com.example.app")
+            verify(mockQuickActionsInteractor).close()
+        }
+
+    @Test
+    fun openPrivacyDashboard_callsInteractorAndCloses() =
+        kosmos.runTest {
+            underTest.openPrivacyDashboard()
+            assertThat(interactor.privacyDashboardOpened).isTrue()
+            verify(mockQuickActionsInteractor).close()
         }
 
     @Test
@@ -169,6 +191,8 @@ class SensorActivityViewModelTest : SysuiTestCase() {
         override val cameraBlocked = MutableStateFlow(false)
         override val microphoneBlocked = MutableStateFlow(false)
         val closedApps = mutableListOf<String>()
+        val managedApps = mutableListOf<String>()
+        var privacyDashboardOpened = false
 
         override fun setCameraBlocked(value: Boolean) {
             cameraBlocked.value = value
@@ -182,8 +206,12 @@ class SensorActivityViewModelTest : SysuiTestCase() {
             closedApps.add(packageName)
         }
 
-        override fun manageApp(packageName: String) {}
+        override fun manageApp(packageName: String) {
+            managedApps.add(packageName)
+        }
 
-        override fun openPrivacyDashboard() {}
+        override fun openPrivacyDashboard() {
+            privacyDashboardOpened = true
+        }
     }
 }

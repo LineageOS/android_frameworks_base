@@ -32,6 +32,7 @@ import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.PageType
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.SensorActivityViewModel
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
@@ -48,6 +49,7 @@ class SensorActivityDrillInTest : SysuiTestCase() {
     @Before
     fun setUp() {
         val mockInteractor = mock(AvControlsChipInteractor::class.java)
+        val mockQuickActionsInteractor = mock(QuickActionsInteractor::class.java)
 
         val access =
             SensorAccess(
@@ -62,8 +64,12 @@ class SensorActivityDrillInTest : SysuiTestCase() {
 
         val factory =
             object : SensorActivityViewModel.Factory {
-                override fun create(setCurrentPage: (PageType) -> Unit) =
-                    SensorActivityViewModel(mockInteractor, setCurrentPage)
+                override fun create(setCurrentPage: (PageType) -> Unit): SensorActivityViewModel =
+                    SensorActivityViewModel(
+                        mockInteractor,
+                        mockQuickActionsInteractor,
+                        setCurrentPage,
+                    )
             }
 
         composeTestRule.setContent {
