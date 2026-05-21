@@ -86,7 +86,7 @@ class ContentRestrictionServiceTest {
     @Mock private lateinit var mockRoleManager: RoleManager
     @Mock private lateinit var mockUserManagerInternal: UserManagerInternal
     @Mock private lateinit var mockLocusId: LocusId
-    @Mock private lateinit var mockData: ParcelFileDescriptor
+    private lateinit var mockData: ParcelFileDescriptor
 
     @Captor private lateinit var consumerCaptor: ArgumentCaptor<Consumer<AppServiceConnection>>
 
@@ -98,6 +98,12 @@ class ContentRestrictionServiceTest {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+
+        val tempFile = java.io.File.createTempFile("test_pfd", null)
+        tempFile.deleteOnExit()
+        val realPfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
+        mockData = org.mockito.Mockito.spy(realPfd)
+
         userId = UserHandle.getCallingUserId()
         context = ApplicationProvider.getApplicationContext()
         callingUid = Binder.getCallingUid()
@@ -301,10 +307,7 @@ class ContentRestrictionServiceTest {
 
         val appService1 =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(
-                    c: ClassifiableContent,
-                    cb: IContentSafetyCallback,
-                ) {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
                     cb.onResult(true)
                 }
 
@@ -312,10 +315,7 @@ class ContentRestrictionServiceTest {
             }
         val appService2 =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(
-                    c: ClassifiableContent,
-                    cb: IContentSafetyCallback,
-                ) {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
                     cb.onResult(true)
                 }
 
@@ -360,10 +360,7 @@ class ContentRestrictionServiceTest {
 
         val appService1 =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(
-                    c: ClassifiableContent,
-                    cb: IContentSafetyCallback,
-                ) {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
                     cb.onResult(true)
                 }
 
@@ -371,10 +368,7 @@ class ContentRestrictionServiceTest {
             }
         val appService2 =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(
-                    c: ClassifiableContent,
-                    cb: IContentSafetyCallback,
-                ) {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
                     cb.onResult(false)
                 }
 
@@ -397,6 +391,160 @@ class ContentRestrictionServiceTest {
         consumerCaptor.value.accept(conn2)
 
         verify(callback).onResult(false)
+    }
+
+    @Test
+    fun testRequestClassification_invalidContentId_closesFdAndThrows() {
+        val content = mock<ClassifiableContent>()
+        whenever(content.id).thenReturn(null)
+        whenever(content.data).thenReturn(mockData)
+
+        val callback = mock<IContentSafetyCallback>()
+
+        try {
+            service.requestClassification(userId, content, callback)
+            org.junit.Assert.fail("Expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_invalidContentMimeType_closesFdAndThrows() {
+        val content = mock<ClassifiableContent>()
+        whenever(content.id).thenReturn(mockLocusId)
+        whenever(content.mimeType).thenReturn(null)
+        whenever(content.data).thenReturn(mockData)
+
+        val callback = mock<IContentSafetyCallback>()
+
+        try {
+            service.requestClassification(userId, content, callback)
+            org.junit.Assert.fail("Expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_permissionDenied_closesFdAndThrows() {
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        whenever(
+                mockContext.checkCallingOrSelfPermission("android.permission.INTERACT_ACROSS_USERS")
+            )
+            .thenReturn(android.content.pm.PackageManager.PERMISSION_DENIED)
+
+        // Trigger different userId to force permission check
+        val differentUserId = userId + 1
+
+        try {
+            service.requestClassification(differentUserId, content, callback)
+            org.junit.Assert.fail("Expected SecurityException")
+        } catch (e: SecurityException) {
+            // expected
+        }
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_nullCallback_closesFd() {
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+
+        service.requestClassification(userId, content, null)
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_serviceDisabled_closesFd() {
+        setServiceEnabled(false)
+        val callback = mock<IContentSafetyCallback>()
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_noRoleHolders_closesFd() {
+        setServiceEnabled(true)
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(emptyList())
+
+        val callback = mock<IContentSafetyCallback>()
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockData).close()
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testRequestClassification_asyncResolution_closesFd() {
+        setServiceEnabled(true)
+
+        val callback = mock<IContentSafetyCallback>()
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
+        val connection = mock<AppServiceConnection>()
+        val appServiceStub =
+            object : IContentSafetyAppService.Stub() {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
+                    cb.onResult(true)
+                }
+
+                override fun onContentSafetyEnabled(enabled: Boolean) {}
+            }
+        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
+        whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
+        whenever(connection.isConnected).thenReturn(true)
+
+        service.requestClassification(userId, content, callback)
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(
+                eq(ContentSafetyAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
+
+        consumerCaptor.value.accept(connection)
+
+        verify(mockData).close()
+    }
+
+    @Test
+    fun testRequestClassification_writableFd_closesFdAndThrows() {
+        val tempFile = java.io.File.createTempFile("test_pfd_writable", null)
+        tempFile.deleteOnExit()
+        val realPfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_WRITE)
+        val writableSpy = org.mockito.Mockito.spy(realPfd)
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(writableSpy).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        try {
+            service.requestClassification(userId, content, callback)
+            org.junit.Assert.fail("Expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // expected
+            assertTrue(e.message!!.contains("ParcelFileDescriptor is not read-only"))
+        }
+
+        verify(writableSpy).close()
     }
 
     private fun setServiceEnabled(enabled: Boolean) {

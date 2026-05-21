@@ -20,6 +20,9 @@ import static android.Manifest.permission.BYPASS_ROLE_QUALIFICATION;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.system.OsConstants.F_GETFL;
+import static android.system.OsConstants.O_ACCMODE;
+import static android.system.OsConstants.O_RDONLY;
 
 import static com.android.internal.util.Preconditions.checkCallAuthorization;
 
@@ -44,6 +47,8 @@ import android.os.Binder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -70,6 +75,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+
+import libcore.io.IoUtils;
 
 /** System service for handling content restrictions. */
 public class ContentRestrictionService extends IContentRestrictionService.Stub {
@@ -136,23 +143,50 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     @PermissionManuallyEnforced
     public void requestClassification(
             @UserIdInt int userId, ClassifiableContent content, IContentSafetyCallback callback) {
-        if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
-            enforcePermission(INTERACT_ACROSS_USERS);
-        }
-        if (callback == null) {
-            return;
-        }
-        if (!isContentRestrictionEnabledForUser(userId)) {
-            dispatchIsContentAllowedCallback(callback, true);
-            return;
+        if (content == null) {
+            throw new IllegalArgumentException("Content is null");
         }
 
-        final String originatingPackageName =
-                mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
-        content.setOriginatingPackageName(originatingPackageName);
+        boolean closeFd = true;
+        try {
+            if (content.getId() == null || content.getMimeType() == null) {
+                throw new IllegalArgumentException("Content is invalid");
+            }
+            if (content.getData() != null) {
+                try {
+                    int readMode =
+                            Os.fcntlInt(content.getData().getFileDescriptor(), F_GETFL, 0)
+                                    & O_ACCMODE;
+                    if (readMode != O_RDONLY) {
+                        throw new IllegalArgumentException("ParcelFileDescriptor is not read-only");
+                    }
+                } catch (ErrnoException e) {
+                    throw new IllegalArgumentException("Invalid ParcelFileDescriptor", e);
+                }
+            }
+            if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
+                enforcePermission(INTERACT_ACROSS_USERS);
+            }
+            if (callback == null) {
+                return;
+            }
+            if (!isContentRestrictionEnabledForUser(userId)) {
+                dispatchIsContentAllowedCallback(callback, true);
+                return;
+            }
 
-        Binder.withCleanCallingIdentity(
-                () -> requestClassificationInternal(userId, content, callback));
+            final String originatingPackageName =
+                    mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
+            content.setOriginatingPackageName(originatingPackageName);
+
+            Binder.withCleanCallingIdentity(
+                    () -> requestClassificationInternal(userId, content, callback));
+            closeFd = false;
+        } finally {
+            if (closeFd) {
+                IoUtils.closeQuietly(content.getData());
+            }
+        }
     }
 
     private void requestClassificationInternal(
@@ -163,6 +197,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         if (holders.isEmpty()) {
             dispatchIsContentAllowedCallback(callback, false);
+            IoUtils.closeQuietly(content.getData());
             return;
         }
 
@@ -172,7 +207,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         classifyAsync(userId, content, packageFutureMap);
 
-        aggregateAndRespond(futures, callback);
+        aggregateAndRespond(futures, content, callback);
     }
 
     /** Creates a list of futures for tracking classification results from role holders. */
@@ -268,27 +303,34 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     /** Waits for all futures to complete, aggregates the results, and responds to the callback. */
     private void aggregateAndRespond(
-            List<CompletableFuture<Boolean>> futures, IContentSafetyCallback callback) {
-        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
-                .thenRunAsync(
-                        () -> {
-                            boolean isAllowed = true;
-                            for (CompletableFuture<Boolean> future : futures) {
-                                if (!future.getNow(false)) {
-                                    isAllowed = false;
-                                    break;
-                                }
-                            }
+            List<CompletableFuture<Boolean>> futures,
+            ClassifiableContent content,
+            IContentSafetyCallback callback) {
+        var unused =
+                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+                        .thenRunAsync(
+                                () -> {
+                                    boolean isAllowed = true;
+                                    for (CompletableFuture<Boolean> future : futures) {
+                                        if (!future.getNow(false)) {
+                                            isAllowed = false;
+                                            break;
+                                        }
+                                    }
 
-                            dispatchIsContentAllowedCallback(callback, isAllowed);
-                        },
-                        BackgroundThread.getExecutor())
-                .exceptionally(
-                        throwable -> {
-                            Slog.e(TAG, "Exception in classification resolution", throwable);
-                            dispatchIsContentAllowedCallback(callback, false);
-                            return null;
-                        });
+                                    dispatchIsContentAllowedCallback(callback, isAllowed);
+                                },
+                                BackgroundThread.getExecutor())
+                        .exceptionally(
+                                throwable -> {
+                                    Slog.e(
+                                            TAG,
+                                            "Exception in classification resolution",
+                                            throwable);
+                                    dispatchIsContentAllowedCallback(callback, false);
+                                    return null;
+                                })
+                        .whenComplete((v, throwable) -> IoUtils.closeQuietly(content.getData()));
     }
 
     @Override
