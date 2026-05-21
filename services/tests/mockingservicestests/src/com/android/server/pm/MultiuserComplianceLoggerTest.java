@@ -121,6 +121,8 @@ public final class MultiuserComplianceLoggerTest {
 
                            0 apps called isMainUser()
 
+                           0 apps made Context calls on system process without explicit user:
+
                            0 activities blocked on HSU
 
                            0 activities launched on HSU
@@ -142,6 +144,8 @@ public final class MultiuserComplianceLoggerTest {
                            0 apps called getMainUser()
 
                            0 apps called isMainUser()
+
+                           0 apps made Context calls on system process without explicit user:
                            """);
     }
 
@@ -171,6 +175,24 @@ public final class MultiuserComplianceLoggerTest {
                              UID 1000 (shared): 1 calls
                              UID 10001 (pkg3): 2 calls
                              UID 10002 (unknown): 1 calls
+                           """);
+    }
+
+    @Test
+    public void testLogUserlessContextCallFromSystemProcess() {
+        mLogger.logUserlessContextCallFromSystemProcess("I.just.call", "to.say.I.love:you");
+        mLogger.logUserlessContextCallFromSystemProcess("I.just.call", "Stevie.Wonder:1984");
+        mLogger.logUserlessContextCallFromSystemProcess("Call.me", "Blondie:1980");
+
+        expect.withMessage("dump() after logging userless context calls from system process")
+                .that(dump(mLogger))
+                .contains("""
+                           2 apps made Context calls on system process without explicit user:
+                             Call.me (1 callers):
+                               Blondie:1980
+                             I.just.call (2 callers):
+                               to.say.I.love:you
+                               Stevie.Wonder:1984
                            """);
     }
 
@@ -371,6 +393,8 @@ public final class MultiuserComplianceLoggerTest {
                              UID 42 (life.universe.and.everything): 3 calls
                              UID 666 (the.package.of.the.beast): 2 calls
 
+                           0 apps made Context calls on system process without explicit user:
+
                            2 activities blocked on HSU
                              the.package.of.the.beast/.no.can.do: 2 times
                              life.universe.and.everything/.no.can.do: 2 times
@@ -465,6 +489,9 @@ public final class MultiuserComplianceLoggerTest {
         mLogger.logBlockedHsuNotification(sbn);
         mLogger.logPostedHsuNotification(sbn);
 
+        mLogger.logUserlessContextCallFromSystemProcess("I.just.call.to.say.I.love.you",
+                "Stevie.Wonder:1984");
+
         assertPendingMessagesAndFlushHandler(6);
 
         mLogger.reset();
@@ -476,6 +503,8 @@ public final class MultiuserComplianceLoggerTest {
                            0 apps called getMainUser()
 
                            0 apps called isMainUser()
+
+                           0 apps made Context calls on system process without explicit user:
 
                            0 activities blocked on HSU
 

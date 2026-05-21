@@ -75,6 +75,7 @@ import android.view.WindowManager.LayoutParams;
 import com.android.internal.R;
 import com.android.internal.annotations.CachedProperty;
 import com.android.internal.annotations.CachedPropertyDefaults;
+import com.android.internal.os.BackgroundThread;
 
 import java.io.IOException;
 import java.lang.annotation.Retention;
@@ -7018,6 +7019,21 @@ public class UserManager {
         }
         Log.logStackTrace(Log.LOG_ID_MAIN, Log.VERBOSE, DEPRECATION_LOG_TAG,
                 "deprecated call:", /* skippedInitialLines= */ 2);
+    }
+
+    /**
+     * Called by {@code ContextImpl.warnIfCallingFromSystemProcess()}.
+     *
+     * @hide
+     */
+    public void logUserlessContextCallFromSystemProcess(String caller) {
+        BackgroundThread.getExecutor().execute(() -> {
+            try {
+                mService.logUserlessContextCallFromSystemProcess(mContext.getPackageName(), caller);
+            } catch (RemoteException re) {
+                throw re.rethrowFromSystemServer();
+            }
+        });
     }
 
     /* Cache key for anything that assumes that userIds cannot be re-used without rebooting. */

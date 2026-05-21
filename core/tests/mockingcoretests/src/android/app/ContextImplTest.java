@@ -22,6 +22,7 @@ import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.C
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+import static android.app.ContextImpl.CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -208,42 +209,42 @@ public final class ContextImplTest {
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testWarnIfCallingFromSystemProcess_includesContextOnStackTrace_flagDisabled() {
+        mockContextUserManager(mMockUserManager);
         var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
         mockCalledFromSystemProcess();
 
         caller.contextMethod();
 
-        String loggedMsg = verifyWarningSlogged().getValue();
-        assertWithMessage("logged message").that(loggedMsg)
-                .contains(CONTEXT_METHOD.toString());
+        verifyLoggedMessageLegacyFormat(CONTEXT_METHOD);
+        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testWarnIfCallingFromSystemProcess_includesContextImplOnStackTrace_flagDisabled() {
+        mockContextUserManager(mMockUserManager);
         var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
         mockCalledFromSystemProcess();
 
         caller.contextImplMethod();
 
-        String loggedMsg = verifyWarningSlogged().getValue();
-        assertWithMessage("logged message").that(loggedMsg)
-                .contains(CONTEXT_IMPL_METHOD.toString());
+        verifyLoggedMessageLegacyFormat(CONTEXT_IMPL_METHOD);
+        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void
             testWarnIfCallingFromSystemProcess_includesContextWrapperOnStackTrace_flagDisabled() {
+        mockContextUserManager(mMockUserManager);
         var caller =
                 new WarnsIfCallingFromSystemProcessCaller(new ContextWrapper(getContextImpl()));
         mockCalledFromSystemProcess();
 
         caller.contextImplMethod();
 
-        String loggedMsg = verifyWarningSlogged().getValue();
-        assertWithMessage("logged message").that(loggedMsg)
-                .contains(CONTEXT_IMPL_METHOD.toString());
+        verifyLoggedMessageLegacyFormat(CONTEXT_IMPL_METHOD);
+        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
     }
 
     @Test
@@ -309,14 +310,40 @@ public final class ContextImplTest {
                 .that(newContext.getDeviceId()).isEqualTo(virtualDeviceId);
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_callsUserManager() {
+        mockContextUserManager(mMockUserManager);
+        var callerMethod =
+                new WarnsIfCallingFromSystemProcessCaller(mSpiedContext);
+        mockCalledFromSystemProcess();
+
+        callerMethod.contextImplMethod();
+
+        String loggedMsg = verifyWarningSlogged().getValue();
+        String caller = loggedMsg.substring(CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX.length());
+
+        // We cannot use CONTEXT_IMPL_METHOD because we need to use the spy (to mock UserManager),
+        // and the "real" caller will be something like java.lang.reflect.Method:-2
+        verifyUmLogUserlessContextCallFromSystemProcess(caller);
+    }
+
     private void verifyLoggedMessageDoesntContainContextMethods(StackTraceWith expectedCaller) {
         String loggedMsg = verifyWarningSlogged().getValue();
         var expectThatLoggedMsg = expect.withMessage("logged message").that(loggedMsg);
 
-        expectThatLoggedMsg.endsWith(expectedCaller.toString());
+        expectThatLoggedMsg
+                .isEqualTo(CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX + expectedCaller.caller());
         expectThatLoggedMsg.doesNotContain(Context.class.getName());
         expectThatLoggedMsg.doesNotContain(CONTEXT_IMPL_CLASS_NAME);
         expectThatLoggedMsg.doesNotContain(ContextWrapper.class.getName());
+    }
+
+    private void verifyLoggedMessageLegacyFormat(StackTraceWith expectedCaller) {
+        String loggedMsg = verifyWarningSlogged().getValue();
+        var expectThatLoggedMsg = expect.withMessage("logged message").that(loggedMsg);
+
+        expectThatLoggedMsg.contains(expectedCaller.caller());
     }
 
     private File mockGetDataDir(String path) {
@@ -350,6 +377,7 @@ public final class ContextImplTest {
         when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenThrow(e);
         return e;
     }
+
     private void mockCalledFromSystemProcess() {
         doReturn(SYSTEM_UID).when(Process::myUid);
         // Make sure it was mocked correctly
@@ -388,14 +416,12 @@ public final class ContextImplTest {
         verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), same(exception)), never());
     }
 
-    private void verifyNoExceptionLogged() {
-        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), any(), any()), never());
-        verify(() -> Log.w(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
+    private void verifyUmLogUserlessContextCallFromSystemProcess(String caller) {
+        verify(mMockUserManager).logUserlessContextCallFromSystemProcess(caller);
+    }
 
-        verify(() -> Log.e(eq(CONTEXT_IMPL_TAG), any(), any()), never());
-
-        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), any(), any()), never());
-        verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
+    private void verifyUmLogUserlessContextCallFromSystemProcessNeverCalled() {
+        verify(mMockUserManager, never()).logUserlessContextCallFromSystemProcess(any());
     }
 
     private static Context getContextImpl() {
