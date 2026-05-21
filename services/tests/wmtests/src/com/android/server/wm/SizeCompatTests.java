@@ -798,6 +798,30 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_APP_COMPAT_PROPERTIES_CACHING)
+    public void testDumpDebug_usesCachedMinAspectRatioValue() {
+        setUpDisplaySizeWithApp(1000, 2000);
+        mActivity.info.setMinAspectRatio(2.0f);
+        prepareUnresizable(mActivity, SCREEN_ORIENTATION_UNSPECIFIED);
+
+        // Call getMinAspectRatio to cache the value of 2.0f
+        mActivity.mAppCompatController.getAspectRatioPolicy().getMinAspectRatio();
+
+        // Change the underlying info, but don't call getMinAspectRatio() or reset()
+        mActivity.info.setMinAspectRatio(3.0f);
+
+        final android.util.proto.ProtoOutputStream proto =
+                mock(android.util.proto.ProtoOutputStream.class);
+        mActivity.mAppCompatController.getAspectRatioPolicy().dumpDebug(proto);
+
+        // Verify that the cached value (2.0f) was written to the proto, not the new value (3.0f)
+        verify(proto).write(
+                eq(android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto
+                        .MIN_ASPECT_RATIO),
+                eq(2.0f));
+    }
+
+    @Test
     public void testAspectRatioMatchParentBoundsAndImeAttachable() {
         setUpApp(new TestDisplayContent.Builder(mAtm, 1000, 2000).build());
         prepareUnresizable(mActivity, 2f /* maxAspect */, SCREEN_ORIENTATION_UNSPECIFIED);

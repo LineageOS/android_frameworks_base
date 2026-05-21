@@ -40,6 +40,8 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.window.flags.Flags;
+
 /**
  * Encapsulate app compat policy logic related to aspect ratio.
  */
@@ -116,6 +118,10 @@ class AppCompatAspectRatioPolicy {
      * Returns the min aspect ratio of this activity.
      */
     float getMinAspectRatio() {
+        return mAppCompatAspectRatioState.mCachedMinAspectRatio = calculateMinAspectRatio();
+    }
+
+    private float calculateMinAspectRatio() {
         if (mTransparentPolicy.isRunning()) {
             return mTransparentPolicy.getInheritedMinAspectRatio();
         }
@@ -416,13 +422,18 @@ class AppCompatAspectRatioPolicy {
     }
 
     public void dumpDebug(@NonNull ProtoOutputStream proto) {
-        proto.write(MIN_ASPECT_RATIO, getMinAspectRatio());
+        proto.write(MIN_ASPECT_RATIO, Flags.appCompatPropertiesCaching()
+                ? mAppCompatAspectRatioState.mCachedMinAspectRatio
+                : getMinAspectRatio());
     }
 
     private static class AppCompatAspectRatioState {
         // Whether the aspect ratio restrictions applied to the activity bounds
         // in applyAspectRatio().
         private boolean mIsAspectRatioApplied = false;
+
+        // The cached value of the min aspect ratio, used only for tracing.
+        private float mCachedMinAspectRatio = 0f;
 
         // Bounds populated in resolveAspectRatioRestriction when this activity is letterboxed for
         // aspect ratio. If not null, they are used as parent container in
@@ -451,6 +462,7 @@ class AppCompatAspectRatioPolicy {
             mIsAspectRatioApplied = false;
             mLetterboxBoundsForFixedOrientationAndAspectRatio = null;
             mLetterboxBoundsForAspectRatio = null;
+            mCachedMinAspectRatio = 0f;
         }
 
         boolean isLetterboxedForFixedOrientationAndAspectRatio() {
