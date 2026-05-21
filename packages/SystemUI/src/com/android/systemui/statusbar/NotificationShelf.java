@@ -215,8 +215,11 @@ public class NotificationShelf extends ActivatableNotificationView {
         ExpandableView lastView = ambientState.getLastVisibleBackgroundChild();
         ShelfState viewState = (ShelfState) getViewState();
         final boolean isCanceledLStoShadeTransition = SceneContainerFlag.isEnabled()
-                ? ambientState.isCurrentSceneLockscreen() && !isOnKeyguard()
+                ? ambientState.isCurrentSceneLockscreen()
+                    && !isOnKeyguard()
+                    && !ambientState.isShadeExpanded()
                 : false;
+
         if (mShowNotificationShelf && lastView != null) {
             ExpandableViewState lastViewState = lastView.getViewState();
             viewState.copyFrom(lastViewState);
