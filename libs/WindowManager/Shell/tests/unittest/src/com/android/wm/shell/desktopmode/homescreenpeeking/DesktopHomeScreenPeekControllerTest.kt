@@ -142,8 +142,9 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val wct = wctCaptor.firstValue
         val peekBounds = getWctBoundsForDesktopTask(wct, desktopTask)
         // Screen center is 1000. Task center 350 is left of center.
-        // Expected X = -width + peekAmount = -500 + 100 = -400
-        val expectedBounds = Rect(-400, 100, 100, 600)
+        // Expected left = -width + peekAmount = -500 + 48 = -452
+        // Expected right = peekAmount = 48
+        val expectedBounds = Rect(-(500 - PEEK_AMOUNT), 100, PEEK_AMOUNT, 600)
         assertEquals(expectedBounds, peekBounds)
         assertTrue(desktopHomeScreenPeekState.isPeeking())
         assertEquals(initialBounds, desktopHomeScreenPeekState.getRestoreBoundsForTask(desktopTask))
@@ -305,7 +306,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val wct = wctCaptor.firstValue
         val peekBounds = getWctBoundsForDesktopTask(wct, taskInfo)
         // Screen center is 1000. Task center 350 is left of center.
-        // Expected X = -width + peekAmount = -500 + 100 = -400
+        // Expected X = -width + peekAmount = -500 + 48 = -452
         val expectedLeft = -taskBounds.width() + PEEK_AMOUNT
         assertThat(peekBounds?.left).isEqualTo(expectedLeft)
         assertThat(peekBounds?.top).isEqualTo(taskBounds.top)
@@ -504,7 +505,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
     companion object {
         private const val TASK_ID = 123
-        private const val PEEK_AMOUNT = 100
+        private const val PEEK_AMOUNT = 48
         private const val SCREEN_WIDTH = 2000
     }
 }
