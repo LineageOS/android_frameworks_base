@@ -458,6 +458,13 @@ public final class MessageStack {
         return n;
     }
 
+    /**
+     * Clear looper processed message to avoid leaking.
+     */
+    public void dispose() {
+        mLooperProcessed = null;
+    }
+
     @NeverCompile
     void dumpDebug(ProtoOutputStream proto) {
         Message msg = (Message) sTop.getAcquire(this);
