@@ -364,6 +364,7 @@ public final class MessageQueue {
             nativeDestroy(mPtr);
             mPtr = 0;
         }
+        mStack.dispose();
     }
 
     @SuppressWarnings("Finalize")
