@@ -28,6 +28,7 @@
 #include <utils/Looper.h>
 #include <utils/StrongPointer.h>
 
+#include <flat_set>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -114,7 +115,7 @@ private:
         // The set of logical display IDs where pointer indicators (e.g., mouse cursor,
         // touch spots) should be hidden when the display is mirrored to an unsecure
         // display.
-        std::unordered_set<ui::LogicalDisplayId> displaysToSkipOnUnsecureMirrored;
+        std::flat_set<ui::LogicalDisplayId> displaysToSkipOnUnsecureMirrored;
     } mLocked GUARDED_BY(getLock());
 
     const ui::Transform& getTransformForDisplayLocked(ui::LogicalDisplayId displayId) const

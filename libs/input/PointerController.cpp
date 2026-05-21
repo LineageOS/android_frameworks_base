@@ -203,8 +203,8 @@ void PointerController::setSpots(const PointerCoords* spotCoords, const uint32_t
     }
     bool skipScreenshot = mLocked.displaysToSkipScreenshot.find(displayId) !=
             mLocked.displaysToSkipScreenshot.end();
-    bool skipOnUnsecureMirroredDisplay = mLocked.displaysToSkipOnUnsecureMirrored.find(displayId) !=
-            mLocked.displaysToSkipOnUnsecureMirrored.end();
+    bool skipOnUnsecureMirroredDisplay =
+            mLocked.displaysToSkipOnUnsecureMirrored.contains(displayId);
     mLocked.spotControllers.at(displayId).setSpots(outSpotCoords.data(), spotIdToIndex, spotIdBits,
                                                    skipScreenshot, skipOnUnsecureMirroredDisplay);
 }
