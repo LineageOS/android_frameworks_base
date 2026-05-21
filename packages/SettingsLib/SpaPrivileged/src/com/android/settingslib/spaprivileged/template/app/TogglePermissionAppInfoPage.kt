@@ -35,7 +35,6 @@ import com.android.settingslib.spa.framework.common.SettingsPageProvider
 import com.android.settingslib.spa.framework.compose.navigator
 import com.android.settingslib.spa.widget.preference.Preference
 import com.android.settingslib.spa.widget.preference.PreferenceModel
-import com.android.settingslib.spa.widget.preference.SwitchPreference
 import com.android.settingslib.spa.widget.preference.SwitchPreferenceModel
 import com.android.settingslib.spa.widget.ui.AnnotatedText
 import com.android.settingslib.spa.widget.ui.Category
@@ -163,12 +162,6 @@ internal fun <T : AppRecord> TogglePermissionAppListModel<T>.TogglePermissionApp
                     switchifBlockedByAdminOverrideCheckedValueTo,
                 restrictionsProviderFactory = restrictionsProviderFactory,
             )
-        }
-        val extraSwitches = extraSwitchPreferenceModels(record)
-        if (extraSwitches.isNotEmpty()) {
-            Category(title = extraCategoryTitleResId?.let { stringResource(it) }) {
-                extraSwitches.forEach { SwitchPreference(it) }
-            }
         }
     }
 }

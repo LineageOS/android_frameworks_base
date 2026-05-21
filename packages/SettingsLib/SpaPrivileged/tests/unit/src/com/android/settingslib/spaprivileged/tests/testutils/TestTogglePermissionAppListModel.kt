@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.android.settingslib.spa.widget.preference.SwitchPreferenceModel
 import com.android.settingslib.spaprivileged.template.app.TogglePermissionAppListModel
 import com.android.settingslib.spaprivileged.test.R
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +29,6 @@ class TestTogglePermissionAppListModel(
     isAllowed: Boolean? = null,
     private val isChangeable: Boolean = false,
     override val switchifBlockedByAdminOverrideCheckedValueTo: Boolean? = null,
-    private val extraSwitches: List<SwitchPreferenceModel> = emptyList(),
 ) : TogglePermissionAppListModel<TestAppRecord> {
     override val pageTitleResId = R.string.test_permission_title
     override val switchTitleResId = R.string.test_permission_switch_title
@@ -51,8 +49,4 @@ class TestTogglePermissionAppListModel(
     override fun setAllowed(record: TestAppRecord, newAllowed: Boolean) {
         isAllowed = newAllowed
     }
-
-    @Composable
-    override fun extraSwitchPreferenceModels(record: TestAppRecord): List<SwitchPreferenceModel> =
-        extraSwitches
 }
