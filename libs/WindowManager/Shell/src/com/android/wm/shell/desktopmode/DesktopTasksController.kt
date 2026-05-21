@@ -2451,6 +2451,9 @@ class DesktopTasksController(
     enum class CloseTaskResult {
         // Did not close task because the device is in lock task mode.
         NOT_CLOSED_TASK_LOCKED,
+        // Did not close task because the task cannot enter desktop mode, implying the task cannot
+        // be closed via the desktop mode decoration.
+        NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
         // Did not close task because the task is minimized.
         NOT_CLOESD_MINIMIZED,
         // Did not close task because the split screen divider is currently flinging, implying the
@@ -2483,7 +2486,8 @@ class DesktopTasksController(
             logW("closeTask(taskId=%d): %s", taskId, CloseTaskResult.NOT_CLOSED_TASK_LOCKED)
             return CloseTaskResult.NOT_CLOSED_TASK_LOCKED
         }
-        if (splitScreenController.isTaskInSplitScreen(taskId)) {
+        val checkCloseTaskPolicy = Flags.enableCloseTaskPolicyCheckBugfix()
+        if (!checkCloseTaskPolicy && splitScreenController.isTaskInSplitScreen(taskId)) {
             splitScreenController.closeTask(taskId)
             logI("closeTask(taskId=%d): %s", taskId, CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN)
             return CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN
@@ -2504,6 +2508,26 @@ class DesktopTasksController(
             }
             logI("closeTask(taskId=%d): %s", taskId, CloseTaskResult.CLOSED_DESKTOP)
             return CloseTaskResult.CLOSED_DESKTOP
+        }
+        if (checkCloseTaskPolicy) {
+            // Avoid closing non-desktop tasks that cannot enter desktop mode.
+            if (desktopModeCompatPolicy.shouldDisableDesktopEntryPoints(task)) {
+                logW(
+                    "closeTask(taskId=%d): %s",
+                    taskId,
+                    CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
+                )
+                return CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY
+            }
+            if (splitScreenController.isTaskInSplitScreen(taskId)) {
+                splitScreenController.closeTask(taskId)
+                logI(
+                    "closeTask(taskId=%d): %s",
+                    taskId,
+                    CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN,
+                )
+                return CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN
+            }
         }
         if (task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
             val wct = WindowContainerTransaction()
