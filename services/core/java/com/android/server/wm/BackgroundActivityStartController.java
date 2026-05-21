@@ -978,7 +978,7 @@ public class BackgroundActivityStartController {
         if (callerCanAllow) {
             // Allowed before V by creator
             if (state.mBalAllowedByPiCreator.allowsBackgroundActivityStarts()) {
-                Slog.wtf(TAG, "With Android 15 BAL hardening this activity start may be blocked"
+                Slog.w(TAG, "With Android 15 BAL hardening this activity start may be blocked"
                         + " if the PI creator upgrades target_sdk to 35+!"
                         + " goo.gle/android-bal"
                         + " (missing opt in by PI creator)!" + state);
@@ -988,7 +988,7 @@ public class BackgroundActivityStartController {
         if (realCallerCanAllow) {
             // Allowed before U by sender
             if (state.mBalAllowedByPiSender.allowsBackgroundActivityStarts()) {
-                Slog.wtf(TAG, "With Android 14 BAL hardening this activity start will be blocked"
+                Slog.w(TAG, "With Android 14 BAL hardening this activity start will be blocked"
                         + " if the PI sender upgrades target_sdk to 34+! "
                         + " goo.gle/android-bal"
                         + " (missing opt in by PI sender)!" + state);
@@ -1018,8 +1018,7 @@ public class BackgroundActivityStartController {
     }
 
     private BalVerdict abortLaunch(BalState state) {
-        Slog.wtf(TAG, "Background activity launch blocked! goo.gle/android-bal "
-                + state);
+        Slog.e(TAG, "Background activity launch blocked! goo.gle/android-bal " + state);
         if (Build.IS_DEBUGGABLE && (
                 (state.mResultForCaller != null && state.mResultForCaller.allows())
                         || (state.mResultForRealCaller != null
