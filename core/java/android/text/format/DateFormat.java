@@ -532,7 +532,7 @@ public class DateFormat {
                     count++;
                 }
 
-                String replacement;
+                CharSequence replacement;
                 switch (c) {
                     case 'A':
                     case 'a':
@@ -622,7 +622,7 @@ public class DateFormat {
             return mDfs.getWeekdays(context, width)[day];
         }
 
-        String getMonthString(int month, int count, int kind) {
+        CharSequence getMonthString(int month, int count, int kind) {
             boolean standalone = (kind == 'L');
             int monthContext = standalone ? DateFormatSymbols.STANDALONE : DateFormatSymbols.FORMAT;
             if (count == 5) {
@@ -637,7 +637,7 @@ public class DateFormat {
             }
         }
 
-        String getTimeZoneString(Calendar inDate, int count) {
+        CharSequence getTimeZoneString(Calendar inDate, int count) {
             TimeZone tz = inDate.getTimeZone();
             if (count < 2) { // FIXME: shouldn't this be <= 2 ?
                 return formatZoneOffset(
@@ -648,7 +648,7 @@ public class DateFormat {
             }
         }
 
-        String formatZoneOffset(int offset) {
+        StringBuilder formatZoneOffset(int offset) {
             offset /= 1000; // milliseconds to seconds
             StringBuilder tb = new StringBuilder();
 
@@ -664,10 +664,10 @@ public class DateFormat {
 
             tb.append(zeroPad(hours, 2));
             tb.append(zeroPad(minutes, 2));
-            return tb.toString();
+            return tb;
         }
 
-        String getYearString(int year, int count) {
+        CharSequence getYearString(int year, int count) {
             return (count <= 2) ? zeroPad(year % 100, 2) : String.format(mLocale, "%d", year);
         }
 
@@ -678,7 +678,7 @@ public class DateFormat {
          * @param inMinDigits the minimum number of digits to output
          * @return the formatted string as a CharSequence
          */
-        String zeroPad(int inValue, int inMinDigits) {
+        CharSequence zeroPad(int inValue, int inMinDigits) {
             if (0 <= inValue && inValue <= 999) {
                 return zeroPad999(inValue, inMinDigits);
             }
@@ -700,7 +700,7 @@ public class DateFormat {
          * @param inMinDigits the minimum number of digits to output
          * @return the formatted string
          */
-        private String zeroPad999(int inValue, int inMinDigits) {
+        private StringBuilder zeroPad999(int inValue, int inMinDigits) {
             int stringSize = inValue >= 100 ? 3 : (inValue >= 10 ? 2 : 1);
             int totalDigits = Math.max(inMinDigits, stringSize);
 
@@ -717,7 +717,7 @@ public class DateFormat {
                 sb.append(mDigits[(inValue / 10) % 10]);
             }
             sb.append(mDigits[inValue % 10]);
-            return sb.toString();
+            return sb;
         }
     }
 
