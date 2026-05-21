@@ -252,15 +252,7 @@ class PooledWindowDecorViewHostSupplierTest : ShellTestCase() {
             attrs: WindowManager.LayoutParams,
             configuration: Configuration,
             touchableRegion: Region?,
-            onDrawTransaction: SurfaceControl.Transaction?
-        ) {}
-
-        override fun updateViewWithOnDrawCallback(
-            taskToken: WindowContainerToken,
-            view: View,
-            attrs: WindowManager.LayoutParams,
-            configuration: Configuration,
-            touchableRegion: Region?,
+            onDrawTransaction: SurfaceControl.Transaction?,
             onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
         ) {}
 

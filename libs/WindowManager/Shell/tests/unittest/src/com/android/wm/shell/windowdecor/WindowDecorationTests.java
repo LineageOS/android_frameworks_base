@@ -324,7 +324,8 @@ public class WindowDecorationTests extends ShellTestCase {
                         && (lp.flags & LayoutParams.FLAG_NOT_FOCUSABLE) != 0),
                 eq(taskInfo.configuration),
                 any(),
-                eq(null) /* onDrawTransaction */);
+                eq(null) /* onDrawTransaction */,
+                eq(null) /* onDrawCallback */);
         verify(mMockView).setTaskFocusState(true);
         verifyAddedInsets(1, taskInfo.token, 0 /* index */, WindowInsets.Type.captionBar(),
                 new Rect(100, 300, 400, 364));
@@ -501,7 +502,7 @@ public class WindowDecorationTests extends ShellTestCase {
         assertThat(mRelayoutResult.mRootView).isSameInstanceAs(mMockView);
         verify(mMockWindowDecorViewHostSupplier).acquire(any(), eq(mockDisplay));
         verify(mMockWindowDecorViewHost).updateView(any(), same(mMockView), any(), any(), any(),
-                any());
+                any(), any());
     }
 
 
@@ -704,7 +705,7 @@ public class WindowDecorationTests extends ShellTestCase {
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */, Region.obtain());
 
         verify(mMockWindowDecorViewHost).updateView(any(), any(), any(), any(), any(),
-                eq(mMockSurfaceControlStartT));
+                eq(mMockSurfaceControlStartT), any());
     }
 
     @Test
@@ -1150,7 +1151,8 @@ public class WindowDecorationTests extends ShellTestCase {
                         any(),
                         eq(windowDecor.mTaskInfo.configuration),
                         any(),
-                        eq(mMockSurfaceControlStartT));
+                        eq(mMockSurfaceControlStartT),
+                        any());
         windowDecor.close();
     }
 

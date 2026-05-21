@@ -55,6 +55,7 @@ class DefaultWindowDecorViewHostTest : ShellTestCase() {
             attrs = WindowManager.LayoutParams(100, 100),
             configuration = context.resources.configuration,
             onDrawTransaction = null,
+            onDrawCallback = null,
         )
 
         assertThat(windowDecorViewHost.viewHostAdapter.isInitialized()).isTrue()
@@ -86,6 +87,7 @@ class DefaultWindowDecorViewHostTest : ShellTestCase() {
             attrs = syncAttrs,
             configuration = context.resources.configuration,
             onDrawTransaction = null,
+            onDrawCallback = null,
         )
 
         // Would run coroutine if it hadn't been cancelled.
@@ -158,6 +160,7 @@ class DefaultWindowDecorViewHostTest : ShellTestCase() {
             attrs = WindowManager.LayoutParams(100, 100),
             configuration = context.resources.configuration,
             onDrawTransaction = null,
+            onDrawCallback = null,
         )
 
         val t = mock(SurfaceControl.Transaction::class.java)

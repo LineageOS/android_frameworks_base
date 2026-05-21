@@ -390,7 +390,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                     mTaskInfo.configuration, touchableRegion);
         } else {
             mViewHost.updateView(mTaskInfo.token, outResult.mRootView, lp, mTaskInfo.configuration,
-                    touchableRegion, params.mApplyStartTransactionOnDraw ? startT : null);
+                    touchableRegion, params.mApplyStartTransactionOnDraw ? startT : null, null);
         }
         Trace.endSection();
     }
