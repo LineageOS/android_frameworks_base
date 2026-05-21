@@ -928,6 +928,43 @@ public class VibrationThreadTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_waveformFollowedByGap_turnsOffVibratorForGap() throws Exception {
+        useManualClock();
+        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
+        vibratorHelper.setCapabilities(
+                IVibrator.CAP_AMPLITUDE_CONTROL | IVibrator.CAP_COMPOSE_EFFECTS);
+        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect waveform =
+                VibrationEffect.createWaveform(new long[] {100}, new int[] {128}, -1);
+        VibrationEffect effect =
+                new VibrationEffect.Builder()
+                        .addEvents(0, waveform.getEvents())
+                        .addPreset(
+                                500,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f))
+                        .build();
+
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 1, 1000)).isTrue();
+
+        mManualClock.advanceTime(150);
+        assertThat(waitUntil(() -> !mVibrators.get(VIBRATOR_ID).isVibrating(), 1000)).isTrue();
+
+        mManualClock.advanceTime(350);
+        assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 2, 1000)).isTrue();
+
+        waitForCompletion(5000);
+
+        assertThat(vibratorHelper.getEffectSegments()).hasSize(2);
+        assertThat(vibratorHelper.getEffectSegments().get(0)).isEqualTo(expectedOneShot(100));
+        assertThat(vibratorHelper.getEffectSegments().get(1))
+                .isEqualTo(expectedPreset(VibrationEffect.Preset.PRESET_CLICK, 1f, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void vibrate_anchoredEffect_repeatingShiftsLateSegments() throws Exception {
         useManualClock();
         // Test that an anchored repeating vibration effect correctly shifts late iterations.
