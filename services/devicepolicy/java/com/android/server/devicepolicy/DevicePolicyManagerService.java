@@ -940,6 +940,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
 
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.VERIFY_APPS,
+                        dpms.getPolicyDefinitionForUserRestriction(UserManager.ENSURE_VERIFY_APPS),
+                        /* trueValue= */ PolicyIdentifier.VERIFY_APPS_ENFORCED,
+                        /* falseValue= */ PolicyIdentifier.VERIFY_APPS_USER_CHOICE));
+
         // NEW HANDLERS SHOULD GO IN {@link PolicyHandlerFactory}, NOT HERE!
         //
         // Handlers should only be added here if you are migrating a pre-existing policy and your

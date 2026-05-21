@@ -695,6 +695,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_verify_apps"
+  namespace: "enterprise"
+  description: "Policy streamlining for the ENSURE_VERIFY_APPS."
+  bug: "444380334"
+  is_exported: true
+}
+
+flag {
   name: "wipe_device_when_user_cannot_be_removed"
   namespace: "enterprise"
   description: "Wipe the device instead of the user when the latter cannot be removed."
