@@ -118,6 +118,8 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.systemui.Flags;
 import com.android.systemui.FontStyles;
 import com.android.systemui.MultiListLayout.MultiListAdapter;
+import com.android.systemui.animation.DelegateDialogTransitionController;
+import com.android.systemui.animation.DelegateTransitionController;
 import com.android.systemui.animation.DialogCuj;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.animation.Expandable;
@@ -170,6 +172,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
@@ -606,11 +609,6 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         WindowManager.LayoutParams attrs = dialog.getWindow().getAttributes();
         attrs.setTitle("GlobalActionsDialogLite");
         attrs.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        if (mShowBlur) {
-            attrs.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            attrs.setBlurBehindRadius(mContext.getResources().getDimensionPixelSize(
-                    com.android.systemui.res.R.dimen.global_actions_blur_radius));
-        }
         dialog.getWindow().setAttributes(attrs);
         // Don't acquire soft keyboard focus, to avoid destroying state when capturing bugreports
         dialog.getWindow().addFlags(FLAG_ALT_FOCUSABLE_IM);
@@ -1614,6 +1612,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mMetricsLogger.visible(MetricsEvent.POWER_MENU);
         mUiEventLogger.log(GlobalActionsEvent.GA_POWER_MENU_OPEN);
         mInteractor.onShown();
+        if (mDelegate != null) {
+            mDelegate.onShown();
+        }
     }
 
     /**
@@ -2600,6 +2601,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private ListPopupWindow mOverflowPopup;
         private float mInitialWindowDimAmount;
         private final boolean mShowBlur;
+        private final int mBlurRadius;
 
         private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
             logOnBackInvocation();
@@ -2699,8 +2701,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mSystemUIDialogFactory = systemUIDialogFactory;
             mGestureDetector = new GestureDetector(context, mGestureListener);
             mDeviceEntryInteractor = deviceEntryInteractor;
-            mShowBlur = isVolumeAndPowerBlurEnabled() && mContext.getResources().getBoolean(
-                    com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
+            mShowBlur = isVolumeAndPowerBlurEnabled() &&
+                    context.getResources().getBoolean(
+                            com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
+            mBlurRadius = mContext.getResources().getDimensionPixelSize(
+                    com.android.systemui.res.R.dimen.global_actions_blur_radius);
         }
 
         @NonNull
@@ -2954,6 +2959,64 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (DEBUG) Log.d(TAG, "onBack invoked");
         }
 
+        private DialogTransitionAnimator.Controller wrapController(
+                DialogTransitionAnimator.Controller delegate) {
+            return new DelegateDialogTransitionController(delegate) {
+                @Override
+                @NonNull
+                public TransitionAnimator.Controller createTransitionController() {
+                    return new DelegateTransitionController(
+                            getDelegate().createTransitionController()) {
+                        @Override
+                        public void onTransitionAnimationStart(boolean isExpandingFullyAbove) {
+                            setBlurRadius(0);
+                            getDelegate().onTransitionAnimationStart(isExpandingFullyAbove);
+                        }
+
+                        @Override
+                        public void onTransitionAnimationProgress(TransitionAnimator.State state,
+                                float progress, float linearProgress) {
+                            setBlurRadius((int) (mBlurRadius * progress));
+                            getDelegate().onTransitionAnimationProgress(state, progress,
+                                    linearProgress);
+                        }
+
+                        @Override
+                        public void onTransitionAnimationEnd(boolean isExpandingFullyAbove) {
+                            setBlurRadius(mBlurRadius);
+                            getDelegate().onTransitionAnimationEnd(isExpandingFullyAbove);
+                        }
+                    };
+                }
+
+                @Override
+                @NonNull
+                public TransitionAnimator.Controller createExitController() {
+                    return new DelegateTransitionController(getDelegate().createExitController()) {
+                        @Override
+                        public void onTransitionAnimationStart(boolean isExpandingFullyAbove) {
+                            setBlurRadius(mBlurRadius);
+                            getDelegate().onTransitionAnimationStart(isExpandingFullyAbove);
+                        }
+
+                        @Override
+                        public void onTransitionAnimationProgress(TransitionAnimator.State state,
+                                float progress, float linearProgress) {
+                            setBlurRadius((int) (mBlurRadius * (1 - progress)));
+                            getDelegate().onTransitionAnimationProgress(state, progress,
+                                    linearProgress);
+                        }
+
+                        @Override
+                        public void onTransitionAnimationEnd(boolean isExpandingFullyAbove) {
+                            setBlurRadius(0);
+                            getDelegate().onTransitionAnimationEnd(isExpandingFullyAbove);
+                        }
+                    };
+                }
+            };
+        }
+
         public void show(@Nullable Expandable expandable) {
             if (mCurrentDialog == null) {
                 return;
@@ -2965,9 +3028,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (controller != null) {
                 if (TransitionAnimator.Companion.dynamicTargetResolutionEnabled()) {
                     mDialogTransitionAnimator.show(mCurrentDialog,
-                            expandable::dialogTransitionController, controller.getCuj());
+                            (cuj) -> {
+                                DialogTransitionAnimator.Controller base =
+                                        expandable.dialogTransitionController(cuj);
+                                return base != null ? wrapController(base) : null;
+                            }, controller.getCuj());
                 } else {
-                    mDialogTransitionAnimator.show(mCurrentDialog, controller);
+                    mDialogTransitionAnimator.show(mCurrentDialog, wrapController(controller));
                 }
             } else {
                 mCurrentDialog.show();
@@ -2981,21 +3048,39 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             boolean shouldAnimateInWindow =
                     mCurrentDialog.getWindow().getAttributes().windowAnimations == 0;
             if (shouldAnimateInWindow) {
-                startAnimation(mCurrentDialog, true /* isEnter */, null /* then */);
+                startAnimation(mCurrentDialog, true /* isEnter */, () -> setBlurRadius(0),
+                        () -> setBlurRadius(mBlurRadius),
+                        progress -> setBlurRadius((int) (mBlurRadius * progress)));
 
                 // Override the dialog dismiss so that we can animate in-window before dismissing
                 // the dialog.
                 mCurrentDialog.setDismissOverride(() ->
-                        startAnimation(mCurrentDialog, false /* isEnter */, /* then */ () -> {
-                            if (mCurrentDialog != null) {
-                                mCurrentDialog.setDismissOverride(null);
-                            }
+                        startAnimation(mCurrentDialog, false /* isEnter */,
+                                () -> setBlurRadius(mBlurRadius),
+                                () -> {
+                                    if (mCurrentDialog != null) {
+                                        mCurrentDialog.setDismissOverride(null);
+                                    }
+                                    setBlurRadius(0);
 
-                            // Hide then dismiss to instantly dismiss.
-                            hide();
-                            dismiss();
-                        })
+                                    // Hide then dismiss to instantly dismiss.
+                                    hide();
+                                    dismiss();
+                                }, progress -> setBlurRadius((int) (mBlurRadius * (1 - progress)))
+                        )
                 );
+            }
+        }
+
+        private void setBlurRadius(int blurRadius) {
+            if (mShowBlur && mCurrentDialog != null) {
+                mCurrentDialog.getWindow().setBackgroundBlurRadius(blurRadius);
+            }
+        }
+
+        public void onShown() {
+            if (mCurrentDialog != null) {
+                setBlurRadius(mBlurRadius);
             }
         }
 
@@ -3005,7 +3090,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         /** Run either the enter or exit animation, then run {@code then}. */
         private void startAnimation(@NonNull SystemUIDialog dialog, boolean isEnter,
-                @Nullable Runnable then) {
+                @Nullable Runnable onStart, @Nullable Runnable onEnd,
+                @Nullable Consumer<Float> onUpdate) {
             ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
 
             // Note: these specs should be the same as in popup_enter_material and
@@ -3050,6 +3136,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                         mGlobalActionsLayout.setTranslationY(translation);
                         break;
                 }
+
+                if (onUpdate != null) {
+                    onUpdate.accept(progress);
+                }
             });
 
             animator.addListener(new AnimatorListenerAdapter() {
@@ -3059,13 +3149,16 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 public void onAnimationStart(@NonNull Animator animation, boolean isReverse) {
                     mPreviousLayerType = mGlobalActionsLayout.getLayerType();
                     mGlobalActionsLayout.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                    if (onStart != null) {
+                        onStart.run();
+                    }
                 }
 
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     mGlobalActionsLayout.setLayerType(mPreviousLayerType, null);
-                    if (then != null) {
-                        then.run();
+                    if (onEnd != null) {
+                        onEnd.run();
                     }
                 }
             });
@@ -3077,14 +3170,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (mCurrentDialog == null) {
                 return;
             }
-            if (mShowBlur) {
-                WindowManager.LayoutParams attrs = mCurrentDialog.getWindow().getAttributes();
-                if (attrs.getBlurBehindRadius() != 0) {
-                    attrs.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                    attrs.setBlurBehindRadius(0);
-                    mCurrentDialog.getWindow().setAttributes(attrs);
-                }
-            }
+            setBlurRadius(0);
             mCurrentDialog.hide();
         }
 
