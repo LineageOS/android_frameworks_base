@@ -792,11 +792,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Rapprochez le téléphone"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Rapprochez l\'appareil"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Levez le téléphone"</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Déplacez votre visage vers le bas"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Déplacez le téléphone vers le bas"</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Déplacez votre visage vers le haut"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Déplacez le téléphone vers la gauche"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Déplacez l\'appareil vers la gauche"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Déplacez le téléphone vers la droite"</string>
@@ -1893,10 +1891,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Clic automatique (après temps de pause)"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Touches filtres"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Touches pour la souris"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Touches rémanentes"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Touches lentes"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Déconnecté"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Connecté"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Actif"</string>
@@ -2723,12 +2719,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Modification effectuée par ton parent"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"L\'application <xliff:g id="APP_NAME">%1$s</xliff:g> a été supprimée pour le moment"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> est désormais disponible"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appli mise en veille"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Vous avez atteint la limite de temps d\'écran pour <xliff:g id="APP_NAME">%1$s</xliff:g>. Elle est gérée par les limites pour les applications et sera rétablie demain."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Afficher les limites pour les applications"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Caster sur d\'autres"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"séparateur déplaçable"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Impossible d\'ajuster la luminosité, car celle-ci est contrôlée par l\'appli principale"</string>

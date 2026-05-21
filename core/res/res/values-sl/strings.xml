@@ -791,11 +791,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Bolj približajte telefon."</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Napravo približajte"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Telefon premaknite višje"</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Spustite obraz"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Telefon premaknite nižje"</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Dvignite obraz"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Telefon premaknite v svojo levo"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Napravo premaknite v levo"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Telefon premaknite v svojo desno"</string>
@@ -1892,10 +1890,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Samodejni klik (na podlagi časa mirovanja)"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Prezrtje hitrih zaporednih pritiskov tipk"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Tipke za miško"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Zaklepanje tipk"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Počasne tipke"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Brez povezave"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Povezano"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Aktivno"</string>
@@ -2722,12 +2718,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Starš je izvedel posodobitev"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je za zdaj odstranjena"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zdaj na voljo"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je začasno zaustavljena"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Dosežena je omejitev časa uporabe aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>. Ta časovna omejitev je del omejitev uporabe aplikacij in se bo jutri začela znova."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Prikaži omejitve uporabe aplikacij"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Predvajanje v drugih napravah"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"razdelilnik z možnostjo vlečenja"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Svetlosti ni mogoče prilagoditi, ker jo nadzoruje aplikacija na vrhu"</string>

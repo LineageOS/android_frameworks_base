@@ -790,11 +790,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Приближите телефон"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Приближите уређај"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Померите телефон нагоре"</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Померите лице надоле"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Померите телефон надоле"</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Померите лице нагоре"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Померите телефон улево"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Померите уређај улево"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Померите телефон удесно"</string>
@@ -1891,10 +1889,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Аутоматски клик (време задржавања)"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Дужи одзив тастера"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Тастери миша"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Лепљиви тастери"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Спори тастери"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Веза је прекинута"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Повезано"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Активно"</string>
@@ -2721,12 +2717,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Новости од родитеља"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Апликација <xliff:g id="APP_NAME">%1$s</xliff:g> је за сад уклоњена"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Апликација <xliff:g id="APP_NAME">%1$s</xliff:g> је сада доступна"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Апликација је паузирана"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Достигли сте ограничење времена испред екрана за апликацију <xliff:g id="APP_NAME">%1$s</xliff:g>. Овим временским ограничењем управљају ограничења апликација и поново ће започети сутра."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Прикажи ограничења апликација"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Пребацуј на друге"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"разделник који може да се превуче"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Не можете да прилагодите осветљеност јер је контролише апликација у првом плану"</string>

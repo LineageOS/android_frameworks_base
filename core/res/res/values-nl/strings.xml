@@ -789,11 +789,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Houd de telefoon dichterbij"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Houd het apparaat dichterbij"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Houd de telefoon hoger"</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Houd je gezicht lager"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Houd de telefoon lager"</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Houd je gezicht hoger"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Beweeg de telefoon naar links"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Beweeg het apparaat naar links"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Beweeg de telefoon naar rechts"</string>
@@ -1890,10 +1888,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Automatisch klikken (rusttijd)"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Stuitertoetsen"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Muistoetsen"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Plaktoetsen"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Langzame toetsen"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Verbinding verbroken"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Verbonden"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Actief"</string>
@@ -2178,7 +2174,7 @@
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Met app-vergrendeling"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Content van meldingen wordt verborgen"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgets en snelkoppelingen worden verwijderd"</string>
-    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI-agenten en -services die je toegang hebt gegeven tot %1$s, hebben nog steeds toegang tot de gegevens"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI-agents en -services die je toegang hebt gegeven tot %1$s, hebben nog steeds toegang tot de gegevens"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"App-vergrendeling toevoegen"</string>
     <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Ontgrendelen via gezichtsherkenning"</string>
     <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Ontgrend. mt gezicht"</string>
@@ -2720,12 +2716,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Update van je ouder"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> is voorlopig verwijderd"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> is nu beschikbaar"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App gepauzeerd"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Je hebt je schermtijdlimiet voor <xliff:g id="APP_NAME">%1$s</xliff:g> bereikt. Deze tijdslimiet wordt beheerd door app-limieten en begint morgen opnieuw."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"App-limieten bekijken"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Casten naar anderen"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sleepbare scheidingslijn"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Kan de helderheid niet aanpassen omdat deze wordt beheerd door de bovenste app"</string>

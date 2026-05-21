@@ -2716,12 +2716,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Ota-onangiz sozlamalarni yangiladi"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> olib tashlangan"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> chiqdi"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Ilova pauza qilindi"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi uchun foydalanish vaqti limiti tugadi. Bu vaqt limiti ilova cheklovlari tomonidan boshqaradi va ertaga qaytadan boshlanadi."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ilova cheklovlarini koʻrish"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Boshqalarga translatsiya qilish"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"tortiladigan ajratkich"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Yorqinlikni sozlash imkonsiz, chunki tepadago ilova tomonidan boshqariladi"</string>
