@@ -89,6 +89,11 @@ public class TvPipTaskListener implements ShellTaskOrganizer.TaskListener {
         setPictureInPictureParams(params);
     }
 
+    @Override
+    public boolean supportCompatUI() {
+        return false;
+    }
+
     void setPictureInPictureParams(@Nullable PictureInPictureParams params) {
         if (params == null) {
             mPictureInPictureParams = new PictureInPictureParams.Builder().build();

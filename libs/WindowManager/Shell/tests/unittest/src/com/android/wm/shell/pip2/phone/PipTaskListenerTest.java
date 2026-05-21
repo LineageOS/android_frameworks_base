@@ -19,6 +19,7 @@ package com.android.wm.shell.pip2.phone;
 import static com.android.wm.shell.pip2.phone.PipTaskListener.ANIMATING_ASPECT_RATIO_CHANGE;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -129,6 +130,16 @@ public class PipTaskListenerTest {
 
         verify(mMockPipBoundsState).addOnPipComponentChangedListener(
                 any(PipBoundsState.OnPipComponentChangedListener.class));
+    }
+
+    @Test
+    public void supportCompatUI_returnsFalse() {
+        mPipTaskListener = new PipTaskListener(mMockContext, mPipSurfaceTransactionHelper,
+                mMockShellTaskOrganizer,
+                mMockPipTransitionState, mMockPipScheduler, mMockPipBoundsState,
+                mMockPipBoundsAlgorithm, mMockShellExecutor);
+
+        assertFalse(mPipTaskListener.supportCompatUI());
     }
 
     @Test

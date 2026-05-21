@@ -168,6 +168,11 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
         }
     }
 
+    @Override
+    public boolean supportCompatUI() {
+        return false;
+    }
+
     private void onAspectRatioChanged(float ratio) {
         mPipBoundsState.setAspectRatio(ratio);
 
