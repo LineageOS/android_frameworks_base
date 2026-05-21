@@ -1387,8 +1387,6 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             case AudioAttributes.USAGE_EMERGENCY:
             case AudioAttributes.USAGE_SAFETY:
             case AudioAttributes.USAGE_UNKNOWN:
-            case AudioAttributes.USAGE_NOTIFICATION_VIBRATION:
-            case AudioAttributes.USAGE_RINGTONE_VIBRATION:
             default:
                 return 0;
         }
