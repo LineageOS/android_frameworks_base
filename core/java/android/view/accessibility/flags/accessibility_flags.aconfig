@@ -190,6 +190,16 @@ flag {
 }
 
 flag {
+    name: "fix_focus_scrolling_offsets"
+    namespace: "accessibility"
+    description: "Fix focus-triggered scrolling to scroll clipped or offscreen views fully onscreen onFocusChanged."
+    bug: "501301481"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_mouse_keys_scroll_direction"
     namespace: "accessibility"
     description: "Fixes the scroll direction for left/right mouse keys."
