@@ -159,8 +159,9 @@ object ShadeHeader {
         )
         val CollapsedHeightForTransitions = 48.dp
         val ExpandedHeight = 120.dp
+        val ChipMinimumHeight = 24.dp
         val ChipPaddingHorizontal = 6.dp
-        val ChipPaddingVertical = 4.dp
+        val ChipPaddingVertical = 2.dp
     }
 
     object Colors {
@@ -274,9 +275,11 @@ fun ContentScope.CollapsedShadeHeader(
                             showIcon = true,
                             useExpandedFormat = useExpandedTextFormat,
                             modifier =
-                                if (LocalConfiguration.current.equals(ORIENTATION_PORTRAIT))
+                                if (LocalConfiguration.current.equals(ORIENTATION_PORTRAIT)) {
                                     Modifier.padding(vertical = 8.dp)
-                                else Modifier,
+                                } else {
+                                    Modifier
+                                },
                             textColor = textColor,
                         )
                     }
