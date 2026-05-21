@@ -82,6 +82,7 @@ import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
@@ -498,8 +499,9 @@ private fun ContentScope.QuickSettingsLayout(
                                     ),
                                 colors =
                                     IconButtonDefaults.iconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        containerColor =
+                                            LocalAndroidColorScheme.current.surfaceEffect1,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
                                     ),
                                 onClick = {
                                     qsContainerViewModel.detailsViewModel
@@ -509,8 +511,13 @@ private fun ContentScope.QuickSettingsLayout(
                                 },
                             ) {
                                 Icon(
-                                    painterResource(R.drawable.ic_more_vert),
+                                    painterResource(R.drawable.ic_tuner),
                                     contentDescription = stringResource(R.string.volume_settings),
+                                    modifier =
+                                        Modifier.size(
+                                            QuickSettingsShade.Dimensions.VolumeSliderDimensions
+                                                .iconSize
+                                        ),
                                 )
                             }
                         }
