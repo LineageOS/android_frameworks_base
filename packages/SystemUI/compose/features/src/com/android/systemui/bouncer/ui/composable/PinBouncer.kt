@@ -66,13 +66,18 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.textEntryKey
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +96,7 @@ import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.internal.util.fastForEach
 import com.android.systemui.res.R
@@ -302,6 +308,7 @@ fun DigitButton(
     PinPadButton(
         interactionSource = interactionSource,
         onClicked = { onClicked(digit) },
+        buttonText = digit.toString(),
         isEnabled = isInputEnabled,
         backgroundColor = backgroundColor,
         foregroundColor = colorResource(PinBouncerConstants.Color.digit),
@@ -352,6 +359,7 @@ fun ActionButton(
     PinPadButton(
         onClicked = onClicked,
         onClickLabel = onClickLabel,
+        contentDescription = icon.contentDescription?.load(),
         onLongPressed = onLongPressed,
         isEnabled = isInputEnabled && !isHidden,
         backgroundColor = backgroundColorOrTransparentWhenHidden,
@@ -376,6 +384,8 @@ fun ActionButton(
 private fun PinPadButton(
     onClicked: () -> Unit,
     onClickLabel: String? = null,
+    buttonText: String? = null,
+    contentDescription: String? = null,
     isEnabled: Boolean,
     backgroundColor: Color,
     foregroundColor: Color,
@@ -462,6 +472,7 @@ private fun PinPadButton(
                 }
                 .clip(CircleShape)
                 .hoverable(interactionSource = interactionSource, enabled = isEnabled)
+                .thenIf(elementId != null) { Modifier.sysuiResTag(elementId!!) }
                 .pinPadButtonInput(
                     isEnabled = isEnabled,
                     onPointerDown = onPointerDown,
@@ -471,15 +482,15 @@ private fun PinPadButton(
                     onLongClickLabel = onLongClickLabel,
                     interactionSource = interactionSource,
                     indication = indication,
-                )
-                .semantics(mergeDescendants = true) {
-                    textEntryKey()
-                    role = Role.Button
-                    if (!isEnabled) {
-                        disabled()
-                    }
-                }
-                .thenIf(elementId != null) { Modifier.sysuiResTag(elementId!!) },
+                    additionalSemantics = {
+                        textEntryKey()
+                        if (!isEnabled) {
+                            disabled()
+                        }
+                        buttonText?.let { this.text = AnnotatedString(it) }
+                        contentDescription?.let { this.contentDescription = it }
+                    },
+                ),
     ) {
         content(contentColor::value)
     }
@@ -494,9 +505,11 @@ private fun Modifier.pinPadButtonInput(
     onLongClickLabel: String?,
     interactionSource: MutableInteractionSource,
     indication: Indication?,
+    additionalSemantics: SemanticsPropertyReceiver.() -> Unit = {},
 ): Modifier {
-    return this.thenIf(isEnabled) {
-        Modifier.semantics {
+    return this.clearAndSetSemantics {
+            role = Role.Button
+            if (isEnabled) {
                 this.onClick(
                     action = {
                         onClicked()
@@ -514,8 +527,13 @@ private fun Modifier.pinPadButtonInput(
                     )
                 }
             }
-            .indication(interactionSource, indication)
-            .pointerInput(
+            additionalSemantics()
+        }
+        .thenIf(isEnabled) {
+            // clearAndSetSemantics is used to ensure that only one node is created for this element
+            // in the semantics tree. `semantics(mergeDescendants = true)` did not have the desired
+            // effect.
+            Modifier.indication(interactionSource, indication).pointerInput(
                 onPointerDown,
                 onClicked,
                 onClickLabel,
@@ -621,7 +639,7 @@ private fun Modifier.pinPadButtonInput(
                     }
                 }
             }
-    }
+        }
 }
 
 /**
