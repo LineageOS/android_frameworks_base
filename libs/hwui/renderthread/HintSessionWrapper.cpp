@@ -80,7 +80,7 @@ void HintSessionWrapper::destroy() {
         mSessionValid = true;
         mHintSession = nullptr;
     }
-    mResetsSinceLastReport = 0;
+    mResetsSinceFrameRendered = 0;
 }
 
 void HintSessionWrapper::setHintSessionEnabled(bool enabled) {
@@ -148,17 +148,18 @@ void HintSessionWrapper::updateTargetWorkDuration(int64_t targetWorkDurationNano
         mLastTargetWorkDuration = targetWorkDurationNanos;
         mBinding->updateTargetWorkDuration(mHintSession, targetWorkDurationNanos);
     }
-    mLastUpdate = systemTime();
+    mLastUpdate = now();
 }
 
 void HintSessionWrapper::reportActualWorkDuration(int64_t actualDurationNanos) {
     if (!init()) return;
-    mResetsSinceLastReport = 0;
+    mResetsSinceFrameRendered = 0;
     if (actualDurationNanos > kSanityCheckLowerBound &&
         actualDurationNanos < kSanityCheckUpperBound) {
         mBinding->reportActualWorkDuration(mHintSession, actualDurationNanos);
     }
-    mLastUpdate = systemTime();
+    mLastUpdate = now();
+    mLastWorkloadUpdate = mLastUpdate;
 }
 
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
@@ -180,16 +181,17 @@ void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
 
 void HintSessionWrapper::sendCpuLoadResetHint() {
     ATRACE_CALL();
-    static constexpr int kMaxResetsSinceLastReport = 2;
     if (!init()) return;
-    nsecs_t now = systemTime();
-    if (now - mLastUpdate > kResetHintTimeout &&
-        mResetsSinceLastReport <= kMaxResetsSinceLastReport) {
-        ++mResetsSinceLastReport;
+    nsecs_t currentTime = now();
+    bool isHintCooldownExpired = currentTime - mLastWorkloadUpdate > kResetHintCooldown;
+    bool isUnderMaxResetLimit = mResetsSinceFrameRendered < kMaxResetsSinceFrameRendered;
+    if (isHintCooldownExpired && isUnderMaxResetLimit) {
+        ++mResetsSinceFrameRendered;
         mBinding->sendHint(mHintSession, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET));
         ATRACE_INSTANT("CPU_LOAD_RESET hint sent");
+        mLastWorkloadUpdate = currentTime;
     }
-    mLastUpdate = now;
+    mLastUpdate = currentTime;
 }
 
 void HintSessionWrapper::sendCpuLoadIncreaseHint() {
