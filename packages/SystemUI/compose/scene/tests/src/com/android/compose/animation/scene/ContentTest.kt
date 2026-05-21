@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -33,9 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -48,6 +53,7 @@ import com.android.compose.animation.scene.TestScenes.SceneD
 import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
@@ -537,5 +543,142 @@ class ContentTest {
         rule.waitForIdle()
         assertThat(lastScale?.scaleX).isWithin(0.01f).of(1f)
         assertThat(lastScale?.scaleY).isWithin(0.01f).of(1f)
+    }
+
+    @Test
+    fun currentElementOffset() {
+        var lastOffset: Offset? = null
+
+        val state =
+            rule.runOnUiThread {
+                MutableSceneTransitionLayoutStateForTests(
+                    SceneA,
+                    transitions =
+                        transitions {
+                            from(SceneA, to = SceneB) {
+                                translate(TestElements.Foo, x = 10.dp, y = 20.dp)
+                            }
+                        },
+                )
+            }
+        lateinit var density: Density
+        val scope =
+            rule.setContentAndCreateMainScope {
+                density = LocalDensity.current
+                SceneTransitionLayout(state) {
+                    scene(SceneA) {}
+                    scene(SceneB) {
+                        LaunchedEffect(Unit) {
+                            snapshotFlow { TestElements.Foo.currentOffset() }
+                                .collect { lastOffset = it }
+                        }
+
+                        Box(Modifier.element(TestElements.Foo).fillMaxSize())
+                    }
+                }
+            }
+
+        assertThat(lastOffset).isNull()
+
+        var progress by mutableStateOf(0f)
+        scope.launch { state.startTransition(transition(SceneA, SceneB, progress = { progress })) }
+        rule.waitForIdle()
+
+        assertThat(lastOffset?.x).isWithin(0.01f).of(with(density) { 10.dp.toPx() })
+        assertThat(lastOffset?.y).isWithin(0.01f).of(with(density) { 20.dp.toPx() })
+
+        progress = 0.25f
+        rule.waitForIdle()
+        assertThat(lastOffset?.x).isWithin(0.01f).of(with(density) { 7.5.dp.toPx() })
+        assertThat(lastOffset?.y).isWithin(0.01f).of(with(density) { 15.dp.toPx() })
+
+        progress = 0.5f
+        rule.waitForIdle()
+        assertThat(lastOffset?.x).isWithin(0.01f).of(with(density) { 5.dp.toPx() })
+        assertThat(lastOffset?.y).isWithin(0.01f).of(with(density) { 10.dp.toPx() })
+
+        progress = 0.75f
+        rule.waitForIdle()
+        assertThat(lastOffset?.x).isWithin(0.01f).of(with(density) { 2.5.dp.toPx() })
+        assertThat(lastOffset?.y).isWithin(0.01f).of(with(density) { 5.dp.toPx() })
+
+        progress = 1f
+        rule.waitForIdle()
+        assertThat(lastOffset?.x).isWithin(0.01f).of(0f)
+        assertThat(lastOffset?.y).isWithin(0.01f).of(0f)
+    }
+
+    @Test
+    fun currentElementSize() {
+        var lastSize: IntSize? = null
+
+        val state =
+            rule.runOnUiThread {
+                MutableSceneTransitionLayoutStateForTests(
+                    SceneA,
+                    transitions = transitions { from(SceneA, to = SceneB) {} },
+                )
+            }
+        lateinit var density: Density
+        val scope =
+            rule.setContentAndCreateMainScope {
+                density = LocalDensity.current
+                SceneTransitionLayout(state) {
+                    scene(SceneA) { Box(Modifier.element(TestElements.Foo).size(100.dp, 200.dp)) }
+                    scene(SceneB) {
+                        LaunchedEffect(Unit) {
+                            snapshotFlow { TestElements.Foo.currentSize() }
+                                .collect { lastSize = it }
+                        }
+
+                        Box(Modifier.element(TestElements.Foo).size(300.dp, 400.dp))
+                    }
+                }
+            }
+
+        assertThat(lastSize).isNull()
+
+        var progress by mutableStateOf(0f)
+        scope.launch { state.startTransition(transition(SceneA, SceneB, progress = { progress })) }
+        rule.waitForIdle()
+
+        val sizeInA = with(density) { IntSize(100.dp.roundToPx(), 200.dp.roundToPx()) }
+        val sizeInB = with(density) { IntSize(300.dp.roundToPx(), 400.dp.roundToPx()) }
+
+        assertThat(lastSize).isEqualTo(sizeInA)
+
+        progress = 0.25f
+        rule.waitForIdle()
+        assertThat(lastSize)
+            .isEqualTo(
+                IntSize(
+                    width = (sizeInA.width * 0.75f + sizeInB.width * 0.25f).roundToInt(),
+                    height = (sizeInA.height * 0.75f + sizeInB.height * 0.25f).roundToInt(),
+                )
+            )
+
+        progress = 0.5f
+        rule.waitForIdle()
+        assertThat(lastSize)
+            .isEqualTo(
+                IntSize(
+                    width = (sizeInA.width * 0.5f + sizeInB.width * 0.5f).roundToInt(),
+                    height = (sizeInA.height * 0.5f + sizeInB.height * 0.5f).roundToInt(),
+                )
+            )
+
+        progress = 0.75f
+        rule.waitForIdle()
+        assertThat(lastSize)
+            .isEqualTo(
+                IntSize(
+                    width = (sizeInA.width * 0.25f + sizeInB.width * 0.75f).roundToInt(),
+                    height = (sizeInA.height * 0.25f + sizeInB.height * 0.75f).roundToInt(),
+                )
+            )
+
+        progress = 1f
+        rule.waitForIdle()
+        assertThat(lastSize).isEqualTo(sizeInB)
     }
 }

@@ -16,8 +16,10 @@
 
 package com.android.compose.animation.scene
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -122,9 +124,64 @@ internal class Element(val key: ElementKey) {
 
         /** The last state this element had in this content. */
         var lastOffset = Offset.Unspecified
+            internal set(value) {
+                field = value
+                lastOffsetState?.value = value
+            }
+
         var lastSize = SizeUnspecified
+            internal set(value) {
+                field = value
+                lastSizeState?.value = value
+            }
+
         var lastScale = Scale.Unspecified
+            internal set(value) {
+                field = value
+                lastScaleState?.value = value
+            }
+
         var lastAlpha = AlphaUnspecified
+            internal set(value) {
+                field = value
+                lastAlphaState?.value = value
+            }
+
+        /**
+         * These states are only initialized when any of them are read/observed APIs (e.g.
+         * [BaseContentScope.currentAlpha]). We don't want the internally used lastAlpha, lastScale,
+         * lastOffset and lastSize to be states themselves as it adds unnecessary overhead to all
+         * internal (hot) calculations. Instead, these states are only written on demand.
+         */
+        private var lastAlphaState: MutableState<Float>? = null
+        private var lastScaleState: MutableState<Scale>? = null
+        private var lastOffsetState: MutableState<Offset>? = null
+        private var lastSizeState: MutableState<IntSize>? = null
+
+        fun currentAlpha(): Float? {
+            val state =
+                lastAlphaState ?: mutableFloatStateOf(lastAlpha).also { lastAlphaState = it }
+            val value = state.value
+            return if (value == AlphaUnspecified) null else value
+        }
+
+        fun currentScale(): Scale? {
+            val state = lastScaleState ?: mutableStateOf(lastScale).also { lastScaleState = it }
+            val value = state.value
+            return if (value == Scale.Unspecified) null else value
+        }
+
+        fun currentOffset(): Offset? {
+            val state = lastOffsetState ?: mutableStateOf(lastOffset).also { lastOffsetState = it }
+            val value = state.value
+            return if (value == Offset.Unspecified) null else value
+        }
+
+        fun currentSize(): IntSize? {
+            val state = lastSizeState ?: mutableStateOf(lastSize).also { lastSizeState = it }
+            val value = state.value
+            return if (value == SizeUnspecified) null else value
+        }
 
         /**
          * The state of this element in this content right before the last interruption (if any).
