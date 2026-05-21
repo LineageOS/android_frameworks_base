@@ -126,14 +126,22 @@ class DragDropTest {
                 assertWithMessage("DragEvent action mismatch")
                     .that(event.action)
                     .isEqualTo(expectedAction)
-                assertWithMessage("DragEvent X coordinate mismatch")
-                    .that(event.x)
-                    .isWithin(tolerance)
-                    .of(expectedX)
-                assertWithMessage("DragEvent Y coordinate mismatch")
-                    .that(event.y)
-                    .isWithin(tolerance)
-                    .of(expectedY)
+
+                // The X and Y coordinates are only valid for {@link DragEvent#ACTION_DRAG_STARTED},
+                // {@link DragEvent#ACTION_DRAG_LOCATION}, and {@link DragEvent#ACTION_DROP}
+                // according to the {@link DragEvent} API.
+                if (expectedAction == ACTION_DRAG_STARTED ||
+                    expectedAction == ACTION_DRAG_LOCATION ||
+                    expectedAction == ACTION_DROP) {
+                    assertWithMessage("DragEvent X coordinate mismatch")
+                        .that(event.x)
+                        .isWithin(tolerance)
+                        .of(expectedX)
+                    assertWithMessage("DragEvent Y coordinate mismatch")
+                        .that(event.y)
+                        .isWithin(tolerance)
+                        .of(expectedY)
+                }
                 assertWithMessage("DragEvent result flag mismatch")
                     .that(event.result)
                     .isEqualTo(expectedResult)
@@ -248,7 +256,7 @@ class DragDropTest {
                             ACTION_DRAG_STARTED,
                             startXInDraggable,
                             startYInDraggable,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -256,7 +264,7 @@ class DragDropTest {
                             ACTION_DRAG_STARTED,
                             startXInTarget,
                             startYInTarget,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -273,9 +281,9 @@ class DragDropTest {
                         // Check for ENTERED and LOCATION drag actions
                         dropTargetListener.assertDragEvent(
                             ACTION_DRAG_ENTERED,
-                            0f,
-                            0f,
-                            false,
+                            expectedX = 0f,
+                            expectedY = 0f,
+                            expectedResult = false,
                             source,
                             moveMetaState,
                         )
@@ -283,7 +291,7 @@ class DragDropTest {
                             ACTION_DRAG_LOCATION,
                             expectedX,
                             expectedY,
-                            false,
+                            expectedResult = false,
                             source,
                             moveMetaState,
                         )
@@ -302,24 +310,24 @@ class DragDropTest {
                             ACTION_DROP,
                             expectedX,
                             expectedY,
-                            false,
+                            expectedResult = false,
                             source,
                             moveMetaState,
                         )
 
                         draggableListener.assertDragEvent(
                             ACTION_DRAG_ENDED,
-                            0f,
-                            0f,
-                            true,
+                            expectedX = 0f,
+                            expectedY = 0f,
+                            expectedResult = true,
                             source,
                             moveMetaState,
                         )
                         dropTargetListener.assertDragEvent(
                             ACTION_DRAG_ENDED,
-                            0f,
-                            0f,
-                            true,
+                            expectedX = 0f,
+                            expectedY = 0f,
+                            expectedResult = true,
                             source,
                             moveMetaState,
                         )
@@ -393,7 +401,7 @@ class DragDropTest {
                             ACTION_DRAG_STARTED,
                             startXInDraggable,
                             startYInDraggable,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -401,7 +409,7 @@ class DragDropTest {
                             ACTION_DRAG_STARTED,
                             startXInTarget,
                             startYInTarget,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -418,9 +426,9 @@ class DragDropTest {
                         // Check for ENTERED and LOCATION drag actions
                         dropTargetListener.assertDragEvent(
                             ACTION_DRAG_ENTERED,
-                            0f,
-                            0f,
-                            false,
+                            expectedX = 0f,
+                            expectedY = 0f,
+                            expectedResult = false,
                             source,
                             moveMetaState,
                         )
@@ -428,18 +436,18 @@ class DragDropTest {
                             ACTION_DRAG_LOCATION,
                             expectedX,
                             expectedY,
-                            false,
+                            expectedResult = false,
                             source,
                             moveMetaState,
                         )
 
                         cancelDrag(draggableView)
 
-                        // For ACTION_DRAG_ENDED resulting from ACTION_CANCEL, the x and y appear
-                        // to return the raw screen coordinates of the cancel event, not local
-                        // coordinates in the view.
-                        val cancelX = dropTargetCenter.x.toFloat()
-                        val cancelY = dropTargetCenter.y.toFloat()
+                        // Passing 0 for X/Y here because assertDragEvent ignores coordinates
+                        // for ACTION_DRAG_ENDED. Per the DragEvent API, coordinates are only
+                        // valid/defined for drag actions STARTED, LOCATION and DROP.
+                        val cancelX = 0f
+                        val cancelY = 0f
 
                         // Usually for a drag and drop cancellation, we would expect to receive the
                         // moveMetaState. However, because we are canceling the drag
@@ -450,7 +458,7 @@ class DragDropTest {
                             ACTION_DRAG_ENDED,
                             cancelX,
                             cancelY,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -458,7 +466,7 @@ class DragDropTest {
                             ACTION_DRAG_ENDED,
                             cancelX,
                             cancelY,
-                            false,
+                            expectedResult = false,
                             source,
                             initialMetaState,
                         )
@@ -499,7 +507,6 @@ class DragDropTest {
                 verifier.assertReceivedKey(withKeyAction(KeyEvent.ACTION_DOWN))
             }
         }
-        uiAutomation.syncInputTransactions()
     }
 
     private fun releaseKeys(metaState: Int, keyboard: UinputKeyboard) {
