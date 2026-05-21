@@ -174,6 +174,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.icons.Undo
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.qs.panels.shared.flags.QsImmediateMouseDrag
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.ui.compose.DragAndDropState
@@ -1217,9 +1218,10 @@ private fun LazyGridItemScope.TileGridCell(
         val selectableModifier = Modifier.selectableTile(cell.tile.tileSpec, selectionState)
         val draggableModifier =
             Modifier.dragAndDropTileSource(
-                SizedTileImpl(cell.tile, cell.width),
-                dragAndDropState,
-                DragType.Move,
+                sizedTile = SizedTileImpl(cell.tile, cell.width),
+                dragAndDropState = dragAndDropState,
+                dragType = DragType.Move,
+                isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
             ) {
                 selectionState.select(cell.tile.tileSpec)
             }
@@ -1402,9 +1404,11 @@ private fun AvailableTileGridCell(
                     Modifier
                 } else {
                     Modifier.dragAndDropTileSource(
-                        SizedTileImpl(cell, 1), // Available tiles are fixed at a width of 1
-                        dragAndDropState,
-                        DragType.Add,
+                        sizedTile =
+                            SizedTileImpl(cell, 1), // Available tiles are fixed at a width of 1
+                        dragAndDropState = dragAndDropState,
+                        dragType = DragType.Add,
+                        isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
                     ) {
                         selectionState.select(cell.tileSpec)
                     }
