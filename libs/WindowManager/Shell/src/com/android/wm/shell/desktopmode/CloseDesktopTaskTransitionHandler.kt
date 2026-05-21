@@ -187,7 +187,7 @@ constructor(
             WindowAnimator.BoundsAnimationParams(
                 // TODO: b/487283132 - Migrate to ConfigProvider
                 durationMs = 100,
-                targetScale = 0.9f,
+                targetScale = 0.99f,
                 interpolator = Interpolators.EMPHASIZED_ACCELERATE,
                 windowPositionTiming = AnimationTiming.START,
             )
