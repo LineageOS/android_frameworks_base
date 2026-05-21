@@ -400,7 +400,7 @@ class ScreenRotationAnimation {
         }
 
         final WindowAnimation composite =
-                new MultiPartWindowAnimation(mainAnim, siblings);
+                new MultiPartWindowAnimation(mainAnim, siblings, mainExecutor);
         composite.addFinishCallback(finishCallback, mainExecutor);
         return composite;
     }

@@ -35,15 +35,19 @@ import java.util.function.Consumer;
  */
 class MultiPartWindowAnimation extends WindowAnimation {
     private final Set<Animator> mFinished = new ArraySet<>();
-    private final List<Animator> mAnimators = new ArrayList<>();
+    private final List<Animator> mAnimators;
+    private final List<Consumer<WindowAnimation>> mFinishCallbacks = new ArrayList<>();
 
     @ShellMainThread
     MultiPartWindowAnimation(@NonNull WindowAnimation main,
-            @NonNull List<Animator> siblings) {
+            @NonNull List<Animator> siblings, @NonNull ShellExecutor mainExecutor) {
         super(main.mChange, main.getCornerRadius(), main.getAnimation(), main.getAnimator(),
                 main.mAnimatingSurfaceControl, main.mAdapter);
-        mAnimators.add(main.getAnimator());
-        mAnimators.addAll(siblings);
+        var allAnimators = new ArrayList<Animator>();
+        allAnimators.add(main.getAnimator());
+        allAnimators.addAll(siblings);
+        mAnimators = List.copyOf(allAnimators);
+        registerAnimatorListenerAdapter(mainExecutor);
     }
 
     @ShellAnimationThread
@@ -60,19 +64,27 @@ class MultiPartWindowAnimation extends WindowAnimation {
     public void addFinishCallback(@NonNull Consumer<WindowAnimation> finishCallback,
             @NonNull ShellExecutor mainExecutor) {
         if (mAnimators.isEmpty()) {
-            mainExecutor.execute(() -> finishCallback.accept(this));
+            mainExecutor.executeDelayed(() -> finishCallback.accept(this), 0);
             return;
         }
+        mFinishCallbacks.add(finishCallback);
+    }
 
+    private void registerAnimatorListenerAdapter(@NonNull ShellExecutor mainExecutor) {
         final AnimatorListenerAdapter listener = new AnimatorListenerAdapter() {
+            @ShellMainThread
             @Override
             public void onAnimationEnd(Animator animation) {
                 if (mFinished.add(animation) && mFinished.size() == mAnimators.size()) {
-                    mainExecutor.execute(
-                            () -> finishCallback.accept(MultiPartWindowAnimation.this));
+                    mainExecutor.execute(() -> {
+                        for (int i = 0; i < mFinishCallbacks.size(); ++i) {
+                            mFinishCallbacks.get(i).accept(MultiPartWindowAnimation.this);
+                        }
+                    });
                 }
             }
 
+            @ShellMainThread
             @Override
             public void onAnimationCancel(Animator animation) {
                 onAnimationEnd(animation);
