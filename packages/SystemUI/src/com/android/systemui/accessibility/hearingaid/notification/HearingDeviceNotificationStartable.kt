@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.hearingaid
+package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 
 /** Monitor hearing devices status and show notifications. */
 @SysUISingleton
-class HearingDeviceNotification
+class HearingDeviceNotificationStartable
 @Inject
 constructor(
     private val context: Context,
@@ -64,8 +64,8 @@ constructor(
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
 
     override fun start() {
-        if (!Flags.hearingDeviceStatusNotification()) {
-            Log.d(TAG, "Hearing device status notification flag is disabled, not starting.")
+        if (!Flags.hearingDeviceControlNotification()) {
+            Log.d(TAG, "Hearing device control notification flag is disabled, not starting.")
             return
         }
         createNotificationChannel()
@@ -309,7 +309,7 @@ constructor(
     }
 
     companion object {
-        private const val TAG = "HearingDeviceNotification"
+        private const val TAG = "HearingDeviceNotificationStartable"
         private const val CHANNEL_ID = "hearing_device_status"
         private const val NOTIFICATION_ID = 101
         private const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"

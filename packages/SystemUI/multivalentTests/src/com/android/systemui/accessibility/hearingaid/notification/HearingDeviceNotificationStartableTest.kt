@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.hearingaid
+package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.Notification
 import android.app.notificationManager
@@ -57,13 +57,13 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
-class HearingDeviceNotificationTest : SysuiTestCase() {
+class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
     private val notificationManager by lazy { kosmos.notificationManager }
     private val dismissController by lazy { kosmos.hearingDeviceNotificationDismissController }
     private val bluetoothRepository by lazy { kosmos.bluetoothRepository }
-    private val underTest by lazy { kosmos.hearingDeviceNotification }
+    private val underTest by lazy { kosmos.hearingDeviceNotificationStartable }
 
     private val cachedDevice = mock<CachedBluetoothDevice>()
     private val device = mock<BluetoothDevice>()
@@ -85,7 +85,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_fastPairDevice_cancelNotification() =
         kosmos.runTest {
             device.stub {
@@ -100,7 +100,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_batteryInfoAvailable_showLeftRightBattery() =
         kosmos.runTest {
             val batteryInfo = BatteryLevelsInfo(50, 60, -1, -1)
@@ -123,7 +123,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_leftBatteryInfoAvailable_showLeftBattery() =
         kosmos.runTest {
             val batteryInfo = BatteryLevelsInfo(50, BluetoothDevice.BATTERY_LEVEL_UNKNOWN, -1, -1)
@@ -142,7 +142,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_rightBatteryInfoAvailable_showRightBattery() =
         kosmos.runTest {
             val batteryInfo = BatteryLevelsInfo(BluetoothDevice.BATTERY_LEVEL_UNKNOWN, 60, -1, -1)
@@ -161,7 +161,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_shouldNotShowNotification_noNotification() =
         kosmos.runTest {
             dismissController.stub {
@@ -175,7 +175,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_deviceActive_showActiveSubtext() =
         kosmos.runTest {
             cachedDevice.stub {
@@ -194,7 +194,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_deviceConnectedNotActive_showConnectedSubtext() =
         kosmos.runTest {
             cachedDevice.stub {
@@ -213,7 +213,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun checkConnectedDevices_isActive_showActiveHearingDeviceStatus() =
         kosmos.runTest {
             val activeDevice =
@@ -234,7 +234,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun checkConnectedDevices_isNotActive_showConnectedHearingDeviceStatus() =
         kosmos.runTest {
             val connectedDevice =
@@ -255,7 +255,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun checkConnectedDevices_noHearingDevices_cancelNotification() =
         kosmos.runTest {
             bluetoothRepository.setConnectedDevices(emptyList())
@@ -267,7 +267,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun checkConnectedDevices_registerCallbackForMemberDevices() =
         kosmos.runTest {
             val mockMemberDevice = getMemberDevice()
@@ -282,7 +282,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun checkConnectedDevices_registerCallbackForSubDevice() =
         kosmos.runTest {
             val mockSubDevice = getMemberDevice()
@@ -296,7 +296,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun onDeviceAttributesChanged_updateNotification() =
         kosmos.runTest {
             underTest.start()
@@ -309,7 +309,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_verifyVisibilityAndLabel() =
         kosmos.runTest {
             underTest.start()
@@ -324,7 +324,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun start_verifyChannelVisibility() =
         kosmos.runTest {
             underTest.start()
@@ -337,7 +337,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun dismissalBroadcast_callDismissOnController() =
         kosmos.runTest {
             underTest.start()
@@ -348,6 +348,8 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
             verify(dismissController).dismissNotification(TEST_DEVICE_ADDRESS)
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun connectedDevicesFlow_removeOneDevice_callRemoveDeviceOnController() =
         kosmos.runTest {
             val otherDevice = mock<CachedBluetoothDevice> { on { isHearingDevice } doReturn true }
@@ -362,7 +364,7 @@ class HearingDeviceNotificationTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_STATUS_NOTIFICATION)
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun connectedDevicesFlow_disconnectAll_callResetOnController() =
         kosmos.runTest {
             underTest.start()
