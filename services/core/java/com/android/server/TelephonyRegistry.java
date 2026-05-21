@@ -4369,6 +4369,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
      */
     public static final String ACTION_SIGNAL_STRENGTH_CHANGED = "android.intent.action.SIG_STR";
 
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private void broadcastServiceStateChanged(ServiceState state, int phoneId, int subId) {
         try {
             mBatteryStats.notePhoneState(state.getState());
@@ -4399,14 +4400,15 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
         // tag to create a unique delivery group but if location-bypass-packages become dynamic
         // in the future, we would need to create a unique key for each group of
         // location-bypass-packages.
+        Context allUsersContext = mContext.createContextAsUser(UserHandle.ALL, /* flags= */ 0);
         if (LocationAccessPolicy.isLocationModeEnabled(mContext, mContext.getUserId())) {
             Intent fullIntent = createServiceStateIntent(state, subId, phoneId, false);
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     fullIntent,
                     new String[]{Manifest.permission.READ_PHONE_STATE,
                             Manifest.permission.ACCESS_FINE_LOCATION},
                     createServiceStateBroadcastOptions(subId, phoneId, "I:RA"));
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     fullIntent,
                     new String[]{Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
                             Manifest.permission.ACCESS_FINE_LOCATION},
@@ -4415,13 +4417,13 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
                     createServiceStateBroadcastOptions(subId, phoneId, "I:RPA,E:R"));
 
             Intent sanitizedIntent = createServiceStateIntent(state, subId, phoneId, true);
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     sanitizedIntent,
                     new String[]{Manifest.permission.READ_PHONE_STATE},
                     new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
                     null,
                     createServiceStateBroadcastOptions(subId, phoneId, "I:R,E:A"));
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     sanitizedIntent,
                     new String[]{Manifest.permission.READ_PRIVILEGED_PHONE_STATE},
                     new String[]{Manifest.permission.READ_PHONE_STATE,
@@ -4434,11 +4436,11 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
             for (String locationBypassPackage : locationBypassPackages) {
                 Intent fullIntent = createServiceStateIntent(state, subId, phoneId, false);
                 fullIntent.setPackage(locationBypassPackage);
-                mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+                allUsersContext.sendBroadcastMultiplePermissions(
                         fullIntent,
                         new String[]{Manifest.permission.READ_PHONE_STATE},
                         createServiceStateBroadcastOptions(subId, phoneId, "I:R"));
-                mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+                allUsersContext.sendBroadcastMultiplePermissions(
                         fullIntent,
                         new String[]{Manifest.permission.READ_PRIVILEGED_PHONE_STATE},
                         new String[]{Manifest.permission.READ_PHONE_STATE},
@@ -4447,13 +4449,13 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
             }
 
             Intent sanitizedIntent = createServiceStateIntent(state, subId, phoneId, true);
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     sanitizedIntent,
                     new String[]{Manifest.permission.READ_PHONE_STATE},
                     new String[]{/* no excluded permissions */},
                     locationBypassPackages,
                     createServiceStateBroadcastOptions(subId, phoneId, "I:R,lbp"));
-            mContext.createContextAsUser(UserHandle.ALL, 0).sendBroadcastMultiplePermissions(
+            allUsersContext.sendBroadcastMultiplePermissions(
                     sanitizedIntent,
                     new String[]{Manifest.permission.READ_PRIVILEGED_PHONE_STATE},
                     new String[]{Manifest.permission.READ_PHONE_STATE},
