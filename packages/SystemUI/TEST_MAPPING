@@ -50,10 +50,13 @@
       "name": "CtsVoiceRecognitionTestCases"
     },
     {
-      "name": "CtsInputTestCases"
-    },
-    {
       "name": "InputTests"
+    }
+  ],
+
+  "presubmit-large": [
+    {
+      "name": "CtsInputTestCases"
     }
   ],
 
