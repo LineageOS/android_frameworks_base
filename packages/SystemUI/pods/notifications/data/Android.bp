@@ -57,3 +57,20 @@ java_library {
         "com.android.systemui.notifications.data_main",
     ],
 }
+
+java_library {
+    name: "com.android.systemui.notifications.data_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "com.android.systemui.notifications.data_api",
+        "com.android.systemui.notifications.data_main",
+    ],
+    // TODO: This transitive export is a temporary compatibility bridge.
+    // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
+    // ActiveNotificationListRepositoryImpl. Ideally, those monolithic tests should
+    // be refactored to use FakeActiveNotificationListRepository from testFixtures
+    // so we can stop exporting this private implementation.
+    exported_static_libs: [
+        "com.android.systemui.notifications.data_main",
+    ],
+}

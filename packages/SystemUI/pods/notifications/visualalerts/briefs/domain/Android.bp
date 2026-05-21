@@ -63,3 +63,17 @@ filegroup {
     name: "com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
     defaults: ["sysui_fixtureFiles"],
 }
+
+java_library {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    ],
+    // TODO: Temporary transitive export for legacy monolithic tests.
+    // Refactor tests to use Proper Fakes instead of private internals.
+    exported_static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    ],
+}
