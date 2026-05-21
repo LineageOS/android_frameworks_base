@@ -62,6 +62,8 @@ public class TimeZoneDetectorTelemetryImplTest {
     private static final String ZONE_A = "America/Los_Angeles";
     private static final String ZONE_B = "America/New_York";
     private static final String ZONE_C = "Europe/London";
+    private static final String ZONE_D = "Asia/Calcutta";
+    private static final String ZONE_D_ALIAS = "Asia/Kolkata";
     private static final String MCC = "310";
     private static final String MNC = "260";
     private static final String COUNTRY_ISO_CODE = "us";
@@ -246,6 +248,49 @@ public class TimeZoneDetectorTelemetryImplTest {
                 mFakeStatsdLogger.getTransitionLog(0);
         assertEquals(ZONE_A, transitionLog.previousTimeZoneId());
         assertEquals(ZONE_B, transitionLog.timeZoneId());
+        assertEquals(telTime, transitionLog.telephonyTimeZoneChangedTimestamp());
+        assertEquals(geoTime, transitionLog.geoTimeZoneChangedTimestamp());
+        assertEquals(fusedTime, transitionLog.fusedTimeZoneChangedTimestamp());
+        assertEquals(MCC, transitionLog.mcc());
+        assertEquals(MNC, transitionLog.mnc());
+        assertEquals(NITZ_OFFSET_SECONDS, transitionLog.nitzOffsetSeconds());
+        assertEquals(NITZ_DST_OFFSET_SECONDS, transitionLog.nitzDstOffsetSeconds());
+        assertEquals(false, transitionLog.transitionAborted());
+        assertEquals(TimeZone.getTZDataVersion(), transitionLog.tzdbVersion());
+        assertEquals(
+                PRIMARY_LOCATION_TIME_ZONE_PROVIDER_UID,
+                transitionLog.locationTimeZoneProviderUid());
+    }
+
+    @Test
+    public void disagree_resolveByGeolocationFollowingWithDifferentAlias_transitionLogged() {
+        mTelemetry.onFusedTimeZoneChanged(ZONE_A);
+        mTelemetry.onGeolocationTimeZoneSuggestion(createGeoSuggestion(ZONE_A));
+        mTelemetry.onTelephonyTimeZoneSuggestion(createTelephonySuggestion(ZONE_D)); // Disagree
+        long telTime = mFakeEnvironment.currentTimeMillis();
+        advanceTime(Duration.ofSeconds(1));
+
+        assertEquals(1, mFakeEnvironment.getDelayedRunnableCount());
+
+        advanceTime(Duration.ofSeconds(1));
+        mTelemetry.onGeolocationTimeZoneSuggestion(createGeoSuggestion(ZONE_D_ALIAS)); // Re-agree
+        long geoTime = mFakeEnvironment.currentTimeMillis();
+
+        assertEquals(1, mFakeEnvironment.getDelayedRunnableCount());
+
+        assertEquals(0, mFakeStatsdLogger.getTransitionLogCount());
+
+        advanceTime(Duration.ofSeconds(1));
+        mTelemetry.onFusedTimeZoneChanged(ZONE_D); // Fused agrees
+        long fusedTime = mFakeEnvironment.currentTimeMillis();
+
+        assertEquals(0, mFakeEnvironment.getDelayedRunnableCount());
+        assertEquals(1, mFakeStatsdLogger.getTransitionLogCount());
+
+        FakeTimeZoneDetectorLogger.TransitionLog transitionLog =
+                mFakeStatsdLogger.getTransitionLog(0);
+        assertEquals(ZONE_A, transitionLog.previousTimeZoneId());
+        assertEquals(ZONE_D, transitionLog.timeZoneId());
         assertEquals(telTime, transitionLog.telephonyTimeZoneChangedTimestamp());
         assertEquals(geoTime, transitionLog.geoTimeZoneChangedTimestamp());
         assertEquals(fusedTime, transitionLog.fusedTimeZoneChangedTimestamp());
@@ -450,6 +495,51 @@ public class TimeZoneDetectorTelemetryImplTest {
                 transitionLog.locationTimeZoneProviderUid());
 
         assertEquals(0, mFakeEnvironment.getDelayedRunnableCount());
+    }
+
+    @Test
+    public void suggestionsAgree_equivalentCanonicalZones_noLogs() {
+        mTelemetry.onTelephonyTimeZoneSuggestion(createTelephonySuggestion(ZONE_D));
+        mTelemetry.onGeolocationTimeZoneSuggestion(createGeoSuggestion(ZONE_D_ALIAS));
+        mTelemetry.onFusedTimeZoneChanged(ZONE_D);
+        advanceTime(Duration.ofHours(4));
+
+        assertEquals(0, mFakeEnvironment.getDelayedRunnableCount());
+        assertEquals(0, mFakeStatsdLogger.getTransitionLogCount());
+        assertEquals(0, mFakeStatsdLogger.getDiscrepancyLogCount());
+    }
+
+    @Test
+    public void disagree_discrepancyLogged_logsCanonicalZoneIds() {
+        mTelemetry.onFusedTimeZoneChanged(ZONE_A);
+        mTelemetry.onTelephonyTimeZoneSuggestion(createTelephonySuggestion(ZONE_D_ALIAS));
+        mTelemetry.onGeolocationTimeZoneSuggestion(createGeoSuggestion(ZONE_A));
+
+        // Wait to trigger discrepancy log
+        advanceTime(Duration.ofHours(4));
+        mFakeEnvironment.runDelayedRunnables();
+
+        assertEquals(1, mFakeStatsdLogger.getDiscrepancyLogCount());
+        FakeTimeZoneDetectorLogger.DiscrepancyLog discrepancyLog =
+                mFakeStatsdLogger.getDiscrepancyLog(0);
+
+        assertEquals(ZONE_D, discrepancyLog.telephonyTimeZoneId());
+        assertEquals(ZONE_A, discrepancyLog.locationTimeZoneId());
+    }
+
+    @Test
+    public void logRejected_equivalentCanonicalZones_logsSingleCanonicalName() {
+        mTelemetry.logRejectedTimeZoneChange(
+                TimeZoneDetectorStrategy.ORIGIN_LOCATION, ZONE_D_ALIAS, ZONE_D_ALIAS, ZONE_D_ALIAS);
+
+        assertEquals(1, mFakeStatsdLogger.getTimeZoneChangeRejectionLogCount());
+        FakeTimeZoneDetectorLogger.TimeZoneChangeRejectionLog rejectionLog =
+                mFakeStatsdLogger.getTimeZoneChangeRejectionLog(0);
+
+        assertEquals(ZONE_D, rejectionLog.previousTimeZoneId());
+        assertEquals(ZONE_D, rejectionLog.rejectedAutomaticTimeZone());
+        assertEquals(ZONE_D, rejectionLog.manualTimeZone());
+        assertEquals(rejectionLog.rejectedAutomaticTimeZone(), rejectionLog.manualTimeZone());
     }
 
     private void advanceTime(Duration duration) {
