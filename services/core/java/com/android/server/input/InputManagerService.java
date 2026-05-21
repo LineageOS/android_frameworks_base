@@ -2757,7 +2757,9 @@ public class InputManagerService extends IInputManager.Stub
      */
     @SuppressWarnings("unused")
     private void notifyButtonIntercepted(int deviceId, int button, int action, int displayId) {
-        // TODO(b/504464477): Implement notifyButtonIntercepted policy routing.
+        mHandler.post(() -> {
+            mKeyGestureController.handleButtonIntercepted(deviceId, button, action, displayId);
+        });
     }
 
     // Native callback.

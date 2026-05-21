@@ -24,11 +24,13 @@ import android.content.pm.PackageManager
 import android.content.res.XmlResourceParser
 import android.hardware.input.AidlKeyGestureEvent
 import android.hardware.input.AppLaunchData
+import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.IKeyGestureEventListener
 import android.hardware.input.IKeyGestureHandler
 import android.hardware.input.InputGestureData
 import android.hardware.input.InputManager
 import android.hardware.input.KeyGestureEvent
+import android.hardware.input.SystemAction
 import android.os.Handler
 import android.os.IBinder
 import android.os.Process
@@ -48,6 +50,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE
 import androidx.test.core.app.ApplicationProvider
@@ -1918,5 +1921,78 @@ class KeyGestureControllerTests {
         fun consumeKey(event: KeyEvent): Boolean {
             return keyConsumer.invoke(event)
         }
+    }
+
+    @Test
+    fun testHandleButtonIntercepted_performsSystemAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
+
+        // Register dummy handler for BACK gesture so it is supported
+        val handler = KeyGestureHandler { _, _ -> }
+        keyGestureController.registerKeyGestureHandler(
+            intArrayOf(KeyGestureEvent.KEY_GESTURE_TYPE_BACK),
+            handler,
+            TEST_PID,
+        )
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        keyGestureController.handleButtonIntercepted(
+            DEVICE_ID,
+            button,
+            MotionEvent.ACTION_BUTTON_PRESS,
+            DEFAULT_DISPLAY,
+        )
+        testLooper.dispatchAll()
+
+        assertEquals("Listener should get callbacks on button intercepted", 1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].keyGestureType)
+    }
+
+    @Test
+    fun testHandleButtonIntercepted_noActionMapped() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val button = MotionEvent.BUTTON_BACK
+
+        assertThrows(IllegalStateException::class.java) {
+            keyGestureController.handleButtonIntercepted(
+                DEVICE_ID,
+                button,
+                MotionEvent.ACTION_BUTTON_PRESS,
+                DEFAULT_DISPLAY,
+            )
+        }
+    }
+
+    @Test
+    fun testHandleButtonIntercepted_notButtonPressAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        keyGestureController.handleButtonIntercepted(
+            DEVICE_ID,
+            button,
+            MotionEvent.ACTION_BUTTON_RELEASE,
+            DEFAULT_DISPLAY,
+        )
+        testLooper.dispatchAll()
+
+        assertEquals("Listener should not get callbacks", 0, events.size)
     }
 }
