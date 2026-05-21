@@ -20,12 +20,13 @@ import android.content.Context
 import android.media.session.MediaSessionManager
 import com.android.settingslib.bluetooth.LocalBluetoothManager
 import com.android.settingslib.media.InfoMediaManager
-import com.android.settingslib.volume.data.repository.MediaControllerRepository
-import com.android.settingslib.volume.data.repository.MediaControllerRepositoryImpl
 import com.android.settingslib.volume.shared.AudioManagerEventsReceiver
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.media.data.repository.MediaControllerRepository
+import com.android.systemui.media.data.repository.MediaControllerRepositoryImpl
+import com.android.systemui.media.data.repository.MediaSessionManagerRepository
 import com.android.systemui.volume.panel.component.mediainput.data.repository.MediaInputComponentRepository
 import com.android.systemui.volume.panel.component.mediainput.data.repository.MediaInputComponentRepositoryImpl
 import com.android.systemui.volume.panel.component.mediaoutput.data.repository.LocalMediaRepositoryFactory
@@ -64,6 +65,7 @@ interface MediaDevicesModule {
         fun provideMediaDeviceSessionRepository(
             intentsReceiver: AudioManagerEventsReceiver,
             mediaSessionManager: MediaSessionManager,
+            mediaSessionManagerRepository: MediaSessionManagerRepository,
             localBluetoothManager: LocalBluetoothManager?,
             @Application coroutineScope: CoroutineScope,
             @Background backgroundContext: CoroutineContext,
@@ -71,6 +73,7 @@ interface MediaDevicesModule {
             MediaControllerRepositoryImpl(
                 intentsReceiver,
                 mediaSessionManager,
+                mediaSessionManagerRepository,
                 localBluetoothManager,
                 coroutineScope,
                 backgroundContext,

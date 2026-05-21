@@ -14,40 +14,49 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.media.session
+package com.android.systemui.media.data.repository
 
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.os.UserHandle
-import androidx.concurrent.futures.DirectExecutor
-import kotlinx.coroutines.channels.Channel
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import java.util.concurrent.Executor
+import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
-/** [Flow] for [MediaSessionManager.OnActiveSessionsChangedListener]. */
-val MediaSessionManager.activeMediaChanges: Flow<List<MediaController>?>
-    get() =
-        callbackFlow {
+@SysUISingleton
+class MediaSessionManagerRepository
+@Inject
+constructor(
+    @param:Background private val backgroundExecutor: Executor,
+    @param:Background private val backgroundContext: CoroutineContext,
+    private val mediaSessionManager: MediaSessionManager,
+) {
+    /** [Flow] for [MediaSessionManager.OnActiveSessionsChangedListener]. */
+    fun activeMediaChanges(): Flow<List<MediaController>?> =
+        conflatedCallbackFlow {
                 val listener =
                     MediaSessionManager.OnActiveSessionsChangedListener { launch { send(it) } }
-                addOnActiveSessionsChangedListener(
+                mediaSessionManager.addOnActiveSessionsChangedListener(
                     null,
                     UserHandle.of(UserHandle.myUserId()),
-                    DirectExecutor.INSTANCE,
+                    backgroundExecutor,
                     listener,
                 )
-                awaitClose { removeOnActiveSessionsChangedListener(listener) }
+                awaitClose { mediaSessionManager.removeOnActiveSessionsChangedListener(listener) }
             }
-            .buffer(capacity = Channel.CONFLATED)
+            .flowOn(backgroundContext)
 
-/** [Flow] for [MediaSessionManager.RemoteSessionCallback]. */
-val MediaSessionManager.defaultRemoteSessionChanged: Flow<MediaSession.Token?>
-    get() =
-        callbackFlow {
+    /** [Flow] for [MediaSessionManager.RemoteSessionCallback]. */
+    fun defaultRemoteSessionChanged(): Flow<MediaSession.Token?> =
+        conflatedCallbackFlow {
                 val callback =
                     object : MediaSessionManager.RemoteSessionCallback {
                         override fun onVolumeChanged(sessionToken: MediaSession.Token, flags: Int) =
@@ -59,7 +68,8 @@ val MediaSessionManager.defaultRemoteSessionChanged: Flow<MediaSession.Token?>
                             launch { send(sessionToken) }
                         }
                     }
-                registerRemoteSessionCallback(DirectExecutor.INSTANCE, callback)
-                awaitClose { unregisterRemoteSessionCallback(callback) }
+                mediaSessionManager.registerRemoteSessionCallback(backgroundExecutor, callback)
+                awaitClose { mediaSessionManager.unregisterRemoteSessionCallback(callback) }
             }
-            .buffer(capacity = Channel.CONFLATED)
+            .flowOn(backgroundContext)
+}
