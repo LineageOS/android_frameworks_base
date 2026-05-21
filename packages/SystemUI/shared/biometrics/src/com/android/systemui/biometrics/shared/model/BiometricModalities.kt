@@ -48,6 +48,14 @@ data class BiometricModalities(
     val isUdfpsStrong: Boolean
         get() = hasUdfps && fingerprintSensorInfo?.strength == SensorStrength.STRONG
 
+    /** If standalone fingerprint authentication is available. */
+    val hasStandaloneFps: Boolean
+        get() = hasFingerprint && fingerprintSensorInfo!!.type == FingerprintSensorType.STANDALONE
+
+    /** If [hasStandaloneFps] and it is configured as a STRONG class 3 biometric. */
+    val isStandaloneFpsStrong: Boolean
+        get() = hasStandaloneFps && fingerprintSensorInfo?.strength == SensorStrength.STRONG
+
     /** If fingerprint authentication is available (and [faceSensorInfo] is non-null). */
     val hasFace: Boolean
         get() = faceSensorInfo != null

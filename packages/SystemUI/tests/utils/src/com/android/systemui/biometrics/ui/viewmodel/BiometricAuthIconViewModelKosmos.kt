@@ -17,6 +17,7 @@
 package com.android.systemui.biometrics.ui.viewmodel
 
 import android.content.applicationContext
+import com.android.systemui.biometrics.domain.interactor.fingerprintPropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.udfpsOverlayInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.display.domain.interactor.displayStateInteractor
@@ -37,6 +38,7 @@ val Kosmos.biometricAuthIconViewModelFactory_biometricPrompt by Fixture {
                 displayStateInteractor = displayStateInteractor,
                 deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
                 udfpsOverlayInteractor = udfpsOverlayInteractor,
+                fingerprintPropertyInteractor = fingerprintPropertyInteractor,
             )
         }
     }
@@ -55,6 +57,7 @@ val Kosmos.biometricAuthIconViewModelFactory_secureLockDevice by Fixture {
                 displayStateInteractor = displayStateInteractor,
                 deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
                 udfpsOverlayInteractor = udfpsOverlayInteractor,
+                fingerprintPropertyInteractor = fingerprintPropertyInteractor,
             )
         }
     }
