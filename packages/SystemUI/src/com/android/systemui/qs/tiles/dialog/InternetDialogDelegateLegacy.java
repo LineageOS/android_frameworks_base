@@ -72,7 +72,6 @@ import com.android.systemui.accessibility.floatingmenu.AnnotationLinkSpan;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
-import com.android.systemui.qs.flags.QsDetailedView;
 import com.android.systemui.qs.tiles.dialog.shared.model.EntryState;
 import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState;
 import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel;
@@ -237,13 +236,6 @@ public class InternetDialogDelegateLegacy implements
             UserRepository userRepository,
             TroubleshootingViewModel.Factory troubleshootingViewModelFactory,
             JavaAdapter javaAdapter) {
-        // TODO (b/393628355): remove this after the details view is supported for single shade.
-        if (shadeModeInteractor.isDualShade() && !retailModeInteractor.isInRetailMode()) {
-            // If `QsDetailedView` is enabled, it should show the details view.
-            // Will still show the dialog if it's not dual shade mode, or it's in retail mode.
-            QsDetailedView.assertInLegacyMode();
-        }
-
         mAboveStatusBar = aboveStatusBar;
         mSystemUIDialogFactory = systemUIDialogFactory;
         mShadeDialogContextInteractor = shadeDialogContextInteractor;
