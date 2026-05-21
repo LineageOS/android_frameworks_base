@@ -11448,7 +11448,8 @@ public class AudioService extends IAudioService.Stub
                             // 0
                             mVolumeGroupState.mute(
                                     forceMuteState ? mIsMuted :
-                                            (groupIndex == 0 && !isCallStream(mStreamType))
+                                            (groupIndex == 0 && !isCallStream(mStreamType)
+                                                    && !(isPlatformPc() && muteNotAliasedPc()))
                                                     || mIsMuted);
                         }
                     }
