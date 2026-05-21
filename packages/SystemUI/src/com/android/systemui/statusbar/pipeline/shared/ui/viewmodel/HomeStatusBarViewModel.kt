@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import com.android.app.tracing.FlowTracing.traceEach
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.systemui.Flags
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
@@ -206,6 +207,10 @@ interface HomeStatusBarViewModel : Activatable {
 
     /** True if the operator name view is not hidden due to HUN or other visibility state */
     val shouldShowOperatorNameView: Flow<Boolean>
+
+    /** True if the agent icon can be shown, false otherwise. Backed by snapshot state. */
+    val isAgentIconVisible: Boolean
+
     val isClockVisible: Flow<VisibilityModel>
     val isNotificationIconContainerVisible: Flow<VisibilityModel>
 
@@ -565,6 +570,33 @@ constructor(
             hasChips && canShowChips
         }
 
+    private val isAgentIconVisibleFlow: Flow<Boolean> =
+        if (StatusBarAgentIcon.isEnabled) {
+            combine(
+                    homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
+                    homeStatusBarInteractor.visibilityViaDisableFlags,
+                ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
+                    shouldStatusBarBeVisible &&
+                        visibilityViaDisableFlags.isSystemInfoAllowed &&
+                        visibilityViaDisableFlags.areNotificationIconsAllowed
+                }
+                .distinctUntilChanged()
+                .logDiffsForTable(
+                    tableLogBuffer = tableLogger,
+                    columnName = COL_NAME_AGENT_ICON,
+                    initialValue = false,
+                )
+                .flowOn(bgDispatcher)
+        } else {
+            flowOf(false)
+        }
+
+    override val isAgentIconVisible: Boolean by
+        isAgentIconVisibleFlow.hydratedStateOf(
+            traceName = "isAgentIconVisible",
+            initialValue = false,
+        )
+
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
@@ -700,6 +732,7 @@ constructor(
         private const val COL_LOCK_TO_OCCLUDED = "Lock->Occluded"
         private const val COL_NOTIF_LIGHTS_OUT = "notifLightsOut"
         private const val COL_SHOW_OPERATOR_NAME = "showOperatorName"
+        private const val COL_NAME_AGENT_ICON = "agentIcon"
         private const val COL_PREFIX_CLOCK = "clock"
         private const val COL_PREFIX_NOTIF_CONTAINER = "notifContainer"
         private const val COL_PREFIX_SYSTEM_INFO = "systemInfo"

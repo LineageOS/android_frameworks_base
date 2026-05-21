@@ -615,6 +615,8 @@ android_library {
         "androidx.window_window-core",
         "animationlib",
         "com.android.systemui-api",
+        "com.android.systemui.agenticon.ui_api",
+        "com.android.systemui.agenticon_api",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.brightness_api",
         "com.android.systemui.bundle.phone_api",
