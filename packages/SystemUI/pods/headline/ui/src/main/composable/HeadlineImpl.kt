@@ -775,6 +775,6 @@ object HeadlineDefaults {
     val DotIndicatorSize = 8.dp
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
     val HeadlineHorizontalPadding: Dp = 8.dp
-    val OutlineWidth: Dp = 1.dp
+    val OutlineWidth: Dp = .5.dp
     @IdRes val StatusBarIconViewId = View.generateViewId()
 }
