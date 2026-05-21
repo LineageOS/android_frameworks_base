@@ -140,14 +140,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -849,7 +854,13 @@ private fun CurrentTilesGrid(
                         alpha = .15f,
                     )
                 }
-                .sysuiResTag(CURRENT_TILES_GRID_TEST_TAG),
+                .sysuiResTag(CURRENT_TILES_GRID_TEST_TAG)
+                .semantics {
+                    // Set this as a single row grid to announce positions as a list instead of a
+                    // grid
+                    collectionInfo =
+                        CollectionInfo(rowCount = 1, columnCount = listState.tilesCount)
+                },
     ) {
         EditTiles(
             listState = listState,
@@ -1126,7 +1137,6 @@ private fun LazyGridItemScope.TileGridCell(
     largeTilesSpan: Int,
     modifier: Modifier = Modifier,
 ) {
-    val stateDescription = stringResource(id = R.string.accessibility_qs_edit_position, index + 1)
     val tileState by rememberTileState(cell.tile, selectionState)
     val resizingState = rememberResizingState(cell.tile.tileSpec, cell.isIcon)
 
@@ -1244,8 +1254,15 @@ private fun LazyGridItemScope.TileGridCell(
         Box(
             Modifier.fillMaxSize()
                 .clearAndSetSemantics {
-                    this.stateDescription = stateDescription
                     contentDescription = cell.tile.label.text
+                    selected = tileState == TileState.Selected || tileState == TileState.Placeable
+                    collectionItemInfo =
+                        CollectionItemInfo(
+                            rowIndex = 1,
+                            rowSpan = 1,
+                            columnIndex = index,
+                            columnSpan = 1,
+                        )
 
                     if (isSelectable) {
                         val actions = mutableListOf<CustomAccessibilityAction>()

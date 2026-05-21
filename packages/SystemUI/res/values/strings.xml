@@ -3280,9 +3280,6 @@
     <!-- Accessibility action of action to add a named QS tile to the end. [CHAR LIMIT=NONE] -->
     <string name="accessibility_qs_edit_named_tile_add_action">Add <xliff:g id="name" example="Internet">%1$s</xliff:g> to the last position</string>
 
-    <!-- Accessibility description indicating the currently selected tile's position. Only used for tiles that are currently in use [CHAR LIMIT=NONE] -->
-    <string name="accessibility_qs_edit_position">Position <xliff:g id="position" example="5">%1$d</xliff:g></string>
-
     <!-- Accessibility description indicating the currently selected tile is already added [CHAR LIMIT=NONE] -->
     <string name="accessibility_qs_edit_tile_already_added">Tile already added</string>
 
