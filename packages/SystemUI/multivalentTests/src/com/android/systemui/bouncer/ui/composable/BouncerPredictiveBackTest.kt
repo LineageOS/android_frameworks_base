@@ -34,28 +34,25 @@ import androidx.test.filters.LargeTest
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.FeatureCaptures.elementAlpha
 import com.android.compose.animation.scene.FeatureCaptures.elementScale
-import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.isElement
+import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
-import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
-import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModel
+import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModelFactory
+import com.android.systemui.bouncer.ui.viewmodel.bouncerUserActionsViewModelFactory
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
-import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.initialSceneKey
+import com.android.systemui.scene.sceneContainerViewModel
 import com.android.systemui.scene.sceneTransitionsBuilder
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.SceneContainerConfig
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.Scene
@@ -94,55 +91,22 @@ import platform.test.screenshot.Displays.Phone
 @MotionTest
 class BouncerPredictiveBackTest : SysuiTestCase() {
 
-    private val deviceSpec = DeviceEmulationSpec(Phone)
     private val kosmos = testKosmos()
 
-    @get:Rule val motionTestRule = createSysUiComposeMotionTestRule(kosmos, deviceSpec)
+    @get:Rule
+    val motionTestRule = createSysUiComposeMotionTestRule(kosmos, DeviceEmulationSpec(Phone))
     private val androidComposeTestRule =
         motionTestRule.toolkit.composeContentTestRule as AndroidComposeTestRule<*, *>
 
-    private val sceneInteractor by lazy { kosmos.sceneInteractor }
-    private val Kosmos.sceneKeys by Fixture { listOf(Scenes.Lockscreen) }
-    private val Kosmos.initialSceneKey by Fixture { Scenes.Lockscreen }
-    private val Kosmos.sceneContainerConfig by Fixture {
-        val navigationDistances = mapOf(Scenes.Lockscreen to 1)
-        SceneContainerConfig(
-            sceneKeys,
-            initialSceneKey,
-            emptyList(),
-            navigationDistances,
-            sceneTransitionsBuilder,
-        )
-    }
-    private val transitionState by lazy {
-        MutableStateFlow<ObservableTransitionState>(
-            ObservableTransitionState.Idle(kosmos.sceneContainerConfig.initialSceneKey)
-        )
-    }
-
-    private val sceneContainerViewModel by lazy {
-        kosmos.sceneContainerViewModelFactory
-            .create {}
-            .apply { setTransitionState(transitionState) }
-    }
-
     @Mock private lateinit var bouncerDialogFactory: SystemUIDialog.Factory
 
-    private val bouncerSceneActionsViewModelFactory =
-        object : BouncerUserActionsViewModel.Factory {
-            override fun create() = BouncerUserActionsViewModel()
-        }
-    private lateinit var mBouncerOverlayContentViewModel: BouncerOverlayContentViewModel
-    private val mBouncerOverlayContentViewModelFactory =
-        object : BouncerOverlayContentViewModel.Factory {
-            override fun create() = mBouncerOverlayContentViewModel
-        }
-    private val bouncerScene =
+    private val bouncerOverlay by lazy {
         BouncerOverlay(
-            bouncerSceneActionsViewModelFactory,
-            mBouncerOverlayContentViewModelFactory,
+            kosmos.bouncerUserActionsViewModelFactory,
+            kosmos.bouncerOverlayContentViewModelFactory,
             bouncerDialogFactory,
         )
+    }
 
     @Before
     fun setUp() {
@@ -150,10 +114,7 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
 
         whenever(bouncerDialogFactory.create()).thenThrow(AssertionError())
 
-        mBouncerOverlayContentViewModel = kosmos.bouncerOverlayContentViewModel
-
-        val startable = kosmos.sceneContainerStartable
-        startable.start()
+        kosmos.sceneContainerStartable.start()
     }
 
     @Test
@@ -163,36 +124,39 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
             val motion =
                 recordMotion(
                     content = { play ->
-                        PlatformTheme {
-                            BackGestureAnimation(play)
-                            SceneContainer(
-                                viewModel =
-                                    rememberViewModel("BouncerPredictiveBackTest") {
-                                        sceneContainerViewModel
-                                    },
-                                sceneByKey = mapOf(Scenes.Lockscreen to FakeLockscreen()),
-                                initialSceneKey = Scenes.Lockscreen,
-                                transitionsBuilder = kosmos.sceneTransitionsBuilder,
-                                overlayByKey = mapOf(Overlays.Bouncer to bouncerScene),
-                                dataSourceDelegator = kosmos.sceneDataSourceDelegator,
-                                sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
-                                sceneTransitionLatencyMonitor =
-                                    kosmos.sceneTransitionLatencyMonitor,
-                                onTransitionStart = { _, _ -> },
-                                onSnap = {},
-                            )
+                        ObserveReadsRoot {
+                            PlatformTheme {
+                                BackGestureAnimation(play)
+
+                                SceneContainer(
+                                    viewModel =
+                                        rememberViewModel("BouncerPredictiveBackTest") {
+                                            kosmos.sceneContainerViewModel
+                                        },
+                                    sceneByKey = mapOf(Scenes.Lockscreen to FakeLockscreen()),
+                                    initialSceneKey = kosmos.initialSceneKey,
+                                    transitionsBuilder = kosmos.sceneTransitionsBuilder,
+                                    overlayByKey = mapOf(Overlays.Bouncer to bouncerOverlay),
+                                    dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                                    sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
+                                    sceneTransitionLatencyMonitor =
+                                        kosmos.sceneTransitionLatencyMonitor,
+                                    onTransitionStart = { _, _ -> },
+                                    onSnap = {},
+                                )
+                            }
                         }
                     },
                     ComposeRecordingSpec(
                         MotionControl(
                             delayRecording = {
                                 awaitCondition {
-                                    sceneInteractor.transitionStateFlow.value.isTransitioning()
+                                    kosmos.sceneInteractor.transitionState.isTransitioning()
                                 }
                             }
                         ) {
                             awaitCondition {
-                                sceneInteractor.transitionStateFlow.value.isIdle(Scenes.Lockscreen)
+                                kosmos.sceneInteractor.transitionState.isIdle(Scenes.Lockscreen)
                             }
                         }
                     ) {
@@ -221,9 +185,11 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
         LaunchedEffect(play) {
             if (play) {
                 val dispatcher = androidComposeTestRule.activity.onBackPressedDispatcher
+
                 androidComposeTestRule.runOnUiThread {
                     dispatcher.dispatchOnBackStarted(backEvent())
                 }
+
                 backProgress.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(durationMillis = 500),
@@ -232,11 +198,10 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
                         dispatcher.dispatchOnBackProgressed(
                             backEvent(progress = backProgress.value)
                         )
-                        if (backProgress.value == 1f) {
-                            dispatcher.onBackPressed()
-                        }
                     }
                 }
+
+                androidComposeTestRule.runOnUiThread { dispatcher.onBackPressed() }
             }
         }
     }
@@ -253,7 +218,7 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
     private class FakeLockscreen : ExclusiveActivatable(), Scene {
         override val key: SceneKey = Scenes.Lockscreen
         override val userActions: Flow<Map<UserAction, UserActionResult>> = flowOf()
-        override val userActionsInitialized: StateFlow<Boolean> = MutableStateFlow<Boolean>(true)
+        override val userActionsInitialized: StateFlow<Boolean> = MutableStateFlow(true)
         override val alwaysCompose: Boolean = false
 
         @Composable
