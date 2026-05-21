@@ -306,7 +306,9 @@ private fun ContentScope.QuickSettingsScene(
                     .padding(horizontal = shadeHorizontalPadding),
         )
 
-        if (isAlwaysComposedContentVisible()) {
+        val composeScrollingNotificationPanel: Boolean by
+            remember(layoutState) { derivedStateOf { isAlwaysComposedContentVisible() } }
+        if (composeScrollingNotificationPanel) {
             val screenHeight =
                 with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
             /**
