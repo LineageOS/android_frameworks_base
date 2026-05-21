@@ -23,6 +23,8 @@ import android.os.Parcelable;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Memory budget information for an application.
@@ -41,9 +43,42 @@ public final class MemoryBudget implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface State {}
 
-    public int mMaxMb = -1;
-    public @State int mState = STATE_FOREGROUND;
-    public int additionalBytesPerDisplayPixel = 0;
+    // Upper limits on the values.
+    public static final int MAX_MAXMB = 1024 * 1024;
+    public static final int MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL = 4096;
+    // Permit at most 100 budgets in a manifest, to protect against DoS attacks.
+    public static final int MAX_BUDGETS = 100;
+    // Permit at most 256 characters in a feature string, to protect against DoS attacks.
+    public static final int MAX_FEATURE_LENGTH = 256;
+
+    private final int mMaxMb;
+    private final @State int mState;
+    // Additional memory needed for each display pixel.  This allows the budget to scale with
+    // display size.
+    private final int mAdditionalBytesPerDisplayPixel;
+    // The feature to which the budget applies.  The feature may be an empty string, in which case
+    // the object matches any feature, if the no more specific budget is in the manifest.
+    private final @NonNull String mFeature;
+
+    /** @hide */
+    public int getMaxMb() {
+        return mMaxMb;
+    }
+
+    /** @hide */
+    public @State int getState() {
+        return mState;
+    }
+
+    /** @hide */
+    public int getAdditionalBytesPerDisplayPixel() {
+        return mAdditionalBytesPerDisplayPixel;
+    }
+
+    /** @hide */
+    public @NonNull String getFeature() {
+        return mFeature;
+    }
 
     /**
      * Return the name of the state, for debug messages.
@@ -57,35 +92,75 @@ public final class MemoryBudget implements Parcelable {
         };
     }
 
-    public MemoryBudget() {}
+    private static boolean validState(int state) {
+        return switch (state) {
+            case STATE_FOREGROUND -> true;
+            case STATE_PERCEPTIBLE -> true;
+            case STATE_BACKGROUND -> true;
+            default -> false;
+        };
+    }
 
     public MemoryBudget(int maxMb, @State int state) {
-        this(maxMb, state, 0);
+        this(maxMb, state, 0, "");
     }
 
     public MemoryBudget(int maxMb, @State int state, int additionalBytesPerDisplayPixel) {
+        this(maxMb, state, additionalBytesPerDisplayPixel, "");
+    }
+
+    public MemoryBudget(int maxMb, @State int state, int additionalBytesPerDisplayPixel,
+            @NonNull String feature) {
         this.mMaxMb = maxMb;
         this.mState = state;
-        this.additionalBytesPerDisplayPixel = additionalBytesPerDisplayPixel;
+        this.mAdditionalBytesPerDisplayPixel = additionalBytesPerDisplayPixel;
+        this.mFeature = Objects.requireNonNull(feature);
+        validate();
     }
 
     public MemoryBudget(@NonNull MemoryBudget orig) {
         this.mMaxMb = orig.mMaxMb;
         this.mState = orig.mState;
-        this.additionalBytesPerDisplayPixel = orig.additionalBytesPerDisplayPixel;
+        this.mAdditionalBytesPerDisplayPixel = orig.mAdditionalBytesPerDisplayPixel;
+        this.mFeature = orig.mFeature;
+        validate();
     }
 
     private MemoryBudget(Parcel source) {
         mMaxMb = source.readInt();
         mState = source.readInt();
-        additionalBytesPerDisplayPixel = source.readInt();
+        mAdditionalBytesPerDisplayPixel = source.readInt();
+        mFeature = Objects.requireNonNull(source.readString8());
+        validate();
+    }
+
+    // Throw an exception if the constructed object is invalid.
+    private void validate() {
+        if (mMaxMb > MAX_MAXMB || mMaxMb <= 0) {
+            throw new IllegalArgumentException("Budget maxMb invalid: " + mMaxMb);
+        }
+        if (!validState(mState)) {
+            throw new IllegalArgumentException("Budget state is invalid: " + mState);
+        }
+        if (mAdditionalBytesPerDisplayPixel > MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL
+                || mAdditionalBytesPerDisplayPixel < 0) {
+            throw new IllegalArgumentException("Budget mAdditionalBytesPerDisplayPixel invalid: "
+                    + mAdditionalBytesPerDisplayPixel);
+        }
+        if (mFeature == null) {
+            throw new IllegalArgumentException("Budget feature must not be null");
+        }
+        if (mFeature.length() > MAX_FEATURE_LENGTH) {
+            throw new IllegalArgumentException("Budget feature is too long");
+        }
     }
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(mMaxMb);
         dest.writeInt(mState);
-        dest.writeInt(additionalBytesPerDisplayPixel);
+        dest.writeInt(mAdditionalBytesPerDisplayPixel);
+        dest.writeString8(mFeature);
     }
 
     @Override
@@ -112,17 +187,35 @@ public final class MemoryBudget implements Parcelable {
         if (o == null || getClass() != o.getClass()) return false;
         MemoryBudget that = (MemoryBudget) o;
         return mMaxMb == that.mMaxMb && mState == that.mState
-                && additionalBytesPerDisplayPixel == that.additionalBytesPerDisplayPixel;
+                && mAdditionalBytesPerDisplayPixel == that.mAdditionalBytesPerDisplayPixel
+                && Objects.equals(mFeature, that.mFeature);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(mMaxMb, mState, additionalBytesPerDisplayPixel);
+        return java.util.Objects.hash(mMaxMb, mState, mAdditionalBytesPerDisplayPixel, mFeature);
     }
 
     @Override
     public String toString() {
-        return "MemoryBudget{maxMb=" + mMaxMb + ", state=" + mState
-                + ", additionalBytesPerDisplayPixel=" + additionalBytesPerDisplayPixel + "}";
+        return "MemoryBudget{maxMb=" + mMaxMb + ", state=" + stateString(mState)
+                + ", additionalBytesPerDisplayPixel=" + mAdditionalBytesPerDisplayPixel
+                + ", feature=\"" + mFeature + "\"}";
+    }
+
+    /**
+     * This method adds a budget to a list of budgets.  The incoming budget replaces any existing
+     * budgets with the same state and feature. Thus, if there are duplicate budgets in the
+     * manifest, the last budget is the one that is saved.
+     *
+     * The method throws an exception if the list size is at or above MAX_BUDGETS.
+     */
+    public static void addBudget(List<MemoryBudget> budgetList, MemoryBudget budget) {
+        budgetList.removeIf(b -> b.mState == budget.mState
+                && java.util.Objects.equals(b.mFeature, budget.mFeature));
+        if (budgetList.size() >= MAX_BUDGETS) {
+            throw new IllegalArgumentException("Too many memory budgets, limit is " + MAX_BUDGETS);
+        }
+        budgetList.add(budget);
     }
 }

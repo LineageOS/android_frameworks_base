@@ -3839,8 +3839,10 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     }
 
     @Override
-    public PackageImpl addMemoryBudget(MemoryBudget memoryBudget) {
-        this.memoryBudgets.add(memoryBudget);
+    public PackageImpl addMemoryBudget(MemoryBudget budget) {
+        // This method will throw if the incoming budget is incompatible with the budgets that are
+        // already in the list.
+        MemoryBudget.addBudget(memoryBudgets, budget);
         return this;
     }
 
@@ -3849,7 +3851,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public List<MemoryBudget> getMemoryBudgets() {
         return Collections.unmodifiableList(memoryBudgets);
     }
-
 
     // The following methods are explicitly not inside any interface. These are hidden under
     // PackageImpl which is only accessible to the system server. This is to prevent/discourage

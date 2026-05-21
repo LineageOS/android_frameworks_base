@@ -2999,6 +2999,9 @@
          display pixels on the device. -->
     <attr name="additionalBytesPerDisplayPixel" format="integer" />
 
+    <!-- Value of the memory budget feature. -->
+    <attr name="feature" format="string" />
+
     <!-- The <code>memory-budget</code> tag specifies a memory budget for the application.
          <p>This appears as a child tag of the
          {@link #AndroidManifestApplication application} tag. -->
@@ -3006,6 +3009,7 @@
         <attr name="maxMb" />
         <attr name="state" />
         <attr name="additionalBytesPerDisplayPixel" />
+        <attr name="feature" />
     </declare-styleable>
 
 

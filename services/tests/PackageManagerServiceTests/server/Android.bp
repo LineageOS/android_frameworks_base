@@ -122,6 +122,7 @@ android_test {
         ":PackageParserTestAppMemoryBudgetNoState",
         ":PackageParserTestAppMemoryBudgetInvalidMaxMb",
         ":PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",
+        ":PackageParserTestAppMemoryBudgetDuplicateState",
     ],
     resource_zips: [":PackageManagerServiceServerTests_apks_as_resources"],
 
