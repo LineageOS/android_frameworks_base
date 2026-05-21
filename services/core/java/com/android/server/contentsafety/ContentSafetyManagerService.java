@@ -149,6 +149,7 @@ public class ContentSafetyManagerService extends SystemService {
     private final SparseArray<Boolean> mFeaturesEnabled;
 
     // Caches feature bundles from the remote service to avoid repeated get/load calls.
+    @GuardedBy("mLock")
     private final SparseArray<Bundle> mFeatureBundleMap;
 
     /**
@@ -305,7 +306,11 @@ public class ContentSafetyManagerService extends SystemService {
 
         AndroidFuture checkContentResultFuture = null;
         try {
-            if (mFeatureBundleMap.indexOfKey(featureType) >= 0) {
+            boolean featureExists;
+            synchronized (mLock) {
+                featureExists = mFeatureBundleMap.indexOfKey(featureType) >= 0;
+            }
+            if (featureExists) {
                 // Avoid getFeature and LoadFeature calls.
                 try {
                     checkContentResultFuture =
@@ -339,7 +344,7 @@ public class ContentSafetyManagerService extends SystemService {
                 }
             }
             try {
-                var unused =
+                checkContentResultFuture =
                         mRemoteContentSafetyService.postAsync(
                                 csService -> {
                                     AndroidFuture future = new AndroidFuture();
@@ -864,7 +869,9 @@ public class ContentSafetyManagerService extends SystemService {
                     mRemoteSandboxedService.postAsync(
                             service -> {
                                 try {
-                                    mFeatureBundleMap.put(featureType, result);
+                                    synchronized (mLock) {
+                                        mFeatureBundleMap.put(featureType, result);
+                                    }
                                 } catch (Exception ex) {
                                     Slog.w(
                                             TAG,
