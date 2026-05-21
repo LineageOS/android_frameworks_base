@@ -20883,6 +20883,137 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void updateNotificationRules_fromPackageRemovalCurrentUser_notifiesAssistants()
+            throws Exception {
+        // First add a rule to be able to modify it
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_O)
+                        .addIncludedPackageUid(UID_O)
+                        .addShortcutId(new NotificationRule.PerUserPackageIdentifier(
+                                mUser, PKG_O, "short"))
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+        // add a second to make sure we update all affected
+        NotificationRule rule2 = new NotificationRule.Builder(124,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_O)
+                        .addExcludedPackageUid(UID_P)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule2, 0);
+        // add a third that is totally unaffected
+        NotificationRule rule3 = new NotificationRule.Builder(125,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_P)
+                        .addShortcutId(new NotificationRule.PerUserPackageIdentifier(
+                                mUser, PKG_P, "short"))
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule3, 0);
+        assertThat(mBinderService.getNotificationRules(null, mUserId).getList().size())
+                .isEqualTo(7);
+
+        String[] pkgs = new String[] {PKG_O};
+        int[] uids = new int[] {UID_O};
+
+        mService.handleOnPackageChanged(true, mUserId, pkgs, uids);
+
+        ArgumentCaptor<NotificationRule> captor = ArgumentCaptor.forClass(NotificationRule.class);
+        verify(mAssistants, times(2)).notifyNotificationRuleModified(eq(mUserId), captor.capture());
+
+        List<NotificationRule> capturedRules = captor.getAllValues();
+        assertThat(capturedRules.get(0).getId()).isEqualTo(124);
+        assertThat(capturedRules.get(0).getFilters().getFirst().getExcludedPackageUids())
+                .containsExactly(UID_P);
+        assertThat(capturedRules.get(1).getId()).isEqualTo(123);
+        assertThat(capturedRules.get(1).getFilters().getFirst().getExcludedPackageUids()).isEmpty();
+        assertThat(capturedRules.get(1).getFilters().getFirst().getIncludedPackageUids()).isEmpty();
+        assertThat(capturedRules.get(1).getFilters().getFirst().getShortcutIds()).isEmpty();
+
+        NotificationRule expectedUnchanged = mBinderService.getNotificationRule(mUserId, 125);
+        assertThat(expectedUnchanged).isEqualTo(rule3);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void updateNotificationRules_fromPackageRemovalProfileUser_notifiesAssistants()
+            throws Exception {
+        int profileUid = UserHandle.getUid(mZeroManagedProfile.id, UserHandle.getAppId(UID_O));
+        // First add a rule to be able to modify it
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(profileUid)
+                        .addIncludedPackageUid(profileUid)
+                        .addIncludedPackageUid(UID_O)
+                        .addShortcutId(new NotificationRule.PerUserPackageIdentifier(
+                                UserHandle.of(mZeroManagedProfile.id), PKG_O, "short"))
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+        // add a second to make sure we update all affected
+        NotificationRule rule2 = new NotificationRule.Builder(124,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(profileUid)
+                        .addExcludedPackageUid(UID_P)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule2, 0);
+        // add a third that is totally unaffected
+        NotificationRule rule3 = new NotificationRule.Builder(125,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_P)
+                        .addShortcutId(new NotificationRule.PerUserPackageIdentifier(
+                                mUser, PKG_P, "short"))
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule3, 0);
+        // add a fourth that's the same package but a different user that shouldn't be touched
+        NotificationRule rule4 = new NotificationRule.Builder(126,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_O)
+                        .addShortcutId(new NotificationRule.PerUserPackageIdentifier(
+                                mUser, PKG_O, "short"))
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule4, 0);
+        assertThat(mBinderService.getNotificationRules(null, mUserId).getList().size())
+                .isEqualTo(8);
+
+        String[] pkgs = new String[] {PKG_O};
+        int[] uids = new int[] {profileUid};
+
+        mService.handleOnPackageChanged(true, mZeroManagedProfile.id, pkgs, uids);
+
+        ArgumentCaptor<NotificationRule> captor = ArgumentCaptor.forClass(NotificationRule.class);
+        verify(mAssistants, times(2)).notifyNotificationRuleModified(eq(mUserId), captor.capture());
+
+        List<NotificationRule> capturedRules = captor.getAllValues();
+        assertThat(capturedRules.get(0).getId()).isEqualTo(124);
+        assertThat(capturedRules.get(0).getFilters().getFirst().getExcludedPackageUids())
+                .containsExactly(UID_P);
+        assertThat(capturedRules.get(1).getId()).isEqualTo(123);
+        assertThat(capturedRules.get(1).getFilters().getFirst().getExcludedPackageUids()).isEmpty();
+        assertThat(capturedRules.get(1).getFilters().getFirst().getIncludedPackageUids())
+                .containsExactly(UID_O);
+        assertThat(capturedRules.get(1).getFilters().getFirst().getShortcutIds()).isEmpty();
+
+        NotificationRule expectedUnchanged = mBinderService.getNotificationRule(mUserId, 125);
+        assertThat(expectedUnchanged).isEqualTo(rule3);
+        expectedUnchanged = mBinderService.getNotificationRule(mUserId, 126);
+        assertThat(expectedUnchanged).isEqualTo(rule4);
+    }
+
+    @Test
     public void getAllowedClassificationTypes_defaults() throws RemoteException {
         assertThat(mBinderService.getAllowedClassificationTypes()).asList()
                 .containsExactlyElementsIn(List.of(TYPE_PROMOTION, TYPE_NEWS));

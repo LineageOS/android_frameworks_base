@@ -11933,6 +11933,16 @@ public class NotificationManagerService extends SystemService {
                 mHistoryManager.onPackageRemoved(userHandle, pkg);
                 // Remove from NLS Stats (in case the package included an NLS).
                 mNotificationListenerStats.onPackageRemoved(uid, pkg);
+                if (nmContextualDisplayLaunch()) {
+                    List<Pair<Integer, NotificationRule>> updatedRules =
+                            mNotificationRuleManager.onPackageRemoved(uid, pkg);
+                    if (!updatedRules.isEmpty()) {
+                        handleSaveRulesFile();
+                        for (Pair<Integer, NotificationRule> rule : updatedRules) {
+                            mAssistants.notifyNotificationRuleModified(rule.first, rule.second);
+                        }
+                    }
+                }
             }
         }
         if (preferencesChanged) {
