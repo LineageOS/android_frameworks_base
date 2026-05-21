@@ -65,7 +65,7 @@ class RampAnimator<T> {
     private float mCurrentRampGamma = Float.NaN;
 
     private boolean mUseCustomAnimationIncreaseMaxTime = false;
-    private static final float CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS = .45f;
+    private static final float CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS = .6f;
 
     private boolean mAnimating;
     private float mAnimatedValue; // higher precision copy of mCurrentValue
