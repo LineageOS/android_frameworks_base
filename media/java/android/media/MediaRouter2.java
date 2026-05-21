@@ -185,8 +185,8 @@ public final class MediaRouter2 {
             new CopyOnWriteArrayList<>();
 
     /**
-     * Stores the latest copy of all routes received from the system server, without any filtering,
-     * sorting, or deduplication.
+     * Stores the latest mutable collection of routes received from the system server, without any
+     * filtering, sorting, or deduplication.
      *
      * <p>Uses {@link MediaRoute2Info#getId()} to set each entry's key.
      */
@@ -247,15 +247,17 @@ public final class MediaRouter2 {
     private final Map<String, MediaRoute2Info> mPreviousUnfilteredRoutes = new ArrayMap<>();
 
     /**
-     * Stores the latest copy of exposed routes after filtering, sorting, and deduplication. Can be
-     * accessed through {@link #getRoutes()}.
+     * Holds the latest immutable copy of exposed routes after filtering, sorting, and
+     * deduplication. Can be accessed through {@link #getRoutes()}.
      *
      * <p>This list is a copy of {@link #mRoutes} which has undergone filtering, sorting, and
      * deduplication using criteria in {@link #mDiscoveryPreference}.
      *
      * @see #filterRoutesWithCompositePreferenceLocked(List)
      */
-    private volatile List<MediaRoute2Info> mFilteredRoutes = Collections.emptyList();
+    @GuardedBy("mLock")
+    private List<MediaRoute2Info> mFilteredRoutes = Collections.emptyList();
+
     private volatile OnGetControllerHintsListener mOnGetControllerHintsListener;
 
     /** Gets an instance of the media router associated with the context. */
@@ -1544,6 +1546,8 @@ public final class MediaRouter2 {
     }
 
     void updateRoutesOnHandler(List<MediaRoute2Info> newRoutes, List<String> missingPermissions) {
+        List<MediaRoute2Info> filteredRoutesToDispatch;
+        Map<String, MediaRoute2Info> currentRoutesSnapshot;
         synchronized (mLock) {
             mRoutes.clear();
             for (MediaRoute2Info route : newRoutes) {
@@ -1551,9 +1555,11 @@ public final class MediaRouter2 {
             }
             updateMissingPermissionsLocked(missingPermissions);
             updateFilteredRoutesLocked();
-            dispatchFilteredRoutesUpdatedOnHandler(mFilteredRoutes);
-            dispatchControllerUpdatedIfNeededOnHandler(mRoutes);
+            filteredRoutesToDispatch = mFilteredRoutes;
+            currentRoutesSnapshot = mRoutes;
         }
+        dispatchFilteredRoutesUpdatedOnHandler(filteredRoutesToDispatch);
+        dispatchControllerUpdatedIfNeededOnHandler(currentRoutesSnapshot);
     }
 
     /** Updates filtered routes and dispatch callbacks */
@@ -4207,16 +4213,20 @@ public final class MediaRouter2 {
             if (preference == null) {
                 return;
             }
+            List<MediaRoute2Info> filteredRoutesToDispatch;
+            Map<String, MediaRoute2Info> currentRoutesSnapshot;
             synchronized (mLock) {
                 if (Objects.equals(preference, mDiscoveryPreference)) {
                     return;
                 }
                 mDiscoveryPreference = preference;
                 updateFilteredRoutesLocked();
+                filteredRoutesToDispatch = mFilteredRoutes;
+                currentRoutesSnapshot = new HashMap<>(mRoutes);
             }
             notifyPreferredFeaturesChanged(preference.getPreferredFeatures());
-            dispatchFilteredRoutesUpdatedOnHandler(mFilteredRoutes);
-            dispatchControllerUpdatedIfNeededOnHandler(mRoutes);
+            dispatchFilteredRoutesUpdatedOnHandler(filteredRoutesToDispatch);
+            dispatchControllerUpdatedIfNeededOnHandler(currentRoutesSnapshot);
         }
 
         private void onRouteListingPreferenceChangedOnHandler(

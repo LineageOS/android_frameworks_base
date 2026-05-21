@@ -672,7 +672,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
      *
      * @see MediaRoute2Info#getSupportedRoutingTypes()
      */
-    public interface SystemMediaSessionCallback {
+    public interface PrivilegedRoutingSessionCallback {
 
         /**
          * Called when the corresponding session's {@link RoutingSessionInfo}, or upon the creation
