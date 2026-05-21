@@ -17,6 +17,7 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import static android.companion.virtual.computercontrol.ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17;
+import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor.MAXIMUM_CONCURRENT_SESSIONS;
 
@@ -30,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -64,10 +66,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.hardware.display.VirtualDisplay;
 import android.os.Binder;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
@@ -199,6 +204,8 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
+    private PackageManager mPackageManager;
+    @Mock
     private IComputerControlLifecycleCallback mLifecycleCallback;
     @Mock
     private Surface mSurface;
@@ -210,6 +217,7 @@ public class ComputerControlSessionProcessorTest {
     private ArgumentCaptor<ComputerControlConsentController.ConsentRevocationListener>
             mConsentListenerCaptor;
 
+    private Context mContext;
     private ComputerControlSessionProcessor mProcessor;
     private AutoCloseable mMockitoSession;
 
@@ -239,22 +247,24 @@ public class ComputerControlSessionProcessorTest {
         LocalServices.removeServiceForTest(PermissionManagerServiceInterface.class);
         LocalServices.addService(PermissionManagerServiceInterface.class, mPermissionManager);
 
-        Context context = spy(new ContextWrapper(
+        mContext = spy(new ContextWrapper(
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
-        doReturn(context).when(context).createContextAsUser(any(UserHandle.class), anyInt());
+        doReturn(mContext).when(mContext).createContextAsUser(any(UserHandle.class), anyInt());
+        doReturn(mPackageManager).when(mContext).getPackageManager();
+        doNothing().when(mContext).enforceCallingOrSelfPermission(anyString(), anyString());
 
         final Context displayContext = spy(new ContextWrapper(
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
-        doReturn(displayContext).when(context).createDisplayContext(any());
+        doReturn(displayContext).when(mContext).createDisplayContext(any());
         doReturn(mWindowManager).when(displayContext).getSystemService(WindowManager.class);
 
-        when(context.getSystemService(Context.KEYGUARD_SERVICE)).thenReturn(mKeyguardManager);
-        when(context.getSystemService(Context.NOTIFICATION_SERVICE))
+        when(mContext.getSystemService(Context.KEYGUARD_SERVICE)).thenReturn(mKeyguardManager);
+        when(mContext.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
         when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
                 anyString())).thenReturn(mock(NotificationChannel.class));
-        when(context.getSystemService(DevicePolicyManager.class)).thenReturn(mDevicePolicyManager);
-        when(context.getSystemService(UserManager.class)).thenReturn(mUserManager);
+        when(mContext.getSystemService(DevicePolicyManager.class)).thenReturn(mDevicePolicyManager);
+        when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
 
         when(mUserManager.getUserInfo(anyInt())).thenReturn(
                 new UserInfo(CALLING_USER_ID, "name", 0));
@@ -290,8 +300,9 @@ public class ComputerControlSessionProcessorTest {
                 anyString())).thenReturn(ComputerControlConsentManager.ALLOWED);
 
         mProcessor = new ComputerControlSessionProcessor(
-                context, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
-                mPendingIntentFactory, mAllowlistController, mConsentController);
+                mContext, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
+                mPendingIntentFactory, mAllowlistController, mConsentController,
+                mPermissionManager);
     }
 
     @After
@@ -995,5 +1006,70 @@ public class ComputerControlSessionProcessorTest {
                 .setNotificationParams(NOTIFICATION_PARAMS)
                 .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
                 .setPreviewIntent(mock(PendingIntent.class));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_withManageConsentPermission_returnsTrue()
+            throws Exception {
+        final String targetPackage = "com.allowlisted.target";
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingPermission(
+                        eq(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT));
+        when(mAllowlistController.isPackageTargetableForAutomation(
+                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+                .thenReturn(true);
+
+        assertTrue(mProcessor.isPackageTargetableForAutomation(
+                targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
+                OWNER_PACKAGE_NAME));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_approvedProductionAgent_returnsTrue()
+            throws Exception {
+        final String targetPackage = "com.allowlisted.target";
+        when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
+                anyString())).thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
+                anyInt())).thenReturn(true);
+        when(mAllowlistController.isPackageTargetableForAutomation(
+                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+                .thenReturn(true);
+
+        assertTrue(mProcessor.isPackageTargetableForAutomation(
+                targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
+                OWNER_PACKAGE_NAME));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_notApprovedProductionAgent_throws()
+            throws Exception {
+        final String targetPackage = "com.allowlisted.target";
+        when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
+                anyString())).thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(OWNER_PACKAGE_NAME),
+                anyInt())).thenReturn(false);
+
+        assertThrows(SecurityException.class, () ->
+                mProcessor.isPackageTargetableForAutomation(
+                        targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
+                        OWNER_PACKAGE_NAME));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_noPermissions_throws()
+            throws Exception {
+        final String targetPackage = "com.allowlisted.target";
+        when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
+                anyString())).thenReturn(PackageManager.PERMISSION_DENIED);
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfo(eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(appInfo);
+
+        assertThrows(SecurityException.class, () ->
+                mProcessor.isPackageTargetableForAutomation(
+                        targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
+                        OWNER_PACKAGE_NAME));
     }
 }

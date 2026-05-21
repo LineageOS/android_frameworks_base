@@ -19,6 +19,7 @@ package com.android.extensions.computercontrol;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -168,5 +169,21 @@ public class ComputerControlExtensionsTest {
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
         extensions.requestSession(mParams, Executors.newSingleThreadExecutor(), mSessionCallback);
         verify(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any(), any());
+    }
+
+    @Test
+    public void isPackageTargetable_callsVDM() throws Exception {
+        ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
+        String targetPackage = "com.android.target";
+        int userId = mContext.getUser().getIdentifier();
+        when(mIVirtualDeviceManager.isPackageTargetableForComputerControlAutomation(
+                any(), eq(userId), any()))
+                .thenReturn(true);
+
+        boolean targetable = extensions.isPackageTargetable(mContext, targetPackage);
+
+        assertThat(targetable).isTrue();
+        verify(mIVirtualDeviceManager).isPackageTargetableForComputerControlAutomation(
+                eq(targetPackage), eq(userId), any());
     }
 }

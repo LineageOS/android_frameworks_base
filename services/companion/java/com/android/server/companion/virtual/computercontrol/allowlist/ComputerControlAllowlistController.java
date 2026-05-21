@@ -228,7 +228,7 @@ public final class ComputerControlAllowlistController {
     }
 
     /**
-     * Returns whether the given package is an approved computer control agent.
+     * Returns whether the given package is a valid computer control agent.
      * @param packageName package name of the agent package
      * @param userId user id of the agent package
      */
@@ -324,11 +324,6 @@ public final class ComputerControlAllowlistController {
      * @param targetPackage package name of the package that is being automated
      * @param userId user id of the target package
      */
-    public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
-            @UserIdInt int userId) {
-        return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
-    }
-
     public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
             @UserIdInt int userId, boolean isTestAgent) {
         final PackageManager packageManager = getPackageManagerForUser(userId);

@@ -16,6 +16,8 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
+import static android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17;
 
@@ -24,6 +26,8 @@ import static com.android.server.companion.virtual.computercontrol.ComputerContr
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__MANAGED_POLICY_DISABLED;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__NAME_NOT_UNIQUE;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__SESSION_PENDING_NOTIFICATION_FAILED;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.hasComputerControlAccessPermission;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,6 +72,7 @@ import com.android.server.ServiceThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
@@ -120,6 +125,7 @@ public final class ComputerControlSessionProcessor {
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlAllowlistController mAllowlistController;
     private final ComputerControlConsentController mConsentController;
+    private final PermissionManagerServiceInterface mPermissionManager;
 
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
@@ -155,7 +161,8 @@ public final class ComputerControlSessionProcessor {
         this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
                 ComputerControlPendingIntentFactory.DEFAULT,
                 new ComputerControlAllowlistController(context),
-                new ComputerControlConsentController(context, BackgroundThread.getExecutor()));
+                new ComputerControlConsentController(context, BackgroundThread.getExecutor()),
+                LocalServices.getService(PermissionManagerServiceInterface.class));
     }
 
     @VisibleForTesting
@@ -164,7 +171,8 @@ public final class ComputerControlSessionProcessor {
             VirtualDeviceFactory virtualDeviceFactory,
             ComputerControlPendingIntentFactory pendingIntentFactory,
             ComputerControlAllowlistController allowlistController,
-            ComputerControlConsentController consentController) {
+            ComputerControlConsentController consentController,
+            PermissionManagerServiceInterface permissionManager) {
         mContext = context;
         mVirtualDeviceManagerInternal = virtualDeviceManagerInternal;
         mVirtualDeviceFactory = virtualDeviceFactory;
@@ -179,6 +187,7 @@ public final class ComputerControlSessionProcessor {
         mAllowlistController = allowlistController;
         mConsentController = consentController;
         mConsentController.setConsentRevocationListener(this::onConsentRevoked);
+        mPermissionManager = permissionManager;
         mReferenceDisplayAddress = context.getString(
                 R.string.config_computerControlReferenceDisplayPhysicalAddress);
     }
@@ -463,7 +472,7 @@ public final class ComputerControlSessionProcessor {
     }
 
     /**
-     * Returns whether the given package is an approved computer control agent.
+     * Returns whether the given package is a valid computer control agent.
      */
     public boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
             int userId) {
@@ -471,11 +480,56 @@ public final class ComputerControlSessionProcessor {
     }
 
     /**
-     * Returns whether the given package is an approved computer control session target.
+     * Returns whether the given {@code targetPackage} is a valid computer control session
+     * target. This method checks whether the target package is a launchable app, is not
+     * denylisted and is part of device allowlist of automatable apps.
+     *
+     * @param targetPackage package name of the package that is being automated
+     * @param userId user id of the target package
+     * @param callingUid of the caller
+     * @param callingPackageName of the caller
+     *
+     * @throws SecurityException if the calling package doesn't have the required permission or
+     * is not a valid computer control agent as defined in the computer control agent allowlist.
      */
-    public boolean isPackageTargetableForAutomation(@NonNull String packageName,
-            int userId) {
-        return mAllowlistController.isPackageTargetableForAutomation(packageName, userId);
+    public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
+            int userId, int callingUid, @NonNull String callingPackageName) {
+        // Allow Settings or other internal components to query targetable packages for any user
+        if (mContext.checkCallingPermission(MANAGE_COMPUTER_CONTROL_CONSENT)
+                == PackageManager.PERMISSION_GRANTED) {
+            return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
+                    userId, /* isTestAgent= */false);
+        }
+        mContext.enforceCallingOrSelfPermission(
+                ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
+        int callingUserId = UserHandle.getUserId(callingUid);
+        if (callingUserId != userId) {
+            throw new SecurityException("Provided UserId does not match calling UserId");
+        }
+        if (isTestAgent(callingUid, callingPackageName,
+                getPackageManagerForUser(userId), mPermissionManager)) {
+            return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
+                    userId, /* isTestAgent= */true);
+        }
+        if (!hasComputerControlAccessPermission(callingUid, mPermissionManager)) {
+            throw new SecurityException(
+                    "Caller doesn't have the required ACCESS_COMPUTER_CONTROL permission");
+        }
+        if (!isPackageApprovedToRunAutomation(callingPackageName, callingUserId)) {
+            throw new SecurityException("Caller is not approved to run automation");
+        }
+        return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
+                userId, /* isTestAgent= */false);
+    }
+
+    private PackageManager getPackageManagerForUser(int userId) {
+        final UserHandle user = UserHandle.of(userId);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return mContext.createContextAsUser(user, /* flags = */ 0).getPackageManager();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     private void startHandlerThreadIfNeeded() {

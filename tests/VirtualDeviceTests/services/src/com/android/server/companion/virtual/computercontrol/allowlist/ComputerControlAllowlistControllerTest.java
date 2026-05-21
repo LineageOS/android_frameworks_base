@@ -839,7 +839,7 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(packageName, generateSignature((byte) 1));
 
         assertFalse(mAllowlistController.isPackageTargetableForAutomation(packageName,
-                UserHandle.SYSTEM.getIdentifier()));
+                UserHandle.SYSTEM.getIdentifier(), /* isTestAgent= */ false));
     }
 
     @Test
@@ -853,7 +853,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageTargetableForAutomation(packageName,
-                UserHandle.SYSTEM.getIdentifier()));
+                UserHandle.SYSTEM.getIdentifier(), /* isTestAgent= */ false));
     }
 
     @Test
@@ -868,7 +868,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageTargetableForAutomation(packageName,
-                UserHandle.SYSTEM.getIdentifier()));
+                UserHandle.SYSTEM.getIdentifier(), /* isTestAgent= */ false));
     }
 
     @Test
