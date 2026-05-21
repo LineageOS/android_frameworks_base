@@ -614,6 +614,7 @@ android_library {
         "androidx.window_window",
         "androidx.window_window-core",
         "animationlib",
+        "clipboard_flags_lib",
         "com.android.systemui-api",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.brightness_api",
