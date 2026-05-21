@@ -90,9 +90,27 @@ class NightDisplayTileDataInteractorTest : SysuiTestCase() {
 
     @Test
     fun availability_matchesColorDisplayManager() = runTest {
+        overrideResource(
+            com.android.systemui.res.R.bool.config_qsShowNightLightButtonNextToBrightnessSlider,
+            false,
+        )
+
         val availability by collectLastValue(underTest.availability(testUser))
 
         val expectedAvailability = ColorDisplayManager.isNightDisplayAvailable(context)
         assertThat(availability).isEqualTo(expectedAvailability)
+    }
+
+    @Test
+    fun availability_matchesConfig() = runTest {
+        overrideResource(com.android.internal.R.bool.config_nightDisplayAvailable, true)
+
+        val availability by collectLastValue(underTest.availability(testUser))
+
+        val shouldHideTile =
+            context.resources.getBoolean(
+                com.android.systemui.res.R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
+            )
+        assertThat(availability).isEqualTo(!shouldHideTile)
     }
 }

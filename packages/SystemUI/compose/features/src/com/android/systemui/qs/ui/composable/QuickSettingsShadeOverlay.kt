@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -351,6 +352,7 @@ private fun ContentScope.QuickSettingsContainer(
             ShadeBodyState.Default -> {
                 QuickSettingsLayout(
                     qsContainerViewModel = containerViewModel,
+                    contentViewModel = contentViewModel,
                     toolbarViewModelFactory = contentViewModel.toolbarViewModelFactory,
                     buildNumberViewModelFactory = contentViewModel.buildNumberViewModelFactory,
                     isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
@@ -367,6 +369,7 @@ private fun ContentScope.QuickSettingsContainer(
 @Composable
 private fun ContentScope.QuickSettingsLayout(
     qsContainerViewModel: QuickSettingsContainerViewModel,
+    contentViewModel: QuickSettingsShadeOverlayContentViewModel,
     toolbarViewModelFactory: ToolbarViewModel.Factory,
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     isTransparencyEnabled: Boolean,
@@ -441,17 +444,29 @@ private fun ContentScope.QuickSettingsLayout(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
                         )
                     ) {
-                        BrightnessSliderContainer(
-                            viewModel = qsContainerViewModel.brightnessSliderViewModel,
-                            containerColors =
-                                ContainerColors(
-                                    idleColor = Color.Transparent,
-                                    mirrorColor =
-                                        OverlayPanel.Colors.panelBackground(isTransparencyEnabled),
-                                ),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth(),
-                            dimensions = QuickSettingsShade.Dimensions.brightnessSliderDimensions,
-                        )
+                        ) {
+                            BrightnessSliderContainer(
+                                viewModel = qsContainerViewModel.brightnessSliderViewModel,
+                                containerColors =
+                                    ContainerColors(
+                                        idleColor = Color.Transparent,
+                                        mirrorColor =
+                                            OverlayPanel.Colors.panelBackground(
+                                                isTransparencyEnabled
+                                            ),
+                                    ),
+                                modifier = Modifier.weight(1f),
+                                dimensions =
+                                    QuickSettingsShade.Dimensions.brightnessSliderDimensions,
+                            )
+                            if (contentViewModel.isNightLightButtonVisible) {
+                                Spacer(Modifier.width(8.dp))
+                                NightLightButton(viewModel = contentViewModel)
+                            }
+                        }
                     }
                 }
 
@@ -698,6 +713,34 @@ private fun FadingHorizontalDivider(visible: Boolean, modifier: Modifier = Modif
                         )
                 )
     )
+}
+
+@Composable
+private fun NightLightButton(
+    viewModel: QuickSettingsShadeOverlayContentViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val isNightLightActivated = viewModel.isNightLightActivated
+    IconToggleButton(
+        checked = isNightLightActivated,
+        onCheckedChange = { viewModel.toggleNightLight() },
+        modifier =
+            modifier.size(QuickSettingsShade.Dimensions.brightnessSliderDimensions.trackHeight),
+        colors =
+            IconButtonDefaults.iconToggleButtonColors(
+                containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.vd_night_light),
+            contentDescription = stringResource(id = R.string.quick_settings_night_display_label),
+            modifier =
+                Modifier.size(QuickSettingsShade.Dimensions.brightnessSliderDimensions.iconSize),
+        )
+    }
 }
 
 object QuickSettingsShade {

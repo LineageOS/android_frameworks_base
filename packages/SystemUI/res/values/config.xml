@@ -375,6 +375,9 @@
     <dimen name="config_qsTileStrokeWidthActive">-1dp</dimen>
     <dimen name="config_qsTileStrokeWidthInactive">-1dp</dimen>
 
+    <!-- Shows a Night Light button next to the brightness slider. -->
+    <bool name="config_qsShowNightLightButtonNextToBrightnessSlider">false</bool>
+
     <!-- SystemUI vender service, used in config_systemUIServiceComponents. -->
     <string name="config_systemUIVendorServiceComponent" translatable="false">com.android.systemui.VendorServices</string>
 
