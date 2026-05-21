@@ -11397,6 +11397,15 @@
             android:exported="true">
         </provider>
 
+        <provider
+            android:name="com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardFileProvider"
+            android:authorities="com.android.server.companion.universalclipboard.fileprovider"
+            android:featureFlag="android.companion.universal_clipboard_file_transfer"
+            android:singleUser="true"
+            android:exported="false"
+            android:grantUriPermissions="true">
+        </provider>
+
         <meta-data
             android:name="com.android.server.patch.25239169"
             android:value="true" />
