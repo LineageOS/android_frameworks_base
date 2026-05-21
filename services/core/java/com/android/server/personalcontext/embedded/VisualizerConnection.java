@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext.embedded;
 
+import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
+
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -249,7 +251,10 @@ public class VisualizerConnection {
                         },
                         opCallback);
             } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
+                Slog.e(TAG, "Error creating visualization", e);
+                if (client != null) {
+                    client.onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
+                }
             }
         });
     }
@@ -276,7 +281,7 @@ public class VisualizerConnection {
                 mConnectedClientIds.remove(client.getId());
                 maybeTeardownVisualizer(mComponentName, "last client disconnected");
             } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
+                Slog.e(TAG, "Error when disconnecting client from visualizer", e);
             }
         });
     }
