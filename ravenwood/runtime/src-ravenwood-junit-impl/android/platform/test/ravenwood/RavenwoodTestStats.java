@@ -218,6 +218,8 @@ public class RavenwoodTestStats {
             new LinkedHashMap<>();
     private final Set<Class<?>> mDisabledClasses = new HashSet<>();
 
+    private volatile Description mLastDescription;
+
     /** Ctor */
     public RavenwoodTestStats() {
         mTestModuleName = RavenwoodEnvironment.getInstance().getTestModuleName();
@@ -275,6 +277,47 @@ public class RavenwoodTestStats {
      */
     public void onTestDisabled(@NonNull Class<?> clazz) {
         mDisabledClasses.add(clazz);
+    }
+
+    /** Print a "crash" line. */
+    public void onCrashing(@Nullable String message) {
+        try {
+            String className = "UNKNOWN";
+            String method = "UNKNOWN";
+            var desc = mLastDescription;
+            if (desc != null) {
+                if (desc.isTest()) {
+                    className = desc.getClassName();
+                    method = desc.getMethodName();
+                } else {
+                    className = desc.getClassName();
+                }
+            }
+            // Print minimal information.
+            mOutputWriter.println(String.format(FORMAT,
+                    "t", // Test module
+                    "C", // Crash
+                    mTestModuleName,
+                    className,
+                    escape(method),
+                    escape(getPackageName(className)),
+                    escape(getClassName(className)),
+                    escape(extractMethodName(method)), // Raw method name
+                    "", // Atest target
+                    escape(message),
+                    "", // Annotation
+                    "", // filename
+                    0, // line number
+                    0, // pass count
+                    1, // fail count
+                    0, // skip count
+                    0f // duration
+            ));
+            mOutputWriter.flush();
+        } catch (Throwable th) {
+            // We don't want to crash here ever because we haven't taken a bugreport yet,
+            // so if something goes wrong here, let's just ignore it...
+        }
     }
 
     /**
@@ -403,7 +446,6 @@ public class RavenwoodTestStats {
     }
 
     private void dumpSingleTest(String className, String method, Outcome outcome) {
-        var rawMethodName = extractMethodName(method);
         var testClass = RavenwoodImplUtils.getDescriptionTestClass(outcome.testDescription);
         var loc = outcome.failureSourceLocation();
 
@@ -415,7 +457,7 @@ public class RavenwoodTestStats {
                 escape(method),
                 escape(getPackageName(className)),
                 escape(getClassName(className)),
-                escape(rawMethodName),
+                escape(extractMethodName(method)), // Raw method name
                 escape(buildAtestTarget(testClass, method)),
                 escape(outcome.reason()),
                 escape(getAnnotations(outcome.testDescription)),
@@ -524,6 +566,9 @@ public class RavenwoodTestStats {
      * Remove "[parameters..]" from a method full name.
      */
     private static String extractMethodName(String methodNameWithParams) {
+        if (methodNameWithParams == null || methodNameWithParams.length() == 0) {
+            return "";
+        }
         return sParamsPattern.matcher(methodNameWithParams).replaceFirst("");
     }
 
@@ -618,6 +663,7 @@ public class RavenwoodTestStats {
                 Log.d(TAG, "  testStarted: " + description);
             }
             mStartTime = Instant.now();
+            mLastDescription = description;
         }
 
         private Outcome createOutcome(Description testDescription, Result result, Failure failure) {

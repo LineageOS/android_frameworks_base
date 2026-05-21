@@ -177,6 +177,10 @@ public class RavenwoodBugreportManager {
 
     public static void doBugreport(@NonNull String message,
             @Nullable Thread exceptionThread, @Nullable Throwable throwable, boolean killSelf) {
+        if (killSelf) {
+            // We are crashing.
+            RavenwoodTestStats.getInstance().onCrashing("Die-timeout");
+        }
         var logactOut = RavenwoodLogManager.getLogcatOut(TAG_BUGREPORT, Log.ERROR);
         try {
             var outs = new ArrayList<OutputStream>();
