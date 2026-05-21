@@ -124,7 +124,7 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
             }
 
         animator.targetValue = 10f
-        animator.commitToTransaction(mockTransaction)
+        animator.commitToTransaction(t = mockTransaction, onlyCommitWhenChanged = false)
 
         assertThat(updatedValue).isEqualTo(10f)
     }
@@ -141,9 +141,57 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
 
         animator.targetValue = 10f
         animator.targetValue = 20f
-        animator.commitToTransaction(mockTransaction, skipAnimation = true)
+        animator.commitToTransaction(
+            t = mockTransaction,
+            onlyCommitWhenChanged = true,
+            skipAnimation = true,
+        )
 
         assertThat(animator.createPropertyValuesHolder()).isNull()
+    }
+
+    @Test
+    fun testCommitToTransaction_notOnlyCommitWhenChanged_updateWithNoChange() {
+        var updatedValue = -1f
+        val animator =
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
+                updatedValue = v
+            }
+
+        animator.targetValue = 10f
+        animator.commitToTransaction(
+            t = mockTransaction,
+            onlyCommitWhenChanged = false,
+            skipAnimation = true,
+        )
+
+        assertThat(updatedValue).isEqualTo(animator.targetValue)
+    }
+
+    @Test
+    fun testCommitToTransaction_onlyCommitWhenChanged_noUpdateWithNoChange() {
+        var updatedValue = -1f
+        val animator =
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
+                updatedValue = v
+            }
+
+        animator.targetValue = 10f
+        animator.commitToTransaction(
+            t = mockTransaction,
+            onlyCommitWhenChanged = true,
+            skipAnimation = true,
+        )
+
+        assertThat(updatedValue).isNotEqualTo(animator.targetValue)
     }
 
     @Test

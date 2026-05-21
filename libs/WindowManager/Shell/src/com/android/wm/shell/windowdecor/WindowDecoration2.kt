@@ -206,7 +206,7 @@ abstract class WindowDecoration2<T>(
      * window states where window decorations don't manage task corner radius
      */
     override fun setTaskCornerRadiusAndHandOver(t: SurfaceControl.Transaction) {
-        commitTaskCornerRadius(t, cornerRadius = null)
+        commitTaskCornerRadius(t, onlyCommitWhenChanged = false, cornerRadius = null)
     }
 
     /**
@@ -218,7 +218,11 @@ abstract class WindowDecoration2<T>(
      * cut for task resizing. In an ideal world we'd like to leverage window decoration to manage
      * task corner radius, and eliminate the first use.
      */
-    fun commitTaskCornerRadius(t: SurfaceControl.Transaction, cornerRadius: Float? = null) {
+    fun commitTaskCornerRadius(
+        t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
+        cornerRadius: Float? = null,
+    ) {
         if (!Flags.enableRectMaximizedWindows()) {
             return
         }
@@ -226,7 +230,11 @@ abstract class WindowDecoration2<T>(
         if (cornerRadius != null) {
             cornerRadiusPropertyAnimator.targetValue = cornerRadius
         }
-        cornerRadiusPropertyAnimator.commitToTransaction(t, skipAnimation = true)
+        cornerRadiusPropertyAnimator.commitToTransaction(
+            t,
+            onlyCommitWhenChanged = onlyCommitWhenChanged,
+            skipAnimation = true,
+        )
     }
 
     /** Adds a listener to listen for changes on [targetCornerRadius]. */
@@ -536,7 +544,7 @@ abstract class WindowDecoration2<T>(
 
             // Always commit to the finish transaction to ensure the target value is committed
             // even if the caller doesn't run the animation properly.
-            cornerRadiusPropertyAnimator.commitToTransaction(finishT)
+            cornerRadiusPropertyAnimator.commitToTransaction(finishT, onlyCommitWhenChanged = false)
         }
 
         if (

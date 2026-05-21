@@ -966,14 +966,19 @@ constructor(
      */
     fun commitTaskCornerRadius(
         t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
         displayId: Int? = null,
         taskBounds: Rect? = null,
         cornerRadius: Float? = null,
     ) =
         if (taskBounds == null) {
-            super.commitTaskCornerRadius(t, cornerRadius)
+            super.commitTaskCornerRadius(t, onlyCommitWhenChanged, cornerRadius = cornerRadius)
         } else {
-            super.commitTaskCornerRadius(t, getCornerRadius(displayId, taskBounds).toFloat())
+            super.commitTaskCornerRadius(
+                t,
+                onlyCommitWhenChanged,
+                cornerRadius = getCornerRadius(displayId, taskBounds).toFloat(),
+            )
         }
 
     private fun getCornerRadius(displayId: Int? = null, taskBounds: Rect? = null): Int {

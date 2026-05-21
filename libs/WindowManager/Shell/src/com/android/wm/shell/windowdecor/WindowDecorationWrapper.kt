@@ -303,6 +303,7 @@ private constructor(
      */
     fun commitTaskCornerRadius(
         t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
         displayId: Int? = null,
         taskBounds: Rect? = null,
         cornerRadius: Float? = null,
@@ -310,7 +311,13 @@ private constructor(
         when {
             defaultWindowDecor != null -> {
                 requireDefaultWindowDecor()
-                    .commitTaskCornerRadius(t, displayId, taskBounds, cornerRadius)
+                    .commitTaskCornerRadius(
+                        t,
+                        onlyCommitWhenChanged,
+                        displayId,
+                        taskBounds,
+                        cornerRadius,
+                    )
             }
             else -> error("Expected Non-null window decoration")
         }

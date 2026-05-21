@@ -1071,7 +1071,13 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
 
         val expectedBounds = Rect(STARTING_BOUNDS.left, STARTING_BOUNDS.top, 210, 200)
         verify(mockWindowDecoration)
-            .commitTaskCornerRadius(any(), eq(DISPLAY_ID_1), eq(expectedBounds), eq(null))
+            .commitTaskCornerRadius(
+                t = any(),
+                onlyCommitWhenChanged = eq(true),
+                displayId = eq(DISPLAY_ID_1),
+                taskBounds = eq(expectedBounds),
+                cornerRadius = eq(null),
+            )
     }
 
     @Test

@@ -71,7 +71,11 @@ class MoveToDesktopAnimatorTest : ShellTestCase() {
         mAnimatorTestRule.advanceTimeBy(16)
 
         verify(windowDecor, atLeastOnce())
-            .commitTaskCornerRadius(transaction, cornerRadius = animator.cornerRadius)
+            .commitTaskCornerRadius(
+                transaction,
+                onlyCommitWhenChanged = false,
+                cornerRadius = animator.cornerRadius,
+            )
     }
 
     @Test
