@@ -19,6 +19,7 @@ import sys
 import plugin
 import pod
 import restart
+import shell_cmd_statusbar
 
 DEFAULT_PATH = "frameworks/base/packages/SystemUI"
 if __name__ == "__main__":
@@ -43,6 +44,7 @@ Defaults to `{DEFAULT_PATH}`.
     pod.initialize_cmd(subparsers)
     plugin.initialize_cmd(subparsers)
     restart.initialize_cmd(subparsers)
+    shell_cmd_statusbar.initialize_cmd(subparsers)
 
     args = parser.parse_args()
 

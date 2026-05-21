@@ -63,7 +63,6 @@ the pod in SystemUIGoogle. Other packages are not supported.
             "api-manifest",
             "api-res",
             "dagger",
-            "fixtures",
             "main",
             "manifest",
             "preview",
@@ -145,8 +144,6 @@ def _create(pod_info, modules):
                 create_api_res(pod_info.name, android_bp)
             case "dagger":
                 create_dagger(pod_info.name, android_bp)
-            case "fixtures":
-                create_fixtures(pod_info.name, android_bp)
             case "main":
                 create_main(pod_info.name, android_bp)
             case "manifest":
@@ -154,7 +151,7 @@ def _create(pod_info, modules):
             case "preview":
                 create_preview(pod_info.name, android_bp)
             case "preview-manifest":
-                create_preview_manifest(pod_info.name, android_bp)
+                create_preview_manifest(pod_info.name, pod_info.path, android_bp)
             case "preview-res":
                 create_preview_res(pod_info.name, android_bp)
             case "res":
@@ -252,11 +249,7 @@ def create_api(name, android_bp):
 
 def create_api_manifest(name, directory, android_bp):
     if not (manifest_path := directory / "ApiAndroidManifest.xml").is_file():
-        content = (pathlib.Path(TEMPLATE_DIRECTORY) / "AndroidManifest.xml.tpl").read_text()
-        manifest_path.write_text(content.format(
-            year=datetime.datetime.now().year,
-            package_name=saxutils.quoteattr(name)
-        ))
+        _write_manifest(name, manifest_path)
 
     api_module = _get_module(name, "api", android_bp)
     if api_module is None:
@@ -265,7 +258,11 @@ def create_api_manifest(name, directory, android_bp):
 
     if not "manifest" in api_module:
         api_module.module_type = "android_library"
-        api_module = composer.addProperties(api_module, {"manifest": "ApiAndroidManifest.xml"})
+        api_module = composer.addProperties(
+                api_module, {
+                    "defaults": parser.List([parser.String("sysui_api_android")]),
+                    "manifest": "ApiAndroidManifest.xml"
+                }, update=True)
         _upsert_module(api_module, android_bp)
 
     return api_module
@@ -297,9 +294,6 @@ def create_dagger(name, android_bp):
 
     return dagger_module
 
-def create_fixtures(name, android_bp):
-    print("fixtures not yet implemented. Skipped.", file=sys.stderr)
-
 def create_main(name, android_bp):
     main_module = _get_module(name, "main", android_bp)
     if main_module is not None:
@@ -325,12 +319,7 @@ def create_main(name, android_bp):
 
 def create_manifest(name, directory, android_bp):
     if not (manifest_path := directory / "AndroidManifest.xml").is_file():
-        manifest_path.write_text(
-            _simple_template_fill(
-                "AndroidManifest.xml.tpl",
-                year=datetime.datetime.now().year,
-                package_name=saxutils.quoteattr(name)
-        ))
+        _write_manifest(name, manifest_path)
 
     main_module = _get_module(name, "main", android_bp)
     if main_module is None:
@@ -338,17 +327,54 @@ def create_manifest(name, directory, android_bp):
 
     if not "manifest" in main_module:
         main_module.module_type = "android_library"
-        main_module = composer.addProperties(main_module, {"manifest": "AndroidManifest.xml"})
+        main_module = composer.addProperties(
+                main_module, {
+                    "defaults": parser.List([parser.String("sysui_main_android")]),
+                    "manifest": "AndroidManifest.xml"
+                }, update=True)
         _upsert_module(main_module, android_bp)
 
     return main_module
 
-
 def create_preview(name, android_bp):
-    print("preview not yet implemented. Skipped.", file=sys.stderr)
+    preview_module = _get_module(name, "preview", android_bp)
+    if preview_module is not None:
+        return preview_module
 
-def create_preview_manifest(name, android_bp):
-    print("preview-manifest not yet implemented. Skipped.", file=sys.stderr)
+    create_main(name, android_bp)
+    preview_module = composer.composeModule(
+        "java_library",
+        _module_name(name, "preview"),
+        collections.OrderedDict([
+            ("defaults", [_module_defaults("preview")]),
+            ("static_libs", _keep_sorted(
+                _module_name(name, "main"),
+            ))
+        ])
+    )
+
+    android_bp.append(preview_module)
+
+    return preview_module
+
+def create_preview_manifest(name, directory, android_bp):
+    if not (manifest_path := directory / "PreviewAndroidManifest.xml").is_file():
+        _write_manifest(name, manifest_path)
+
+    preview_module = _get_module(name, "preview", android_bp)
+    if preview_module is None:
+        preview_module = create_preview(name, android_bp)
+
+    if not "manifest" in preview_module:
+        preview_module.module_type = "android_library"
+        preview_module = composer.addProperties(
+                preview_module, {
+                    "defaults": parser.List([parser.String("sysui_preview_android")]),
+                    "manifest": "PreviewAndroidManifest.xml"
+                }, update=True)
+        _upsert_module(preview_module, android_bp)
+
+    return preview_module
 
 def create_preview_res(name, android_bp):
     print("preview-res not yet implemented. Skipped.", file=sys.stderr)
@@ -357,17 +383,66 @@ def create_res(name, android_bp):
     print("res not yet implemented. Skipped.", file=sys.stderr)
 
 def create_test(name, android_bp):
-    print("test not yet implemented. Skipped.", file=sys.stderr)
+    test_module = _get_module(name, "testlib", android_bp)
+    if test_module is not None:
+        return test_module
+
+    create_api(name, android_bp)
+    create_main(name, android_bp)
+    test_module = composer.composeModule(
+        "java_library",
+        _module_name(name, "testlib"),
+        collections.OrderedDict([
+            ("defaults", [_module_defaults("testlib")]),
+            ("static_libs", _keep_sorted(
+                _module_name(name, "api"),
+                _module_name(name, "main"),
+            ))
+        ])
+    )
+
+    android_bp.append(test_module)
+
+    return test_module
 
 def create_test_fixtures(name, android_bp):
-    print("test-fixtures not yet implemented. Skipped.", file=sys.stderr)
+    fixtures_module = _get_module(name, "fixtureFiles", android_bp)
+    if fixtures_module is not None:
+        return fixtures_module
+
+    fixtures_module = composer.composeModule(
+        "filegroup",
+        _module_name(name, "fixtureFiles"),
+        collections.OrderedDict([
+            ("defaults", [_module_defaults("fixtureFiles")]),
+        ])
+    )
+
+    android_bp.append(fixtures_module)
+
+    return fixtures_module
 
 def create_test_manifest(name, directory, android_bp):
-    print("test-manifest not yet implemented. Skipped.", file=sys.stderr)
+    if not (manifest_path := directory / "TestAndroidManifest.xml").is_file():
+        _write_manifest(name, manifest_path)
+
+    test_module = _get_module(name, "testlib", android_bp)
+    if test_module is None:
+        test_module = create_test(name, android_bp)
+
+    if not "manifest" in test_module:
+        test_module.module_type = "android_library"
+        test_module = composer.addProperties(
+                test_module, {
+                    "defaults": parser.List([parser.String("sysui_testlib_android")]),
+                    "manifest": "TestAndroidManifest.xml"
+                }, update=True)
+        _upsert_module(test_module, android_bp)
+
+    return test_module
 
 def create_test_res(name, android_bp):
     print("test-res not yet implemented. Skipped.", file=sys.stderr)
-
 
 @dataclasses.dataclass
 class PodInfo:
@@ -437,3 +512,13 @@ def _simple_template_fill(template, /, **kwargs):
         return content.format(
             **kwargs
         )
+
+def _write_manifest(package_name, manifest_path):
+    manifest_path.write_text(
+        _simple_template_fill(
+            "AndroidManifest.xml.tpl",
+            year=datetime.datetime.now().year,
+            package_name=saxutils.quoteattr(package_name)
+        )
+    )
+
