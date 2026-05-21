@@ -340,6 +340,9 @@ flag {
     namespace: "display_manager"
     description: "Enable LogicalDisplayEventController to handle all logical display events"
     bug: "377856043"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
