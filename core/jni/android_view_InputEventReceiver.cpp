@@ -907,7 +907,17 @@ NativeInputEventReceiver2::NativeInputEventReceiver2(JNIEnv* env, jobject receiv
 NativeInputEventReceiver2::~NativeInputEventReceiver2() {}
 
 void NativeInputEventReceiver2::dispose() {
-    mInputConsumer.reset();
+    if (mInputConsumer) {
+        // We don't explicitly reset the consumer's unique_ptr here because dispose may be called
+        // whilst there are pending callbacks (e.g. the application might call dispose()
+        // synchronously from within the input event callback itself). If we were to delete the
+        // consumer here while it is still in the middle of processing an event on the call stack,
+        // it would cause a Use-After-Free when control returns to the consumer's read loop.
+        // Instead, we just call stopProcessing() to remove it from the Looper, and rely on the
+        // receiver's lifetime (which is protected during the callback by a strong pointer) to
+        // safely keep the consumer alive until it's done.
+        mInputConsumer->stopProcessing();
+    }
 }
 
 std::expected<void, status_t> NativeInputEventReceiver2::onKeyEvent(std::unique_ptr<KeyEvent> event,
