@@ -176,7 +176,7 @@ java_library {
     ],
     libs: [
         "framework-minus-apex.ravenwood",
-        "framework-updatable.ravenwood",
+        "framework-modules.ravenwood",
         "hoststubgen-runtime-helper",
         "ravenwood-framework",
         "services.core.ravenwood",
@@ -291,9 +291,9 @@ sh_test_host {
         ":services.core.ravenwood-stats{hoststubgen_services.core_dump.txt}",
         ":services.core.ravenwood-stats{hoststubgen_services.core_keep_all.txt}",
 
-        ":framework-updatable.ravenwood-stats{hoststubgen_framework-updatable_apis.csv}",
-        ":framework-updatable.ravenwood-stats{hoststubgen_framework-updatable_dump.txt}",
-        ":framework-updatable.ravenwood-stats{hoststubgen_framework-updatable_keep_all.txt}",
+        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_apis.csv}",
+        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_dump.txt}",
+        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_keep_all.txt}",
     ],
 }
 
@@ -635,9 +635,9 @@ android_ravenwood_libgroup {
 }
 
 android_ravenwood_libgroup {
-    name: "ravenwood-runtime.framework-updatable",
+    name: "ravenwood-runtime.framework-modules",
     libs: [
-        "framework-updatable.ravenwood",
+        "framework-modules.ravenwood",
     ],
     // Install it along with "ravenwood-runtime".
     install_name: "ravenwood-runtime",
@@ -666,7 +666,7 @@ android_ravenwood_libgroup {
     subruntimes: [
         "ravenwood-runtime.ravenwood-core",
         "ravenwood-runtime.framework-minus-apex",
-        "ravenwood-runtime.framework-updatable",
+        "ravenwood-runtime.framework-modules",
         "ravenwood-runtime.services.core",
     ],
     libs: [
@@ -677,8 +677,6 @@ android_ravenwood_libgroup {
         "icu4j-icutzdata-jarjar",
         "mockito-ravenwood-prebuilt",
         "extended-mockito-wrapper",
-        "framework-updatable-stubs-module_libs_api-for-host",
-        "all-modules-system-stubs-for-host",
     ],
 }
 
