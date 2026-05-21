@@ -375,7 +375,7 @@ TEST_F(PointerControllerTest, updatesSkipScreenshotFlagForTouchSpots) {
 
     // By default sprite is not marked secure
     EXPECT_CALL(*mSpriteController, createSprite).WillOnce(Return(testSpotSprite));
-    EXPECT_CALL(*testSpotSprite, setSkipScreenshot).With(testing::Args<0>(false));
+    EXPECT_CALL(*testSpotSprite, setSkipScreenshot(false));
 
     // Update spots to sync state with sprite
     mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
@@ -384,7 +384,7 @@ TEST_F(PointerControllerTest, updatesSkipScreenshotFlagForTouchSpots) {
 
     // Marking the display to skip screenshot should update sprite as well
     mPointerController->setSkipScreenshotFlagForDisplay(ui::LogicalDisplayId::DEFAULT);
-    EXPECT_CALL(*testSpotSprite, setSkipScreenshot).With(testing::Args<0>(true));
+    EXPECT_CALL(*testSpotSprite, setSkipScreenshot(true));
 
     // Update spots to sync state with sprite
     mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
@@ -393,7 +393,7 @@ TEST_F(PointerControllerTest, updatesSkipScreenshotFlagForTouchSpots) {
 
     // Reset flag and verify again
     mPointerController->clearSkipScreenshotFlags();
-    EXPECT_CALL(*testSpotSprite, setSkipScreenshot).With(testing::Args<0>(false));
+    EXPECT_CALL(*testSpotSprite, setSkipScreenshot(false));
     mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
                                  ui::LogicalDisplayId::DEFAULT);
     testing::Mock::VerifyAndClearExpectations(testSpotSprite.get());
@@ -453,7 +453,7 @@ TEST_P(PointerControllerSkipScreenshotFlagTest, updatesSkipScreenshotFlag) {
     ensureDisplayViewportIsSet(ui::LogicalDisplayId::DEFAULT);
 
     // By default skip screenshot flag is not set for the sprite
-    EXPECT_CALL(*testPointerSprite, setSkipScreenshot).With(testing::Args<0>(false));
+    EXPECT_CALL(*testPointerSprite, setSkipScreenshot(false));
 
     // Update pointer to sync state with sprite
     mPointerController->setPosition(100, 100);
@@ -461,7 +461,7 @@ TEST_P(PointerControllerSkipScreenshotFlagTest, updatesSkipScreenshotFlag) {
 
     // Marking the controller to skip screenshot should update pointer sprite
     mPointerController->setSkipScreenshotFlagForDisplay(ui::LogicalDisplayId::DEFAULT);
-    EXPECT_CALL(*testPointerSprite, setSkipScreenshot).With(testing::Args<0>(true));
+    EXPECT_CALL(*testPointerSprite, setSkipScreenshot(true));
 
     // Update pointer to sync state with sprite
     mPointerController->move(10, 10);
@@ -469,7 +469,7 @@ TEST_P(PointerControllerSkipScreenshotFlagTest, updatesSkipScreenshotFlag) {
 
     // Reset flag and verify again
     mPointerController->clearSkipScreenshotFlags();
-    EXPECT_CALL(*testPointerSprite, setSkipScreenshot).With(testing::Args<0>(false));
+    EXPECT_CALL(*testPointerSprite, setSkipScreenshot(false));
     mPointerController->move(10, 10);
     testing::Mock::VerifyAndClearExpectations(testPointerSprite.get());
 }
