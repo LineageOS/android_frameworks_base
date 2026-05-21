@@ -39,15 +39,43 @@ final class TurnOffWaveformVibratorStep extends AbstractComposedVibratorStep {
      */
     public final boolean isWaveformAlreadyOn;
 
+    /**
+     * Whether there is a silent gap before the next segment to be processed.
+     * If true, this step will turn off the vibrator and then continue the timeline
+     * without consuming any segments.
+     */
+    public final boolean hasGapAfterWaveform;
+
     TurnOffWaveformVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
             long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
             int index, int repeatIteration, long pendingVibratorOffDeadline,
             boolean isWaveformAlreadyOn) {
-        // This step handles silent segments in a waveform sequence.
+        this(conductor, scheduledStartTime, intendedStartTime, vibrator, effect, index,
+                repeatIteration, pendingVibratorOffDeadline, isWaveformAlreadyOn, false);
+    }
+
+    /**
+     * @param hasGapAfterWaveform Whether there is a silent gap before the next segment to be
+     *                            processed. If true, this step will turn off the vibrator and then
+     *                            continue the timeline without consuming any segments.
+     */
+    TurnOffWaveformVibratorStep(
+            VibrationStepConductor conductor,
+            long scheduledStartTime,
+            long intendedStartTime,
+            HalVibrator vibrator,
+            VibrationEffect.Composed effect,
+            int index,
+            int repeatIteration,
+            long pendingVibratorOffDeadline,
+            boolean isWaveformAlreadyOn,
+            boolean hasGapAfterWaveform) {
+        // This step handles silent segments in a waveform sequence or gaps between effects.
         // It has a fixed startTime coming from the timings of the waveform it's playing.
         super(conductor, scheduledStartTime, intendedStartTime, vibrator, effect, index,
                 repeatIteration, pendingVibratorOffDeadline);
         this.isWaveformAlreadyOn = isWaveformAlreadyOn;
+        this.hasGapAfterWaveform = hasGapAfterWaveform;
     }
 
     @NonNull
@@ -55,16 +83,26 @@ final class TurnOffWaveformVibratorStep extends AbstractComposedVibratorStep {
     public List<Step> play() {
         Trace.traceBegin(Trace.TRACE_TAG_VIBRATOR, "TurnOffWaveformVibratorStep");
         try {
+            if (isWaveformAlreadyOn) {
+                // Vibrator is still potentially ON, so turn it off for this silent gap.
+                if (VibrationThread.DEBUG) {
+                    Slog.d(
+                            VibrationThread.TAG,
+                            "TurnOffWaveformVibratorStep: turning off vibrator " + getVibratorId());
+                }
+                stopVibrating();
+            }
+
+            if (hasGapAfterWaveform) {
+                return nextSteps(getStartTime(), /* segmentsPlayed= */ 0,
+                        /* isWaveformAlreadyOn= */ false);
+            }
+
             VibrationEffectSegment segment = effect.getSegments().get(segmentIndex);
             if (!(segment instanceof StepSegment stepSegment)) {
                 Slog.w(VibrationThread.TAG,
                         "Ignoring wrong segment for a TurnOffWaveformVibratorStep: " + segment);
                 return skipStep(getStartTime());
-            }
-
-            if (isWaveformAlreadyOn) {
-                // Vibrator is still potentially ON, so turn it off for this silent gap.
-                stopVibrating();
             }
 
             long nextScheduledStartTime = getStartTime() + stepSegment.getDuration();

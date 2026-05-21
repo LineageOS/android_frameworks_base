@@ -197,6 +197,18 @@ final class VibrationStepConductor {
             nextStepTimeline = new StepTimeline(scheduledStartTime, /* intendedStartTime= */ 0);
         }
 
+        // If the vibrator is still ON from a previous waveform segment, and there is a silent
+        // gap before the next scheduled segment, we need to explicitly turn off the vibrator
+        // during the gap.
+        if (isWaveformAlreadyOn && nextStepTimeline.scheduledStartTime > scheduledStartTime) {
+            // We pass hasGapAfterWaveform = true to indicate that it should just turn off and
+            // wait for the gap duration without consuming the next segment.
+            return new TurnOffWaveformVibratorStep(this, scheduledStartTime,
+                    scheduledStartTime, vibrator, effect, segmentIndex, repeatIteration,
+                    pendingVibratorOffDeadline, /* isWaveformAlreadyOn= */ true,
+                    /* hasGapAfterWaveform= */ true);
+        }
+
         VibrationEffectSegment segment = effect.getSegments().get(segmentIndex);
         if (segment instanceof PrebakedSegment) {
             return new PerformPrebakedVibratorStep(this, nextStepTimeline.scheduledStartTime,
