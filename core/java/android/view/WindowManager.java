@@ -61,6 +61,7 @@ import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutPa
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.RENDERING_HINTS;
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.ROTATION_ANIMATION;
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.SCREEN_BRIGHTNESS;
+import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.SCREEN_BRIGHTNESS_UNIT;
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.SOFT_INPUT_MODE;
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.SUBTREE_SYSTEM_UI_VISIBILITY_FLAGS;
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.SYSTEM_UI_VISIBILITY_FLAGS;
@@ -73,6 +74,7 @@ import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutPa
 import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.Y;
 
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
+import static com.android.server.display.feature.flags.Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT;
 
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
@@ -107,6 +109,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -4237,6 +4240,14 @@ public interface WindowManager extends ViewManager {
         public float screenBrightness = BRIGHTNESS_OVERRIDE_NONE;
 
         /**
+         * The unit of {@link #screenBrightness}.
+         * If not set, the default is {@link DisplayManager#BRIGHTNESS_UNIT_RAW}.
+         */
+        @FlaggedApi(FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+        @DisplayManager.BrightnessUnit
+        public int screenBrightnessUnit = DisplayManager.BRIGHTNESS_UNIT_RAW;
+
+        /**
          * This can be used to override the standard behavior of the button and
          * keyboard backlights.  A value of less than 0, the default, means to
          * use the standard backlight behavior.  0 to 1 adjusts the brightness
@@ -5540,6 +5551,7 @@ public interface WindowManager extends ViewManager {
             out.writeFloat(dimAmount);
             out.writeLong(dimColor);
             out.writeFloat(screenBrightness);
+            out.writeInt(screenBrightnessUnit);
             out.writeFloat(buttonBrightness);
             out.writeInt(rotationAnimation);
             out.writeStrongBinder(token);
@@ -5620,6 +5632,7 @@ public interface WindowManager extends ViewManager {
             dimAmount = in.readFloat();
             dimColor = in.readLong();
             screenBrightness = in.readFloat();
+            screenBrightnessUnit = in.readInt();
             buttonBrightness = in.readFloat();
             rotationAnimation = in.readInt();
             token = in.readStrongBinder();
@@ -5838,6 +5851,10 @@ public interface WindowManager extends ViewManager {
             }
             if (screenBrightness != o.screenBrightness) {
                 screenBrightness = o.screenBrightness;
+                changes |= SCREEN_BRIGHTNESS_CHANGED;
+            }
+            if (screenBrightnessUnit != o.screenBrightnessUnit) {
+                screenBrightnessUnit = o.screenBrightnessUnit;
                 changes |= SCREEN_BRIGHTNESS_CHANGED;
             }
             if (buttonBrightness != o.buttonBrightness) {
@@ -6131,6 +6148,8 @@ public interface WindowManager extends ViewManager {
             if (screenBrightness != BRIGHTNESS_OVERRIDE_NONE) {
                 sb.append(" sbrt=");
                 sb.append(screenBrightness);
+                sb.append(" sbrtUnit=");
+                sb.append(DisplayManager.brightnessUnitToString(screenBrightnessUnit));
             }
             if (buttonBrightness != BRIGHTNESS_OVERRIDE_NONE) {
                 sb.append(" bbrt=");
@@ -6303,6 +6322,7 @@ public interface WindowManager extends ViewManager {
             proto.write(WINDOW_ANIMATIONS, windowAnimations);
             proto.write(ALPHA, alpha);
             proto.write(SCREEN_BRIGHTNESS, screenBrightness);
+            proto.write(SCREEN_BRIGHTNESS_UNIT, screenBrightnessUnit);
             proto.write(BUTTON_BRIGHTNESS, buttonBrightness);
             proto.write(ROTATION_ANIMATION, rotationAnimation);
             proto.write(PREFERRED_REFRESH_RATE, preferredRefreshRate);

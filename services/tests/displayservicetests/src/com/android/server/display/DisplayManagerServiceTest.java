@@ -179,6 +179,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
 import com.android.internal.app.IBatteryStats;
+import com.android.internal.display.BrightnessUtils;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.internal.util.test.FakeSettingsProviderRule;
@@ -5585,8 +5586,11 @@ public class DisplayManagerServiceTest {
     public void testSetBrightnessByUnit_unitPercentage_invalidValue_shouldThrowException() {
         mPermissionEnforcer.grant(WRITE_SETTINGS);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        initDisplayPowerController(localService);
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, -1,
                         BRIGHTNESS_UNIT_PERCENTAGE));
@@ -5599,23 +5603,28 @@ public class DisplayManagerServiceTest {
     @DisableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
     public void testGetBrightnessByUnit_invalidUnit_shouldThrowException() {
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        initDisplayPowerController(localService);
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.getBrightnessByUnit(Display.DEFAULT_DISPLAY,
                         BRIGHTNESS_UNIT_RAW));
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
     public void testSetBrightnessByUnit_invalidUnit_shouldThrowException() {
         mPermissionEnforcer.grant(WRITE_SETTINGS);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        initDisplayPowerController(localService);
         assertThrows(IllegalArgumentException.class,
-                () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, 0.3f,
-                        BRIGHTNESS_UNIT_RAW));
+                () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY,
+                        0.3f, /* unit= */ 100));
     }
 
     @Test
@@ -5626,6 +5635,138 @@ public class DisplayManagerServiceTest {
         assertThrows(SecurityException.class,
                 () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, 0.3f,
                         BRIGHTNESS_UNIT_PERCENTAGE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+    public void testBrightnessOverrideFromWindowManager() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        mDisplayManager.windowManagerAndInputReady();
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+
+        // 1st display - unit nits
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(mDisplayManager,
+                new float[]{60f}, Display.TYPE_INTERNAL);
+        displayDevice.mDisplayDeviceConfig = mMockDisplayDeviceConfig;
+        when(mMockDisplayDeviceConfig.isAutoBrightnessAvailable()).thenReturn(true);
+        when(mMockDisplayDeviceConfig.getNits()).thenReturn(new float[]{0, 1300});
+        when(mMockDisplayDeviceConfig.getBrightness()).thenReturn(new float[]{0, 1});
+        when(mMockDisplayDeviceConfig.getAutoBrightnessBrighteningLevelsLux(anyInt(),
+                anyInt())).thenReturn(new float[]{0, 1000});
+        when(mMockDisplayDeviceConfig.getAutoBrightnessBrighteningLevelsNits()).thenReturn(
+                new float[]{100, 500});
+        int displayId = getDisplayIdForDisplayDevice(mDisplayManager, displayManagerBinderService,
+                displayDevice);
+
+        // 2nd display - unit percentage
+        FakeDisplayDevice displayDevice2 = createFakeDisplayDevice(mDisplayManager,
+                new float[]{60f});
+        int displayId2 = getDisplayIdForDisplayDevice(mDisplayManager, displayManagerBinderService,
+                displayDevice2);
+
+        // 3rd display - unit raw
+        FakeDisplayDevice displayDevice3 = createFakeDisplayDevice(mDisplayManager,
+                new float[]{60f});
+        int displayId3 = getDisplayIdForDisplayDevice(mDisplayManager, displayManagerBinderService,
+                displayDevice3);
+
+        // Initialize DPCs
+        initDisplayPowerController(localService);
+        DisplayManagerInternal.DisplayPowerRequest dpr =
+                new DisplayManagerInternal.DisplayPowerRequest();
+        localService.requestPowerState(displayId, dpr,
+                /* waitForNegativeProximity= */ false);
+        localService.requestPowerState(displayId2, dpr, /* waitForNegativeProximity= */ false);
+        localService.requestPowerState(displayId3, dpr, /* waitForNegativeProximity= */ false);
+
+        // Set initial brightness
+        mPermissionEnforcer.grant(CONTROL_DISPLAY_BRIGHTNESS);
+        float defaultBrightness = 0;
+        displayManagerBinderService.setBrightness(displayId, defaultBrightness);
+        displayManagerBinderService.setBrightness(displayId2, defaultBrightness);
+        displayManagerBinderService.setBrightness(displayId3, defaultBrightness);
+        mPermissionEnforcer.revoke(CONTROL_DISPLAY_BRIGHTNESS);
+        flushHandlers();
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId2)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId3)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+
+        // Override
+        SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> brightnessOverrides =
+                new SparseArray<>();
+        brightnessOverrides.put(displayId,
+                new DisplayManagerInternal.DisplayBrightnessOverrideRequest(/* brightness= */ 200,
+                        "test", BRIGHTNESS_UNIT_NITS));
+        brightnessOverrides.put(displayId2,
+                new DisplayManagerInternal.DisplayBrightnessOverrideRequest(/* brightness= */ 23,
+                        "test", BRIGHTNESS_UNIT_PERCENTAGE));
+        brightnessOverrides.put(displayId3,
+                new DisplayManagerInternal.DisplayBrightnessOverrideRequest(
+                        /* brightness= */ 0.115f, "test", BRIGHTNESS_UNIT_RAW));
+        localService.setScreenBrightnessOverrideFromWindowManager(brightnessOverrides);
+        flushHandlers();
+
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId)).isWithin(
+                FLOAT_TOLERANCE).of(200f / 1300);
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId2)).isWithin(
+                FLOAT_TOLERANCE).of(BrightnessUtils.convertGammaToLinear(23f / 100));
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId3)).isWithin(
+                FLOAT_TOLERANCE).of(0.115f);
+
+        // Clear overrides
+        localService.setScreenBrightnessOverrideFromWindowManager(new SparseArray<>());
+        flushHandlers();
+
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId2)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+        expect.that(mDisplayManager.getCurrentScreenBrightness(displayId3)).isWithin(
+                FLOAT_TOLERANCE).of(defaultBrightness);
+    }
+
+    @Test
+    public void testBrightnessOverrideFromWindowManager_invalidValue() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.windowManagerAndInputReady();
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        initDisplayPowerController(localService);
+
+        SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> brightnessOverrides =
+                new SparseArray<>();
+        brightnessOverrides.put(Display.DEFAULT_DISPLAY,
+                new DisplayManagerInternal.DisplayBrightnessOverrideRequest(/* brightness= */ 101,
+                        "test", BRIGHTNESS_UNIT_PERCENTAGE));
+        assertThrows(IllegalArgumentException.class,
+                () -> localService.setScreenBrightnessOverrideFromWindowManager(
+                        brightnessOverrides));
+    }
+
+    @Test
+    public void testBrightnessOverrideFromWindowManager_invalidUnit() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.windowManagerAndInputReady();
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        initDisplayPowerController(localService);
+
+        SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> brightnessOverrides =
+                new SparseArray<>();
+        brightnessOverrides.put(Display.DEFAULT_DISPLAY,
+                new DisplayManagerInternal.DisplayBrightnessOverrideRequest(/* brightness= */ 23,
+                        "test", /* brightnessUnit= */ 100));
+        assertThrows(IllegalArgumentException.class,
+                () -> localService.setScreenBrightnessOverrideFromWindowManager(
+                        brightnessOverrides));
     }
 
     @Test

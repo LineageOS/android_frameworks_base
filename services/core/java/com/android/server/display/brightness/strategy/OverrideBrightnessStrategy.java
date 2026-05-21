@@ -16,11 +16,12 @@
 
 package com.android.server.display.brightness.strategy;
 
-import android.hardware.display.DisplayManagerInternal;
+import android.annotation.Nullable;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
 import android.os.PowerManager;
 
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.BrightnessUtils;
 import com.android.server.display.brightness.StrategyExecutionRequest;
@@ -82,14 +83,13 @@ public class OverrideBrightnessStrategy implements DisplayBrightnessStrategy {
     /**
      * Updates the brightness override from WindowManager.
      *
-     * @param request The request to override the brightness
+     * @param request The request to override the brightness. If null, the override is removed.
      * @return whether this request will result in a change of the brightness
      */
-    public boolean updateWindowManagerBrightnessOverride(
-            DisplayManagerInternal.DisplayBrightnessOverrideRequest request) {
+    public boolean updateWindowManagerBrightnessOverride(@Nullable BrightnessOverride request) {
         float newBrightness = request == null
-                ? PowerManager.BRIGHTNESS_INVALID_FLOAT : request.brightness;
-        mWindowManagerBrightnessOverrideTag = request == null ? null : request.tag;
+                ? PowerManager.BRIGHTNESS_INVALID_FLOAT : request.brightness();
+        mWindowManagerBrightnessOverrideTag = request == null ? null : request.tag();
 
         if (floatEquals(newBrightness, mWindowManagerBrightnessOverride)) {
             return false;

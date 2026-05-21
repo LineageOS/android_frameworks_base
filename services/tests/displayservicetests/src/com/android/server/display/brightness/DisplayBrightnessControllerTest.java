@@ -194,9 +194,7 @@ public final class DisplayBrightnessControllerTest {
 
     @Test
     public void updateWindowManagerBrightnessOverride() {
-        var request = new DisplayManagerInternal.DisplayBrightnessOverrideRequest();
-        request.brightness = 0.4f;
-        request.tag = "cts";
+        var request = new BrightnessOverride(/* brightness= */ 0.4f, "cts");
         OverrideBrightnessStrategy overrideBrightnessStrategy = mock(
                 OverrideBrightnessStrategy.class);
         when(mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()).thenReturn(

@@ -112,7 +112,6 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
-import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
@@ -956,12 +955,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
         if (w.isDrawn() || (w.mActivityRecord != null && w.mActivityRecord.firstWindowDrawn
                 && w.mActivityRecord.isVisibleRequested())) {
-            if (!syswin && w.mAttrs.screenBrightness >= PowerManager.BRIGHTNESS_MIN
-                    && w.mAttrs.screenBrightness <= PowerManager.BRIGHTNESS_MAX
+            if (!syswin
+                    && DisplayManagerInternal.isValidBrightnessValue(
+                            w.mAttrs.screenBrightness,
+                            w.mAttrs.screenBrightnessUnit)
                     && !mDisplayBrightnessOverrides.contains(w.getDisplayId())) {
-                var brightnessOverride = new DisplayBrightnessOverrideRequest();
-                brightnessOverride.brightness = w.mAttrs.screenBrightness;
-                brightnessOverride.tag = w.getWindowTag();
+                var brightnessOverride = new DisplayBrightnessOverrideRequest(
+                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit);
                 mDisplayBrightnessOverrides.put(w.getDisplayId(), brightnessOverride);
             }
 

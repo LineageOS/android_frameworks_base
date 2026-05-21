@@ -16,6 +16,10 @@
 
 package android.hardware.display;
 
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
+
 import android.annotation.FloatRange;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -59,6 +63,23 @@ public abstract class DisplayManagerInternal {
 
     /** Refresh rate should be limited when High Brightness Mode is active. */
     public static final int REFRESH_RATE_LIMIT_HIGH_BRIGHTNESS_MODE = 1;
+
+    /**
+     * Checks whether the brightness is within the valid brightness range.
+     */
+    public static boolean isValidBrightnessValue(float value,
+            @DisplayManager.BrightnessUnit int unit) {
+        if (Float.isNaN(value)) {
+            return false;
+        }
+        return switch (unit) {
+            case BRIGHTNESS_UNIT_PERCENTAGE -> value >= 0 && value <= 100;
+            case BRIGHTNESS_UNIT_NITS -> value >= 0;
+            case BRIGHTNESS_UNIT_RAW ->
+                    value >= PowerManager.BRIGHTNESS_MIN && value <= PowerManager.BRIGHTNESS_MAX;
+            default -> throw new IllegalArgumentException("Invalid brightness unit: " + unit);
+        };
+    }
 
     /**
      * Called by the power manager to initialize power management facilities.
@@ -610,14 +631,16 @@ public abstract class DisplayManagerInternal {
 
     /**
      * Describes a request for overriding the brightness of a single display.
+     *
+     * @param brightness     An override of the screen brightness. Set to
+     *                       {@link PowerManager#BRIGHTNESS_INVALID} if there's no override.
+     * @param tag            Tag used to identify the app window requesting the brightness override.
+     * @param brightnessUnit The unit of the brightness override.
      */
-    public static class DisplayBrightnessOverrideRequest {
-        // An override of the screen brightness.
-        // Set to PowerManager.BRIGHTNESS_INVALID if there's no override.
-        public float brightness = PowerManager.BRIGHTNESS_INVALID_FLOAT;
-
-        // Tag used to identify the app window requesting the brightness override.
-        public CharSequence tag;
+    public record DisplayBrightnessOverrideRequest(
+            float brightness,
+            CharSequence tag,
+            @DisplayManager.BrightnessUnit int brightnessUnit) {
     }
 
     /**

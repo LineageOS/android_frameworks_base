@@ -57360,6 +57360,7 @@ package android.view {
     field public float preferredRefreshRate;
     field public int rotationAnimation;
     field public float screenBrightness;
+    field @FlaggedApi("com.android.server.display.feature.flags.layout_params_brightness_unit") public int screenBrightnessUnit;
     field public int screenOrientation;
     field public int softInputMode;
     field @Deprecated public int systemUiVisibility;

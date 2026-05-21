@@ -30,6 +30,7 @@ import static com.android.server.display.TestUtilsKt.createSensorEvent;
 import static com.android.server.display.config.DisplayDeviceConfigTestUtilsKt.createSensorData;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,7 +52,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import android.app.ActivityManager;
 import android.content.Context;
 import android.content.res.Resources;
 import android.hardware.Sensor;
@@ -90,6 +90,7 @@ import com.android.server.LocalServices;
 import com.android.server.am.BatteryStatsService;
 import com.android.server.display.RampAnimator.DualRampAnimator;
 import com.android.server.display.brightness.BrightnessEvent;
+import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.clamper.BrightnessClamperController;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.DisplayDeviceData;
@@ -97,6 +98,7 @@ import com.android.server.display.brightness.strategy.AutoBrightnessFallbackStra
 import com.android.server.display.brightness.strategy.AutomaticBrightnessStrategy;
 import com.android.server.display.brightness.strategy.DozeBrightnessStrategy;
 import com.android.server.display.brightness.strategy.FallbackBrightnessStrategy;
+import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.HighBrightnessModeData;
@@ -2551,13 +2553,23 @@ public final class DisplayPowerControllerTest {
         mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
         advanceTime(1);  // Run updatePowerState
 
-        var dbor = new DisplayManagerInternal.DisplayBrightnessOverrideRequest();
-        dbor.brightness = OVERRIDE_BRIGHTNESS;
+        var dbor = new BrightnessOverride(OVERRIDE_BRIGHTNESS, "test");
         mHolder.dpc.setBrightnessOverrideRequest(dbor);
         advanceTime(1);  // Process the WM brightness override request
 
         verify(mHolder.animator).animateTo(eq(OVERRIDE_BRIGHTNESS), anyFloat(), anyFloat(),
                 eq(false), anyFloat());
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof OverrideBrightnessStrategy);
+
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(OVERRIDE_BRIGHTNESS);
+        when(mHolder.displayPowerState.getSdrScreenBrightness()).thenReturn(OVERRIDE_BRIGHTNESS);
+
+        // Clear the request
+        mHolder.dpc.setBrightnessOverrideRequest(null);
+        advanceTime(1);  // Process the WM brightness override request
+
+        verify(mHolder.animator).animateTo(eq(0f), anyFloat(), anyFloat(), eq(false), anyFloat());
+        assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof OverrideBrightnessStrategy);
     }
 
     @Test

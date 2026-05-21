@@ -25,6 +25,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.Display.DEFAULT_DISPLAY;
+import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.window.DisplayAreaOrganizer.FEATURE_VENDOR_FIRST;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
@@ -80,6 +81,8 @@ import android.content.pm.UserProperties;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.DisplayManagerInternal;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -3029,5 +3032,55 @@ public class RootWindowContainerTests extends WindowTestsBase {
         aInfo.applicationInfo.packageName =
                 primaryHome ? "fakeHomePackage" : "fakeSecondaryHomePackage";
         return  aInfo;
+    }
+
+    @Test
+    public void testWindowManagerBrightnessOverride() {
+        final WindowState w = newWindowBuilder("window", TYPE_BASE_APPLICATION).build();
+        makeWindowVisibleAndDrawn(w);
+        clearInvocations(mWm.mDisplayManagerInternal);
+        w.mAttrs.screenBrightness = 50f;
+        w.mAttrs.screenBrightnessUnit = DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+
+        mWm.mRoot.performSurfacePlacement();
+        waitHandlerIdle(mWm.mH);
+
+        final ArgumentCaptor<SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest>>
+                captor = ArgumentCaptor.forClass(SparseArray.class);
+        verify(mWm.mDisplayManagerInternal).setScreenBrightnessOverrideFromWindowManager(
+                captor.capture());
+
+        final SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> overrides =
+                captor.getValue();
+        assertNotNull(overrides);
+        assertEquals(1, overrides.size());
+        final DisplayManagerInternal.DisplayBrightnessOverrideRequest request = overrides.valueAt(
+                0);
+        assertEquals(w.getDisplayId(), overrides.keyAt(0));
+        assertEquals(50f, request.brightness(), 0f);
+        assertEquals(w.getWindowTag().toString(), request.tag().toString());
+        assertEquals(DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE, request.brightnessUnit());
+    }
+
+    @Test
+    public void testWindowManagerBrightnessOverrideInvalidValue() {
+        final WindowState w = newWindowBuilder("window", TYPE_BASE_APPLICATION).build();
+        makeWindowVisibleAndDrawn(w);
+        clearInvocations(mWm.mDisplayManagerInternal);
+        w.mAttrs.screenBrightness = 150f; // Invalid for percentage
+        w.mAttrs.screenBrightnessUnit = DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+
+        mWm.mRoot.performSurfacePlacement();
+        waitHandlerIdle(mWm.mH);
+
+        final ArgumentCaptor<SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest>>
+                captor = ArgumentCaptor.forClass(SparseArray.class);
+        verify(mWm.mDisplayManagerInternal).setScreenBrightnessOverrideFromWindowManager(
+                captor.capture());
+
+        final SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> overrides =
+                captor.getValue();
+        assertNotNull(overrides);
+        assertEquals(0, overrides.size());
     }
 }

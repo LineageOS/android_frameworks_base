@@ -47,7 +47,6 @@ import android.hardware.display.AmbientBrightnessDayStats;
 import android.hardware.display.BrightnessChangeEvent;
 import android.hardware.display.BrightnessConfiguration;
 import android.hardware.display.BrightnessInfo;
-import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayManagerInternal.DisplayOffloadSession;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerCallbacks;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
@@ -91,6 +90,7 @@ import com.android.server.LockGuard;
 import com.android.server.am.BatteryStatsService;
 import com.android.server.display.RampAnimator.DualRampAnimator;
 import com.android.server.display.brightness.BrightnessEvent;
+import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.BrightnessUtils;
 import com.android.server.display.brightness.DisplayBrightnessController;
@@ -816,8 +816,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         }
     }
 
-    public void setBrightnessOverrideRequest(
-            DisplayManagerInternal.DisplayBrightnessOverrideRequest request) {
+    public void setBrightnessOverrideRequest(@Nullable BrightnessOverride request) {
         Message msg = mHandler.obtainMessage(MSG_SET_WINDOW_MANAGER_BRIGHTNESS_OVERRIDE, request);
         mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
     }
@@ -2446,8 +2445,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         return mDisplayBrightnessController.getScreenBrightnessSettingConstrained();
     }
 
-    public float getCurrentScreenBrightness() {
-        return mDisplayBrightnessController.getCurrentBrightness();
+    @VisibleForTesting
+    float getCurrentScreenBrightness() {
+        return mTempBrightnessEvent.getBrightness();
     }
 
     public float getDozeBrightnessForOffload() {
@@ -2907,7 +2907,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
 
                 case MSG_SET_WINDOW_MANAGER_BRIGHTNESS_OVERRIDE:
                     if (mDisplayBrightnessController.updateWindowManagerBrightnessOverride(
-                            (DisplayManagerInternal.DisplayBrightnessOverrideRequest) msg.obj)) {
+                            (BrightnessOverride) msg.obj)) {
                         updatePowerState();
                     }
                     break;
