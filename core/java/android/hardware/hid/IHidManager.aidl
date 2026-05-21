@@ -16,9 +16,8 @@
 
 package android.hardware.hid;
 
-import android.hardware.hid.AidlReport;
 import android.hardware.hid.HidDeviceInfo;
-import android.hardware.hid.HidDevicePermission;
+import android.hardware.hid.AidlReport;
 import android.hardware.hid.IHidDeviceListener;
 
 /** @hide */
@@ -69,12 +68,4 @@ interface IHidManager {
     /** Sends an output report to a HID device. */
     @PermissionManuallyEnforced
     void sendOutputReport(in HidDeviceInfo info, in AidlReport report);
-
-    /** Returns a list of all composite permission keys granted to the given packageName. */
-    @PermissionManuallyEnforced
-    List<HidDevicePermission> getGrantedPermissions(String packageName);
-
-    /** Updates (grants or revokes) permission for a device represented by its permission profile. */
-    @PermissionManuallyEnforced
-    void updatePermission(in HidDevicePermission permission, boolean granted);
 }
