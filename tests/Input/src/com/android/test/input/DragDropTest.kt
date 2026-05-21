@@ -507,7 +507,6 @@ class DragDropTest {
                 verifier.assertReceivedKey(withKeyAction(KeyEvent.ACTION_DOWN))
             }
         }
-        uiAutomation.syncInputTransactions()
     }
 
     private fun releaseKeys(metaState: Int, keyboard: UinputKeyboard) {
