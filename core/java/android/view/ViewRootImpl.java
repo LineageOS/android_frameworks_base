@@ -10857,6 +10857,8 @@ public final class ViewRootImpl implements ViewParent,
         if (mTraversalScheduled) {
             writer.println(innerPrefix + " (barrier=" + mTraversalBarrier + ")");
         }
+        writer.println(innerPrefix + "mIsInTraversal=" + mIsInTraversal);
+        writer.println(innerPrefix + "mWillDrawSoon=" + mWillDrawSoon);
         writer.println(innerPrefix + "mReportNextDraw=" + mReportNextDraw);
         if (mReportNextDraw) {
             writer.println(innerPrefix + " (reason=" + mLastReportNextDrawReason + ")");
@@ -10883,9 +10885,9 @@ public final class ViewRootImpl implements ViewParent,
         writer.println(innerPrefix + "mIsAmbientMode="  + mIsAmbientMode);
         writer.println(innerPrefix + "mUnbufferedInputSource="
                 + Integer.toHexString(mUnbufferedInputSource));
-        writer.println(innerPrefix + "mIsHardwareRendererOutputDisabled"
+        writer.println(innerPrefix + "mIsHardwareRendererOutputDisabled="
                 + mIsHardwareRendererOutputDisabled);
-        writer.println(innerPrefix + "mIsDisablingViewAnimationsRequested"
+        writer.println(innerPrefix + "mIsDisablingViewAnimationsRequested="
                 + mIsDisablingViewAnimationsRequested);
         if (mAttachInfo != null) {
             writer.print(innerPrefix + "mAttachInfo= ");
