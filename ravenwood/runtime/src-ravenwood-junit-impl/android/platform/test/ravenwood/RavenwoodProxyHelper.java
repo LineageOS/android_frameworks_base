@@ -167,6 +167,9 @@ public class RavenwoodProxyHelper {
     private record DelegateInvocationHandler(Object impl) implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (impl == null) {
+                return sNotImplementedHandler.invoke(proxy, method, args);
+            }
             try {
                 Method real = impl.getClass().getDeclaredMethod(method.getName(),
                         method.getParameterTypes());
