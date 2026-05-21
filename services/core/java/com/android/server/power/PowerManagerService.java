@@ -31,8 +31,6 @@ import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
 import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.wakefulnessToString;
-import static android.service.dreams.Flags.dreamsV2;
-import static android.service.dreams.Flags.napWhenDreamEnabled;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
@@ -374,6 +372,7 @@ public final class PowerManagerService extends SystemService
 
     private final InattentiveSleepWarningController mInattentiveSleepWarningOverlayController;
     private final AmbientDisplaySuppressionController mAmbientDisplaySuppressionController;
+    private final PowerManagerDreamPolicy mDreamPolicy;
 
     @SystemServerLock(LockGuard.INDEX_POWER)
     private final Object mLock = LockGuard.installNewLock(LockGuard.INDEX_POWER);
@@ -495,9 +494,6 @@ public final class PowerManagerService extends SystemService
     // The current battery level percentage.
     private int mBatteryLevel;
 
-    // The amount of battery drained while the device has been in a dream state.
-    private int mDreamsBatteryLevelDrain;
-
     // True if updatePowerStateLocked() is already in progress.
     // TODO(b/215518989): Remove this once transactions are in place
     private boolean mUpdatePowerStateInProgress;
@@ -532,14 +528,6 @@ public final class PowerManagerService extends SystemService
     @GuardedBy("mEnhancedDischargeTimeLock")
     private boolean mEnhancedDischargePredictionIsPersonalized;
 
-    // The current dock state.
-    private int mDockState = Intent.EXTRA_DOCK_STATE_UNDOCKED;
-
-    /**
-     * Whether the device is upright and stationary.
-     */
-    private boolean mDevicePostured;
-
     // True to decouple auto-suspend mode from the display state.
     private boolean mDecoupleHalAutoSuspendModeFromDisplayConfig;
 
@@ -554,60 +542,6 @@ public final class PowerManagerService extends SystemService
 
     // True if the device should suspend when the screen is off due to proximity.
     private boolean mSuspendWhenScreenOffDueToProximityConfig;
-
-    // True if dreams are supported on this device.
-    private boolean mDreamsSupportedConfig;
-
-    // Default value for dreams enabled
-    private boolean mDreamsEnabledByDefaultConfig;
-
-    // Default value for dreams activate-on-sleep
-    private boolean mDreamsActivatedOnSleepByDefaultConfig;
-
-    // Default value for dreams activate-on-dock
-    private boolean mDreamsActivatedOnDockByDefaultConfig;
-
-    /** Default value for whether dreams are activated when postured (stationary + upright) */
-    private boolean mDreamsActivatedWhilePosturedByDefaultConfig;
-
-    /** Default value for whether dreams should only be activated while wireless charging. */
-    private boolean mDreamsActivatedOnlyWhileWirelessChargingConfig;
-
-    private boolean mSupportDreamWirelessChargingRestriction;
-
-    // True if dreams can run while not plugged in.
-    private boolean mDreamsEnabledOnBatteryConfig;
-
-    // Minimum battery level to allow dreaming when powered.
-    // Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelMinimumWhenPoweredConfig;
-
-    // Minimum battery level to allow dreaming when not powered.
-    // Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelMinimumWhenNotPoweredConfig;
-
-    // If the battery level drops by this percentage and the user activity timeout
-    // has expired, then assume the device is receiving insufficient current to charge
-    // effectively and terminate the dream.  Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelDrainCutoffConfig;
-
-    // Whether dreams should be disabled when ambient mode is suppressed.
-    private boolean mDreamsDisabledByAmbientModeSuppressionConfig;
-
-    // True if dreams are enabled by the user.
-    private boolean mDreamsEnabledSetting;
-
-    // True if dreams should be activated on sleep.
-    private boolean mDreamsActivateOnSleepSetting;
-
-    // True if dreams should be activated on dock.
-    private boolean mDreamsActivateOnDockSetting;
-
-    /** Whether dreams should be activated when device is postured (stationary and upright) */
-    private boolean mDreamsActivateWhilePosturedSetting;
-
-    /** True if dreams should only be activated while wireless charging. */
-    private boolean mDreamsOnlyWhileWirelessChargingSetting;
 
     // True if doze should not be started until after the screen off transition.
     private boolean mDozeAfterScreenOff;
@@ -740,9 +674,6 @@ public final class PowerManagerService extends SystemService
     // but the DreamService has not yet been told to start (it's an async process).
     private boolean mDozeStartInProgress;
 
-    // Whether to keep dreaming when the device is unplugging.
-    private boolean mKeepDreamingWhenUnplugging;
-
     // Whether to globally force disable wakelocks.
     @GuardedBy("mLock")
     private boolean mGlobalForceDisableWakelocks;
@@ -770,7 +701,7 @@ public final class PowerManagerService extends SystemService
         @Override
         public void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
             synchronized (mLock) {
-                mKeepDreamingWhenUnplugging = keepDreaming;
+                mDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
             }
         }
 
@@ -1323,6 +1254,12 @@ public final class PowerManagerService extends SystemService
 
         mScreenTimeoutConstants = new ScreenTimeoutConstants();
         mPowerGroupWakefulnessChangeListener = new PowerGroupWakefulnessChangeListener();
+        mDreamPolicy = new PowerManagerDreamPolicy(new PowerManagerDreamPolicy.Injector() {
+            @Override
+            public boolean isAmbientDisplaySuppressed() {
+                return mAmbientDisplaySuppressionController.isSuppressed();
+            }
+        });
 
         mUseAutoSuspend = mContext.getResources().getBoolean(com.android.internal.R.bool
                 .config_useAutoSuspend);
@@ -1657,6 +1594,7 @@ public final class PowerManagerService extends SystemService
     void readConfigurationLocked() {
         final Resources resources = mContext.getResources();
 
+        mDreamPolicy.readConfigurationLocked(resources);
         mDecoupleHalAutoSuspendModeFromDisplayConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_powerDecoupleAutoSuspendModeFromDisplay);
         mDecoupleHalInteractiveModeFromDisplayConfig = resources.getBoolean(
@@ -1670,30 +1608,6 @@ public final class PowerManagerService extends SystemService
         mScreenTimeoutConstants.readConfigLocked(mContext);
         mAttentiveWarningDurationConfig = resources.getInteger(
                 com.android.internal.R.integer.config_attentiveWarningDuration);
-        mDreamsSupportedConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsSupported);
-        mDreamsEnabledByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledByDefault);
-        mDreamsActivatedOnSleepByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnSleepByDefault);
-        mDreamsActivatedOnDockByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnDockByDefault);
-        mDreamsActivatedWhilePosturedByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnPosturedByDefault);
-        mDreamsActivatedOnlyWhileWirelessChargingConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_onlyDreamWhenWirelessChargingDefault);
-        mSupportDreamWirelessChargingRestriction = resources.getBoolean(
-                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction);
-        mDreamsEnabledOnBatteryConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledOnBattery);
-        mDreamsBatteryLevelMinimumWhenPoweredConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenPowered);
-        mDreamsBatteryLevelMinimumWhenNotPoweredConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenNotPowered);
-        mDreamsBatteryLevelDrainCutoffConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelDrainCutoff);
-        mDreamsDisabledByAmbientModeSuppressionConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig);
         mDozeAfterScreenOff = resources.getBoolean(
                 com.android.internal.R.bool.config_dozeAfterScreenOffByDefault);
         mBrightWhenDozingConfig = resources.getBoolean(
@@ -1706,26 +1620,7 @@ public final class PowerManagerService extends SystemService
     private void updateSettingsLocked() {
         final ContentResolver resolver = mContext.getContentResolver();
 
-        mDreamsEnabledSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ENABLED,
-                mDreamsEnabledByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateOnSleepSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP,
-                mDreamsActivatedOnSleepByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateOnDockSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK,
-                mDreamsActivatedOnDockByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateWhilePosturedSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
-                mDreamsActivatedWhilePosturedByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsOnlyWhileWirelessChargingSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING,
-                mDreamsActivatedOnlyWhileWirelessChargingConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
+        mDreamPolicy.updateSettingsLocked(resolver);
         mScreenTimeoutConstants.updateSettingsLocked(mContext);
         mStayOnWhilePluggedInSetting = Settings.Global.getInt(resolver,
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
@@ -2924,8 +2819,10 @@ public final class PowerManagerService extends SystemService
             final int oldBatteryLevel = mBatteryLevel;
             mBatteryLevel = mBatteryManagerInternal.getBatteryLevel();
             mBatteryLevelLow = mBatteryManagerInternal.getBatteryLevelLow();
-            final boolean isOverheat = mBatteryManagerInternal.getBatteryHealth()
-                    == BatteryManager.BATTERY_HEALTH_OVERHEAT;
+            final int batteryHealth = mBatteryManagerInternal.getBatteryHealth();
+            final boolean isDreaming = getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING;
+            mDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
+                    batteryHealth, isDreaming);
 
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "updateIsPoweredLocked: wasPowered=" + wasPowered
@@ -2934,12 +2831,9 @@ public final class PowerManagerService extends SystemService
                         + ", mPlugType=" + mPlugType
                         + ", oldBatteryLevel=" + oldBatteryLevel
                         + ", mBatteryLevel=" + mBatteryLevel
-                        + ", isOverheat=" + isOverheat);
-            }
-
-            if (!isOverheat && oldBatteryLevel > 0
-                    && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING) {
-                mDreamsBatteryLevelDrain += (oldBatteryLevel - mBatteryLevel);
+                        + ", isOverheat="
+                        + (batteryHealth == BatteryManager.BATTERY_HEALTH_OVERHEAT)
+                        + ", isDreaming=" + isDreaming);
             }
 
             if (wasPowered != mIsPowered || oldPlugType != mPlugType) {
@@ -2994,7 +2888,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // Don't wake when unplugging while dreaming if configured not to.
-        if (mKeepDreamingWhenUnplugging
+        if (mDreamPolicy.canKeepDreamingWhenUnpluggingLocked()
                 && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING
                 && wasPowered && !mIsPowered) {
             return false;
@@ -3699,24 +3593,7 @@ public final class PowerManagerService extends SystemService
      */
     @GuardedBy("mLock")
     private boolean shouldNapAtBedTimeLocked(PowerGroup powerGroup) {
-        if (!powerGroup.supportsSandmanLocked()) {
-            return false;
-        }
-        if ((!napWhenDreamEnabled() || mDreamsEnabledSetting) && mDreamsActivateOnDockSetting
-                && mDockState != Intent.EXTRA_DOCK_STATE_UNDOCKED) {
-            return true;
-        }
-        if (dreamsV2() && mSupportDreamWirelessChargingRestriction
-                && mDreamsOnlyWhileWirelessChargingSetting
-                && mPlugType != BatteryManager.BATTERY_PLUGGED_WIRELESS) {
-            // Only limit dream to wireless charging for dream on sleep or dream on postured, as
-            // docking (as defined by the dream setting) is mutually exclusive with wireless
-            // charging.
-            return false;
-        }
-        return (!napWhenDreamEnabled() || mDreamsEnabledSetting)
-                && (mDreamsActivateOnSleepSetting
-                        || (mDreamsActivateWhilePosturedSetting && mDevicePostured));
+        return powerGroup.supportsSandmanLocked() && mDreamPolicy.canNapAtBedTimeLocked();
     }
 
     /**
@@ -3867,7 +3744,7 @@ public final class PowerManagerService extends SystemService
 
             // Remember the initial battery level when the dream started.
             if (startDreaming && isDreaming) {
-                mDreamsBatteryLevelDrain = 0;
+                mDreamPolicy.resetDreamsBatteryLevelDrainLocked();
                 if (wakefulness == WAKEFULNESS_DOZING) {
                     Slog.i(TAG, "Dozing...");
                 } else {
@@ -3886,8 +3763,7 @@ public final class PowerManagerService extends SystemService
             long now = mClock.uptimeMillis();
             if (wakefulness == WAKEFULNESS_DREAMING) {
                 if (isDreaming && canDream) {
-                    if (mDreamsBatteryLevelDrainCutoffConfig >= 0
-                            && mDreamsBatteryLevelDrain > mDreamsBatteryLevelDrainCutoffConfig
+                    if (!mDreamPolicy.canKeepDreamingOnCurrentBatteryLevelLocked()
                             && !isBeingKeptAwakeLocked(powerGroup)) {
                         // If the user activity timeout expired and the battery appears
                         // to be draining faster than it is charging then stop dreaming
@@ -3895,7 +3771,7 @@ public final class PowerManagerService extends SystemService
                         Slog.i(TAG, "Stopping dream because the battery appears to "
                                 + "be draining faster than it is charging.  "
                                 + "Battery level drained while dreaming: "
-                                + mDreamsBatteryLevelDrain + "%.  "
+                                + mDreamPolicy.getDreamsBatteryLevelDrainLocked() + "%.  "
                                 + "Battery level now: " + mBatteryLevel + "%.");
                     } else {
                         return; // continue dreaming
@@ -3938,14 +3814,14 @@ public final class PowerManagerService extends SystemService
     @GuardedBy("mLock")
     private void onDreamSuppressionChangedLocked(
             @FlagAmbientSuppression final int suppressionFlags) {
-        if (!mDreamsDisabledByAmbientModeSuppressionConfig) {
+        if (!mDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
             return;
         }
 
         final boolean isSuppressed = suppressionFlags != PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE;
 
         final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mDreamsSupportedConfig && mDreamsEnabledSetting
+        if (!isSuppressed && mIsPowered && mDreamPolicy.areDreamsSupportedAndEnabledLocked()
                 && shouldNapAtBedTimeLocked(defaultPowerGroup)
                 && isItBedTimeYetLocked(defaultPowerGroup)) {
             napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
@@ -3958,11 +3834,11 @@ public final class PowerManagerService extends SystemService
     @Deprecated
     @GuardedBy("mLock")
     private void onDreamSuppressionChangedLocked(final boolean isSuppressed) {
-        if (!mDreamsDisabledByAmbientModeSuppressionConfig) {
+        if (!mDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
             return;
         }
         final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mDreamsSupportedConfig && mDreamsEnabledSetting
+        if (!isSuppressed && mIsPowered && mDreamPolicy.areDreamsSupportedAndEnabledLocked()
                 && shouldNapAtBedTimeLocked(defaultPowerGroup)
                 && isItBedTimeYetLocked(defaultPowerGroup)) {
             napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
@@ -3977,45 +3853,15 @@ public final class PowerManagerService extends SystemService
      */
     @GuardedBy("mLock")
     private boolean canDreamLocked(final PowerGroup powerGroup) {
-        final boolean dreamsSuppressed = mDreamsDisabledByAmbientModeSuppressionConfig
-                && mAmbientDisplaySuppressionController.isSuppressed();
         if (!mBootCompleted
-                || dreamsSuppressed
                 || getGlobalWakefulnessLocked() != WAKEFULNESS_DREAMING
-                || !mDreamsSupportedConfig
-                || !mDreamsEnabledSetting
                 || !(powerGroup.isBrightOrDimLocked())
                 || (powerGroup.getUserActivitySummaryLocked() & (USER_ACTIVITY_SCREEN_BRIGHT
                 | USER_ACTIVITY_SCREEN_DIM | USER_ACTIVITY_SCREEN_DREAM)) == 0) {
             return false;
         }
 
-        if (!mIsPowered && !mDreamsEnabledOnBatteryConfig) {
-            if (DEBUG) {
-                Slog.d(TAG, "Cannot dream because device is not powered");
-            }
-            return false;
-        }
-
-        if (!mIsPowered
-                && mDreamsBatteryLevelMinimumWhenNotPoweredConfig >= 0
-                && mBatteryLevel < mDreamsBatteryLevelMinimumWhenNotPoweredConfig) {
-            if (DEBUG) {
-                Slog.d(TAG, "Cannot dream because device battery level is lower than required");
-            }
-            return false;
-        }
-
-        if (isBeingKeptAwakeLocked(powerGroup)) {
-            if (DEBUG) {
-                Slog.d(TAG, "Dream allowed because power group is being kept awake");
-            }
-            return true;
-        }
-
-        return !mIsPowered
-                || mDreamsBatteryLevelMinimumWhenPoweredConfig < 0
-                || mBatteryLevel >= mDreamsBatteryLevelMinimumWhenPoweredConfig;
+        return mDreamPolicy.canDreamLocked(isBeingKeptAwakeLocked(powerGroup));
     }
 
     /**
@@ -4977,7 +4823,7 @@ public final class PowerManagerService extends SystemService
 
     private void setDevicePosturedInternal(boolean isPostured) {
         synchronized (mLock) {
-            mDevicePostured = isPostured;
+            mDreamPolicy.updatePosturedStateLocked(isPostured);
             mDirty |= DIRTY_POSTURED_STATE;
             updatePowerStateLocked();
         }
@@ -5206,8 +5052,6 @@ public final class PowerManagerService extends SystemService
             pw.println("  mIsPowered=" + mIsPowered);
             pw.println("  mPlugType=" + mPlugType);
             pw.println("  mBatteryLevel=" + mBatteryLevel);
-            pw.println("  mDreamsBatteryLevelDrain=" + mDreamsBatteryLevelDrain);
-            pw.println("  mDockState=" + mDockState);
             pw.println("  mStayOn=" + mStayOn);
             pw.println("  mProximityPositive=" + mProximityPositive);
             pw.println("  mBootCompleted=" + mBootCompleted);
@@ -5285,36 +5129,10 @@ public final class PowerManagerService extends SystemService
                     + mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig);
             pw.println("  mTheaterModeEnabled="
                     + mTheaterModeEnabled);
-            pw.println("  mKeepDreamingWhenUnplugging=" + mKeepDreamingWhenUnplugging);
             pw.println("  mGlobalForceDisableWakelocks=" + mGlobalForceDisableWakelocks);
             pw.println("  mGroupsToForceDisableWakelocks=" + mGroupsToForceDisableWakelocks);
             pw.println("  mSuspendWhenScreenOffDueToProximityConfig="
                     + mSuspendWhenScreenOffDueToProximityConfig);
-            pw.println("  mDreamsSupportedConfig=" + mDreamsSupportedConfig);
-            pw.println("  mDreamsEnabledByDefaultConfig=" + mDreamsEnabledByDefaultConfig);
-            pw.println("  mDreamsActivatedOnSleepByDefaultConfig="
-                    + mDreamsActivatedOnSleepByDefaultConfig);
-            pw.println("  mDreamsActivatedOnDockByDefaultConfig="
-                    + mDreamsActivatedOnDockByDefaultConfig);
-            pw.println("  mDreamsActivatedWhilePosturedByDefaultConfig="
-                    + mDreamsActivatedWhilePosturedByDefaultConfig);
-            pw.println("  mDreamsActivatedOnlyWhileWirelessChargingConfig="
-                    + mDreamsActivatedOnlyWhileWirelessChargingConfig);
-            pw.println("  mDreamsEnabledOnBatteryConfig="
-                    + mDreamsEnabledOnBatteryConfig);
-            pw.println("  mDreamsBatteryLevelMinimumWhenPoweredConfig="
-                    + mDreamsBatteryLevelMinimumWhenPoweredConfig);
-            pw.println("  mDreamsBatteryLevelMinimumWhenNotPoweredConfig="
-                    + mDreamsBatteryLevelMinimumWhenNotPoweredConfig);
-            pw.println("  mDreamsBatteryLevelDrainCutoffConfig="
-                    + mDreamsBatteryLevelDrainCutoffConfig);
-            pw.println("  mDreamsEnabledSetting=" + mDreamsEnabledSetting);
-            pw.println("  mDreamsActivateOnSleepSetting=" + mDreamsActivateOnSleepSetting);
-            pw.println("  mDreamsActivateOnDockSetting=" + mDreamsActivateOnDockSetting);
-            pw.println("  mDreamsActivateWhilePosturedSetting="
-                    + mDreamsActivateWhilePosturedSetting);
-            pw.println("  mDreamsOnlyOnWirelessChargingSetting="
-                    + mDreamsOnlyWhileWirelessChargingSetting);
             pw.println("  mDozeAfterScreenOff=" + mDozeAfterScreenOff);
             pw.println("  mBrightWhenDozingConfig=" + mBrightWhenDozingConfig);
             pw.println("  mAttentiveWarningDurationConfig=" + mAttentiveWarningDurationConfig);
@@ -5441,6 +5259,10 @@ public final class PowerManagerService extends SystemService
             }
         }
 
+        pw.println();
+        mDreamPolicy.dump(pw);
+
+        pw.println();
         mFeatureFlags.dump(pw);
     }
 
@@ -5459,8 +5281,8 @@ public final class PowerManagerService extends SystemService
             proto.write(PowerManagerServiceDumpProto.BATTERY_LEVEL, mBatteryLevel);
             proto.write(
                     PowerManagerServiceDumpProto.BATTERY_LEVEL_DRAINED_WHILE_DREAMING,
-                    mDreamsBatteryLevelDrain);
-            proto.write(PowerManagerServiceDumpProto.DOCK_STATE, mDockState);
+                    mDreamPolicy.getDreamsBatteryLevelDrainLocked());
+            proto.write(PowerManagerServiceDumpProto.DOCK_STATE, mDreamPolicy.getDockStateLocked());
             proto.write(PowerManagerServiceDumpProto.IS_STAY_ON, mStayOn);
             proto.write(PowerManagerServiceDumpProto.IS_PROXIMITY_POSITIVE, mProximityPositive);
             proto.write(PowerManagerServiceDumpProto.IS_BOOT_COMPLETED, mBootCompleted);
@@ -5577,6 +5399,7 @@ public final class PowerManagerService extends SystemService
 
             final long settingsAndConfigurationToken =
                     proto.start(PowerManagerServiceDumpProto.SETTINGS_AND_CONFIGURATION);
+            mDreamPolicy.dumpSettingsAndConfigurationProto(proto);
             proto.write(
                     PowerServiceSettingsAndConfigurationDumpProto
                             .IS_DECOUPLE_HAL_AUTO_SUSPEND_MODE_FROM_DISPLAY_CONFIG,
@@ -5600,56 +5423,6 @@ public final class PowerManagerService extends SystemService
                     PowerServiceSettingsAndConfigurationDumpProto
                             .IS_SUSPEND_WHEN_SCREEN_OFF_DUE_TO_PROXIMITY_CONFIG,
                     mSuspendWhenScreenOffDueToProximityConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto.ARE_DREAMS_SUPPORTED_CONFIG,
-                    mDreamsSupportedConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ENABLED_BY_DEFAULT_CONFIG,
-                    mDreamsEnabledByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATED_ON_SLEEP_BY_DEFAULT_CONFIG,
-                    mDreamsActivatedOnSleepByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATED_ON_DOCK_BY_DEFAULT_CONFIG,
-                    mDreamsActivatedOnDockByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ENABLED_ON_BATTERY_CONFIG,
-                    mDreamsEnabledOnBatteryConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_MINIMUM_WHEN_POWERED_CONFIG,
-                    mDreamsBatteryLevelMinimumWhenPoweredConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_MINIMUM_WHEN_NOT_POWERED_CONFIG,
-                    mDreamsBatteryLevelMinimumWhenNotPoweredConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_DRAIN_CUTOFF_CONFIG,
-                    mDreamsBatteryLevelDrainCutoffConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto.ARE_DREAMS_ENABLED_SETTING,
-                    mDreamsEnabledSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ON_SLEEP_SETTING,
-                    mDreamsActivateOnSleepSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ON_DOCK_SETTING,
-                    mDreamsActivateOnDockSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_WHILE_POSTURED_SETTING,
-                    mDreamsActivateWhilePosturedSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ONLY_WHILE_WIRELESS_CHARGING,
-                    mDreamsOnlyWhileWirelessChargingSetting);
             proto.write(
                     PowerServiceSettingsAndConfigurationDumpProto.IS_DOZE_AFTER_SCREEN_OFF_CONFIG,
                     mDozeAfterScreenOff);
@@ -5867,9 +5640,8 @@ public final class PowerManagerService extends SystemService
             synchronized (mLock) {
                 int dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED);
-                if (mDockState != dockState) {
+                if (mDreamPolicy.updateDockStateLocked(dockState)) {
                     FrameworkStatsLog.write(FrameworkStatsLog.DOCK_STATE_CHANGED, dockState);
-                    mDockState = dockState;
                     mDirty |= DIRTY_DOCK_STATE;
                     updatePowerStateLocked();
                 }
