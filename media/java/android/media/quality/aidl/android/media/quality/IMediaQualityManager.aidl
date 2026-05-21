@@ -32,6 +32,7 @@ import android.media.quality.PictureProfileHandle;
 import android.media.quality.PictureProfile;
 import android.media.quality.SoundProfileHandle;
 import android.media.quality.SoundProfile;
+import android.os.PersistableBundle;
 
 /**
  * Interface for Media Quality Manager
@@ -41,6 +42,7 @@ interface IMediaQualityManager {
     // TODO: use UserHandle
     void createPictureProfile(in PictureProfile pp, int userId);
     void updatePictureProfile(in String id, in PictureProfile pp, int userId);
+    void updatePictureProfileVariant(in String profileId, in String streamStatus, in PersistableBundle params, int userId);
     void removePictureProfile(in String id, int userId);
     PictureProfile getDefaultPictureProfile();
     SoundProfile getDefaultSoundProfile();

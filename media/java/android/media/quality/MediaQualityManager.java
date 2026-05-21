@@ -30,6 +30,7 @@ import android.media.tv.flags.Flags;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
 
@@ -846,6 +847,26 @@ public final class MediaQualityManager {
     public void updatePictureProfile(@NonNull String profileId, @NonNull PictureProfile pp) {
         try {
             mService.updatePictureProfile(profileId, pp, mUserHandle.getIdentifier());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Updates a specific stream status variant for an existing picture profile.
+     *
+     * @param profileId the id of the profile to be updated.
+     * @param streamStatus the stream status (e.g. {@link PictureProfile#STATUS_HDR10}).
+     * @param params the new parameters for the variant.
+     * @hide
+     */
+    public void updatePictureProfileVariant(
+            @NonNull String profileId,
+            @NonNull @MediaQualityContract.StreamStatusValue String streamStatus,
+            @NonNull PersistableBundle params) {
+        try {
+            mService.updatePictureProfileVariant(
+                    profileId, streamStatus, params, mUserHandle.getIdentifier());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
