@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
+import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputDeviceIdentifier;
@@ -45,6 +46,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BackgroundThread;
@@ -182,14 +184,23 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     private void validateTrigger(int vendorId, int productId,
                                  @NonNull AidlCustomizationTrigger trigger) {
-        if (trigger.mType == CustomizationTrigger.TRIGGER_TYPE_KEY) {
-            if (!isKeyAllowedForCustomization(vendorId, productId, trigger.mCode)) {
-                throw new IllegalArgumentException(
-                        KeyEvent.keyCodeToString(trigger.mCode)
-                                + " is not allowed for customization");
+        switch (trigger.mType) {
+            case CustomizationTrigger.TRIGGER_TYPE_KEY -> {
+                if (!isKeyAllowedForCustomization(vendorId, productId, trigger.mCode)) {
+                    throw new IllegalArgumentException(
+                            KeyEvent.keyCodeToString(trigger.mCode)
+                                    + " is not allowed for customization");
+                }
             }
-        } else {
-            throw new IllegalArgumentException("Unsupported trigger type: " + trigger.mType);
+            case CustomizationTrigger.TRIGGER_TYPE_BUTTON -> {
+                if (!isButtonAllowedForCustomization(vendorId, productId, trigger.mCode)) {
+                    throw new IllegalArgumentException(
+                            MotionEvent.buttonStateToString(trigger.mCode)
+                                    + " is not allowed for customization");
+                }
+            }
+            default -> throw new IllegalArgumentException(
+                    "Unsupported trigger type: " + trigger.mType);
         }
     }
 
@@ -465,6 +476,27 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             }
         }
         return customizations;
+    }
+
+    public boolean isButtonAllowedForCustomization(int vendorId, int productId,
+            @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        if (devices.isEmpty()) {
+            return false;
+        }
+
+        if (!ButtonCustomizationTrigger.isValidButtonCode(buttonCode)) {
+            return false;
+        }
+
+        for (InputDevice device : devices) {
+            // TODO(b/494447882): Add InputDevice#hasButton() method to validate buttons
+            // present on the device.
+            if (device.supportsSource(InputDevice.SOURCE_MOUSE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean devicesHaveKey(@NonNull List<InputDevice> devices, int keyCode) {

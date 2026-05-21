@@ -2041,6 +2041,27 @@ public final class InputManager {
     }
 
     /**
+     * Checks if a specific button is allowed for customization on the device(s).
+     *
+     * @param vendorId   the vendor ID of the device.
+     * @param productId  the product ID of the device.
+     * @param buttonCode the button code to check.
+     * @return true if the button can be customized on the matching devices, False otherwise.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isButtonAllowedForCustomization(int vendorId, int productId,
+            @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
+        try {
+            return mIm.isButtonAllowedForCustomization(vendorId, productId, buttonCode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Retrieves a specific peripheral customization action for a given trigger.
      *
      * @param vendorId  the vendor ID of the device

@@ -417,6 +417,11 @@ interface IInputManager {
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    boolean isButtonAllowedForCustomization(int vendorId, int productId, int buttonCode);
+
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
             in AidlCustomizationTrigger trigger);
 

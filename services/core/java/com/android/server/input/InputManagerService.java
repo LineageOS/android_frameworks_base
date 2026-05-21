@@ -53,6 +53,7 @@ import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
+import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
 import android.hardware.input.IInputDeviceBatteryState;
@@ -3642,6 +3643,15 @@ public class InputManagerService extends IInputManager.Stub
         super.isKeyAllowedForCustomization_enforcePermission();
         return mPeripheralCustomizationController.isKeyAllowedForCustomization(vendorId,
                 productId, keyCode);
+    }
+
+    @Override
+    @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isButtonAllowedForCustomization(int vendorId, int productId,
+            @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
+        super.isButtonAllowedForCustomization_enforcePermission();
+        return mPeripheralCustomizationController.isButtonAllowedForCustomization(vendorId,
+                productId, buttonCode);
     }
 
     @Override

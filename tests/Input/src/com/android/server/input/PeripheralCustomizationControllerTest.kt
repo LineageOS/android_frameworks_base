@@ -23,6 +23,7 @@ import android.content.pm.PackageManager
 import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
 import android.hardware.input.AidlSystemAction
+import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputManager
@@ -38,6 +39,7 @@ import android.platform.test.annotations.Presubmit
 import android.testing.TestableContext
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.server.input.data.PeripheralCustomizationRecord
@@ -858,6 +860,57 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 TEST_CALLING_UID,
+            )
+        }
+    }
+
+    @Test
+    fun testIsButtonAllowedForCustomization_returnsTrueForAllowedButton() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+
+        val isAllowed =
+            mPeripheralCustomizationController.isButtonAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY,
+            )
+
+        assertTrue(isAllowed)
+    }
+
+    @Test
+    fun testIsButtonAllowedForCustomization_returnsFalseForDisallowedButton() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val isAllowed =
+            mPeripheralCustomizationController.isButtonAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                MotionEvent.BUTTON_PRIMARY,
+            )
+
+        assertFalse(isAllowed)
+    }
+
+    @Test
+    fun testIsButtonAllowedForCustomization_returnsFalseForAllowedButtonNotOnMouse() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(false)
+        val isAllowed =
+            mPeripheralCustomizationController.isButtonAllowedForCustomization(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD,
+            )
+
+        assertFalse(isAllowed)
+    }
+
+    @Test
+    fun testIsButtonAllowedForCustomization_deviceNotConnected_throwsException() {
+        assertThrows(IllegalStateException::class.java) {
+            mPeripheralCustomizationController.isButtonAllowedForCustomization(
+                UNKNOWN_VENDOR_ID,
+                UNKNOWN_PRODUCT_ID,
+                ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY,
             )
         }
     }
