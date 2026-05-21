@@ -19,6 +19,8 @@ package android.app;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.StrictMode.vmIncorrectContextUseEnabled;
+import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.permission.flags.Flags.shouldRegisterAttributionSource;
 import static android.view.WindowManager.LayoutParams.WindowType;
@@ -3003,7 +3005,8 @@ class ContextImpl extends Context {
 
         UserManager um = getSystemService(UserManager.class);
         if (um != null) {
-            um.logUserlessContextCallFromSystemProcess(caller);
+            um.logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
+                    USER_LOCK_LOGGING_STATUS_UNKNOWN, getUserId(), getPackageName(), caller);
         }
     }
 

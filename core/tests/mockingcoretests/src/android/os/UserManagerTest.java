@@ -75,7 +75,6 @@ public final class UserManagerTest {
 
     @Test
     public void testLogContextIssue_calledOnBgThread() throws Exception {
-        String caller = "Stevie Wonder";
         AtomicBoolean calledFromBgThread = new AtomicBoolean(false);
         CountDownLatch latch = new CountDownLatch(1);
         doAnswer(invocation -> {
@@ -84,11 +83,10 @@ public final class UserManagerTest {
             calledFromBgThread.set(!isMain);
             latch.countDown();
             return null;
-        }).when(mMockService).logUserlessContextCallFromSystemProcess(mContext.getPackageName(),
-                caller);
+        }).when(mMockService).logContextIssue(4, 8, 15, "16", "23");
 
         getInstrumentation()
-                .runOnMainSync(() -> mUserManager.logUserlessContextCallFromSystemProcess(caller));
+                .runOnMainSync(() -> mUserManager.logContextIssue(4, 8, 15, "16", "23"));
 
         assertWithMessage("service called ")
                 .that(latch.await(5, TimeUnit.SECONDS)).isTrue();
