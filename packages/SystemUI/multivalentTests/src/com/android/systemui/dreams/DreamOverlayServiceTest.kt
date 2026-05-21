@@ -25,6 +25,7 @@ import android.platform.test.flag.junit.FlagsParameterization
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED
+import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED
 import android.service.dreams.IDreamOverlay
 import android.service.dreams.IDreamOverlayCallback
 import android.service.dreams.IDreamOverlayClient
@@ -76,6 +77,7 @@ import com.android.systemui.dreams.touch.DismissTouchHandler
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.touch.EdgeSwipeTouchHandler
 import com.android.systemui.dreams.touch.LongPressTouchHandler
+import com.android.systemui.dreams.touch.MouseRightClickTouchHandler;
 import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
@@ -144,6 +146,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private val mCommunalTouchHandler = mock<CommunalTouchHandler>()
     private val mLongPressTouchHandler = mock<LongPressTouchHandler>()
     private val mEdgeSwipeTouchHandler = mock<EdgeSwipeTouchHandler>()
+    private val mMouseRightClickTouchHandler = mock<MouseRightClickTouchHandler>()
     private val mAmbientTouchComponentFactory = mock<AmbientTouchComponent.Factory>()
     private val mDreamOverlayContainerView = mock<DreamOverlayContainerView>()
     private val mDreamOverlayContainerViewController =
@@ -235,6 +238,8 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         whenever(dreamOverlayComponent.communalTouchHandler).thenReturn(mCommunalTouchHandler)
         whenever(dreamOverlayComponent.longPressTouchHandler).thenReturn(mLongPressTouchHandler)
         whenever(dreamOverlayComponent.edgeSwipeTouchHandler).thenReturn(mEdgeSwipeTouchHandler)
+        whenever(dreamOverlayComponent.mouseRightClickTouchHandler)
+            .thenReturn(mMouseRightClickTouchHandler)
         whenever(dreamComplicationComponentFactory.create(any(), any()))
             .thenReturn(dreamComplicationComponent)
 
@@ -1706,6 +1711,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
         FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED
     )
     @Test
     fun testAmbientTouchHandlersRegistration_dreamsSwitcher() {
@@ -1731,6 +1737,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
                 mHideComplicationTouchHandler,
                 mLongPressTouchHandler,
                 mEdgeSwipeTouchHandler,
+                mMouseRightClickTouchHandler
             )
     }
 
@@ -1738,6 +1745,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         FLAG_GLANCEABLE_HUB_V2,
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
     )
     @DisableFlags(FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED)
     @Test
@@ -1760,13 +1768,14 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mAmbientTouchComponentFactory)
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue)
-            .containsExactly(mHideComplicationTouchHandler, mEdgeSwipeTouchHandler)
+            .containsExactly(mHideComplicationTouchHandler, mEdgeSwipeTouchHandler, mMouseRightClickTouchHandler)
     }
 
     @EnableFlags(
         FLAG_GLANCEABLE_HUB_V2,
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
     )
     @DisableFlags(FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED)
     @Test
@@ -1789,7 +1798,37 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mAmbientTouchComponentFactory)
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue)
-            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler)
+            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mMouseRightClickTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
+    )
+    @DisableFlags(FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED)
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_mouseRightClickDisabled() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue)
+            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mEdgeSwipeTouchHandler)
     }
 
     @EnableFlags(
@@ -1797,6 +1836,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
         FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
     )
     @Test
     fun testAmbientTouchHandlersRegistration_dreamsSwitcher_lowLightActive() {
@@ -1818,6 +1858,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
         assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mMouseRightClickTouchHandler)
     }
 
     @EnableFlags(
@@ -1825,6 +1866,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
         FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
     )
     @Test
     fun testAmbientTouchHandlersRegistration_dreamsSwitcher_isPreview() {
@@ -1846,6 +1888,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
         assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mMouseRightClickTouchHandler)
     }
 
     @Test
