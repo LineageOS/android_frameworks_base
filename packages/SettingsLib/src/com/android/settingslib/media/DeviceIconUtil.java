@@ -54,6 +54,7 @@ public class DeviceIconUtil {
 
     private final boolean mIsTv;
     private final boolean mIsTablet;
+    private final boolean mIsDesktop;
     private final Context mContext;
     public DeviceIconUtil(@NonNull Context context) {
         mContext = Objects.requireNonNull(context);
@@ -61,13 +62,20 @@ public class DeviceIconUtil {
         mIsTablet =
                 Arrays.asList(SystemProperties.get("ro.build.characteristics").split(","))
                         .contains("tablet");
+        mIsDesktop = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
     }
 
     @VisibleForTesting
     /* package */ DeviceIconUtil(boolean isTv) {
+        this(isTv, false);
+    }
+
+    @VisibleForTesting
+    /* package */ DeviceIconUtil(boolean isTv, boolean isDesktop) {
         mContext = null;
         mIsTv = isTv;
         mIsTablet = false;
+        mIsDesktop = isDesktop;
     }
 
     /** Returns a drawable for an icon representing the given audioDeviceType. */
@@ -88,14 +96,15 @@ public class DeviceIconUtil {
     public int getIconResIdFromMediaRouteType(@MediaRoute2Info.Type int type) {
         return mIsTv
                 ? getIconResourceIdForTv(type)
-                : getIconResourceIdForPhoneOrTablet(type, mIsTablet);
+                : getStandardDeviceIconResourceId(type, mIsTablet, mIsDesktop);
     }
 
     @SuppressLint("SwitchIntDef")
     @DrawableRes
-    private static int getIconResourceIdForPhoneOrTablet(
-            @MediaRoute2Info.Type int type, boolean isTablet) {
-        int defaultResId = isTablet ? R.drawable.ic_media_tablet : R.drawable.ic_smartphone;
+    private static int getStandardDeviceIconResourceId(
+            @MediaRoute2Info.Type int type, boolean isTablet, boolean isDesktop) {
+        int defaultResId = isDesktop ? R.drawable.ic_media_computer
+                : (isTablet ? R.drawable.ic_media_tablet : R.drawable.ic_smartphone);
 
         return switch (type) {
             case MediaRoute2Info.TYPE_USB_DEVICE,
