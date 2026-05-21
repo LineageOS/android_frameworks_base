@@ -24,12 +24,12 @@ import android.annotation.Nullable;
 import android.os.Looper;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
-import com.android.ravenwood.extendedmockito.RavenwoodExtendedMockitoBridge;
 
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -223,11 +223,13 @@ public final class RavenwoodRule implements TestRule {
     }
 
     /**
-     * Used with "extended-mockito-wrapper" to propagate static mocks set up on the current
+     * Used with "extended-mockito-wrapper" to propagate static mocks already set up
      * thread to another Looper thread.
      *
      * See {@code frameworks/base/ravenwood/tests/mockito/src/com/android/ravenwoodtest/mockito/RavenwoodMockitoThreadTest.java}
      * as an example.
+     *
+     * Must call {@link #cleanUpExtendedMocksOnCurrentThread} to clean up the mocks.
      */
     public void initExtendedMocksOnLooper(Looper l) {
         mStaticMockInitCount.incrementAndGet();
@@ -235,27 +237,61 @@ public final class RavenwoodRule implements TestRule {
             return;
         }
         RavenwoodUtils.runOnLooperAsAsyncAndWait(l, () -> {
-            RavenwoodExtendedMockitoBridge.initMocksOnCurrentThread();
+            initExtendedMocksOnCurrentThread();
             return null;
         });
     }
 
     /**
-     * Used with "extended-mockito-wrapper" to propagate static mocks set up on the current
-     * thread to another Looper thread.
-     *
-     * See {@code frameworks/base/ravenwood/tests/mockito/src/com/android/ravenwoodtest/mockito/RavenwoodMockitoThreadTest.java}
-     * as an example.
+     * Clean up mocks set up with {@link #initExtendedMocksOnLooper}.
      */
-    public void cleanUpExtendedMocksOnCurrentThread(Looper l) {
-        assertTrue("Too many cleanUpExtendedMocksOnCurrentThread() calls!",
+    public void cleanUpExtendedMocksOnLooper(Looper l) {
+        assertTrue("Too many cleanUpExtendedMocksOnLooper() calls!",
                 mStaticMockInitCount.decrementAndGet() >= 0);
         if (!isOnRavenwood()) {
             return;
         }
         RavenwoodUtils.runOnLooperAsAsyncAndWait(l, () -> {
-            RavenwoodExtendedMockitoBridge.cleanUpMocksOnCurrentThread();
+            cleanUpExtendedMocksOnCurrentThread();
             return null;
         });
+    }
+
+    /**
+     * Used with "extended-mockito-wrapper" to propagate static mocks already set up on the
+     * current thread.
+     *
+     * See {@code frameworks/base/ravenwood/tests/mockito/src/com/android/ravenwoodtest/mockito/RavenwoodMockitoThreadTest.java}
+     * as an example.
+     *
+     * Must call {@link #cleanUpExtendedMocksOnCurrentThread} to clean up the mocks.
+     */
+    public static void initExtendedMocksOnCurrentThread() {
+        // We don't want to introduce build dependencies from device tests to
+        // mockito-ravenwood-prebuilt (aka mockito 5), so we use reflections to call it.
+        callStaticWithReflections(
+                "com.android.ravenwood.extendedmockito.RavenwoodExtendedMockitoBridge",
+                "initMocksOnCurrentThread");
+    }
+
+    /**
+     * Clean up the mocks set up with {@link #initExtendedMocksOnCurrentThread}.
+     */
+    public static void cleanUpExtendedMocksOnCurrentThread() {
+        // We don't want to introduce build dependencies from device tests to
+        // mockito-ravenwood-prebuilt (aka mockito 5), so we use reflections to call it.
+        callStaticWithReflections(
+                "com.android.ravenwood.extendedmockito.RavenwoodExtendedMockitoBridge",
+                "cleanUpMocksOnCurrentThread");
+    }
+
+    private static void callStaticWithReflections(String className, String methodName) {
+        try {
+            Class<?> bridgeClass = Class.forName(className);
+            Method initMethod = bridgeClass.getDeclaredMethod(methodName);
+            initMethod.invoke(null);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }
