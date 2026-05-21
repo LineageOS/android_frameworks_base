@@ -15,6 +15,7 @@
  */
 package com.android.systemui.qs.tiles.dialog;
 
+import static com.android.internal.telephony.flags.Flags.newSatelliteIcon;
 import static com.android.settingslib.satellite.SatelliteDialogUtils.TYPE_IS_WIFI;
 import static com.android.systemui.Prefs.Key.QS_HAS_TURNED_OFF_MOBILE_DATA;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT;
@@ -502,6 +503,15 @@ public class InternetDialogDelegateLegacy implements
         return internetContent;
     }
 
+    private String satelliteSummary(Context context, String strConnected) {
+        final String strSat = context.getString(com.android.internal.R.string.satellite_indicator);
+        return context.getString(
+                com.android.settingslib.R.string.preference_summary_default_combination,
+                strConnected,
+                strSat
+                );
+    }
+
     private void setOnClickListener(SystemUIDialog dialog) {
         mMobileNetworkLayout.setOnClickListener(v -> {
             int autoSwitchNonDdsSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
@@ -649,7 +659,12 @@ public class InternetDialogDelegateLegacy implements
                 mMobileSummaryText.setText("");
                 if (internetContent.mCurrentSatelliteState
                         == InternetDetailsContentController.SATELLITE_CONNECTED) {
-                    mMobileSummaryText.setText(R.string.mobile_data_connection_active);
+                    String summary = context.getString(R.string.mobile_data_connection_active);
+                    if (newSatelliteIcon()) {
+                        mMobileSummaryText.setText(satelliteSummary(context, summary));
+                    } else {
+                        mMobileSummaryText.setText(summary);
+                    }
                     mMobileSummaryText.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
                     mMobileSummaryText.setVisibility(View.VISIBLE);
                 } else {
