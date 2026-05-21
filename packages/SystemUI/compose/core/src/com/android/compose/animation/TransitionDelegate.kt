@@ -17,6 +17,7 @@
 package com.android.compose.animation
 
 import android.content.ComponentName
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroupOverlay
@@ -55,6 +56,10 @@ class TransitionDelegate(
     // Mutable State access (via delegation/lambda to the Impl's backing field)
     private val mutableTransitionState: MutableTransitionState,
 ) {
+
+    companion object {
+        const val TAG = "TransitionDelegate"
+    }
 
     // Helper interface to access and manipulate the mutable state
     interface MutableTransitionState {
@@ -133,7 +138,19 @@ class TransitionDelegate(
 
             override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
                 delegate.onTransitionAnimationStart(isExpandingFullyAbove)
-                mutableTransitionState.overlay = transitionContainer.overlay as ViewGroupOverlay
+                val newOverlay = transitionContainer.overlay as ViewGroupOverlay
+                if (transitionContainer.isAttachedToWindow) {
+                    Log.d(
+                        TAG,
+                        "Setting overlay in activityController. transitionContainer: $transitionContainer (attached=true), newOverlay: $newOverlay",
+                    )
+                } else {
+                    Log.w(
+                        TAG,
+                        "Attempted to set overlay in activityController but transitionContainer is detached: $transitionContainer",
+                    )
+                }
+                mutableTransitionState.overlay = newOverlay
                 cujType?.let { InteractionJankMonitor.getInstance().begin(composeViewRoot, it) }
             }
 
@@ -206,6 +223,10 @@ class TransitionDelegate(
         object : WindowSyncTransitionController {
             override fun startDrawingInOverlayOf(viewGroup: ViewGroup) {
                 val newOverlay = viewGroup.overlay as ViewGroupOverlay
+                Log.d(
+                    TAG,
+                    "startDrawingInOverlayOf setting overlay for viewGroup: $viewGroup. Old overlay: ${mutableTransitionState.overlay}, New overlay: $newOverlay, ViewGroup Attached: ${viewGroup.isAttachedToWindow}",
+                )
                 if (newOverlay != mutableTransitionState.overlay) {
                     mutableTransitionState.overlay = newOverlay
                 }

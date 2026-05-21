@@ -56,7 +56,7 @@ internal fun FullScreenComposeViewInOverlay(
     val compositionContext = rememberCompositionContext()
     val displayMetrics = context.resources.displayMetrics
     val displaySize = IntSize(displayMetrics.widthPixels, displayMetrics.heightPixels)
-    val overlay = overlay ?: localView.rootView.overlay as ViewGroupOverlay
+    val viewGroupOverlay = overlay ?: localView.rootView.overlay as ViewGroupOverlay
 
     DisposableEffect(context, localView, overlay, compositionContext, displaySize) {
         val view =
@@ -72,8 +72,16 @@ internal fun FullScreenComposeViewInOverlay(
                 setContent { Box(modifier(view).fillMaxSize()) }
             }
 
-        overlay.add(view)
-
+        viewGroupOverlay.add(view)
+        check(view.isAttachedToWindow && localView.isAttachedToWindow) {
+            val isOverlayFromHost = viewGroupOverlay == localView.rootView.overlay
+            val rootParent = localView.parent?.javaClass?.simpleName ?: "null"
+            "Overlay attachment verification failed in FullScreenComposeViewInOverlay.\n" +
+                " - Overlay ComposeView attached: ${view.isAttachedToWindow}\n" +
+                " - LocalView attached: ${localView.isAttachedToWindow} (Parent: $rootParent)\n" +
+                " - Used RootView Fallback Overlay: $isOverlayFromHost\n" +
+                "This indicates the window detached between the Composition phase and DisposableEffect setup."
+        }
         // Make the ComposeView as big as the display. We have to manually measure and layout the
         // View given that there is no layout pass in Android overlays.
         view.measure(
@@ -82,6 +90,6 @@ internal fun FullScreenComposeViewInOverlay(
         )
         view.layout(0, 0, displaySize.width, displaySize.height)
 
-        onDispose { overlay.remove(view) }
+        onDispose { viewGroupOverlay.remove(view) }
     }
 }
