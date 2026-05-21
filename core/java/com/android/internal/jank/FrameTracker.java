@@ -623,6 +623,8 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
                     maxSuccessiveMissedFramesCount);
             Trace.traceCounter(TRACE_TAG_APP, name + "#totalAnimTime",
                     (int) totalAnimationTime / NANOS_IN_MILLISECOND);
+            Trace.traceCounter(TRACE_TAG_APP, name + "#weightedJank",
+                    (int) (totalWeightedJank / totalAnimationTime * NANOS_IN_SECOND * 1000));
             Trace.traceCounter(TRACE_TAG_APP, name + "#weightedSfJank",
                     (int) (sfWeightedJank / totalAnimationTime * NANOS_IN_SECOND * 1000));
             Trace.traceCounter(TRACE_TAG_APP, name + "#weightedAppJank",
