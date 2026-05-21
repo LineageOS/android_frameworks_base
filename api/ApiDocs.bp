@@ -240,6 +240,14 @@ doc_defaults {
     libs: [
         "stub-annotations",
         "unsupportedappusage",
+        "junit",
+    ],
+    compile_data: [
+        ":development-samples-browseable",
+        ":api-demos-samples",
+        ":notepad-samples",
+        ":appwidget-host-test-samples",
+        ":framework-clipdata-sample",
     ],
     html_dirs: [
         "docs/html",
@@ -405,6 +413,9 @@ droiddoc {
     name: "ds-docs-kt",
     srcs: [
         ":framework-doc-stubs{.exportable}",
+    ],
+    compile_data: [
+        ":dokka-package-list",
     ],
     flags: [
         "-links https://kotlinlang.org/api/latest/jvm/stdlib/^external/dokka/package-list",

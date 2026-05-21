@@ -13,3 +13,14 @@ android_app {
     sdk_version: "current",
     certificate: "platform",
 }
+
+filegroup {
+    name: "appwidget-host-test-samples",
+    srcs: [
+        "**/*",
+    ],
+    exclude_srcs: [
+        "Android.bp",
+    ],
+    visibility: ["//visibility:public"],
+}
