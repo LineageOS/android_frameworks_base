@@ -16,13 +16,16 @@
 
 package com.android.systemui.qs.ui.viewmodel
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
+import android.hardware.display.ColorDisplayManager
 import android.media.AudioManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.settingslib.volume.shared.model.AudioStream
+import com.android.systemui.accessibility.domain.interactor.NightDisplayButtonInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
@@ -81,6 +84,7 @@ constructor(
     val shadeModeInteractor: ShadeModeInteractor,
     val sceneInteractor: SceneInteractor,
     val notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
+    @ShadeDisplayAware private val context: Context,
     @ShadeDisplayAware private val resources: Resources,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
     @Assisted private val volumeSliderCoroutineScope: CoroutineScope?,
@@ -89,7 +93,8 @@ constructor(
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val qsPanelAppearanceInteractor: QSPanelAppearanceInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
-) : HydratedActivatable() {
+    private val nightDisplayButtonInteractor: NightDisplayButtonInteractor,
+) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     /**
      * The Shade header can only be shown if usingDesktopStatusBar is disabled. This is because the
@@ -143,6 +148,21 @@ constructor(
             traceName = "QuickSettingsShadeOverlayContentViewModel#statusBarHeight",
             initialValue = resources.getDimensionPixelSize(R.dimen.status_bar_height),
         )
+
+    val isNightLightActivated by
+        nightDisplayButtonInteractor.nightDisplayState
+            .map { it.isActivated }
+            .hydratedStateOf(initialValue = false)
+
+    val isNightLightButtonVisible: Boolean
+        get() = resources.getBoolean(R.bool.config_qsShowNightLightButtonNextToBrightnessSlider) &&
+            ColorDisplayManager.isNightDisplayAvailable(context)
+
+    fun toggleNightLight() {
+        enqueueOnActivatedScope {
+            nightDisplayButtonInteractor.setNightDisplayActivated(!isNightLightActivated)
+        }
+    }
 
     /**
      * Calculates the blur radius to apply to the overlay.

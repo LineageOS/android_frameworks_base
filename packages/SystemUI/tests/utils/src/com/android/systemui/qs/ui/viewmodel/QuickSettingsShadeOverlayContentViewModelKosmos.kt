@@ -16,7 +16,9 @@
 
 package com.android.systemui.qs.ui.viewmodel
 
+import android.content.applicationContext
 import android.content.res.mainResources
+import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.development.ui.viewmodel.buildNumberViewModelFactory
 import com.android.systemui.keyguard.ui.transitions.blurConfig
@@ -50,6 +52,7 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                     sceneInteractor = sceneInteractor,
                     desktopInteractor = desktopInteractor,
                     notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
+                    context = applicationContext,
                     resources = mainResources,
                     systemBarUtilsState = systemBarUtilsState,
                     audioDetailsViewModelFactory = audioDetailsViewModelFactory,
@@ -63,6 +66,7 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                     expandedAudioTileDetailsFeatureInteractor =
                         expandedAudioTileDetailsFeatureInteractor,
                     selectedUserInteractor = selectedUserInteractor,
+                    nightDisplayButtonInteractor = nightDisplayButtonInteractor,
                 )
             }
         }
