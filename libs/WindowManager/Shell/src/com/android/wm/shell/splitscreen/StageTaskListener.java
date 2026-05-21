@@ -56,6 +56,7 @@ import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.SurfaceUtils;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.split.SplitDecorManager;
+import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -167,9 +168,13 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     int getTopVisibleChildTaskId() {
         // TODO(b/378601156): This doesn't get the top task (translucent tasks are also
         //  visible-requested)
-        final ActivityManager.RunningTaskInfo taskInfo = getChildTaskInfo(t -> t.isVisible
-                && t.isVisibleRequested);
+        final ActivityManager.RunningTaskInfo taskInfo = getTopVisibleChildTaskInfo();
         return taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID;
+    }
+
+    @Nullable
+    private ActivityManager.RunningTaskInfo getTopVisibleChildTaskInfo() {
+        return getChildTaskInfo(t -> t.isVisible && t.isVisibleRequested);
     }
 
     /**
@@ -187,9 +192,25 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
      */
     int getTopChildTaskUid() {
         // TODO(b/378601156): This doesn't get the top task
-        final ActivityManager.RunningTaskInfo taskInfo =
+        ActivityManager.RunningTaskInfo taskInfo =
                 getChildTaskInfo(t -> t.topActivityInfo != null);
-        return taskInfo != null ? taskInfo.topActivityInfo.applicationInfo.uid : 0;
+        if (taskInfo != null) {
+            return SplitScreenUtils.getTaskUid(taskInfo);
+        }
+
+        // Fallback 1: Try to get the top visible child task first
+        taskInfo = getTopVisibleChildTaskInfo();
+        if (taskInfo != null) {
+            return SplitScreenUtils.getTaskUid(taskInfo);
+        }
+
+        // Fallback 2: Default to the last task in SparseArray
+        if (mChildrenTaskInfo.size() > 0) {
+            final ActivityManager.RunningTaskInfo lastTask =
+                    mChildrenTaskInfo.valueAt(mChildrenTaskInfo.size() - 1);
+            return SplitScreenUtils.getTaskUid(lastTask);
+        }
+        return 0;
     }
 
     int getTopChildTaskId() {
