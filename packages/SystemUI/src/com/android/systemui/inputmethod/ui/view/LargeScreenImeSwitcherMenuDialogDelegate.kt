@@ -21,7 +21,7 @@ import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.view.Gravity
 import android.view.WindowInsets
-import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
@@ -76,28 +76,30 @@ constructor(
 
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.let {
-            it.attributes.apply {
-                // Use an alternate token for the dialog for that window manager can group the token
-                // with other IME windows based on type vs. grouping based on whichever token
-                // happens to get selected by the system later on.
-                token = dialog.context.windowContextToken
-                gravity = resolveGravity(entryPoint)
-                x = HORIZONTAL_OFFSET
-                privateFlags =
-                    privateFlags or WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
-                type = WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG
-                // Used for debugging only, not user visible.
-                title = WINDOW_TITLE
-                fitInsetsTypes =
-                    fitInsetsTypes or
-                        WindowInsets.Type.statusBars() or
-                        WindowInsets.Type.navigationBars() or
-                        WindowInsets.Type.displayCutout()
-            }
-            if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
-                it.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            }
-            it.setHideOverlayWindows(true)
+            it.attributes =
+                it.attributes.apply {
+                    // Use an alternate token for the dialog so that window manager can group the
+                    // token with other IME windows based on type vs. grouping based on whichever
+                    // token happens to get selected by the system later on.
+                    token = dialog.context.windowContextToken
+                    gravity = resolveGravity(entryPoint)
+                    x = HORIZONTAL_OFFSET
+                    privateFlags =
+                        privateFlags or
+                            LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
+                            LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS
+                    type = LayoutParams.TYPE_INPUT_METHOD_DIALOG
+                    // Used for debugging only, not user visible.
+                    title = WINDOW_TITLE
+                    fitInsetsTypes =
+                        fitInsetsTypes or
+                            WindowInsets.Type.statusBars() or
+                            WindowInsets.Type.navigationBars() or
+                            WindowInsets.Type.displayCutout()
+                    if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
+                        flags = flags and LayoutParams.FLAG_DIM_BEHIND.inv()
+                    }
+                }
         }
 
         currentDialog = dialog
