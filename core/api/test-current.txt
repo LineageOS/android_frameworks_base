@@ -831,6 +831,7 @@ package android.app.contentsafety {
   }
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION) public void setShouldAllowBypassingContentSafetyRoleQualification(boolean);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void setShouldAllowBypassingContentSafetySandboxingForUser(int, boolean);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public boolean shouldAllowBypassingContentSafetySandboxingForUser(int);
   }

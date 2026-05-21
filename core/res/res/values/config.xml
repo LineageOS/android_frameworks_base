@@ -6339,6 +6339,11 @@
          from the package name). -->
     <string name="config_allowedSupervisionRolePackages" translatable="false"></string>
 
+    <!-- Semicolon separated list of packages allowed to hold the content safety role. If the package
+         is not a system app, the signing certificate digest must be included (separated by a colon
+         from the package name). -->
+    <string name="config_allowedContentSafetyPackages" translatable="false"></string>
+
     <!-- Trigger a warning for notifications with RemoteView objects that are larger in bytes than
     this value (default 1MB)-->
     <integer name="config_notificationWarnRemoteViewSizeBytes">2000000</integer>
@@ -8196,7 +8201,7 @@
     <!-- Volume percentage for the 'muted' stage' -->
     <integer name="config_notifVolumeMutePercentage">0</integer>
     <!-- Transitions from muted => default state if the muted notificationchannel received more than
-         config_notifCooldownCounterReset notifications OR transitions back to the polite state if a 
+         config_notifCooldownCounterReset notifications OR transitions back to the polite state if a
          notification alerts after config_notifCooldownMuteMillis. -->
     <integer name="config_notifCooldownCounterReset">10</integer>
     <!-- Time after an avalanche event where the avalanche cooldown strategy is in effect -->
