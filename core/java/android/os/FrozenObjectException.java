@@ -16,18 +16,24 @@
 
 package android.os;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 
 /**
  * The exception that is thrown when a binder transaction is made to a frozen process.
- * @hide
- */
+ *
+ * If you get this exception, the target process is frozen and cannot receive the message.  You
+ * can either drop the message or buffer it to be sent when the target process is unfrozen.
+*/
+@FlaggedApi(Flags.FLAG_ENABLE_FROZEN_OBJECT_EXCEPTION)
 public class FrozenObjectException extends RemoteException {
 
+    @FlaggedApi(Flags.FLAG_ENABLE_FROZEN_OBJECT_EXCEPTION)
     public FrozenObjectException() {
         super();
     }
 
+    @FlaggedApi(Flags.FLAG_ENABLE_FROZEN_OBJECT_EXCEPTION)
     public FrozenObjectException(@NonNull String message) {
         super(message);
     }
