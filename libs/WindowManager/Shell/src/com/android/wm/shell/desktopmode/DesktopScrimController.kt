@@ -111,6 +111,7 @@ class DesktopScrimController(
      * @param isVisible whether the divider bar is visible.
      */
     fun onTilingDividerBarStateChanged(displayId: Int, isVisible: Boolean) {
+        logD("onTilingDividerBarStateChanged: displayId=%d, isVisible=%b", displayId, isVisible)
         if (tilingDividerBarVisible[displayId] == isVisible) {
             return
         }
@@ -137,6 +138,16 @@ class DesktopScrimController(
         pendingTaskBounds: Rect? = null,
         ignoreVisibility: Boolean = false,
     ) {
+        logD(
+            "updateDesktopScrimIfNeeded: displayId=%d, userId=%d, excludeTaskId=%s, " +
+                "targetDeskId=%s, pendingTaskBounds=%s, ignoreVisibility=%b",
+            displayId,
+            userId,
+            excludeTaskId.toString(),
+            targetDeskId.toString(),
+            pendingTaskBounds,
+            ignoreVisibility,
+        )
         val applyLightOutEffect =
             when {
                 Flags.enableHomeScreenPeeking() &&
@@ -165,6 +176,13 @@ class DesktopScrimController(
 
                 else -> isAnyTaskMaximizedOrTiled(displayId, userId, excludeTaskId)
             }
+        logD(
+            "updateDesktopScrimIfNeeded: applyLightOutEffect=%b, isPeeking=%b, " +
+                "dividerBarVisible=%s",
+            applyLightOutEffect,
+            desktopHomeScreenPeekState.isPeeking(displayId),
+            tilingDividerBarVisible[displayId].toString(),
+        )
         updateDesktopScrim(displayId, applyLightOutEffect)
     }
 
@@ -196,6 +214,7 @@ class DesktopScrimController(
     }
 
     override fun onKeyguardLockedStateChanged(isKeyguardLocked: Boolean) {
+        logD("onKeyguardLockedStateChanged: isKeyguardLocked=%b", isKeyguardLocked)
         rootTaskDisplayAreaOrganizer.displayIds.forEach { displayId ->
             if (isKeyguardLocked) {
                 updateDesktopScrim(displayId, false)
@@ -219,18 +238,22 @@ class DesktopScrimController(
     }
 
     override fun onOverviewHidden(displayId: Int) {
+        logD("onOverviewHidden: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
     override fun onOverviewShown(displayId: Int) {
+        logD("onOverviewShown: displayId=%d", displayId)
         updateDesktopScrim(displayId, false)
     }
 
     override fun onPeekStarted(displayId: Int) {
+        logD("onPeekStarted: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
     override fun onUnpeekFinished(displayId: Int) {
+        logD("onUnpeekFinished: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
@@ -241,6 +264,12 @@ class DesktopScrimController(
         shouldRestoreToSnap: Boolean,
         destinationBounds: Rect,
     ) {
+        logD(
+            "handleToggleTaskSize: taskId=%d, willMaximize=%b, shouldRestoreToSnap=%b",
+            taskInfo.taskId,
+            willMaximize,
+            shouldRestoreToSnap,
+        )
         val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
 
         if (Flags.desktopScrimAnimationDrivenMaximize() && coversAllSpace) {
@@ -286,6 +315,10 @@ class DesktopScrimController(
             val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
 
             if (bounds.top - stableBounds.top <= SCRIM_ANIMATION_THRESHOLD_PX) {
+                logD(
+                    "onTaskAnimationBoundsChanged: maximizing task threshold crossed, taskId=%d",
+                    taskId,
+                )
                 updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
                 maximizingTasks.remove(taskId)
             }
@@ -298,6 +331,7 @@ class DesktopScrimController(
      * @param taskId the ID of the task that finished animating.
      */
     fun onTaskAnimationFinished(taskId: Int) {
+        logD("onTaskAnimationFinished: taskId=%d", taskId)
         if (!Flags.desktopScrimAnimationDrivenMaximize()) return
         if (maximizingTasks.contains(taskId)) {
             val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
@@ -313,6 +347,12 @@ class DesktopScrimController(
      * [newBounds].
      */
     fun updateDesktopScrimOnResize(displayId: Int, taskId: Int, newBounds: Rect) {
+        logD(
+            "updateDesktopScrimOnResize: displayId=%d, taskId=%d, newBounds=%s",
+            displayId,
+            taskId,
+            newBounds,
+        )
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
                 displayController.getDisplayLayout(displayId)?.let { displayLayout ->
@@ -342,6 +382,12 @@ class DesktopScrimController(
     }
 
     fun handleOnSnapped(isTiled: Boolean, taskInfo: RunningTaskInfo, position: SnapPosition) {
+        logD(
+            "handleOnSnapped: taskId=%d, isTiled=%b, position=%s",
+            taskInfo.taskId,
+            isTiled,
+            position,
+        )
         if (!Flags.fixWallpaperDimIssues26q2()) {
             if (isTiled) {
                 updateDesktopScrim(taskInfo.displayId, true)
@@ -383,6 +429,12 @@ class DesktopScrimController(
     }
 
     fun handleExitCleanUp(displayId: Int, shouldEndUpAtHome: Boolean, exitReason: ExitReason) {
+        logD(
+            "handleExitCleanUp: displayId=%d, shouldEndUpAtHome=%b, exitReason=%s",
+            displayId,
+            shouldEndUpAtHome,
+            exitReason,
+        )
         if (shouldEndUpAtHome && exitReason == ExitReason.RETURN_HOME_OR_OVERVIEW) {
             // We are going back to home, remove any effects for the maximized/snapped tasks.
             updateDesktopScrim(displayId, applyLightOutEffect = false)
