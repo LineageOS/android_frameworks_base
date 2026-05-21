@@ -55,7 +55,6 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Process;
 import android.os.RemoteException;
-import android.os.StrictMode;
 import android.os.UserHandle;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodReplace;
@@ -1424,12 +1423,10 @@ public final class Icon implements Parcelable {
 
             if (forceAshmem || (bitmap.isMutable() &&
                     bitmap.getAllocationByteCount() >= MIN_ASHMEM_ICON_SIZE)) {
-                StrictMode.noteSlowCall("Downscaling oversized Icon Bitmap to ashmem");
                 // Downscale directly to ashmem in anticipation of parceling.
                 return BitmapCache.getShared(bitmap, newWidth, newHeight);
             }
 
-            StrictMode.noteSlowCall("Downscaling oversized Icon Bitmap");
             return Bitmap.createScaledBitmap(bitmap,
                     newWidth,
                     newHeight,
