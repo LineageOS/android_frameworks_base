@@ -390,7 +390,6 @@ fun StatusBarRoot(
                     statusBarViewModel,
                     eventAnimationInteractor::animateStatusBarContentForChipEnter,
                     eventAnimationInteractor::animateStatusBarContentForChipExit,
-                    listener = null,
                 )
                 onViewCreated(phoneStatusBarView)
                 phoneStatusBarView
