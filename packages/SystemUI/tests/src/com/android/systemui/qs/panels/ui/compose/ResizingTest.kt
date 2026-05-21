@@ -94,6 +94,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
                 snapshotViewModel = remember { snapshotViewModelFactory.create() },
                 topBarActions = remember { mutableStateListOf() },
                 onStopEditing = {},
+                useSingleLineTopBar = false,
                 layoutTabViewModel = layoutTabViewModel,
                 layoutTabComposer = kosmos.editModeLayoutTab,
                 editModeTabsComposer = kosmos.editModeTabs,

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -54,6 +55,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -75,6 +77,7 @@ import com.android.systemui.res.R
  *
  * @param onStopEditing callback when the user clicks on the navigation arrow
  * @param subtitle the composable displayed as subtitle
+ * @param useSingleLineTopBar whether to use a single line top bar
  * @param modifier [Modifier] applied to the top app bar
  * @param scrollBehavior [TopAppBarScrollBehavior] to use for the top bar
  * @param collapsibleActions list of [EditTopBarActionViewModel] to display. If more than one action
@@ -85,24 +88,40 @@ import com.android.systemui.res.R
 fun EditModeExpandableTopBar(
     onStopEditing: () -> Unit,
     subtitle: @Composable (expanded: Boolean) -> Unit,
+    useSingleLineTopBar: Boolean,
     modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     collapsibleActions: SnapshotStateList<EditTopBarActionViewModel>,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TwoRowsTopAppBar(
-        colors = editModeTopAppBarColors(),
-        title = { Title(MaterialTheme.typography.headlineMediumEmphasized) },
-        scrollBehavior = scrollBehavior,
-        subtitle = subtitle,
-        navigationIcon = { NavigationArrow(onStopEditing) },
-        actions = {
-            actions()
-            CollapsibleActions(collapsibleActions)
-        },
-        modifier = modifier.padding(vertical = 8.dp),
-        windowInsets = WindowInsets(0.dp),
-    )
+    if (useSingleLineTopBar) {
+        CenterAlignedTopAppBar(
+            colors = editModeTopAppBarColors(),
+            title = { Title(MaterialTheme.typography.titleMediumEmphasized) },
+            scrollBehavior = scrollBehavior,
+            navigationIcon = { NavigationArrow(onStopEditing) },
+            actions = {
+                actions()
+                CollapsibleActions(collapsibleActions)
+            },
+            modifier = modifier.padding(top = 8.dp).testTag("CenterAlignedTopAppBar"),
+            windowInsets = WindowInsets(0.dp),
+        )
+    } else {
+        TwoRowsTopAppBar(
+            colors = editModeTopAppBarColors(),
+            title = { Title(MaterialTheme.typography.headlineMediumEmphasized) },
+            scrollBehavior = scrollBehavior,
+            subtitle = subtitle,
+            navigationIcon = { NavigationArrow(onStopEditing) },
+            actions = {
+                actions()
+                CollapsibleActions(collapsibleActions)
+            },
+            modifier = modifier.padding(vertical = 8.dp),
+            windowInsets = WindowInsets(0.dp),
+        )
+    }
 }
 
 @Composable

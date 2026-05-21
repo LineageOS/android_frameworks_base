@@ -84,7 +84,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val snapshotViewModelFactory = kosmos.infiniteGridSnapshotViewModelFactory
 
     @Composable
-    private fun EditTileGridUnderTest() {
+    private fun EditTileGridUnderTest(useSingleLineTopBar: Boolean = false) {
         val allTiles = remember { TestEditTiles.toMutableStateList() }
         val largeTiles = remember { TestLargeTilesSpecs.toMutableStateList() }
         val currentTiles = allTiles.filter { it.isCurrent }
@@ -106,6 +106,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
                 snapshotViewModel = snapshotViewModel,
                 topBarActions = remember { mutableStateListOf() },
                 onStopEditing = {},
+                useSingleLineTopBar = useSingleLineTopBar,
                 layoutTabViewModel = layoutTabViewModel,
                 layoutTabComposer = kosmos.editModeLayoutTab,
                 editModeTabsComposer = kosmos.editModeTabs,
@@ -345,6 +346,23 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule
             .onNodeWithText(context.getString(R.string.select_to_rearrange_tiles))
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun editTiles_dualShade() {
+        composeRule.setContent { EditTileGridUnderTest(useSingleLineTopBar = true) }
+        composeRule.waitForIdle()
+
+        // 1. Check subtitle is hidden
+        composeRule
+            .onNodeWithText(context.getString(R.string.select_to_rearrange_tiles))
+            .assertDoesNotExist()
+
+        // 2. Check spacer is absent
+        composeRule.onNodeWithTag("EditTabSpacer").assertDoesNotExist()
+
+        // 3. Check CenterAlignedTopAppBar is used
+        composeRule.onNodeWithTag("CenterAlignedTopAppBar").assertExists()
     }
 
     private fun ComposeContentTestRule.assertCurrentTilesGridContainsExactly(specs: List<String>) =
