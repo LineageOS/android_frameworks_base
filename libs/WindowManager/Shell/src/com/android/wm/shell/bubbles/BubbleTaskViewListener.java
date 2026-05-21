@@ -258,7 +258,8 @@ public class BubbleTaskViewListener implements TaskView.Listener {
     public void onTaskRemovalStarted(int taskId) {
         BubbleLog.d(
                 "BubbleTaskViewListener.onTaskRemovalStarted() taskId=%d bubble=%s bubbleTaskId=%s",
-                taskId, getBubbleKey(), (mBubble != null ? mBubble.getTaskId() : "null"));
+                taskId, getBubbleKey(),
+                (mBubble != null ? String.valueOf(mBubble.getTaskId()) : "null"));
         if (mBubble != null) {
             mExpandedViewManager.removeBubble(mBubble.getKey(), taskId,
                     Bubbles.DISMISS_TASK_FINISHED);
