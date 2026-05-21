@@ -256,7 +256,7 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun testStartAnimation_validTargets_appliesFinishTransaction() {
+    fun testStartAnimation_validTargets_appliesFinishTransactionAndCallback() {
         val fullscreenTask = createFullscreenTask(WINDOWING_MODE_FULLSCREEN)
         val fullscreenChange = createChange(fullscreenTask, TRANSIT_TO_FRONT)
 

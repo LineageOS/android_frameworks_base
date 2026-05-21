@@ -19,10 +19,12 @@ package com.android.wm.shell.desktopmode
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Rect
 import android.os.IBinder
+import android.view.Choreographer
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import androidx.dynamicanimation.animation.FloatPropertyCompat
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
@@ -31,9 +33,8 @@ import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
-import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator
-import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.DeskToFullscreenBoundsChange
-import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.SlideInConfig
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig
+import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
@@ -67,7 +68,7 @@ constructor(
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: startAnimation called", TAG)
-        val changes =
+        val change =
             extractTransitionChanges(info)
                 ?: run {
                     ProtoLog.w(
@@ -79,7 +80,7 @@ constructor(
                 }
 
         val displayId =
-            changes.fullscreenChange.taskInfo?.displayId
+            change.fullscreenChange.taskInfo?.displayId
                 ?: run {
                     ProtoLog.w(
                         WM_SHELL_DESKTOP_MODE,
@@ -113,37 +114,32 @@ constructor(
         val deskEndBounds = Rect(displayBounds).apply { offset(width, 0) }
 
         val slideInConfig =
-            SlideInConfig(
-                changes = changes,
-                fullscreenStartBounds = fullscreenStartBounds,
-                fullscreenEndBounds = fullscreenEndBounds,
-                deskStartBounds = deskStartBounds,
-                deskEndBounds = deskEndBounds,
-            )
+            SlideInConfig(change, Rect(fullscreenStartBounds), Rect(deskStartBounds))
 
         setupStartTransaction(startTransaction, slideInConfig)
         setupFinishTransaction(finishTransaction, slideInConfig, fullscreenEndBounds, deskEndBounds)
 
+        var runningAnimationCount = 0
         val onAnimationEnd = {
             mainExecutor.execute {
-                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: All animations finished", TAG)
-                finishCallback.onTransitionFinished(/* wct= */ null)
+                runningAnimationCount--
+                if (runningAnimationCount <= 0) {
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: All animations finished", TAG)
+                    finishCallback.onTransitionFinished(null)
+                }
             }
         }
 
-        val logDebug: (String) -> Unit = { msg ->
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: %s", TAG, msg)
-        }
+        val incrementAnimCount: () -> Unit = { runningAnimationCount++ }
 
-        val animator =
-            SlideInFromDeskToFullscreenAnimator.createAnimator(
-                config = slideInConfig,
-                transactionSupplier = transactionSupplier::get,
-                onAnimationEnd = onAnimationEnd,
-                logger = logDebug,
-            )
-
-        animExecutor.execute { animator.start() }
+        startPhysicsAnimation(
+            config = slideInConfig,
+            fullscreenStartBounds = fullscreenStartBounds,
+            fullscreenEndBounds = fullscreenEndBounds,
+            deskEndBounds = deskEndBounds,
+            onAnimationEnd = onAnimationEnd,
+            incrementAnimCount = incrementAnimCount,
+        )
 
         return true
     }
@@ -155,12 +151,12 @@ constructor(
         startTransaction.apply {
             setPosition(
                 config.changes.fullscreenChange.leash,
-                config.fullscreenStartBounds.left.toFloat(),
+                config.animatingFullscreenBounds.left.toFloat(),
                 0f,
             )
             setAlpha(config.changes.fullscreenChange.leash, 0f)
             config.changes.deskChange?.let { deskChange ->
-                setPosition(deskChange.leash, config.deskStartBounds.left.toFloat(), 0f)
+                setPosition(deskChange.leash, config.animatingDeskBounds.left.toFloat(), 0f)
                 setAlpha(deskChange.leash, 1f)
             }
             config.changes.deskTasks.forEach { c -> setAlpha(c.leash, 1f) }
@@ -188,6 +184,159 @@ constructor(
         }
     }
 
+    private fun startPhysicsAnimation(
+        config: SlideInConfig,
+        fullscreenStartBounds: Rect,
+        fullscreenEndBounds: Rect,
+        deskEndBounds: Rect,
+        onAnimationEnd: () -> Unit,
+        incrementAnimCount: () -> Unit,
+    ) {
+        val tx = transactionSupplier.get()
+        var isFadeOutStarted = false
+        var isFadeInStarted = false
+
+        incrementAnimCount()
+        val animator =
+            PhysicsAnimator.getInstance(config)
+                .spring(
+                    FULLSCREEN_X,
+                    fullscreenEndBounds.left.toFloat(),
+                    DeskSwitchAnimationConfig.LATERAL_MOVEMENT_SPRING_CONFIG,
+                )
+                .apply {
+                    if (config.changes.deskChange != null) {
+                        spring(
+                            DESK_X,
+                            deskEndBounds.left.toFloat(),
+                            DeskSwitchAnimationConfig.LATERAL_MOVEMENT_SPRING_CONFIG,
+                        )
+                    }
+                }
+                .addUpdateListener { _, _ ->
+                    applyPositionChange(tx, config)
+                    val animFraction =
+                        getAnimationFraction(
+                            startBounds = fullscreenStartBounds,
+                            endBounds = fullscreenEndBounds,
+                            animBounds = config.animatingFullscreenBounds,
+                        )
+
+                    if (
+                        config.changes.deskTasks.isNotEmpty() &&
+                            animFraction >= DeskSwitchAnimationConfig.FADE_OUT_START_FRACTION &&
+                            !isFadeOutStarted
+                    ) {
+                        isFadeOutStarted = true
+                        val fadeOutTx = transactionSupplier.get()
+                        startFadeOutAnimation(
+                            config.changes,
+                            fadeOutTx,
+                            onAnimationEnd,
+                            incrementAnimCount,
+                        )
+                    }
+
+                    if (
+                        animFraction >= DeskSwitchAnimationConfig.FADE_IN_START_FRACTION &&
+                            !isFadeInStarted
+                    ) {
+                        isFadeInStarted = true
+                        val fadeInTx = transactionSupplier.get()
+                        startFadeInAnimation(
+                            config.changes,
+                            fadeInTx,
+                            onAnimationEnd,
+                            incrementAnimCount,
+                        )
+                    }
+                }
+                .withEndActions({
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Main animation finished", TAG)
+                    onAnimationEnd()
+                })
+
+        animExecutor.execute { animator.start() }
+    }
+
+    private fun getAnimationFraction(startBounds: Rect, endBounds: Rect, animBounds: Rect): Float {
+        val totalDistance = (endBounds.left - startBounds.left).toFloat()
+        if (totalDistance == 0f) return 0f
+        val distanceTravelled = (animBounds.left - startBounds.left).toFloat()
+        return (distanceTravelled / totalDistance).let { kotlin.math.abs(it) }
+    }
+
+    private fun applyPositionChange(tx: SurfaceControl.Transaction, config: SlideInConfig) {
+        tx.apply {
+            setPosition(
+                config.changes.fullscreenChange.leash,
+                config.animatingFullscreenBounds.left.toFloat(),
+                0f,
+            )
+            config.changes.deskChange?.let { deskChange ->
+                setPosition(deskChange.leash, config.animatingDeskBounds.left.toFloat(), 0f)
+            }
+            setFrameTimeline(Choreographer.getInstance().vsyncId)
+            apply()
+        }
+    }
+
+    private fun startFadeOutAnimation(
+        change: DeskToFullscreenBoundsChange,
+        fadeOutTx: SurfaceControl.Transaction,
+        onAnimationEnd: () -> Unit,
+        incrementAnimCount: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
+                    leashes = change.deskTasks.map { it.leash },
+                    alpha = 1f,
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeOutTx),
+                toPosition = 0f,
+                config = DeskSwitchAnimationConfig.FADE_OUT_SPRING_CONFIG,
+            )
+            .withEndActions({
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade out animation finished", TAG)
+                onAnimationEnd()
+            })
+            .apply {
+                mainExecutor.execute { incrementAnimCount() }
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade out animation starting", TAG)
+                start()
+            }
+    }
+
+    private fun startFadeInAnimation(
+        change: DeskToFullscreenBoundsChange,
+        fadeInTx: SurfaceControl.Transaction,
+        onAnimationEnd: () -> Unit,
+        incrementAnimCount: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
+                    leashes = listOf(change.fullscreenChange.leash),
+                    alpha = 0f,
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeInTx),
+                toPosition = 1f,
+                config = DeskSwitchAnimationConfig.FADE_IN_SPRING_CONFIG,
+            )
+            .withEndActions({
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade in animation finished", TAG)
+                onAnimationEnd()
+            })
+            .apply {
+                mainExecutor.execute { incrementAnimCount() }
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: fade in animation starting", TAG)
+                start()
+            }
+    }
+
     private fun extractTransitionChanges(info: TransitionInfo): DeskToFullscreenBoundsChange? {
         val fullscreenChange =
             info.changes.firstOrNull {
@@ -208,7 +357,45 @@ constructor(
         )
     }
 
+    private class SlideInConfig(
+        val changes: DeskToFullscreenBoundsChange,
+        val animatingFullscreenBounds: Rect,
+        val animatingDeskBounds: Rect,
+    )
+
+    private class DeskToFullscreenBoundsChange(
+        val fullscreenChange: TransitionInfo.Change,
+        val deskChange: TransitionInfo.Change?,
+        val deskTasks: List<TransitionInfo.Change> = emptyList(),
+    )
+
     private companion object {
         const val TAG = "SlideInFromDeskToFullscreenHandler"
+
+        val FULLSCREEN_X =
+            object : FloatPropertyCompat<SlideInConfig>("FullscreenX") {
+                override fun setValue(config: SlideInConfig, value: Float) {
+                    config.animatingFullscreenBounds.offsetTo(
+                        value.toInt(),
+                        config.animatingFullscreenBounds.top,
+                    )
+                }
+
+                override fun getValue(config: SlideInConfig?): Float =
+                    config?.animatingFullscreenBounds?.left?.toFloat() ?: -Float.MAX_VALUE
+            }
+
+        val DESK_X =
+            object : FloatPropertyCompat<SlideInConfig>("DeskX") {
+                override fun setValue(config: SlideInConfig, value: Float) {
+                    config.animatingDeskBounds.offsetTo(
+                        value.toInt(),
+                        config.animatingDeskBounds.top,
+                    )
+                }
+
+                override fun getValue(config: SlideInConfig?): Float =
+                    config?.animatingDeskBounds?.left?.toFloat() ?: -Float.MAX_VALUE
+            }
     }
 }
