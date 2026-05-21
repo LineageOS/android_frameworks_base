@@ -1500,6 +1500,16 @@ flag {
 }
 
 flag {
+    name: "trampoline_launch_task_cleanup"
+    namespace: "lse_desktop_experience"
+    description: "Remove remaining trampoline tasks after trampoline launch."
+    bug: "399017806"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "unique_global_desk_ids"
     namespace: "lse_desktop_experience"
     description: "Makes desk IDs entirely unique across users globally"
