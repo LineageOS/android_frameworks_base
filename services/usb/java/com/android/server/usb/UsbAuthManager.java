@@ -591,9 +591,14 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
             } else if (!mIsScreenLocked && mFullUsersLoggedIn.get(mCurrentUserId, false)) {
                 // Active user is a full user, and screen is unlocked
                 state = UsbAuthorizationSystemState.LOGGED_IN;
+            } else if (mIsScreenLocked && mCurrentState == UsbAuthorizationSystemState.BOOTED) {
+                // If current state is booted and screen is locked, we should remain in booted
+                // state since a user has not finished signing in.
+                state = UsbAuthorizationSystemState.BOOTED;
             } else {
-                // There are full users logged in, but either screen is locked
-                // or the active user is not a full user (e.g., guest) (I.e. guest user logs in)
+                // There are full users logged in, but the screen is locked.
+                // Alternatively, if another full user has screen locked and the current user is
+                // either not a full user or is a guest user.
                 state = UsbAuthorizationSystemState.SCREEN_LOCKED;
             }
             if (mCurrentState == state) {
@@ -996,8 +1001,6 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
             startScreenLockedNotification();
         }
     }
-
-    // Once the state transitions to logged in, check if there are any devices that
 
     // Check screen is locked and then start notification.
     private void checkScreenLockedThenNotify(String deviceAddress) {
