@@ -578,7 +578,7 @@ constructor(
             .logDiffsForTable(
                 tableLogBuffer = tableLogger,
                 columnPrefix = COL_PREFIX_CLOCK,
-                initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
+                initialValue = VisibilityModel(true.toVisibleOrInvisible(), false),
             )
             .flowOn(bgDispatcher)
 
