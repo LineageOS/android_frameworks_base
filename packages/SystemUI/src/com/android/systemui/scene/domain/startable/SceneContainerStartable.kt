@@ -659,7 +659,13 @@ constructor(
                 .map { (isDeviceEntered, transitionState) ->
                     !isDeviceEntered ||
                         transitionState.isTransitioningSets(
-                            from = setOf(Scenes.Lockscreen, Scenes.Occluded, Overlays.Bouncer),
+                            from =
+                                setOf(
+                                    Scenes.Lockscreen,
+                                    Scenes.Communal,
+                                    Scenes.Occluded,
+                                    Overlays.Bouncer,
+                                ),
                             to = setOf(Scenes.Gone),
                         )
                 }

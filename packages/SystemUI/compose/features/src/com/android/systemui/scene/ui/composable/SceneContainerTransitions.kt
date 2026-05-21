@@ -14,7 +14,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.TransitionKeys
 import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShadeTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.SystemCommunalTransition
 import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
@@ -91,6 +90,9 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
 
             val singleShadeMarginHorizontalPx =
                 resources.getDimension(R.dimen.notification_panel_margin_horizontal)
+
+            val communalHubEditModeTransitionDuration =
+                resources.getInteger(R.integer.hub_edit_mode_transition_duration_ms)
 
             // Scene transitions
 
@@ -514,8 +516,8 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             from(Scenes.Communal, to = Overlays.Bouncer) {
                 toBouncerTransition(viewModel = toBouncerTransitionViewModel)
             }
-            from(Scenes.Communal, to = Scenes.Gone, key = TransitionKeys.SwipeUpToGone) {
-                communalToGoneTransition()
+            from(Scenes.Communal, to = Scenes.Gone) {
+                communalToGoneTransition(durationMillis = communalHubEditModeTransitionDuration)
             }
             from(
                 Overlays.Bouncer,

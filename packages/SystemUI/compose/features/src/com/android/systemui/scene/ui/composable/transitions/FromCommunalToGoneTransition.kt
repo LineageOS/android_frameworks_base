@@ -22,10 +22,10 @@ import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.systemui.communal.ui.compose.Communal
 
-fun TransitionBuilder.communalToGoneTransition() {
-    spec = tween(durationMillis = 500)
+fun TransitionBuilder.communalToGoneTransition(durationMillis: Int = 1000) {
+    spec = tween(durationMillis = durationMillis)
 
-    fractionRange(end = 0.3f, easing = Easings.PredictiveBack) {
+    fractionRange(end = 1.0f, easing = Easings.PredictiveBack) {
         fade(Communal.Elements.Grid)
         fade(Communal.Elements.Scrim)
         translate(Communal.Elements.Grid, y = (-48).dp)
