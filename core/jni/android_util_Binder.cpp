@@ -29,7 +29,6 @@
 #include <binder/Stability.h>
 #include <binder/internal/JavaBBinderBase.h>
 #include <binderthreadstate/CallerUtils.h>
-#include <com_android_base_core_jni_flags.h>
 #if defined(__ANDROID__)
 #include <android_os.h>
 #endif
@@ -68,7 +67,6 @@
 #endif
 
 using namespace android;
-using namespace com::android::base::core::jni::flags;
 using android::binder::impl::SmallFunction;
 
 static const char* UNKNOWN_CODE = "#";
@@ -191,10 +189,8 @@ __attribute__((no_sanitize("unsigned-integer-overflow")))
 static void gcIfManyNewRefs(JNIEnv* env)
 {
     uint32_t totalRefs = gNumLocalRefsCreated.load(std::memory_order_relaxed)
-            + gNumDeathRefsCreated.load(std::memory_order_relaxed);
-    if (force_gc_after_many_frozen_state_callbacks()) {
-        totalRefs += gNumFrozenStateRefsCreated.load(std::memory_order_relaxed);
-    }
+            + gNumDeathRefsCreated.load(std::memory_order_relaxed)
+            + gNumFrozenStateRefsCreated.load(std::memory_order_relaxed);
     uint32_t collectedAtRefs = gCollectedAtRefs.load(std::memory_order_relaxed);
     // A bound on the number of threads that can have incremented gNum...RefsCreated before the
     // following check is executed. Effectively a bound on #threads. Almost any value will do.
@@ -857,10 +853,8 @@ public:
     JavaFrozenStateChangeCallback(JNIEnv* env, jobject recipient /*a.k.a callback*/,
                                   const sp<RecipientList<IBinder::FrozenStateChangeCallback>>& list)
           : JavaRecipient(env, recipient, list, /*useWeakReference=*/true) {
-        if (force_gc_after_many_frozen_state_callbacks()) {
-            gNumFrozenStateRefsCreated.fetch_add(1, std::memory_order_relaxed);
-            gcIfManyNewRefs(env);
-        }
+        gNumFrozenStateRefsCreated.fetch_add(1, std::memory_order_relaxed);
+        gcIfManyNewRefs(env);
     }
 
     virtual ~JavaFrozenStateChangeCallback() {}
@@ -1482,11 +1476,7 @@ static void android_os_BinderInternal_setMaxThreads(JNIEnv* env,
 static void android_os_BinderInternal_handleGc(JNIEnv* env, jobject clazz)
 {
     ALOGV("Gc has executed, updating Refs count at GC");
-    if (force_gc_after_many_frozen_state_callbacks()) {
-        gCollectedAtRefs = gNumLocalRefsCreated + gNumDeathRefsCreated + gNumFrozenStateRefsCreated;
-    } else {
-        gCollectedAtRefs = gNumLocalRefsCreated + gNumDeathRefsCreated;
-    }
+    gCollectedAtRefs = gNumLocalRefsCreated + gNumDeathRefsCreated + gNumFrozenStateRefsCreated;
 }
 
 static void android_os_BinderInternal_proxyLimitCallback(int uid)
