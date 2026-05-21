@@ -294,6 +294,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 // Shared configuration updates when transitioning between non-closed states.
                 private void handleStateTransition() {
                     updateMirrorInteractivity();
+                    final boolean hasInteractiveMirrors;
+                    synchronized (mInteractiveMirrors) {
+                        hasInteractiveMirrors =
+                                getFirstMirrorThatIsInteractiveLocked() != null;
+                    }
+                    updateAudioState(hasInteractiveMirrors);
                 }
 
                 @Override
@@ -388,8 +394,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             new InteractiveMirrorImpl.InteractiveMirrorImplCallback() {
                 @Override
                 public void onInteractiveChanged(boolean isInteractive) {
+                    final boolean hasInteractiveMirrors;
                     synchronized (mInteractiveMirrors) {
                         var firstMirror = getFirstMirrorThatIsInteractiveLocked();
+                        hasInteractiveMirrors = firstMirror != null;
                         if (firstMirror != null) {
                             // If any mirror is interactive, allow it to steal top focus to allow
                             // key event and IME interactions from the user.
@@ -415,6 +423,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                     WindowManager.DISPLAY_IME_POLICY_HIDE);
                         }
                     }
+                    updateAudioState(hasInteractiveMirrors);
                     mStatsController.onMirrorViewInteractive(isInteractive);
                 }
 
@@ -1083,6 +1092,20 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return mLifecycle.getCurrentState() instanceof LifecycleState.Active;
     }
 
+    private void updateAudioState(boolean hasInteractiveMirrors) {
+        boolean shouldAllowPhysicalDeviceAudioPlayback =
+                mLifecycle.getCurrentState() instanceof LifecycleState.Blocked
+                        && hasInteractiveMirrors;
+
+        if (shouldAllowPhysicalDeviceAudioPlayback) {
+            mAudioCapture.stopAudioCapture();
+            mAudioInjector.stopAudioInjection();
+        } else {
+            mAudioCapture.startAudioCapture();
+            mAudioInjector.startAudioInjection();
+        }
+    }
+
     @GuardedBy("mInteractiveMirrors")
     @Nullable
     private InteractiveMirrorImpl getFirstMirrorThatIsInteractiveLocked() {
@@ -1478,8 +1501,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         cancelOngoingInputInteraction();
         mSessionTimeoutTimer.close();
         mPowerSync.close();
-        mAudioInjector.stopAudioInjection();
-        mAudioCapture.stopAudioCapture();
+        mAudioInjector.close();
+        mAudioCapture.close();
         mVirtualDevice.close(); // closes also the VirtualAudioDevice
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();

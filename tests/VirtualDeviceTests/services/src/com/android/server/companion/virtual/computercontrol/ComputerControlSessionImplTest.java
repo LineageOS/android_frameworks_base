@@ -195,6 +195,7 @@ public class ComputerControlSessionImplTest {
     private static final long GLOBAL_TIMEOUT_MILLIS = 10000L;
     private static final long SCHEDULER_IDLE_TIMEOUT_MS = 100L;
     private static final long UI_THREAD_TIMEOUT_MS = 1000L;
+    private static final long ASYNC_TIMEOUT_MS = 500L;
     private static final String AGENT_PACKAGE = "com.package";
     private static final ComponentName TEST_COMPONENT = new ComponentName(TARGET_PACKAGE_1,
             TARGET_CLASS);
@@ -1193,7 +1194,7 @@ public class ComputerControlSessionImplTest {
         assertThat(mirror).isNotNull();
         verify(mWindowManagerInternal).createMirrorForDisplayContent(VIRTUAL_DISPLAY_ID);
         verify(returnedMirrorSurface).copyFrom(mSurfaceControlArgumentCaptor.capture(), any());
-        clearInvocations(mTransaction);
+        clearInvocations(mTransaction, mAudioCapture, mAudioInjection);
 
         mirror.close();
 
@@ -1344,6 +1345,8 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
 
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
+        verify(mAudioCapture, never()).stop();
+        verify(mAudioInjection, never()).stop();
     }
 
     @Test
@@ -1356,7 +1359,7 @@ public class ComputerControlSessionImplTest {
         activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
-        clearInvocations(mVirtualDisplay, mLifecycleCallback);
+        clearInvocations(mVirtualDisplay, mLifecycleCallback, mAudioCapture, mAudioInjection);
 
         activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
         waitForIdle();
@@ -1367,6 +1370,8 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
+        verify(mAudioCapture, never()).startRecording();
+        verify(mAudioInjection, never()).play();
     }
 
     @Test
@@ -2786,6 +2791,97 @@ public class ComputerControlSessionImplTest {
         // This allows the user to use Autofill during mirroring/ handover.
         verify(mMockAutofillManagerInternal).onDisplayRestrictionChanged(
                 eq(VIRTUAL_DISPLAY_ID), eq(false));
+    }
+
+    @Test
+    public void onActive_startsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        waitForIdle();
+
+        verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).startRecording();
+        verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).play();
+    }
+
+    @Test
+    public void onBlocked_keepsAudioSuppressed() throws Exception {
+        createComputerControlSession(mDefaultParams);
+
+        // Clear invocations from startup
+        clearInvocations(mAudioCapture, mAudioInjection);
+
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        verify(mAudioCapture, never()).stop();
+        verify(mAudioInjection, never()).stop();
+    }
+
+    @Test
+    public void onBlocked_withInteractiveMirror_allowsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(true);
+        waitForIdle();
+
+        // Clear invocations from startup and mirror creation
+        clearInvocations(mAudioCapture, mAudioInjection);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).stop();
+            verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).stop();
+        }
+    }
+
+    @Test
+    public void mirrorBecomesInteractive_allowsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(false);
+        waitForIdle();
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            // Initially, mirror is not interactive, so audio remains suppressed
+            verify(mAudioCapture, never()).stop();
+            verify(mAudioInjection, never()).stop();
+
+            clearInvocations(mAudioCapture, mAudioInjection);
+
+            // Mirror becomes interactive
+            mirror.setInteractive(true);
+            waitForIdle();
+
+            verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).stop();
+            verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).stop();
+        }
+    }
+
+    @Test
+    public void mirrorBecomesNonInteractive_suppressesAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(true);
+        waitForIdle();
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            // Verify it was allowed
+            verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).stop();
+            verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).stop();
+
+            clearInvocations(mAudioCapture, mAudioInjection);
+
+            // Mirror becomes non-interactive
+            mirror.setInteractive(false);
+            waitForIdle();
+
+            verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).startRecording();
+            verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).play();
+        }
     }
 
     @Test
