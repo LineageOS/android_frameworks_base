@@ -17,9 +17,11 @@
 package com.android.systemui.inputmethod.ui.view
 
 import android.content.Context
+import android.content.res.Configuration
 import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.view.Gravity
+import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.Flags
@@ -79,17 +81,19 @@ constructor(
             }
 
         dialog.setCanceledOnTouchOutside(true)
-        dialog.window?.let {
-            val defaultOffset = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
-            it.attributes =
-                it.attributes.apply {
+        dialog.window?.let { window ->
+            window.attributes =
+                window.attributes.apply {
                     // Use an alternate token for the dialog so that window manager can group the
                     // token with other IME windows based on type vs. grouping based on whichever
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
                     gravity = resolveGravity(entryPoint)
+                    val defaultOffset = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
                     x = defaultOffset
-                    y = defaultOffset
+                    y =
+                        if (Flags.imeSwitcherMenuPosition()) calculatePositionY(window, this)
+                        else defaultOffset
                     privateFlags =
                         privateFlags or
                             LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
@@ -113,18 +117,54 @@ constructor(
         if (!Flags.imeSwitcherMenuPosition()) return
 
         val window = dialog.window ?: return
-        window.decorView?.repeatWhenAttached {
-            buttonGravity.collect {
-                val resolvedGravity = resolveGravity(entryPoint)
-                if (window.attributes.gravity != resolvedGravity) {
-                    window.setGravity(resolvedGravity)
-                }
-            }
+        window.decorView.repeatWhenAttached {
+            buttonGravity.collect { updateWindowPosition(window, resolveGravity(entryPoint)) }
         }
     }
 
     override fun onStop(dialog: SystemUIDialog?) {
         currentDialog = null
+    }
+
+    override fun onConfigurationChanged(dialog: SystemUIDialog, configuration: Configuration) {
+        if (!Flags.imeSwitcherMenuPosition()) return
+
+        dialog.window?.let { updateWindowPosition(it) }
+    }
+
+    private fun updateWindowPosition(window: Window, gravity: Int? = null) {
+        val attributes = window.attributes
+        var changed = false
+
+        if (gravity != null && attributes.gravity != gravity) {
+            attributes.gravity = gravity
+            changed = true
+        }
+
+        val newY = calculatePositionY(window, attributes)
+        if (attributes.y != newY) {
+            attributes.y = newY
+            changed = true
+        }
+
+        if (changed) {
+            window.attributes = attributes
+        }
+    }
+
+    private fun calculatePositionY(window: Window, attributes: LayoutParams): Int {
+        var newY = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
+
+        if ((attributes.gravity and Gravity.BOTTOM) == Gravity.BOTTOM) {
+            val bottomInsets =
+                window.windowManager.currentWindowMetrics.windowInsets
+                    .getInsets(attributes.fitInsetsTypes)
+                    .bottom
+            val customOffset = BOTTOM_CUSTOM_OFFSET_DP.dpToPx(context).toInt()
+            newY = maxOf(newY, customOffset - bottomInsets)
+        }
+
+        return newY
     }
 
     override fun getWidth(dialog: SystemUIDialog): Int {
@@ -202,6 +242,12 @@ constructor(
 
         /** The uniform default offset from the menu to the edge of the screen. */
         private const val DEFAULT_OFFSET_DP = 16
+
+        /**
+         * The vertical offset from the menu to the edge of the screen corresponding to
+         * [Gravity.BOTTOM].
+         */
+        private const val BOTTOM_CUSTOM_OFFSET_DP = 80
 
         /** The desired width of the dialog, in dp units. */
         private const val DESIRED_WITH_DP = 320
