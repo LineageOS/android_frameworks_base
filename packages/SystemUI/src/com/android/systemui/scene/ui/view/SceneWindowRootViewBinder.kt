@@ -74,6 +74,8 @@ import com.android.systemui.shade.ui.composable.LocalStatusIconContext
 import com.android.systemui.shade.ui.composable.rememberStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
+import com.android.tunable.LocalTunableRegistry
+import com.android.tunable.TunableRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 
@@ -96,6 +98,7 @@ object SceneWindowRootViewBinder {
         sceneTransitionLatencyMonitor: SceneTransitionLatencyMonitor,
         tintedIconManagerFactory: TintedIconManager.Factory,
         authRippleViewModelFactory: AuthRippleScrimViewModel.Factory,
+        tunableRegistry: TunableRegistry,
     ) {
         val unsortedSceneByKey: Map<SceneKey, Scene> = scenes.associateBy { scene -> scene.key }
         val sortedSceneByKey: Map<SceneKey, Scene> =
@@ -161,6 +164,7 @@ object SceneWindowRootViewBinder {
                                         idle.currentOverlays.contains(Overlays.Bouncer)
                                     )
                                 },
+                                tunableRegistry = tunableRegistry,
                             )
                             .also { it.id = R.id.scene_container_root_composable }
                     )
@@ -201,6 +205,7 @@ object SceneWindowRootViewBinder {
                                 tintedIconManagerFactory = tintedIconManagerFactory,
                                 toBouncerTransitionViewModel =
                                     viewModel.toBouncerTransitionViewModel,
+                                tunableRegistry = tunableRegistry,
                             )
                         )
                     }
@@ -242,6 +247,7 @@ object SceneWindowRootViewBinder {
         onTransitionStart:
             (transition: TransitionState.Transition, animationScope: CoroutineScope) -> Unit,
         onSnap: (idle: TransitionState.Idle) -> Unit,
+        tunableRegistry: TunableRegistry,
     ): View {
         return ComposeView(context).apply {
             setSnapshotBinding {
@@ -260,6 +266,7 @@ object SceneWindowRootViewBinder {
                 SceneContainerContainer(
                     windowInsets = windowInsets,
                     tintedIconManagerFactory = tintedIconManagerFactory,
+                    tunableRegistry = tunableRegistry,
                     modifier =
                         Modifier
                             // Gated because attaching a pointer modifier (even a passive one) can
@@ -326,12 +333,14 @@ object SceneWindowRootViewBinder {
         windowInsets: State<WindowInsets?>,
         tintedIconManagerFactory: TintedIconManager.Factory,
         toBouncerTransitionViewModel: ToBouncerTransitionViewModel,
+        tunableRegistry: TunableRegistry,
     ): View {
         return ComposeView(context).apply {
             setContent {
                 SceneContainerContainer(
                     windowInsets = windowInsets,
                     tintedIconManagerFactory = tintedIconManagerFactory,
+                    tunableRegistry = tunableRegistry,
                 ) { modifier ->
                     BouncerSceneContainer(
                         viewModel = viewModel,
@@ -378,6 +387,7 @@ object SceneWindowRootViewBinder {
     private fun SceneContainerContainer(
         windowInsets: State<WindowInsets?>,
         tintedIconManagerFactory: TintedIconManager.Factory,
+        tunableRegistry: TunableRegistry,
         modifier: Modifier = Modifier,
         content: @Composable (modifier: Modifier) -> Unit,
     ) {
@@ -389,6 +399,7 @@ object SceneWindowRootViewBinder {
                 LocalScreenCornerRadius provides rememberScreenCornerRadius(),
                 LocalDisplayCutout provides rememberDisplayCutout { windowInsets.value },
                 LocalStatusIconContext provides rememberStatusIconContext(tintedIconManagerFactory),
+                LocalTunableRegistry provides tunableRegistry,
                 LocalIndication provides
                     rememberShortcutHelperIndication(
                         InteractionsConfig(
