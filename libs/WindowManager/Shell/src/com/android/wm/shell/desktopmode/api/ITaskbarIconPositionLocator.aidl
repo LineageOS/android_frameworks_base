@@ -24,5 +24,5 @@ interface ITaskbarIconPositionLocator {
     * Returns (through the given callback) the position of (the mid-point of) the icons for the
     * given tasks on the given displays.
     */
-    void getIconCenterPositions(in int[] taskIds, in int[] displayIds, in ITaskbarIconPositionCallback callback);
+    void getIconBounds(in int[] taskIds, in int[] displayIds, in ITaskbarIconPositionCallback callback);
 }
