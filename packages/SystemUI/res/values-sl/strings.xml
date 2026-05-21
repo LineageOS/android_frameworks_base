@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Neznan izdelek (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Dovoli"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ne dovoli"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Ali želite jezik sistema spremeniti na jezik <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Spremembo jezika sistema je zahtevala druga naprava."</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Spremeni jezik"</string>
@@ -114,8 +124,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Opusti posnetek zaslona"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Opustitev sporočila o delovnem profilu"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Ogled"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Ogled posnetka zaslona v aplikaciji Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Predogled posnetka zaslona"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Meja zgoraj <xliff:g id="PERCENT">%1$d</xliff:g> odstotkov"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Meja spodaj <xliff:g id="PERCENT">%1$d</xliff:g> odstotkov"</string>
@@ -234,14 +243,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Odpri videoposnetek zaslona v upravitelju datotek"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Izbriši videoposnetek zaslona"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Odpiranje snemanja zaslona v aplikaciji za ogled"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"Brisanje posnetka zaslona"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"Želite izbrisati ta posnetek zaslona?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"Če izbrišete ta posnetek zaslona, bo slikovna datoteka trajno izbrisana iz naprave."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"Posnetek zaslona je izbrisan"</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Prikaz klikov in tipk"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"Zvok v napravi"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Mikrofon"</string>
@@ -276,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Snemalnik težav"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Obdelovanje posnetka težave"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Obvestilo o aktivni dejavnosti za sejo zbiranja težav"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Snemanje težave"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Deli"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Posnetek težave je shranjen"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Dotaknite se za ogled"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Napaka pri shranjevanju posnetka težave"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Napaka pri zagonu snemanja težave"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"Vklopljen je celozaslonski način."</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Če želite zapreti, povlecite navzdol z vrha zaslona"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Razumem"</string>
@@ -302,8 +315,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Optično branje obraza"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Pošlji"</string>
     <string name="cancel" msgid="1089011503403416730">"Prekliči"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"Izbriši"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Logotip aplikacije"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Potrdite"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Poskusi znova"</string>
@@ -698,10 +710,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"izberite pripomoček"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"odstranitev pripomočka"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"postavitev izbranega pripomočka"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"Premik pripomočka na prejšnji položaj"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"Premik pripomočka na naslednji položaj"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Pripomočki na zaklenjenem zaslonu"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Pripomočki na zaklenjenem zaslonu so vidni vsem, tudi če je naprava zaklenjena."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"preklic izbire pripomočka"</string>
@@ -1057,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ura}=2{# uri}one{# ura}two{# uri}few{# ure}other{# ur}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minuta}one{# minuta}two{# minuti}few{# minute}other{# minut}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"za odpiranje menija nižje ravni"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Varčevanje z energijo baterije"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Gumb <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Začetek"</string>
@@ -1200,8 +1212,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Povlecite za prerazporeditev postavitve"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Urejanje"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Postavitev"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"Predvajalnik predstavnosti"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dotaknite se, da umestite ploščico"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Dotaknite se, da umestite komponento"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Urejanje ploščic"</string>
@@ -1221,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Pokaži ikone obvestil z nizko stopnjo prednosti"</string>
     <string name="other" msgid="429768510980739978">"Drugo"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"preklop velikosti ploščice"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Odstranitev ploščice"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Ploščica mesta"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"preklop načina umestitve"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"preklop izbire"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Dodajanje ploščice <xliff:g id="NAME">%1$s</xliff:g> na zadnje mesto"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Položaj <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Ploščica je že dodana"</string>
@@ -1254,18 +1274,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566"><annotation id="action_key_icon">"Ikona"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo inverzije barv. Pri inverziji barv se svetli zasloni spremenijo v temne. Poleg tega se temni zasloni spremenijo v svetle."</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Želite vklopiti bližnjično tipko za prezrtje hitrih zaporednih pritiskov tipk?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491"><annotation id="action_key_icon">"Ikona"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo prezrtja hitrih zaporednih pritiskov tipk. Tako lahko naprava prezre hitre zaporedne pritiske iste tipke."</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Želite vklopiti bližnjične tipke za tipke za miško?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192"><annotation id="action_key_icon">"Ikona"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo tipk za miško. Tako lahko kazalec upravljate s tipkovnico."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Želite vklopiti bližnjične tipke za zaklepanje tipk?"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201"><annotation id="action_key_icon">"Ikona"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo zaklepanja tipk. Tako lahko za bližnjice pritisnete eno tipko za drugo namesto več tipk hkrati."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Želite vklopiti bližnjične tipke za počasne tipke?"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243"><annotation id="action_key_icon">"Ikona"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo počasnih tipk. Tako lahko spremenite, kako dolgo je treba pridržati tipko, preden se zazna pritisk."</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Bližnjična tipka za funkcijo <xliff:g id="ID_1">%1$s</xliff:g> je vklopljena"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> so bližnjične tipke za uporabo funkcije dostopnosti <xliff:g id="ID_4">^4</xliff:g>. Tako lahko hitro povečate zaslon in s tem vsebino na njem. Ko je povečava vklopljena, pritisnite <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> in »+« ali »–«, če želite prilagoditi povečavo."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Izklopi bližnjico"</string>
@@ -1867,8 +1881,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Ikona ambientalnih predlogov"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Povlecite iz zgornjega levega kota, da odprete obvestila."</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Povlecite iz zgornjega desnega kota, da odprete hitre nastavitve"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(uporabniško ime)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Nazaj"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Prijava"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Dostopnost"</string>
@@ -1898,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Fotoaparat je v uporabi"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Mikrofon je v uporabi"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Fotoaparat in mikrofon sta v uporabi"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Izboljšanje portreta"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Mikrofon"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Fotoaparat"</string>

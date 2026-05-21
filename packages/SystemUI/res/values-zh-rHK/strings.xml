@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"不明的產品 (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"允許"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"不允許"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"要將系統語言變更為<xliff:g id="LANGUAGE">%1$s</xliff:g>嗎？"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"另一部裝置要求變更系統語言"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"變更語言"</string>
@@ -114,8 +124,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"關閉螢幕截圖"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"關閉工作設定檔訊息"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"查看"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"在「檔案」中查看螢幕截圖"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"螢幕截圖預覽"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"上方邊界 <xliff:g id="PERCENT">%1$d</xliff:g>%%"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"下方邊界 <xliff:g id="PERCENT">%1$d</xliff:g>%%"</string>
@@ -234,14 +243,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"喺檔案管理員度開螢幕錄影"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"刪除螢幕錄影"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"在檢視應用程式中開啟螢幕錄影"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"刪除螢幕截圖"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"要刪除此螢幕截圖嗎？"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"刪除此螢幕截圖後，圖片檔案將從裝置永久刪除。"</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"已刪除螢幕截圖"</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"顯示點擊次數和鍵盤快速鍵"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"裝置音訊"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"麥克風"</string>
@@ -276,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"問題記錄工具"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"正在處理問題記錄"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"問題收集工作階段的持續通知"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"錄影問題"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"分享"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"問題記錄已儲存"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"輕按即可查看"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"儲存錄影問題時發生錯誤"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"開始記錄問題時發生錯誤"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"以全螢幕檢視"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"如要離開，請從螢幕頂部向下滑動"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"知道了"</string>
@@ -302,8 +315,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"掃瞄緊面孔"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"傳送"</string>
     <string name="cancel" msgid="1089011503403416730">"取消"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"刪除"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"應用程式標誌"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"確認"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"再試一次"</string>
@@ -698,10 +710,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"揀小工具"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"移除小工具"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"放置所選小工具"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"將小工具移至上一個位置"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"將小工具移至下一個位置"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"上鎖畫面小工具"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"任何人都可查看上鎖畫面的小工具，即使裝置已上鎖亦然。"</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"取消揀小工具"</string>
@@ -1057,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# 小時}=2{# 小時}other{# 小時}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# 分鐘}other{# 分鐘}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"開啟降級選單"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"慳電模式"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> 鍵"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1200,8 +1212,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"拖曳即可重新排序版面配置"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編輯"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"版面配置"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"媒體播放器"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"輕按即可調整圖塊位置"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"輕按即可調整組件位置"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"編輯圖塊"</string>
@@ -1221,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"顯示低優先順序通知圖示"</string>
     <string name="other" msgid="429768510980739978">"其他"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"切換圖塊大小"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"移除圖塊"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"放置圖塊"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"切換位置模式"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"切換選取項目"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"將「<xliff:g id="NAME">%1$s</xliff:g>」加去最後位置"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"位置 <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"已新增資訊方塊"</string>
@@ -1254,18 +1274,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是使用色彩反轉的鍵盤快速鍵。色彩反轉可以將光的螢幕畫面轉暗，亦可將深色螢幕畫面轉成淺色。"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"要開啟「彈跳鍵」鍵盤快速鍵嗎？"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"「<xliff:g id="ID_1">^1</xliff:g>」"<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是使用彈跳鍵的鍵盤快速鍵，可讓裝置忽略快速連按的同一按鍵。"</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"要開啟「滑鼠鍵」鍵盤快速鍵嗎？"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"「<xliff:g id="ID_1">^1</xliff:g>」"<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是使用「滑鼠鍵」的鍵盤快速鍵，可讓你使用鍵盤控制游標。"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"要開啟「相黏鍵」鍵盤快速鍵嗎？"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"「<xliff:g id="ID_1">^1</xliff:g>」"<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是使用「相黏鍵」的鍵盤快速鍵，可讓你逐一按下鍵即可使用快速鍵，不必同時按住多個鍵。"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"要開啟「緩慢鍵」鍵盤快速鍵嗎？"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"「<xliff:g id="ID_1">^1</xliff:g>」"<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是使用「緩慢鍵」的鍵盤快速鍵，可讓你自訂要按住按鍵多久，系統才會感應按下的動作。"</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g>鍵盤快速鍵已開啟"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> 是無障礙功能「<xliff:g id="ID_4">^4</xliff:g>」的鍵盤快速鍵，可以快速放大畫面內容。放大功能啟用後，按下<xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"圖示"</annotation>" + <xliff:g id="ID_6">^2</xliff:g>，再按「+」或「-」就可以調整縮放比例。"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"關閉快速鍵"</string>
@@ -1867,8 +1881,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"「環境建議」圖示"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"從左上方向下滑動以開啟通知欄"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"從螢幕右上方向下滑動以開啟「快速設定」"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(使用者名稱)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"返回"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"登入"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"無障礙功能"</string>
@@ -1898,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"相機使用中"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"正在使用麥克風"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"正在使用相機和麥克風"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"人像修飾"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"麥克風"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"相機"</string>

@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"ഉൽപ്പന്നം അജ്ഞാതമാണ് (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"അനുവദിക്കുക"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"അനുവദിക്കരുത്"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"സിസ്റ്റത്തിന്റെ ഭാഷ <xliff:g id="LANGUAGE">%1$s</xliff:g> ആക്കണോ?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"സിസ്റ്റത്തിന്റെ ഭാഷ മാറ്റാൻ മറ്റൊരു ഉപകരണം അഭ്യർത്ഥിച്ചു"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ഭാഷ മാറ്റുക"</string>
@@ -114,8 +124,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"സ്ക്രീൻഷോട്ട് ഡിസ്‌മിസ് ചെയ്യുക"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"ഔദ്യോഗിക പ്രൊഫൈൽ സന്ദേശം ഡിസ്‌മിസ് ചെയ്യുക"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"കാണുക"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Files-ൽ സ്ക്രീൻഷോട്ട് കാണുക"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"സ്‌ക്രീൻഷോട്ട് പ്രിവ്യു"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"മുകളിലെ അതിർത്തി <xliff:g id="PERCENT">%1$d</xliff:g> ശതമാനം"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"താഴെയുള്ള അതിർത്തി <xliff:g id="PERCENT">%1$d</xliff:g> ശതമാനം"</string>
@@ -234,14 +243,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"ഫയൽ മാനേജറിൽ സ്ക്രീൻ റെക്കോർഡിംഗ് തുറക്കുക"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"സ്ക്രീൻ റെക്കോർഡിംഗ് ഇല്ലാതാക്കുക"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"കാഴ്‌ചാ ആപ്പിൽ സ്ക്രീൻ റെക്കോർഡിംഗ് തുറക്കുക"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"സ്ക്രീൻഷോട്ട് ഇല്ലാതാക്കുക"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"ഈ സ്ക്രീൻഷോട്ട് ഇല്ലാതാക്കണോ?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"ഈ സ്ക്രീൻഷോട്ട് ഇല്ലാതാക്കുന്നത് നിങ്ങളുടെ ഉപകരണത്തിൽ നിന്ന് ചിത്ര ഫയൽ ശാശ്വതമായി ഇല്ലാതാക്കും."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"സ്ക്രീൻഷോട്ട് ഇല്ലാതാക്കി"</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"ക്ലിക്കുകളും കീകളും കാണിക്കുക"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"ഉപകരണത്തിന്റെ ഓഡിയോ"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"മൈക്രോഫോൺ"</string>
@@ -276,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"പ്രശ്‌ന റെക്കോർഡർ"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"പ്രശ്‌ന റെക്കോർഡിംഗ് പ്രോസസ് ചെയ്യുന്നു"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"ഒരു പ്രശ്‌ന ശേഖരണ സെഷന്റെ ഓൺ‌ഗോയിംഗ് അറിയിപ്പ്"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"റെക്കോർഡിംഗിൽ പ്രശ്നം"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"പങ്കിടുക"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"പ്രശ്‌ന റെക്കോർഡിംഗ് സംരക്ഷിച്ചു"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"കാണാൻ ടാപ്പ് ചെയ്യുക"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"പ്രശ്‌ന റെക്കോർഡിംഗ് സംരക്ഷിക്കുന്നതിൽ പിശക്"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"പ്രശ്‌ന റെക്കോർഡിംഗ് ആരംഭിക്കുന്നതിൽ പിശക്"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"പൂർണ്ണ സ്‌ക്രീനിൽ കാണുന്നു"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"പുറത്ത് കടക്കാൻ, സ്‌ക്രീനിന്റെ മുകളിൽ നിന്ന് താഴോട്ട് സ്വൈപ്പ് ചെയ്യുക"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"മനസ്സിലായി"</string>
@@ -302,8 +315,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"മുഖം സ്കാൻ ചെയ്യുന്നു"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"അയയ്ക്കുക"</string>
     <string name="cancel" msgid="1089011503403416730">"റദ്ദാക്കുക"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"ഇല്ലാതാക്കുക"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"ആപ്പ് ലോഗോ"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"സ്ഥിരീകരിക്കുക"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"വീണ്ടും ശ്രമിക്കുക"</string>
@@ -698,10 +710,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"വിജറ്റ് തിരഞ്ഞെടുക്കുക"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"വിജറ്റ് നീക്കം ചെയ്യുക"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"തിരഞ്ഞെടുത്ത വിജറ്റ് നൽകുക"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"വിജറ്റ് മുമ്പത്തെ സ്ഥാനത്തേക്ക് നീക്കുക"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"വിജറ്റ് അടുത്ത സ്ഥാനത്തേക്ക് നീക്കുക"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"ലോക്ക് സ്‌ക്രീൻ വിജറ്റുകൾ"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"നിങ്ങളുടെ ഉപകരണം ലോക്ക് ചെയ്തിരിക്കുകയാണെങ്കിൽ പോലും ലോക്ക് സ്ക്രീനിൽ ആർക്കും വിജറ്റുകൾ കാണാം."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"വിജറ്റ് തിരഞ്ഞെടുത്തത് മാറ്റുക"</string>
@@ -1057,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# മണിക്കൂർ}=2{# മണിക്കൂർ}other{# മണിക്കൂർ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# മിനിറ്റ്}other{# മിനിറ്റ്}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ഡിമോഷൻ മെനു തുറക്കാൻ"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ബാറ്ററി സേവർ"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"ബട്ടൺ <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"ഹോം"</string>
@@ -1200,8 +1212,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"ലേഔട്ട് പുനഃക്രമീകരിക്കാൻ വലിച്ചിടുക"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"എഡിറ്റ് ചെയ്യൂ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ലേഔട്ട്"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"മീഡിയാ പ്ലേയർ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ടൈൽ പൊസിഷൻ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"ഘടകം പൊസിഷൻ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ടൈലുകൾ എഡിറ്റ് ചെയ്യുക"</string>
@@ -1221,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"പ്രാധാന്യം കുറഞ്ഞ അറിയിപ്പ് ചിഹ്‌നങ്ങൾ"</string>
     <string name="other" msgid="429768510980739978">"മറ്റുള്ളവ"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"ടൈലിന്റെ വലുപ്പം മാറ്റുക"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"ടൈൽ നീക്കം ചെയ്യുക"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"ടൈൽ പ്ലേസ് ചെയ്യുക"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"പ്ലേസ്‌മെന്റ് മോഡ് ടോഗിൾ ചെയ്യുക"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"തിരഞ്ഞെടുത്തത് ടോഗിൾ ചെയ്യുക"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> എന്നത് അവസാനം ചേർക്കുക"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"സ്ഥാനം <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ടൈൽ ഇതിനകം ചേർത്തിട്ടുണ്ട്"</string>
@@ -1254,18 +1274,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"\'നിറം വിപരീതമാക്കൽ\' ഉപയോഗിക്കാനുള്ള കീബോർഡ് കുറുക്കുവഴികൾ <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. നിറം വിപരീതമാക്കൽ തെളിച്ചമുള്ള സ്ക്രീനുകളെ ഇരുണ്ടതാക്കുന്നു. ഇത് ഇരുണ്ട സ്ക്രീനുകളെ തെളിച്ചമുള്ളതാക്കുന്നു."</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"ബൗൺസ് കീകൾ കീബോർഡ് കുറുക്കുവഴി ഓണാക്കണോ?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"ബൗൺസ് കീകൾ ഉപയോഗിക്കാനുള്ള കീബോഡ് കുറുക്കുവഴികൾ <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. ഒരേ കീ അതിവേഗം ആവർത്തിച്ച് അമർത്തുന്നത് അവഗണിക്കാൻ ഇത് നിങ്ങളുടെ ഉപകരണത്തെ അനുവദിക്കുന്നു."</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"മൗസ് കീകൾക്കുള്ള കീബോർഡ് കുറുക്കുവഴി ഓണാക്കണോ?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"മൗസ് കീകൾ ഉപയോഗിക്കാനുള്ള കീബോർഡ് കുറുക്കുവഴികൾ <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. കഴ്‌സർ നിയന്ത്രിക്കാനായി നിങ്ങളുടെ കീബോർഡ് ഉപയോഗിക്കാൻ ഇത് നിങ്ങളെ അനുവദിക്കുന്നു."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"സ്റ്റിക്കി കീകൾക്കുള്ള കീബോർഡ് കുറുക്കുവഴി ഓണാക്കണോ?"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"സ്റ്റിക്കി കീകൾ ഉപയോഗിക്കാനുള്ള കീബോർഡ് കുറുക്കുവഴി <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. കീകൾ ഒരുമിച്ച് അമർത്തിപ്പിടിക്കുന്നതിന് പകരം കുറുക്കുവഴികൾക്കായി ഒരു സമയം ഒരു കീ അമർത്താൻ ഇത് നിങ്ങളെ അനുവദിക്കുന്നു."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"സ്ലോ കീകൾക്കുള്ള കീബോർഡ് കുറുക്കുവഴി ഓണാക്കണോ?"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"സ്ലോ കീകൾ ഉപയോഗിക്കാനുള്ള കീബോർഡ് കുറുക്കുവഴികൾ <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. രജിസ്റ്റർ ചെയ്യുന്നതിന് മുമ്പ് ഒരു കീ എത്രനേരം അമർത്തിപ്പിടിക്കേണ്ടതുണ്ടെന്ന് മാറ്റാൻ ഇത് നിങ്ങളെ അനുവദിക്കുന്നു."</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> കീബോർഡ് കുറുക്കുവഴി ഓണാക്കി"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"ഉപയോഗസഹായി ഫീച്ചറായ <xliff:g id="ID_4">^4</xliff:g> ഉപയോഗിക്കാനുള്ള കീബോർഡ് കുറുക്കുവഴികൾ <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ആണ്. ഉള്ളടക്കം വലുതാക്കുന്നതിനായി വേഗത്തിൽ സ്ക്രീനിൽ സൂം ഇൻ ചെയ്യാൻ ഇത് നിങ്ങളെ അനുവദിക്കുന്നു. മാഗ്നിഫിക്കേഷൻ ഓണാക്കി കഴിഞ്ഞാൽ, സൂം ക്രമീകരിക്കാൻ <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"ഐക്കൺ"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> ഒപ്പം \"+\" അല്ലെങ്കിൽ \"-\" അമർത്തുക."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"കുറുക്കുവഴി ഓഫാക്കുക"</string>
@@ -1867,8 +1881,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"ആംബിയന്റ് നിർദ്ദേശ ഐക്കൺ"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"അറിയിപ്പുകൾ തുറക്കാൻ, മുകളിൽ ഇടതുവശത്ത് നിന്ന് സ്വൈപ്പ് ചെയ്യുക"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"ദ്രുത ക്രമീകരണം തുറക്കാൻ, മുകളിൽ വലതുവശത്ത് നിന്ന് സ്വൈപ്പ് ചെയ്യുക"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(ഉപയോക്തൃനാമം)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"മടങ്ങുക"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"സൈൻ ഇൻ ചെയ്യുക"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"ഉപയോഗസഹായി"</string>
@@ -1898,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"ക്യാമറ ഉപയോഗത്തിലാണ്"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"മൈക്ക് ഉപയോഗത്തിലാണ്"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"ക്യാമറയും മൈക്കും ഉപയോഗത്തിലാണ്"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"പോർട്രെയ്‌റ്റ് ടച്ചപ്പ്"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"മൈക്രോഫോൺ"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"ക്യാമറ"</string>

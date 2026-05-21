@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Անհայտ պրոդուկտ (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>․<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Թույլատրել"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Չթույլատրել"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Դարձնե՞լ համակարգի լեզուն <xliff:g id="LANGUAGE">%1$s</xliff:g>"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Մեկ այլ սարք համակարգի լեզվի փոփոխության հարցում է ուղարկել"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Փոխել լեզուն"</string>
@@ -271,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Խնդիրների տեսագրիչ"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Մշակում ենք տեսագրությունը"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Խնդրի տեսագրման մասին ընթացիկ ծանուցում"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Տեսագրում ենք խնդիրը"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Կիսվել"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Տեսագրությունը պահվեց"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Հպեք դիտելու համար"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Չհաջողվեց պահել տեսագրությունը"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Չհաջողվեց սկսել տեսագրումը"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"Լիաէկրան դիտակերպ"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Դուրս գալու համար էկրանի վերևից մատը սահեցրեք ներքև"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Եղավ"</string>
@@ -1049,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ժամ}=2{# ժամ}one{# ժամ}other{# ժամ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# րոպե}one{# րոպե}other{# րոպե}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ցած իջեցնելու ընտրացանկը բացելու համար"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Մարտկոցի տնտեսում"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> կոճակ"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Գլխավոր էջ"</string>
@@ -1192,8 +1212,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Քաշեք՝ դասավորությունը փոխելու համար"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Փոփոխել"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Դասավորություն"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"Մեդիա նվագարկիչ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Հպեք՝ սալիկը տեղադրելու համար"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Հպեք՝ բաղադրիչը տեղադրելու համար"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Փոփոխել սալիկները"</string>
@@ -1213,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Ցուցադրել ցածր առաջնահերթության ծանուցումների պատկերակները"</string>
     <string name="other" msgid="429768510980739978">"Այլ"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"փոխեք սալիկի չափը"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Հեռացնել սալիկը"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Տեղակայման սալիկ"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"միացնել կամ անջատել տեղադրման ռեժիմը"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"ընտրել կամ չեղարկել ընտրությունը"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Ավելացնել «<xliff:g id="NAME">%1$s</xliff:g>» պարամետրը վերջում"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Դիրք <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Սալիկն արդեն ավելացվել է"</string>
@@ -1246,18 +1274,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"պատկերակ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>․ սա ստեղնային դյուրանցում է, որը միացնում է գունաշրջումը։ Գունաշրջումը լուսավոր էկրանը մգացնում է։ Այն նաև մուգ էկրանները դարձնում է բաց։"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Միացնե՞լ կրկնվող սեղմումների անտեսման ստեղնային դյուրանցումը"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>։ Սա ստեղնային դյուրանցում է, որը միացնում է կրկնվող սեղմումների անտեսումը։ Ձեր սարքն անտեսում է միևնույն ստեղնի կրկնվող արագ սեղմումները։"</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Միացնե՞լ մկնիկի ստեղների ստեղնային դյուրանցումը"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>․ սա ստեղնային դյուրանցում է, որը միացնում է մկնիկի ստեղները։ Սա թույլ է տալիս օգտագործել ստեղնաշարը՝ նշորդը կառավարելու համար։"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Միացնե՞լ կպչուն ստեղների ստեղնային դյուրանցումը"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>․ սա ստեղնային դյուրանցում է, որը միացնում է կպչուն ստեղները։ Այս կարգավորումը թույլ է տալիս դյուրանցումների համար ստեղները հերթով սեղմել, ոչ թե միաժամանակ մի քանիսը"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Միացնե՞լ ստեղների երկար սեղմման ստեղնային դյուրանցումը"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>․ սա ստեղնային դյուրանցում է, որը միացնում է ստեղների երկար սեղմումը։ Այս կարգավորումը թույլ է տալիս փոխել այն ժամանակը, որի ընթացքում պետք է սեղմած պահեք ստեղնը, որպեսզի գործողությունը կատարվի։"</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"«<xliff:g id="ID_1">%1$s</xliff:g>» գործառույթի ստեղնային դյուրանցումը միացված է"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"պատկերակ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>․ սա ստեղնային դյուրանցում է, որը միացնում է «<xliff:g id="ID_4">^4</xliff:g>» հատուկ գործառույթը։ Այն թույլ է տալիս արագ խոշորացնել էկրանը՝ բովանդակությունն ավելի պարզ տեսնելու համար։ Երբ խոշորացումը միացված է, սեղմեք <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"պատկերակը"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> և «+» կամ «–»՝ մասշտաբը փոխելու համար։"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Անջատել դյուրանցումը"</string>
@@ -1889,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Օգտագործվում է տեսախցիկը"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Օգտագործվում է խոսափողը"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Տեսախցիկն ու խոսափողն օգտագործվում են"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Դեմքի ռետուշ"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Խոսափող"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Տեսախցիկ"</string>
