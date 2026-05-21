@@ -86,6 +86,7 @@ constructor(
                     gravity = resolveGravity(entryPoint)
                     x = resolveOffsetX(entryPoint)
                     y = resolveOffsetY(entryPoint)
+                    windowAnimations = resolveAnimation(entryPoint)
                     privateFlags =
                         privateFlags or
                             LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
@@ -176,6 +177,11 @@ constructor(
         val offsetDp =
             if (isTopEndAligned(entryPoint)) TOP_END_VERTICAL_OFFSET_DP else DEFAULT_OFFSET_DP
         return offsetDp.dpToPx(context).toInt()
+    }
+
+    private fun resolveAnimation(@IMPickerEntryPoint entryPoint: Int): Int {
+        return if (isTopEndAligned(entryPoint)) com.android.internal.R.style.Animation_DropDownDown
+        else 0 // Use default window animation
     }
 
     @SysUISingleton
