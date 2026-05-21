@@ -33,7 +33,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.spa.testutils.FakeNavControllerWrapper
 import com.android.settingslib.spa.testutils.waitUntilExists
-import com.android.settingslib.spa.widget.preference.SwitchPreferenceModel
 import com.android.settingslib.spaprivileged.R
 import com.android.settingslib.spaprivileged.model.app.IPackageManagers
 import com.android.settingslib.spaprivileged.model.enterprise.NoRestricted
@@ -232,34 +231,6 @@ class TogglePermissionAppInfoPageTest {
 
         composeTestRule.onNodeWithText(context.getString(listModel.footerResId))
             .assertIsDisplayed()
-    }
-
-    @Test
-    fun infoPage_extraSwitches_areDisplayedAndClickable() {
-        var checkedState = false
-        val extraSwitch = object : SwitchPreferenceModel {
-            override val title = "Extra Switch"
-            override val checked = { checkedState }
-            override val changeable = { true }
-            override val onCheckedChange: (Boolean) -> Unit = { checkedState = it }
-        }
-        val listModel = TestTogglePermissionAppListModel(extraSwitches = listOf(extraSwitch))
-
-        setTogglePermissionAppInfoPage(listModel)
-
-        composeTestRule.waitUntilExists(hasText("Extra Switch") and isOff())
-        composeTestRule.onNodeWithText("Extra Switch").performClick()
-
-        assertThat(checkedState).isTrue()
-    }
-
-    @Test
-    fun infoPage_whenExtraSwitchesEmpty_notDisplayed() {
-        val listModel = TestTogglePermissionAppListModel(extraSwitches = emptyList())
-
-        setTogglePermissionAppInfoPage(listModel)
-
-        composeTestRule.onNodeWithText("Extra Switch").assertDoesNotExist()
     }
 
     private fun setEntryItem(listModel: TestTogglePermissionAppListModel) {

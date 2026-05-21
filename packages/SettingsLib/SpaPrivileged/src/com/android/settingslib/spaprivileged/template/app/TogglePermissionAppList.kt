@@ -28,7 +28,6 @@ import com.android.settingslib.spa.framework.util.asyncMapItem
 import com.android.settingslib.spaprivileged.model.app.AppRecord
 import com.android.settingslib.spaprivileged.model.enterprise.EnhancedConfirmation
 import com.android.settingslib.spaprivileged.model.enterprise.Restrictions
-import com.android.settingslib.spa.widget.preference.SwitchPreferenceModel
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -38,8 +37,6 @@ interface TogglePermissionAppListModel<T : AppRecord> {
     val pageTitleResId: Int
     val switchTitleResId: Int
     val footerResId: Int
-    val extraCategoryTitleResId: Int?
-        get() = null
     val switchRestrictionKeys: List<String>
         get() = emptyList()
 
@@ -98,16 +95,6 @@ interface TogglePermissionAppListModel<T : AppRecord> {
      * Sets whether the permission is allowed for the given app.
      */
     fun setAllowed(record: T, newAllowed: Boolean)
-
-    /**
-     * Gets extra [SwitchPreferenceModel] list for the App Info page.
-     *
-     * These switches will be rendered in a separate category below the main toggle.
-     * Only [SwitchPreferenceModel] is accepted to ensure visual consistency and
-     * UX control across all special app access screens.
-     */
-    @Composable
-    fun extraSwitchPreferenceModels(record: T): List<SwitchPreferenceModel> = emptyList()
 }
 
 /**
