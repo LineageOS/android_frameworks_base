@@ -31,6 +31,14 @@ flag {
 }
 
 flag {
+    name: "enable_pcc_assistant_egress"
+    is_exported: true
+    namespace: "private_compute"
+    description: "Enable egress routing support and consent validation for PCC sandbox"
+    bug: "507469257"
+}
+
+flag {
     name: "enable_pcc_framework_support_v2"
     namespace: "private_compute"
     description: "Enable framework support for private compute core features in 26 Q4"
