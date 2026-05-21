@@ -303,3 +303,13 @@ flag {
     description: "Improve debugability of resume-on-reboot capabilities (like dumpys support and logcat messages)."
     bug: "511221858"
 }
+
+flag {
+    name: "enable_get_lockout_end_time_for_special_user_ids"
+    namespace: "security"
+    description: "Allow retrieval of lockout end time for FRP and repair mode special user ids"
+    bug: "514495472"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
