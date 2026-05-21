@@ -773,3 +773,10 @@ flag {
   description: "Support a new security level variant for WEP which will be excluded from security level personal in DPM."
   bug: "507069678"
 }
+
+flag {
+  name: "multi_user_management_reporting"
+  namespace: "enterprise"
+  description: "Enable the reporting for multi user management mode. When enable, this would also shift DO/COPE/BYOD to use the new flow."
+  bug: "489599556"
+}
