@@ -16,10 +16,10 @@
 
 package com.android.systemui.demomode.domain.interactor
 
-import kotlinx.coroutines.flow.StateFlow
+import com.android.systemui.CoreStartable
 
 /** The interactor that captures demo mode related events. */
-interface DemoModeInteractor {
-    /** A [StateFlow] tracking whether we are in demo mode. */
-    val isInDemoMode: StateFlow<Boolean>
+interface DemoModeInteractor : CoreStartable {
+    /** Whether we are in demo mode. Backed by snapshot state. */
+    val isInDemoMode: Boolean
 }

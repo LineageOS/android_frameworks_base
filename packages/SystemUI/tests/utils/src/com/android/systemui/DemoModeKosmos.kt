@@ -26,11 +26,12 @@ import com.android.systemui.util.settings.fakeGlobalSettings
 
 val Kosmos.mockDemoModeController by Kosmos.Fixture { mock<DemoModeController>() }
 
-var Kosmos.demoModeController by Kosmos.Fixture {
-    DemoModeController(
-        context = testableContext ,
-        dumpManager = dumpManager,
-        globalSettings = fakeGlobalSettings,
-        broadcastDispatcher = broadcastDispatcher,
-    )
-}
+var Kosmos.demoModeController by
+    Kosmos.Fixture {
+        DemoModeController(
+            context = testableContext,
+            dumpManager = dumpManager,
+            globalSettings = fakeGlobalSettings,
+            broadcastDispatcher = broadcastDispatcher,
+        )
+    }

@@ -17,46 +17,35 @@
 package com.android.systemui.demomode.domain.interactor
 
 import android.os.Bundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.demomode.DemoMode
 import com.android.systemui.demomode.DemoModeController
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 
 @SysUISingleton
 class DemoModeInteractorImpl
 @Inject
-constructor(
-    private val demoModeController: DemoModeController,
-    @Background private val backgroundScope: CoroutineScope,
-) : DemoModeInteractor {
-    override val isInDemoMode: StateFlow<Boolean> =
-        conflatedCallbackFlow {
-                val callback =
-                    object : DemoMode {
-                        override fun onDemoModeStarted() {
-                            trySend(true)
-                        }
+constructor(private val demoModeController: DemoModeController) : DemoModeInteractor {
+    override var isInDemoMode by mutableStateOf(false)
+        private set
 
-                        override fun onDemoModeFinished() {
-                            trySend(false)
-                        }
-
-                        override fun dispatchDemoCommand(command: String, args: Bundle) {}
-                    }
-
-                demoModeController.addCallback(callback)
-                awaitClose { demoModeController.removeCallback(callback) }
+    private val callback =
+        object : DemoMode {
+            override fun onDemoModeStarted() {
+                isInDemoMode = true
             }
-            .stateIn(
-                backgroundScope,
-                SharingStarted.WhileSubscribed(),
-                demoModeController.isInDemoMode,
-            )
+
+            override fun onDemoModeFinished() {
+                isInDemoMode = false
+            }
+
+            override fun dispatchDemoCommand(command: String, args: Bundle) {}
+        }
+
+    override fun start() {
+        demoModeController.addCallback(callback)
+    }
 }

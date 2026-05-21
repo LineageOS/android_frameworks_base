@@ -19,11 +19,13 @@ package com.android.systemui.clock.data.repository
 import com.android.systemui.demomode.domain.interactor.demoModeInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 var Kosmos.clockRepositorySwitcher: ClockRepositorySwitcher by
     Kosmos.Fixture {
         ClockRepositorySwitcher(
             scope = backgroundScope,
+            snapshotFlowBuilder = snapshotFlowBuilder,
             clockRepositoryImpl = clockRepositoryImpl,
             demoClockRepository = demoClockRepository,
             demoModeInteractor = demoModeInteractor,
