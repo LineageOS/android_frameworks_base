@@ -66,6 +66,7 @@ private fun TransitionBuilder.lockscreenToCommunalTransition() {
         scaleDraw(LockscreenElementKeys.Region.Lower, scaleX = 0.9f, scaleY = 0.9f)
         scaleDraw(LockscreenElementKeys.LockIcon, scaleX = 0.9f, scaleY = 0.9f)
         scaleDraw(LockscreenElementKeys.AmbientIndicationArea, scaleX = 0.9f, scaleY = 0.9f)
+        scaleDraw(LockscreenElementKeys.BatteryChargingButton, scaleX = 0.9f, scaleY = 0.9f)
         scaleDraw(Notifications.Elements.StackPlaceholder, scaleX = 0.9f, scaleY = 0.9f)
 
         // Lockscreen fade out: fade individual regions instead of the entire Root.
@@ -73,6 +74,7 @@ private fun TransitionBuilder.lockscreenToCommunalTransition() {
         fade(LockscreenElementKeys.Region.Upper)
         fade(LockscreenElementKeys.Region.Lower)
         fade(LockscreenElementKeys.AmbientIndicationArea)
+        fade(LockscreenElementKeys.BatteryChargingButton)
         fade(LockscreenElementKeys.BehindScrim)
 
         // Avoid issues with overlapping layers when animating the alpha (the widgets overlapping
