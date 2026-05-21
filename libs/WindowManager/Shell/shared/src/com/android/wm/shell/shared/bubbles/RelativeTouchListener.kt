@@ -80,6 +80,10 @@ abstract class RelativeTouchListener : View.OnTouchListener {
 
     open fun onCancel(v: View, ev: MotionEvent, viewInitialX: Float, viewInitialY: Float) {}
 
+    open fun onClick(v: View, ev: MotionEvent, viewInitialX: Float, viewInitialY: Float): Boolean {
+        return false
+    }
+
     /** The raw coordinates of the last ACTION_DOWN event. */
     private var touchDown: PointF? = null
 
@@ -150,7 +154,9 @@ abstract class RelativeTouchListener : View.OnTouchListener {
                         velocityTracker.yVelocity,
                     )
                 } else if (!performedLongClick) {
-                    v.performClick()
+                    if (!onClick(v, ev, viewPositionOnTouchDown.x, viewPositionOnTouchDown.y)) {
+                        v.performClick()
+                    }
                 } else {
                     v.handler?.removeCallbacksAndMessages(null)
                 }
