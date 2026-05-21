@@ -312,6 +312,10 @@ public class PolicyDefinitionMap {
             userRestrictionFlags.put(
                     UserManager.DISALLOW_THREAD_NETWORK, POLICY_FLAG_GLOBAL_ONLY_POLICY);
         }
+        if (android.companion.Flags.taskContinuity()) {
+            userRestrictionFlags.put(
+                    UserManager.DISALLOW_TASK_CONTINUITY_HANDOFF, /* flags= */ 0);
+        }
         userRestrictionFlags.forEach(
                 (restriction, flags) -> {
                     createAndAddUserRestrictionPolicyDefinition(
