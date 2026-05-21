@@ -96,7 +96,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         shouldUseDragToDesktop: Boolean = false,
         isImmersiveApp: Boolean = false,
     ) {
-        innerHelper.launchViaIntent(wmHelper)
+        innerHelper.launchViaIntent(
+            wmHelper,
+            options = ActivityOptions.makeBasic()
+                .setLaunchDisplayId(DEFAULT_DISPLAY),
+        )
         if (isInDesktopWindowingMode(wmHelper)) return
 
         if (shouldUseDragToDesktop) {
