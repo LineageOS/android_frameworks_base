@@ -797,6 +797,12 @@ class HierarchyUpdater(
         ) {
             updateHierarchyFromTransition(info)
 
+            notifyModes(
+                Mode.UpdateContext(
+                    reason = "Transition #${info.debugId}"
+                )
+            )
+
             // Dump the full hierarchy
             HierarchyDebugUtils.dumpHierarchy(hierarchy, EMPTY_SNAPSHOT)
         }
