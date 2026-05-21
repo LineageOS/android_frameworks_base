@@ -628,6 +628,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopHomeScreenPeekState,
             desktopScrimController,
             mockIndicatorController,
+            Optional.of(pinnedLayerController),
         )
 
     @After
@@ -6090,6 +6091,16 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask().apply { baseActivity = homeComponentName }
 
         controller.moveFocusedTaskToDesktop(task.taskId, transitionSource = UNKNOWN)
+        verifyEnterDesktopWCTNotExecuted()
+    }
+
+    @Test
+    fun moveFocusedTaskToDesktop_pinnedTask_doesNothing() {
+        val task = setUpFreeformTask(addToRepository = false)
+        task.isFocused = true
+        whenever(pinnedLayerController.isPinned(task.taskId)).thenReturn(true)
+
+        controller.moveFocusedTaskToDesktop(DEFAULT_DISPLAY, transitionSource = UNKNOWN)
         verifyEnterDesktopWCTNotExecuted()
     }
 

@@ -929,7 +929,8 @@ public abstract class WMShellModule {
             DesktopHomeScreenPeekController desktopHomeScreenPeekController,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState,
             DesktopScrimController desktopScrimController,
-            MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController) {
+            MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
+            Optional<PinnedLayerController> pinnedLayerController) {
         return new DesktopTasksController(
                 context,
                 desktopAnimationConfiguration,
@@ -995,7 +996,8 @@ public abstract class WMShellModule {
                 desktopHomeScreenPeekController,
                 desktopHomeScreenPeekState,
                 desktopScrimController,
-                multiDisplayDragMoveIndicatorController);
+                multiDisplayDragMoveIndicatorController,
+                pinnedLayerController);
     }
 
     @WMSingleton
