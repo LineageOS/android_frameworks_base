@@ -407,12 +407,16 @@ public class PolicyDefinitionMap {
         String identifier = DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction);
         UserRestrictionPolicyKey key = new UserRestrictionPolicyKey(identifier, restriction);
         flags |= (POLICY_FLAG_USER_RESTRICTION_POLICY | POLICY_FLAG_INHERITABLE);
-        PolicyDefinition<Boolean> definition = new PolicyDefinition<>(
-                key,
-                TRUE_MORE_RESTRICTIVE,
-                flags,
-                PolicyEnforcerCallbacks::setUserRestriction,
-                new BooleanPolicySerializer());
+        PolicyDefinition<Boolean> definition =
+                new PolicyDefinition<>(
+                        key,
+                        TRUE_MORE_RESTRICTIVE,
+                        flags,
+                        PolicyEnforcerCallbacks::setUserRestriction,
+                        new BooleanPolicySerializer(),
+                        (flags & POLICY_FLAG_GLOBAL_ONLY_POLICY) != 0
+                                ? () -> Flags.globalOnlyUserRestrictionsInEngineV2()
+                                : () -> Flags.userRestrictionsInEngineV2());
         policyDefinitions.put(key.getIdentifier(), definition);
     }
 
