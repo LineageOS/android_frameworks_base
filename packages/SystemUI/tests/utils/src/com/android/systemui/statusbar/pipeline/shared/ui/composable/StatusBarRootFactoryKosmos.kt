@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.fakeDarkIconDispatcher
@@ -39,6 +40,7 @@ val Kosmos.statusBarRootFactory by
             clockViewModelFactory = clockViewModelFactory,
             darkIconManagerFactory = mock(),
             tintedIconManagerFactory = mock(),
+            agentIconComposer = mock(),
             headlineComposer = mock(),
             iconController = statusBarIconController,
             eventAnimationInteractor = systemStatusEventAnimationInteractor,
@@ -47,6 +49,7 @@ val Kosmos.statusBarRootFactory by
             homeStatusBarViewModelFactory = defaultDisplayHomeStatusBarViewModelFactory,
             largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
             statusBarRegionSamplingViewModelFactory = statusBarRegionSamplingViewModelFactory,
+            agentIconViewModelFactory = agentIconViewModelFactory,
             headlineViewModelFactory = displayAwareHeadlineViewModelImplFactory,
         )
     }

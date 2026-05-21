@@ -16,7 +16,10 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.content.Context
+import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.AgentIconModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 /**
  * View model for the agent icon state in the status bar, which shows the status of agentic
@@ -25,6 +28,9 @@ import com.android.systemui.agenticon.shared.model.AgentIconModel
 interface AgentIconViewModel {
     /** The current state of the agent icon. */
     val agentIconState: AgentIconModel
+
+    /** Loads the given icon on the correct CoroutineContext & Android Context. */
+    suspend fun loadDrawable(icon: UntrustedIconModel, context: Context): Drawable?
 
     interface Factory {
         fun create(): AgentIconViewModel

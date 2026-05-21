@@ -18,12 +18,16 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundCoroutineContext
 
 val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
     Kosmos.Fixture {
         object : AgentIconViewModel.Factory {
             override fun create(): AgentIconViewModel {
-                return AgentIconViewModelImpl(realAgentIconInteractor)
+                return AgentIconViewModelImpl(
+                    realAgentIconInteractor,
+                    uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                )
             }
         }
     }

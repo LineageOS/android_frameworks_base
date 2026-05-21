@@ -82,7 +82,8 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
 
             val state = underTest.demoAgentIconState
             assertThat(state).isInstanceOf(AgentIconModel.IconOnly::class.java)
-            assertThat((state as AgentIconModel.IconOnly).icon.resId).isEqualTo(R.drawable.ic_cake)
+            assertThat((state as AgentIconModel.IconOnly).icon.icon.resId)
+                .isEqualTo(R.drawable.ic_cake)
         }
 
     @Test

@@ -16,16 +16,34 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.content.Context
+import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.lifecycle.HydratedActivatable
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.withContext
 
-class AgentIconViewModelImpl @AssistedInject constructor(val interactor: AgentIconInteractor) :
-    AgentIconViewModel, HydratedActivatable() {
+class AgentIconViewModelImpl
+@AssistedInject
+constructor(
+    val interactor: AgentIconInteractor,
+    @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
+) : AgentIconViewModel, HydratedActivatable() {
     override val agentIconState: AgentIconModel
         get() = interactor.agentIconState
+
+    override suspend fun loadDrawable(icon: UntrustedIconModel, context: Context): Drawable? {
+        return withContext(uiBackgroundCoroutineContext) {
+            icon.icon.loadDrawable(
+                context.createPackageContext(icon.appPackageName, /* flags= */ 0)
+            )
+        }
+    }
 
     @AssistedFactory
     interface Factory : AgentIconViewModel.Factory {
