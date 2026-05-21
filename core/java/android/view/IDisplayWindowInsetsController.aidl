@@ -65,5 +65,5 @@ oneway interface IDisplayWindowInsetsController {
     /**
      * Reports that a swipe-from-top gesture has occurred.
      */
-    void onSwipeFromTop(int displayId);
+    oneway void onSwipeFromTop(int displayId);
 }
