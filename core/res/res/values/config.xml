@@ -7872,6 +7872,7 @@
     <!-- List of activities in the home package which should be allowed in desktop mode. -->
     <string-array name="config_desktopHomePackageFreeformActivities" translatable="false">
         <item>com.android.launcher3.settings.SettingsActivity</item>
+        <item>com.android.launcher3.proxy.ProxyActivityStarter</item>
     </string-array>
 
     <!-- List of packages which default to launch in fullscreen on desktop. -->
