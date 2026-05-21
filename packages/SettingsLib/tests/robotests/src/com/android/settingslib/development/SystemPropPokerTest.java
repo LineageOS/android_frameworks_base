@@ -34,6 +34,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
 public class SystemPropPokerTest {
@@ -58,6 +59,8 @@ public class SystemPropPokerTest {
     @Test
     public void testPoke() throws Exception {
         mSystemPropPoker.poke();
+        mPokerTask.get();
+        ShadowLooper.idleMainLooper();
         verify(mMockBinder, atLeastOnce())
                 .transact(anyInt(), any(Parcel.class), nullable(Parcel.class), anyInt());
     }
@@ -66,10 +69,13 @@ public class SystemPropPokerTest {
     public void testPokeBlocking() throws Exception {
         mSystemPropPoker.blockPokes();
         mSystemPropPoker.poke();
+        ShadowLooper.idleMainLooper();
         verify(mMockBinder, never())
                 .transact(anyInt(), any(Parcel.class), nullable(Parcel.class), anyInt());
         mSystemPropPoker.unblockPokes();
         mSystemPropPoker.poke();
+        mPokerTask.get();
+        ShadowLooper.idleMainLooper();
         verify(mMockBinder, atLeastOnce())
                 .transact(anyInt(), any(Parcel.class), nullable(Parcel.class), anyInt());
     }
