@@ -16,13 +16,19 @@
 
 package com.android.systemui.qs.tiles.dialog
 
-import android.view.LayoutInflater
+import android.view.View
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.res.R
 
@@ -35,42 +41,53 @@ import com.android.systemui.res.R
  */
 @Composable
 fun InternetDetailsContent(viewModel: InternetDetailsViewModel, onContentReady: () -> Unit) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val onContentReadyCallback by rememberUpdatedState(onContentReady)
 
     val state = rememberAsyncDetailsLookaheadState()
 
-    AndroidView(
-        modifier = Modifier.fillMaxWidth().then(state.modifier),
-        factory = { context ->
-            // Inflate with the existing dialog xml layout and bind it with the manager
-            val view =
-                LayoutInflater.from(context).inflate(R.layout.internet_connectivity_details, null)
+    var inflatedView by remember { mutableStateOf<View?>(null) }
 
-            view.addOnLayoutChangeListener(state.layoutListener)
+    LaunchedEffect(context) {
+        AsyncLayoutInflater(context).inflate(R.layout.internet_connectivity_details, /* parent = */ null) {
+            view,
+            _,
+            _ ->
+            inflatedView = view
+        }
+    }
 
-            val contentListener =
-                object : InternetDetailsContentManager.Listener {
-                    override fun onContentDataUpdated() {
-                        // Mark the content as ready upon the first content update.
-                        state.isContentReady = true
-                        onContentReadyCallback()
-                        viewModel.internetDetailsContentManager.removeListener(this)
+    if (inflatedView != null) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().then(state.modifier),
+            factory = { _ ->
+                val view = inflatedView!!
+                view.addOnLayoutChangeListener(state.layoutListener)
+
+                val contentListener =
+                    object : InternetDetailsContentManager.Listener {
+                        override fun onContentDataUpdated() {
+                            // Mark the content as ready upon the first content update.
+                            state.isContentReady = true
+                            onContentReadyCallback()
+                            viewModel.internetDetailsContentManager.removeListener(this)
+                        }
                     }
-                }
 
-            viewModel.internetDetailsContentManager.addListener(contentListener)
-            viewModel.internetDetailsContentManager.bind(
-                contentView = view,
-                dialog = null,
-                coroutineScope = coroutineScope,
-            )
+                viewModel.internetDetailsContentManager.addListener(contentListener)
+                viewModel.internetDetailsContentManager.bind(
+                    contentView = view,
+                    dialog = null,
+                    coroutineScope = coroutineScope,
+                )
 
-            view
-        },
-        onRelease = {
-            it.removeOnLayoutChangeListener(state.layoutListener)
-            viewModel.internetDetailsContentManager.unBind()
-        },
-    )
+                view
+            },
+            onRelease = {
+                it.removeOnLayoutChangeListener(state.layoutListener)
+                viewModel.internetDetailsContentManager.unBind()
+            },
+        )
+    }
 }
