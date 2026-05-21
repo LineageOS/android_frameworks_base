@@ -72,6 +72,7 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.FakeSystemClock
 import java.util.Optional
 import java.util.concurrent.Executor
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +81,7 @@ import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.anyBoolean
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -360,6 +362,73 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
         verify(weatherPlugin, never()).onTargetsAvailable(emptyList())
         verify(weatherPlugin).setEventDispatcher(null)
         verify(datePlugin).setEventDispatcher(null)
+    }
+
+    @Test
+    fun testDisconnect_actuallyDisconnects_disposesHandles() {
+        // GIVEN a view is built (it is already a spy in this test suite)
+        val view = controller.buildAndConnectView(context)!!
+
+        // Capture the listeners added to the view during build
+        val listenerCaptor = ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+        verify(view, atLeastOnce()).addOnAttachStateChangeListener(listenerCaptor.capture())
+
+        val stateChangeListener = controller.stateChangeListener
+        // Find the listener added by the binder (repeatWhenAttached), not the controller's own
+        // listener
+        val repeatWhenAttachedListener = listenerCaptor.allValues.find { it != stateChangeListener }
+
+        assertNotNull("Should have found repeatWhenAttached listener", repeatWhenAttachedListener)
+        // Attach the view
+        controller.stateChangeListener.onViewAttachedToWindow(view)
+        // WHEN the view is detached (triggers actual disconnect because smartspaceViews becomes
+        // empty)
+        controller.stateChangeListener.onViewDetachedFromWindow(view)
+        // THEN the binder's listener should be removed (indicating dispose() was called)
+        verify(view).removeOnAttachStateChangeListener(repeatWhenAttachedListener)
+    }
+
+    @Test
+    fun testDisconnect_earlyReturnWithViews_doesNotDisposeHandles() {
+        // GIVEN a view is built
+        val view = controller.buildAndConnectView(context)!!
+
+        // Capture the binder's listener
+        val listenerCaptor = ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+        verify(view, atLeastOnce()).addOnAttachStateChangeListener(listenerCaptor.capture())
+        val repeatWhenAttachedListener =
+            listenerCaptor.allValues.find { it != controller.stateChangeListener }
+
+        assertNotNull("Should have found repeatWhenAttached listener", repeatWhenAttachedListener)
+        // Attach the view
+        controller.stateChangeListener.onViewAttachedToWindow(view)
+        // WHEN disconnect is called directly (but view is still attached, so smartspaceViews is not
+        // empty)
+        controller.disconnect()
+        // THEN the binder's listener is NOT removed (returned early, did not dispose)
+        verify(view, never()).removeOnAttachStateChangeListener(repeatWhenAttachedListener)
+    }
+
+    @Test
+    fun testDisconnect_suppressed_doesNotDisposeHandles() {
+        // GIVEN a view is built
+        val view = controller.buildAndConnectView(context)!!
+
+        // Capture the binder's listener
+        val listenerCaptor = ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+        verify(view, atLeastOnce()).addOnAttachStateChangeListener(listenerCaptor.capture())
+        val repeatWhenAttachedListener =
+            listenerCaptor.allValues.find { it != controller.stateChangeListener }
+
+        assertNotNull("Should have found repeatWhenAttached listener", repeatWhenAttachedListener)
+        // Attach the view
+        controller.stateChangeListener.onViewAttachedToWindow(view)
+        // GIVEN we suppress disconnects
+        controller.suppressDisconnects = true
+        // WHEN the view is detached
+        controller.stateChangeListener.onViewDetachedFromWindow(view)
+        // THEN the binder's listener is NOT removed (returned early, did not dispose)
+        verify(view, never()).removeOnAttachStateChangeListener(repeatWhenAttachedListener)
     }
 
     @Test
