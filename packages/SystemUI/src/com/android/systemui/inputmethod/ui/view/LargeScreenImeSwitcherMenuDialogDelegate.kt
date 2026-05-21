@@ -39,6 +39,7 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
+import com.android.systemui.util.dimens.dpToPx
 import javax.inject.Inject
 
 /** Large-screen implementation of the IME Switcher Menu UI. */
@@ -83,7 +84,8 @@ constructor(
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
                     gravity = resolveGravity(entryPoint)
-                    x = HORIZONTAL_OFFSET
+                    x = resolveOffsetX(entryPoint)
+                    y = resolveOffsetY(entryPoint)
                     privateFlags =
                         privateFlags or
                             LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
@@ -153,15 +155,27 @@ constructor(
         pw.run { printSection("$TAG $description") { println("isShowing: $isShowing") } }
     }
 
+    private fun isTopEndAligned(@IMPickerEntryPoint entryPoint: Int): Boolean =
+        entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP ||
+            entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS
+
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
-            when (entryPoint) {
-                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
-                InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS ->
-                    Gravity.TOP or Gravity.END
-                else -> Gravity.BOTTOM or Gravity.END
-            }
+            if (isTopEndAligned(entryPoint)) Gravity.TOP or Gravity.END
+            else Gravity.BOTTOM or Gravity.END
         return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
+    }
+
+    private fun resolveOffsetX(@IMPickerEntryPoint entryPoint: Int): Int {
+        val offsetDp =
+            if (isTopEndAligned(entryPoint)) TOP_END_HORIZONTAL_OFFSET_DP else DEFAULT_OFFSET_DP
+        return offsetDp.dpToPx(context).toInt()
+    }
+
+    private fun resolveOffsetY(@IMPickerEntryPoint entryPoint: Int): Int {
+        val offsetDp =
+            if (isTopEndAligned(entryPoint)) TOP_END_VERTICAL_OFFSET_DP else DEFAULT_OFFSET_DP
+        return offsetDp.dpToPx(context).toInt()
     }
 
     @SysUISingleton
@@ -206,9 +220,18 @@ constructor(
 
         /**
          * The horizontal offset from the menu to the edge of the screen corresponding to
-         * [Gravity.END].
+         * [Gravity.END] for Quick Settings and Status bar chip.
          */
-        private const val HORIZONTAL_OFFSET = 16
+        private const val TOP_END_HORIZONTAL_OFFSET_DP = 24
+
+        /**
+         * The vertical offset from the menu to the edge of the screen corresponding to
+         * [Gravity.TOP] for Quick Settings and Status bar chip.
+         */
+        private const val TOP_END_VERTICAL_OFFSET_DP = 0
+
+        /** The uniform default offset from the menu to the edge of the screen. */
+        private const val DEFAULT_OFFSET_DP = 16
 
         /** The desired width of the dialog, in dp units. */
         private const val DESIRED_WITH_DP = 320
