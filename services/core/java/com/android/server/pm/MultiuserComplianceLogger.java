@@ -36,6 +36,8 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
+import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.SparseIntArray;
 
@@ -87,6 +89,9 @@ final class MultiuserComplianceLogger extends Binder {
     private final Handler mHandler;
     private final Injector mInjector;
 
+    // TODO(b/414326600): we need to resolve the uid -> package when saving the metrics, otherwise
+    // dump() would show it as "unknown" if the package is removed
+
     // TODO(b/414326600): merge collections below and/or use the proper proto / structure. For
     // example, instead of having 2 sets for mLaunchedHsuActivities and mBlockedHsuActivities,
     // we should have just one for the activity and an @IntDef with the result.
@@ -98,6 +103,10 @@ final class MultiuserComplianceLogger extends Binder {
     /** Key is "absolute" uid  / app id (i.e., stripping out the user id part), value is count. */
     @Nullable
     private final SparseIntArray mIsMainUserCalls;
+
+    /** Key is package name, value is list of callers (typically class:line) */
+    @Nullable
+    private final ArrayMap<String, ArraySet<String>> mContextUserlessCalls;
 
     /**
      * Activities launched while the current user is the headless system user.
@@ -217,6 +226,7 @@ final class MultiuserComplianceLogger extends Binder {
             mBlockedHsuActivities = new LinkedHashMap<>();
             mPostedHsuNotifications = new LinkedHashMap<>();
             mBlockedHsuNotifications = new LinkedHashMap<>();
+            mContextUserlessCalls = new ArrayMap<>();
         } else {
             mGetMainUserCalls = null;
             mIsMainUserCalls = null;
@@ -224,6 +234,7 @@ final class MultiuserComplianceLogger extends Binder {
             mBlockedHsuActivities = null;
             mPostedHsuNotifications = null;
             mBlockedHsuNotifications = null;
+            mContextUserlessCalls = null;
         }
     }
 
@@ -245,6 +256,21 @@ final class MultiuserComplianceLogger extends Binder {
             int newCount = calls.get(canonicalUid, 0) + 1;
             calls.put(canonicalUid, newCount);
         });
+    }
+
+    // NOTE: we cannot infer the package from the calling uid, as the calling uid should be
+    // the system in the "legitimated" usage, and hence the package resolved to "shared", so
+    // it's passed as an argument.
+    void logUserlessContextCallFromSystemProcess(String pkgName, String caller) {
+        if (mContextUserlessCalls == null) {
+            return;
+        }
+        var issues = mContextUserlessCalls.get(pkgName);
+        if (issues == null) {
+            issues = new ArraySet<>();
+            mContextUserlessCalls.put(pkgName, issues);
+        }
+        issues.add(caller);
     }
 
     void logLaunchedHsuActivity(ComponentName activity) {
@@ -316,6 +342,8 @@ final class MultiuserComplianceLogger extends Binder {
         dumpDeprecatedCalls(pw, "getMainUser", mGetMainUserCalls);
         pw.println();
         dumpDeprecatedCalls(pw, "isMainUser", mIsMainUserCalls);
+        pw.println();
+        dumpContextUserlessCalls(pw);
 
         // Sections below would be no-op when not HSUM, so there's no point on dumping them...
         if (!UserManager.isHeadlessSystemUserMode()) {
@@ -354,6 +382,37 @@ final class MultiuserComplianceLogger extends Binder {
             String pkgName = getPackageNameForLoggingPurposes(canonicalUid);
             // uid is the canonical UID, but including "canonical" would add extra churn / bytes
             pw.printf("UID %d (%s): %d calls\n", canonicalUid, pkgName, count);
+        }
+        pw.decreaseIndent();
+    }
+
+    private void dumpContextUserlessCalls(IndentingPrintWriter pw) {
+        if (mContextUserlessCalls == null) {
+            pw.printf("Not logging context issues");
+            return;
+        }
+        // TODO(b/414326600): should dump in the mHandler thread (as its state is written in that
+        // thread), but it would require blocking the caller until it's done
+
+        // TODO(b/414326600): should also dump on proto, but we need to wait until the format is
+        // properly defined (for example, we might want to log a generic "user violation" that would
+        // include other metrics such as stuff that shouldn't be called when the current user is the
+        // headless system user)
+
+        int numberApps = mContextUserlessCalls.size();
+        pw.printf("%d apps made Context calls on system process without explicit user:\n",
+                numberApps);
+        pw.increaseIndent();
+        for (int i = 0; i < numberApps; i++) {
+            var pkgName = mContextUserlessCalls.keyAt(i);
+            var callers = mContextUserlessCalls.valueAt(i);
+            int numberCallers = callers.size();
+            pw.printf("%s (%d callers):\n", pkgName, numberCallers);
+            pw.increaseIndent();
+            for (int j = 0; j < numberCallers; j++) {
+                pw.println(callers.valueAt(j));
+            }
+            pw.decreaseIndent();
         }
         pw.decreaseIndent();
     }
@@ -411,6 +470,7 @@ final class MultiuserComplianceLogger extends Binder {
         clear(mLaunchedHsuActivities);
         clear(mBlockedHsuNotifications);
         clear(mPostedHsuNotifications);
+        clear(mContextUserlessCalls);
     }
 
     private static void clear(@Nullable SparseIntArray array) {

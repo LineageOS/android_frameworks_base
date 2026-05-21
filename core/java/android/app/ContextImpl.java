@@ -227,6 +227,10 @@ class ContextImpl extends Context {
     static final String SYSPROP_LOG_MESSAGE_ONLY_ISSUE =
             "debug.fw.ctx_log_message_only";
 
+    @VisibleForTesting
+    static final String CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX =
+            "Calling a method in the system process without a qualified user: ";
+
     private static final String XATTR_INODE_CACHE = "user.inode_cache";
     private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
 
@@ -2986,9 +2990,12 @@ class ContextImpl extends Context {
             // Shouldn't happen, but if it does, falls back to old behavior
             caller = Debug.getCallers(5);
         }
-        Slog.w(TAG, "Calling a method in the system process without a qualified user: " + caller);
-        // TODO(414326600): for now it's only logging (on logcat), but it might be useful to
-        // also report the error to UserManager (so it's shown on bugreports and statsd)
+        Slog.w(TAG, CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX + caller);
+
+        UserManager um = getSystemService(UserManager.class);
+        if (um != null) {
+            um.logUserlessContextCallFromSystemProcess(caller);
+        }
     }
 
     @RavenwoodKeep

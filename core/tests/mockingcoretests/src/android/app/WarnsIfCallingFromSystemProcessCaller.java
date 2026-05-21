@@ -81,8 +81,7 @@ final class WarnsIfCallingFromSystemProcessCaller {
             mLineNumber = lineNumber;
         }
 
-        @Override
-        public String toString() {
+        String caller() {
             return String.format("%s.%s:%d", CLASS_NAME, mMethodName, mLineNumber);
         }
     }

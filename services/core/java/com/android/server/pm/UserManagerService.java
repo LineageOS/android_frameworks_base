@@ -5223,6 +5223,26 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @Override
+    public void logUserlessContextCallFromSystemProcess(String packageName, String caller) {
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            return;
+        }
+        final int callingUid = Binder.getCallingUid();
+        if (callingUid != Process.SYSTEM_UID) {
+            // This method is only used to log calls from SYSTEM_UID (and ContextImpl checks that),
+            // but given that any app could call the binder transaction, this extra check prevents
+            // malicious apps from spamming the metrics.
+            // Ideally it should throw a SecurityException instead of logging, but that might break
+            // unit tests (and it cannot be logged with wtf() as it's resource-intensive and a
+            // malicious app could use it to DDoS the system).
+            Slogf.e(LOG_TAG, "logUserlessContextCallFromSystemProcess(%s, %s) called from app "
+                    + "(uid %d); ignoring it", packageName, caller, callingUid);
+            return;
+        }
+        mComplianceLogger.logUserlessContextCallFromSystemProcess(packageName, caller);
+    }
+
+    @Override
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public void setTemporaryActivitiesAllowlist(String userType,
             List<ComponentName> componentNames) {
