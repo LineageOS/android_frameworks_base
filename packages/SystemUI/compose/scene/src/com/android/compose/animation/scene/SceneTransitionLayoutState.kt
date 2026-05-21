@@ -580,6 +580,17 @@ internal class MutableSceneTransitionLayoutStateImpl(
     override var phaseSafeTransitionStates: List<TransitionState> by
         mutableStateOf(transitionStates)
 
+    private var _version: Int? = null
+    override var version: Int
+        get() {
+            StlFlags.cacheElementState.assertInNewMode()
+            return _version
+                ?: error("Version is not initialized. Probably trying to read nestedStl version.")
+        }
+        set(value) {
+            _version = value
+        }
+
     override fun getNestedState(
         parentContent: ContentKey,
         childContent: ContentKey,

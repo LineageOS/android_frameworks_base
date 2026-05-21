@@ -35,6 +35,15 @@ internal interface PhaseSafeStlState {
     val phaseSafeTransitionStates: List<TransitionState>
 
     /**
+     * The version increases every time this [phaseSafeTransitionStates] or any nested child's
+     * [phaseSafeTransitionStates] is updated and therefore can be used to invalidate caches.
+     *
+     * The version is *ONLY* updated on the root STL state. All nested STLs update the root version.
+     * Reading the version of a nested state will throw an exception.
+     */
+    val version: Int
+
+    /**
      * In some situations [transitionStates] won't contain an Idle state, but some elements are
      * still placed by the Idle state. In this case we don't want to reallocate the same Idle object
      * in hot code, therefore this serves as the idle representation that can be returned.

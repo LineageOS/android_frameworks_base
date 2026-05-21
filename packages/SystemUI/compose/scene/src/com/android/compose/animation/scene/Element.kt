@@ -73,11 +73,11 @@ import com.android.compose.animation.scene.transformation.SharedElementPropertyT
 import com.android.compose.animation.scene.transformation.TransformationWithRange
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.animation.scene.util.Cache
-import com.android.compose.animation.scene.util.ReferenceCache
 import com.android.compose.animation.scene.util.StlFlags
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
+import kotlin.collections.get
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -246,7 +246,14 @@ internal class ElementNode(
     private val stateInContent: Element.State
         get() = element.stateByContent.getValue(content.key)
 
-    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+    private val lookupCache = Cache<Element, ElementLookup> { ElementLookup(it) }
+
+    private val elementStateCache =
+        Cache<Element, Int, TransitionState> { element, _ ->
+            elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
+        }
+
+    private val phaseSafeRootState = layoutImpl.getPhaseSafeRootState()
 
     override val traverseKey: Any = ElementTraverseKey
 
@@ -415,7 +422,11 @@ internal class ElementNode(
         val elementState =
             if (Flags.redesignElementState()) {
                 syncAncestorElementState { layoutImpl.state.phaseSafeTransitionStates }
-                elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
+                if (StlFlags.cacheElementState()) {
+                    elementStateCache.get(element, phaseSafeRootState.version)
+                } else {
+                    elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
+                }
             } else {
                 val currentTransitionStates = currentTransitionStates()
                 syncAncestorElementState { currentTransitionStates.last() }
@@ -588,11 +599,15 @@ internal class ElementNode(
 
                     val elementState =
                         if (Flags.redesignElementState()) {
-                            elementStateWithInterruption(
-                                layoutImpl,
-                                element,
-                                lookupCache.get(element),
-                            )
+                            if (StlFlags.cacheElementState()) {
+                                elementStateCache.get(element, phaseSafeRootState.version)
+                            } else {
+                                elementStateWithInterruption(
+                                    layoutImpl,
+                                    element,
+                                    lookupCache.get(element),
+                                )
+                            }
                         } else {
                             elementStateWithInterruption(
                                 layoutImpl,

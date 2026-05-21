@@ -16,14 +16,11 @@
 
 package com.android.systemui.plugins.keyguard.ui.composable.elements
 
-import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.DefaultElementContentPicker
 import com.android.compose.animation.scene.ElementKey
-import com.android.compose.animation.scene.HighestZIndexContentPicker
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
-import com.android.compose.animation.scene.StaticElementContentPicker
-import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 
 /** Keys for scenes and overlays that our movable elements may appear in */
@@ -60,43 +57,29 @@ object LockscreenMovableParentKeys {
  * process and the client. These are similar to the view ids used previously.
  */
 object LockscreenElementKeys {
-    /**
-     * Picker to use with our MovableElementKeys
-     *
-     * Note: Only use when actually necessary. Prefer regular ElementKeys. MovableElement is
-     * typically needed when an AndroidView needs to animate between two of our subscenes, but two
-     * copies of the wrapped view cannot be created at the same time.
-     */
-    val ContentPicker =
-        // TODO(b/b/454283910 ): Replace this by DefaultElementContentPicker and stop sharing the
-        // same picker for all elements. Each element should have its own picker, with the exact set
-        // of scenes in which the element *is* composed.
-        object : StaticElementContentPicker {
-            override val contents =
+    private val nestedInLockscreen = immutableArraySetOf(LockscreenMovableParentKeys.Lockscreen)
+
+    val LargeClockContentPicker =
+        DefaultElementContentPicker(
+            contents =
                 immutableArraySetOf(
-                    LockscreenMovableParentKeys.Lockscreen,
-                    LockscreenMovableParentKeys.NotificationsShade,
                     LockscreenMovableParentKeys.UpperRegion.NarrowLayout.LargeClock,
-                    LockscreenMovableParentKeys.UpperRegion.NarrowLayout.SmallClock,
                     LockscreenMovableParentKeys.UpperRegion.WideLayout.CenteredClock,
                     LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.LargeClock,
-                    LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.SmallClock,
-                )
+                ),
+            nestedInContents = nestedInLockscreen,
+        )
 
-            override fun contentDuringTransition(
-                element: ElementKey,
-                transition: TransitionState.Transition,
-                fromContentZIndex: Long,
-                toContentZIndex: Long,
-            ): ContentKey {
-                return HighestZIndexContentPicker.contentDuringTransition(
-                    element,
-                    transition,
-                    fromContentZIndex,
-                    toContentZIndex,
-                )
-            }
-        }
+    val SmallClockContentPicker =
+        DefaultElementContentPicker(
+            contents =
+                immutableArraySetOf(
+                    LockscreenMovableParentKeys.UpperRegion.NarrowLayout.SmallClock,
+                    LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.SmallClock,
+                    LockscreenMovableParentKeys.NotificationsShade,
+                ),
+            nestedInContents = nestedInLockscreen,
+        )
 
     /** Root element of the entire lockcsreen */
     val Root = ElementKey("LockscreenRoot")
@@ -125,7 +108,22 @@ object LockscreenElementKeys {
 
         object AOD {
             /** Icon shelf for AOD display */
-            val IconShelf = MovableElementKey("AODNotificationIconShelf", ContentPicker)
+            val IconShelf =
+                MovableElementKey(
+                    "AODNotificationIconShelf",
+                    DefaultElementContentPicker(
+                        contents =
+                            immutableArraySetOf(
+                                LockscreenMovableParentKeys.UpperRegion.NarrowLayout.SmallClock,
+                                LockscreenMovableParentKeys.UpperRegion.WideLayout.CenteredClock,
+                                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn
+                                    .LargeClock,
+                                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn
+                                    .SmallClock,
+                            ),
+                        nestedInContents = nestedInLockscreen,
+                    ),
+                )
 
             /** Notifications for the AOD Promoted Region */
             val Promoted = ElementKey("AODPromotedNotifications")
@@ -155,17 +153,53 @@ object LockscreenElementKeys {
 
     /** Element Keys for composables which wrap clock views */
     object Clock {
-        val Large = MovableElementKey("LargeClock", ContentPicker)
-        val Small = MovableElementKey("SmallClock", ContentPicker)
+        val Large = MovableElementKey("LargeClock", LargeClockContentPicker)
+        val Small = MovableElementKey("SmallClock", SmallClockContentPicker)
     }
 
     /** Smartspace provided lockscreen elements */
     object Smartspace {
+        private val allSmartspaceContents =
+            immutableArraySetOf(
+                LockscreenMovableParentKeys.UpperRegion.NarrowLayout.LargeClock,
+                LockscreenMovableParentKeys.UpperRegion.NarrowLayout.SmallClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.CenteredClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.LargeClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.SmallClock,
+            )
+
+        private val largeClockDwaContents =
+            immutableArraySetOf(
+                LockscreenMovableParentKeys.UpperRegion.NarrowLayout.LargeClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.CenteredClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.LargeClock,
+            )
+
+        private val smallClockDwaContents =
+            immutableArraySetOf(
+                LockscreenMovableParentKeys.UpperRegion.NarrowLayout.SmallClock,
+                LockscreenMovableParentKeys.UpperRegion.WideLayout.TwoColumn.SmallClock,
+            )
+
         /** The card view is the large smartspace view which shows contextual information. */
-        val Cards = MovableElementKey("SmartspaceCards", ContentPicker)
+        val Cards =
+            MovableElementKey(
+                "SmartspaceCards",
+                DefaultElementContentPicker(
+                    contents = allSmartspaceContents,
+                    nestedInContents = nestedInLockscreen,
+                ),
+            )
 
         /** Slice view, used in AOSP where Smartspace isn't available */
-        val SliceView = MovableElementKey("SliceView", ContentPicker)
+        val SliceView =
+            MovableElementKey(
+                "SliceView",
+                DefaultElementContentPicker(
+                    contents = allSmartspaceContents,
+                    nestedInContents = nestedInLockscreen,
+                ),
+            )
 
         /**
          * DWA is the parent element for date/weather/alarm elements. The relative layout of these
@@ -175,13 +209,41 @@ object LockscreenElementKeys {
          */
         object DWA {
             object LargeClock {
-                val Above = MovableElementKey("SmartspaceDWA-LargeClock-Above", ContentPicker)
-                val Below = MovableElementKey("SmartspaceDWA-LargeClock-Below", ContentPicker)
+                val Above =
+                    MovableElementKey(
+                        "SmartspaceDWA-LargeClock-Above",
+                        DefaultElementContentPicker(
+                            contents = largeClockDwaContents,
+                            nestedInContents = nestedInLockscreen,
+                        ),
+                    )
+                val Below =
+                    MovableElementKey(
+                        "SmartspaceDWA-LargeClock-Below",
+                        DefaultElementContentPicker(
+                            contents = largeClockDwaContents,
+                            nestedInContents = nestedInLockscreen,
+                        ),
+                    )
             }
 
             object SmallClock {
-                val Column = MovableElementKey("SmartspaceDWA-SmallClock-Column", ContentPicker)
-                val Row = MovableElementKey("SmartspaceDWA-SmallClock-Row", ContentPicker)
+                val Column =
+                    MovableElementKey(
+                        "SmartspaceDWA-SmallClock-Column",
+                        DefaultElementContentPicker(
+                            contents = smallClockDwaContents,
+                            nestedInContents = nestedInLockscreen,
+                        ),
+                    )
+                val Row =
+                    MovableElementKey(
+                        "SmartspaceDWA-SmallClock-Row",
+                        DefaultElementContentPicker(
+                            contents = smallClockDwaContents,
+                            nestedInContents = nestedInLockscreen,
+                        ),
+                    )
             }
         }
     }

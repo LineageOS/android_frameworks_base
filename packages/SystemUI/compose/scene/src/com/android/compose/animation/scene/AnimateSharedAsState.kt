@@ -37,7 +37,8 @@ import androidx.compose.ui.util.fastLastOrNull
 import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.util.Cache
-import com.android.compose.animation.scene.util.ReferenceCache
+import com.android.compose.animation.scene.util.StlFlags
+import kotlin.collections.get
 import kotlin.math.roundToInt
 
 /**
@@ -426,7 +427,14 @@ private class AnimatedStateImpl<T, Delta>(
     override val value: T
         get() = value()
 
-    private val lookupCache: Cache<Element, ElementLookup> = ReferenceCache { ElementLookup(it) }
+    private val lookupCache = Cache<Element, ElementLookup> { ElementLookup(it) }
+
+    private val elementStateCache =
+        Cache<Element, Int, TransitionState> { element, _ ->
+            elementState(layoutImpl, lookupCache.get(element))
+        }
+
+    private val phaseSafeRootState = layoutImpl.getPhaseSafeRootState()
 
     private fun value(): T {
         val sharedValue =
@@ -510,7 +518,11 @@ private class AnimatedStateImpl<T, Delta>(
             if (element != null) {
                 if (Flags.redesignElementState()) {
                     layoutImpl.elements[element]?.let { element ->
-                        elementState(layoutImpl, lookupCache.get(element))
+                        if (StlFlags.cacheElementState()) {
+                            elementStateCache.get(element, phaseSafeRootState.version)
+                        } else {
+                            elementState(layoutImpl, lookupCache.get(element))
+                        }
                             as? TransitionState.Transition
                     }
                 } else {
