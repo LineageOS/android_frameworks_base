@@ -4709,3 +4709,5 @@ Lcom/android/server/wm/utils/WindowStyleCache;
 [Lcom/android/server/wm/ActivityRecord;
 [[Lcom/android/server/power/stats/BatteryStatsImpl$LongSamplingCounter;
 [[Lcom/android/server/power/stats/BatteryStatsImpl$StopwatchTimer;
+# TODO(b/515306408): review this usage later
+HSPLcom/android/server/wm/WindowState;->hasCompatScale()Z
