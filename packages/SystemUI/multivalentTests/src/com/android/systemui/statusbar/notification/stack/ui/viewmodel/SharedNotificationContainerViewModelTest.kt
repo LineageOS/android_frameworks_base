@@ -178,13 +178,14 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateMarginStart_dualShade_notificationShadeEndAligned() =
         kosmos.runTest {
             overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
+            overrideResource(R.dimen.overlay_panel_margin_from_middle, 7)
             enableDualShade(wideLayout = true)
 
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             fakeConfigurationRepository.onConfigurationChange()
 
-            assertThat(checkNotNull(dimens).marginStart).isEqualTo(0)
+            assertThat(checkNotNull(dimens).marginStart).isEqualTo(7)
         }
 
     @Test

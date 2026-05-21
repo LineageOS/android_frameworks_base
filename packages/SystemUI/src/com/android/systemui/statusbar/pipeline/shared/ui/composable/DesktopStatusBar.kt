@@ -93,7 +93,7 @@ import com.android.systemui.statusbar.systemstatusicons.ui.compose.movableSystem
 object DesktopStatusBar {
     object Dimensions {
         val PaddingHorizontal: Dp
-            @Composable @ReadOnlyComposable get() = OverlayPanel.Dimensions.PanelPaddingHorizontal
+            @Composable @ReadOnlyComposable get() = OverlayPanel.Dimensions.PanelMarginHorizontal
 
         val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
@@ -327,9 +327,11 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                                 contentDescription = null,
                             ),
                         tint =
-                            if (chipHighlightModel is ChipHighlightModel.Transparent)
+                            if (chipHighlightModel is ChipHighlightModel.Transparent) {
                                 Color.Unspecified
-                            else tint,
+                            } else {
+                                tint
+                            },
                     )
                 }
             } else {

@@ -25,6 +25,12 @@
     -->
     <dimen name="overlay_panel_margin_horizontal">0dp</dimen>
 
+    <!--
+    The horizontal distance between the overlay panels (e.g. notifications, quick settings) and the
+    middle of the screen. Used only when panel is aligned to start or end.
+    -->
+    <dimen name="overlay_panel_margin_from_middle">8dp</dimen>
+
     <dimen name="overlay_panel_shape_radius">46dp</dimen>
 
     <!-- QS shade overlay common tiles -->
