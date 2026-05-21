@@ -811,7 +811,7 @@ constructor(
                 true
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption ?: false
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption() ?: false
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode
@@ -867,7 +867,7 @@ constructor(
             showCaption = false
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption ?: false
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption() ?: false
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
