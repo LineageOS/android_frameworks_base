@@ -1518,11 +1518,14 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED = 1 << 1;
 
     /**
-     * if set, load 4 KB aligned ELFs on 16 KB device in compat mode and show warning dialog.
+     * if set, load 4 KB aligned LOAD segments on 16 KB device in compat
+     * mode and show warning dialog.
      *
      * @hide
      */
-    public static final int PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED = 1 << 2;
+    public static final int PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED = 1 << 2;
+
+
 
     /**
      * Run in 16 KB app compat mode. This flag will be set explicitly through settings. If set, 16
@@ -1556,11 +1559,27 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_DISABLED = 1 << 6;
 
     /**
+     * Reserved slot. Do not reuse this bit to ensure seamless backward
+     * compatibility during OTA system upgrades.
+     *
+     * @hide
+     */
+    public static final int PAGE_SIZE_APP_COMPAT_FLAG_UNUSED = 1 << 7;
+
+    /**
+     * if set, load 4 KB aligned RELRO segments on 16 KB device in compat
+     * mode and show warning dialog.
+     *
+     * @hide
+     */
+    public static final int PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED = 1 << 8;
+
+    /**
      * Max value for page size app compat
      *
      * @hide
      */
-    public static final int PAGE_SIZE_APP_COMPAT_FLAG_MAX = 1 << 7;
+    public static final int PAGE_SIZE_APP_COMPAT_FLAG_MAX = 1 << 16;
 
     /**
      * 16 KB app compat status for the app. App can have native shared libs which are not page
@@ -1577,7 +1596,9 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
                 PAGE_SIZE_APP_COMPAT_FLAG_ERROR,
                 PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED,
                 PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED,
-                PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED,
+                PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED,
+                PAGE_SIZE_APP_COMPAT_FLAG_UNUSED,
+                PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED,
                 PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED,
                 PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_DISABLED,
                 PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED,

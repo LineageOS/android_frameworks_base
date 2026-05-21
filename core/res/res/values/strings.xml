@@ -237,12 +237,6 @@
     <!-- Message displayed in dialog when ELF is not 16 KB aligned on 16 KB device . [CHAR LIMIT=NONE] -->
     <string name="page_size_compat_load_warning">LOAD segment alignment check failed.\n\n</string>
 
-    <string name="page_size_compat_elf_warning">This app isn’t 16 KB compatible. ELF alignment check failed.\n\n</string>
-    <string name="page_size_compat_elf_warning_4kb">This warning is showing because this is a debuggable app which is currently being tested.\n\n</string>
-    <string name="page_size_compat_apk_and_elf_warning">This app isn’t 16 KB compatible. APK and ELF alignment checks failed.\n\n</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb">This warning is showing because this is a debuggable app which is currently being tested.\n\n</string>
-    <string name="page_size_compat_elf_not_aligned">&amp;#8226; %1$s : LOAD segment not aligned&lt;br&gt;</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned">&amp;#8226; %1$s : LOAD segment and uncompressed library are not aligned&lt;br&gt;</string>
 
     <!-- Message displayed in dialog when APK and ELF are not 16 KB aligned on 16 KB device. [CHAR LIMIT=NONE] -->
     <string name="page_size_compat_apk_and_load_warning">APK and LOAD segment alignment checks failed.\n\n</string>

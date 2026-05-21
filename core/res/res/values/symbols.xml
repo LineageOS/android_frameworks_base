@@ -3497,12 +3497,6 @@
   <java-symbol type="string" name="page_size_compat_prefix" />
   <java-symbol type="string" name="page_size_compat_common_explanation" />
   <java-symbol type="string" name="page_size_compat_common_explanation_4kb" />
-  <java-symbol type="string" name="page_size_compat_elf_warning" />
-  <java-symbol type="string" name="page_size_compat_elf_warning_4kb" />
-  <java-symbol type="string" name="page_size_compat_apk_and_elf_warning" />
-  <java-symbol type="string" name="page_size_compat_apk_and_elf_warning_4kb" />
-  <java-symbol type="string" name="page_size_compat_elf_not_aligned" />
-  <java-symbol type="string" name="page_size_compat_apk_and_elf_not_aligned" />
   <java-symbol type="string" name="page_size_compat_never_show" />
   <java-symbol type="string" name="page_size_compat_load_not_aligned" />
   <java-symbol type="string" name="page_size_compat_apk_not_aligned" />
