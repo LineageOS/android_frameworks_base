@@ -23,5 +23,6 @@ import kotlinx.parcelize.Parcelize
  * Provides extra per-task information from WM Shell.
  *
  * @property lastFocusedTime The last time the task was focused.
+ * @property cornerRadius The corner radius of the task
  */
-@Parcelize data class ExtraTaskInfo(val lastFocusedTime: Long) : Parcelable
+@Parcelize data class ExtraTaskInfo(val lastFocusedTime: Long, val cornerRadius: Float) : Parcelable

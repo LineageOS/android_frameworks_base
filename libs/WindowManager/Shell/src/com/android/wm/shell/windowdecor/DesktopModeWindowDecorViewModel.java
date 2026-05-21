@@ -131,6 +131,7 @@ import com.android.wm.shell.gamecontrols.GameControlsHelper;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState;
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
+import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
@@ -285,6 +286,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final WindowDecorationActions mWindowDecorationActions;
     private final TaskPositionerFactory mTaskPositionerFactory;
     private final FocusTransitionObserver mFocusTransitionObserver;
+    private final Optional<RecentTasksController> mRecentTasksController;
     private final PerDisplayRecentsTransitionStateListener mRecentsTransitionStateListener;
     private final DesktopModeEventLogger mDesktopModeEventLogger;
     private final DesktopModeUiEventLogger mDesktopModeUiEventLogger;
@@ -299,6 +301,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final WindowDecorations mWindowDecorations;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
+
+    private OnTaskCornerRadiusChangeListener mOnTargetCornerRadiusChangedListener;
 
     public DesktopModeWindowDecorViewModel(
             Context context,
@@ -337,6 +341,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeEventLogger desktopModeEventLogger,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
+            Optional<RecentTasksController> recentTasksController,
             PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
@@ -398,6 +403,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 desktopModeEventLogger,
                 desktopModeUiEventLogger,
                 taskResourceLoader,
+                recentTasksController,
                 perDisplayRecentsTransitionStateListener,
                 desktopModeCompatPolicy,
                 desktopTilingDecorViewModel,
@@ -462,6 +468,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeEventLogger desktopModeEventLogger,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
+            Optional<RecentTasksController> recentTasksController,
             PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
@@ -579,6 +586,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mFluidTaskResizer = fluidTaskResizer;
         mVeiledTaskResizer = veiledTaskResizer;
         mMultiDisplayTaskMover = multiDisplayTaskMover;
+        mRecentTasksController = recentTasksController;
         mRecentsTransitionStateListener = perDisplayRecentsTransitionStateListener;
         mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
         shellInit.addInitCallback(this::onInit, this);
@@ -594,8 +602,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 new DesktopModeOnTaskResizeAnimationListener());
         mDesktopTasksController.setOnTaskRepositionAnimationListener(
                 new DesktopModeOnTaskRepositionAnimationListener());
-        mDesktopTasksController.setTaskLayerPropertyHandoverTargetById(
-                new TaskLayerPropertyHandoverTargetByIdImpl());
+        final TaskLayerPropertyHandoverTargetByIdImpl handoverTargetById =
+                new TaskLayerPropertyHandoverTargetByIdImpl();
+        mOnTargetCornerRadiusChangedListener =
+                handoverTargetById::notifyOnTargetCornerRadiusChanged;
+        mDesktopTasksController.setTaskLayerPropertyHandoverTargetById(handoverTargetById);
+        mRecentTasksController.ifPresent(
+                c -> c.getDeskLayerPropertyTargetHelper()
+                        .setTaskLayerPropertyHandoverTargetById(handoverTargetById)
+        );
         if (mPinnedLayerController != null) {
             mPinnedLayerController.setOnTaskRepositionAnimationListener(
                     new DesktopModeOnTaskRepositionAnimationListener()
@@ -798,6 +813,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
         if (decoration == null) return;
 
+        decoration.removeOnTargetCornerRadiusChangedListener(mOnTargetCornerRadiusChangedListener);
         decoration.close();
         final int displayId = taskInfo.displayId;
         if (mEventReceiversByDisplay.contains(displayId)
@@ -2040,6 +2056,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         if (!DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) {
             incrementEventReceiverTasks(taskInfo.displayId);
         }
+        windowDecoration.addOnTargetCornerRadiusChangedListener(
+                mOnTargetCornerRadiusChangedListener);
     }
 
     private Context getDisplayContext(RunningTaskInfo taskInfo) {
@@ -2131,11 +2149,35 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     private class TaskLayerPropertyHandoverTargetByIdImpl implements
             TaskLayerPropertyHandoverTargetById {
+        private final List<OnTaskCornerRadiusChangeListener> mOnTargetCornerRadiusChangedListeners =
+                new ArrayList<>();
+
         @Override
         public @Nullable TaskLayerPropertyHandoverTarget getTarget(int taskId) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
             if (decoration == null) return null;
             return decoration.getTaskLayerPropertyHandoverTarget();
+        }
+
+        @Override
+        public void addOnTaskCornerRadiusChangeListener(OnTaskCornerRadiusChangeListener listener) {
+            if (mOnTargetCornerRadiusChangedListeners.contains(listener)) {
+                return;
+            }
+            mOnTargetCornerRadiusChangedListeners.add(listener);
+        }
+
+        @Override
+        public void removeOnTaskCornerRadiusChangeListener(
+                OnTaskCornerRadiusChangeListener listener) {
+            mOnTargetCornerRadiusChangedListeners.remove(listener);
+        }
+
+        private void notifyOnTargetCornerRadiusChanged(int taskId) {
+            for (OnTaskCornerRadiusChangeListener listener
+                    : mOnTargetCornerRadiusChangedListeners) {
+                listener.onTaskCornerRadiusChanged(taskId);
+            }
         }
     }
 

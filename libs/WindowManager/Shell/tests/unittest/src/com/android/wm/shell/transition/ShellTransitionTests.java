@@ -120,6 +120,7 @@ import com.android.wm.shell.common.HandlerExecutor;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.recents.IRecentsAnimationRunner;
+import com.android.wm.shell.recents.LayerPropertyTargetHelper;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
 import com.android.wm.shell.shared.IShellTransitions;
@@ -1329,6 +1330,10 @@ public class ShellTransitionTests extends ShellTestCase {
                         mFocusTransitionObserver);
         final RecentTasksController mockRecentsTaskController = mock(RecentTasksController.class);
         doReturn(mContext).when(mockRecentsTaskController).getContext();
+        final LayerPropertyTargetHelper mockLayerPropertyTargetHelper =
+                mock(LayerPropertyTargetHelper.class);
+        doReturn(mock(LayerPropertyTargetHelper.class)).when(mockRecentsTaskController)
+                .getDeskLayerPropertyTargetHelper();
         final RecentsTransitionHandler recentsHandler =
                 new RecentsTransitionHandler(shellInit, mock(ShellTaskOrganizer.class), transitions,
                         mockRecentsTaskController, mock(HomeTransitionObserver.class),

@@ -33,6 +33,7 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
+import static com.android.window.flags.Flags.enableRectMaximizedWindows;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED;
@@ -908,6 +909,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     // start by putting everything into the "below" layer space.
                     final RemoteAnimationTarget target = TransitionUtil.newTarget(change,
                             belowLayers - i, info, t, mLeashMap);
+                    addCornerRadiusToRemoteAnimationTarget(target, taskInfo);
                     apps.add(target);
                     if (TransitionUtil.isClosingType(change.getMode())) {
                         mPausingTasks.add(updateTaskState(change, target.leash));
@@ -1453,8 +1455,10 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     if (pausingIdx >= 0) {
                         // Something is showing/opening a previously-pausing app.
                         if (isLeaf) {
-                            appearedTargets.add(TransitionUtil.newTarget(
-                                    change, layer, mPausingTasks.get(pausingIdx).mLeash));
+                            final RemoteAnimationTarget target = TransitionUtil.newTarget(
+                                    change, layer, mPausingTasks.get(pausingIdx).mLeash);
+                            addCornerRadiusToRemoteAnimationTarget(target, change.getTaskInfo());
+                            appearedTargets.add(target);
                             // In multi-desk mode, we can have a root task which the leaf tasks are
                             // relative to, but if both the root and leaf are a part of the
                             // transition then Transitions#setupStartState() will incorrectly apply
@@ -1477,6 +1481,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         // We are receiving new opening leaf tasks, so convert to onTasksAppeared.
                         final RemoteAnimationTarget target = TransitionUtil.newTarget(
                                 change, layer, info, startT, mLeashMap);
+                        addCornerRadiusToRemoteAnimationTarget(target, change.getTaskInfo());
                         appearedTargets.add(target);
                         // reparent into the original `mInfo` since that's where we are animating.
                         final TransitionInfo.Root root = TransitionUtil.getRootFor(change, mInfo);
@@ -1641,6 +1646,16 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     t.hide(change.getLeash());
                 }
             }
+        }
+
+        private void addCornerRadiusToRemoteAnimationTarget(
+                RemoteAnimationTarget target, @Nullable ActivityManager.RunningTaskInfo info) {
+            if (mRecentTasksController == null || info == null) {
+                return;
+            }
+            target.cornerRadius = mRecentTasksController
+                    .getDeskLayerPropertyTargetHelper()
+                    .getCornerRadius(info.taskId);
         }
 
         @Override
@@ -1997,11 +2012,22 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 Context context,
                 SurfaceControl.Transaction t,
                 List<TaskState> tasks) {
+            if (enableRectMaximizedWindows() && mRecentTasksController == null) {
+                ProtoLog.i(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                        "Not setting freeform corner radius. mRecentTasksController is null.");
+                return;
+            }
             for (int i = 0; i < tasks.size(); ++i) {
                 TaskState task = tasks.get(i);
                 if (task.mTaskInfo != null && task.mTaskInfo.isFreeform()) {
-                    int cornerRadius = getCornerRadius(context, task.mTaskInfo.displayId);
-                    t.setCornerRadius(task.mTaskSurface, cornerRadius);
+                    if (enableRectMaximizedWindows()) {
+                        final LayerPropertyTargetHelper helper =
+                                mRecentTasksController.getDeskLayerPropertyTargetHelper();
+                        helper.setCornerRadiusToFinishTransaction(task.mTaskInfo.taskId, t);
+                    } else {
+                        int cornerRadius = getCornerRadius(context, task.mTaskInfo.displayId);
+                        t.setCornerRadius(task.mTaskSurface, cornerRadius);
+                    }
                 }
             }
         }

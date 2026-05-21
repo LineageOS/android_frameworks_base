@@ -159,9 +159,11 @@ abstract class WindowDecoration2<T>(
             }
 
     private val cornerRadiusPropertyAnimator =
-        TaskSurfacePropertyAnimator.ofFloat(CORNER_RADIUS_PROPERTY, Interpolators.EMPHASIZED) {
-            t,
-            value ->
+        TaskSurfacePropertyAnimator.ofFloat(
+            taskInfo.taskId,
+            CORNER_RADIUS_PROPERTY,
+            Interpolators.EMPHASIZED,
+        ) { t, value ->
             t.setCornerRadius(taskSurface, value)
         }
     override val targetCornerRadius
@@ -225,6 +227,22 @@ abstract class WindowDecoration2<T>(
             cornerRadiusPropertyAnimator.targetValue = cornerRadius
         }
         cornerRadiusPropertyAnimator.commitToTransaction(t, skipAnimation = true)
+    }
+
+    /** Adds a listener to listen for changes on [targetCornerRadius]. */
+    fun addOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+        cornerRadiusPropertyAnimator.addOnTargetValueChangeListener(listener)
+    }
+
+    /** Removes a listener added to listen for changes on [targetCornerRadius]. */
+    fun removeOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+        cornerRadiusPropertyAnimator.removeTargetValueChangeListener(listener)
     }
 
     /**

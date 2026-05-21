@@ -137,6 +137,11 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    fun testSetLayerPropertyTargetByIdToRecents() {
+        verify(mockLayerPropertyTargetHelper).taskLayerPropertyHandoverTargetById = any()
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testDeleteCaptionOnChangeTransitionWhenNecessary() {
         val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)

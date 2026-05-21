@@ -78,6 +78,8 @@ import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.sysui.UserChangeListener;
 import com.android.wm.shell.transition.FocusTransitionObserver;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -149,6 +151,11 @@ public class RecentTasksController implements TaskStackListenerCallback,
     private final Map<Integer, Desk> mTmpDesks = new HashMap<>();
 
     /**
+     * Helper class with callback management for {@link TaskLayerPropertyHandoverTarget}.
+     */
+    private final LayerPropertyTargetHelper mDeskLayerPropertyTargetHelper;
+
+    /**
      * Creates {@link RecentTasksController}, returns {@code null} if the feature is not
      * supported.
      */
@@ -173,7 +180,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
         return new RecentTasksController(context, shellInit, shellController, shellCommandHandler,
                 taskStackListener, activityTaskManager, desktopUserRepositories,
                 taskStackTransitionObserver, mainExecutor, desktopState, desktopModeCompatPolicy,
-                focusTransitionObserver);
+                focusTransitionObserver, new LayerPropertyTargetHelperFactory() {});
     }
 
     RecentTasksController(Context context,
@@ -187,7 +194,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
             ShellExecutor mainExecutor,
             DesktopState desktopState,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
-            FocusTransitionObserver focusTransitionObserver) {
+            FocusTransitionObserver focusTransitionObserver,
+            LayerPropertyTargetHelperFactory helperFactory) {
         mContext = context;
         mShellController = shellController;
         mShellCommandHandler = shellCommandHandler;
@@ -201,6 +209,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
         mDesktopState = desktopState;
         mDesktopModeCompatPolicy = desktopModeCompatPolicy;
         mFocusTransitionObserver = focusTransitionObserver;
+        mDeskLayerPropertyTargetHelper =
+                helperFactory.createHelper(
+                        /* onTaskCornerRadiusChangeListener= */
+                        taskId -> onRecentTaskListUpdated());
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -232,6 +244,13 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     void setTransitionHandler(RecentsTransitionHandler handler) {
         mTransitionHandler = handler;
+    }
+
+    /**
+     * Gets the helper for {@link TaskLayerPropertyHandoverTargetById}.
+     */
+    public LayerPropertyTargetHelper getDeskLayerPropertyTargetHelper() {
+        return mDeskLayerPropertyTargetHelper;
     }
 
     /**
@@ -467,7 +486,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
             return;
         }
         SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(mFocusTransitionObserver,
-                taskInfo);
+                /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo);
         try {
             mListener.onTaskMovedToFront(
                     GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
@@ -570,6 +589,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
         final ArrayList<TaskInfo> mDeskTasks = new ArrayList<>();
         final Set<Integer> mMinimizedDeskTasks = new HashSet<>();
         final FocusTransitionObserver mFocusTransitionObserver;
+        final SparseArray<Float> mTaskLayerCornerRadii = new SparseArray<>();
 
         Desk(int deskId, int displayId, FocusTransitionObserver focusTransitionObserver) {
             mDeskId = deskId;
@@ -577,12 +597,14 @@ public class RecentTasksController implements TaskStackListenerCallback,
             mFocusTransitionObserver = focusTransitionObserver;
         }
 
-        void addTask(TaskInfo taskInfo, boolean isMinimized, boolean isVisible) {
+        void addTask(TaskInfo taskInfo, boolean isMinimized, boolean isVisible,
+                float taskLayerCornerRadius) {
             mDeskTasks.add(taskInfo);
             if (isMinimized) {
                 mMinimizedDeskTasks.add(taskInfo.taskId);
             }
             mHasVisibleTasks |= isVisible;
+            mTaskLayerCornerRadii.put(taskInfo.taskId, taskLayerCornerRadius);
         }
 
         boolean hasTasks() {
@@ -591,8 +613,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
         GroupedTaskInfo createDeskTaskInfo() {
             SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
-                    mFocusTransitionObserver,
-                    mDeskTasks);
+                    mFocusTransitionObserver, mTaskLayerCornerRadii, mDeskTasks);
             return GroupedTaskInfo.forDeskTasks(mDeskId, mDisplayId, mDeskTasks,
                     mMinimizedDeskTasks, taskExtras);
         }
@@ -741,9 +762,11 @@ public class RecentTasksController implements TaskStackListenerCallback,
                     // whose ID is
                     // `INVALID_DESK_ID` when the multiple desktops feature is disabled.
                     final Desk desk = getOrCreateDesk(deskId);
+                    final float taskLayerCornerRadius =
+                            mDeskLayerPropertyTargetHelper.getCornerRadius(taskId);
                     desk.addTask(taskInfo,
                             mDesktopUserRepositories.get().getCurrent().isMinimizedTask(taskId),
-                            mVisibleTasksMap.containsKey(taskId));
+                            mVisibleTasksMap.containsKey(taskId), taskLayerCornerRadius);
                     mTmpRemaining.remove(taskId);
                     continue;
                 }
@@ -759,7 +782,9 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
                     // Fullscreen tasks
                     SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
-                            mFocusTransitionObserver, taskInfo);
+                            mFocusTransitionObserver,
+                            /* taskLayerCornerRadii= */ new SparseArray<>(),
+                            taskInfo);
                     visibleGroupedTasks.add(
                             GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
                     mTmpRemaining.remove(taskId);
@@ -773,7 +798,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
                 // Fullscreen tasks
                 ProtoLog.v(WM_SHELL_RECENT_TASKS, "Added fullscreen task: %d", taskId);
                 SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
-                        mFocusTransitionObserver, taskInfo);
+                        mFocusTransitionObserver,
+                        /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo);
                 groupedTasks.add(
                         GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
             }
@@ -815,7 +841,9 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
                 // Fullscreen tasks
                 SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
-                        mFocusTransitionObserver, taskInfo);
+                        mFocusTransitionObserver,
+                        /* taskLayerCornerRadii= */ new SparseArray<>(),
+                        taskInfo);
                 groupedTasks.add(
                         GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
             }
@@ -868,7 +896,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
         remainingTasks.remove(taskInfo.taskId);
         remainingTasks.remove(pairedTaskId);
         SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(mFocusTransitionObserver,
-                taskInfo, pairedTaskInfo);
+                /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo, pairedTaskInfo);
         tasksOut.add(GroupedTaskInfo.forSplitTasks(taskInfo, pairedTaskInfo,
                 mTaskSplitBoundsMap.get(pairedTaskId), taskExtras));
         ProtoLog.v(
@@ -878,21 +906,23 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     @Nullable
     private static SparseArray<ExtraTaskInfo> createTaskIdToExtraInfo(
-            FocusTransitionObserver observer, TaskInfo... tasks) {
-        return createTaskIdToExtraInfo(observer, Arrays.asList(tasks));
+            FocusTransitionObserver observer,
+            SparseArray<Float> taskLayerCornerRadii,
+            TaskInfo... tasks) {
+        return createTaskIdToExtraInfo(observer, taskLayerCornerRadii, Arrays.asList(tasks));
     }
 
-    @Nullable
     private static SparseArray<ExtraTaskInfo> createTaskIdToExtraInfo(
-            FocusTransitionObserver observer, List<? extends TaskInfo> tasks) {
-        if (!Flags.enableDesktopAlttabLastfocusedtime()) {
-            return null;
-        }
-
+            FocusTransitionObserver observer,
+            SparseArray<Float> taskLayerCornerRadii,
+            List<? extends TaskInfo> tasks) {
         SparseArray<ExtraTaskInfo> taskExtras = new SparseArray<>();
         for (TaskInfo taskInfo : tasks) {
-            long time = observer.getTaskFocusTime(taskInfo.taskId);
-            taskExtras.put(taskInfo.taskId, new ExtraTaskInfo(time));
+            long time = Flags.enableDesktopAlttabLastfocusedtime()
+                    ? observer.getTaskFocusTime(taskInfo.taskId) : 0L;
+            float cornerRadius = Flags.enableRectMaximizedWindows()
+                    ? taskLayerCornerRadii.get(taskInfo.taskId, 0f) : 0f;
+            taskExtras.put(taskInfo.taskId, new ExtraTaskInfo(time, cornerRadius));
         }
         return taskExtras;
     }

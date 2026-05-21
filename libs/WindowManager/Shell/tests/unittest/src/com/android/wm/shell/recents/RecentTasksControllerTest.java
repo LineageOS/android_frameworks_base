@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -65,6 +66,7 @@ import android.os.Bundle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.util.SparseArray;
 import android.view.SurfaceControl;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -81,6 +83,7 @@ import com.android.wm.shell.common.TaskStackListenerImpl;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
+import com.android.wm.shell.shared.ExtraTaskInfo;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.shared.split.SplitBounds;
@@ -88,11 +91,13 @@ import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.FocusTransitionObserver;
+import com.android.wm.shell.windowdecor.OnTaskCornerRadiusChangeListener;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -146,6 +151,11 @@ public class RecentTasksControllerTest extends ShellTestCase {
     private TestShellExecutor mMainExecutor;
     @Mock
     private FocusTransitionObserver mFocusTransitionObserver;
+    @Mock
+    private LayerPropertyTargetHelperFactory
+            mLayerPropertyTargetHelperFactory;
+    @Mock
+    private LayerPropertyTargetHelper mLayerPropertyTargetHelper;
     private AutoCloseable mMocksInit = null;
 
     @Before
@@ -166,11 +176,13 @@ public class RecentTasksControllerTest extends ShellTestCase {
         when(mDesktopUserRepositories.getCurrent()).thenReturn(mDesktopRepository);
         when(mDesktopUserRepositories.getProfile(userId)).thenReturn(mDesktopRepository);
         when(mDesktopRepository.getUserId()).thenReturn(userId);
+        when(mLayerPropertyTargetHelperFactory.createHelper(notNull()))
+                .thenReturn(mLayerPropertyTargetHelper);
         mRecentTasksControllerReal = new RecentTasksController(mContext, mShellInit,
                 mShellController, mShellCommandHandler, mTaskStackListener, mActivityTaskManager,
                 Optional.of(mDesktopUserRepositories), mTaskStackTransitionObserver,
                 mMainExecutor, mDesktopState, mDesktopModeCompatPolicy,
-                mFocusTransitionObserver);
+                mFocusTransitionObserver, mLayerPropertyTargetHelperFactory);
         mRecentTasksController = spy(mRecentTasksControllerReal);
         mShellTaskOrganizer = new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, null /* sizeCompatUI */, Optional.empty(),
@@ -286,6 +298,21 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
+    public void testOnTaskCornerRadiusChanged_notifiesChange() throws Exception {
+        final ArgumentCaptor<OnTaskCornerRadiusChangeListener> listenerCaptor =
+                ArgumentCaptor.forClass(OnTaskCornerRadiusChangeListener.class);
+        verify(mLayerPropertyTargetHelperFactory).createHelper(listenerCaptor.capture());
+
+        final IRecentTasksListener mockListener = mock(IRecentTasksListener.class);
+        mRecentTasksControllerReal.registerRecentTasksListener(mockListener);
+
+        final OnTaskCornerRadiusChangeListener listener = listenerCaptor.getValue();
+        listener.onTaskCornerRadiusChanged(/* taskId= */ 1);
+
+        verify(mockListener, times(1)).onRecentTasksChanged();
+    }
+
+    @Test
     public void testGetRecentTasks() {
         RecentTaskInfo t1 = makeTaskInfo(1);
         RecentTaskInfo t2 = makeTaskInfo(2);
@@ -348,6 +375,58 @@ public class RecentTasksControllerTest extends ShellTestCase {
         assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
         assertThat(deskGroup.getExtraInfoById(3).getLastFocusedTime()).isEqualTo(3000L);
         assertThat(deskGroup.getExtraInfoById(5).getLastFocusedTime()).isEqualTo(5000L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testGetRecentTasks_populatesCornerRadiiCorrectly() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        RecentTaskInfo t2 = makeTaskInfo(2);
+        RecentTaskInfo t3 = makeTaskInfo(3);
+        RecentTaskInfo t4 = makeTaskInfo(4);
+        RecentTaskInfo t5 = makeTaskInfo(5);
+        setRawList(t1, t2, t3, t4, t5);
+
+        // Setup a split pair (t1, t2)
+        SplitBounds pair1Bounds = new SplitBounds(new Rect(), new Rect(), 1, 2, SNAP_TO_2_50_50);
+        mRecentTasksController.addSplitPair(t1.taskId, t2.taskId, pair1Bounds);
+
+        // Setup desktop tasks (t3, t5)
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(5)).thenReturn(true);
+
+        // Stub the LayerPropertyTargetHelper to return mock corner radii
+        when(mLayerPropertyTargetHelper.getCornerRadius(1)).thenReturn(10f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(2)).thenReturn(20f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(3)).thenReturn(30f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(4)).thenReturn(40f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(5)).thenReturn(50f);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        // Verify that the generated GroupedTaskInfo has correct corner radii populated in
+        // mTaskExtras
+        assertThat(recentTasks).hasSize(3);
+
+        // Split group (t1, t2). It is expected that the corner radius is not set for non-desk
+        // tasks.
+        GroupedTaskInfo splitGroup = recentTasks.getFirst();
+        assertThat(splitGroup.isBaseType(TYPE_SPLIT)).isTrue();
+        assertThat(splitGroup.getExtraInfoById(1).getCornerRadius()).isEqualTo(0f);
+        assertThat(splitGroup.getExtraInfoById(2).getCornerRadius()).isEqualTo(0f);
+
+        // Fullscreen task (t4). It is expected that the corner radius is not set for non-desk
+        // tasks.
+        GroupedTaskInfo fullscreenGroup = recentTasks.get(1);
+        assertThat(fullscreenGroup.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup.getExtraInfoById(4).getCornerRadius()).isEqualTo(0f);
+
+        // Desktop group (t3, t5)
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        assertThat(deskGroup.getExtraInfoById(3).getCornerRadius()).isEqualTo(30f);
+        assertThat(deskGroup.getExtraInfoById(5).getCornerRadius()).isEqualTo(50f);
     }
 
     @Test
@@ -745,8 +824,11 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
         mRecentTasksControllerReal.onTaskMovedToFrontThroughTransition(taskInfo);
 
+        final SparseArray<ExtraTaskInfo> taskExtras = new SparseArray<>();
+        taskExtras.put(taskInfo.taskId,
+                new ExtraTaskInfo(/* lastFocusedTime= */0L, /* cornerRadius= */0f));
         GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(
-                taskInfo, /* taskExtras= */ null);
+                taskInfo, taskExtras);
         verify(mRecentTasksListener).onTaskMovedToFront(eq(runningTask));
     }
 

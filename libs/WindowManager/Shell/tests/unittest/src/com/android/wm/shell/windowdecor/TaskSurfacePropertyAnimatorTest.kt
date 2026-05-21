@@ -26,6 +26,8 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 
 /**
  * Tests for [TaskSurfacePropertyAnimator].
@@ -40,7 +42,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testTargetValue_initializesCurrentValue() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         assertThat(animator.createPropertyValuesHolder()).isNull()
@@ -49,7 +56,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testTargetValue_updatesTargetValue() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         animator.targetValue = 20f
@@ -66,10 +78,48 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     }
 
     @Test
+    fun testCallOnTargetValueChangeListener_updatesTargetValue() {
+        val animator =
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
+
+        val mockListener1 = mock<OnTaskCornerRadiusChangeListener>()
+        animator.addOnTargetValueChangeListener(mockListener1)
+
+        animator.targetValue = 10f
+        verify(mockListener1).onTaskCornerRadiusChanged(TEST_TASK_ID)
+
+        val mockListener2 = mock<OnTaskCornerRadiusChangeListener>()
+        animator.addOnTargetValueChangeListener(mockListener2)
+
+        animator.targetValue = 20f
+        verify(mockListener1, times(2)).onTaskCornerRadiusChanged(TEST_TASK_ID)
+        verify(mockListener2).onTaskCornerRadiusChanged(TEST_TASK_ID)
+
+        animator.targetValue = 20f
+        verify(mockListener1, times(2)).onTaskCornerRadiusChanged(TEST_TASK_ID)
+        verify(mockListener2).onTaskCornerRadiusChanged(TEST_TASK_ID)
+
+        animator.removeTargetValueChangeListener(mockListener1)
+
+        animator.targetValue = 30f
+        verify(mockListener1, times(2)).onTaskCornerRadiusChanged(TEST_TASK_ID)
+        verify(mockListener2, times(2)).onTaskCornerRadiusChanged(TEST_TASK_ID)
+    }
+
+    @Test
     fun testCommitToTransaction_callsUpdater() {
         var updatedValue = -1f
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, v ->
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
                 updatedValue = v
             }
 
@@ -82,7 +132,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testCommitToTransaction_skipAnimation_updatesCurrentValue() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         animator.targetValue = 20f
@@ -94,7 +149,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testCreatePropertyValuesHolder_returnsNullIfNoChange() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         assertThat(animator.createPropertyValuesHolder()).isNull()
@@ -103,7 +163,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testCreatePropertyValuesHolder_returnsHolderIfChanged() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         animator.targetValue = 20f
@@ -116,7 +181,11 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     fun testCreatePropertyValuesHolder_callsUpdater() {
         var updatedValue = -1f
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, v ->
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
                 updatedValue = v
             }
 
@@ -132,7 +201,12 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     @Test
     fun testCreatePropertyValuesHolder_updatesCurrentValueAtEnd() {
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, _ -> }
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, _ ->
+            }
 
         animator.targetValue = 10f
         animator.targetValue = 20f
@@ -146,7 +220,11 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     fun testCreatePropertyValuesHolder_ignoredIfObsolete() {
         var updatedValue = -1f
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, v ->
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
                 updatedValue = v
             }
 
@@ -168,7 +246,11 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     fun testCreatePropertyValuesHolder_notIgnoredWithIdenticalTargetValueSet() {
         var updatedValue = -1f
         val animator =
-            TaskSurfacePropertyAnimator.ofFloat(TEST_PROPERTY, Interpolators.LINEAR) { _, v ->
+            TaskSurfacePropertyAnimator.ofFloat(
+                TEST_TASK_ID,
+                TEST_PROPERTY,
+                Interpolators.LINEAR,
+            ) { _, v ->
                 updatedValue = v
             }
 
@@ -183,6 +265,7 @@ class TaskSurfacePropertyAnimatorTest : ShellTestCase() {
     }
 
     companion object {
+        private const val TEST_TASK_ID = 9064
         private const val TEST_PROPERTY = "test_property"
     }
 }

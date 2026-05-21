@@ -327,6 +327,9 @@ public class Task {
     @ViewDebug.ExportedProperty(category = "recents")
     public boolean isMinimized;
 
+    @ViewDebug.ExportedProperty(category = "recents")
+    public float cornerRadius;
+
     public Task() {
         // Do nothing
     }
@@ -371,6 +374,7 @@ public class Task {
         appBounds = other.appBounds;
         isVisible = other.isVisible;
         isMinimized = other.isMinimized;
+        cornerRadius = other.cornerRadius;
         isAppLockEnabled = other.isAppLockEnabled;
     }
 

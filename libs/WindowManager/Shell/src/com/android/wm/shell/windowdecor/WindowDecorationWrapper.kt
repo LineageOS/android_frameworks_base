@@ -315,6 +315,22 @@ private constructor(
             else -> error("Expected Non-null window decoration")
         }
 
+    fun addOnTargetCornerRadiusChangedListener(listener: OnTaskCornerRadiusChangeListener) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().addOnTaskCornerRadiusChangeListener(listener)
+            }
+            else -> error("Expected Non-null window decoration")
+        }
+
+    fun removeOnTargetCornerRadiusChangedListener(listener: OnTaskCornerRadiusChangeListener) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().removeOnTaskCornerRadiusChangeListener(listener)
+            }
+            else -> error("Expected Non-null window decoration")
+        }
+
     /**
      * To be called when exclusion region is changed to allow the window decor to be updated
      * accordingly.
