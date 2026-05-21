@@ -16,6 +16,8 @@
 
 package android.app.privatecompute;
 
+import android.app.privatecompute.EgressRequest;
+import android.app.privatecompute.IEgressCallback;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.os.PersistableBundle;
 
@@ -32,4 +34,6 @@ interface IPccSandboxManager {
     oneway void batchWriteToAuditLog(in List<PersistableBundle> data, in String packageName);
 
     oneway void startNonPccProcessForDataMigration(in IMigrationRequestResultReceiver callback);
+
+    oneway void egressData(in EgressRequest request, in IEgressCallback callback);
 }

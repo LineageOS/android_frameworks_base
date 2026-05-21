@@ -25,6 +25,7 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemService;
 import android.content.Context;
+import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
@@ -35,7 +36,7 @@ import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /** Manager for interacting with the Private Compute Core (PCC) sandbox. */
@@ -248,5 +249,66 @@ public final class PccSandboxManager {
             }
         }
         return false;
+    }
+
+    /**
+     * Initiates an egress request from a PCC process.
+     *
+     * <p>These requests may be subject to rate limits or user consent defined by the OS.
+     * For exact details refer to the exact sub-class of the EgressRequest.
+     *
+     * @param request The base EgressRequest containing the payload and use-case.
+     * @param executor The Executor on which the callback should be invoked.
+     * @param callback The callback to receive the EgressResponse containing the status.
+     */
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public <T extends EgressResponse> void egressData(
+            @NonNull EgressRequest<T> request,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<T, PccEgressException> callback) {
+        Objects.requireNonNull(request, "request must not be null");
+        Objects.requireNonNull(executor, "executor must not be null");
+        Objects.requireNonNull(callback, "callback must not be null");
+        try {
+            mService.egressData(
+                    request,
+                    new IEgressCallback.Stub() {
+                        @Override
+                        public void onResult(EgressResponse response) {
+                            final T responseCast = (T) response;
+                            final long token = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(
+                                        () -> {
+                                            if (responseCast != null) {
+                                                callback.onResult(responseCast);
+                                            } else {
+                                                callback.onError(
+                                                        new PccEgressException(
+                                                                PccEgressException
+                                                                        .STATUS_FAILURE_UNKNOWN));
+                                            }
+                                        });
+                            } finally {
+                                Binder.restoreCallingIdentity(token);
+                            }
+                        }
+
+                        @Override
+                        public void onError(PccEgressException error) {
+                            final long token = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(
+                                        () -> {
+                                            callback.onError(error);
+                                        });
+                            } finally {
+                                Binder.restoreCallingIdentity(token);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 }

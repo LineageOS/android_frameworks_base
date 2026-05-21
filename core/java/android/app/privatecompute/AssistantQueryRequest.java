@@ -21,7 +21,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
-
 import android.service.personalcontext.hint.ContextHint;
 
 import java.util.Objects;
@@ -29,6 +28,11 @@ import java.util.Objects;
 /**
  * Request object specifically for Assistant Query Egress operations. Binds this request to the
  * {@link AssistantQueryResponse} type.
+ *
+ * <p>These requests may be subject to rate limits defined by the OS. If the non-PCC process
+ * does not return the response in a reasonable timeframe, the platform will unbind from the
+ * non-PCC process and return
+ * {@link PccEgressException#STATUS_FAILURE_NO_RESPONSE_FROM_PROXY}.
  */
 @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
 public final class AssistantQueryRequest extends EgressRequest<AssistantQueryResponse>

@@ -22,20 +22,26 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.DataMigrationToPccService;
+import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.IDataMigrationToPccService;
+import android.app.privatecompute.IEgressCallback;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.IMigrationRequestResultSender;
 import android.app.privatecompute.IPccSandboxManager;
 import android.app.privatecompute.IPccSandboxManagerNative;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
+import android.app.privatecompute.PccEgressException;
 import android.app.privatecompute.flags.Flags;
+import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -71,11 +77,16 @@ import com.android.server.pm.UserManagerInternal;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -93,6 +104,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
     private final Injector mInjector;
+
+    private static final int SESSION_ID_CACHE_INITIAL_CAPACITY = 16;
+    private static final float SESSION_ID_CACHE_LOAD_FACTOR = 0.75f;
+    // We should never hit 1000; the limit is just there to prevent OOM error in the platform.
+    private static final int SESSION_ID_CACHE_MAX_CAPACITY = 1000;
+    // 10 KB limit.
+    private static final int MAX_EGRESS_QUERY_SIZE_BYTES = 10 * 1024;
+
+    // Guards mConsumedSessionIdsPerUser and ensures atomic check-and-act for session ID
+    // consumption.
+    private final Object mLock = new Object();
+    private final SparseArray<Set<String>> mConsumedSessionIdsPerUser = new SparseArray<>();
 
     // Only instantiated when audit mode is enabled.
     @GuardedBy("mAuditModeLock")
@@ -802,5 +825,257 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 // Ignore if already unbound
             }
         }
+    }
+
+    @Override
+    @RequiresNoPermission
+    public void egressData(EgressRequest request, IEgressCallback callback) {
+        if (callback == null) {
+            Log.e(TAG, "egressData: Null callback provided.");
+            return;
+        }
+        try {
+            if (request == null) {
+                throw new IllegalArgumentException("EgressRequest must not be null");
+            }
+            // 1. Validate Caller Package & Permissions checks
+            final int callingUid = mInjector.getCallingUid();
+            if (!isCallerPccOrAllowed(callingUid)) {
+                Log.e(
+                        TAG,
+                        "Caller uid "
+                                + callingUid
+                                + " is not a valid PCC process or allowed package.");
+                notifyError(callback, PccEgressException.STATUS_FAILURE_CALLER_NOT_PCC);
+                return;
+            }
+
+            // 2. Typecast and Delegate
+            if (request instanceof AssistantQueryRequest) {
+                mExecutorService.execute(
+                        () -> {
+                            try {
+                                egressDataQueryAssistant(
+                                        (AssistantQueryRequest) request, callback, callingUid);
+                            } catch (Exception e) {
+                                Log.e(TAG, "Error during async egress data forwarding", e);
+                                notifyError(
+                                        callback,
+                                        PccEgressException.STATUS_FAILURE_UNKNOWN,
+                                        e.getMessage());
+                            }
+                        });
+            } else {
+                throw new IllegalArgumentException(
+                        "Unsupported EgressRequest type: " + request.getClass().getName());
+            }
+        } catch (IllegalArgumentException e) {
+            Log.e(TAG, "Invalid egressData request argument", e);
+            notifyError(
+                    callback,
+                    PccEgressException.STATUS_FAILURE_INVALID_REQUEST,
+                    e.getMessage());
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to egressData", e);
+            notifyError(callback, PccEgressException.STATUS_FAILURE_UNKNOWN, e.getMessage());
+        }
+    }
+
+    private void egressDataQueryAssistant(
+            @NonNull AssistantQueryRequest request,
+            @NonNull IEgressCallback callback,
+            int callingUid) {
+        final int userId = UserHandle.getUserId(callingUid);
+        final String targetPackage = getDefaultAssistantPackage(userId);
+        if (targetPackage == null) {
+            Log.e(TAG, "No default assistant package found for user: " + userId);
+            notifyError(
+                    callback,
+                    PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+            return;
+        }
+        if (!isCallerDefaultAssistant(callingUid, targetPackage)) {
+            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
+            return;
+        }
+        final AssistantQueryRequest.Query queryPayload = request.getQuery();
+        if (queryPayload == null) {
+            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
+            return;
+        }
+        final String sessionId = queryPayload.getSessionId();
+        if (sessionId == null) {
+            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
+            return;
+        }
+
+        synchronized (mLock) {
+            if (isSessionIdConsumed(userId, sessionId)) {
+                Log.e(TAG, "Egress session ID reuse detected: " + sessionId);
+                notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
+                return;
+            }
+            logSessionIdConsumed(userId, sessionId);
+        }
+
+        // 2. Validate Query Size Threshold
+        final String queryString = queryPayload.getQueryString();
+        if (queryString == null
+                || queryString.getBytes(StandardCharsets.UTF_8).length
+                        > MAX_EGRESS_QUERY_SIZE_BYTES) {
+            Log.e(
+                    TAG,
+                    "Egress query payload size exceeds maximum allowed limit ("
+                            + MAX_EGRESS_QUERY_SIZE_BYTES
+                            + " bytes).");
+            removeSessionIdConsumed(userId, sessionId);
+            notifyError(
+                    callback, PccEgressException.STATUS_FAILURE_REQUEST_TOO_LARGE);
+            return;
+        }
+
+        // 4. Consent Validation
+        if (!hasUserConsent()) {
+            Log.e(TAG, "Egress consent missing for package: " + targetPackage);
+            removeSessionIdConsumed(userId, sessionId);
+            notifyError(
+                    callback, PccEgressException.STATUS_FAILURE_MISSING_CONSENT);
+            return;
+        }
+
+        // 5. Forward to Agent Proxy Service
+        bindAndForwardToProxy(targetPackage, request, callback, userId);
+    }
+
+    private boolean isSessionIdConsumed(int userId, @NonNull String sessionId) {
+        synchronized (mLock) {
+            final Set<String> consumedIds = mConsumedSessionIdsPerUser.get(userId);
+            return consumedIds != null && consumedIds.contains(sessionId);
+        }
+    }
+
+    private void logSessionIdConsumed(int userId, @NonNull String sessionId) {
+        synchronized (mLock) {
+            Set<String> consumedIds = mConsumedSessionIdsPerUser.get(userId);
+            if (consumedIds == null) {
+                consumedIds =
+                        Collections.newSetFromMap(
+                                new LinkedHashMap<String, Boolean>(
+                                        SESSION_ID_CACHE_INITIAL_CAPACITY,
+                                        SESSION_ID_CACHE_LOAD_FACTOR,
+                                        true) {
+                                    @Override
+                                    protected boolean removeEldestEntry(
+                                            Map.Entry<String, Boolean> eldest) {
+                                        return size() > SESSION_ID_CACHE_MAX_CAPACITY;
+                                    }
+                                });
+                mConsumedSessionIdsPerUser.put(userId, consumedIds);
+            }
+            consumedIds.add(sessionId);
+        }
+    }
+
+    void removeSessionIdConsumed(int userId, @NonNull String sessionId) {
+        synchronized (mLock) {
+            final Set<String> consumedIds = mConsumedSessionIdsPerUser.get(userId);
+            if (consumedIds != null) {
+                consumedIds.remove(sessionId);
+            }
+        }
+    }
+
+    @Nullable
+    private String getDefaultAssistantPackage(int userId) {
+        final long token = Binder.clearCallingIdentity();
+        try {
+            final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+            if (roleManager != null) {
+                final List<String> holders =
+                        roleManager.getRoleHoldersAsUser(
+                                RoleManager.ROLE_ASSISTANT, UserHandle.of(userId));
+                if (holders != null && !holders.isEmpty()) {
+                    return holders.get(0);
+                }
+            }
+            return null;
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    boolean isCallerDefaultAssistant(int callingUid, String defaultAssistant) {
+        final String[] packages = mContext.getPackageManager().getPackagesForUid(callingUid);
+        if (packages == null || packages.length == 0) {
+            Log.e(TAG, "No packages found for UID: " + callingUid);
+            return false;
+        }
+        for (String packageName : packages) {
+            if (packageName.equals(defaultAssistant)) {
+                return true;
+            }
+        }
+        Log.e(
+                TAG,
+                "Caller UID "
+                        + callingUid
+                        + " does not contain the user chosen default Assistant: "
+                        + defaultAssistant);
+        return false;
+    }
+
+    private boolean hasUserConsent() {
+        // TODO(b/524620016): Add secure Settings consent logic.
+        return true;
+    }
+
+    private void bindAndForwardToProxy(
+            @NonNull String targetPackage,
+            @NonNull EgressRequest request,
+            @NonNull IEgressCallback callback,
+            int userId) {
+        final EgressReceiverServiceConnection connection =
+                EgressReceiverServiceConnection.getOrCreateConnection(
+                        mContext, targetPackage, userId, this);
+        connection.enqueueRequest(request, callback);
+    }
+
+    static void notifyError(@NonNull IEgressCallback callback, @NonNull PccEgressException error) {
+        try {
+            callback.onError(error);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to notify error callback", e);
+        }
+    }
+
+    static void notifyError(@NonNull IEgressCallback callback, int statusCode) {
+        try {
+            callback.onError(new PccEgressException(statusCode));
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to notify error callback", e);
+        }
+    }
+
+    static void notifyError(@NonNull IEgressCallback callback, int statusCode, String message) {
+        try {
+            callback.onError(new PccEgressException(statusCode, message));
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to notify error callback", e);
+        }
+    }
+
+    private boolean isCallerPccOrAllowed(int callingUid) {
+        if (Process.isPrivateComputeCoreUid(callingUid)) {
+            return true;
+        }
+        if (mInternal == null) {
+            return false;
+        }
+        final String packageName = mContext.getPackageManager().getNameForUid(callingUid);
+        if (packageName == null) {
+            return false;
+        }
+        final int userId = UserHandle.getUserId(callingUid);
+        return mInternal.isPccAllowedPackage(packageName, userId);
     }
 }

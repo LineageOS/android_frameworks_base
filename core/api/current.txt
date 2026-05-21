@@ -10486,6 +10486,7 @@ package android.app.privatecompute {
   }
 
   public final class PccSandboxManager {
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public <T extends android.app.privatecompute.EgressResponse> void egressData(@NonNull android.app.privatecompute.EgressRequest<T>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<T, android.app.privatecompute.PccEgressException>);
     method public boolean isPccTrustedSystemComponent(int, @Nullable String);
     method public boolean isPrivateComputeServicesUid(int);
     method public void startNonPccProcessForDataMigration(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.MigrationRequestResult, android.app.privatecompute.MigrationException>);
