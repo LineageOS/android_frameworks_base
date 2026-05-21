@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -174,9 +175,110 @@ class AlignWithCutoutTest : SysuiTestCase() {
         assertThat(centerY.value).isWithin(DP_TOLERANCE).of(expectedCenterYInDp.value)
     }
 
+    @Test
+    fun headline_heightIsAtLeastCutoutHeight_whenCentered() {
+        val mockCutout =
+            DisplayCutout(
+                left = 400,
+                top = 10,
+                right = 600,
+                bottom = 90,
+                location = CutoutLocation.CENTER,
+            )
+
+        // Use 0.dp to ensure cutout height is always larger than minHeight regardless of density
+        val minHeight = 0.dp
+        val density = setContentAndGetDensity(mockCutout, minHeight = minHeight)
+
+        val bounds = composeTestRule.onNodeWithTag(TARGET_TAG).getUnclippedBoundsInRoot()
+        val height = bounds.bottom - bounds.top
+
+        val expectedHeight = (80 / density).dp
+
+        assertThat(height.value).isWithin(DP_TOLERANCE).of(expectedHeight.value)
+    }
+
+    @Test
+    fun headline_heightIsMinHeight_whenCutoutIsSmallerThanMinHeight() {
+        val mockCutout =
+            DisplayCutout(
+                left = 400,
+                top = 10,
+                right = 600,
+                bottom = 15,
+                location = CutoutLocation.CENTER,
+            )
+
+        // Cutout is 5px high, so it should fallback to minHeight
+        val minHeight = 30.dp
+        setContentAndGetDensity(mockCutout, minHeight = minHeight)
+
+        val bounds = composeTestRule.onNodeWithTag(TARGET_TAG).getUnclippedBoundsInRoot()
+        val height = bounds.bottom - bounds.top
+
+        assertThat(height.value).isWithin(DP_TOLERANCE).of(minHeight.value)
+    }
+
+    @Test
+    fun headline_heightIsMinHeight_whenCutoutIsNotCentered() {
+        val mockCutout =
+            DisplayCutout(
+                left = 0,
+                top = 10,
+                right = 100,
+                bottom = 90,
+                location = CutoutLocation.LEFT,
+            )
+
+        val minHeight = 30.dp
+        setContentAndGetDensity(mockCutout, minHeight = minHeight)
+
+        val bounds = composeTestRule.onNodeWithTag(TARGET_TAG).getUnclippedBoundsInRoot()
+        val height = bounds.bottom - bounds.top
+
+        assertThat(height.value).isWithin(DP_TOLERANCE).of(minHeight.value)
+    }
+
+    @Test
+    fun headline_heightUsesPathBounds_whenCutoutHasPath() {
+        val top = 15f
+        val bottom = 95f
+        val mockPath = mock(android.graphics.Path::class.java)
+        whenever(mockPath.computeBounds(any(), any())).thenAnswer { invocation ->
+            val rect = invocation.arguments[0] as android.graphics.RectF
+            rect.set(400f, top, 600f, bottom)
+            null
+        }
+
+        val mockViewCutout = mock(android.view.DisplayCutout::class.java)
+        whenever(mockViewCutout.cutoutPath).thenReturn(mockPath)
+
+        val mockCutout =
+            DisplayCutout(
+                left = 0,
+                top = 0,
+                right = 0,
+                bottom = 0,
+                location = CutoutLocation.CENTER,
+                viewDisplayCutoutKeyguardStatusBarView = mockViewCutout,
+            )
+
+        // Use 0.dp to ensure cutout height is always larger than minHeight regardless of density
+        val minHeight = 0.dp
+        val density = setContentAndGetDensity(mockCutout, minHeight = minHeight)
+
+        val bounds = composeTestRule.onNodeWithTag(TARGET_TAG).getUnclippedBoundsInRoot()
+        val height = bounds.bottom - bounds.top
+
+        val expectedHeight = ((bottom - top) / density).dp
+
+        assertThat(height.value).isWithin(DP_TOLERANCE).of(expectedHeight.value)
+    }
+
     private fun setContentAndGetDensity(
         mockCutout: DisplayCutout,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        minHeight: Dp = 0.dp,
     ): Float {
         var density = 1f
         composeTestRule.setContent {
@@ -186,7 +288,7 @@ class AlignWithCutoutTest : SysuiTestCase() {
                 LocalLayoutDirection provides layoutDirection,
             ) {
                 Box(Modifier.fillMaxSize().testTag(PARENT_TAG)) {
-                    Box(Modifier.alignWithCutout({ mockCutout })) {
+                    Box(Modifier.alignWithCutout({ mockCutout }, minHeight = minHeight)) {
                         Box(Modifier.size(50.dp).testTag(TARGET_TAG))
                     }
                 }

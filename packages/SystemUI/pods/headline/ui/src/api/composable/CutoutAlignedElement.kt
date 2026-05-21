@@ -17,7 +17,6 @@
 package com.android.systemui.headline.ui.composable
 
 import android.graphics.RectF
-import android.view.DisplayCutout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,38 +31,51 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout as DisplayCutoutInsets
 import kotlin.math.roundToInt
 
 /**
- * A custom modifier to align the content of the composable with the display cutout.
+ * A custom modifier to align the content of the composable with the display cutout and enforce a
+ * minimum height.
  *
  * This will position the content of this composable to align its center with the display cutout if
- * it exists AND is centered on the display. Otherwise, it will center the content in its parent.
+ * it exists AND is centered on the display. Otherwise, it will center the content in its parent. It
+ * also ensures the composable height is at least [minHeight] and at least the physical height of
+ * the cutout.
  */
-public fun Modifier.alignWithCutout(displayCutoutProvider: () -> DisplayCutoutInsets): Modifier {
-    return this.then(CutoutAlignedElement(displayCutoutProvider))
+public fun Modifier.alignWithCutout(
+    displayCutoutProvider: () -> DisplayCutoutInsets,
+    minHeight: Dp,
+): Modifier {
+    return this.then(CutoutAlignedElement(displayCutoutProvider, minHeight))
 }
 
-private data class CutoutAlignedElement(val displayCutoutProvider: () -> DisplayCutoutInsets) :
-    ModifierNodeElement<CutoutAlignedNode>() {
-    override fun create(): CutoutAlignedNode = CutoutAlignedNode(displayCutoutProvider)
+private data class CutoutAlignedElement(
+    val displayCutoutProvider: () -> DisplayCutoutInsets,
+    val minHeight: Dp,
+) : ModifierNodeElement<CutoutAlignedNode>() {
+    override fun create(): CutoutAlignedNode = CutoutAlignedNode(displayCutoutProvider, minHeight)
 
     override fun update(node: CutoutAlignedNode) {
         node.displayCutoutProvider = displayCutoutProvider
+        node.minHeight = minHeight
     }
 }
 
-private class CutoutAlignedNode(var displayCutoutProvider: () -> DisplayCutoutInsets) :
-    Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
+private class CutoutAlignedNode(
+    var displayCutoutProvider: () -> DisplayCutoutInsets,
+    var minHeight: Dp,
+) : Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
 
     /** The shift needed to align the center of the node with the center of the cutout. */
     private var shift by mutableStateOf(Offset.Zero)
 
     // Cached variables to avoid recomputing path bounds on every position change
-    private var lastDisplayCutout: DisplayCutout? = null
+    private var lastCutoutWrapper: DisplayCutoutInsets? = null
     private var displayCutoutCenterY: Float = 0f
+    private var preciseCutoutHeight: Int = 0
     private val displayCutoutBounds = RectF()
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
@@ -74,41 +86,57 @@ private class CutoutAlignedNode(var displayCutoutProvider: () -> DisplayCutoutIn
             return
         }
 
-        // We use the physical cutout path to calculate the precise visual bounds of the cutout.
-        // Using cutout.top directly might give us the safe inset bounds which can be larger than
-        // the physical cutout.
-        val viewCutout = cutout.viewDisplayCutoutKeyguardStatusBarView
-
-        val cutoutCenterY: Float =
-            viewCutout?.let {
-                // Only recompute if the instance changed (e.g., on rotation)
-                if (it !== lastDisplayCutout) {
-                    lastDisplayCutout = it
-                    val path = it.cutoutPath
-                    displayCutoutCenterY =
-                        if (path != null && !path.isEmpty) {
-                            path.computeBounds(displayCutoutBounds, true)
-                            displayCutoutBounds.centerY()
-                        } else {
-                            cutout.centerY()
-                        }
-                }
-                displayCutoutCenterY
-            } ?: cutout.centerY()
-
         val cutoutCenterX = (cutout.left + cutout.right) / 2f
         val nodeCenterX = coordinates.positionInRoot().x + coordinates.size.width / 2f
         val nodeCenterY = coordinates.positionInRoot().y + coordinates.size.height / 2f
 
-        shift = Offset(cutoutCenterX - nodeCenterX, cutoutCenterY - nodeCenterY)
+        // displayCutoutCenterY is already computed in measure()
+        shift = Offset(cutoutCenterX - nodeCenterX, displayCutoutCenterY - nodeCenterY)
     }
 
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        val placeable = measurable.measure(constraints)
         val cutout = displayCutoutProvider()
+
+        // Only recompute cutout bounds if the cutout state instance changed
+        if (cutout !== lastCutoutWrapper) {
+            lastCutoutWrapper = cutout
+            val viewCutout = cutout.viewDisplayCutoutKeyguardStatusBarView
+
+            // We use the physical cutout path to calculate the precise visual bounds of the cutout.
+            // Using cutout.top directly might give us the safe inset bounds which can be larger
+            // than the physical cutout.
+            if (viewCutout != null) {
+                val path = viewCutout.cutoutPath
+                if (path != null && !path.isEmpty) {
+                    path.computeBounds(displayCutoutBounds, true)
+                    preciseCutoutHeight = displayCutoutBounds.height().roundToInt()
+                    displayCutoutCenterY = displayCutoutBounds.centerY()
+                } else {
+                    preciseCutoutHeight = cutout.height
+                    displayCutoutCenterY = cutout.centerY()
+                }
+            } else {
+                preciseCutoutHeight = cutout.height
+                displayCutoutCenterY = cutout.centerY()
+            }
+        }
+
+        val minHeightPx = minHeight.roundToPx()
+        val targetHeight =
+            if (cutout.location == CutoutLocation.CENTER) {
+                    maxOf(minHeightPx, preciseCutoutHeight)
+                } else {
+                    minHeightPx
+                }
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+
+        // Enforce targetHeight on the constraints passed to the child
+        val childConstraints = constraints.copy(minHeight = targetHeight, maxHeight = targetHeight)
+
+        val placeable = measurable.measure(childConstraints)
 
         return layout(placeable.width, placeable.height) {
             val deltaX =
