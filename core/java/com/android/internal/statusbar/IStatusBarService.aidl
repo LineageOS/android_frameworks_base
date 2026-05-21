@@ -16,6 +16,8 @@
 
 package com.android.internal.statusbar;
 
+import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import android.app.motioncues.MotionCuesSettings;
 import android.app.Notification;
 import android.content.ComponentName;
@@ -264,4 +266,10 @@ interface IStatusBarService
 
     /** Terminates the started motion cues session */
     void endMotionCuesSession();
+
+    /** Sets the next agent task state and/or event to show */
+    void setAgentTask(String packageName, in AgentTaskUpdate request, in IAgentTaskCallback callback, int userId);
+
+    /** Returns whether the calling app can show in agent task space for the specified user */
+    boolean canSetAgentTask(String packageName, int userId);
 }

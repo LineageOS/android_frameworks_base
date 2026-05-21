@@ -17,6 +17,9 @@
 package android.app;
 
 import android.Manifest;
+import android.agenticon.AgentTaskOutcome;
+import android.agenticon.AgentTaskState;
+import android.agenticon.AgentTaskUpdate;
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
@@ -24,9 +27,11 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.annotation.UserHandleAware;
 import android.annotation.UserIdInt;
 import android.app.admin.DevicePolicyManager;
 import android.app.compat.CompatChanges;
@@ -62,6 +67,7 @@ import com.android.internal.compat.IPlatformCompat;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.statusbar.AppClipsServiceConnector;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.internal.statusbar.IUndoMediaTransferCallback;
 import com.android.internal.statusbar.NotificationVisibility;
@@ -398,6 +404,30 @@ public class StatusBarManager {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface RequestResult {}
+
+    /**
+     * Intent action to identify the defaults to use for the agent task space.
+     *
+     * <p>Adding this action to the {@code intent-filter} of a component in the Manifest will set
+     * that as the default icon and action to launch before a call to {@link #setAgentTask} with a
+     * non {@code null} {@link AgentTaskState} is made.
+     *
+     * <p>Example use:
+     * <pre>
+     * &lt;activity
+     *    android:name=".MyAgentActivity"
+     *    android:icon="@drawable/my_default_icon"&gt;
+     *    &lt;intent-filter&gt;
+     *       &lt;action android:name="android.app.action.AGENT_TASK_MAIN" /&gt;
+     *    &lt;/intent-filter&gt;
+     * &lt;/activity&gt;
+     * </pre>
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
 
     /**
      * Constant for {@link #setNavBarMode(int)} indicating the default navbar mode.
@@ -1857,5 +1887,79 @@ public class StatusBarManager {
             mProvider.unregisterNearbyDevicesCallback(mRegisteredCallbacks.get(callback));
             mRegisteredCallbacks.remove(callback);
         }
+    }
+
+    /**
+     * Requests that a specific Agent Task be shown in the corresponding space.
+     *
+     * <p>Requests will be performed on a best effort basis, with the last request sent taking
+     * precedence in case of multiple simultaneous requests.
+     *
+     * <p>If the request is meant to accompany a {@link Notification}, the correct values should be
+     * set to hide the Notification icon in the status bar (see
+     * {@link Notification.Builder#setAgentInteractionFlags})
+     *
+     * <p>The default state icon and action should be set in the Manifest, using
+     * {@link #ACTION_AGENT_TASK_MAIN}.
+     *
+     * @param request         the agent task information to show to the user
+     * @param outcomeReceiver a callback for receiving the result of the request, or an error if the
+     *                        call could not be processed.
+     * @param executor        an executor for calling into {@code outcomeReceiver}
+     * @hide
+     * @see #ACTION_AGENT_TASK_MAIN
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @UserHandleAware
+    public void setAgentTask(
+            @NonNull AgentTaskUpdate request,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<AgentTaskOutcome, Throwable> outcomeReceiver
+    ) {
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(outcomeReceiver);
+        try {
+            final IStatusBarService svc = getService();
+            if (svc != null) {
+                svc.setAgentTask(mContext.getPackageName(), request, new IAgentTaskCallback.Stub() {
+                    @Override
+                    public void onResult(AgentTaskOutcome outcome) {
+                        executor.execute(() -> outcomeReceiver.onResult(outcome));
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        executor.execute(() -> outcomeReceiver.onError(
+                                new RuntimeException(message)
+                        ));
+                    }
+                }, mContext.getUserId());
+            } else {
+                executor.execute(() -> outcomeReceiver.onError(
+                        new RemoteException("Status bar service null")));
+            }
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @return {@code true} if this app can currently send requests to modify the agents space, and
+     *         the user has currently authorized this.
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @UserHandleAware
+    public boolean canSetAgentTask() {
+        try {
+            final IStatusBarService svc = getService();
+            if (svc != null) {
+                return svc.canSetAgentTask(mContext.getPackageName(), mContext.getUserId());
+            }
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+        return false;
     }
 }

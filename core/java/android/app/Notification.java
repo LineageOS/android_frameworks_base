@@ -799,6 +799,49 @@ public class Notification implements Parcelable
      */
     public static final int FLAG_COMPUTER_CONTROL = 0x00080000;
 
+    /**
+     * If the requesting app is capable of setting agent tasks, this notification's icon will not
+     * show in the status bar.
+     *
+     * @see StatusBarManager#canSetAgentTask
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public static final int FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON = 1 << 0;
+
+    /**
+     * If the requesting app is capable of setting agent tasks, this notification should be treated
+     * as silent.
+     *
+     * @see StatusBarManager#canSetAgentTask
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public static final int FLAG_AGENT_TASK_INTERACTION_SILENT = 1 << 1;
+
+    /** @hide */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(flag = true, prefix = { "FLAG_AGENT_TASK_INTERACTION_" }, value = {
+            FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON,
+            FLAG_AGENT_TASK_INTERACTION_SILENT,
+    })
+    public @interface AgentTaskInteractionFlag {}
+
+    private int mAgentInteractionFlags = 0;
+
+    /**
+     * Gets the agent interaction flags for this notification.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @AgentTaskInteractionFlag
+    public int getAgentInteractionFlags() {
+        return mAgentInteractionFlags;
+    }
+
     private static final Set<Class<? extends Style>> PLATFORM_STYLE_CLASSES = Set.of(
             BigTextStyle.class,
             BigPictureStyle.class,
@@ -3251,6 +3294,7 @@ public class Notification implements Parcelable
         mAllowSystemGeneratedContextualActions = parcel.readBoolean();
 
         mFgsDeferBehavior = parcel.readInt();
+        mAgentInteractionFlags = parcel.readInt();
     }
 
     @Override
@@ -3370,6 +3414,7 @@ public class Notification implements Parcelable
         that.mBubbleMetadata = this.mBubbleMetadata;
         that.mBridgedNotificationMetadata = this.mBridgedNotificationMetadata;
         that.mAllowSystemGeneratedContextualActions = this.mAllowSystemGeneratedContextualActions;
+        that.mAgentInteractionFlags = this.mAgentInteractionFlags;
 
         if (!heavy) {
             that.lightenPayload(); // will clean out extras
@@ -4200,6 +4245,7 @@ public class Notification implements Parcelable
         parcel.writeBoolean(mAllowSystemGeneratedContextualActions);
 
         parcel.writeInt(mFgsDeferBehavior);
+        parcel.writeInt(mAgentInteractionFlags);
 
         // mUsesStandardHeader is not written because it should be recomputed in listeners
     }
@@ -5371,6 +5417,18 @@ public class Notification implements Parcelable
         @NonNull
         public Builder setBubbleMetadata(@Nullable BubbleMetadata data) {
             mN.mBubbleMetadata = data;
+            return this;
+        }
+
+        /**
+         * Sets the agent interaction flags for this notification.
+         *
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        @NonNull
+        public Builder setAgentInteractionFlags(@AgentTaskInteractionFlag int flags) {
+            mN.mAgentInteractionFlags = flags;
             return this;
         }
 

@@ -15,6 +15,7 @@
  */
 package android.internal.statusbar
 
+import android.agenticon.AgentTaskUpdate
 import android.annotation.EnforcePermission
 import android.app.Notification
 import android.app.motioncues.MotionCuesSettings
@@ -37,6 +38,7 @@ import android.view.KeyEvent
 import com.android.internal.infra.AndroidFuture
 import com.android.internal.logging.InstanceId
 import com.android.internal.statusbar.IAddTileResultCallback
+import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.internal.statusbar.ISessionListener
 import com.android.internal.statusbar.IStatusBar
 import com.android.internal.statusbar.IStatusBarService
@@ -456,6 +458,17 @@ class FakeStatusBarService : IStatusBarService.Stub() {
     ) {}
 
     override fun endMotionCuesSession() {}
+
+    override fun setAgentTask(
+        packageName: String,
+        request: AgentTaskUpdate,
+        callback: IAgentTaskCallback,
+        userId: Int,
+    ) {}
+
+    override fun canSetAgentTask(packageName: String?, userId: Int): Boolean {
+        return true
+    }
 
     companion object {
         const val DEFAULT_DISPLAY_ID = Display.DEFAULT_DISPLAY
