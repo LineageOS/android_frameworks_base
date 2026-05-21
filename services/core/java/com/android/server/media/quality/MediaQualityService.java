@@ -3727,7 +3727,7 @@ public class MediaQualityService extends SystemService {
             editor.putLong(DEFAULT_SOUND_PROFILE_ID, longId);
             editor.apply();
 
-            SoundProfile soundProfile = mMqDatabaseUtils.getSoundProfile(longId);
+            SoundProfile soundProfile = mMqDatabaseUtils.getSoundProfile(longId, true);
             if (soundProfile == null) {
                 Slog.e(TAG, "setDefaultSoundProfileInternal: "
                         + "sound profile is null for id " + longId);
