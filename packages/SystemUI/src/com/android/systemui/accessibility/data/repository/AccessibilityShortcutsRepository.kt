@@ -34,6 +34,7 @@ import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutT
 import com.android.internal.accessibility.dialog.AccessibilityServiceTarget
 import com.android.internal.accessibility.dialog.AccessibilityTarget
 import com.android.internal.accessibility.dialog.AccessibilityTargetHelper
+import com.android.internal.accessibility.util.AccessibilityUtils
 import com.android.internal.accessibility.util.FrameworkObjectProvider
 import com.android.internal.accessibility.util.ShortcutUtils
 import com.android.internal.accessibility.util.TtsPrompt
@@ -496,8 +497,9 @@ constructor(
                     accessibilityManager
                         .getInstalledServiceInfoWithComponentName(componentName)
                         ?.resolveInfo
-                        ?.loadLabel(packageManager)
-                        ?.let { formatFeatureName(it) }
+                        ?.let {
+                            formatFeatureName(AccessibilityUtils.loadLabel(packageManager, it))
+                        }
                 }
             }
             else -> null
@@ -590,7 +592,9 @@ constructor(
             } ?: return null
 
         val featureName =
-            formatFeatureName(accessibilityServiceInfo.resolveInfo.loadLabel(packageManager))
+            formatFeatureName(
+                AccessibilityUtils.loadLabel(packageManager, accessibilityServiceInfo.resolveInfo)
+            )
 
         val intro = accessibilityServiceInfo.loadIntro(packageManager) ?: ""
 

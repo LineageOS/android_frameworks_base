@@ -26,6 +26,7 @@ import android.content.Context;
 import com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import com.android.internal.accessibility.common.ShortcutConstants.ShortcutMenuMode;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
+import com.android.internal.accessibility.util.AccessibilityUtils;
 
 /**
  * Base class for creating accessibility activity target.
@@ -41,7 +42,8 @@ class AccessibilityActivityTarget extends AccessibilityTarget {
                         shortcutInfo.getComponentName().flattenToString()),
                 shortcutInfo.getComponentName().flattenToString(),
                 shortcutInfo.getActivityInfo().getUid(),
-                shortcutInfo.getActivityInfo().loadLabel(context.getPackageManager()),
+                AccessibilityUtils.loadLabel(context.getPackageManager(),
+                        shortcutInfo.getActivityInfo()),
                 shortcutInfo.getActivityInfo().loadIcon(context.getPackageManager()),
                 convertToKey(shortcutType));
     }

@@ -62,7 +62,6 @@ import com.google.common.truth.Truth.assertThat
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,10 +99,7 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
     fun setUp() {
         val originalConfig = Configuration(context.resources.configuration)
         onTeardown {
-            context.resources.updateConfiguration(
-                originalConfig,
-                context.resources.displayMetrics,
-            )
+            context.resources.updateConfiguration(originalConfig, context.resources.displayMetrics)
         }
         with(kosmos) {
             whenever(packageManager.getDrawable(anyString(), anyInt(), any()))
@@ -553,6 +549,20 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
                     eq(UserShortcutType.TOP_ROW_KEY),
                     eq(targetName),
                 )
+        }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_DIALOG_FORCE_SAFE_LABEL)
+    fun getAllAccessibilityTargets_targetServiceLabelContainsImproperChar_returnsProperName() =
+        kosmos.runTest {
+            val featureNameWithNewLines = "A11y Service\n\n\n\n\n\nLabel"
+            whenever(accessibilityManager.getInstalledAccessibilityServiceList())
+                .thenReturn(listOf(getMockAccessibilityServiceInfo(featureNameWithNewLines)))
+
+            val targets = underTest.getAllAccessibilityTargets(UserShortcutType.HARDWARE).first()
+
+            // should filter out "\n" and leave a space
+            assertThat(targets.any { it.featureName == "A11y Service Label" }).isTrue()
         }
 
     @Test
