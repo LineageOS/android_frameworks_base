@@ -2180,9 +2180,9 @@ public final class MediaQualityUtils {
     }
 
     /**
-     * Get Media Profile Columns.
+     * Get Picture Profile Columns.
      */
-    public static String[] getMediaProfileColumns(boolean includeParams) {
+    public static String[] getPictureProfileColumns(boolean includeParams) {
         ArrayList<String> columns = new ArrayList<>(Arrays.asList(
                 BaseParameters.PARAMETER_ID,
                 BaseParameters.PARAMETER_TYPE,
@@ -2193,6 +2193,23 @@ public final class MediaQualityUtils {
         if (includeParams) {
             columns.add(SETTINGS);
             columns.add(MediaQualityDbHelper.VARIANTS);
+        }
+        return columns.toArray(new String[0]);
+    }
+
+    /**
+     * Get Sound Profile Columns.
+     */
+    public static String[] getSoundProfileColumns(boolean includeParams) {
+        ArrayList<String> columns = new ArrayList<>(Arrays.asList(
+                BaseParameters.PARAMETER_ID,
+                BaseParameters.PARAMETER_TYPE,
+                BaseParameters.PARAMETER_NAME,
+                BaseParameters.PARAMETER_INPUT_ID,
+                BaseParameters.PARAMETER_PACKAGE)
+        );
+        if (includeParams) {
+            columns.add(SETTINGS);
         }
         return columns.toArray(new String[0]);
     }
