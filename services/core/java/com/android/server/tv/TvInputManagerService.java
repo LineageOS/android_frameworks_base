@@ -1403,10 +1403,11 @@ public final class TvInputManagerService extends SystemService {
         public void updateTvInputInfo(TvInputInfo inputInfo, int userId) {
             String inputInfoPackageName = inputInfo.getServiceInfo().packageName;
             String callingPackageName = getCallingPackageName();
+            boolean hasSecureSettingsPermission = mContext.checkCallingPermission(
+                    android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                            == PackageManager.PERMISSION_GRANTED;
             if (!TextUtils.equals(inputInfoPackageName, callingPackageName)
-                    && mContext.checkCallingPermission(
-                            android.Manifest.permission.WRITE_SECURE_SETTINGS)
-                                    != PackageManager.PERMISSION_GRANTED) {
+                    && !hasSecureSettingsPermission) {
                 // Only the app owning the input and system settings are allowed to update info.
                 throw new IllegalArgumentException("calling package " + callingPackageName
                         + " is not allowed to change TvInputInfo for " + inputInfoPackageName);
@@ -1418,6 +1419,16 @@ public final class TvInputManagerService extends SystemService {
             try {
                 synchronized (mLock) {
                     UserState userState = getOrCreateUserStateLocked(resolvedUserId);
+                    TvInputState inputState = userState.inputMap.get(inputInfo.getId());
+                    if (inputState != null) {
+                        String existingPackageName = inputState.info.getServiceInfo().packageName;
+                        if (!TextUtils.equals(existingPackageName, callingPackageName)
+                                && !hasSecureSettingsPermission) {
+                            throw new IllegalArgumentException("calling package "
+                                    + callingPackageName + " is not allowed to change"
+                                    + " TvInputInfo for " + existingPackageName);
+                        }
+                    }
                     updateTvInputInfoLocked(userState, inputInfo);
                 }
             } finally {
