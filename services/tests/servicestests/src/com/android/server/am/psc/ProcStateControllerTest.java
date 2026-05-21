@@ -38,6 +38,7 @@ import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
@@ -62,6 +63,7 @@ import com.android.server.am.psc.TestGraphElements.TestEdge;
 import com.android.server.am.psc.TestGraphElements.TestProcessNode;
 import com.android.server.am.psc.TestGraphElements.TestProcessProviderRecord;
 import com.android.server.am.psc.TestGraphElements.TestProviderBindingEdge;
+import com.android.server.am.psc.TestGraphElements.TestServiceBindingEdge;
 import com.android.server.am.psc.TestGraphElements.TestSystemNode;
 
 import org.junit.Before;
@@ -1427,5 +1429,20 @@ public class ProcStateControllerTest {
             source.setProcState(procState);
             assertThat(ProcStateController.evaluateProviderPolicy(edge)).isAtLeast(procState);
         }
+    }
+
+    @Test
+    public void evaluateProcState_ServiceBindingEdge_BindWaivePriority() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_WAIVE_PRIORITY)
+                .build();
+
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
     }
 }
