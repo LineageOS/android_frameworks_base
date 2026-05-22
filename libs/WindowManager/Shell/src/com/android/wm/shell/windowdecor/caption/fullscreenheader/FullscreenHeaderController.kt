@@ -245,6 +245,9 @@ class FullscreenHeaderController(
                             visibleByTransientSwipe.value),
             )
 
+    val shouldShowCaption: Boolean
+        get() = shouldShowCaptionFlow.value
+
     init {
         mainScope.launch { shouldShowCaptionFlow.collect { onCaptionVisibilityChangedListener() } }
     }
@@ -322,9 +325,9 @@ class FullscreenHeaderController(
         return systemBarInsets.top
     }
 
-    /** Returns whether the caption should be shown or not. */
-    public override fun shouldShowCaption(): Boolean {
-        return shouldShowCaptionFlow.value
+    override fun shouldShowCaption(): Boolean {
+        // TODO: b/503763965 - Move fullscreen caption visibility logic here
+        return super.shouldShowCaption()
     }
 
     private fun notifyCaptionStateChanged() {
