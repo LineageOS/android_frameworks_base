@@ -38,6 +38,7 @@ val Kosmos.hearingDeviceNotificationStartable by
             notificationManager = notificationManager,
             dismissController = hearingDeviceNotificationDismissController,
             mainExecutor = fakeExecutor,
+            mainScope = applicationCoroutineScope,
             applicationScope = applicationCoroutineScope,
             localBluetoothManager = localBluetoothManager,
         )
