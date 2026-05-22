@@ -36,4 +36,5 @@ interface IContentRestrictionService {
     boolean shouldAllowBypassingContentSafetySandboxingForUser(int userId);
     void setShouldAllowBypassingContentSafetySandboxingForUser(int userId, boolean enabled);
     Intent createContentRestrictedIntent(in LocusId locusId);
+    String getClassifyingPackage(int userId, in String callerPackage, in LocusId locusId);
 }

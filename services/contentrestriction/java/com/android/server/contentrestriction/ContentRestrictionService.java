@@ -33,6 +33,7 @@ import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
 import android.app.contentsafety.ClassifiableContent;
+import android.app.contentsafety.ContentClassificationResult;
 import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.IContentSafetyAppService;
 import android.app.contentsafety.IContentSafetyCallback;
@@ -44,13 +45,18 @@ import android.content.Intent;
 import android.content.LocusId;
 import android.content.pm.UserInfo;
 import android.os.Binder;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.util.ArrayMap;
+import android.util.ArraySet;
+import android.util.LruCache;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
@@ -70,6 +76,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -84,6 +91,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private static final String TAG = "ContentRestrictionService";
     private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 3000;
     @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 500;
+    private static final int MAX_CACHE_SIZE = 100;
 
     private final Context mContext;
     private final AppBindingService mAppBindingService;
@@ -91,6 +99,11 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private final UserManagerInternal mUserManagerInternal;
     private final RoleObserver mRoleObserver;
     private final ContentRestrictionSettings mContentRestrictionSettings;
+    private final Injector mInjector;
+
+    @GuardedBy("mLock")
+    private final LruCache<ClassificationKey, ArrayMap<String, ContentClassificationResult>>
+            mClassificationCache = new LruCache<>(MAX_CACHE_SIZE);
 
     private boolean mAllowBypassingContentSafetySandboxing;
     private boolean mAllowBypassingContentSafetyRoleQualification;
@@ -98,6 +111,13 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     final ContentRestrictionManagerInternal mInternal = new ContentRestrictionManagerInternalImpl();
 
     private final Object mLock = new Object();
+
+    @VisibleForTesting
+    static class Injector {
+        int getCallingUid() {
+            return Binder.getCallingUid();
+        }
+    }
 
     public ContentRestrictionService(Context context) {
         this(
@@ -113,10 +133,21 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             AppBindingService appBindingService,
             RoleManager roleManager,
             UserManagerInternal userManagerInternal) {
+        this(context, appBindingService, roleManager, userManagerInternal, new Injector());
+    }
+
+    @VisibleForTesting
+    ContentRestrictionService(
+            Context context,
+            AppBindingService appBindingService,
+            RoleManager roleManager,
+            UserManagerInternal userManagerInternal,
+            Injector injector) {
         mContext = context;
         mAppBindingService = appBindingService;
         mRoleManager = roleManager;
         mUserManagerInternal = userManagerInternal;
+        mInjector = injector;
         mUserManagerInternal.addUserLifecycleListener(new UserLifecycleListener());
         mRoleObserver = new RoleObserver();
         mRoleObserver.register();
@@ -191,9 +222,13 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     private void requestClassificationInternal(
             @UserIdInt int userId, ClassifiableContent content, IContentSafetyCallback callback) {
-        final List<String> holders =
+        final ArraySet<String> holders = new ArraySet<>();
+        final List<String> roleHolders =
                 mRoleManager.getRoleHoldersAsUser(
                         RoleManager.ROLE_CONTENT_SAFETY, UserHandle.of(userId));
+        if (roleHolders != null) {
+            holders.addAll(roleHolders);
+        }
 
         if (holders.isEmpty()) {
             dispatchIsContentAllowedCallback(callback, false);
@@ -207,12 +242,12 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         classifyAsync(userId, content, packageFutureMap);
 
-        aggregateAndRespond(futures, content, callback);
+        aggregateAndRespond(userId, holders, packageFutureMap, futures, content, callback);
     }
 
     /** Creates a list of futures for tracking classification results from role holders. */
     private List<CompletableFuture<Boolean>> createTimedFutures(
-            List<String> holders, Map<String, CompletableFuture<Boolean>> packageFutureMap) {
+            ArraySet<String> holders, Map<String, CompletableFuture<Boolean>> packageFutureMap) {
         final List<CompletableFuture<Boolean>> futures = new ArrayList<>();
         for (String holder : holders) {
             CompletableFuture<Boolean> baseFuture = new CompletableFuture<>();
@@ -303,6 +338,9 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     /** Waits for all futures to complete, aggregates the results, and responds to the callback. */
     private void aggregateAndRespond(
+            int userId,
+            ArraySet<String> holders,
+            Map<String, CompletableFuture<Boolean>> packageFutureMap,
             List<CompletableFuture<Boolean>> futures,
             ClassifiableContent content,
             IContentSafetyCallback callback) {
@@ -310,12 +348,38 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                 CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
                         .thenRunAsync(
                                 () -> {
+                                    final ArrayMap<String, ContentClassificationResult> resultMap =
+                                            new ArrayMap<>();
                                     boolean isAllowed = true;
-                                    for (CompletableFuture<Boolean> future : futures) {
-                                        if (!future.getNow(false)) {
-                                            isAllowed = false;
-                                            break;
+                                    final LocusId locusId = content.getId();
+                                    final String callerPackage =
+                                            content.getOriginatingPackageName();
+
+                                    for (String packageName : holders) {
+                                        CompletableFuture<Boolean> future =
+                                                packageFutureMap.get(packageName);
+                                        if (future != null) {
+                                            boolean isAppAllowed = future.getNow(false);
+                                            resultMap.put(
+                                                    packageName,
+                                                    new ContentClassificationResult(
+                                                            locusId,
+                                                            isAppAllowed
+                                                                    ? ContentClassificationResult
+                                                                            .TYPE_ALLOWED
+                                                                    : ContentClassificationResult
+                                                                            .TYPE_BLOCKED));
+                                            if (!isAppAllowed) {
+                                                isAllowed = false;
+                                            }
                                         }
+                                    }
+
+                                    synchronized (mLock) {
+                                        mClassificationCache.put(
+                                                new ClassificationKey(
+                                                        userId, callerPackage, locusId),
+                                                resultMap);
                                     }
 
                                     dispatchIsContentAllowedCallback(callback, isAllowed);
@@ -396,9 +460,44 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     @Override
     @RequiresNoPermission
     public Intent createContentRestrictedIntent(LocusId locusId) {
+        final int userId = UserHandle.getUserId(Binder.getCallingUid());
+        final String callerPackage =
+                mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
+
         Intent intent = new Intent(Settings.ACTION_SHOW_RESTRICTED_CONTENT);
         intent.putExtra(ContentSafetyManager.EXTRA_CONTENT_LOCUS_ID, locusId);
+        intent.putExtra(Intent.EXTRA_USER_ID, userId);
+        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, callerPackage);
         return intent;
+    }
+
+    private boolean isCallerSystem() {
+        return UserHandle.isSameApp(mInjector.getCallingUid(), Process.SYSTEM_UID);
+    }
+
+    private void enforceCallerIsSystem() {
+        checkCallAuthorization(isCallerSystem());
+    }
+
+    @Override
+    @RequiresNoPermission
+    public String getClassifyingPackage(int userId, String callerPackage, LocusId locusId) {
+        enforceCallerIsSystem();
+
+        synchronized (mLock) {
+            final ArrayMap<String, ContentClassificationResult> results =
+                    mClassificationCache.get(new ClassificationKey(userId, callerPackage, locusId));
+
+            if (results != null) {
+                for (int i = 0; i < results.size(); i++) {
+                    ContentClassificationResult result = results.valueAt(i);
+                    if (result != null && !result.isAllowed()) {
+                        return results.keyAt(i);
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private void dispatchIsContentAllowedCallback(
@@ -559,6 +658,14 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
         public void onUserRemoved(UserInfo user) {
             synchronized (mLock) {
                 mContentRestrictionSettings.removeUserData(user.id);
+
+                final Map<ClassificationKey, ArrayMap<String, ContentClassificationResult>>
+                        snapshot = mClassificationCache.snapshot();
+                for (ClassificationKey key : snapshot.keySet()) {
+                    if (key.mUserId == user.id) {
+                        mClassificationCache.remove(key);
+                    }
+                }
             }
         }
     }
@@ -583,6 +690,33 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             synchronized (mLock) {
                 mContentRestrictionSettings.dump(pw);
             }
+        }
+    }
+
+    private static final class ClassificationKey {
+        private final int mUserId;
+        private final String mCallerPackage;
+        private final LocusId mLocusId;
+
+        ClassificationKey(int userId, String callerPackage, LocusId locusId) {
+            mUserId = userId;
+            mCallerPackage = callerPackage;
+            mLocusId = locusId;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof ClassificationKey)) return false;
+            ClassificationKey that = (ClassificationKey) o;
+            return mUserId == that.mUserId
+                    && Objects.equals(mCallerPackage, that.mCallerPackage)
+                    && Objects.equals(mLocusId, that.mLocusId);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mUserId, mCallerPackage, mLocusId);
         }
     }
 }
