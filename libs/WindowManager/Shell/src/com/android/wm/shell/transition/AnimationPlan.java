@@ -29,6 +29,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.ShellExecutor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -55,7 +56,7 @@ public class AnimationPlan {
      */
     final ArrayMap<WindowContainerToken, WindowAnimationState> mTransferStates = new ArrayMap<>();
 
-    /** List of containers which are in the process of being detached. */
+    /** List of containers which are in the process of being detached (async). */
     final ArrayList<WindowContainerToken> mPendingDetachments = new ArrayList<>();
 
     /**
@@ -176,6 +177,9 @@ public class AnimationPlan {
     public boolean detach(@NonNull WindowContainerToken container,
             @NonNull WindowAnimationState state) {
         if (isDetached(container)) return false;
+        if (mTransferStates.containsKey(container)) {
+            throw new IllegalStateException("Double-detach of " + container);
+        }
         mTransferStates.put(container, state);
         return true;
     }
@@ -196,11 +200,25 @@ public class AnimationPlan {
     public boolean detachAsync(@NonNull WindowContainerToken container,
             @NonNull DetachResult result) {
         if (isDetached(container)) return false;
-        mPendingDetachments.add(container);
-        final ArrayList<WindowContainerToken> containers = new ArrayList<>(1);
-        containers.add(container);
-        result.whenCompleteAsync((state, err) -> detachPending(containers, state), mMainExecutor);
+        addDetachPromise(result, List.of(container));
         return true;
+    }
+
+    @SuppressWarnings("FutureReturnValueIgnored")
+    void addDetachPromise(@NonNull DetachResult result,
+            @NonNull List<WindowContainerToken> containers) {
+        if (result.isDone()) {
+            throw new IllegalStateException("Trying to addDetachPromise a non-promise");
+        }
+        mPendingDetachments.addAll(containers);
+        result.whenCompleteAsync((state, err) -> {
+            if (err != null) {
+                Slog.e(TAG, "Error waiting for detach", err);
+                state = new ArrayList<>();
+                Collections.nCopies(containers.size(), null);
+            }
+            commitPendingDetach(containers, state);
+        }, mMainExecutor);
     }
 
     void whenAllDetached(@NonNull Runnable onAllDetached) {
@@ -211,30 +229,47 @@ public class AnimationPlan {
     }
 
     /**
-     * Finish detaching a set of containers which were previously promised to be detached at a
-     * later time (either via {@link #detachAsync} or by returning {@link DetachResult#promise})
-     * from {@link ITransitionAnimation#detach}.
+     * Detach a set of containers (recording their state for transfer).
      *
-     * {@param containers} and {@param state} are expected to correspond 1-to-1.
+     * {@code containers} and {@code state} are expected to correspond 1-to-1.
      */
-    void detachPending(@NonNull List<WindowContainerToken> containers,
+    void detachContainers(@NonNull List<WindowContainerToken> containers,
             @NonNull List<WindowAnimationState> state) {
         if (containers.size() != state.size()) {
             throw new IllegalArgumentException("Detached " + containers.size()
                     + " containers but only got " + state.size()
                     + " states back.");
         }
-        ProtoLog.v(WM_SHELL_MIXPATCHER, "detach| %s of %d pending", containers,
-                mPendingDetachments.size());
         for (int c = 0; c < state.size(); ++c) {
             final WindowContainerToken container = containers.get(c);
+            if (mTransferStates.containsKey(container)) {
+                throw new IllegalStateException("Double-detach of " + container);
+            }
             mTransferStates.put(container, state.get(c));
-            final boolean removed = mPendingDetachments.remove(container);
-            if (!removed) {
-                throw new IllegalStateException("Possible double-detach of " + container);
             }
         }
-        if (mOnAsyncAllDetached != null && mPendingDetachments.isEmpty()) {
+
+    /**
+     * Finish detaching a set of containers which were previously promised to be detached at a
+     * later time (either via {@link #detachAsync} or by returning {@link DetachResult#promise})
+     * from {@link ITransitionAnimation#detach}.
+     *
+     * {@code containers} and {@code state} are expected to correspond 1-to-1.
+     */
+    private void commitPendingDetach(@NonNull List<WindowContainerToken> containers,
+            @NonNull List<WindowAnimationState> state) {
+        if (mOnAsyncAllDetached == null) {
+            throw new IllegalStateException("No async detach expected.");
+        }
+        ProtoLog.v(WM_SHELL_MIXPATCHER, "detach| %s of %d pending", containers,
+                mPendingDetachments.size());
+        for (int i = 0; i < containers.size(); ++i) {
+            if (!mPendingDetachments.remove(containers.get(i))) {
+                throw new IllegalStateException("Double-detach of " + containers.get(i));
+            }
+        }
+        detachContainers(containers, state);
+        if (mPendingDetachments.isEmpty()) {
             final Runnable allDetached = mOnAsyncAllDetached;
             mOnAsyncAllDetached = null;
             allDetached.run();
