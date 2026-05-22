@@ -51,7 +51,7 @@ public class ThemeEnvironment {
 
     // UserManager for its cached calls b/485394199
     private final UserManager mUserManagerPublic;
-    // UserManagerInternal for early boot and fater calls that need no caching
+    // UserManagerInternal for early boot and faster calls that need no caching
     private final UserManagerInternal mUserManager;
 
     private final ActivityManagerInternal mActivityManager;
