@@ -39,6 +39,8 @@ import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.desktop.domain.interactor.disableDesktopStatusBar
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.fake
@@ -69,6 +71,7 @@ import com.android.systemui.notifications.data.repository.ActiveNotificationsSto
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.plugins.DarkIconDispatcher
+import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -1818,6 +1821,46 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             // Default state is not expanded
             assertThat(underTest.isNotificationsChipHighlighted).isFalse()
+        }
+
+    @Test
+    fun useDesktopStatusBar_resourceTrue_initialValueIsTrue() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_useDesktopStatusBar, true)
+
+            val viewModel = kosmos.homeStatusBarViewModel
+
+            assertThat(viewModel.useDesktopStatusBar).isTrue()
+        }
+
+    @Test
+    fun useDesktopStatusBar_resourceFalse_initialValueIsFalse() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_useDesktopStatusBar, false)
+
+            val viewModel = kosmos.homeStatusBarViewModel
+
+            assertThat(viewModel.useDesktopStatusBar).isFalse()
+        }
+
+    @Test
+    fun useDesktopStatusBar_desktopStatusBarDisabled_thenEnabled_updatesToTrue() =
+        kosmos.runTest {
+            disableDesktopStatusBar()
+
+            enableUsingDesktopStatusBar()
+
+            assertThat(underTest.useDesktopStatusBar).isTrue()
+        }
+
+    @Test
+    fun useDesktopStatusBar_desktopStatusBarEnabled_thenDisabled_updatesToFalse() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+
+            disableDesktopStatusBar()
+
+            assertThat(underTest.useDesktopStatusBar).isFalse()
         }
 
     private fun activeNotificationsStore(notifications: List<ActiveNotificationModel>) =
