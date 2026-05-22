@@ -88,7 +88,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityShortcutChooserActivityTest {
-    private static final String ONE_HANDED_MODE = "One-Handed mode";
+    private String mOneHandedModeLabel;
     private static final String EDIT_LABEL = "Edit shortcuts";
     private static final String LIST_TITLE_LABEL = "Choose features to use";
     private static final String TEST_LABEL = "TEST_LABEL";
@@ -142,6 +142,9 @@ public class AccessibilityShortcutChooserActivityTest {
                 eq(mAccessibilityServiceInfo), anyInt())).thenReturn(true);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
         when(mPackageManager.getPackageInstaller()).thenReturn(mPackageInstaller);
+
+        mOneHandedModeLabel = InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getString(R.string.one_handed_mode_feature_name);
 
         TestAccessibilityShortcutChooserActivity.setupForTesting(
                 mAccessibilityManagerService, mKeyguardManager,
@@ -271,9 +274,9 @@ public class AccessibilityShortcutChooserActivityTest {
         openShortcutsList();
 
         onView(allOf(withClassName(endsWith("ListView")), isDisplayed())).perform(swipeUp());
-        mDevice.wait(Until.hasObject(By.text(ONE_HANDED_MODE)), UI_TIMEOUT_MS);
+        mDevice.wait(Until.hasObject(By.text(mOneHandedModeLabel)), UI_TIMEOUT_MS);
 
-        onView(withText(ONE_HANDED_MODE)).inRoot(isDialog()).check(matches(isDisplayed()));
+        onView(withText(mOneHandedModeLabel)).inRoot(isDialog()).check(matches(isDisplayed()));
     }
 
     @Test
@@ -285,7 +288,7 @@ public class AccessibilityShortcutChooserActivityTest {
         onView(allOf(withClassName(endsWith("ListView")), isDisplayed())).perform(swipeUp());
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-        onView(withText(ONE_HANDED_MODE)).inRoot(isDialog()).check(doesNotExist());
+        onView(withText(mOneHandedModeLabel)).inRoot(isDialog()).check(doesNotExist());
     }
 
     @Test
