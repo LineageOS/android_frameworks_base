@@ -486,26 +486,7 @@ public class HidDeviceTest {
         Report report = new Report(reportId, ByteBuffer.wrap(payload));
         ArgumentCaptor<AidlReport> reportCaptor = ArgumentCaptor.forClass(AidlReport.class);
 
-        AtomicReference<Exception> unexpectedErrorRef = new AtomicReference<>();
-
-        mDevice.sendOutputReport(report, mImmediateExecutor,
-                new OutcomeReceiver<Void, Exception>() {
-                    @Override
-                    public void onResult(Void result) {
-                        latch.countDown();
-                    }
-
-                    @Override
-                    public void onError(Exception e) {
-                        unexpectedErrorRef.set(e);
-                        latch.countDown();
-                    }
-                });
-
-        assertTrue("Timeout waiting for sendOutputReport callback",
-                latch.await(1, TimeUnit.SECONDS));
-
-        Exception unexpectedError = unexpectedErrorRef.get();
+        Exception unexpectedError = performSendOutputReport(report, true);
         assertNull(
                 "sendOutputReport failed unexpectedly with exception: " + unexpectedError,
                 unexpectedError);
@@ -532,30 +513,7 @@ public class HidDeviceTest {
         doThrow(new ServiceSpecificException(-1, "Hardware error"))
                 .when(mService).sendOutputReport(any(), any());
 
-        AtomicReference<Exception> capturedError = new AtomicReference<>();
-        AtomicReference<Boolean> unexpectedSuccessRef = new AtomicReference<>(false);
-
-        mDevice.sendOutputReport(report, mImmediateExecutor,
-                new OutcomeReceiver<Void, Exception>() {
-                    @Override
-                    public void onResult(Void result) {
-                        unexpectedSuccessRef.set(true);
-                        latch.countDown();
-                    }
-
-                    @Override
-                    public void onError(Exception e) {
-                        capturedError.set(e);
-                        latch.countDown();
-                    }
-                });
-
-        assertTrue(latch.await(1, TimeUnit.SECONDS));
-        assertFalse(
-                "sendOutputReport should have failed with ServiceSpecificException, "
-                        + "but it succeeded unexpectedly",
-                unexpectedSuccessRef.get());
-        Exception error = capturedError.get();
+        Exception error = performSendOutputReport(report, false);
         assertNotNull("Error should not be null", error);
         assertTrue("Error should be wrapped in IOException", error instanceof IOException);
         assertTrue("Cause should be ServiceSpecificException",
@@ -593,29 +551,7 @@ public class HidDeviceTest {
         doThrow(new SecurityException("Permission denied"))
                 .when(mService).sendOutputReport(any(), any());
 
-        AtomicReference<Boolean> unexpectedSuccessRef = new AtomicReference<>(false);
-
-        mDevice.sendOutputReport(report, mImmediateExecutor,
-                new OutcomeReceiver<Void, Exception>() {
-                    @Override
-                    public void onResult(Void result) {
-                        unexpectedSuccessRef.set(true);
-                        latch.countDown();
-                    }
-
-                    @Override
-                    public void onError(Exception error) {
-                        errorRef.set(error);
-                        latch.countDown();
-                    }
-                });
-
-        assertTrue(latch.await(1, TimeUnit.SECONDS));
-        assertFalse(
-                "sendOutputReport should have failed with SecurityException, "
-                        + "but it succeeded unexpectedly",
-                unexpectedSuccessRef.get());
-        Exception error = errorRef.get();
+        Exception error = performSendOutputReport(report, false);
         assertNotNull("Error should not be null", error);
         assertTrue("Error should be SecurityException", error instanceof SecurityException);
         assertEquals("Permission denied", error.getMessage());
@@ -637,6 +573,74 @@ public class HidDeviceTest {
         } catch (NullPointerException expected) {
             // Success
         }
+    }
+
+    @Test
+    public void testSendOutputReport_DeviceMismatch_ThrowsIllegalArgumentException()
+            throws InterruptedException, RemoteException {
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        Report report = new Report(1, ByteBuffer.wrap(new byte[]{0x00}));
+
+        // Mock a Binder ServiceSpecificException failure with ERROR_DEVICE_MISMATCH.
+        doThrow(new ServiceSpecificException(IHidManager.ERROR_DEVICE_MISMATCH, "Device mismatch"))
+                .when(mService).sendOutputReport(any(), any());
+
+        Exception error = performSendOutputReport(report, false);
+
+        assertNotNull("Error should not be null", error);
+        assertTrue("Error should be mapped to IllegalArgumentException",
+                error instanceof IllegalArgumentException);
+        assertTrue("Cause should be ServiceSpecificException",
+                error.getCause() instanceof ServiceSpecificException);
+    }
+
+    @Test
+    public void testSendOutputReport_InvalidArgument_ThrowsIllegalArgumentException()
+            throws InterruptedException, RemoteException {
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        Report report = new Report(1, ByteBuffer.wrap(new byte[]{0x00}));
+
+        // Mock a Binder ServiceSpecificException failure with ERROR_INVALID_ARGUMENT.
+        doThrow(new ServiceSpecificException(
+                IHidManager.ERROR_INVALID_ARGUMENT,
+                "Invalid argument"))
+                        .when(mService).sendOutputReport(any(), any());
+
+        Exception error = performSendOutputReport(report, false);
+
+        assertNotNull("Error should not be null", error);
+        assertTrue("Error should be mapped to IllegalArgumentException",
+                error instanceof IllegalArgumentException);
+        assertTrue("Cause should be ServiceSpecificException",
+                error.getCause() instanceof ServiceSpecificException);
+    }
+
+    @Test
+    public void testSendOutputReport_InvalidState_ThrowsIllegalStateException()
+            throws InterruptedException, RemoteException {
+        Exception openError = performOpen();
+        assertNull("Open should not have returned an error", openError);
+        assertTrue(mDevice.isOpen());
+
+        Report report = new Report(1, ByteBuffer.wrap(new byte[]{0x00}));
+
+        // Mock a Binder ServiceSpecificException failure with ERROR_INVALID_STATE.
+        doThrow(new ServiceSpecificException(IHidManager.ERROR_INVALID_STATE, "Invalid state"))
+                .when(mService).sendOutputReport(any(), any());
+
+        Exception error = performSendOutputReport(report, false);
+
+        assertNotNull("Error should not be null", error);
+        assertTrue("Error should be mapped to IllegalStateException",
+                error instanceof IllegalStateException);
+        assertTrue("Cause should be ServiceSpecificException",
+                error.getCause() instanceof ServiceSpecificException);
     }
 
     private HidDeviceInfo createSampleInfo() {
@@ -669,6 +673,48 @@ public class HidDeviceTest {
         });
         boolean completed = latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS);
         assertTrue("Timeout waiting for background open", completed);
+        return errorRef.get();
+    }
+
+    /**
+     * Helper method to perform a sendOutputReport operation and wait for the result.
+     *
+     * @param report The HID report to be sent to the device.
+     * @param expectSuccess If true, expects the operation to succeed; if false, asserts that
+     *                      the success callback was not triggered.
+     * @return The Exception received via the onError callback, or null if the operation succeeded.
+     * @throws InterruptedException If the thread is interrupted while waiting for the callback.
+     */
+    private Exception performSendOutputReport(Report report, boolean expectSuccess)
+            throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Exception> errorRef = new AtomicReference<>();
+        AtomicReference<Boolean> successRef = new AtomicReference<>(false);
+        mDevice.sendOutputReport(
+                report,
+                mImmediateExecutor,
+                new OutcomeReceiver<Void, Exception>() {
+                    @Override
+                    public void onResult(Void result) {
+                        successRef.set(true);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        errorRef.set(error);
+                        latch.countDown();
+                    }
+                }
+        );
+        boolean completed = latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        assertTrue("Timeout waiting for sendOutputReport", completed);
+        if (!expectSuccess) {
+            assertFalse(
+                    "sendOutputReport should have failed with ServiceSpecificException, "
+                            + "but it succeeded unexpectedly",
+                    successRef.get());
+        }
         return errorRef.get();
     }
 }

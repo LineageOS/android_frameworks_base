@@ -38,6 +38,7 @@ import android.util.Pair;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BackgroundThread;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -317,10 +318,7 @@ public final class HidDevice implements AutoCloseable {
                         }
                     }
                 } catch (ServiceSpecificException e) {
-                    // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
-                    // Currently, all ServiceSpecificExceptions during open are treated as
-                    // IOException to reflect a general failure to open the device.
-                    error = new IOException("Failed to open HID device", e);
+                    error = toMappedException(e, "Failed to open HID device");
                 } catch (Exception e) {
                     error = e;
                 }
@@ -430,11 +428,8 @@ public final class HidDevice implements AutoCloseable {
                 notifyCallbackOfResult(executor, callback,
                         new Report(report.reportId, java.nio.ByteBuffer.wrap(report.data)));
             } catch (ServiceSpecificException e) {
-                // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
-                // Currently, all ServiceSpecificExceptions during get feature report are treated
-                // as IOException to reflect a general failure to get feature report.
                 notifyCallbackOfError(executor, callback,
-                        new IOException("Failed to get feature report", e));
+                        toMappedException(e, "Failed to get feature report"));
             } catch (Exception e) {
                 notifyCallbackOfError(executor, callback, e);
             }
@@ -588,12 +583,24 @@ public final class HidDevice implements AutoCloseable {
         }
     }
 
-
-
+    /**
+     * Maps service-specific error codes from the HID system service to standard Java exceptions.
+     *
+     * <p>This helper method translates the integer error codes defined in {@code IHidManager}
+     * into standard exceptions to provide callers with specific and actionable error information.
+     *
+     * @param e The service-specific exception thrown by the HID system service.
+     * @param defaultMessage A descriptive message providing context for the operation that failed.
+     * @return A standard Java exception representing the specific service error.
+     */
     private static Exception toMappedException(ServiceSpecificException e, String defaultMessage) {
         return switch (e.errorCode) {
-            case IHidManager.ERROR_DEVICE_NOT_FOUND ->
-                    new IOException("Device not found: " + e.getMessage(), e);
+            case IHidManager.ERROR_DEVICE_NOT_FOUND -> {
+                FileNotFoundException fne =
+                        new FileNotFoundException("Device not found: " + e.getMessage());
+                fne.initCause(e);
+                yield fne;
+            }
             case IHidManager.ERROR_DEVICE_MISMATCH ->
                     new IllegalArgumentException("Device mismatch: " + e.getMessage(), e);
             case IHidManager.ERROR_INVALID_ARGUMENT ->
