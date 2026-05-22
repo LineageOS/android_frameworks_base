@@ -45,7 +45,6 @@ android_test {
         "TestParameterInjector",
         "desktop-test-lib",
         "platform-parametric-runner-lib-no-robo",
-        "platform-test-annotations",
         "platform-test-rules",
     ],
 
