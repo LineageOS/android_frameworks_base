@@ -22,7 +22,6 @@ import com.android.systemui.unfold.FoldStateLoggingProvider.FoldStateLoggingList
 import com.android.systemui.unfold.FoldStateLoggingProvider.LoggedFoldedStates
 
 /** Reports device fold states for logging purposes. */
-// TODO(b/198305865): Log state changes.
 interface FoldStateLoggingProvider : CallbackController<FoldStateLoggingListener> {
 
     fun init()
