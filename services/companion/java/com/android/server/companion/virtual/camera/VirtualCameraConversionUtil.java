@@ -93,9 +93,7 @@ final class VirtualCameraConversionUtil {
         return new android.companion.virtualcamera.IVirtualCameraCallback.Stub() {
             @Override
             public void onOpenCamera() throws RemoteException {
-                if (Flags.virtualCameraOnOpen()) {
-                    camera.onOpenCamera();
-                }
+                camera.onOpenCamera();
             }
 
             @Override

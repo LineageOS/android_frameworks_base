@@ -568,9 +568,7 @@ public final class VirtualCameraConfig implements Parcelable {
 
         @Override
         public void onOpenCamera() {
-            if (Flags.virtualCameraOnOpen()) {
-                Binder.withCleanCallingIdentity(() -> mExecutor.execute(mCallback::onOpenCamera));
-            }
+            Binder.withCleanCallingIdentity(() -> mExecutor.execute(mCallback::onOpenCamera));
         }
 
         @Override
