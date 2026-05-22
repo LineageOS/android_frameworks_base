@@ -38,6 +38,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.LauncherInstrumentation
+import com.android.wm.shell.flicker.utils.waitForResult
 import java.io.IOException
 import org.junit.rules.RuleChain
 
@@ -106,7 +107,7 @@ object Utils {
         try {
             device.executeShellCommand("wm reset-freeze-recent-tasks")
         } catch (e: IOException) {
-            Log.e("TestUtils", "Failed to reset frozen recent tasks list", e)
+            throw RuntimeException("Failed to reset frozen recent tasks list", e)
         }
     }
 
@@ -171,7 +172,7 @@ object Utils {
         try {
             device.executeShellCommand("wm shell desktopmode clearAllRememberedBounds")
         } catch (e: IOException) {
-            Log.e("TestUtils", "Failed to clear all remembered bounds", e)
+            throw RuntimeException("Failed to clear all remembered bounds", e)
         }
     }
 
@@ -182,7 +183,7 @@ object Utils {
                 "wm shell apptoweb clearAppToWebFirstRunPromptAcked $packageName"
             )
         } catch (e: IOException) {
-            Log.e("TestUtils", "Failed to clear first-run prompt acked packages", e)
+            throw RuntimeException("Failed to clear first-run prompt acked packages", e)
         }
     }
 
@@ -193,7 +194,7 @@ object Utils {
                 "pm set-app-links-user-selection --user cur --package $packageName true all"
             )
         } catch (e: IOException) {
-            Log.e("TestUtils", "Failed to set app links user selection", e)
+            throw RuntimeException("Failed to set app links user selection", e)
         }
     }
 
@@ -204,7 +205,7 @@ object Utils {
                 "pm set-app-links-allowed --user cur --package $packageName true"
             )
         } catch (e: IOException) {
-            Log.e("TestUtils", "Failed to set app links user selection", e)
+            throw RuntimeException("Failed to set app links allowed", e)
         }
     }
 
@@ -268,5 +269,58 @@ object Utils {
         }
     }
 
+    /** Creates a desk on the given display, optionally activating it. */
+    fun createDesk(displayId: Int, activate: Boolean = false) {
+        try {
+            val activateSuffix = if (activate) " true" else ""
+            device.executeShellCommand("wm shell desktopmode createDesk $displayId$activateSuffix")
+        } catch (e: IOException) {
+            throw RuntimeException("Failed to create desk", e)
+        }
+    }
+
+    /** Returns the active desk ID on the given display, or [INVALID_DESK_ID] if none. */
+    fun getActiveDeskId(displayId: Int): Int {
+        val output =
+            try {
+                device.executeShellCommand("wm shell desktopmode getActiveDeskId $displayId").trim()
+            } catch (e: IOException) {
+                throw RuntimeException("Failed to get active desk ID", e)
+            }
+        return output.toInt()
+    }
+
+    /** Returns the list of all desk IDs on the given display. */
+    fun getDeskIds(displayId: Int): List<Int> =
+        try {
+            device
+                .executeShellCommand("wm shell desktopmode getDeskIds $displayId")
+                .trim()
+                .takeIf { it.isNotEmpty() }
+                ?.split(",")
+                ?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        } catch (e: IOException) {
+            throw RuntimeException("Failed to get desk IDs", e)
+        }
+
+    /**
+     * Polls until the active desk ID changes from [oldActiveDeskId] and becomes valid (not
+     * [INVALID_DESK_ID]).
+     */
+    fun waitForActiveDeskChange(oldActiveDeskId: Int, displayId: Int) {
+        val (success, finalDeskId) =
+            waitForResult(
+                extractor = { getActiveDeskId(displayId) },
+                validator = { it != oldActiveDeskId && it != INVALID_DESK_ID },
+            )
+        if (!success) {
+            throw AssertionError(
+                "Timed out waiting for active desk change from $oldActiveDeskId. " +
+                    "Current active desk ID is $finalDeskId"
+            )
+        }
+    }
+
+    private const val INVALID_DESK_ID = -1
     private const val SETTINGS_PACKAGE_NAME = "com.android.settings"
 }
