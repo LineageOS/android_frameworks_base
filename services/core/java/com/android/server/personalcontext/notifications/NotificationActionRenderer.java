@@ -22,7 +22,6 @@ import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.Adjustment;
 import android.service.notification.StatusBarNotification;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent;
 import android.service.personalcontext.hint.NotificationHint;
@@ -37,6 +36,7 @@ import android.util.Log;
 import android.util.Slog;
 
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.component.Renderer;
 
 import java.util.ArrayList;
@@ -97,8 +97,9 @@ public class NotificationActionRenderer implements Renderer {
     }
 
     @Override
-    public void render(@NonNull PublishedContextInsight publishedContextInsight,
-            RenderToken renderToken) {
+    public void render(
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextSurface contextSurface) {
         if (mNotificationManagerInternal == null) {
             Slog.e(TAG, "NotificationManagerInternal not found.");
             return;

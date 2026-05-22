@@ -36,6 +36,7 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 
@@ -129,8 +130,9 @@ public class ServiceClientRenderer
     }
 
     @Override
-    public void render(@NonNull PublishedContextInsight publishedContextInsight,
-            RenderToken renderToken) {
+    public void render(
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextSurface contextSurface) {
         if (!isAllowed(
                 AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE
                 | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
@@ -138,6 +140,14 @@ public class ServiceClientRenderer
             Slog.w(TAG, getComponentName() + " is not allowed to receive insights.");
             return;
         }
+
+        if (!(contextSurface instanceof ContextSurface.RenderTokenContextSurface)) {
+            Slog.w(TAG, getComponentName() + " requires a RenderTokenContextSurface");
+            return;
+        }
+
+        final RenderToken renderToken =
+                ((ContextSurface.RenderTokenContextSurface) contextSurface).getRenderToken();
 
         runWithScopedBinder((binder, opCallback) -> {
             try {

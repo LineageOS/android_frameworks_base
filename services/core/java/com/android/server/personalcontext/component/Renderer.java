@@ -23,6 +23,8 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 
 import androidx.annotation.NonNull;
 
+import com.android.server.personalcontext.ContextSurface;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
@@ -59,7 +61,7 @@ public interface Renderer extends Component {
     boolean isInterestedInInsight(PublishedContextInsight insight);
 
     /** Renders an insight. */
-    void render(@NonNull PublishedContextInsight insight, RenderToken renderToken);
+    void render(@NonNull PublishedContextInsight insight, @NonNull ContextSurface contextSurface);
 
     /** Mints a RenderToken for this renderer. */
     default RenderToken mintRenderToken() {

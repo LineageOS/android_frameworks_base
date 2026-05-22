@@ -31,6 +31,7 @@ import androidx.annotation.NonNull;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 
@@ -189,8 +190,9 @@ public class EmbeddedInsightRenderer implements Renderer {
     }
 
     @Override
-    public void render(@NonNull PublishedContextInsight publishedContextInsight,
-            RenderToken renderToken) {
+    public void render(
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextSurface contextSurface) {
         mExecutor.execute(() -> {
             if (mClientRegistry.isEmpty()) {
                 logDebug("NO embedded surface clients!");
@@ -201,6 +203,15 @@ public class EmbeddedInsightRenderer implements Renderer {
                 logDebug("NO visualizers!");
                 return;
             }
+
+            // TODO: Replace RenderToken usage.
+            if (!(contextSurface instanceof ContextSurface.RenderTokenContextSurface)) {
+                Slog.w(TAG, "EmbeddedInsightRenderer requires a RenderTokenContextSurface");
+                return;
+            }
+
+            final RenderToken renderToken =
+                    ((ContextSurface.RenderTokenContextSurface) contextSurface).getRenderToken();
 
             final InsightSurfaceClientInfo client = clientFromRenderToken(renderToken);
             if (client == null) {

@@ -18,6 +18,7 @@ package com.android.server.personalcontext;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import static java.util.Collections.emptyList;
 
@@ -160,7 +162,8 @@ public class RendererWorkflowTest {
                 eq(renderer));
         verify(listener).onRendererWorkflowFinished(anyLong());
         verify(listener, never()).onRendererWorkflowError(anyLong(), any());
-        verify(renderer).render(eq(publishedContextInsight), eq(renderToken));
+        verify(renderer).render(eq(publishedContextInsight), argThat(cs -> renderToken.equals(
+                ((ContextSurface.RenderTokenContextSurface) cs).getRenderToken())));
         verify(renderer, never()).isInterestedInInsight(any());
         verify(provider, never()).getRenderers();
     }
@@ -169,6 +172,8 @@ public class RendererWorkflowTest {
     public void testWorkflowWithNoRenderTokenAndRenderers() throws GeneralSecurityException {
         final UUID understanderComponentId = UUID.randomUUID();
         final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
+        final RenderToken renderToken1 = new RenderToken(UUID.randomUUID(), null);
+        final RenderToken renderToken2 = new RenderToken(UUID.randomUUID(), null);
         final Renderer renderer1 = mock(Renderer.class);
         final Renderer renderer2 = mock(Renderer.class);
         final Renderer renderer3 = mock(Renderer.class);
@@ -182,6 +187,9 @@ public class RendererWorkflowTest {
         doReturn(true).when(renderer2).isInterestedInInsight(any());
         doReturn(false).when(renderer3).isInterestedInInsight(any());
 
+        when(renderer1.mintRenderToken()).thenReturn(renderToken1);
+        when(renderer2.mintRenderToken()).thenReturn(renderToken2);
+
         doReturn(List.of(renderer1, renderer2, renderer3)).when(provider).getRenderers();
 
         RendererWorkflow.start(
@@ -194,8 +202,10 @@ public class RendererWorkflowTest {
         verify(listener).onRendererWorkflowFinished(anyLong());
         verify(listener).onRendererWorkflowFinished(anyLong());
         verify(listener, never()).onRendererWorkflowError(anyLong(), any());
-        verify(renderer1).render(eq(publishedContextInsight), isNull());
-        verify(renderer2).render(eq(publishedContextInsight), isNull());
+        verify(renderer1).render(eq(publishedContextInsight), argThat(cs -> renderToken1.equals(
+                ((ContextSurface.RenderTokenContextSurface) cs).getRenderToken())));
+        verify(renderer2).render(eq(publishedContextInsight), argThat(cs -> renderToken2.equals(
+                ((ContextSurface.RenderTokenContextSurface) cs).getRenderToken())));
         verify(renderer3, never()).render(eq(publishedContextInsight), isNull());
         verify(provider, never()).getRendererById(any());
     }

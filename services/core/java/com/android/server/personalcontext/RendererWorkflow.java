@@ -149,7 +149,8 @@ public final class RendererWorkflow {
 
                         mEventListener.onInsightSentToRenderer(mFlowId, mPublishedContextInsight,
                                 renderer);
-                        renderer.render(mPublishedContextInsight, renderToken);
+                        renderer.render(mPublishedContextInsight,
+                                new ContextSurface.RenderTokenContextSurface(renderToken));
                     }
                 } else {
                     // If we don't have a RenderToken, then send the insight to all renderers...
@@ -159,7 +160,10 @@ public final class RendererWorkflow {
                         if (renderer.isInterestedInInsight(mPublishedContextInsight)) {
                             mEventListener.onInsightSentToRenderer(mFlowId,
                                     mPublishedContextInsight, renderer);
-                            renderer.render(mPublishedContextInsight, renderer.mintRenderToken());
+                            renderer.render(
+                                    mPublishedContextInsight,
+                                    new ContextSurface.RenderTokenContextSurface(
+                                            renderer.mintRenderToken()));
                         }
                     }
                 }
