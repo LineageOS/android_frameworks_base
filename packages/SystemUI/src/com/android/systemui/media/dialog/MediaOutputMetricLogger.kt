@@ -117,6 +117,24 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         )
     }
 
+    /**
+     * Do the metric logging of device selection.
+     *
+     * @param target the device being selected
+     */
+    fun logInteractionSelectDevice(target: MediaDevice) {
+        if (DEBUG) Log.d(TAG, "logInteraction - SelectDevice")
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TRANSFER_PLAYBACK,
+            getInteractionDeviceType(target),
+            getLoggingPackageName(),
+            target.isSuggestedDevice,
+            getLoggingSuggestionProvider(target.getSuggestionProvider()),
+        )
+    }
+
     /** Do the metric logging of stop sharing. */
     fun logInteractionStopSharing() {
         if (DEBUG) {
