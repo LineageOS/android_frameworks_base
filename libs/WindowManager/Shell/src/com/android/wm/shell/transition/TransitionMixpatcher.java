@@ -204,9 +204,15 @@ public class TransitionMixpatcher {
 
     /**
      * Set when calling animation impls so that we can detect when callbacks are synchronously
-     * re-entrant.
+     * re-entrant (used to prevent lifecycle interruptions upon synchronous finish).
      */
-    private boolean mReEntrant = false;
+    private boolean mReEntrantAnim = false;
+
+    /**
+     * Set when calling plan impls so we can detect and then crash if a user accidentally tries to
+     * finish an animation during planning.
+     */
+    private boolean mReEntrantPlan = false;
 
     void setAnimScaleSetting(float scale) {
         mAnimScaleSetting = scale;
@@ -404,7 +410,12 @@ public class TransitionMixpatcher {
     private boolean addToPlan(@NonNull AnimationPlan plan, @NonNull TransitionInfo fullInfo,
             ITransitionPlanner planner, @NonNull IBinder transition,
             @NonNull SurfaceControl.Transaction startT) {
-        planner.plan(plan, fullInfo, transition, plan.mUnplannedInfo, startT);
+        mReEntrantPlan = true;
+        try {
+            planner.plan(plan, fullInfo, transition, plan.mUnplannedInfo, startT);
+        } finally {
+            mReEntrantPlan = false;
+        }
         if (plan.mPlannedSoFar.isEmpty()) return false;
         ProtoLog.v(WM_SHELL_MIXPATCHER, "dispatch| planned %d containers from #%d via %s",
                 plan.mPlannedSoFar.size(), fullInfo.getDebugId(), planner.getDebugId());
@@ -504,7 +515,7 @@ public class TransitionMixpatcher {
             throw new IllegalStateException("Can't start non-existent transfer");
         }
         if (!state.mPlan.mPendingDetachments.isEmpty()) {
-            ProtoLog.v(WM_SHELL_MIXPATCHER, "transferring| ongoing %d to #%d",
+            ProtoLog.v(WM_SHELL_MIXPATCHER, "transferring| already %d ongoing from planning #%d",
                     state.mPlan.mPendingDetachments.size(), state.mDebugId);
         }
         ArrayMap<ITransitionAnimation, ArrayList<WindowContainerToken>> detaches =
@@ -521,23 +532,20 @@ public class TransitionMixpatcher {
                 }
                 ProtoLog.v(WM_SHELL_MIXPATCHER, "transferring| %s from %s to #%d", containers,
                         priorAnim.getDebugId(), state.mDebugId);
-                state.mPlan.mPendingDetachments.addAll(containers);
-                if (mReEntrant) {
+                if (mReEntrantAnim) {
                     throw new IllegalStateException("Nested re-entry!");
                 }
-                mReEntrant = true;
+                mReEntrantAnim = true;
                 final DetachResult result;
                 try {
                     result = detaches.keyAt(i).detach(containers, state.mStartT);
                 } finally {
-                    mReEntrant = false;
+                    mReEntrantAnim = false;
                 }
                 if (result.isDone()) {
-                    state.mPlan.detachPending(containers, result.resultNow());
+                    state.mPlan.detachContainers(containers, result.resultNow());
                 } else {
-                    result.whenCompleteAsync(
-                            (states, err) -> state.mPlan.detachPending(containers, states),
-                            mMainExecutor);
+                    state.mPlan.addDetachPromise(result, containers);
                 }
             }
             detaches.clear();
@@ -582,16 +590,16 @@ public class TransitionMixpatcher {
             ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| start %s", transit.mDebugId,
                     anim.getDebugId());
 
-            if (mReEntrant) {
+            if (mReEntrantAnim) {
                 throw new IllegalStateException("Nested re-entry!");
             }
-            mReEntrant = true;
+            mReEntrantAnim = true;
             try {
                 anim.setAnimScaleSetting(mAnimScaleSetting);
                 anim.start(start.mAnims.valueAt(i), startStates,
                         (finishT) -> onFinish(anim, finishT));
             } finally {
-                mReEntrant = false;
+                mReEntrantAnim = false;
             }
         }
         if (start.mAnims.isEmpty()) {
@@ -613,6 +621,9 @@ public class TransitionMixpatcher {
     private void onFinish(@NonNull ITransitionAnimation animation,
             @Nullable SurfaceControl.Transaction finishT) {
         mMainExecutor.assertCurrentThread();
+        if (mReEntrantPlan) {
+            throw new IllegalStateException("Can't finish during planning");
+        }
         final int transitIdx = findTransitionPlaying(animation);
         if (transitIdx < 0) {
             throw new IllegalStateException("Trying to finish animation " + animation.getDebugId()
@@ -629,7 +640,7 @@ public class TransitionMixpatcher {
         }
         // Don't finish transition if it still has playing animations
         if (!transit.mAnimations.isEmpty()) return;
-        if (mReEntrant) {
+        if (mReEntrantAnim) {
             // Avoid disrupting the order of transition state changes mid state-change. Animation
             // states have been updated by this point so nothing should treat the animations as
             // still active.
@@ -658,8 +669,9 @@ public class TransitionMixpatcher {
             throw new IllegalStateException("A transition got lost somewhere");
         }
         ProtoLog.v(WM_SHELL_MIXPATCHER, "finished| ALL finished");
-        // Merge all associated transactions together (in order)
-        SurfaceControl.Transaction fullFinish = mReadyOrder.get(0).mFinishT;
+        // Process finishes in the order of readiness (since this is what WM expects).
+        // Merge all associated transactions together.
+        SurfaceControl.Transaction fullFinish = mReadyOrder.getFirst().mFinishT;
         for (int i = 1; i < mReadyOrder.size(); ++i) {
             fullFinish.merge(mReadyOrder.get(i).mFinishT);
         }
