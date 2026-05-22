@@ -257,3 +257,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "location_indicators_current_profile"
+    namespace: "location"
+    description: "Enables current foreground user profile alignment for location privacy indicators in HSUM."
+    bug: "422799135"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -31,9 +31,9 @@ class PermissionUsageHelperTest : SysuiTestCase() {
     @get:Rule val mocks = MockitoJUnit.rule()
 
     private val TEST_PKG = "com.test.pkg"
-    private val TEST_UID = 12345
+    private val TEST_UID = UserHandle.getUid(0, 12345)
     private val TEST_PKG_2 = "com.test.pkg2"
-    private val TEST_UID_2 = 54321
+    private val TEST_UID_2 = UserHandle.getUid(0, 54321)
     private val TEST_USER_HANDLE = UserHandle.getUserHandleForUid(TEST_UID)
     private val TEST_DEVICE_ID = "test_device_id"
 
@@ -281,5 +281,42 @@ class PermissionUsageHelperTest : SysuiTestCase() {
 
         assertTrue("Mic usage should be present", micUsage != null)
         assertTrue("Mic usage should be active", micUsage!!.isActive())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_LOCATION_INDICATORS_ENABLED,
+        Flags.FLAG_LOCATION_INDICATORS_CURRENT_PROFILE,
+    )
+    fun listContainsLocationForCurrentUserProfile() {
+        val attributedOpEntry = mock(AppOpsManager.AttributedOpEntry::class.java)
+        val recentAccessTime = System.currentTimeMillis() - 5000L
+        `when`(attributedOpEntry.getLastAccessTime(anyInt())).thenReturn(recentAccessTime)
+        `when`(attributedOpEntry.isRunning).thenReturn(false)
+
+        val opEntry =
+            AppOpsManager.OpEntry(
+                AppOpsManager.OP_FINE_LOCATION,
+                AppOpsManager.MODE_ALLOWED,
+                mapOf(null as String? to attributedOpEntry),
+            )
+
+        val packageOps = AppOpsManager.PackageOps(TEST_PKG, TEST_UID, listOf(opEntry))
+        `when`(mAppOpsManager.getPackagesForOps(any(Array<String>::class.java), eq(TEST_DEVICE_ID)))
+            .thenReturn(listOf(packageOps))
+
+        `when`(packageManager.getPermissionFlags(any(), any(), any()))
+            .thenReturn(
+                PackageManager.FLAG_PERMISSION_USER_SENSITIVE_WHEN_GRANTED or
+                    PackageManager.FLAG_PERMISSION_USER_SENSITIVE_WHEN_DENIED
+            )
+
+        val processInfo = ActivityManager.RunningAppProcessInfo()
+        processInfo.uid = TEST_UID
+        processInfo.importance = ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        `when`(mActivityManager.runningAppProcesses).thenReturn(listOf(processInfo))
+
+        val usages = mHelper.getOpUsageDataForIndicatorsByDevice(true, TEST_DEVICE_ID)
+        assertFalse("Usage data should be included for current user profiles", usages.isEmpty())
     }
 }

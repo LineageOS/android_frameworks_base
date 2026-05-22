@@ -37,6 +37,7 @@ import static android.app.AppOpsManager.OP_CAMERA;
 import static android.app.AppOpsManager.OP_FLAGS_ALL_TRUSTED;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO;
 import static android.media.AudioSystem.MODE_IN_COMMUNICATION;
+import static android.location.flags.Flags.locationIndicatorsCurrentProfile;
 import static android.telephony.TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
 
 import android.annotation.NonNull;
@@ -492,6 +493,22 @@ public class PermissionUsageHelper implements AppOpsManager.OnOpActiveChangedLis
                 if (profile.equals(user)) {
                     foundUser = true;
                     break;
+                }
+            }
+            if (!foundUser && locationIndicatorsCurrentProfile()) {
+                Context currentUserContext =
+                        getUserContext(UserHandle.of(ActivityManager.getCurrentUser()));
+                UserManager currentUserManager =
+                        currentUserContext != null
+                                ? currentUserContext.getSystemService(UserManager.class)
+                                : null;
+                if (currentUserManager != null) {
+                    for (UserHandle profile : currentUserManager.getUserProfiles()) {
+                        if (profile.equals(user)) {
+                            foundUser = true;
+                            break;
+                        }
+                    }
                 }
             }
             if (!foundUser) {
