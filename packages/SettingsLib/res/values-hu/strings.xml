@@ -583,7 +583,8 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"Rendszernyelvek használata"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"Nem sikerült megnyitni a(z) <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> beállításait."</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"Ez a beviteli módszer alkalmas lehet a beírt szövegek – köztük az olyan személyes adatok, mint a jelszavak és a hitelkártyaszámok - összegyűjtésére. A <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> alkalmazás kapcsolta be. Használja ezt a módszert?"</string>
-    <string name="direct_boot_unaware_dialog_message" msgid="7845398276735021548">"Megjegyzés: Újraindítás után ez az alkalmazás csak a telefon feloldását követően indul el"</string>
+    <!-- no translation found for direct_boot_unaware_dialog_message (2084765590414547842) -->
+    <skip />
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS-regisztráció állapota"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"Regisztrált"</string>
     <string name="ims_reg_status_not_registered" msgid="2989287366045704694">"Nem regisztrált"</string>
