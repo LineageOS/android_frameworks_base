@@ -216,6 +216,12 @@ class CredentialSelectorActivity : ComponentActivity() {
             settingsIntent.data = Uri.parse("package:" + this.getPackageName())
             this@CredentialSelectorActivity.startActivity(settingsIntent)
             this@CredentialSelectorActivity.finish()
+        } else if (dialogState == DialogState.CANCELED_FOR_INITIALIZATION_ERROR) {
+            Log.d(Constants.LOG_TAG, "Received signal to finish the activity due to initialization error.")
+            onInitializationError(
+                IllegalStateException("CredentialManagerRepo failed to initialize. The request data or intent extras may be invalid or incomplete."),
+                intent
+            )
         }
     }
 
