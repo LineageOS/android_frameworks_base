@@ -50,7 +50,7 @@ void SpriteController::setHandlerController(
 SpriteController::~SpriteController() {
     mLooper->removeMessages(mHandler);
 
-    if (mSurfaceComposerClient != NULL) {
+    if (mSurfaceComposerClient != nullptr) {
         mSurfaceComposerClient->dispose();
         mSurfaceComposerClient.clear();
     }
@@ -125,7 +125,7 @@ void SpriteController::doUpdateSprites() {
     for (size_t i = 0; i < numSprites; i++) {
         SpriteUpdate& update = updates.editItemAt(i);
 
-        if (update.state.surfaceControl == NULL && update.state.wantSurfaceVisible()) {
+        if (update.state.surfaceControl == nullptr && update.state.wantSurfaceVisible()) {
             update.state.surfaceWidth = update.state.icon.width();
             update.state.surfaceHeight = update.state.icon.height();
             update.state.surfaceDrawn = false;
@@ -136,7 +136,7 @@ void SpriteController::doUpdateSprites() {
                                   display_flags::show_cursor_on_secure_mirrors()
                                           ? update.state.skipOnUnsecureMirroredDisplay
                                           : update.state.skipScreenshot);
-            if (update.state.surfaceControl != NULL) {
+            if (update.state.surfaceControl != nullptr) {
                 update.surfaceChanged = surfaceChanged = true;
             }
         }
@@ -191,7 +191,7 @@ void SpriteController::doUpdateSprites() {
             update.surfaceChanged = surfaceChanged = true;
         }
 
-        if (update.state.surfaceControl != NULL && !update.state.surfaceDrawn
+        if (update.state.surfaceControl != nullptr && !update.state.surfaceDrawn
                 && update.state.wantSurfaceVisible()) {
             sp<Surface> surface = update.state.surfaceControl->getSurface();
             if (update.state.icon.draw(surface)) {
@@ -209,7 +209,7 @@ void SpriteController::doUpdateSprites() {
                 && update.state.surfaceDrawn;
         bool becomingVisible = wantSurfaceVisibleAndDrawn && !update.state.surfaceVisible;
         bool becomingHidden = !wantSurfaceVisibleAndDrawn && update.state.surfaceVisible;
-        if (update.state.surfaceControl != NULL &&
+        if (update.state.surfaceControl != nullptr &&
             (becomingVisible || becomingHidden ||
              (wantSurfaceVisibleAndDrawn && (update.state.dirty & ~DIRTY_BITMAP)))) {
             needApplyTransaction = true;
@@ -351,7 +351,7 @@ void SpriteController::doDisposeSurfaces() {
 }
 
 void SpriteController::ensureSurfaceComposerClient() {
-    if (mSurfaceComposerClient == NULL) {
+    if (mSurfaceComposerClient == nullptr) {
         mSurfaceComposerClient = sp<SurfaceComposerClient>::make();
     }
 }
@@ -425,7 +425,7 @@ SpriteController::SpriteImpl::~SpriteImpl() {
 
     // Let the controller take care of deleting the last reference to sprite
     // surfaces so that we do not block the caller on an IPC here.
-    if (mLocked.state.surfaceControl != NULL) {
+    if (mLocked.state.surfaceControl != nullptr) {
         mController.disposeSurfaceLocked(mLocked.state.surfaceControl);
         mLocked.state.surfaceControl.clear();
     }

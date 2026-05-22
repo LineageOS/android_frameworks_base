@@ -195,7 +195,7 @@ TouchSpotController::Spot* TouchSpotController::removeFirstFadingSpotLocked(
             return spot;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 void TouchSpotController::releaseSpotLocked(Spot* spot) REQUIRES(mLock) {
