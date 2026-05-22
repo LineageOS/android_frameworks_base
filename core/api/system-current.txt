@@ -2907,6 +2907,28 @@ package android.app.people {
     method @NonNull public android.app.people.FeatureSpec.Builder setDefaultValue(@Nullable android.app.people.Feature);
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class GetPeopleByIdRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.people.EntityId> getKeys();
+    method @NonNull public android.app.people.RequestParams getParams();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.GetPeopleByIdRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class GetPeopleByIdRequest.Builder {
+    ctor public GetPeopleByIdRequest.Builder(@NonNull android.app.people.RequestParams);
+    method @NonNull public android.app.people.GetPeopleByIdRequest build();
+    method @NonNull public android.app.people.GetPeopleByIdRequest.Builder setKeys(@NonNull java.util.List<android.app.people.EntityId>);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class GetPeopleByIdResponse implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getRequestTimeMillis();
+    method @NonNull public java.util.Map<android.app.people.EntityId, java.util.List<android.app.people.Entity>> getResults();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.GetPeopleByIdResponse> CREATOR;
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class HeuristicInferrer implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.app.people.Expression> getFilters();
@@ -2920,6 +2942,28 @@ package android.app.people {
     method @NonNull public android.app.people.HeuristicInferrer.Builder addFilters(@NonNull android.app.people.Expression...);
     method @NonNull public android.app.people.HeuristicInferrer.Builder addScorers(@NonNull android.app.people.Expression...);
     method @NonNull public android.app.people.HeuristicInferrer build();
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ListTopPeopleRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getLimit();
+    method @NonNull public android.app.people.RequestParams getParams();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.ListTopPeopleRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class ListTopPeopleRequest.Builder {
+    ctor public ListTopPeopleRequest.Builder(@NonNull android.app.people.RequestParams);
+    method @NonNull public android.app.people.ListTopPeopleRequest build();
+    method @NonNull public android.app.people.ListTopPeopleRequest.Builder setLimit(int);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ListTopPeopleResponse implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getRequestTimeMillis();
+    method @NonNull public java.util.List<android.app.people.Entity> getResults();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.ListTopPeopleResponse> CREATOR;
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Operand implements android.os.Parcelable {
@@ -3021,6 +3065,25 @@ package android.app.people {
     method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrers(@NonNull android.app.people.HeuristicInferrer...);
     method @NonNull public android.app.people.RankingSpec build();
     method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<Integer, android.app.people.FeatureSpec>);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RequestParams implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.accounts.Account getAccount();
+    method @NonNull public java.util.List<String> getMimeTypes();
+    method @NonNull public java.util.List<Integer> getTargetIdTypes();
+    method @NonNull public java.util.List<String> getTargetLabels();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.RequestParams> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class RequestParams.Builder {
+    ctor public RequestParams.Builder();
+    method @NonNull public android.app.people.RequestParams build();
+    method @NonNull public android.app.people.RequestParams.Builder setAccount(@Nullable android.accounts.Account);
+    method @NonNull public android.app.people.RequestParams.Builder setMimeTypes(@NonNull java.util.List<String>);
+    method @NonNull public android.app.people.RequestParams.Builder setTargetIdTypes(@NonNull java.util.List<Integer>);
+    method @NonNull public android.app.people.RequestParams.Builder setTargetLabels(@NonNull java.util.List<String>);
   }
 
 }
