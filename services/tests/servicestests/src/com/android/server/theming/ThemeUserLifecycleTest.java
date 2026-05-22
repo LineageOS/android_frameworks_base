@@ -18,7 +18,6 @@ package com.android.server.theming;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,7 +28,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.UserInfo;
 import android.os.UserHandle;
-import android.os.UserManager;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
 
@@ -73,8 +71,6 @@ public class ThemeUserLifecycleTest {
     @Mock
     private UserManagerInternal mUserManagerInternal;
     @Mock
-    private UserManager mUserManagerPublic;
-    @Mock
     private UiModeManagerInternal mUiModeManagerInternal;
     @Mock
     private ActivityManagerInternal mActivityManagerInternal;
@@ -109,11 +105,6 @@ public class ThemeUserLifecycleTest {
         LocalServices.addService(WallpaperManagerInternal.class, mWallpaperManagerInternal);
 
         mContext.addMockSystemService(Context.KEYGUARD_SERVICE, mKeyguardManager);
-
-        mContext.addMockSystemService(Context.USER_SERVICE, mUserManagerPublic);
-
-        when(mUserManagerPublic.getProfileParent(eq(UserHandle.of(PROFILE_ID))))
-                .thenReturn(UserHandle.of(USER_ID_1));
 
         when(mUserManagerInternal.getProfileParentId(anyInt()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
