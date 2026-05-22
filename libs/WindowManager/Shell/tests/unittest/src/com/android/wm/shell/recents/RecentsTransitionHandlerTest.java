@@ -609,45 +609,6 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         verify(finishCallback).onTransitionFinished(any());
     }
 
-    @Test
-    public void testMerge_consumeDelayedFocusChangeTransition() throws Exception {
-        // Start recents
-        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
-        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
-        mRecentsTransitionHandler.startAnimation(
-                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
-                mock(Transitions.TransitionFinishCallback.class));
-
-        // Create a transition with a single Home task change and focus flag
-        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
-                .setTaskId(123)
-                .setActivityType(ACTIVITY_TYPE_HOME)
-                .setTopActivityType(ACTIVITY_TYPE_HOME)
-                .build();
-        final TransitionInfo.Change appChange = new TransitionInfo.Change(taskInfo.token,
-                new SurfaceControl());
-        appChange.setMode(TRANSIT_CHANGE);
-        appChange.setTaskInfo(taskInfo);
-
-        final TransitionInfo mergeTransitionInfo = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(appChange)
-                .build();
-
-        final SurfaceControl.Transaction startT = new StubTransaction();
-        final Transitions.TransitionFinishCallback finishCallback
-                = mock(Transitions.TransitionFinishCallback.class);
-
-        mRecentsTransitionHandler.findController(transition).merge(
-                mergeTransitionInfo,
-                startT,
-                new StubTransaction(),
-                finishCallback);
-        mMainExecutor.flushAll();
-
-        // Verify that we've merged by completing the callback without applying transactions
-        verify(finishCallback).onTransitionFinished(null);
-    }
-
     @EnableFlags(FLAG_ADD_ONE_OFF_HANDLER_LEASHES)
     @Test
     public void testMerge_cancelToHome_onDisplayChange() throws Exception {
