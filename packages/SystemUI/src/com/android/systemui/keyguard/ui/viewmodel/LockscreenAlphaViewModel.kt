@@ -64,6 +64,10 @@ constructor(
     private val keyguardInteractor: KeyguardInteractor,
     private val dozingTransitionFlows: DozingTransitionFlows,
 ) : HydratedActivatable() {
+    // keyguard transitions relies on starting from the last alpha value for interrupted transitions
+    var lastAlpha = 0f
+    val viewState = ViewStateAccessor(alpha = { lastAlpha })
+
     /**
      * The `alpha` property depends on this property. To prevent a NullPointerException, ensure
      * `hideKeyguard` is initialized before `alpha`.
@@ -94,10 +98,6 @@ constructor(
 
     /** An observable for the alpha level for the entire keyguard root view. */
     private fun alpha(): Flow<Float> {
-        // keyguard transitions relies on starting from the last alpha value for interrupted
-        // transitions
-        var lastAlpha = 0f
-        val viewState = ViewStateAccessor(alpha = { lastAlpha })
         return combine(
                 hideKeyguard,
                 // The transitions are mutually exclusive, so they are safe to merge to get the last
@@ -133,7 +133,8 @@ constructor(
             .distinctUntilChanged()
     }
 
-    private val nonAuthUiFlows: Flow<Float> = dozingTransitionFlows.nonAuthUIAlpha
+    private val nonAuthUiFlows: Flow<Float> =
+        dozingTransitionFlows.nonAuthUIAlpha(from = null, useDelay = true, viewState = viewState)
 
     val nonAuthUIAlpha: Float by
         nonAuthUiFlows.hydratedStateOf(traceName = "nonAuthUI", initialValue = 1f)

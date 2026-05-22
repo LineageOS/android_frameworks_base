@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.util.MathUtils
 import com.android.systemui.keyguard.domain.interactor.FromDozingTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -100,7 +101,11 @@ constructor(
      * @param useDelay if true, introduces a delay on the alpha update for the dozing => lockscreen
      *   transition.
      */
-    private fun nonAuthUIAlpha(from: KeyguardState?, useDelay: Boolean): Flow<Float> {
+    fun nonAuthUIAlpha(
+        from: KeyguardState?,
+        useDelay: Boolean,
+        viewState: ViewStateAccessor? = null,
+    ): Flow<Float> {
         return keyguardTransitionInteractor.startedKeyguardTransitionStep
             .filter { from == null || it.from == from }
             .flatMapLatest { startedKeyguardTransitionStep ->
@@ -118,10 +123,11 @@ constructor(
                     // up at 1f. Though, this doesn't matter if we're changing scenes
                     // (KeyguardState.UNDEFINED) because the views will rebind.
                     if (startedKeyguardTransitionStep.to == LOCKSCREEN) {
+                        var startAlpha = viewState?.alpha() ?: 0f
                         dozingToLockscreenTransitionAnimation.sharedFlow(
                             duration = 150.milliseconds,
                             startTime = if (useDelay) 50.milliseconds else 0.milliseconds,
-                            onStep = { it },
+                            onStep = { MathUtils.lerp(startAlpha, 1f, it) },
                             onFinish = { 1f },
                             onCancel = { 1f },
                         )

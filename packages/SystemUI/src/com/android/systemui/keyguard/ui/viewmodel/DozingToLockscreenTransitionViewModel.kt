@@ -71,27 +71,11 @@ constructor(
             if (uiShowing) { // already showing; no need to update alpha
                 emptyFlow()
             } else { // fade in
-                transitionAnimation.sharedFlow(
-                    duration = 150.milliseconds,
-                    onStep = { it },
-                    onFinish = { 1f },
-                    onCancel = { 1f },
-                )
+                transitionAnimation.sharedFlow(duration = 150.milliseconds, onStep = { it })
             }
         }
 
-    val clockDozeAmount: Flow<Float> =
-        dozingTransitionFlows.wasHiddenAuthUIShowingWhileDozing.flatMapLatest { uiShowing ->
-            if (uiShowing) {
-                transitionAnimation.sharedFlow(
-                    onStep = { 1f - it },
-                    onFinish = { 0f },
-                    onCancel = { 0f },
-                )
-            } else {
-                transitionAnimation.immediatelyTransitionTo(0f)
-            }
-        }
+    val clockDozeAmount: Flow<Float> = transitionAnimation.sharedFlow(onStep = { 1f - it })
 
     val deviceEntryBackgroundViewAlpha: Flow<Float> =
         transitionAnimation.immediatelyTransitionTo(1f)
