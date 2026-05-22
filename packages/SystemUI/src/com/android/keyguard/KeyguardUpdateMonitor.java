@@ -117,6 +117,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.logging.UiEventLogger;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.util.LatencyTracker;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.keyguard.logging.KeyguardUpdateMonitorLogger;
@@ -719,6 +720,16 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
      */
     public List<SubscriptionInfo> getFilteredSubscriptionInfo() {
         List<SubscriptionInfo> subscriptions = getSubscriptionInfo(false);
+
+        // If the subscription is opportunistic, only show it when selected as the active data
+        // subscription regardless whether grouped or standalone.
+        if (Flags.hideNonActiveOpportunisticSubscriptions()) {
+            subscriptions = subscriptions.stream()
+                    .filter(info -> !info.isOpportunistic()
+                            || info.getSubscriptionId() == mActiveMobileDataSubscription)
+                    .collect(Collectors.toList());
+        }
+
         if (subscriptions.size() == 2) {
             SubscriptionInfo info1 = subscriptions.get(0);
             SubscriptionInfo info2 = subscriptions.get(1);

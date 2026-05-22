@@ -20,6 +20,7 @@ import android.content.Context
 import android.telephony.CarrierConfigManager
 import android.telephony.SubscriptionManager
 import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
+import com.android.internal.telephony.flags.Flags
 import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.dagger.SysUISingleton
@@ -270,6 +271,15 @@ constructor(
         activeId: Int?,
         vcnSubId: Int?,
     ): List<SubscriptionModel> {
+        var subList = subList
+        // If the subscription is opportunistic, only show it when selected as the active data
+        // subscription regardless whether grouped or standalone.
+        if (Flags.hideNonActiveOpportunisticSubscriptions()) {
+            subList = subList.filter {
+                !it.isOpportunistic || it.subscriptionId == activeId
+            }
+        }
+
         // Based on the old logic,
         if (subList.size != 2) {
             return subList

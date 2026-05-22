@@ -24,6 +24,7 @@ import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.telephony.flags.Flags
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.fake
@@ -227,6 +228,86 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
             // Filtered subscriptions should show the active one when the config is false
             assertThat(latest).isEqualTo(listOf(sub4))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_grouped_nonActive_flagEnabled_filtersOut() =
+        kosmos.runTest {
+            val (sub3, sub4) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = true,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+            // GIVEN active data is SUB_3_ID (sub4 is non-active)
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN sub4 (non-active opportunistic) is filtered out
+            assertThat(latest).isEqualTo(listOf(sub3))
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_grouped_nonActive_flagDisabled_doesNotFilter() =
+        kosmos.runTest {
+            val (sub3, sub4) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = true,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+                .thenReturn(false)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN both are kept (since config is false, and we fallback to legacy active sub showing)
+            assertThat(latest).isEqualTo(listOf(sub3))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_standalone_nonActive_flagEnabled_filtersOut() =
+        kosmos.runTest {
+            val (sub1, sub2) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = false,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+            // GIVEN active data is SUB_1_ID
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN sub2 (non-active opportunistic) is filtered out even if not grouped!
+            assertThat(latest).isEqualTo(listOf(sub1))
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_standalone_nonActive_flagDisabled_doesNotFilter() =
+        kosmos.runTest {
+            val (sub1, sub2) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = false,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN both are kept because flag is disabled (legacy non-grouped behavior)
+            assertThat(latest).isEqualTo(listOf(sub1, sub2))
         }
 
     @Test
