@@ -72,8 +72,6 @@ class DesktopScrimController(
 
     /** Set of task IDs currently undergoing an animation to maximize. */
     private val maximizingTasks = mutableSetOf<Int>()
-    /** Set of task IDs currently undergoing an animation to restore from maximize. */
-    private val restoringTasks = mutableSetOf<Int>()
 
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
@@ -243,16 +241,13 @@ class DesktopScrimController(
         shouldRestoreToSnap: Boolean,
         destinationBounds: Rect,
     ) {
-        if (Flags.desktopScrimAnimationDrivenMaximize()) {
-            if (willMaximize) {
-                maximizingTasks.add(taskInfo.taskId)
-            } else {
-                restoringTasks.add(taskInfo.taskId)
-            }
+        val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
+
+        if (Flags.desktopScrimAnimationDrivenMaximize() && coversAllSpace) {
+            maximizingTasks.add(taskInfo.taskId)
             return
         }
 
-        val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
                 // The maximized / restored task will not be tiled. So just check if it will be
@@ -294,19 +289,6 @@ class DesktopScrimController(
                 updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
                 maximizingTasks.remove(taskId)
             }
-        } else if (restoringTasks.contains(taskId)) {
-            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return
-            val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return
-            val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-
-            if (bounds.top - stableBounds.top > SCRIM_ANIMATION_THRESHOLD_PX) {
-                restoringTasks.remove(taskId)
-                updateDesktopScrimIfNeeded(
-                    taskInfo.displayId,
-                    taskInfo.userId,
-                    excludeTaskId = taskId,
-                )
-            }
         }
     }
 
@@ -323,17 +305,6 @@ class DesktopScrimController(
                 updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
             }
             maximizingTasks.remove(taskId)
-        }
-        if (restoringTasks.contains(taskId)) {
-            restoringTasks.remove(taskId)
-            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
-            if (taskInfo != null) {
-                updateDesktopScrimIfNeeded(
-                    taskInfo.displayId,
-                    taskInfo.userId,
-                    excludeTaskId = taskId,
-                )
-            }
         }
     }
 
