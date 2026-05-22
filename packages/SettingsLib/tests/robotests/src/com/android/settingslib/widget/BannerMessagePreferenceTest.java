@@ -89,10 +89,14 @@ public class BannerMessagePreferenceTest {
 
     private static final int TEST_STRING_RES_ID = R.string.accessibility_banner_message_dismiss;
 
-    @Mock private View mMockBackgroundView;
-    @Mock private Drawable mMockCardBackground;
-    @Mock private MaterialButton mMockPositiveBtn;
-    @Mock private MaterialButton mMockNegativeBtn;
+    @Mock
+    private View mMockBackgroundView;
+    @Mock
+    private Drawable mMockCardBackground;
+    @Mock
+    private MaterialButton mMockPositiveBtn;
+    @Mock
+    private MaterialButton mMockNegativeBtn;
 
     @Before
     public void setUp() {
@@ -485,9 +489,13 @@ public class BannerMessagePreferenceTest {
         mBannerPreference.setAttentionLevel(BannerMessagePreference.AttentionLevel.HIGH);
         final ArgumentCaptor<ColorStateList> captor = ArgumentCaptor.forClass(ColorStateList.class);
         ColorStateList filledBtnBackground =
-                getColorStateList(R.color.settingslib_banner_button_background_high);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_background_high);
         ColorStateList filledBtnTextColor =
-                getColorStateList(R.color.settingslib_banner_filled_button_content_high);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_filled_content_high);
         ColorStateList outlineBtnTextColor =
                 getColorStateList(R.color.settingslib_banner_outline_button_content);
 
@@ -531,9 +539,13 @@ public class BannerMessagePreferenceTest {
         mBannerPreference.setAttentionLevel(BannerMessagePreference.AttentionLevel.MEDIUM);
         final ArgumentCaptor<ColorStateList> captor = ArgumentCaptor.forClass(ColorStateList.class);
         ColorStateList filledBtnBackground =
-                getColorStateList(R.color.settingslib_banner_button_background_medium);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_background_medium);
         ColorStateList filledBtnTextColor =
-                getColorStateList(R.color.settingslib_banner_filled_button_content_medium);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_filled_content_medium);
         ColorStateList outlineBtnTextColor =
                 getColorStateList(R.color.settingslib_banner_outline_button_content);
 
@@ -577,9 +589,13 @@ public class BannerMessagePreferenceTest {
         mBannerPreference.setAttentionLevel(BannerMessagePreference.AttentionLevel.NORMAL);
         final ArgumentCaptor<ColorStateList> captor = ArgumentCaptor.forClass(ColorStateList.class);
         ColorStateList filledBtnBackground =
-                getColorStateList(R.color.settingslib_banner_button_background_normal);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_background_normal);
         ColorStateList filledBtnTextColor =
-                getColorStateList(R.color.settingslib_banner_filled_button_content_normal);
+                getColorStateList(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_expressive_button_filled_content_normal);
         ColorStateList outlineBtnStrokeColor =
                 getColorStateList(R.color.settingslib_banner_outline_button_stroke_normal);
 

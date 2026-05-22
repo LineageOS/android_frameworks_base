@@ -38,6 +38,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import com.android.settingslib.widget.preference.statusbanner.R
+import com.android.settingslib.widget.theme.R as ThemeR
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.CircularProgressIndicator
 
@@ -360,24 +361,22 @@ constructor(
     private fun setupButton(button: MaterialButton?, level: BannerStatus) {
         button?.apply {
             val fromLevel = previousButtonLevel ?: level
-            val fromColor =
-                getBackgroundColor(if (fromLevel == BannerStatus.OFF) BannerStatus.GENERIC else fromLevel)
-            val toColor =
-                getBackgroundColor(if (level == BannerStatus.OFF) BannerStatus.GENERIC else level)
 
-            // Set up text color with disabled state
-            val currentTextColors = textColors
-            val enabledTextColor = currentTextColors.getColorForState(
-                intArrayOf(android.R.attr.state_enabled), currentTextColors.defaultColor
+            val fromColorStateList = getButtonBackgroundColorStateList(
+                if (fromLevel == BannerStatus.OFF) BannerStatus.GENERIC else fromLevel
             )
-            val disabledTextColor = ColorUtils.setAlphaComponent(enabledTextColor, DISABLED_BUTTON_TEXT_ALPHA)
-            setTextColor(ColorStateList(
-                arrayOf(
-                    intArrayOf(android.R.attr.state_enabled),
-                    intArrayOf(-android.R.attr.state_enabled),
-                ),
-                intArrayOf(enabledTextColor, disabledTextColor)
-            ))
+            val toColorStateList = getButtonBackgroundColorStateList(
+                if (level == BannerStatus.OFF) BannerStatus.GENERIC else level
+            )
+
+            val enabledState = intArrayOf(android.R.attr.state_enabled)
+            val fromColor = fromColorStateList?.getColorForState(enabledState, fromColorStateList.defaultColor) ?: 0
+            val toColor = toColorStateList?.getColorForState(enabledState, toColorStateList.defaultColor) ?: 0
+
+            val textColorsList = getButtonTextColorStateList(
+                if (level == BannerStatus.OFF) BannerStatus.GENERIC else level
+            )
+            setTextColor(textColorsList)
 
             val backgroundStates = arrayOf(
                 intArrayOf(android.R.attr.state_enabled),
@@ -396,12 +395,14 @@ constructor(
                         intArrayOf(animatedColor, disabledAnimatedColor)
                     )
                 }
+                colorAnimator.addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        backgroundTintList = toColorStateList
+                    }
+                })
                 colorAnimator.start()
             } else {
-                val disabledToColor = ColorUtils.setAlphaComponent(toColor, DISABLED_BUTTON_ALPHA)
-                backgroundTintList = ColorStateList(
-                    backgroundStates, intArrayOf(toColor, disabledToColor)
-                )
+                backgroundTintList = toColorStateList
             }
             text = buttonText
             setOnClickListener(listener)
@@ -814,6 +815,27 @@ constructor(
         }
         newIcon?.setTintList(ColorStateList.valueOf(getBackgroundColor(iconLevel)))
     }
+
+    private fun getButtonBackgroundColorStateList(level: BannerStatus): ColorStateList? {
+        val resId = when (level) {
+            BannerStatus.LOW -> ThemeR.color.settingslib_expressive_button_background_low
+            BannerStatus.MEDIUM -> ThemeR.color.settingslib_expressive_button_background_medium
+            BannerStatus.HIGH -> ThemeR.color.settingslib_expressive_button_background_high
+            else -> ThemeR.color.settingslib_expressive_button_background_normal
+        }
+        return ContextCompat.getColorStateList(context, resId)
+    }
+
+    private fun getButtonTextColorStateList(level: BannerStatus): ColorStateList? {
+        val resId = when (level) {
+            BannerStatus.LOW -> ThemeR.color.settingslib_expressive_button_filled_content_low
+            BannerStatus.MEDIUM -> ThemeR.color.settingslib_expressive_button_filled_content_medium
+            BannerStatus.HIGH -> ThemeR.color.settingslib_expressive_button_filled_content_high
+            else -> ThemeR.color.settingslib_expressive_button_filled_content_normal
+        }
+        return ContextCompat.getColorStateList(context, resId)
+    }
+
 
     /**
      * Helper data class that stores icon and iconLevel
