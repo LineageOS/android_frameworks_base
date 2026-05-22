@@ -15,6 +15,7 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="vertical"
@@ -39,11 +40,30 @@
                 android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
                 android:text="@string/media_route_chooser_share_cast_others"
                 android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textColor="?android:attr/textColorPrimary"
                 android:drawableStart="@android:drawable/ic_media_route_cast_groups"
                 android:drawablePadding="8dp"
-                android:drawableTint="?android:attr/textColorPrimary"
-                android:visibility="gone" />
+                android:visibility="gone">
+
+            <!-- Inline state list for Text Color -->
+            <aapt:attr name="android:textColor">
+                <selector>
+                    <item android:state_enabled="false"
+                          android:color="?android:attr/textColorPrimary"
+                          android:alpha="?android:attr/disabledAlpha" />
+                    <item android:color="?android:attr/textColorPrimary" />
+                </selector>
+            </aapt:attr>
+
+            <!-- Inline state list for Icon Tint -->
+            <aapt:attr name="android:drawableTint">
+                <selector>
+                    <item android:state_enabled="false"
+                          android:color="?android:attr/textColorPrimary"
+                          android:alpha="?android:attr/disabledAlpha" />
+                    <item android:color="?android:attr/textColorPrimary" />
+                </selector>
+            </aapt:attr>
+        </Button>
     </LinearLayout>
 
     <!-- List of routes. -->
