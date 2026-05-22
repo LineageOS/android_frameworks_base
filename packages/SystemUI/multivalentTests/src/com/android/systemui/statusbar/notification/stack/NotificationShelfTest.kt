@@ -1166,6 +1166,7 @@ open class NotificationShelfTest(flags: FlagsParameterization) : SysuiTestCase()
         whenever(ambientState.isCurrentSceneLockscreen).thenReturn(true)
         whenever(ambientState.isOnKeyguard).thenReturn(false)
         whenever(ambientState.isPulsing).thenReturn(false)
+        whenever(ambientState.isShadeExpanded).thenReturn(false)
         shelf.setOnKeyguard(false)
 
         // WHEN
