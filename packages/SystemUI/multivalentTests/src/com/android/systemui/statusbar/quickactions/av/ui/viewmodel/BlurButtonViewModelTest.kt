@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -92,5 +94,27 @@ class BlurButtonViewModelTest : SysuiTestCase() {
             underTest.onClick()
 
             assertThat(currentPage).isEqualTo(PageType.BLUR)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun blurLight_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeSettings.putInt(DESKTOP_EFFECTS_BLUR_LEVEL_KEY, BlurLevel.LIGHT.code)
+
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_camera_blur_light)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun blurFull_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeSettings.putInt(DESKTOP_EFFECTS_BLUR_LEVEL_KEY, BlurLevel.FULL.code)
+
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_camera_blur_full)
         }
 }

@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -104,5 +106,39 @@ class StudioLookButtonViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.onClick()
             assertThat(currentPage).isEqualTo(PageType.STUDIO_LOOK)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun faceRetouchEnabled_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_FACE_RETOUCH_KEY, true)
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_camera_face_retouch)
+            assertThat(underTest.state.subTitleArg).isNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun portraitRelightEnabled_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_PORTRAIT_RELIGHT_KEY, true)
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_camera_improve_lighting)
+            assertThat(underTest.state.subTitleArg).isNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun bothEnabled_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_FACE_RETOUCH_KEY, true)
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_PORTRAIT_RELIGHT_KEY, true)
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_studio_look_effects)
+            assertThat(underTest.state.subTitleArg).isEqualTo(2)
         }
 }

@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import com.android.systemui.Flags
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import dagger.assisted.Assisted
@@ -35,11 +36,27 @@ constructor(
             .map {
                 val activeEffectCount: Int =
                     (if (it.faceRetouch) 1 else 0) + (if (it.portraitRelight) 1 else 0)
+                var subTitleRes = com.android.systemui.res.R.string.av_studio_look_effects
+                var subTitleArgVal: Int? = activeEffectCount
+
+                if (Flags.desktopAvControlsStudioMicDrillIn()) {
+                    subTitleRes =
+                        when (activeEffectCount) {
+                            1 ->
+                                if (it.faceRetouch) {
+                                    com.android.systemui.res.R.string.av_camera_face_retouch
+                                } else {
+                                    com.android.systemui.res.R.string.av_camera_improve_lighting
+                                }
+                            else -> com.android.systemui.res.R.string.av_studio_look_effects
+                        }
+                    subTitleArgVal = if (activeEffectCount > 1) activeEffectCount else null
+                }
                 ButtonUiState(
                     isEnabled = activeEffectCount > 0,
                     mainTitle = com.android.systemui.res.R.string.av_studio_look,
-                    subTitle = com.android.systemui.res.R.string.av_studio_look_effects,
-                    subTitleArg = activeEffectCount,
+                    subTitle = subTitleRes,
+                    subTitleArg = subTitleArgVal,
                     image = com.android.systemui.res.R.drawable.gs_face_retouch,
                 )
             }

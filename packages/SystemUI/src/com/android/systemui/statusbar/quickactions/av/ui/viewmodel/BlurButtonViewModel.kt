@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import com.android.systemui.Flags
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.BlurLevel
@@ -35,9 +36,21 @@ constructor(
         desktopEffectInteractor.model
             .map {
                 val blurLevel = it.blurLevel
+                val subTitleRes =
+                    if (Flags.desktopAvControlsStudioMicDrillIn()) {
+                        when (blurLevel) {
+                            BlurLevel.LIGHT ->
+                                com.android.systemui.res.R.string.av_camera_blur_light
+                            BlurLevel.FULL -> com.android.systemui.res.R.string.av_camera_blur_full
+                            BlurLevel.OFF -> null
+                        }
+                    } else {
+                        null
+                    }
                 ButtonUiState(
                     isEnabled = blurLevel != BlurLevel.OFF,
                     mainTitle = com.android.systemui.res.R.string.av_blur,
+                    subTitle = subTitleRes,
                     image = icon(blurLevel),
                 )
             }

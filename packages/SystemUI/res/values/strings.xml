@@ -5168,6 +5168,10 @@
     <string name="av_camera_framing">Camera framing</string>
     <!-- Title for studio mic button [CHAR LIMIT=NONE] -->
     <string name="av_studio_mic">Studio mic</string>
+    <!-- Title for noise cancellation button [CHAR LIMIT=NONE] -->
+    <string name="av_noise_cancellation">Noise cancellation</string>
+    <!-- Title for studio quality mic button [CHAR LIMIT=NONE] -->
+    <string name="av_studio_quality_mic">Studio-quality mic</string>
     <!-- Title for studio look button [CHAR LIMIT=NONE] -->
     <string name="av_studio_look">Studio look</string>
     <!-- Subtitle for studio look button showing number of active effects [CHAR LIMIT=NONE] -->

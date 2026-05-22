@@ -35,6 +35,7 @@ val Kosmos.avControlsPanelContentViewModelFactory: AvControlsPanelContentViewMod
                     studioLookButtonViewModelFactory = studioLookButtonViewModelFactory,
                     blurButtonViewModelFactory = blurButtonViewModelFactory,
                     studioMicViewModelFactory = studioMicViewModelFactory,
+                    studioMicButtonViewModelFactory = studioMicButtonViewModelFactory,
                     liveCaptionsViewModelFactory = liveCaptionsViewModelFactory,
                     cameraFramingViewModelFactory = cameraFramingViewModelFactory,
                     privacyButtonsViewModelFactory = privacyButtonsViewModelFactory,
