@@ -46,6 +46,8 @@ import android.debug.AdbManagerInternal;
 import android.debug.AdbNotifications;
 import android.debug.AdbTransportType;
 import android.debug.IAdbTransport;
+import android.hardware.usb.AoaConnectionInputHandle;
+import android.hardware.usb.AoaConnectionOutputHandle;
 import android.hardware.usb.ParcelableUsbPort;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbConfiguration;
@@ -55,8 +57,6 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
-import android.hardware.usb.AoaConnectionOutputHandle;
-import android.hardware.usb.AoaConnectionInputHandle;
 import android.hardware.usb.aoa.AccessoryHandshakeState;
 import android.hardware.usb.aoa.AccessoryMetadata;
 import android.hardware.usb.aoa.AoaInitializationStatus;
@@ -2933,32 +2933,55 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
      */
     public ParcelFileDescriptor openAccessory(UsbAccessory accessory,
             UsbUserPermissionManager permissions, String packageName, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
-        }
-        if (!currentAccessory.equals(accessory)) {
-            String error = accessory.toString()
-                    + " does not match current accessory "
-                    + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, packageName, pid, uid);
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
 
-        ParcelFileDescriptor fd = null;
-        if (mEnableAoaUserspaceImplementation) {
-            try {
-                IUsbAoa service = getUsbAoaService();
-                if (service != null) {
-                    fd = service.openAccessory();
-                }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "RemoteException calling openAccessory", e);
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
             }
-        } else {
-            fd = nativeOpenAccessory();
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString()
+                        + " does not match current accessory " + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessory();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessory", e);
+                }
+            } else {
+                fd = nativeOpenAccessory();
+            }
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY,
+                    result
+            );
         }
-        return fd;
     }
 
     /**
@@ -2972,30 +2995,54 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     public ParcelFileDescriptor openAccessoryForInputStream(
             UsbAccessory accessory, UsbUserPermissionManager permissions,
             String packageName, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
-        }
-        if (!currentAccessory.equals(accessory)) {
-            String error =
-                    accessory.toString() + " does not match current accessory " + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, packageName, pid, uid);
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
 
-        ParcelFileDescriptor fd = null;
-
-        if (mEnableAoaUserspaceImplementation) {
-            try {
-                IUsbAoa service = getUsbAoaService();
-                if (service != null) {
-                    fd =  service.openAccessoryForInputStream();
-                }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
             }
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString() + " does not match current accessory "
+                        + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessoryForInputStream();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
+                }
+            }
+
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY_INPUT_STREAM,
+                    result
+            );
         }
-        return fd;
     }
 
     /**
@@ -3009,29 +3056,54 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     public ParcelFileDescriptor openAccessoryForOutputStream(
             UsbAccessory accessory, UsbUserPermissionManager permissions,
             String packageName, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
-        }
-        if (!currentAccessory.equals(accessory)) {
-            String error =
-                    accessory.toString() + " does not match current accessory " + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, packageName, pid, uid);
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
 
-        ParcelFileDescriptor fd = null;
-        if (mEnableAoaUserspaceImplementation) {
-            try {
-                IUsbAoa service = getUsbAoaService();
-                if (service != null) {
-                    fd = service.openAccessoryForOutputStream();
-                }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "RemoteException calling openAccessoryForOutputStream", e);
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
             }
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString() + " does not match current accessory "
+                        + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessoryForOutputStream();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessoryForOutputStream", e);
+                }
+            }
+
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY_OUTPUT_STREAM,
+                    result
+            );
         }
-        return fd;
     }
 
     public int getMaxPacketSize(UsbAccessory accessory) {
