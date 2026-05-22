@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"व्हर्चुअल डिव्हाइस व्यवस्थापक"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; सह स्क्रीन ऑटोमेशन वापरण्यासाठी &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ला अनुमती द्यायची आहे का?"</string>
     <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"टास्क पूर्ण करण्यात तुम्हाला मदत करण्यासाठी, इतर ॲप्स बॅकग्राउंडमध्ये असतानादेखील, त्या ॲप्सच्या स्क्रीनवरील आशय या ॲपला पाहता येईल आणि त्यांच्याशी संवाद साधता येईल"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"फक्त यावेळी"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"अनुमती देऊ नका"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"नेहमी अनुमती द्या"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> हे <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> वापरत आहे"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"तुम्ही आता <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> थांबवल्यास, ते <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> अ‍ॅपमधील त्याची प्रगती गमवू शकते.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>तुम्ही <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> अ‍ॅपमध्ये कधीही टास्क पुन्हा सुरू करू शकता."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"प्रगती पहा"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"टास्क थांबवा आणि अ‍ॅप उघडा"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"बंद करा"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"कृती आवश्यक"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"तुमची टास्क थांबवली आहे, कारण <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ला तुमच्याकडून आणखी माहिती हवी आहे."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> उघडा"</string>
 </resources>
