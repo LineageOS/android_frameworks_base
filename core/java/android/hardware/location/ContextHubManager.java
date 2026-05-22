@@ -313,8 +313,6 @@ public final class ContextHubManager {
      * with the "handle" for the nanoapp, is all delivered in a byte
      * string via a call to Callback.onMessageReceipt.
      *
-     * TODO(b/30784270): Provide a better success/failure and "handle" delivery.
-     *
      * @param hubHandle handle of context hub to load the app on.
      * @param app the nanoApp to load on the hub
      *
@@ -346,8 +344,6 @@ public final class ContextHubManager {
      * the nano app (probably) hasn't unloaded yet.  Assuming a return of 0
      * from this method, then the final success/failure for the unload is
      * delivered in a byte string via a call to Callback.onMessageReceipt.
-     *
-     * TODO(b/30784270): Provide a better success/failure delivery.
      *
      * @param nanoAppHandle handle of the nanoApp to unload
      *
