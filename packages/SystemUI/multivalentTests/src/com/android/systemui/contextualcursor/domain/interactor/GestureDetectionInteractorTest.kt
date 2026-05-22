@@ -401,6 +401,46 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
+    @Test
+    fun deviceConfig_minPathLengthDip_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Reduce sensitivity by increasing required path length above what pointsSimple
+            // provides.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
+                "1000",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.minPathLengthDip).isEqualTo(1000)
+
+            simulateCursorMovement(pointsSimple)
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
+    @Test
+    fun deviceConfig_minPeakSpeedDipms_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Reduce sensitivity by increasing required peak speed above what pointsSimple
+            // provides.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
+                "50.0",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.minPeakSpeedDipms).isEqualTo(50.0f)
+
+            simulateCursorMovement(pointsSimple)
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
         DisplayWindowProperties(
             displayId,

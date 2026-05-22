@@ -32,13 +32,37 @@ data class GestureDetectionParameters(
     /** Different sensitivity level parameters for the V2 detection algorithm. */
     data class V2Parameters(
         val level0: V2LevelParameters =
-            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.5f, minTurnCount = 4),
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.5f,
+                minTurnCount = 4,
+                minPathLengthDip = 140,
+                minPeakSpeedDipms = 0.4f,
+            ),
         val level1: V2LevelParameters =
-            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 4),
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.1f,
+                minTurnCount = 4,
+                minPathLengthDip = 100,
+                minPeakSpeedDipms = 0.3f,
+            ),
         val level2: V2LevelParameters =
-            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 3),
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.1f,
+                minTurnCount = 3,
+                minPathLengthDip = 60,
+                minPeakSpeedDipms = 0.2f,
+            ),
         val level3: V2LevelParameters =
-            V2LevelParameters(windowSizeMs = 600, maxTurnCosine = -0.1f, minTurnCount = 2),
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.1f,
+                minTurnCount = 2,
+                minPathLengthDip = 20,
+                minPeakSpeedDipms = 0.2f,
+            ),
     )
 
     /** V2 detection parameters at a particular sensitivity level. */
@@ -46,6 +70,8 @@ data class GestureDetectionParameters(
         val windowSizeMs: Int,
         val maxTurnCosine: Float,
         val minTurnCount: Int,
+        val minPathLengthDip: Int,
+        val minPeakSpeedDipms: Float,
     )
 
     /** Different sensitivity level thresholds for the V3 detection algorithm. */
