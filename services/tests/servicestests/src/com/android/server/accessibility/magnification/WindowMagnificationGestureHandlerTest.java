@@ -19,16 +19,24 @@ package com.android.server.accessibility.magnification;
 import static com.android.server.testutils.TestUtils.strictMock;
 
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.kotlin.VerificationKt.times;
 
 import android.annotation.UiContext;
 import android.content.Context;
 import android.graphics.PointF;
 import android.graphics.Rect;
+import android.graphics.Region;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 import android.util.DebugUtils;
 import android.view.InputDevice;
@@ -40,6 +48,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.accessibility.AccessibilityTraceManager;
 import com.android.server.accessibility.EventStreamTransformation;
+import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.utils.TouchEventGenerator;
 
 import org.junit.After;
@@ -79,6 +88,8 @@ public class WindowMagnificationGestureHandlerTest {
     @Rule
     public final TestableContext mContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private MagnificationConnectionManager mMagnificationConnectionManager;
     private MockMagnificationConnection mMockConnection;
@@ -187,6 +198,96 @@ public class WindowMagnificationGestureHandlerTest {
 
         assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
         returnToNormalFrom(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_isNavigationBarPanelWindowRegion_isIgnoredAndDelegated() {
+        doNothing().when(mWindowMagnificationGestureHandler.getNext())
+                .onMotionEvent(any(), any(), anyInt());
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(DISPLAY_0,
+                new Region(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_IDLE);
+        verify(mWindowMagnificationGestureHandler.getNext(), times(6))
+                .onMotionEvent(any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_isKeyboardWindowRegion_isIgnoredAndDelegated() {
+        doNothing().when(mWindowMagnificationGestureHandler.getNext())
+                .onMotionEvent(any(), any(), anyInt());
+        mMagnificationConnectionManager.onImeRegionChanged(DISPLAY_0,
+                new Region(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_IDLE);
+        verify(mWindowMagnificationGestureHandler.getNext(), times(6))
+                .onMotionEvent(any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_notNavigationBarPanelWindowRegion_isNotIgnored() {
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(DISPLAY_0, new Region());
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_notKeyboardWindowRegion_isNotIgnored() {
+        mMagnificationConnectionManager.onImeRegionChanged(DISPLAY_0, new Region());
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_flagOff_isNavigationBarPanelWindowRegion_isNotIgnored() {
+        mMagnificationConnectionManager.onNavBarPanelRegionChanged(DISPLAY_0,
+                new Region(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_IME_AND_PANEL)
+    public void testTripleTap_flagOff_isKeyboardWindowRegion_isNotIgnored() {
+        mMagnificationConnectionManager.onImeRegionChanged(DISPLAY_0,
+                new Region(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
     }
 
     private void forEachState(IntConsumer action, int lastState) {

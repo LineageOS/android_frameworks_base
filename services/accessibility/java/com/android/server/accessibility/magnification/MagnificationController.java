@@ -980,6 +980,16 @@ public class MagnificationController implements MagnificationConnectionManager.C
     }
 
     @Override
+    public void onImeRegionChanged(int displayId, @NonNull Region imeRegion) {
+        getMagnificationConnectionManager().onImeRegionChanged(displayId, imeRegion);
+    }
+
+    @Override
+    public void onNavBarPanelRegionChanged(int displayId, @NonNull Region navBaregion) {
+        getMagnificationConnectionManager().onNavBarPanelRegionChanged(displayId, navBaregion);
+    }
+
+    @Override
     public void onImeWindowVisibilityChanged(int displayId, boolean shown) {
         synchronized (mLock) {
             mIsImeVisibleArray.put(displayId, shown);

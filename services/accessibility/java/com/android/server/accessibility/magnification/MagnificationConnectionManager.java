@@ -151,6 +151,10 @@ public class MagnificationConnectionManager implements
     @GuardedBy("mLock")
     private final SparseBooleanArray mIsImeVisibleArray = new SparseBooleanArray();
     @GuardedBy("mLock")
+    private final SparseArray<Region> mImeRegionArray = new SparseArray<>();
+    @GuardedBy("mLock")
+    private final SparseArray<Region> mNavBarRegionArray = new SparseArray<>();
+    @GuardedBy("mLock")
     private final SparseArray<Float> mLastActivatedScale = new SparseArray<>();
 
     private boolean mReceiverRegistered = false;
@@ -382,6 +386,18 @@ public class MagnificationConnectionManager implements
                 magnifier.disableWindowMagnificationInternal(null);
             }
             mWindowMagnifiers.clear();
+            for (int i = 0; i < mImeRegionArray.size(); i++) {
+                if (mImeRegionArray.valueAt(i) != null) {
+                    mImeRegionArray.valueAt(i).recycle();
+                }
+            }
+            mImeRegionArray.clear();
+            for (int i = 0; i < mNavBarRegionArray.size(); i++) {
+                if (mNavBarRegionArray.valueAt(i) != null) {
+                    mNavBarRegionArray.valueAt(i).recycle();
+                }
+            }
+            mNavBarRegionArray.clear();
         }
     }
 
@@ -526,6 +542,81 @@ public class MagnificationConnectionManager implements
             }
         }
         magnifier.pauseTrackingTypingFocusRecord();
+    }
+
+    void onImeRegionChanged(int displayId, Region region) {
+        synchronized (mLock) {
+            final Region currentRegion = mImeRegionArray.get(displayId);
+            if (currentRegion != null) {
+                currentRegion.set(region);
+            } else {
+                mImeRegionArray.put(displayId, new Region(region));
+            }
+        }
+    }
+
+    void onNavBarPanelRegionChanged(int displayId, Region region) {
+        synchronized (mLock) {
+            final Region currentRegion = mNavBarRegionArray.get(displayId);
+            if (currentRegion != null) {
+                currentRegion.set(region);
+            } else {
+                mNavBarRegionArray.put(displayId, new Region(region));
+            }
+        }
+    }
+
+    boolean imeRegionContains(int displayId, float x, float y) {
+        synchronized (mLock) {
+            return containsPointLocked(mImeRegionArray.get(displayId), displayId, x, y);
+        }
+    }
+
+    boolean navBarRegionContains(int displayId, float x, float y) {
+        synchronized (mLock) {
+            return containsPointLocked(mNavBarRegionArray.get(displayId), displayId, x, y);
+        }
+    }
+
+    /**
+     * Checks if the specified {@link Region} contains the given point.
+     *
+     * <p>Both the region and the point must be in screen coordinates. If the point
+     * falls within the window magnifier area, it is transformed back to its unmagnified
+     * screen coordinates before the containment check. Otherwise, the point is
+     * checked directly against the region.
+     *
+     * @param region the region to check, in screen coordinates
+     * @param displayId the logical display id
+     * @param x the x-coordinate of the point in screen coordinates
+     * @param y the y-coordinate of the point in screen coordinates
+     * @return {@code true} if the region contains the point
+     */
+    @SuppressWarnings("GuardedBy")
+    private boolean containsPointLocked(
+            Region region, int displayId, float x, float y) {
+        if (region == null) {
+            return false;
+        }
+
+        final WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
+        // If the magnifier is disabled or the touch point is outside the magnifier window,
+        // check the original coordinates directly.
+        if (magnifier == null || !magnifier.isEnabled() || !magnifier.isPositionInWindow(x,
+                y)) {
+            return region.contains((int) x, (int) y);
+        }
+
+        final float scale = magnifier.getScale();
+        final float windowCenterX = magnifier.getWindowCenterX();
+        final float windowCenterY = magnifier.getWindowCenterY();
+        final float sourceCenterX = magnifier.getCenterX();
+        final float sourceCenterY = magnifier.getCenterY();
+
+        final float unmagnifiedX = (x - windowCenterX) / scale + sourceCenterX;
+        final float unmagnifiedY = (y - windowCenterY) / scale + sourceCenterY;
+
+        return region.contains((int) unmagnifiedX, (int) unmagnifiedY);
     }
 
     /**
@@ -708,6 +799,16 @@ public class MagnificationConnectionManager implements
             disabled = magnifier.disableWindowMagnificationInternal(animationCallback);
             if (clear) {
                 mWindowMagnifiers.delete(displayId);
+                final Region imeRegion = mImeRegionArray.get(displayId);
+                if (imeRegion != null) {
+                    imeRegion.recycle();
+                    mImeRegionArray.delete(displayId);
+                }
+                final Region navBarRegion = mNavBarRegionArray.get(displayId);
+                if (navBarRegion != null) {
+                    navBarRegion.recycle();
+                    mNavBarRegionArray.delete(displayId);
+                }
             }
         }
 
@@ -1232,6 +1333,10 @@ public class MagnificationConnectionManager implements
             return count;
         }
 
+        boolean isPositionInWindow(float x, float y) {
+            return mBounds.contains((int) x, (int) y);
+        }
+
         boolean isPositionInSourceBounds(float x, float y) {
             return mSourceBounds.contains((int) x, (int) y);
         }
@@ -1324,6 +1429,24 @@ public class MagnificationConnectionManager implements
         @GuardedBy("mLock")
         float getCenterY() {
             return mSourceBounds.exactCenterY();
+        }
+
+        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
+        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
+        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
+        @SuppressWarnings("GuardedBy")
+        @GuardedBy("mLock")
+        float getWindowCenterX() {
+            return mBounds.exactCenterX();
+        }
+
+        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
+        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
+        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
+        @SuppressWarnings("GuardedBy")
+        @GuardedBy("mLock")
+        float getWindowCenterY() {
+            return mBounds.exactCenterY();
         }
     }
 
