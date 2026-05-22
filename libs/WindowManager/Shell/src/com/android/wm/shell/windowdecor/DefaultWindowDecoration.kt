@@ -521,11 +521,12 @@ constructor(
             }
         val isAppHeader = captionType == CaptionController.CaptionType.APP_HEADER
         val isAppHandle = captionType == CaptionController.CaptionType.APP_HANDLE
+        val isFullscreenHeader = captionType == CaptionController.CaptionType.FULLSCREEN_HEADER
 
         // Allow the handle view to be delayed since the handle is just a small addition to the
         // window, whereas the header cannot be delayed because it is expected to be visible from
         // the first frame.
-        val asyncViewHost = isAppHandle
+        val asyncViewHost = isAppHandle || isFullscreenHeader
 
         val isBottomSplit =
             !splitScreenController.isLeftRightSplit &&

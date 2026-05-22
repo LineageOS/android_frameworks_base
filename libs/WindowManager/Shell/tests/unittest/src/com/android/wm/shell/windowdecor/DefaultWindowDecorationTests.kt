@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.Region
@@ -298,6 +297,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams = decoration.getRelayoutParams(task)
 
         assertTrue(relayoutParams.captionType == CaptionController.CaptionType.FULLSCREEN_HEADER)
+        assertTrue(relayoutParams.asyncViewHost)
     }
 
     @Test
@@ -319,6 +319,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams = decoration.getRelayoutParams(task)
 
         assertTrue(relayoutParams.captionType == CaptionController.CaptionType.APP_HANDLE)
+        assertTrue(relayoutParams.asyncViewHost)
     }
 
     @Test
