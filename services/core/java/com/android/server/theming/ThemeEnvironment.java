@@ -22,7 +22,6 @@ import android.app.ActivityManagerInternal;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.UserHandle;
-import android.os.UserManager;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -48,12 +47,7 @@ public class ThemeEnvironment {
     private static final String TAG = "ThemeEnvironment";
 
     private ThemeUserLifecycle mThemeUserLifecycle;
-
-    // UserManager for its cached calls b/485394199
-    private final UserManager mUserManagerPublic;
-    // UserManagerInternal for early boot and faster calls that need no caching
     private final UserManagerInternal mUserManager;
-
     private final ActivityManagerInternal mActivityManager;
     private KeyguardManager mKeyguardManager;
 
@@ -71,7 +65,6 @@ public class ThemeEnvironment {
             @NonNull SystemPropertiesReader reader) {
 
         mUserManager = LocalServices.getService(UserManagerInternal.class);
-        mUserManagerPublic = context.getSystemService(UserManager.class);
         mActivityManager = LocalServices.getService(ActivityManagerInternal.class);
 
         mConfig = new ThemeConfig(context, reader);
@@ -112,24 +105,16 @@ public class ThemeEnvironment {
      * <p>Returns false for the system user in HSUM (except iHSUM), or for profiles (which are
      * handled via their parents).
      */
-    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     boolean isManagedUser(int userId) {
-        if (userId == UserHandle.USER_SYSTEM
-                && mUserManager.isHeadlessSystemUserMode()
+        if (mUserManager.isHeadlessSystemUserMode()
+                && userId == UserHandle.USER_SYSTEM
                 && !mConfig.canSwitchToHeadlessSystemUser()) {
             return false;
         }
 
-        if (mUserManagerPublic != null) {
-            UserHandle parent = mUserManagerPublic.getProfileParent(UserHandle.of(userId));
-            if (parent != null && parent.getIdentifier() != userId) {
-                return false;
-            }
-        } else {
-            int parentId = mUserManager.getProfileParentId(userId);
-            if (parentId != userId) {
-                return false;
-            }
+        int parentId = mUserManager.getProfileParentId(userId);
+        if (parentId != userId) {
+            return false;
         }
 
         return true;
@@ -173,26 +158,9 @@ public class ThemeEnvironment {
     }
 
     @Nullable
-    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     Integer parentOf(int userId) {
-        if (mUserManagerPublic != null) {
-            UserHandle parent = mUserManagerPublic.getProfileParent(UserHandle.of(userId));
-            return (parent == null || parent.getIdentifier() == userId)
-                    ? null
-                    : parent.getIdentifier();
-        }
         int possibleParentID = mUserManager.getProfileParentId(userId);
         return possibleParentID == userId ? null : possibleParentID;
-    }
-
-    @NonNull
-    @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    int[] getProfileIds(int userId) {
-        int[] profiles = mUserManagerPublic != null
-            ? mUserManagerPublic.getEnabledProfileIds(userId)
-            : mUserManager.getProfileIds(userId, false);
-
-        return profiles != null ? profiles : new int[0];
     }
 
     boolean isDeviceLocked() {
