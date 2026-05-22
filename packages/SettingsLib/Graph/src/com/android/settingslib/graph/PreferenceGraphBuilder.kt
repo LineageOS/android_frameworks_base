@@ -336,36 +336,69 @@ private constructor(
     @CanIgnoreReturnValue
     private suspend fun addPreferenceScreen(
         metadata: PreferenceScreenMetadata,
-        coordinate: PreferenceScreenCoordinate =
-            PreferenceScreenCoordinate(metadata.key, metadata.keyParameters),
+        coordinate: PreferenceScreenCoordinate? = null,
     ): Boolean {
-        if (!checkScreenFlag(metadata)) return false
-        if (!metadata.isExposable(context)) return false
+        val safeKey =
+            try {
+                metadata.key
+            } catch (t: Throwable) {
+                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to get key", t)
+                "unknown"
+            }
+        try {
+            if (!checkScreenFlag(metadata)) return false
+            if (!metadata.isExposable(context)) return false
 
-        return if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-            addPreferenceScreenWithKeyParameters(metadata.key, metadata.keyParameters, coordinate) {
-                completeHierarchy = metadata.hasCompleteHierarchy()
-                root =
-                    if (includeHierarchy) {
-                        metadata
-                            .getPreferenceHierarchy(context, coroutineScope)
-                            .toProto(metadata, true)
-                    } else {
-                        preferenceGroupProto { preference = toProto(metadata, metadata, true) }
-                    }
+            val actualCoordinate = coordinate ?: PreferenceScreenCoordinate(metadata.key, metadata.keyParameters)
+
+            return if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                addPreferenceScreenWithKeyParameters(metadata.key, metadata.keyParameters, actualCoordinate) {
+                    completeHierarchy = metadata.hasCompleteHierarchy()
+                    root =
+                        if (includeHierarchy) {
+                            try {
+                                metadata
+                                    .getPreferenceHierarchy(context, coroutineScope)
+                                    .toProto(metadata, true)
+                            } catch (e: LinkageError) {
+                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                preferenceGroupProto {}
+                            }
+                        } else {
+                            try {
+                                preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                            } catch (e: LinkageError) {
+                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                preferenceGroupProto {}
+                            }
+                        }
+                }
+            } else {
+                addPreferenceScreen(metadata.key, metadata.arguments) {
+                    completeHierarchy = metadata.hasCompleteHierarchy()
+                    root =
+                        if (includeHierarchy) {
+                            try {
+                                metadata
+                                    .getPreferenceHierarchy(context, coroutineScope)
+                                    .toProto(metadata, true)
+                            } catch (e: LinkageError) {
+                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                preferenceGroupProto {}
+                            }
+                        } else {
+                            try {
+                                preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                            } catch (e: LinkageError) {
+                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                preferenceGroupProto {}
+                            }
+                        }
+                }
             }
-        } else {
-            addPreferenceScreen(metadata.key, metadata.arguments) {
-                completeHierarchy = metadata.hasCompleteHierarchy()
-                root =
-                    if (includeHierarchy) {
-                        metadata
-                            .getPreferenceHierarchy(context, coroutineScope)
-                            .toProto(metadata, true)
-                    } else {
-                        preferenceGroupProto { preference = toProto(metadata, metadata, true) }
-                    }
-            }
+        } catch (e: LinkageError) {
+            Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to add preference screen $safeKey due to linkage error", e)
+            return false
         }
     }
 
@@ -511,19 +544,41 @@ private constructor(
         }
         forEachAsync {
             runSafelyAsync(TAG, "process hierarchy node") {
-                if (it !is PreferenceHierarchy && !it.metadata.isExposable(context))
-                    return@runSafelyAsync
-                if (it.metadata is PreferenceScreenMetadata) return@runSafelyAsync
+                try {
+                    if (it !is PreferenceHierarchy && !it.metadata.isExposable(context))
+                        return@runSafelyAsync
+                    if (it.metadata is PreferenceScreenMetadata) return@runSafelyAsync
 
-                addPreferences(
-                    preferenceOrGroupProto {
-                        if (it is PreferenceHierarchy) {
-                            group = it.toProto(screenMetadata, false)
-                        } else {
-                            preference = toProto(screenMetadata, it.metadata, false)
+                    addPreferences(
+                        preferenceOrGroupProto {
+                            if (it is PreferenceHierarchy) {
+                                group = it.toProto(screenMetadata, false)
+                            } else {
+                                preference = toProto(screenMetadata, it.metadata, false)
+                            }
                         }
-                    }
-                )
+                    )
+                } catch (e: LinkageError) {
+                    val childKey =
+                        try {
+                            it.metadata.key
+                        } catch (t: Throwable) {
+                            Log.e(TAG, "[CATALYST_PARTIAL_FAILURE] Failed to get child key", t)
+                            "unknown"
+                        }
+                    val screenKey =
+                        try {
+                            screenMetadata.key
+                        } catch (t: Throwable) {
+                            Log.e(TAG, "[CATALYST_PARTIAL_FAILURE] Failed to get screen key", t)
+                            "unknown"
+                        }
+                    Log.e(
+                        TAG,
+                        "[CATALYST_PARTIAL_FAILURE] Skipped broken preference '$childKey' in screen '$screenKey' due to LinkageError",
+                        e
+                    )
+                }
             }
         }
     }
