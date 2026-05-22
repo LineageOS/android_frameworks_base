@@ -256,7 +256,7 @@ public class SoundTriggerHw3Compat implements ISoundTriggerHal {
             event.common.recognitionStillActive |= event.common.status == RecognitionStatus.FORCED;
             PhraseRecognitionEventSys phraseRecognitionEventSys = new PhraseRecognitionEventSys();
             phraseRecognitionEventSys.phraseRecognitionEvent = event;
-            phraseRecognitionEventSys.halEventReceivedMillis = SystemClock.elapsedRealtimeNanos();
+            phraseRecognitionEventSys.halEventReceivedMillis = SystemClock.elapsedRealtime();
             mDelegate.phraseRecognitionCallback(model, phraseRecognitionEventSys);
         }
 
@@ -266,7 +266,7 @@ public class SoundTriggerHw3Compat implements ISoundTriggerHal {
             event.recognitionStillActive |= event.status == RecognitionStatus.FORCED;
             RecognitionEventSys recognitionEventSys = new RecognitionEventSys();
             recognitionEventSys.recognitionEvent = event;
-            recognitionEventSys.halEventReceivedMillis = SystemClock.elapsedRealtimeNanos();
+            recognitionEventSys.halEventReceivedMillis = SystemClock.elapsedRealtime();
             mDelegate.recognitionCallback(model, recognitionEventSys);
         }
 
