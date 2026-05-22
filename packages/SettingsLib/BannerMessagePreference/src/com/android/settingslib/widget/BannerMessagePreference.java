@@ -61,30 +61,42 @@ public class BannerMessagePreference
         HIGH(0,
                 R.color.banner_background_attention_high,
                 R.color.banner_accent_attention_high,
-                R.color.settingslib_banner_button_background_high,
-                R.color.settingslib_banner_filled_button_content_high),
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_background_high,
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_filled_content_high),
         MEDIUM(1,
                 R.color.banner_background_attention_medium,
                 R.color.banner_accent_attention_medium,
-                R.color.settingslib_banner_button_background_medium,
-                R.color.settingslib_banner_filled_button_content_medium),
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_background_medium,
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_filled_content_medium),
         LOW(2,
                 R.color.banner_background_attention_low,
                 R.color.banner_accent_attention_low,
-                R.color.settingslib_banner_button_background_low,
-                R.color.settingslib_banner_filled_button_content_low),
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_background_low,
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_filled_content_low),
         NORMAL(3,
                 R.color.banner_background_attention_normal,
                 R.color.banner_accent_attention_normal,
-                R.color.settingslib_banner_button_background_normal,
-                R.color.settingslib_banner_filled_button_content_normal);
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_background_normal,
+                com.android.settingslib.widget.theme.R.color
+                        .settingslib_expressive_button_filled_content_normal);
 
         // Corresponds to the enum value of R.attr.attentionLevel
         private final int mAttrValue;
-        @ColorRes private final int mBackgroundColorResId;
-        @ColorRes private final int mAccentColorResId;
-        @ColorRes private final int mButtonBackgroundColorResId;
-        @ColorRes private final int mButtonContentColorResId;
+        @ColorRes
+        private final int mBackgroundColorResId;
+        @ColorRes
+        private final int mAccentColorResId;
+        @ColorRes
+        private final int mButtonBackgroundColorResId;
+        @ColorRes
+        private final int mButtonContentColorResId;
 
         AttentionLevel(
                 int attrValue,
@@ -146,11 +158,15 @@ public class BannerMessagePreference
             new BannerMessagePreference.DismissButtonInfo();
 
     // Default attention level is High.
-    @NonNull private AttentionLevel mAttentionLevel = AttentionLevel.HIGH;
-    @Nullable private CharSequence mSubtitle;
-    @Nullable private CharSequence mHeader;
+    @NonNull
+    private AttentionLevel mAttentionLevel = AttentionLevel.HIGH;
+    @Nullable
+    private CharSequence mSubtitle;
+    @Nullable
+    private CharSequence mHeader;
     private int mButtonOrientation;
-    @Nullable private ResolutionAnimator.Data mResolutionData;
+    @Nullable
+    private ResolutionAnimator.Data mResolutionData;
 
     public BannerMessagePreference(@NonNull Context context) {
         super(context);
@@ -398,7 +414,7 @@ public class BannerMessagePreference
             ColorStateList btnStrokeColor =
                     mAttentionLevel == AttentionLevel.NORMAL
                             ? resources.getColorStateList(
-                                R.color.settingslib_banner_outline_button_stroke_normal, theme)
+                            R.color.settingslib_banner_outline_button_stroke_normal, theme)
                             : btnBackgroundColor;
             ColorStateList filledBtnTextColor =
                     resources.getColorStateList(
@@ -582,10 +598,10 @@ public class BannerMessagePreference
     /**
      * Registers a callback to be invoked when the dismiss button is clicked.
      *
-     * @param listener The callback that will run.
+     * @param listener     The callback that will run.
      * @param autoCollapse If true, the banner animates away BEFORE calling the listener.
-     * If false, the banner stays visible, and the listener must
-     * manually call {@link #animateDismiss(Runnable)} to remove it.
+     *                     If false, the banner stays visible, and the listener must
+     *                     manually call {@link #animateDismiss(Runnable)} to remove it.
      */
     @RequiresApi(Build.VERSION_CODES.S)
     @NonNull
@@ -768,15 +784,22 @@ public class BannerMessagePreference
     }
 
     static class ButtonInfo {
-        @Nullable private Button mButton;
-        @Nullable private CharSequence mText;
-        @Nullable private View.OnClickListener mListener;
+        @Nullable
+        private Button mButton;
+        @Nullable
+        private CharSequence mText;
+        @Nullable
+        private View.OnClickListener mListener;
         private boolean mIsVisible = true;
         private boolean mIsEnabled = true;
-        @ColorInt private int mColor;
-        @Nullable private ColorStateList mBackgroundColor;
-        @Nullable private ColorStateList mStrokeColor;
-        @Nullable private ColorStateList mTextColor;
+        @ColorInt
+        private int mColor;
+        @Nullable
+        private ColorStateList mBackgroundColor;
+        @Nullable
+        private ColorStateList mStrokeColor;
+        @Nullable
+        private ColorStateList mTextColor;
 
         void setUpButton() {
             if (mButton == null) {
@@ -825,9 +848,12 @@ public class BannerMessagePreference
     }
 
     static class DismissButtonInfo {
-        @Nullable private ImageButton mButton;
-        @Nullable private View.OnClickListener mListener;
-        @Nullable private View.OnClickListener mUserCallback;
+        @Nullable
+        private ImageButton mButton;
+        @Nullable
+        private View.OnClickListener mListener;
+        @Nullable
+        private View.OnClickListener mUserCallback;
         private boolean mIsVisible = true;
 
         void setUpButton() {
