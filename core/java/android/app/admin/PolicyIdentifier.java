@@ -18,12 +18,14 @@ package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
@@ -49,6 +51,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -1001,6 +1004,61 @@ public final class PolicyIdentifier<T> {
     // cp out/soong/.intermediates/frameworks/base/framework-minus-apex/android_common/javac
     // /*/anno/android/processor/devicepolicy/policies.textproto
     // frameworks/base/tools/policymetadata/policies.textproto
+
+    /** Application verification is enforced and the user can not turn it off. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_ENFORCED = 1;
+
+    /** Application verification is not enforced and the user can choose whether to enable it. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_USER_CHOICE = 2;
+
+    /**
+     * Possible values {@link #VERIFY_APPS}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"VERIFY_APPS_"},
+            value = {
+                VERIFY_APPS_ENFORCED,
+                VERIFY_APPS_USER_CHOICE,
+            })
+    public @interface VerifyAppsValue {}
+
+    /**
+     * Policy that controls whether application verification is enforced. When enforced, the user
+     * can not turn off application verification.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#ENSURE_VERIFY_APPS}. Using both simultaneously will cause undefined
+     * behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES,
+                            requiredCrossUserPermission =
+                                    MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED),
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            financedDeviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED)),
+            intDef = VerifyAppsValue.class,
+            defaultValue = VERIFY_APPS_USER_CHOICE,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> VERIFY_APPS =
+            new PolicyIdentifier<>("VERIFY_APPS");
 
     // LINT.ThenChange(/tools/policymetadata/policies.textproto)
 }

@@ -780,6 +780,59 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "VERIFY_APPS"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether application verification is enforced. When enforced, the user\ncan not turn off application verification.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#ENSURE_VERIFY_APPS}. Using both simultaneously will cause undefined\nbehavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.VerifyAppsValue"
+      documentation: "Possible values {@link #VERIFY_APPS}\n\n@hide"
+      values {
+        field_name {
+          field_name: "VERIFY_APPS_ENFORCED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Application verification is enforced and the user can not turn it off."
+      }
+      values {
+        field_name {
+          field_name: "VERIFY_APPS_USER_CHOICE"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Application verification is not enforced and the user can choose whether to enable it."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_verify_apps"
+}
+policy_metadata {
+  identifier {
     field_name: "WIFI_NETWORK_SELECTION"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
