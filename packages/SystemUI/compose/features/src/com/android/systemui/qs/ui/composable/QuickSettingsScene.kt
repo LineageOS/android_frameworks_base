@@ -306,11 +306,10 @@ private fun ContentScope.QuickSettingsScene(
                     .padding(horizontal = shadeHorizontalPadding),
         )
 
-        val composeScrollingNotificationPanel: Boolean by
-            remember(layoutState) { derivedStateOf { isAlwaysComposedContentVisible() } }
-        if (composeScrollingNotificationPanel) {
+        if (isAlwaysComposedContentVisible()) {
             val screenHeight =
                 with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+
             /**
              * The minimum possible value for the top of the notification stack. In other words: how
              * high is the notification stack allowed to get when the scene is at rest. It may still
