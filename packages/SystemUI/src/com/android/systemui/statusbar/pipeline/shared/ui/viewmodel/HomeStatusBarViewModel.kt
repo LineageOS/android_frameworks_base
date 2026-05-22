@@ -498,8 +498,6 @@ constructor(
         // StatusBar popups. In particular, click on StatusBar clock should hide InputMethodPicker
         // for consistency, like how they currently trigger the open StatusBar popup (if any) to
         // dismiss (by virtue of the click falling outside the bounds of that popup).
-        // TODO: b/500270456 - Consider achieving the same effect by hiding InputMethodPicker upon
-        // "out-of-bounds click" instead, via SceneContainerViewModel.onEmptySpaceMotionEvent().
         imeIndicatorChipInteractor.hideInputMethodPicker(thisDisplayId)
     }
 
@@ -510,8 +508,6 @@ constructor(
         // StatusBar popups. In particular, click on StatusBar spacer should hide InputMethodPicker
         // for consistency, like how they currently trigger the open StatusBar popup (if any) to
         // dismiss (by virtue of the click falling outside the bounds of that popup).
-        // TODO: b/500270456 - Consider achieving the same effect by hiding InputMethodPicker upon
-        // "out-of-bounds click" instead, via SceneContainerViewModel.onEmptySpaceMotionEvent().
         imeIndicatorChipInteractor.hideInputMethodPicker(thisDisplayId)
     }
 
