@@ -39,7 +39,6 @@ android_test {
         "testng",
         "device-time-shell-utils",
         "testables",
-        "flag-junit",
     ],
 
     libs: [
