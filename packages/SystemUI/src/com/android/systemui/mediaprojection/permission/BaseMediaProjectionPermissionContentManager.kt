@@ -43,7 +43,7 @@ open class BaseMediaProjectionPermissionContentManager(
     private lateinit var screenShareModeSpinner: Spinner
     var selectedScreenShareOption: ScreenShareOption =
         screenShareOptions.first { it.mode == defaultSelectedMode }
-    private var shouldLogCancel: Boolean = true
+    var shouldLogCancel: Boolean = true
 
     fun unbind() {
         // unbind can be called multiple times and we only want to log once.

@@ -88,6 +88,7 @@ public class MediaProjectionPermissionActivity extends Activity {
     private int mUid;
 
     private SystemUIDialog mDialog;
+    private BaseMediaProjectionPermissionDialogDelegate mDialogDelegate;
 
     // Indicates if user must review already-granted consent that the MediaProjection app is
     // attempting to re-use.
@@ -218,9 +219,9 @@ public class MediaProjectionPermissionActivity extends Activity {
             // Using application context for the dialog, instead of the activity context, so we get
             // the correct screen width when in split screen.
             Context dialogContext = createDisplayContext(getDisplay());
-            BaseMediaProjectionPermissionDialogDelegate delegate =
+            mDialogDelegate =
                     createPermissionDialogDelegate(appName, hasCastingCapabilities, dialogContext);
-            mDialog = delegate.createDialog();
+            mDialog = mDialogDelegate.createDialog();
 
             setUpDialog(mDialog);
             screenShareDialogRunnable = mDialog::show;
@@ -326,6 +327,9 @@ public class MediaProjectionPermissionActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (isChangingConfigurations() && mDialogDelegate != null) {
+            mDialogDelegate.setShouldLogCancel(false);
+        }
         if (mDialog != null) {
             mDialog.setOnDismissListener(null);
             mDialog.setOnCancelListener(null);
