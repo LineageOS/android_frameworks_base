@@ -1299,6 +1299,16 @@ flag {
 }
 
 flag {
+    name: "qs_cast_tile_filter_media_projection"
+    namespace: "systemui"
+    description: "Fix Cast Tile being enabled incorrectly on any MediaProjection session."
+    bug: "296461748"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_cast_tile_hsum_fix"
     namespace: "systemui"
     description: "Fix to make the cast tile work properly in headless system user mode."
