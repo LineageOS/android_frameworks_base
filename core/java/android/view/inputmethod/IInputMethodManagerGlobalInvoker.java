@@ -18,9 +18,7 @@ package android.view.inputmethod;
 
 import android.Manifest;
 import android.annotation.AnyThread;
-import android.annotation.CurrentTimeMillisLong;
 import android.annotation.DurationMillisLong;
-import android.annotation.ElapsedRealtimeLong;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -33,11 +31,9 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ServiceManager;
-import android.util.ExceptionUtils;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint;
 
-import com.android.internal.infra.AndroidFuture;
 import com.android.internal.inputmethod.DirectBootAwareness;
 import com.android.internal.inputmethod.IBooleanListener;
 import com.android.internal.inputmethod.IConnectionlessHandwritingCallback;
@@ -47,39 +43,32 @@ import com.android.internal.inputmethod.IInputMethodClient;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
 import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.IRemoteInputConnection;
+import com.android.internal.inputmethod.ImeTrackerServiceWrapper;
 import com.android.internal.inputmethod.InputMethodInfoSafeList;
 import com.android.internal.inputmethod.InputMethodSubtypeSafeList;
-import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.inputmethod.StartInputFlags;
 import com.android.internal.inputmethod.StartInputReason;
 import com.android.internal.view.IInputMethodManager;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
  * A global wrapper to directly invoke {@link IInputMethodManager} IPCs.
  *
- * <p>All public static methods are guaranteed to be thread-safe.</p>
+ * <p>All public static methods are guaranteed to be thread-safe.
  *
  * <p>All public methods are guaranteed to do nothing when {@link IInputMethodManager} is
- * unavailable.</p>
+ * unavailable.
  *
- * <p>If you want to use any of this method outside of {@code android.view.inputmethod}, create
- * a wrapper method in {@link InputMethodManagerGlobal} instead of making this class public.</p>
+ * <p>If you want to use any of this method outside of {@code android.view.inputmethod}, create a
+ * wrapper method in {@link InputMethodManagerGlobal} instead of making this class public.
  */
 final class IInputMethodManagerGlobalInvoker {
-
-    /** The threshold in milliseconds for an {@link AndroidFuture} completion signal. */
-    private static final long TIMEOUT_MS = 10_000;
-
     @Nullable
     private static volatile IInputMethodManager sServiceCache = null;
 
-    @Nullable
-    private static volatile IImeTracker sTrackerServiceCache = null;
     private static int sCurStartInputSeq = 0;
 
     /**
@@ -768,165 +757,25 @@ final class IInputMethodManagerGlobalInvoker {
         }
     }
 
-    /** @see com.android.server.inputmethod.ImeTrackerService#onStart */
-    @AnyThread
-    static void onStart(@NonNull ImeTracker.Token statsToken, int uid, @ImeTracker.Type int type,
-            @ImeTracker.Origin int origin, @SoftInputShowHideReason int reason, boolean fromUser,
-            @UserIdInt int userId, int displayId, @CurrentTimeMillisLong long startWallTimeMs,
-            @ElapsedRealtimeLong long startTimestampMs) {
-        final var service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onStart(statsToken, uid, type, origin, reason, fromUser, userId, displayId,
-                    startWallTimeMs, startTimestampMs);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onProgress */
-    @AnyThread
-    static void onProgress(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onProgress(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onFailed */
-    @AnyThread
-    static void onFailed(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onFailed(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onCancelled */
-    @AnyThread
-    static void onCancelled(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onCancelled(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onShown */
-    @AnyThread
-    static void onShown(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onShown(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onHidden */
-    @AnyThread
-    static void onHidden(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onHidden(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onDispatched */
-    static void onDispatched(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onDispatched(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#waitUntilNoPendingRequests */
-    @AnyThread
-    @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
-    static void waitUntilNoPendingRequests(long timeoutMs) {
-        final var service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            final var future = new AndroidFuture<Void>();
-            service.waitUntilNoPendingRequests(future, timeoutMs);
-            future.get(timeoutMs, TimeUnit.MILLISECONDS);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        } catch (Exception e) {
-            throw ExceptionUtils.propagate(e);
-        }
-    }
-
-    @AnyThread
-    @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
-    static void finishTrackingPendingRequests() {
-        final var service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            final var future = new AndroidFuture<Void>();
-            service.finishTrackingPendingRequests(future);
-            future.get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        } catch (Exception e) {
-            throw ExceptionUtils.propagate(e);
-        }
-    }
-
     @AnyThread
     @Nullable
-    private static IImeTracker getImeTrackerService() {
-        var trackerService = sTrackerServiceCache;
-        if (trackerService == null) {
-            final var service = getService();
-            if (service == null) {
-                return null;
-            }
-
-            try {
-                trackerService = service.getImeTrackerService();
-                if (trackerService == null) {
-                    return null;
-                }
-
-                sTrackerServiceCache = trackerService;
-            } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
-            }
+    static ImeTrackerServiceWrapper getImeTrackerService() {
+        final var service = getService();
+        if (service == null) {
+            return null;
         }
-        return trackerService;
+
+        IImeTracker trackerService;
+        try {
+            trackerService = service.getImeTrackerService();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+
+        if (trackerService == null) {
+            return null;
+        }
+
+        return new ImeTrackerServiceWrapper(trackerService);
     }
 }

@@ -44,6 +44,7 @@ import android.view.SurfaceControl;
 import android.view.View;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.inputmethod.ImeTrackerServiceWrapper;
 import com.android.internal.inputmethod.InputMethodDebug;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.jank.InteractionJankMonitor;
@@ -618,6 +619,9 @@ public interface ImeTracker {
             }
         }
 
+        /** Use {@link #getService} to read this value. */
+        @Nullable private ImeTrackerServiceWrapper mService;
+
         /** Whether relevant system property values have been fetched for the first time. */
         @NonNull private AtomicBoolean mSystemPropertiesInitialized = new AtomicBoolean(false);
 
@@ -641,8 +645,21 @@ public interface ImeTracker {
             final var token = Token.createToken(component);
             final long startWallTimeMs = System.currentTimeMillis();
             final long startTimestampMs = SystemClock.elapsedRealtime();
-            IInputMethodManagerGlobalInvoker.onStart(token, uid, type, origin, reason, fromUser,
-                    userId, displayId, startWallTimeMs, startTimestampMs);
+
+            var service = getService();
+            if (service != null) {
+                service.onStart(
+                        token,
+                        uid,
+                        type,
+                        origin,
+                        reason,
+                        fromUser,
+                        userId,
+                        displayId,
+                        startWallTimeMs,
+                        startTimestampMs);
+            }
 
             log("%s: %s at %s reason %s fromUser %b%s displayId %d%s", token.mTag,
                     getOnStartPrefix(type), Debug.originToString(origin),
@@ -658,7 +675,11 @@ public interface ImeTracker {
         @Override
         public void onProgress(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onProgress(token, phase);
+
+            var service = getService();
+            if (service != null) {
+                service.onProgress(token, phase);
+            }
 
             if (shouldLogProgress()) {
                 log("%s: onProgress at %s", token.mTag, Debug.phaseToString(phase));
@@ -668,7 +689,11 @@ public interface ImeTracker {
         @Override
         public void onFailed(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onFailed(token, phase);
+
+            var service = getService();
+            if (service != null) {
+                service.onFailed(token, phase);
+            }
 
             log("%s: onFailed at %s", token.mTag, Debug.phaseToString(phase));
         }
@@ -682,7 +707,11 @@ public interface ImeTracker {
         @Override
         public void onCancelled(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onCancelled(token, phase);
+
+            var service = getService();
+            if (service != null) {
+                service.onCancelled(token, phase);
+            }
 
             log("%s: onCancelled at %s", token.mTag, Debug.phaseToString(phase));
         }
@@ -690,7 +719,11 @@ public interface ImeTracker {
         @Override
         public void onShown(@Nullable Token token) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onShown(token);
+
+            var service = getService();
+            if (service != null) {
+                service.onShown(token);
+            }
 
             log("%s: onShown", token.mTag);
         }
@@ -698,7 +731,11 @@ public interface ImeTracker {
         @Override
         public void onHidden(@Nullable Token token) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onHidden(token);
+
+            var service = getService();
+            if (service != null) {
+                service.onHidden(token);
+            }
 
             log("%s: onHidden", token.mTag);
         }
@@ -706,7 +743,11 @@ public interface ImeTracker {
         @Override
         public void onDispatched(@Nullable Token token) {
             if (token == null) return;
-            IInputMethodManagerGlobalInvoker.onDispatched(token);
+
+            var service = getService();
+            if (service != null) {
+                service.onDispatched(token);
+            }
 
             log("%s: onDispatched", token.mTag);
         }
@@ -717,6 +758,16 @@ public interface ImeTracker {
             // This is already sent to ImeTrackerService to mark it finished during onDispatched.
 
             log("%s: onUserFinished %s", token.mTag, shown ? "shown" : "hidden");
+        }
+
+        @Nullable
+        private ImeTrackerServiceWrapper getService() {
+            if (mService == null) {
+                // Note that this is not guaranteed to return a non-null value.
+                mService = IInputMethodManagerGlobalInvoker.getImeTrackerService();
+            }
+
+            return mService;
         }
 
         /**
