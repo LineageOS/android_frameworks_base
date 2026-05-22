@@ -35,6 +35,7 @@ java_library {
     },
     visibility: [
         "//frameworks/base/services/tests/wmtests",
+        "//frameworks/opt/car/services/builtInServices/tests",
         "//frameworks/opt/car/services/updatableServices/tests",
     ],
 }
