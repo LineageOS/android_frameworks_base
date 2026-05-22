@@ -7028,24 +7028,55 @@ public class UserManager {
                 "deprecated call:", /* skippedInitialLines= */ 2);
     }
 
+    // Error codes below represent I/O exception accessing the respective directories.
+    // Typical case is app trying to access CE-storage before the user is unlocked.
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_FILES = 1;
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_PREFS = 2;
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_CACHE = 3;
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE = 4;
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP = 5;
+    /** @hide */
+    public static final int CONTEXT_ISSUE_STORAGE_ACCESS_CRATES = 6;
+
+    // Issue types 7-10 are reserved for new storage issues (for example, Context.getCrateDir() was
+    // added in 2019).
+
     /**
      * Called by {@code ContextImpl.warnIfCallingFromSystemProcess()} when a call originated from
      * the system was made by a {@code Context} object without explicitly passing a user.
      *
      * @hide
      */
-    public static final int CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM = 1;
+    public static final int CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM = 11;
 
     /**
      * Type of user-related issue reported by {@code ContextImpl}.
+     *
      * @hide
      */
     @IntDef(prefix = { "CONTEXT_ISSUE" }, value = {
-            CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM})
+            CONTEXT_ISSUE_STORAGE_ACCESS_FILES,
+            CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+            CONTEXT_ISSUE_STORAGE_ACCESS_CACHE,
+            CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE,
+            CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP,
+            CONTEXT_ISSUE_STORAGE_ACCESS_CRATES,
+            CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM
+            })
     public @interface ContextIssueType {}
 
     /**
      * Called by {@code ContextImpl} to report user-related issues.
+     *
+     * @param issueType type of context issue
+     * @param userId context user
+     * @param packageName context package
+     * @param caller representation of the caller of that method (typically "FQCN:line")
      *
      * @hide
      */

@@ -22,6 +22,12 @@ import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.C
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
 import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
@@ -40,6 +46,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.same;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.startsWith;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
@@ -81,6 +88,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.verification.VerificationMode;
 
 import java.io.File;
 
@@ -157,6 +165,8 @@ public final class ContextImplTest {
         assertWithMessage("getSharedPreferencesPath(whatsoever)").that(prefsPath).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", prefsPath.getParentFile(),
                 msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+                userLockLoggingStatus);
     }
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
@@ -175,9 +185,10 @@ public final class ContextImplTest {
     public void testGetSharedPreferencesPath_logsFailure_noUserManager() throws Exception {
         mockContextUserManager(null);
 
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser: %d - can't "
-                + "check if user is unlocked because UserManager is not set yet)", mMyPackageName,
-                myUid(), mMyUserId);
+        int procUserId = UserHandle.getUserId(myUid());
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, procUid:%d, procUserId:%d, "
+                + "ctxUserId: %d - can't check if user is unlocked because UserManager is not"
+                + "set yet)", mMyPackageName, myUid(), procUserId, mMyUserId);
     }
 
     // NOTE: checking for one user-locking status is enough
@@ -220,6 +231,8 @@ public final class ContextImplTest {
         assertWithMessage("getFilesDir()").that(filesDir).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s/files%s",
                 filesDir.getParentFile(), msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_FILES,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN);
     }
 
     @Test
@@ -233,6 +246,8 @@ public final class ContextImplTest {
         assertWithMessage("getCacheDir()").that(cacheDir).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s/cache%s",
                 cacheDir.getParentFile(), msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_CACHE,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN);
     }
 
     @Test
@@ -246,6 +261,8 @@ public final class ContextImplTest {
         assertWithMessage("getDatabasePath(my_db)").that(dbPath).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s%s",
                 dbPath.getParentFile(), msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN);
     }
 
     @Test
@@ -259,6 +276,8 @@ public final class ContextImplTest {
         assertWithMessage("getNoBackupFilesDir()").that(noBackupDir).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s/no_backup%s",
                 noBackupDir.getParentFile(), msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN);
     }
 
     @Test
@@ -273,6 +292,9 @@ public final class ContextImplTest {
         verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", crateDir, msgSuffix);
         File parentDir = new File(dataDir, "crates");
         verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", parentDir, msgSuffix);
+
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_CRATES,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN, times(2));
     }
 
     @Test
@@ -478,7 +500,6 @@ public final class ContextImplTest {
         assertWithMessage("Process.myUid() after mocking it").that(myUid()).isEqualTo(SYSTEM_UID);
     }
 
-
     private void mockGetSystemProperty(String name, boolean value) {
         doReturn(value).when(() -> SystemProperties.getBoolean(eq(name), anyBoolean()));
     }
@@ -490,8 +511,9 @@ public final class ContextImplTest {
     }
 
     private String getLogWarningSuffix(@UserLockLoggingStatus int userLockLoggingStatus) {
-        return String.format(" (package:%s, uid:%d, contextUser:%d, lockState: %s)",
-                mMyPackageName, myUid(), mMyUserId,
+        int procUserId = UserHandle.getUserId(myUid());
+        return String.format(" (package:%s, procUid:%d, procUserId:%d, ctxUser:%d, lockState: %s)",
+                mMyPackageName, myUid(), procUserId, mMyUserId,
                 userLockLoggingStatusToString(userLockLoggingStatus));
     }
 
@@ -537,6 +559,19 @@ public final class ContextImplTest {
             @UserLockLoggingStatus int userLockLoggingStatus, String caller) {
         verify(mMockUserManager).logContextIssue(issueType, userLockLoggingStatus, mMyUserId,
                 mMyPackageName, caller);
+    }
+
+    // This method can be used when the caller is unknown - typically when calling a method from
+    // mSpiedContext
+    private void verifyUmLogContextIssueWithAnyCaller(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus) {
+        verifyUmLogContextIssueWithAnyCaller(issueType, userLockLoggingStatus, times(1));
+    }
+
+    private void verifyUmLogContextIssueWithAnyCaller(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, VerificationMode verificationMode) {
+        verify(mMockUserManager, verificationMode).logContextIssue(eq(issueType),
+                eq(userLockLoggingStatus), eq(mMyUserId), eq(mMyPackageName), /* caller= */ any());
     }
 
     private void verifyUmLogContextIssueNeverCalled() {
