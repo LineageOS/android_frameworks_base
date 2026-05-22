@@ -988,6 +988,7 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(com.android.internal.telephony.flags.Flags.FLAG_NEW_SATELLITE_ICON)
     public void updateDialog_satelliteConnected_showSatelliteUIAndConnected() {
         when(mInternetDetailsContentController.getCurrentSatelliteState()).thenReturn(
                 SATELLITE_CONNECTED);
