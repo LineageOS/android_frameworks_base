@@ -115,6 +115,8 @@ class FullscreenHeaderViewHolder(
     private val expandMenuErrorImageView: ImageView =
         rootView.requireViewById(R.id.expand_menu_error)
 
+    private val animator = FullscreenHeaderAnimator(captionView)
+
     /** The width of the exit fullscreen button view. */
     val exitFullscreenButtonWidth: Int
         get() = exitFullscreenButtonView.width
@@ -428,7 +430,9 @@ class FullscreenHeaderViewHolder(
             )
         val headerStyle = HeaderThemeResolver.getHeaderStyle(headerState, lightColors, darkColors)
 
-        if (DesktopModeFlags.ENABLE_DESKTOP_APP_HANDLE_ANIMATION.isTrue()) {
+        if (Flags.enableFullscreenHeaderAnimation()) {
+            animator.animateVisibilityChange(isCaptionVisible)
+        } else if (DesktopModeFlags.ENABLE_DESKTOP_APP_HANDLE_ANIMATION.isTrue()) {
             setCaptionVisibility(isCaptionVisible)
         }
 
@@ -590,6 +594,7 @@ class FullscreenHeaderViewHolder(
     }
 
     override fun close() {
+        animator.cancel()
         // Should not fire long press events after closing the window decoration.
         exitFullscreenWindowButton.cancelLongPress()
     }
