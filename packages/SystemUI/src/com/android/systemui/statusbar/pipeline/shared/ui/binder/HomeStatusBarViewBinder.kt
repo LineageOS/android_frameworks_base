@@ -27,7 +27,6 @@ import com.android.systemui.clock.ClockModernization
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
-import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingIn
@@ -44,8 +43,7 @@ import kotlinx.coroutines.launch
  */
 interface HomeStatusBarViewBinder {
     /**
-     * Binds the view to the view-model. [listener] will be notified whenever an event that may
-     * change the status bar visibility occurs.
+     * Binds the view to the view-model.
      *
      * If non-null, chip animations control the animation of the system icon area to support the
      * chip animations.
@@ -56,7 +54,6 @@ interface HomeStatusBarViewBinder {
         viewModel: HomeStatusBarViewModel,
         systemEventChipAnimateIn: ((View) -> Unit)?,
         systemEventChipAnimateOut: ((View) -> Unit)?,
-        listener: StatusBarVisibilityChangeListener?,
     )
 }
 
@@ -68,7 +65,6 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         viewModel: HomeStatusBarViewModel,
         systemEventChipAnimateIn: ((View) -> Unit)?,
         systemEventChipAnimateOut: ((View) -> Unit)?,
-        listener: StatusBarVisibilityChangeListener?,
     ) {
         // Set some top-level views to gone before we get started
         val primaryChipView: View = view.requireViewById(R.id.ongoing_activity_chip_primary)
@@ -84,22 +80,6 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
 
         view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
-                listener?.let { listener ->
-                    launch {
-                        viewModel.isTransitioningFromLockscreenToOccluded.collect {
-                            listener.onStatusBarVisibilityMaybeChanged()
-                        }
-                    }
-                }
-
-                listener?.let { listener ->
-                    launch {
-                        viewModel.transitionFromLockscreenToDreamStartedEvent.collect {
-                            listener.onTransitionFromLockscreenToDreamStarted()
-                        }
-                    }
-                }
-
                 val lightsOutView: View = view.requireViewById(R.id.notification_lights_out)
                 launch {
                     viewModel.areNotificationsLightsOut.collect { show ->
@@ -113,16 +93,6 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                             ->
                             if (stopDialog is MediaProjectionStopDialogModel.Shown) {
                                 stopDialog.createAndShowDialog()
-                            }
-                        }
-                    }
-                }
-
-                if (SceneContainerFlag.isEnabled) {
-                    listener?.let { listener ->
-                        launch {
-                            viewModel.isHomeStatusBarAllowed.collect {
-                                listener.onIsHomeStatusBarAllowedBySceneChanged(it)
                             }
                         }
                     }
@@ -296,22 +266,4 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         const val FADE_OUT_DURATION = 160
         const val FADE_IN_DELAY = 50
     }
-}
-
-/** Listener for various events that may affect the status bar's visibility. */
-interface StatusBarVisibilityChangeListener {
-    /**
-     * Called when the status bar visibility might have changed due to the device moving to a
-     * different state.
-     */
-    fun onStatusBarVisibilityMaybeChanged()
-
-    /** Called when a transition from lockscreen to dream has started. */
-    fun onTransitionFromLockscreenToDreamStarted()
-
-    /**
-     * Called when the scene state has changed such that the home status bar is newly allowed or no
-     * longer allowed. See [HomeStatusBarViewModel.isHomeStatusBarAllowed].
-     */
-    fun onIsHomeStatusBarAllowedBySceneChanged(isHomeStatusBarAllowedByScene: Boolean)
 }
