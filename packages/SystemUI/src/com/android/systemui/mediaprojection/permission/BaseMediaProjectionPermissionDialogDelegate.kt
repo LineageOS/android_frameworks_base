@@ -112,4 +112,10 @@ abstract class BaseMediaProjectionPermissionDialogDelegate(
     protected fun setCancelButtonOnClickListener(listener: View.OnClickListener?) {
         cancelButton.setOnClickListener(listener)
     }
+
+    fun setShouldLogCancel(shouldLogCancel: Boolean) {
+        if (::contentManager.isInitialized) {
+            contentManager.shouldLogCancel = shouldLogCancel
+        }
+    }
 }
