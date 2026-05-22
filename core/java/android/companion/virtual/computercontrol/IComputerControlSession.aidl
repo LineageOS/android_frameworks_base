@@ -17,6 +17,8 @@
 package android.companion.virtual.computercontrol;
 
 import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Bundle;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
@@ -40,6 +42,9 @@ interface IComputerControlSession {
 
     /** Launches an application on the trusted virtual display. */
     void launchApplication(in String packageName, in String className);
+
+    /** Launches an application on the trusted virtual display. */
+    void launchApplicationWithIntent(in Intent intent, in Bundle options);
 
     /** Hand over full control of the automation session to the user. */
     void handOverApplications();

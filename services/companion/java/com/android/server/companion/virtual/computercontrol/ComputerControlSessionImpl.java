@@ -101,6 +101,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.InputConnectionCommandHeader;
 import com.android.internal.os.IResultReceiver;
+import com.android.internal.util.FunctionalUtils;
 import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.UiThread;
@@ -197,6 +198,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             + System.identityHashCode(this);
 
     private final ComputerControlSessionRequest mRequest;
+    private final BinderDelegate mBinderDelegate;
 
     private final Consumer<ComputerControlSessionImpl> mOnClosedListener;
     private final VirtualDevice mVirtualDevice;
@@ -461,7 +463,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 SurfaceControl.Transaction::new, request,
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
                 onClosedListener, FgThread.getExecutor(),
-                referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor());
+                referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor(),
+                DEFAULT_BINDER_DELEGATE);
     }
 
     @VisibleForTesting
@@ -473,8 +476,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             ComputerControlPendingIntentFactory pendingIntentFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener, Executor fgThreadExecutor,
-            @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler) {
+            @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler,
+            @NonNull BinderDelegate binderDelegate) {
         Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
+        mBinderDelegate = binderDelegate;
         mFgThreadExecutor = fgThreadExecutor;
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
@@ -809,45 +814,38 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final Intent intent = getLaunchIntent(packageName, className);
         if (intent == null) {
             throw new IllegalArgumentException(
-                    "Could not find launcher activity for " + packageName + "/" + className);
+                    "Could not find launcher activity for " + packageName);
         }
-        if (!mAllowlistController.isPackageAutomatable(packageName, isTestSession(),
-                getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
+
+        launchApplicationWithIntent(intent, /* options */ null, packageName);
+    }
+
+    @Override
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    public void launchApplicationWithIntent(@NonNull Intent intent, @Nullable Bundle options)
+            throws RemoteException {
+        if (!android.companion.virtualdevice.flags.Flags
+                .fixComputerControlStartActivityIdentity()) {
+            throw new UnsupportedOperationException("launchApplicationWithIntent is not supported");
+        }
+        // The supplied intent has to be an explicit intent
+        String packageName = intent.getComponent() != null
+                ? intent.getComponent().getPackageName() : intent.getPackage();
+        if (packageName == null) {
+            throw new IllegalArgumentException("Intent must have a package name or component set");
+        }
+
+        Intent launchIntent = getLaunchIntent(intent);
+        if (launchIntent == null) {
             throw new IllegalArgumentException(
-                    "Trying to launch " + packageName + " which is not allowlisted");
+                    "Could not find launcher activity for " + packageName);
         }
-
-        synchronized (mAllowlistedPackages) {
-            if (!mAllowlistedPackages.contains(packageName)) {
-                throw new IllegalArgumentException(
-                        "Trying to launch "
-                                + packageName
-                                + " which is not a target package for the current session");
-            }
-        }
-
-        // TODO(b/444600407): Remove this once the consent model is per-target app. While the
-        // consent is general, the caller can extend the list of target packages dynamically.
-        if (!isSessionActive()) {
-            Slog.e(TAG, "Cannot launch application: Agent interaction is not available");
-            return;
-        }
-        cancelOngoingInputInteraction();
-        // If we block input and screenshots in the blocked state, we simply allow all
-        // activities to launch. We detect blocked state automatically when an activity
-        // launch request comes in for a package that's not allowed to launch.
-        final Bundle options =
-                ActivityOptions.makeBasic().setLaunchDisplayId(mVirtualDisplayId).toBundle();
-        Binder.withCleanCallingIdentity(() -> mActivityTaskManagerInternal.startActivityAsUser(
-                mRequest.appThread(), mRequest.ownerPackageName(),
-                mRequest.attributionSource().getAttributionTag(), intent, null,
-                Intent.FLAG_ACTIVITY_NEW_TASK, options, mRequest.ownerUserId()));
-        mStatsController.onApplicationLaunched(packageName);
+        launchApplicationWithIntent(launchIntent, options, packageName);
     }
 
     @Override
     public void handOverApplications() {
-        Binder.withCleanCallingIdentity(
+        mBinderDelegate.withCleanCallingIdentity(
                 () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId));
         close(CLOSE_REASON_CALLER_INITIATED);
     }
@@ -989,6 +987,53 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             Slog.e(TAG, "onOpChanged: Failed to get uid for package " + packageName
                     + " for user id " + userId);
         }
+    }
+
+    private void launchApplicationWithIntent(@NonNull Intent launchIntent,
+            @Nullable Bundle options, @NonNull String packageName) {
+        synchronized (mAllowlistedPackages) {
+            if (!mAllowlistedPackages.contains(packageName)) {
+                throw new IllegalArgumentException(
+                        "Trying to launch "
+                                + packageName
+                                + " which is not a target package for the current session");
+            }
+        }
+
+        // TODO(b/444600407): Remove this once the consent model is per-target app. While the
+        // consent is general, the caller can extend the list of target packages dynamically.
+        if (!isSessionActive()) {
+            Slog.e(TAG, "Cannot launch application: Agent interaction is not available");
+            return;
+        }
+        cancelOngoingInputInteraction();
+        // If we block input and screenshots in the blocked state, we simply allow all
+        // activities to launch. We detect blocked state automatically when an activity
+        // launch request comes in for a package that's not allowed to launch.
+        Bundle finalOptions = options != null ? options : new Bundle();
+        ActivityOptions activityOptions = ActivityOptions.fromBundle(finalOptions);
+        if (activityOptions == null) {
+            activityOptions = ActivityOptions.makeBasic();
+        }
+        activityOptions.setLaunchDisplayId(mVirtualDisplayId);
+        finalOptions = activityOptions.toBundle();
+
+        final Bundle startActivityOptions = finalOptions;
+        if (android.companion.virtualdevice.flags.Flags.fixComputerControlStartActivityIdentity()) {
+            mActivityTaskManagerInternal.startActivityAsUser(
+                    mRequest.appThread(), mRequest.ownerPackageName(),
+                    mRequest.attributionSource().getAttributionTag(), launchIntent, null,
+                    Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions, mRequest.ownerUserId());
+        } else {
+            mBinderDelegate.withCleanCallingIdentity(() -> {
+                mActivityTaskManagerInternal.startActivityAsUser(
+                        mRequest.appThread(), mRequest.ownerPackageName(),
+                        mRequest.attributionSource().getAttributionTag(), launchIntent, null,
+                        Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions,
+                        mRequest.ownerUserId());
+            });
+        }
+        mStatsController.onApplicationLaunched(packageName);
     }
 
     @Nullable
@@ -1677,9 +1722,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final Intent intent = new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(packageName, className);
-        final List<ResolveInfo> resolveInfos = mRequest.ownerPackageManager()
-                .queryIntentActivities(intent, ResolveInfoFlags.of(PackageManager.MATCH_ALL));
-        if (resolveInfos.isEmpty()) {
+        return getLaunchIntent(intent);
+    }
+
+    @Nullable
+    private Intent getLaunchIntent(Intent intent) {
+        final ResolveInfo resolveInfo = mRequest.ownerPackageManager()
+                .resolveActivity(intent, ResolveInfoFlags.of(PackageManager.MATCH_ALL));
+        if (resolveInfo == null) {
             return null;
         }
         return intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -2110,4 +2160,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return ipcFriendly;
         }
     }
+
+    interface BinderDelegate {
+        void withCleanCallingIdentity(FunctionalUtils.ThrowingRunnable action);
+        <T> T withCleanCallingIdentity(FunctionalUtils.ThrowingSupplier<T> action);
+    }
+
+    static final BinderDelegate DEFAULT_BINDER_DELEGATE = new BinderDelegate() {
+        @Override
+        public void withCleanCallingIdentity(FunctionalUtils.ThrowingRunnable action) {
+            Binder.withCleanCallingIdentity(action);
+        }
+
+        @Override
+        public <T> T withCleanCallingIdentity(FunctionalUtils.ThrowingSupplier<T> action) {
+            return Binder.withCleanCallingIdentity(action);
+        }
+    };
 }
+
