@@ -58,6 +58,7 @@ import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.ContentSafetyDialogActivity;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FunctionalUtils.RemoteExceptionIgnoringConsumer;
@@ -460,15 +461,10 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     @Override
     @RequiresNoPermission
     public Intent createContentRestrictedIntent(LocusId locusId) {
-        final int userId = UserHandle.getUserId(Binder.getCallingUid());
         final String callerPackage =
                 mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
 
-        Intent intent = new Intent(Settings.ACTION_SHOW_RESTRICTED_CONTENT);
-        intent.putExtra(ContentSafetyManager.EXTRA_CONTENT_LOCUS_ID, locusId);
-        intent.putExtra(Intent.EXTRA_USER_ID, userId);
-        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, callerPackage);
-        return intent;
+        return ContentSafetyDialogActivity.createIntent(callerPackage, locusId);
     }
 
     private boolean isCallerSystem() {

@@ -612,11 +612,14 @@ class ContentRestrictionServiceTest {
 
         val intent = service.createContentRestrictedIntent(mockLocusId)
         assertNotNull(intent)
-        assertEquals("android.settings.SHOW_RESTRICTED_CONTENT", intent.action)
+        assertEquals("android", intent.component?.packageName)
+        assertEquals(
+            "com.android.internal.app.ContentSafetyDialogActivity",
+            intent.component?.className,
+        )
 
         val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
         assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
-        assertEquals(userId, intent.getIntExtra(Intent.EXTRA_USER_ID, -1))
 
         assertEquals(
             filterAppPackage,
@@ -638,7 +641,6 @@ class ContentRestrictionServiceTest {
 
         val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
         assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
-        assertEquals(userId, intent.getIntExtra(Intent.EXTRA_USER_ID, -1))
 
         assertEquals(
             filterAppPackage,
