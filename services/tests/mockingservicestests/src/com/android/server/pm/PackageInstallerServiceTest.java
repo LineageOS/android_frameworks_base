@@ -73,6 +73,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -556,6 +557,37 @@ public class PackageInstallerServiceTest {
         sessions = service.getAllSessions(TEST_USER_ID);
         assertThat(sessions.getList()).hasSize(1);
         assertThat(sessions.getList().get(0).getAppPackageName()).isEqualTo(appPackageName);
+    }
+
+    @Test
+    public void createSession_deviceAdminOnExternalStorage_throwsException() throws Exception {
+        doReturn(mMockDeveloperVerifierController).when(
+                () -> DeveloperVerifierController.getInstance(any(), any(), eq(null))
+        );
+        when(mMockDeveloperVerifierController.getVerifierPackageName()).thenReturn(null);
+        PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        final String adminPackage = "com.admin.app";
+        Mockito.doReturn(true).when(mPms).isPackageDeviceAdmin(eq(adminPackage), anyInt());
+
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.installFlags = PackageManager.INSTALL_FORCE_VOLUME_UUID;
+        params.isMultiPackage = false;
+        params.volumeUuid = "12345678-1234-1234-1234-1234567890ab";
+        params.appPackageName = adminPackage;
+
+        final Exception e = assertThrows(IllegalArgumentException.class,
+                () -> service.createSessionInternal(
+                        params,
+                        /* installerPackageName= */ null,
+                        /* installerAttributionTag= */ null,
+                        /* callingUid= */ myUid(),
+                        /* userId= */ UserHandle.USER_SYSTEM));
+        assertThat(e.getMessage()).contains(
+                "Device Admin can only be installed on internal storage.");
     }
 
     @Test
