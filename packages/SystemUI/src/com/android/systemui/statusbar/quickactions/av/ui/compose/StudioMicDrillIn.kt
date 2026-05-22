@@ -16,11 +16,25 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.android.systemui.Flags
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewModel
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.StudioMicDrillInViewModel
 
@@ -44,6 +58,8 @@ fun StudioMicDrillIn(
         rememberViewModel("StudioMicDrillIn.viewModel", key = returnToMainPage) {
             viewModelFactory.create(returnToMainPage)
         }
+    val typography = MaterialTheme.typography
+    val colorScheme = MaterialTheme.colorScheme
     DrillIn(
         drillInTitle = stringResource(viewModel.drillInTitle),
         returnToMainPage = { viewModel.returnToMainPage() },
@@ -57,9 +73,17 @@ fun StudioMicDrillIn(
             rememberViewModel("StudioQualityMicButtonViewModel") {
                 viewModel.studioQualityMicButtonViewModelFactory.create()
             }
+        val directionalAudioIsolationViewModel =
+            rememberViewModel("DirectionalAudioIsolationButtonViewModel") {
+                viewModel.directionalAudioIsolationButtonViewModelFactory.create()
+            }
+
         val buttonViewModels = buildList {
             add(noiseCancellationViewModel)
             add(studioQualityMicViewModel)
+            if (Flags.desktopAvControlsBeamforming() && viewModel.showDirectionalAudioIsolation) {
+                add(directionalAudioIsolationViewModel)
+            }
         }
 
         DrillInButtonColumn(
@@ -69,5 +93,20 @@ fun StudioMicDrillIn(
             },
             splitSections = false,
         )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_info),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.av_effects_mic_warning),
+                style = typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

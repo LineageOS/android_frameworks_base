@@ -5172,6 +5172,8 @@
     <string name="av_noise_cancellation">Noise cancellation</string>
     <!-- Title for studio quality mic button [CHAR LIMIT=NONE] -->
     <string name="av_studio_quality_mic">Studio-quality mic</string>
+    <!-- Title for directional audio isolation button [CHAR LIMIT=NONE] -->
+    <string name="av_directional_audio_isolation">Directional audio isolation</string>
     <!-- Title for studio look button [CHAR LIMIT=NONE] -->
     <string name="av_studio_look">Studio look</string>
     <!-- Subtitle for studio look button showing number of active effects [CHAR LIMIT=NONE] -->
@@ -5180,6 +5182,8 @@
     <string name="av_blur">Blur</string>
     <!-- Title for live captions button [CHAR LIMIT=NONE] -->
     <string name="av_live_captions">Live captions</string>
+    <!-- Warning message indicating that some effects might not be supported by the current microphone [CHAR LIMIT=NONE] -->
+    <string name="av_effects_mic_warning">Some effects may not work with your mic.</string>
     <!-- Content description for return action -->
     <string name="av_drill_in_return_to_main">Back</string>
 

@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
 
 val Kosmos.studioMicDrillInViewModelFactory: StudioMicDrillInViewModel.Factory by
     Kosmos.Fixture {
@@ -26,6 +27,9 @@ val Kosmos.studioMicDrillInViewModelFactory: StudioMicDrillInViewModel.Factory b
                     noiseCancellationButtonViewModelFactory =
                         noiseCancellationButtonViewModelFactory,
                     studioQualityMicButtonViewModelFactory = studioQualityMicButtonViewModelFactory,
+                    directionalAudioIsolationButtonViewModelFactory =
+                        directionalAudioIsolationButtonViewModelFactory,
+                    desktopEffectInteractor = desktopEffectInteractor,
                     returnToMainPage = returnToMainPage,
                 )
             }

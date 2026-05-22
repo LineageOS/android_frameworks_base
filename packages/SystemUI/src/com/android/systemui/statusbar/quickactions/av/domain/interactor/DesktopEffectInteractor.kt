@@ -114,6 +114,22 @@ constructor(
         }
 
     /**
+     * Sets the value of the directional audio effect.
+     *
+     * @param newValue The new value of the effect.
+     * @param userId The ID of the user for which to set the effect. If `null`, the effect is set
+     *   for the currently selected user.
+     */
+    suspend fun setDirectionalAudioIsolation(newValue: Boolean, userId: Int? = null) =
+        withContext(bgDispatcher) {
+            secureSettingsForUserRepository.setBoolForUser(
+                userId.asValidUserId(),
+                DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY,
+                newValue,
+            )
+        }
+
+    /**
      * Sets the value of the portrait relight effect.
      *
      * @param newValue The new value of the effect.
@@ -201,24 +217,30 @@ constructor(
             studioMicFlowForUser(userId),
             studioQualityMicFlowForUser(userId),
             noiseCancellationFlowForUser(userId),
+            directionalAudioIsolationFlowForUser(userId),
             blurLevelFlowForUser(userId),
             liveCaptionsFlowForUser(userId),
             cameraFramingFlowForUser(userId),
+            isDirectionalAudioIsolationSupportedFlow(),
         ) {
             portraitRelight: Boolean,
             faceRetouch: Boolean,
             studioMic: Boolean,
             studioQualityMic: Boolean,
             noiseCancellation: Boolean,
+            directionalAudioIsolation: Boolean,
             blurLevel: BlurLevel,
             liveCaptions: Boolean,
-            cameraFraming: Boolean ->
+            cameraFraming: Boolean,
+            directionalAudioIsolationSupported: Boolean ->
             DesktopEffectModel(
                 portraitRelight = portraitRelight,
                 faceRetouch = faceRetouch,
                 studioMic = studioMic,
                 studioQualityMic = studioQualityMic,
                 noiseCancellation = noiseCancellation,
+                directionalAudioIsolation = directionalAudioIsolation,
+                directionalAudioIsolationSupported = directionalAudioIsolationSupported,
                 blurLevel = blurLevel,
                 liveCaptions = liveCaptions,
                 cameraFraming = cameraFraming,
@@ -264,6 +286,13 @@ constructor(
             false,
         )
 
+    private fun directionalAudioIsolationFlowForUser(userId: Int): Flow<Boolean> =
+        secureSettingsForUserRepository.boolSettingForUser(
+            userId,
+            DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY,
+            false,
+        )
+
     private fun blurLevelFlowForUser(userId: Int): Flow<BlurLevel> =
         secureSettingsForUserRepository
             .intSettingForUser(userId, DESKTOP_EFFECTS_BLUR_LEVEL_KEY, 0)
@@ -292,6 +321,9 @@ constructor(
         const val DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY = "desktop-effects-studio-quality-mic"
         @VisibleForTesting
         const val DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY = "desktop-effects-noise-cancellation"
+        @VisibleForTesting
+        const val DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY =
+            "desktop-effects-directional-audio-isolation"
         @VisibleForTesting const val DESKTOP_EFFECTS_BLUR_LEVEL_KEY = "desktop-effects-blur-level"
         @VisibleForTesting
         const val DESKTOP_EFFECTS_CAMERA_FRAMING_KEY = "desktop-effects-camera-framing"
