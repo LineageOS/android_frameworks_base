@@ -253,7 +253,7 @@ public class ImeBackCallbackProxy {
                 mIOnBackInvokedCallback.onBackStarted(
                         new BackMotionEvent(backEvent.getTouchX(), backEvent.getTouchY(),
                                 backEvent.getFrameTimeMillis(), backEvent.getProgress(), false,
-                                backEvent.getSwipeEdge()));
+                                backEvent.getSwipeEdge()), false /* appGenerateProgressAllowed */);
             } catch (RemoteException e) {
                 Log.e(TAG, "Exception when invoking forwarded callback. e: ", e);
             }

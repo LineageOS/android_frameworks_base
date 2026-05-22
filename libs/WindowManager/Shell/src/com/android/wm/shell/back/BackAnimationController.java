@@ -465,7 +465,10 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
         final boolean shouldDispatchToAnimator = shouldDispatchToAnimator();
         if (!shouldDispatchToAnimator && mActiveCallback != null) {
             mCurrentTracker.updateStartLocation();
-            tryDispatchOnBackStarted(mActiveCallback, mCurrentTracker.createStartEvent());
+            final boolean appProgressAllowed =
+                    mBackNavigationInfo != null && isAppProgressGenerationAllowed();
+            tryDispatchOnBackStarted(mActiveCallback, appProgressAllowed,
+                    mCurrentTracker.createStartEvent());
             if (mBackNavigationInfo != null && !isAppProgressGenerationAllowed()) {
                 tryPilferPointers();
             }
@@ -730,8 +733,10 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
             mActiveCallback = mBackNavigationInfo.getOnBackInvokedCallback();
             // App is handling back animation. Cancel system animation latency tracking.
             cancelLatencyTracking();
-            tryDispatchOnBackStarted(mActiveCallback, touchTracker.createStartEvent());
-            if (!isAppProgressGenerationAllowed()) {
+            final boolean appProgressAllowed = isAppProgressGenerationAllowed();
+            tryDispatchOnBackStarted(mActiveCallback, appProgressAllowed,
+                    touchTracker.createStartEvent());
+            if (!appProgressAllowed) {
                 tryPilferPointers();
             }
         }
@@ -798,23 +803,25 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
 
     private void tryDispatchOnBackStarted(
             IOnBackInvokedCallback callback,
+            boolean appProgressNotAllowed,
             BackMotionEvent backEvent) {
         if (mOnBackStartDispatched
                 || callback == null
                 || (!mThresholdCrossed && mRequirePointerPilfer)) {
             return;
         }
-        dispatchOnBackStarted(callback, backEvent);
+        dispatchOnBackStarted(callback, appProgressNotAllowed, backEvent);
     }
 
     private void dispatchOnBackStarted(
             IOnBackInvokedCallback callback,
+            boolean appProgressNotAllowed,
             BackMotionEvent backEvent) {
         if (callback == null) {
             return;
         }
         try {
-            callback.onBackStarted(backEvent);
+            callback.onBackStarted(backEvent, appProgressNotAllowed);
             if (mBackTransitionHandler.canHandOffAnimation()) {
                 callback.setHandoffHandler(mHandoffHandler);
             } else {
@@ -1189,11 +1196,12 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
 
         if (mApps.length >= 1) {
             BackMotionEvent startEvent = mCurrentTracker.createStartEvent();
-            dispatchOnBackStarted(mActiveCallback, startEvent);
+            dispatchOnBackStarted(mActiveCallback, false /* appProgressNotAllowed */, startEvent);
             // onBackStarted is dispatched here so that WindowOnBackInvokedDispatcher knows
             // about the back navigation and can intercept touch events while it's active.
             // This is also needed, so that any observer callbacks can be invoked
-            dispatchOnBackStarted(mBackNavigationInfo.getOnBackInvokedCallback(), startEvent);
+            dispatchOnBackStarted(mBackNavigationInfo.getOnBackInvokedCallback(),
+                    false /* appProgressNotAllowed */, startEvent);
         }
     }
 

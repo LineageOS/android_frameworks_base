@@ -596,7 +596,10 @@ abstract class CrossActivityBackAnimation(
     }
 
     private inner class Callback : IOnBackInvokedCallback.Default() {
-        override fun onBackStarted(backMotionEvent: BackMotionEvent) {
+        override fun onBackStarted(
+            backMotionEvent: BackMotionEvent,
+            appGenerateProgressAllowed: Boolean,
+        ) {
             // in case we're still animating an onBackCancelled event, let's remove the finish-
             // callback from the progress animator to prevent calling finishAnimation() before
             // restarting a new animation

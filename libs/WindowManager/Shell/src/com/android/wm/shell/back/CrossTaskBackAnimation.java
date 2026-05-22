@@ -404,7 +404,7 @@ public class CrossTaskBackAnimation extends ShellBackAnimation {
 
     private final class Callback extends IOnBackInvokedCallback.Default {
         @Override
-        public void onBackStarted(BackMotionEvent backEvent) {
+        public void onBackStarted(BackMotionEvent backEvent, boolean appGenerateProgressAllowed) {
             // in case we're still animating an onBackCancelled event, let's remove the finish-
             // callback from the progress animator to prevent calling finishAnimation() before
             // restarting a new animation

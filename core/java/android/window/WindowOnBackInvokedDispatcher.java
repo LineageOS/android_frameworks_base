@@ -160,6 +160,11 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         if (!isBackGestureInProgress() || ev == null || ev.getAction() != MotionEvent.ACTION_MOVE) {
             return;
         }
+        // Drop local motion events if the Shell will pilfer pointers. This prevents residual touch
+        // inputs on the UI thread from resetting the starting coordinates and breaking animations.
+        if (!mTouchTracker.isGenerateProgressAllowed()) {
+            return;
+        }
         mTouchTracker.update(ev.getX(), ev.getY());
         if (mTouchTracker.shouldUpdateStartLocation()) {
             // Reset the start location on the first event after starting back, so that
@@ -654,7 +659,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         }
 
         @Override
-        public void onBackStarted(BackMotionEvent backEvent) {
+        public void onBackStarted(BackMotionEvent backEvent, boolean appGenerateProgressAllowed) {
             mHandler.post(() -> {
                 final OnBackAnimationCallback callback = getBackAnimationCallback();
 
@@ -668,7 +673,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
                 mTouchTracker.setShouldUpdateStartLocation(true);
                 mTouchTracker.setGestureStartLocation(
                         backEvent.getTouchX(), backEvent.getTouchY(), backEvent.getSwipeEdge());
-
+                mTouchTracker.setGenerateProgressAllowed(appGenerateProgressAllowed);
                 WindowOnBackInvokedDispatcher.this.onBackStarted(mCallback.get(),
                         BackEvent.fromBackMotionEvent(backEvent), /* observerOnly */ false);
                 if (callback != null) {

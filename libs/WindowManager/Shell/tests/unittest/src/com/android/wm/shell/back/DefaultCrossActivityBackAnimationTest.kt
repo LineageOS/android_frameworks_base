@@ -21,7 +21,6 @@ import android.app.WindowConfiguration
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.Handler
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.testing.AndroidTestingRunner
@@ -135,7 +134,10 @@ class DefaultCrossActivityBackAnimationTest : ShellTestCase() {
             null,
             iRemoteAnimationFinishedCallback,
         )
-        defaultCrossActivityBackAnimation.runner.callback.onBackStarted(backMotionEventFrom(0f, 0f))
+        defaultCrossActivityBackAnimation.runner.callback.onBackStarted(
+            backMotionEventFrom(0f, 0f),
+            false,
+        )
     }
 
     private fun backMotionEventFrom(touchX: Float, progress: Float) =

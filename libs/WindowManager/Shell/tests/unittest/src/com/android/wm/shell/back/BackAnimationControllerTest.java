@@ -32,6 +32,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -293,7 +294,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 /* isAnimationCallback = */ false);
 
         doStartEvents(0, 100);
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mTransitions).runOnIdle(any());
     }
 
@@ -334,7 +335,8 @@ public class BackAnimationControllerTest extends ShellTestCase {
         // Verify that the normal animation flow continues
         simulateRemoteAnimationStart();
         mShellExecutor.flushAll();
-        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class),
+                anyBoolean());
     }
 
     @Test
@@ -413,7 +415,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
         ArgumentCaptor<BackMotionEvent> backEventCaptor =
                 ArgumentCaptor.forClass(BackMotionEvent.class);
@@ -437,7 +439,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
         ArgumentCaptor<BackMotionEvent> backEventCaptor =
                 ArgumentCaptor.forClass(BackMotionEvent.class);
@@ -485,7 +487,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
     }
 
@@ -525,7 +527,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
     }
 
@@ -551,7 +553,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         // Verify that a new start event is dispatched if a new gesture is started during the
         // post-commit cancel phase
         triggerBackGesture();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
     }
 
@@ -601,7 +603,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         doStartEvents(0, 100);
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
     }
 
     @Test
@@ -615,7 +617,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
 
         // Check that back invocation is dispatched.
@@ -665,11 +667,11 @@ public class BackAnimationControllerTest extends ShellTestCase {
             assertTrue("TriggerBack should have been true", result.mTriggerBack);
         }
 
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, never()).onBackProgressed(any());
         verify(mAppCallback, times(testTypes.length)).onBackInvoked();
 
-        verify(mAnimatorCallback, never()).onBackStarted(any());
+        verify(mAnimatorCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAnimatorCallback, never()).onBackProgressed(any());
         verify(mAnimatorCallback, never()).onBackInvoked();
     }
@@ -695,12 +697,12 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 + BackNavigationInfo.typeToString(type), result.mBackNavigationDone);
         assertTrue("TriggerBack should have been true", result.mTriggerBack);
 
-        verify(mAppCallback, times(1)).onBackStarted(any());
+        verify(mAppCallback, times(1)).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, times(1)).onBackInvoked();
         // Progress events should be generated from the app process.
         verify(mAppCallback, never()).onBackProgressed(any());
 
-        verify(mAnimatorCallback, never()).onBackStarted(any());
+        verify(mAnimatorCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAnimatorCallback, never()).onBackProgressed(any());
         verify(mAnimatorCallback, never()).onBackInvoked();
     }
@@ -759,7 +761,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doMotionEvent(MotionEvent.ACTION_CANCEL, 0);
         mShellExecutor.flushAll();
 
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, never()).onBackProgressed(any());
         verify(mAppCallback, never()).onBackInvoked();
         verify(mAppCallback, never()).onBackCancelled();
@@ -941,7 +943,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         releaseBackGesture();
 
         // Verify that the first back navigation has started
-        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
 
         reset(mAnimatorCallback);
@@ -963,7 +965,8 @@ public class BackAnimationControllerTest extends ShellTestCase {
         // Verify that the normal animation flow continues
         simulateRemoteAnimationStart();
         mShellExecutor.flushAll();
-        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class),
+                anyBoolean());
     }
 
     private RemoteAnimationTarget[] createAppAnimationTargets(int openTaskId, int closeTaskId) {
@@ -1053,7 +1056,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(callback).onBackStarted(any(BackMotionEvent.class));
+        verify(callback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(animationRunner).startAnimation(any(), any(), any(), any());
 
         // Check that back invocation is dispatched.
