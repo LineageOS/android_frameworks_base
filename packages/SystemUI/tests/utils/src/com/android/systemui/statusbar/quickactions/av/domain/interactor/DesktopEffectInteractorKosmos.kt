@@ -20,6 +20,7 @@ import com.android.systemui.accessibility.domain.interactor.captioningInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.statusbar.quickactions.av.data.repository.videoChatRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.util.settings.data.repository.secureSettingsForUserRepository
 
@@ -31,5 +32,6 @@ val Kosmos.desktopEffectInteractor: DesktopEffectInteractor by
             selectedUserInteractor = selectedUserInteractor,
             secureSettingsForUserRepository = secureSettingsForUserRepository,
             captioningInteractor = captioningInteractor,
+            videoChatRepository = videoChatRepository,
         )
     }

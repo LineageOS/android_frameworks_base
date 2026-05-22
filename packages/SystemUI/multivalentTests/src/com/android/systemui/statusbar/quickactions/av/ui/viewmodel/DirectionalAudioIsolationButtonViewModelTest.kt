@@ -23,7 +23,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_KEY
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
@@ -65,7 +65,7 @@ class DirectionalAudioIsolationButtonViewModelTest : SysuiTestCase() {
     @Test
     fun directionalAudioIsolationEnabled_stateEnabled() =
         kosmos.runTest {
-            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_KEY, true)
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY, true)
             assertThat(underTest.state.isEnabled).isTrue()
         }
 
@@ -75,11 +75,13 @@ class DirectionalAudioIsolationButtonViewModelTest : SysuiTestCase() {
             assertThat(underTest.state.isEnabled).isFalse()
 
             underTest.onClick()
-            assertThat(kosmos.fakeSettings.getBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_KEY)).isTrue()
+            assertThat(kosmos.fakeSettings.getBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY))
+                .isTrue()
             assertThat(underTest.state.isEnabled).isTrue()
 
             underTest.onClick()
-            assertThat(kosmos.fakeSettings.getBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_KEY)).isFalse()
+            assertThat(kosmos.fakeSettings.getBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY))
+                .isFalse()
             assertThat(underTest.state.isEnabled).isFalse()
         }
 }

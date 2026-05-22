@@ -20,6 +20,8 @@ import androidx.annotation.VisibleForTesting
 import com.android.systemui.accessibility.domain.interactor.CaptioningInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.statusbar.quickactions.av.data.repository.VideoChatRepository
+import com.android.systemui.statusbar.quickactions.av.shared.model.AvCapabilityFeature
 import com.android.systemui.statusbar.quickactions.av.shared.model.BlurLevel
 import com.android.systemui.statusbar.quickactions.av.shared.model.DesktopEffectModel
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -54,6 +56,7 @@ constructor(
     private val selectedUserInteractor: SelectedUserInteractor,
     private val secureSettingsForUserRepository: SecureSettingsForUserRepository,
     private val captioningInteractor: CaptioningInteractor,
+    private val videoChatRepository: VideoChatRepository,
 ) {
     /** The current state of the desktop effects. */
     val model: StateFlow<DesktopEffectModel> =
@@ -114,7 +117,7 @@ constructor(
         }
 
     /**
-     * Sets the value of the directional audio effect.
+     * Sets the value of the directional audio isolation effect.
      *
      * @param newValue The new value of the effect.
      * @param userId The ID of the user for which to set the effect. If `null`, the effect is set
@@ -245,6 +248,11 @@ constructor(
                 liveCaptions = liveCaptions,
                 cameraFraming = cameraFraming,
             )
+        }
+
+    private fun isDirectionalAudioIsolationSupportedFlow(): Flow<Boolean> =
+        videoChatRepository.capabilities.map { caps ->
+            caps.contains(AvCapabilityFeature.BEAMFORMING)
         }
 
     private fun Int?.asValidUserId(): Int {

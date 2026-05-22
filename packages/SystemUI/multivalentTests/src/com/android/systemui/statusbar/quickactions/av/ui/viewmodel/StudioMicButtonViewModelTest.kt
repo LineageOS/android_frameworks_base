@@ -19,14 +19,18 @@ package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DESKTOP_AV_CONTROLS_BEAMFORMING
 import com.android.systemui.Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.statusbar.quickactions.av.data.repository.fakeVideoChatRepository
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY
+import com.android.systemui.statusbar.quickactions.av.shared.model.AvCapabilityFeature
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
@@ -83,6 +87,18 @@ class StudioMicButtonViewModelTest : SysuiTestCase() {
             assertThat(underTest.state.isEnabled).isTrue()
             assertThat(underTest.state.subTitle)
                 .isEqualTo(com.android.systemui.res.R.string.av_studio_quality_mic)
+            assertThat(underTest.state.subTitleArg).isNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN, FLAG_DESKTOP_AV_CONTROLS_BEAMFORMING)
+    fun directionalAudioIsolationEnabled_drillInFlag() =
+        kosmos.runTest {
+            kosmos.fakeVideoChatRepository.setCapabilities(setOf(AvCapabilityFeature.BEAMFORMING))
+            kosmos.fakeSettings.putBool(DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY, true)
+            assertThat(underTest.state.isEnabled).isTrue()
+            assertThat(underTest.state.subTitle)
+                .isEqualTo(com.android.systemui.res.R.string.av_directional_audio_isolation)
             assertThat(underTest.state.subTitleArg).isNull()
         }
 

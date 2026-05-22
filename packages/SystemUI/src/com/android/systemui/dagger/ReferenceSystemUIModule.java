@@ -102,6 +102,7 @@ import com.android.systemui.statusbar.policy.IndividualSensorPrivacyControllerIm
 import com.android.systemui.statusbar.policy.SensorPrivacyController;
 import com.android.systemui.statusbar.policy.SensorPrivacyControllerImpl;
 import com.android.systemui.statusbar.policy.dagger.SmartRepliesInflationModule;
+import com.android.systemui.statusbar.quickactions.av.data.QuickActionsAvDataModule;
 import com.android.systemui.toast.ToastModule;
 import com.android.systemui.topwindoweffects.dagger.TopLevelWindowEffectsModule;
 import com.android.systemui.touchpad.tutorial.TouchpadTutorialModule;
@@ -196,6 +197,7 @@ import javax.inject.Provider;
         ActionCornerModule.class,
         CursorPositionModule.class,
         WirelessConnectedDisplaysModule.class,
+        QuickActionsAvDataModule.class,
 }, subcomponents = {
         ReferenceSysUIDisplaySubcomponent.class
 })
