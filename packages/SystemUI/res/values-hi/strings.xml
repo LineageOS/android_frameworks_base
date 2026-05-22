@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"इस प्रॉडक्ट की कोई जानकारी मौजूद नहीं है (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"अनुमति दें"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"अनुमति न दें"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"क्या आपको सिस्टम की भाषा <xliff:g id="LANGUAGE">%1$s</xliff:g> में बदलनी है?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"किसी दूसरे डिवाइस से, सिस्टम की भाषा बदलने का अनुरोध किया गया"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"भाषा बदलें"</string>
@@ -271,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"समस्या रिकॉर्ड करने वाला टूल"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"समस्या का डेटा प्रोसेस हो रहा"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"समस्या का डेटा इकट्ठा करने के लिए बैकग्राउंड में जारी गतिविधि की सूचना"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"समस्या रिकॉर्ड की जा रही है"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"शेयर करें"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"समस्या का डेटा सेव किया गया"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"देखने के लिए टैप करें"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"समस्या का डेटा सेव करते समय गड़बड़ी हुई"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"समस्या का डेटा सेव करने की प्रोसेस शुरू करते समय गड़बड़ी हुई"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"फ़ुल स्क्रीन मोड पर देखा जा रहा है"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"बंद करने के लिए, स्क्रीन के सबसे ऊपरी हिस्से से नीचे की ओर स्वाइप करें"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"ठीक है"</string>
@@ -1049,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# घंटा}=2{# घंटे}one{# घंटा}other{# घंटे}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# मिनट}one{# मिनट}other{# मिनट}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"डिमोशन मेन्यू खोलने के लिए"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"बैटरी सेवर"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"बटन <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1212,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"कम प्राथमिकता वाली सूचना के आइकॉन दिखाएं"</string>
     <string name="other" msgid="429768510980739978">"अन्य"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"टाइल के साइज़ को टॉगल करने के लिए दो बार टैप करें"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"टाइल हटाएं"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"टाइल जोड़ें"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"प्लेसमेंट मोड को टॉगल करें"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"चुने हुए हिस्से को टॉगल करें"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> को पिछली जगह पर जोड़ें"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"टाइल की पोज़िशन <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"टाइल पहले से जोड़ा गया है"</string>
@@ -1882,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"कैमरे का इस्तेमाल किया जा रहा है"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"माइक का इस्तेमाल किया जा रहा है"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"कैमरे और माइक्रोफ़ोन का इस्तेमाल किया जा रहा है"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"लुक को और बेहतर बनाएं"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"माइक्रोफ़ोन"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"कैमरा"</string>

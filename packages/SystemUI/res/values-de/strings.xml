@@ -69,6 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Unbekanntes Produkt (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Zulassen"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Nicht zulassen"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"<xliff:g id="APP_NAME">%1$s</xliff:g> den Zugriff auf ein Human Interface Device (HID) erlauben?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> benötigt direkten Zugriff auf das folgende HID. Gewähre den Zugriff nur, wenn du dieser App vertraust. Es kann nur jeweils eine App auf dein HID zugreifen."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Ablehnen"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Nur dieses Mal"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Immer erlauben"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Möchtest du die Systemsprache in <xliff:g id="LANGUAGE">%1$s</xliff:g> ändern?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Von einem anderen Gerät wurde eine Änderung der Systemsprache angefordert"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Sprache ändern"</string>
@@ -114,8 +119,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Screenshot schließen"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Arbeitsprofilnachricht schließen"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Ansehen"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Screenshot in Files ansehen"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Screenshotvorschau"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Oberer Rand <xliff:g id="PERCENT">%1$d</xliff:g> %%"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Unterer Rand <xliff:g id="PERCENT">%1$d</xliff:g> %%"</string>
@@ -234,14 +238,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Bildschirmaufzeichnung im Dateimanager öffnen"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Bildschirmaufzeichnung löschen"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Bildschirmaufzeichnung in der App zum Ansehen öffnen"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"Screenshot löschen"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"Diesen Screenshot löschen?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"Wenn du diesen Screenshot löschst, wird die Bilddatei endgültig von deinem Gerät gelöscht."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"Screenshot gelöscht"</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Klicks und Tasten anzeigen"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"Audio des Geräts"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Mikrofon"</string>
@@ -276,12 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Problem aufzeichnen"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Aufzeichnung wird verarbeitet"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Benachrichtigung über laufende Aufzeichnung eines Problems"</string>
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Problemaufzeichnung"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Problem wird aufgezeichnet"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Teilen"</string>
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Beenden"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Aufzeichnung des Problems wurde gespeichert"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Zum Ansehen tippen"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Fehler beim Speichern der Aufzeichnung des Problems"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Fehler beim Starten der Aufzeichnung des Problems"</string>
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"System-Trace wird aufgezeichnet"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Aufzeichnung des Problems läuft"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Vollbildmodus wird aktiviert"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Wenn du den Modus verlassen möchtest, wische vom oberen Displayrand nach unten"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Ok"</string>
@@ -302,8 +306,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Gesicht wird gescannt"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Senden"</string>
     <string name="cancel" msgid="1089011503403416730">"Abbrechen"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"Löschen"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"App-Logo"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Bestätigen"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Noch einmal versuchen"</string>
@@ -698,10 +701,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"Widget auswählen"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"Widget entfernen"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"ausgewähltes Widget in den Bearbeitungsmodus versetzen"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"Widget an die vorherige Position verschieben"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"Widget an die nächste Position verschieben"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Sperrbildschirm-Widgets"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Jeder kann Widgets auf deinem Sperrbildschirm sehen, auch bei gesperrtem Gerät."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"Auswahl für Widget aufheben"</string>
@@ -1057,6 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# Stunde}=2{# Stunden}other{# Stunden}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# Minute}other{# Minuten}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"um das Menü zum Abwerten zu öffnen"</string>
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Zeitkritische Benachrichtigungen von <xliff:g id="APP_NAME">%1$s</xliff:g> hervorheben"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Energiesparmodus"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Taste <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Pos1"</string>
@@ -1200,8 +1202,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Zum Ändern des Layouts ziehen"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Bearbeiten"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Layout"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"Mediaplayer"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Zum Positionieren der Kachel tippen"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Zum Positionieren der Komponente tippen"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Kacheln bearbeiten"</string>
@@ -1221,11 +1222,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Symbole für Benachrichtigungen mit einer niedrigen Priorität anzeigen"</string>
     <string name="other" msgid="429768510980739978">"Sonstiges"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"Größe der Kachel umschalten"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Kachel entfernen"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Kachel platzieren"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"Platzierungsmodus ein-/ausschalten"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"Auswahl wechseln"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"„<xliff:g id="NAME">%1$s</xliff:g>“ an letzter Position hinzufügen"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Position <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Kachel bereits hinzugefügt"</string>
@@ -1254,18 +1264,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination für die Farbumkehr. Die Farbumkehr macht helle Displays dunkel. Und sie macht dunkle Displays hell."</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Tastenkombination für Bounce-Tasten aktivieren?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination zum Verwenden der Funktion „Bounce-Tasten“. Dadurch werden schnell aufeinanderfolgende Betätigungen derselben Taste auf deinem Gerät ignoriert."</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Tastenkombination für Tastaturmaus aktivieren?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination zum Verwenden der Funktion „Tastaturmaus“. Damit lässt sich der Cursor mit der Tastatur steuern."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Tastenkombination für Einfingerbedienung aktivieren?"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination zum Verwenden der Funktion „Einfingerbedienung“. Damit kannst du bei Tastenkombinationen Tasten einzeln drücken, statt sie zusammen gedrückt zu halten."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Tastenkombination für Anschlagverzögerung aktivieren?"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination zum Verwenden der Funktion „Anschlagverzögerung“. Damit kannst du festlegen, wie lange du eine Taste gedrückt halten musst, damit sie erfasst wird."</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Tastenkombination für <xliff:g id="ID_1">%1$s</xliff:g> aktiviert"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ist die Tastenkombination zum Verwenden der <xliff:g id="ID_4">^4</xliff:g>, einer Bedienungshilfe. Damit kannst du schnell auf dem Display heranzoomen, um Inhalte zu vergrößern. Wenn die Vergrößerung aktiviert ist, drücke <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"Symbol"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> und „+“ oder „-“, um den Zoom anzupassen."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Tastenkombination deaktivieren"</string>
@@ -1867,8 +1871,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Symbol für Vorschläge des Inaktivmodus"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Zum Öffnen von Benachrichtigungen von links oben nach unten wischen"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Zum Öffnen der Schnelleinstellungen von rechts oben nach unten wischen"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(Nutzername)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Zurück"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Anmelden"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Bedienungshilfen"</string>
@@ -1898,6 +1901,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Kamera wird verwendet"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Mikrofon wird verwendet"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Kamera und Mikrofon werden verwendet"</string>
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Bildschirm wird freigegeben"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Kamera wird verwendet, Bildschirm wird freigegeben"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Mikrofon wird verwendet, Bildschirm wird freigegeben"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Kamera und Mikrofon werden verwendet, Bildschirm wird freigegeben"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Porträtretusche"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Mikrofon"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Kamera"</string>

@@ -69,6 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Unknown product (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Allow"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Don\'t allow"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Allow <xliff:g id="APP_NAME">%1$s</xliff:g> to access a human interface device (HID)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> needs direct access to the following HID. Make sure you trust this app. Note that only one app can access your HID at a time."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Deny"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Only this time"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Always allow"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Do you want to change the system language to <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"System language change requested by another device"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Change language"</string>
@@ -271,12 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Issue Recorder"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Processing issue recording"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Ongoing notification for an issue collection session"</string>
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Issue Recording"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Recording issue"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Share"</string>
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Stop"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Issue recording saved"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Tap to view"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Error saving issue recording"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Error starting issue recording"</string>
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Recording System Trace"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Issue recording in progress"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Viewing full screen"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"To exit, swipe down from the top of your screen"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Got it"</string>
@@ -1049,6 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# hour}=2{# hours}other{# hours}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minute}other{# minutes}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"to open demotion menu"</string>
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Highlight time-sensitive notifications from <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Battery Saver"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Button <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1212,11 +1222,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Show low-priority notification icons"</string>
     <string name="other" msgid="429768510980739978">"Other"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"toggle the tile\'s size"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Remove tile"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Place tile"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"toggle placement mode"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"toggle selection"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Add <xliff:g id="NAME">%1$s</xliff:g> to the last position"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Position <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Tile already added"</string>
@@ -1882,6 +1901,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Camera in use"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Mic in use"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Camera, mic in use"</string>
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Sharing screen"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Camera in use, sharing screen"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Mic in use, sharing screen"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Camera, mic in use, sharing screen"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Portrait touch-up"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Microphone"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Camera"</string>

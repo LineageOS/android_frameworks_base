@@ -69,6 +69,16 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"ያልታወቀ ምርት (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"ፍቀድ"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"አትፍቀድ"</string>
+    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
+    <skip />
+    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
+    <skip />
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"የስርዓት ቋንቋውን ወደ <xliff:g id="LANGUAGE">%1$s</xliff:g> መቀየር ይፈልጋሉ?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"በሌላ መሣሪያ የተጠየቀ የስርዓት ቋንቋ ለውጥ"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ቋንቋ ቀይር"</string>
@@ -114,8 +124,7 @@
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"ቅጽበታዊ ገፅ ዕይታን አሰናብት"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"የስራ መገለጫ መልዕክትን ያሰናብታል"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"ይመልከቱ"</string>
-    <!-- no translation found for screenshot_open_in_folder_description (6414208224523034449) -->
-    <skip />
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"ቅጽበታዊ ገጽ ዕይታን በፋይሎች ውስጥ አሳይ"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"የቅጽበታዊ ገፅ ዕይታ ቅድመ-ዕይታ"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"የላይ ወሰን <xliff:g id="PERCENT">%1$d</xliff:g> በመቶ"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"የታች ወሰን <xliff:g id="PERCENT">%1$d</xliff:g> በመቶ"</string>
@@ -234,14 +243,10 @@
     <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"የማያ ቀረጻን በፋይል አስተዳዳሪ ውስጥ ክፈት"</string>
     <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"የማያ ቀረጻን ሰርዝ"</string>
     <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"በዕይታ መተግበሪያ ውስጥ የማያ ቀረጻን ይክፈቱ"</string>
-    <!-- no translation found for screenshot_delete_description (6845188997168251451) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_title (1188666525283994612) -->
-    <skip />
-    <!-- no translation found for screenshot_delete_dialog_content (280984635646204060) -->
-    <skip />
-    <!-- no translation found for screenshot_deleted (1965217053242827255) -->
-    <skip />
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"ቅጽበታዊ ገጽ ዕይታ ሰርዝ"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"ይህ ቅጽበታዊ ገጽ ዕይታ ይሰረዝ?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"ይህን ቅጽበታዊ ገጽ ዕይታ መሰረዝ የምስል ፋይሉን ከመሣሪያዎ ላይ እስከመጨረሻው ይሰርዘዋል።"</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"ቅጽበታዊ ገጽ ዕይታ ተሰርዟል"</string>
     <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"ጠቅታዎች እና ቁልፎችን አሳይ"</string>
     <string name="screen_capture_device_audio" msgid="1537290197773737349">"የመሣሪያ ኦዲዮ"</string>
     <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"ማይክሮፎን"</string>
@@ -276,12 +281,20 @@
     <string name="issuerecord_title" msgid="286627115110121849">"ችግር መመዝገቢያ"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"የአሰራር ችግር አመዘጋገብ"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"ለችግር መሰብሰብ ክፍለ ጊዜ ቀጣይነት ያለው ማሳወቂያ"</string>
+    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
+    <skip />
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"የቀረጻ ችግር"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"አጋራ"</string>
+    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
+    <skip />
     <string name="issuerecord_save_title" msgid="4161043023696751591">"የችግር ምዝገባ ቀምጧል"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"ለመመልከት መታ ያድርጉ"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"የችግር ምዝገባ ማስቀመጥ ላይ ስህተት"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"ችግር ምዝገባ ማስጀመር ላይ ስህተት"</string>
+    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
+    <skip />
+    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
+    <skip />
     <string name="immersive_cling_title" msgid="8372056499315585941">"በሙሉ ገጽ ዕይታ በማየት ላይ"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"ለመውጣት ከማያ ገፅዎ አናት ወደታች ያንሸራትቱ"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"ገባኝ"</string>
@@ -302,8 +315,7 @@
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"የቅኝት ፊት"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"ላክ"</string>
     <string name="cancel" msgid="1089011503403416730">"ይቅር"</string>
-    <!-- no translation found for delete (935459247708791140) -->
-    <skip />
+    <string name="delete" msgid="935459247708791140">"ሰርዝ"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"የመተግበሪያ ዓርማ"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"አረጋግጥ"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"እንደገና ይሞክሩ"</string>
@@ -698,10 +710,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"ምግብር ይምረጡ"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"ምግብር አስወግድ"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"በቦታ የተመረጠ ምግብር"</string>
-    <!-- no translation found for communal_floating_edit_menu_move_previous (2339935675302047879) -->
-    <skip />
-    <!-- no translation found for communal_floating_edit_menu_move_next (3527518858333573393) -->
-    <skip />
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"ምግብርን ወደ ቀዳሚው ቦታ አንቀሳቅስ"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"ምግብርን ወደ ቀጣዩ ቦታ አንቀሳቅስ"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"የማያ ገጽ ቁልፍ ምግብሮች"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"የእርስዎ መሣሪያ ቁልፍ ተቆልፎ ቢሆን እንኳን ማንኛውም ሰው በማያ ገጽ ቁልፍዎ ላይ ምግብሮችን ማየት ይችላል።"</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"ምግብር አትምረጥ"</string>
@@ -1057,6 +1067,8 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ሰዓት}=2{# ሰዓታት}one{# ሰዓት}other{# ሰዓታት}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# ደቂቃ}one{# ደቂቃ}other{# ደቂቃዎች}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ዝቅ የማድረግ ምናሌን ለመክፈት"</string>
+    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
+    <skip />
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ባትሪ ቆጣቢ"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"አዝራር <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"መነሻ"</string>
@@ -1200,8 +1212,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"አቀማመጥን ዳግም ለመደርደር ይጎትቱ"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"አርትዕ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"አቀማመጥ"</string>
-    <!-- no translation found for qs_layout_media_player (4124860926864492767) -->
-    <skip />
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"ሚዲያ አጫዋች"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"የሰቅን አቀማመጥ ለማስተካከል መታ ያድርጉ"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"ክፍልን ለማስቀመጥ መታ ያድርጉ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ሰቆችን ያርትዑ"</string>
@@ -1221,11 +1232,20 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"አነስተኛ ቅድሚያ ያላቸው የማሳወቂያ አዶዎችን አሳይ"</string>
     <string name="other" msgid="429768510980739978">"ሌላ"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"የርዕሱን መጠን ይቀያይሩ"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"ሰቅን አስወግድ"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"ቦታ ሰቅ"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"የምደባ ሁነታን ይቀያይሩ"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"ምርጫን ይቀያይሩ"</string>
+    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
+    <skip />
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"ወደ መጨረሻው ቦታ <xliff:g id="NAME">%1$s</xliff:g> ያክሉ"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"የ<xliff:g id="POSITION">%1$d</xliff:g> አቀማመጥ"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ሰቅ አስቀድሞ ታክሏል"</string>
@@ -1254,18 +1274,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ተቃራኒ ቀለምን ለመጠቀም የሚሆን የቁልፍ ሰሌዳ አቋራጭ ነው። ተቃራኒ ቀለም ብርሃናማ ማያ ገጾችን ወደ ጨለማ ይቀይራል። እንዲሁም ጨለማ ማያ ገጾችን ወደ ብርሃናማ ይቀይራል።"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"የወጡ ቁልፎች የቁልፍ ሰሌዳ አቋራጭ ይብራ?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> የወጡ ቁልፎችን ለመጠቀም የቁልፍ ሰሌዳ አቋራጭ ነው። ይህ የእርስዎን መሣሪያ የተመሳሳይ ቁልፍ በፍጥነት የተደገሙ መጫኖችን ችላ እንዲል ያስችለዋል።"</string>
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_title (3734761081171883978) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_mouse_keys_dialog_content (188026797657205192) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_title (1488513678205948291) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_sticky_keys_dialog_content (7107944831326234201) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_title (3725197302349066499) -->
-    <skip />
-    <!-- no translation found for accessibility_key_gesture_slow_keys_dialog_content (5173667066960930243) -->
-    <skip />
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"የመዳፊት ቁልፎች የቁልፍ ሰሌዳ አቋራጭ ይብራ?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> የመዳፊት ቁልፎችን ለመጠቀም የሚሆን የቁልፍ ሰሌዳ አቋራጭ ነው። ይህ ጠቋሚውን ለመቆጣጠር የቁልፍ ሰሌዳዎን ለመጠቀም ያስችልዎታል።"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"ተጣባቂ ቁልፎች የቁልፍ ሰሌዳ አቋራጭ ይብራ?"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ተጣባቂ ቁልፎችን ለመጠቀም የሚሆን የቁልፍ ሰሌዳ አቋራጭ ነው። ይህ ቁልፎችን በአንድ ላይ ከመያዝ ይልቅ አቋራጮችን ለማግኘት ቁልፎችን አንድ በአንድ እንዲጫኑ ያስችልዎታል።"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"ቀርፋፋ ቁልፎች የቁልፍ ሰሌዳ አቋራጭ ይብራ?"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ቀርፋፋ ቁልፎችን ለመጠቀም የሚሆን የቁልፍ ሰሌዳ አቋራጭ ነው። ይህ አንድ ቁልፍ ከመመዝገቡ በፊት ለምን ያህል ጊዜ መያዝ እንዳለብዎት እንዲለውጡ ያስችልዎታል።"</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> የቁልፍ ሰሌዳ አቋራጭ በርቷል"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> የተደራሽነት ባህሪ የሆነውን <xliff:g id="ID_4">^4</xliff:g> ለመጠቀም የሚሆን የቁልፍ ሰሌዳ አቋራጭ ነው። ይህ ይዘትን ትልቅ ለማድረግ በማያ ገጹ ላይ በፍጥነት ለማጉላት ያስችልዎታል። አንዴ ማጉላት ከበራ በኋላ አጉላን ለማስተካከል <xliff:g id="ID_5">^1</xliff:g>"<annotation id="action_key_icon">"አዶ"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> እና «+» ወይም «-» ይጫኑ።"</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"አቋራጭን አጥፋ"</string>
@@ -1867,8 +1881,7 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"የድባብ ጥቆማዎች አዶ"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"ማሳወቂያዎችን ለመክፈት ከላይ ወደ ግራ ያንሸራትቱ"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"ፈጣን ቅንብሮችን ለመክፈት ከላይ ወደ ቀኝ ያንሸራትቱ"</string>
-    <!-- no translation found for bouncer_username_fallback (7823159498553611743) -->
-    <skip />
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(የተጠቃሚ ስም)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"ተመለስ"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"በመለያ ግባ"</string>
     <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"ተደራሽነት"</string>
@@ -1898,6 +1911,14 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"ካሜራ በሥራ ላይ ነው"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"ማይክሮፎን በሥራ ላይ ነው"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"ካሜራ፣ ማይክሮፎን በሥራ ላይ ናቸው"</string>
+    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
+    <skip />
+    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
+    <skip />
+    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
+    <skip />
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"የቁም ፎቶ ማሳመሪያ"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"ማይክሮፎን"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"ካሜራ"</string>
