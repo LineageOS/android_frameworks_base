@@ -22,6 +22,16 @@ import static android.os.Process.ROOT_UID;
 import static android.os.Process.SHELL_UID;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_LOCKED;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKING;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -32,6 +42,10 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
@@ -81,7 +95,7 @@ public final class MultiuserComplianceLoggerTest {
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
             .mockStatic(SystemProperties.class)
-            .mockStatic(UserManager.class)
+            .spyStatic(UserManager.class)
             .build();
 
     @Rule
@@ -101,6 +115,7 @@ public final class MultiuserComplianceLoggerTest {
 
     @Before
     public void setFixtures() {
+        mockGetSystemProperty("fw.user.max_compliance_entries", 10, 10);
         mLogger = new MultiuserComplianceLogger(mMockContext, mHandler, mInjector);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
@@ -122,6 +137,8 @@ public final class MultiuserComplianceLoggerTest {
                            0 apps called isMainUser()
 
                            0 apps made Context calls on system process without explicit user:
+
+                           0 apps had context storage issues (limit 10/UID):
 
                            0 activities blocked on HSU
 
@@ -146,6 +163,8 @@ public final class MultiuserComplianceLoggerTest {
                            0 apps called isMainUser()
 
                            0 apps made Context calls on system process without explicit user:
+
+                           0 apps had context storage issues (limit 10/UID):
                            """);
     }
 
@@ -409,6 +428,8 @@ public final class MultiuserComplianceLoggerTest {
 
                            0 apps made Context calls on system process without explicit user:
 
+                           0 apps had context storage issues (limit 10/UID):
+
                            2 activities blocked on HSU
                              the.package.of.the.beast/.no.can.do: 2 times
                              life.universe.and.everything/.no.can.do: 2 times
@@ -520,6 +541,8 @@ public final class MultiuserComplianceLoggerTest {
 
                            0 apps made Context calls on system process without explicit user:
 
+                           0 apps had context storage issues (limit 10/UID):
+
                            0 activities blocked on HSU
 
                            0 activities launched on HSU
@@ -572,6 +595,77 @@ public final class MultiuserComplianceLoggerTest {
         }
     }
 
+    @Test
+    public void testLogContextStorageIssues() throws Exception {
+        mockPackageUidAsUser("pkg.files", USER_SYSTEM, 10001);
+        mockPackageUidAsUser("pkg.prefs", USER_SYSTEM, 10002);
+        mockPackagesForUid(10001, new String[]{"pkg.files"});
+        mockPackagesForUid(10002, new String[]{"pkg.prefs"});
+
+        mLogger.logContextIssue(
+                CONTEXT_ISSUE_STORAGE_ACCESS_FILES, USER_LOCK_LOGGING_STATUS_LOCKED,
+                USER_SYSTEM, "pkg.files", "FilesCaller:10");
+        mLogger.logContextIssue(
+                CONTEXT_ISSUE_STORAGE_ACCESS_PREFS, USER_LOCK_LOGGING_STATUS_UNLOCKED,
+                USER_SYSTEM, "pkg.prefs", "PrefsCaller:20");
+
+        assertPendingMessagesAndFlushHandler(2);
+
+        expect.withMessage("dump() after logging context storage issues")
+                .that(dump(mLogger))
+                .contains("""
+                           2 apps had context storage issues (limit 10/UID):
+                             UID 10001 (pkg.files) (1 issues):
+                               [pkg=pkg.files, userId=0, lockState=LOCKED, issueType=STORAGE_ACCESS_FILES, caller=FilesCaller:10]
+                             UID 10002 (pkg.prefs) (1 issues):
+                               [pkg=pkg.prefs, userId=0, lockState=UNLOCKED, issueType=STORAGE_ACCESS_PREFS, caller=PrefsCaller:20]
+                           """);
+    }
+
+    @Test
+    public void testLogContextStorageIssues_limitReached() throws Exception {
+        mockGetSystemProperty("fw.user.max_compliance_entries", 10, 2); // Stub to 2!
+        MultiuserComplianceLogger limitedLogger = new MultiuserComplianceLogger(
+                mMockContext, mHandler, mInjector);
+
+        mockPackageUidAsUser("pkg.files", USER_SYSTEM, 10001);
+        mockPackagesForUid(10001, new String[]{"pkg.files"});
+
+        // Log 3 different issues for same UID
+        limitedLogger.logContextIssue(
+                CONTEXT_ISSUE_STORAGE_ACCESS_FILES, USER_LOCK_LOGGING_STATUS_LOCKED,
+                USER_SYSTEM, "pkg.files", "Caller:1");
+        limitedLogger.logContextIssue(
+                CONTEXT_ISSUE_STORAGE_ACCESS_PREFS, USER_LOCK_LOGGING_STATUS_LOCKED,
+                USER_SYSTEM, "pkg.files", "Caller:2");
+        limitedLogger.logContextIssue(
+                CONTEXT_ISSUE_STORAGE_ACCESS_CACHE, USER_LOCK_LOGGING_STATUS_LOCKED,
+                USER_SYSTEM, "pkg.files", "Caller:3"); // This should be discarded
+
+        assertPendingMessagesAndFlushHandler(3);
+
+        String dumpOutput = dump(limitedLogger);
+        expect.withMessage("dump()").that(dumpOutput).contains("UID 10001 (pkg.files) (2 issues):");
+        expect.withMessage("dump()").that(dumpOutput).contains("issueType=STORAGE_ACCESS_FILES");
+        expect.withMessage("dump()").that(dumpOutput).contains("issueType=STORAGE_ACCESS_PREFS");
+        expect.withMessage("dump()").that(dumpOutput).doesNotContain("issueType=STORAGE_ACCESS_CACHE");
+    }
+
+    @Test
+    public void testContextStorageIssues_equalsHashcode() {
+        var issue1 = new MultiuserComplianceLogger.ContextStorageIssue(
+                1, 2, 3, "pkg", "caller");
+        var issue2 = new MultiuserComplianceLogger.ContextStorageIssue(
+                1, 2, 3, "pkg", "caller");
+        var issue3 = new MultiuserComplianceLogger.ContextStorageIssue(
+                2, 2, 3, "pkg", "caller");
+
+        new EqualsTester()
+                .addEqualityGroup(issue1, issue2)
+                .addEqualityGroup(issue3)
+                .testEquals();
+    }
+
     private String dump(MultiuserComplianceLogger logger) {
         try {
             try (StringWriter sw = new StringWriter()) {
@@ -620,6 +714,10 @@ public final class MultiuserComplianceLoggerTest {
                 overrideGroupKey, postTime);
     }
 
+    private void mockPackageUidAsUser(String pkg, int userId, int uid) throws Exception {
+        when(mMockPackageManager.getPackageUidAsUser(eq(pkg), eq(userId))).thenReturn(uid);
+    }
+
     private static void mockGetSystemProperty(String name, boolean defaultValue,
             boolean mockedValue) {
         doAnswer(inv -> {
@@ -627,6 +725,15 @@ public final class MultiuserComplianceLoggerTest {
                     + mockedValue);
             return mockedValue;
         }).when(() -> SystemProperties.getBoolean(name, defaultValue));
+    }
+
+    private static void mockGetSystemProperty(String name, int defaultValue,
+            int mockedValue) {
+        doAnswer(inv -> {
+            Log.d(TAG, "SystemProperties.getInt(" + name + ", " + defaultValue + "): returning "
+                    + mockedValue);
+            return mockedValue;
+        }).when(() -> SystemProperties.getInt(name, defaultValue));
     }
 
     private static void mockSetPropertyShowTitle(boolean value) {
