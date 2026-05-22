@@ -16,6 +16,7 @@
 package com.android.hoststubgen.filters
 
 import com.android.hoststubgen.asm.ClassNodes
+import com.android.hoststubgen.asm.getDirectOuterClass
 
 /**
  * This is used as the second last fallback filter. This filter propagates the class-wide policy
@@ -36,19 +37,6 @@ class ClassWidePolicyPropagatingFilter(
      * So before getting the class policy on a nonexistent class, which may cause an
      * incorrect result, we make sure the class actually exists.
      */
-    private fun getDirectOuterClass(className: String): String? {
-        var currentClass = className
-        while (true) {
-            val pos = currentClass.lastIndexOf('$')
-            if (pos < 0) {
-                return null
-            }
-            currentClass = currentClass.substring(0, pos)
-            if (classes.hasClass(currentClass)) {
-                return currentClass
-            }
-        }
-    }
 
     private fun getClassWidePolicy(
         className: String,
@@ -70,7 +58,7 @@ class ClassWidePolicyPropagatingFilter(
     override fun getPolicyForClass(className: String): FilterPolicyWithReason {
         // If the class name is `a.b.c.A$B$C`, then we try to get the class wide policy
         // from a.b.c.A$B$C, then a.b.c.A$B, and then a.b.c.A, recursively
-        return getDirectOuterClass(className)?.let { getClassWidePolicy(it) }
+        return classes.getDirectOuterClass(className)?.let { getClassWidePolicy(it) }
             ?: super.getPolicyForClass(className)
     }
 

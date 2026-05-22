@@ -105,4 +105,12 @@ abstract class DelegatingFilter(
             className, methodName, descriptor
         )
     }
+
+    override fun shouldMethodCallEnterExitLog(
+        className: String,
+        methodName: String,
+        descriptor: String,
+    ): Boolean {
+        return fallback.shouldMethodCallEnterExitLog(className, methodName, descriptor)
+    }
 }

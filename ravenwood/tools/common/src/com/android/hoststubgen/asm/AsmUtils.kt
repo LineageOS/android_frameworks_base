@@ -608,3 +608,31 @@ data class FrameInfo(
     var numStack: Int,
     var stack: Array<out Any?>?
 )
+
+/**
+ * Get the direct outer class name of a given class name, if it exists in ClassNodes.
+ */
+fun ClassNodes.getDirectOuterClass(className: String): String? {
+    var currentClass = className
+    while (true) {
+        val pos = currentClass.lastIndexOf('$')
+        if (pos < 0) {
+            return null
+        }
+        currentClass = currentClass.substring(0, pos)
+        if (this.hasClass(currentClass)) {
+            return currentClass
+        }
+    }
+}
+
+/**
+ * Return true if a method (by name and descriptor) is a standard Object method.
+ */
+fun isObjectMethod(name: String, descriptor: String): Boolean {
+    return (name == "toString" && descriptor == "()Ljava/lang/String;") ||
+            (name == "equals" && descriptor == "(Ljava/lang/Object;)Z") ||
+            (name == "hashCode" && descriptor == "()I") ||
+            (name == "clone" && descriptor == "()Ljava/lang/Object;") ||
+            (name == "finalize" && descriptor == "()V")
+}

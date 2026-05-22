@@ -31,6 +31,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
+@SuppressWarnings({"ReturnValueIgnored", "EnumOrdinal", "SelfEquals", "UnusedVariable"})
 public class TinyFrameworkClassTest {
     @Rule
     public ExpectedException thrown = ExpectedException.none();
@@ -360,5 +361,102 @@ public class TinyFrameworkClassTest {
     public void testConstructorCallReplace() throws Exception {
         assertThat(TinyFrameworkMethodCallReplace.constructorReplaceTester(5).i)
                 .isEqualTo(6);
+    }
+
+    @Test
+    public void testMethodLogging() {
+        TinyFrameworkLogger.sEvents = new ArrayList<>();
+        try {
+            // 1. Test class-wide logging
+            TinyFrameworkLoggingClass c1 = new TinyFrameworkLoggingClass();
+            c1.methodA();
+            assertThat(c1.methodB(5)).isEqualTo(5);
+
+            // Verify c1 methods logged correctly
+            // Note: constructors are skipped, toString/equals/hashCode are skipped.
+            // enter, exit for methodA, enter, exit for methodB
+            assertThat(TinyFrameworkLogger.sEvents).hasSize(4);
+
+            var e1 = TinyFrameworkLogger.sEvents.get(0);
+            assertThat(e1.type).isEqualTo("enter");
+            assertThat(e1.clazz).isEqualTo(TinyFrameworkLoggingClass.class);
+            assertThat(e1.obj).isEqualTo(c1);
+            assertThat(e1.method).isEqualTo("methodA");
+            assertThat(e1.methodDesc).isEqualTo("()V");
+            assertThat(e1.args).isEmpty();
+
+            var e2 = TinyFrameworkLogger.sEvents.get(1);
+            assertThat(e2.type).isEqualTo("exit");
+            assertThat(e2.clazz).isEqualTo(TinyFrameworkLoggingClass.class);
+            assertThat(e2.obj).isEqualTo(c1);
+            assertThat(e2.method).isEqualTo("methodA");
+            assertThat(e2.methodDesc).isEqualTo("()V");
+            assertThat(e2.ret).isNull();
+
+            var e3 = TinyFrameworkLogger.sEvents.get(2);
+            assertThat(e3.type).isEqualTo("enter");
+            assertThat(e3.clazz).isEqualTo(TinyFrameworkLoggingClass.class);
+            assertThat(e3.obj).isEqualTo(c1);
+            assertThat(e3.method).isEqualTo("methodB");
+            assertThat(e3.methodDesc).isEqualTo("(I)I");
+            assertThat(java.util.Arrays.asList(e3.args)).containsExactly(5);
+
+            var e4 = TinyFrameworkLogger.sEvents.get(3);
+            assertThat(e4.type).isEqualTo("exit");
+            assertThat(e4.clazz).isEqualTo(TinyFrameworkLoggingClass.class);
+            assertThat(e4.obj).isEqualTo(c1);
+            assertThat(e4.method).isEqualTo("methodB");
+            assertThat(e4.methodDesc).isEqualTo("(I)I");
+            assertThat(e4.ret).isEqualTo(5);
+
+            // Clear events for next check
+            TinyFrameworkLogger.sEvents.clear();
+
+            // 2. Verify toString, equals, hashCode are skipped from logging!
+            c1.toString();
+            c1.hashCode();
+            c1.equals(c1);
+            assertThat(TinyFrameworkLogger.sEvents).isEmpty();
+
+            // 3. Test method-specific logging
+            TinyFrameworkLoggingMethodClass c2 = new TinyFrameworkLoggingMethodClass();
+            c2.loggedMethod();
+            c2.unloggedMethod();
+
+            // Only loggedMethod should trigger hooks!
+            assertThat(TinyFrameworkLogger.sEvents).hasSize(2); // enter, exit for loggedMethod
+
+            var e5 = TinyFrameworkLogger.sEvents.get(0);
+            assertThat(e5.type).isEqualTo("enter");
+            assertThat(e5.clazz).isEqualTo(TinyFrameworkLoggingMethodClass.class);
+            assertThat(e5.obj).isEqualTo(c2);
+            assertThat(e5.method).isEqualTo("loggedMethod");
+
+            var e6 = TinyFrameworkLogger.sEvents.get(1);
+            assertThat(e6.type).isEqualTo("exit");
+            assertThat(e6.clazz).isEqualTo(TinyFrameworkLoggingMethodClass.class);
+            assertThat(e6.obj).isEqualTo(c2);
+            assertThat(e6.method).isEqualTo("loggedMethod");
+
+            // Clear events for next check
+            TinyFrameworkLogger.sEvents.clear();
+
+            // 4. Test package-wide logging
+            com.android.hoststubgen.test.tinyframework.logtest.TinyFrameworkLoggingPackageClass c3 =
+                    new com.android.hoststubgen.test.tinyframework.logtest.
+                        TinyFrameworkLoggingPackageClass();
+            c3.packageMethod();
+
+            assertThat(TinyFrameworkLogger.sEvents).hasSize(2); // enter, exit for packageMethod
+            var e7 = TinyFrameworkLogger.sEvents.get(0);
+            assertThat(e7.type).isEqualTo("enter");
+            assertThat(e7.clazz).isEqualTo(com.android.hoststubgen.test.tinyframework.logtest.
+                    TinyFrameworkLoggingPackageClass.class);
+            assertThat(e7.obj).isEqualTo(c3);
+            assertThat(e7.method).isEqualTo("packageMethod");
+
+        } finally {
+            TinyFrameworkLogger.sEvents = null;
+        }
     }
 }

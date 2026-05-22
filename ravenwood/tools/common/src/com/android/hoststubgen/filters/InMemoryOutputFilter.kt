@@ -17,6 +17,7 @@ package com.android.hoststubgen.filters
 
 import com.android.hoststubgen.addNonNullElement
 import com.android.hoststubgen.asm.ClassNodes
+import com.android.hoststubgen.asm.getDirectOuterClass
 import com.android.hoststubgen.asm.toHumanReadableClassName
 import com.android.hoststubgen.asm.toHumanReadableMethodName
 import com.android.hoststubgen.asm.toJvmClassName
@@ -116,12 +117,21 @@ class InMemoryOutputFilter(
     private val mMethodCallReplaceSpecs = mutableListOf<MethodCallReplaceSpec>()
     private val mTypeRenameSpecs = mutableListOf<TypeRenameSpec>()
     private val mPackagePolicies = PackagePolicyTrie()
+    private val mMethodEnterExitLogClasses = mutableSetOf<String>()
+    private val mMethodEnterExitLogMethods = mutableSetOf<String>()
+    private val mPackageLogPolicies = PackageLogTrie()
 
     // We want to pick the most specific filter for a package name.
     // Since any package with a matching prefix is a valid match, we can use a prefix tree
     // to help us find the nearest matching filter.
     private class PackagePolicyTrie : Trie<String, String, FilterPolicyWithReason>() {
         // Split package name into individual component
+        override fun splitToComponents(key: String): Iterator<String> {
+            return key.split('.').iterator()
+        }
+    }
+
+    private class PackageLogTrie : Trie<String, String, Boolean>() {
         override fun splitToComponents(key: String): Iterator<String> {
             return key.split('.').iterator()
         }
@@ -346,5 +356,50 @@ class InMemoryOutputFilter(
 
     fun setRemapTypeSpec(spec: TypeRenameSpec) {
         mTypeRenameSpecs.add(spec)
+    }
+
+    fun setMethodCallEnterExitLogClass(className: String) {
+        checkClass(className)
+        mMethodEnterExitLogClasses.add(getClassKey(className))
+    }
+
+    fun setMethodCallEnterExitLogMethod(className: String, methodName: String, descriptor: String) {
+        checkMethod(className, methodName, descriptor)
+        mMethodEnterExitLogMethods.add(getMethodKey(className, methodName, descriptor))
+    }
+
+    fun setMethodCallEnterExitLogPackage(packageName: String) {
+        mPackageLogPolicies[getPackageKey(packageName)] = true
+    }
+
+    override fun shouldMethodCallEnterExitLog(
+        className: String,
+        methodName: String,
+        descriptor: String,
+    ): Boolean {
+        // 1. Check per-method policy first
+        if (mMethodEnterExitLogMethods.contains(getMethodKey(className, methodName, descriptor)) ||
+            mMethodEnterExitLogMethods.contains(getMethodKey(className, methodName, "*"))
+        ) {
+            return true
+        }
+
+        // 2. Check class-wide policy (recursively for outer classes)
+        var currentClass: String? = getClassKey(className)
+        while (currentClass != null) {
+            if (mMethodEnterExitLogClasses.contains(currentClass)) {
+                return true
+            }
+            currentClass = classes.getDirectOuterClass(currentClass)
+        }
+
+        // 3. Check package-wide policy
+        val packageKey = getPackageKeyFromClass(className)
+        if (mPackageLogPolicies[packageKey] == true) {
+            return true
+        }
+
+        // 4. Fallback
+        return super.shouldMethodCallEnterExitLog(className, methodName, descriptor)
     }
 }

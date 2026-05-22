@@ -88,6 +88,7 @@ data class TypeRenameSpec(
 interface PolicyFileProcessor {
     /** "package" directive. */
     fun onPackage(name: String, policy: FilterPolicyWithReason)
+    fun onPackageLog(packageName: String)
 
     /** "rename" directive. */
     fun onRename(pattern: Pattern, prefix: String)
@@ -101,6 +102,7 @@ interface PolicyFileProcessor {
     fun onRedirectionClass(fromClassName: String, toClassName: String)
     fun onClassLoadHook(className: String, callback: String)
     fun onSpecialClassPolicy(type: SpecialClass, policy: FilterPolicyWithReason)
+    fun onClassLog(className: String)
 
     /** "field" directive. */
     fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason)
@@ -124,6 +126,11 @@ interface PolicyFileProcessor {
         methodName: String,
         methodDesc: String,
         replaceSpec: MethodCallReplaceSpec,
+    )
+    fun onMethodLog(
+        className: String,
+        methodName: String,
+        descriptor: String,
     )
 }
 
@@ -186,6 +193,10 @@ class TextFileFilterPolicyBuilder(
             imf.setPolicyForPackage(name, policy)
         }
 
+        override fun onPackageLog(packageName: String) {
+            imf.setMethodCallEnterExitLogPackage(packageName)
+        }
+
         override fun onRename(pattern: Pattern, prefix: String) {
             imf.setRemapTypeSpec(TypeRenameSpec(pattern, prefix))
         }
@@ -219,6 +230,10 @@ class TextFileFilterPolicyBuilder(
 
         override fun onClassLoadHook(className: String, callback: String) {
             imf.setClassLoadHook(className, callback)
+        }
+
+        override fun onClassLog(className: String) {
+            imf.setMethodCallEnterExitLogClass(className)
         }
 
         override fun onSpecialClassPolicy(
@@ -297,6 +312,14 @@ class TextFileFilterPolicyBuilder(
                 FilterPolicy.Keep.withReason(
                     reason("out-class-replace-from", parser.currentInlineComment)))
             imf.setMethodCallReplaceSpec(replaceSpec)
+        }
+
+        override fun onMethodLog(
+            className: String,
+            methodName: String,
+            descriptor: String,
+        ) {
+            imf.setMethodCallEnterExitLogMethod(className, methodName, descriptor)
         }
     }
 }
@@ -464,6 +487,10 @@ class TextFileFilterPolicyParser {
         }
         val name = fields[1]
         val rawPolicy = fields[2]
+        if (rawPolicy.lowercase() == "log") {
+            processor.onPackageLog(name)
+            return
+        }
         if (resolveExtendingClass(name) != null) {
             throw ParseException("Package can't be a super class type")
         }
@@ -525,6 +552,16 @@ class TextFileFilterPolicyParser {
             currentClassName = className
             processor.onClassStart(className)
             processor.onClassLoadHook(className, callback)
+        } else if (rawPolicy.lowercase() == "log") {
+            if (classType != SpecialClass.NotSpecial) {
+                throw ParseException("Special class can't have a log policy")
+            }
+            if (superClass != null) {
+                throw ParseException("Subclass directive does not support 'log' policy")
+            }
+            currentClassName = className
+            processor.onClassStart(className)
+            processor.onClassLog(className)
         } else {
             // Special case: if it's a class directive with no policy, then it encloses
             // members, but we don't apply any policy to the class itself.
@@ -649,6 +686,11 @@ class TextFileFilterPolicyParser {
         } else {
             signature = fields[2]
             rawPolicy = fields[3]
+        }
+
+        if (rawPolicy.lowercase() == "log") {
+            processor.onMethodLog(currentClassName!!, methodName, signature)
+            return
         }
 
         val policy = parsePolicy(rawPolicy)
