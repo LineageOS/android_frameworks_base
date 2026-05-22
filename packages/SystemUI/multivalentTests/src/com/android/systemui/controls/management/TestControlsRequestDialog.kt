@@ -18,11 +18,20 @@ package com.android.systemui.controls.management
 
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import java.util.concurrent.Executor
 
 class TestControlsRequestDialog(
     mainExecutor: Executor,
     controller: ControlsController,
     userTracker: UserTracker,
-    listingController: ControlsListingController
-) : ControlsRequestDialog(mainExecutor, controller, userTracker, listingController)
+    listingController: ControlsListingController,
+    dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
+) :
+    ControlsRequestDialog(
+        mainExecutor,
+        controller,
+        userTracker,
+        listingController,
+        dismissReceiverFactory,
+    )

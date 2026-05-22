@@ -23,14 +23,15 @@ import android.database.ContentObserver
 import android.provider.Settings.Secure.LOCKSCREEN_ALLOW_TRIVIAL_CONTROLS
 import android.provider.Settings.Secure.LOCKSCREEN_SHOW_CONTROLS
 import android.testing.TestableLooper
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.controls.settings.ControlsSettingsDialogManager.Companion.PREFS_SETTINGS_DIALOG_ATTEMPTS
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.policy.DeviceControlsControllerImpl
 import com.android.systemui.util.FakeSharedPreferences
 import com.android.systemui.util.TestableAlertDialog
@@ -67,6 +68,8 @@ class ControlsSettingsDialogManagerImplTest : SysuiTestCase() {
     @Mock private lateinit var userTracker: UserTracker
     @Mock private lateinit var activityStarter: ActivityStarter
     @Mock private lateinit var completedRunnable: () -> Unit
+    @Mock private lateinit var dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory
+    @Mock private lateinit var dismissReceiver: SystemUIDialog.DismissReceiver
 
     private lateinit var controlsSettingsRepository: FakeControlsSettingsRepository
     private lateinit var sharedPreferences: FakeSharedPreferences
@@ -90,13 +93,15 @@ class ControlsSettingsDialogManagerImplTest : SysuiTestCase() {
                 userFileManager.getSharedPreferences(
                     eq(DeviceControlsControllerImpl.PREFS_CONTROLS_FILE),
                     anyInt(),
-                    anyInt()
+                    anyInt(),
                 )
             )
             .thenReturn(sharedPreferences)
 
         `when`(activityStarter.dismissKeyguardThenExecute(any(), nullable(), anyBoolean()))
             .thenAnswer { (it.arguments[0] as ActivityStarter.OnDismissAction).onDismiss() }
+
+        `when`(dismissReceiverFactory.create(any(), anyBoolean())).thenReturn(dismissReceiver)
 
         attachRepositoryToSettings()
         underTest =
@@ -105,7 +110,8 @@ class ControlsSettingsDialogManagerImplTest : SysuiTestCase() {
                 userFileManager,
                 controlsSettingsRepository,
                 userTracker,
-                activityStarter
+                activityStarter,
+                dismissReceiverFactory,
             ) { context, _ ->
                 TestableAlertDialog(context).also { dialog = it }
             }
@@ -354,7 +360,7 @@ class ControlsSettingsDialogManagerImplTest : SysuiTestCase() {
                         secureSettings.getBool(SETTING_SHOW, false)
                     )
                 }
-            }
+            },
         )
 
         secureSettings.registerContentObserverSync(
@@ -365,7 +371,7 @@ class ControlsSettingsDialogManagerImplTest : SysuiTestCase() {
                         secureSettings.getBool(SETTING_ACTION, false)
                     )
                 }
-            }
+            },
         )
     }
 

@@ -37,6 +37,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
 import com.android.systemui.settings.userTracker
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.keyguardStateController
 import org.mockito.kotlin.mock
 
@@ -63,5 +64,6 @@ var Kosmos.keyguardQuickAffordanceInteractor by Fixture {
         appContext = applicationContext,
         sceneInteractor = { sceneInteractor },
         msdlPlayer = { msdlPlayer },
+        dismissReceiverFactory = systemUIDialogDismissReceiverFactory,
     )
 }

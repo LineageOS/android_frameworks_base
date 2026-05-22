@@ -95,6 +95,8 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
     @Mock
     private SystemUIDialog.Factory mSystemUIDialogFactory;
     @Mock
+    private SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
+    @Mock
     private SystemUIDialog mSystemUIDialog;
     @Mock
     private Window mWindow;
@@ -136,6 +138,8 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
     @Before
     public void setUp() {
         MockitoAnnotations.openMocks(this);
+        when(mDismissReceiverFactory.create(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(mock(SystemUIDialog.DismissReceiver.class));
 
         when(mRetailModeInteractor.isInRetailMode()).thenReturn(false);
         doReturn(mTelephonyManager).when(mTelephonyManager).createForSubscriptionId(anyInt());
@@ -182,6 +186,7 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
                 mKeyguard,
                 mSystemUIDialogFactory,
                 new FakeShadeDialogContextInteractor(mContext),
+                mDismissReceiverFactory,
                 mKosmos.getShadeModeInteractor(),
                 mRetailModeInteractor,
                 mKosmos.getFakeUserRepository(),
@@ -1016,6 +1021,7 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
                 mKeyguard,
                 mSystemUIDialogFactory,
                 new FakeShadeDialogContextInteractor(mContext),
+                mDismissReceiverFactory,
                 mKosmos.getShadeModeInteractor(),
                 mRetailModeInteractor,
                 mKosmos.getFakeUserRepository(),

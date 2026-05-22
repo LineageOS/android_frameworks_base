@@ -54,6 +54,7 @@ import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState
 import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
@@ -130,8 +131,9 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private val troubleshootingRepository = mock<TroubleshootingRepository>()
     private val troubleshootingViewModel =
         spy(TroubleshootingViewModel(repository = troubleshootingRepository))
-    private val troubleshootingViewModelFactory =
-        TroubleshootingViewModel.Factory { troubleshootingViewModel }
+    private val troubleshootingViewModelFactory = TroubleshootingViewModel.Factory {
+        troubleshootingViewModel
+    }
     private lateinit var emptyContentDescription: String
 
     @Before
@@ -194,6 +196,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
 
         internetDetailsContentManager.bind(contentView, null, testScope)
@@ -1117,6 +1120,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         internetDetailsContentManager.bind(contentView, null, testScope)
         mobileToggleSwitch = contentView.requireViewById(R.id.mobile_toggle)
@@ -1149,6 +1153,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         internetDetailsContentManager.bind(contentView, null, testScope)
         whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId).thenReturn(1)

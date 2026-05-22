@@ -56,6 +56,7 @@ import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.FakeSharedPreferences
@@ -331,68 +332,66 @@ class KeyguardQuickAffordanceInteractorSceneContainerTest : SysuiTestCase() {
                 accessibilityInteractor = kosmos.accessibilityInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
                 msdlPlayer = { kosmos.msdlPlayer },
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
     }
 
     @Test
-    fun onQuickAffordanceTriggered() =
-        testScope.runTest {
-            val key = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
-            setUpMocks(
-                needStrongAuthAfterBoot = needStrongAuthAfterBoot,
-                keyguardIsUnlocked = keyguardIsUnlocked,
-            )
+    fun onQuickAffordanceTriggered() = testScope.runTest {
+        val key = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
+        setUpMocks(
+            needStrongAuthAfterBoot = needStrongAuthAfterBoot,
+            keyguardIsUnlocked = keyguardIsUnlocked,
+        )
 
-            homeControls.setState(
-                lockScreenState =
-                    KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                        icon =
-                            Icon.Resource(
-                                resId = 0,
-                                contentDescription =
-                                    ContentDescription.Resource(
-                                        res = CONTENT_DESCRIPTION_RESOURCE_ID
-                                    ),
-                            )
-                    )
-            )
-            homeControls.onTriggeredResult =
-                if (startActivity) {
-                    KeyguardQuickAffordanceConfig.OnTriggeredResult.StartActivity(
-                        intent = INTENT,
-                        canShowWhileLocked = canShowWhileLocked,
-                    )
-                } else {
-                    KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false)
-                }
-
-            underTest.onQuickAffordanceTriggered(
-                configKey = "${KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId()}::$key",
-                expandable = expandable,
-                slotId = "",
-            )
-
+        homeControls.setState(
+            lockScreenState =
+                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                    icon =
+                        Icon.Resource(
+                            resId = 0,
+                            contentDescription =
+                                ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID),
+                        )
+                )
+        )
+        homeControls.onTriggeredResult =
             if (startActivity) {
-                if (needsToUnlockFirst) {
-                    verify(activityStarter)
-                        .postStartActivityDismissingKeyguard(
-                            any(),
-                            /* delay= */ eq(0),
-                            same(animationController),
-                        )
-                } else {
-                    verify(activityStarter)
-                        .startActivity(
-                            any(),
-                            /* dismissShade= */ eq(true),
-                            same(animationController),
-                            /* showOverLockscreenWhenLocked= */ eq(true),
-                        )
-                }
+                KeyguardQuickAffordanceConfig.OnTriggeredResult.StartActivity(
+                    intent = INTENT,
+                    canShowWhileLocked = canShowWhileLocked,
+                )
             } else {
-                verifyNoMoreInteractions(activityStarter)
+                KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(false)
             }
+
+        underTest.onQuickAffordanceTriggered(
+            configKey = "${KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId()}::$key",
+            expandable = expandable,
+            slotId = "",
+        )
+
+        if (startActivity) {
+            if (needsToUnlockFirst) {
+                verify(activityStarter)
+                    .postStartActivityDismissingKeyguard(
+                        any(),
+                        /* delay= */ eq(0),
+                        same(animationController),
+                    )
+            } else {
+                verify(activityStarter)
+                    .startActivity(
+                        any(),
+                        /* dismissShade= */ eq(true),
+                        same(animationController),
+                        /* showOverLockscreenWhenLocked= */ eq(true),
+                    )
+            }
+        } else {
+            verifyNoMoreInteractions(activityStarter)
         }
+    }
 
     private fun setUpMocks(
         needStrongAuthAfterBoot: Boolean = true,

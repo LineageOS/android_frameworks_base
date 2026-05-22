@@ -91,6 +91,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
     private boolean mHotspotConnected;
     private final CastDetailsViewModel.Factory mCastDetailsViewModelFactory;
     private final DialogCreator mDialogCreator;
+    private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
 
     @Inject
     public CastTile(
@@ -111,7 +112,8 @@ public class CastTile extends QSTileImpl<BooleanState> {
             TileJavaAdapter javaAdapter,
             ShadeDialogContextInteractor shadeDialogContextInteractor,
             CastDetailsViewModel.Factory castDetailsViewModelFactory,
-            DialogCreator dialogCreator
+            DialogCreator dialogCreator,
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
@@ -122,6 +124,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
         mShadeDialogContextInteractor = shadeDialogContextInteractor;
         mCastDetailsViewModelFactory = castDetailsViewModelFactory;
         mDialogCreator = dialogCreator;
+        mDismissReceiverFactory = dismissReceiverFactory;
         mController.observe(this, mCallback);
         mKeyguard.observe(this, mCallback);
         mJavaAdapter.bind(
@@ -277,7 +280,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
                     }, R.style.Theme_SystemUI_Dialog_Cast, false /* showProgressBarWhenEmpty */);
             holder.init(dialog);
             SystemUIDialog.setShowForAllUsers(dialog, true);
-            SystemUIDialog.registerDismissListener(dialog);
+            SystemUIDialog.registerDismissListener(dialog, mDismissReceiverFactory);
             SystemUIDialog.setWindowOnTop(dialog, mKeyguard.isShowing());
             SystemUIDialog.setDialogSize(dialog);
             SystemUIDialog.resetElevation(dialog);

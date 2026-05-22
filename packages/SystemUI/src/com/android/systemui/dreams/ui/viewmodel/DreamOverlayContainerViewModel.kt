@@ -49,6 +49,7 @@ constructor(
     edgeSwipeViewModelFactory: DreamEdgeSwipeViewModel.Factory,
     private val powerInteractor: PowerInteractor,
     private val accessibilityInteractor: AccessibilityInteractor,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
     companion object {
         private const val TAG = "DreamOverlayContainerViewModel"
@@ -93,7 +94,7 @@ constructor(
                     setOnShowListener {
                         dreamOcclusionInteractor.setDreamSwitcherDialogShowing(true)
                     }
-                    registerDismissListener(this) {
+                    registerDismissListener(this, dismissReceiverFactory) {
                         dreamOcclusionInteractor.setDreamSwitcherDialogShowing(false)
                         currentDialog = null
                     }

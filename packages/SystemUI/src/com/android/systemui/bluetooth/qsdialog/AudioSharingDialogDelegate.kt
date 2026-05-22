@@ -19,6 +19,7 @@ package com.android.systemui.bluetooth.qsdialog
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.systemui.bluetooth.ui.viewModel.AudioSharingDialogState
@@ -30,7 +31,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 class AudioSharingDialogDelegate
 @AssistedInject
@@ -40,6 +40,7 @@ constructor(
     private val viewModelFactory: AudioSharingDialogViewModel.Factory,
     private val sysuiDialogFactory: SystemUIDialog.Factory,
     private val uiEventLogger: UiEventLogger,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : SystemUIDialog.Delegate {
 
     override fun createDialog(): SystemUIDialog = sysuiDialogFactory.create(this)
@@ -50,36 +51,35 @@ constructor(
             val subtitleTextView = requireViewById<TextView>(R.id.subtitle)
             val shareAudioButton = requireViewById<TextView>(R.id.share_audio_button)
             val switchActiveButton = requireViewById<Button>(R.id.switch_active_button)
-            val job =
-                coroutineScope.launch {
-                    val viewModel = viewModelFactory.create(cachedBluetoothDevice, this)
-                    viewModel.dialogState.collect {
-                        when (it) {
-                            is AudioSharingDialogState.Hide -> dialog.dismiss()
-                            is AudioSharingDialogState.Show -> {
-                                subtitleTextView.text = it.subtitle
-                                switchActiveButton.text = it.switchButtonText
-                                switchActiveButton.setOnClickListener {
-                                    viewModel.switchActiveClicked()
-                                    uiEventLogger.log(
-                                        BluetoothTileDialogUiEvent
-                                            .AUDIO_SHARING_DIALOG_SWITCH_ACTIVE_CLICKED
-                                    )
-                                    dialog.dismiss()
-                                }
-                                shareAudioButton.setOnClickListener {
-                                    viewModel.shareAudioClicked()
-                                    uiEventLogger.log(
-                                        BluetoothTileDialogUiEvent
-                                            .AUDIO_SHARING_DIALOG_SHARE_AUDIO_CLICKED
-                                    )
-                                    dialog.dismiss()
-                                }
+            val job = coroutineScope.launch {
+                val viewModel = viewModelFactory.create(cachedBluetoothDevice, this)
+                viewModel.dialogState.collect {
+                    when (it) {
+                        is AudioSharingDialogState.Hide -> dialog.dismiss()
+                        is AudioSharingDialogState.Show -> {
+                            subtitleTextView.text = it.subtitle
+                            switchActiveButton.text = it.switchButtonText
+                            switchActiveButton.setOnClickListener {
+                                viewModel.switchActiveClicked()
+                                uiEventLogger.log(
+                                    BluetoothTileDialogUiEvent
+                                        .AUDIO_SHARING_DIALOG_SWITCH_ACTIVE_CLICKED
+                                )
+                                dialog.dismiss()
+                            }
+                            shareAudioButton.setOnClickListener {
+                                viewModel.shareAudioClicked()
+                                uiEventLogger.log(
+                                    BluetoothTileDialogUiEvent
+                                        .AUDIO_SHARING_DIALOG_SHARE_AUDIO_CLICKED
+                                )
+                                dialog.dismiss()
                             }
                         }
                     }
                 }
-            SystemUIDialog.registerDismissListener(dialog) { job.cancel() }
+            }
+            SystemUIDialog.registerDismissListener(dialog, dismissReceiverFactory) { job.cancel() }
         }
     }
 

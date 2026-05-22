@@ -68,6 +68,7 @@ import com.android.systemui.shade.cameraLauncher
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.FakeSharedPreferences
@@ -218,6 +219,7 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
                 accessibilityInteractor = accessibilityInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
                 msdlPlayer = { msdlPlayer },
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         kosmos.keyguardQuickAffordanceInteractor = underTest
 
@@ -228,141 +230,120 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun quickAffordance_bottomStartAffordanceIsVisible() =
-        testScope.runTest {
-            val configKey = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                    icon = ICON,
-                    activationState = ActivationState.Active,
-                )
+    fun quickAffordance_bottomStartAffordanceIsVisible() = testScope.runTest {
+        val configKey = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
+        homeControls.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                icon = ICON,
+                activationState = ActivationState.Active,
+            )
+        )
+
+        val collectedValue =
+            collectLastValue(
+                underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
             )
 
-            val collectedValue =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
-                )
-
-            assertThat(collectedValue())
-                .isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
-            val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
-            assertThat(visibleModel.configKey)
-                .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START}::$configKey")
-            assertThat(visibleModel.icon).isEqualTo(ICON)
-            assertThat(visibleModel.icon.contentDescription)
-                .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
-            assertThat(visibleModel.activationState).isEqualTo(ActivationState.Active)
-        }
+        assertThat(collectedValue()).isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
+        val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
+        assertThat(visibleModel.configKey)
+            .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START}::$configKey")
+        assertThat(visibleModel.icon).isEqualTo(ICON)
+        assertThat(visibleModel.icon.contentDescription)
+            .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
+        assertThat(visibleModel.activationState).isEqualTo(ActivationState.Active)
+    }
 
     @Test
-    fun quickAffordance_bottomEndAffordanceIsVisible() =
-        testScope.runTest {
-            val configKey = BuiltInKeyguardQuickAffordanceKeys.QUICK_ACCESS_WALLET
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun quickAffordance_bottomEndAffordanceIsVisible() = testScope.runTest {
+        val configKey = BuiltInKeyguardQuickAffordanceKeys.QUICK_ACCESS_WALLET
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
 
-            val collectedValue =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
+        val collectedValue =
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
 
-            assertThat(collectedValue())
-                .isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
-            val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
-            assertThat(visibleModel.configKey)
-                .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END}::$configKey")
-            assertThat(visibleModel.icon).isEqualTo(ICON)
-            assertThat(visibleModel.icon.contentDescription)
-                .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
-            assertThat(visibleModel.activationState).isEqualTo(ActivationState.NotSupported)
-        }
+        assertThat(collectedValue()).isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
+        val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
+        assertThat(visibleModel.configKey)
+            .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END}::$configKey")
+        assertThat(visibleModel.icon).isEqualTo(ICON)
+        assertThat(visibleModel.icon.contentDescription)
+            .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
+        assertThat(visibleModel.activationState).isEqualTo(ActivationState.NotSupported)
+    }
 
     @Test
-    fun quickAffordance_hiddenWhenAllFeaturesAreDisabledByDevicePolicy() =
-        testScope.runTest {
-            whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
-                .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL)
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun quickAffordance_hiddenWhenAllFeaturesAreDisabledByDevicePolicy() = testScope.runTest {
+        whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
+            .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL)
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
 
-            val collectedValue by
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
+        val collectedValue by
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
 
-            assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
-        }
+        assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
+    }
 
     @Test
-    fun quickAffordance_hiddenWhenShortcutsFeatureIsDisabledByDevicePolicy() =
-        testScope.runTest {
-            whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
-                .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL)
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun quickAffordance_hiddenWhenShortcutsFeatureIsDisabledByDevicePolicy() = testScope.runTest {
+        whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
+            .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL)
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
 
-            val collectedValue by
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
+        val collectedValue by
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
 
-            assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
-        }
+        assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
+    }
 
     @Test
-    fun quickAffordance_hiddenWhenUserIsInLockdownMode() =
-        testScope.runTest {
-            biometricSettingsRepository.setIsUserInLockdown(true)
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun quickAffordance_hiddenWhenUserIsInLockdownMode() = testScope.runTest {
+        biometricSettingsRepository.setIsUserInLockdown(true)
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
 
-            val collectedValue by
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
+        val collectedValue by
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
 
-            assertThat(collectedValue).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-        }
+        assertThat(collectedValue).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun quickAffordance_hiddenWhenUserIsInSecureLockDeviceMode() =
-        testScope.runTest {
-            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
-            val isSecureLockDeviceEnabled by
-                collectLastValue(kosmos.secureLockDeviceInteractor.isSecureLockDeviceEnabled)
+    fun quickAffordance_hiddenWhenUserIsInSecureLockDeviceMode() = testScope.runTest {
+        kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+        val isSecureLockDeviceEnabled by
+            collectLastValue(kosmos.secureLockDeviceInteractor.isSecureLockDeviceEnabled)
 
-            assertThat(isSecureLockDeviceEnabled).isEqualTo(true)
+        assertThat(isSecureLockDeviceEnabled).isEqualTo(true)
 
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
 
-            val collectedValue by
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
-            assertThat(collectedValue).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-        }
+        val collectedValue by
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
+        assertThat(collectedValue).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+    }
 
     @Test
-    fun quickAffordance_bottomStartAffordanceHiddenWhileDozing() =
-        testScope.runTest {
-            repository.setIsDozing(true)
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun quickAffordance_bottomStartAffordanceHiddenWhileDozing() = testScope.runTest {
+        repository.setIsDozing(true)
+        homeControls.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
 
-            val collectedValue =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
-                )
-            assertThat(collectedValue()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-        }
+        val collectedValue =
+            collectLastValue(
+                underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
+            )
+        assertThat(collectedValue()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+    }
 
     @Test
     @DisableSceneContainer
@@ -381,78 +362,68 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun quickAffordance_updateOncePerShadeExpansion() =
-        testScope.runTest {
-            val shadeExpansion = MutableStateFlow(0f)
-            whenever(shadeInteractor.anyExpansion).thenReturn(shadeExpansion)
+    fun quickAffordance_updateOncePerShadeExpansion() = testScope.runTest {
+        val shadeExpansion = MutableStateFlow(0f)
+        whenever(shadeInteractor.anyExpansion).thenReturn(shadeExpansion)
 
-            val collectedValue by
-                collectValues(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
-                )
+        val collectedValue by
+            collectValues(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START))
 
-            val initialSize = collectedValue.size
-            for (i in 0..10) {
-                shadeExpansion.value = i / 10f
-            }
-
-            assertThat(collectedValue.size).isEqualTo(initialSize + 1)
+        val initialSize = collectedValue.size
+        for (i in 0..10) {
+            shadeExpansion.value = i / 10f
         }
+
+        assertThat(collectedValue.size).isEqualTo(initialSize + 1)
+    }
 
     @Test
-    fun quickAffordanceAlwaysVisible_notVisible_restrictedByPolicyManager() =
-        testScope.runTest {
-            whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
-                .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL)
+    fun quickAffordanceAlwaysVisible_notVisible_restrictedByPolicyManager() = testScope.runTest {
+        whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
+            .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_SHORTCUTS_ALL)
 
-            repository.setKeyguardShowing(false)
-            repository.setIsDozing(true)
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                    icon = ICON,
-                    activationState = ActivationState.Active,
-                )
+        repository.setKeyguardShowing(false)
+        repository.setIsDozing(true)
+        homeControls.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                icon = ICON,
+                activationState = ActivationState.Active,
+            )
+        )
+
+        val collectedValue by
+            collectLastValue(
+                underTest.quickAffordanceAlwaysVisible(KeyguardQuickAffordancePosition.BOTTOM_START)
             )
 
-            val collectedValue by
-                collectLastValue(
-                    underTest.quickAffordanceAlwaysVisible(
-                        KeyguardQuickAffordancePosition.BOTTOM_START
-                    )
-                )
-
-            assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
-        }
+        assertThat(collectedValue).isInstanceOf(KeyguardQuickAffordanceModel.Hidden::class.java)
+    }
 
     @Test
-    fun quickAffordanceAlwaysVisible_evenWhenLockScreenNotShowingAndDozing() =
-        testScope.runTest {
-            repository.setKeyguardShowing(false)
-            repository.setIsDozing(true)
-            val configKey = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                    icon = ICON,
-                    activationState = ActivationState.Active,
-                )
+    fun quickAffordanceAlwaysVisible_evenWhenLockScreenNotShowingAndDozing() = testScope.runTest {
+        repository.setKeyguardShowing(false)
+        repository.setIsDozing(true)
+        val configKey = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
+        homeControls.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                icon = ICON,
+                activationState = ActivationState.Active,
             )
+        )
 
-            val collectedValue =
-                collectLastValue(
-                    underTest.quickAffordanceAlwaysVisible(
-                        KeyguardQuickAffordancePosition.BOTTOM_START
-                    )
-                )
-            assertThat(collectedValue())
-                .isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
-            val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
-            assertThat(visibleModel.configKey)
-                .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START}::$configKey")
-            assertThat(visibleModel.icon).isEqualTo(ICON)
-            assertThat(visibleModel.icon.contentDescription)
-                .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
-            assertThat(visibleModel.activationState).isEqualTo(ActivationState.Active)
-        }
+        val collectedValue =
+            collectLastValue(
+                underTest.quickAffordanceAlwaysVisible(KeyguardQuickAffordancePosition.BOTTOM_START)
+            )
+        assertThat(collectedValue()).isInstanceOf(KeyguardQuickAffordanceModel.Visible::class.java)
+        val visibleModel = collectedValue() as KeyguardQuickAffordanceModel.Visible
+        assertThat(visibleModel.configKey)
+            .isEqualTo("${KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START}::$configKey")
+        assertThat(visibleModel.icon).isEqualTo(ICON)
+        assertThat(visibleModel.icon.contentDescription)
+            .isEqualTo(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
+        assertThat(visibleModel.activationState).isEqualTo(ActivationState.Active)
+    }
 
     @Test
     fun quickAffordanceAlwaysVisible_withNonNullOverrideKeyguardQuickAffordanceId() =
@@ -513,360 +484,324 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun select() =
-        testScope.runTest {
-            overrideResource(R.array.config_keyguardQuickAffordanceDefaults, arrayOf<String>())
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            qrCodeScanner.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun select() = testScope.runTest {
+        overrideResource(R.array.config_keyguardQuickAffordanceDefaults, arrayOf<String>())
+        homeControls.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
+        qrCodeScanner.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
 
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf<String, List<String>>(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
-                    )
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf<String, List<String>>(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
                 )
-
-            val startConfig =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
-                )
-            val endConfig =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
-
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
-
-            assertThat(startConfig())
-                .isEqualTo(
-                    KeyguardQuickAffordanceModel.Visible(
-                        configKey =
-                            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START +
-                                "::${homeControls.key}",
-                        icon = ICON,
-                        activationState = ActivationState.NotSupported,
-                    )
-                )
-            assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = homeControls.key,
-                                    name = homeControls.pickerName(),
-                                    iconResourceId = homeControls.pickerIconResourceId,
-                                )
-                            ),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
-                    )
-                )
-
-            underTest.select(
-                KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                quickAccessWallet.key,
             )
 
-            assertThat(startConfig())
-                .isEqualTo(
-                    KeyguardQuickAffordanceModel.Visible(
-                        configKey =
-                            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START +
-                                "::${quickAccessWallet.key}",
-                        icon = ICON,
-                        activationState = ActivationState.NotSupported,
-                    )
-                )
-            assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = quickAccessWallet.key,
-                                    name = quickAccessWallet.pickerName(),
-                                    iconResourceId = quickAccessWallet.pickerIconResourceId,
-                                )
-                            ),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
-                    )
-                )
+        val startConfig =
+            collectLastValue(
+                underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
+            )
+        val endConfig =
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
 
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, qrCodeScanner.key)
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
 
-            assertThat(startConfig())
-                .isEqualTo(
-                    KeyguardQuickAffordanceModel.Visible(
-                        configKey =
-                            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START +
-                                "::${quickAccessWallet.key}",
-                        icon = ICON,
-                        activationState = ActivationState.NotSupported,
-                    )
+        assertThat(startConfig())
+            .isEqualTo(
+                KeyguardQuickAffordanceModel.Visible(
+                    configKey =
+                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START + "::${homeControls.key}",
+                    icon = ICON,
+                    activationState = ActivationState.NotSupported,
                 )
-            assertThat(endConfig())
-                .isEqualTo(
-                    KeyguardQuickAffordanceModel.Visible(
-                        configKey =
-                            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END +
-                                "::${qrCodeScanner.key}",
-                        icon = ICON,
-                        activationState = ActivationState.NotSupported,
-                    )
+            )
+        assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = homeControls.key,
+                                name = homeControls.pickerName(),
+                                iconResourceId = homeControls.pickerIconResourceId,
+                            )
+                        ),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
                 )
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = quickAccessWallet.key,
-                                    name = quickAccessWallet.pickerName(),
-                                    iconResourceId = quickAccessWallet.pickerIconResourceId,
-                                )
-                            ),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = qrCodeScanner.key,
-                                    name = qrCodeScanner.pickerName(),
-                                    iconResourceId = qrCodeScanner.pickerIconResourceId,
-                                )
-                            ),
-                    )
+            )
+
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, quickAccessWallet.key)
+
+        assertThat(startConfig())
+            .isEqualTo(
+                KeyguardQuickAffordanceModel.Visible(
+                    configKey =
+                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START +
+                            "::${quickAccessWallet.key}",
+                    icon = ICON,
+                    activationState = ActivationState.NotSupported,
                 )
-        }
+            )
+        assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = quickAccessWallet.key,
+                                name = quickAccessWallet.pickerName(),
+                                iconResourceId = quickAccessWallet.pickerIconResourceId,
+                            )
+                        ),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
+                )
+            )
+
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, qrCodeScanner.key)
+
+        assertThat(startConfig())
+            .isEqualTo(
+                KeyguardQuickAffordanceModel.Visible(
+                    configKey =
+                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START +
+                            "::${quickAccessWallet.key}",
+                    icon = ICON,
+                    activationState = ActivationState.NotSupported,
+                )
+            )
+        assertThat(endConfig())
+            .isEqualTo(
+                KeyguardQuickAffordanceModel.Visible(
+                    configKey =
+                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END + "::${qrCodeScanner.key}",
+                    icon = ICON,
+                    activationState = ActivationState.NotSupported,
+                )
+            )
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = quickAccessWallet.key,
+                                name = quickAccessWallet.pickerName(),
+                                iconResourceId = quickAccessWallet.pickerIconResourceId,
+                            )
+                        ),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = qrCodeScanner.key,
+                                name = qrCodeScanner.pickerName(),
+                                iconResourceId = qrCodeScanner.pickerIconResourceId,
+                            )
+                        ),
+                )
+            )
+    }
 
     @Test
-    fun unselect_one() =
-        testScope.runTest {
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            qrCodeScanner.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun unselect_one() = testScope.runTest {
+        homeControls.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
+        qrCodeScanner.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
 
-            val startConfig =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
-                )
-            val endConfig =
-                collectLastValue(
-                    underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END)
-                )
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, quickAccessWallet.key)
-            underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
+        val startConfig =
+            collectLastValue(
+                underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_START)
+            )
+        val endConfig =
+            collectLastValue(underTest.quickAffordance(KeyguardQuickAffordancePosition.BOTTOM_END))
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, quickAccessWallet.key)
+        underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
 
-            assertThat(startConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-            assertThat(endConfig())
-                .isEqualTo(
-                    KeyguardQuickAffordanceModel.Visible(
-                        configKey =
-                            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END +
-                                "::${quickAccessWallet.key}",
-                        icon = ICON,
-                        activationState = ActivationState.NotSupported,
-                    )
+        assertThat(startConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+        assertThat(endConfig())
+            .isEqualTo(
+                KeyguardQuickAffordanceModel.Visible(
+                    configKey =
+                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END +
+                            "::${quickAccessWallet.key}",
+                    icon = ICON,
+                    activationState = ActivationState.NotSupported,
                 )
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = quickAccessWallet.key,
-                                    name = quickAccessWallet.pickerName(),
-                                    iconResourceId = quickAccessWallet.pickerIconResourceId,
-                                )
-                            ),
-                    )
+            )
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = quickAccessWallet.key,
+                                name = quickAccessWallet.pickerName(),
+                                iconResourceId = quickAccessWallet.pickerIconResourceId,
+                            )
+                        ),
                 )
-
-            underTest.unselect(
-                KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
-                quickAccessWallet.key,
             )
 
-            assertThat(startConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-            assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf<String, List<String>>(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
-                    )
+        underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, quickAccessWallet.key)
+
+        assertThat(startConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+        assertThat(endConfig()).isEqualTo(KeyguardQuickAffordanceModel.Hidden)
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf<String, List<String>>(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
                 )
-        }
+            )
+    }
 
     @DisableSceneContainer
     @Test
-    fun useLongPress_sceneContainerDisabled_withA11yEnabled_isFalse() =
-        testScope.runTest {
-            whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(true))
-            val useLongPress by collectLastValue(underTest.useLongPress())
-            assertThat(useLongPress).isFalse()
-        }
+    fun useLongPress_sceneContainerDisabled_withA11yEnabled_isFalse() = testScope.runTest {
+        whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(true))
+        val useLongPress by collectLastValue(underTest.useLongPress())
+        assertThat(useLongPress).isFalse()
+    }
 
     @DisableSceneContainer
     @Test
-    fun useLongPress_sceneContainerDisabled_withA11yDisabled_isFalse() =
-        testScope.runTest {
-            whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(false))
-            val useLongPress by collectLastValue(underTest.useLongPress())
-            assertThat(useLongPress).isTrue()
-        }
+    fun useLongPress_sceneContainerDisabled_withA11yDisabled_isFalse() = testScope.runTest {
+        whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(false))
+        val useLongPress by collectLastValue(underTest.useLongPress())
+        assertThat(useLongPress).isTrue()
+    }
 
     @Test
-    fun useLongPress_whenDocked_isFalse() =
-        testScope.runTest {
-            dockManager.setIsDocked(true)
+    fun useLongPress_whenDocked_isFalse() = testScope.runTest {
+        dockManager.setIsDocked(true)
 
-            val useLongPress by collectLastValue(underTest.useLongPress())
+        val useLongPress by collectLastValue(underTest.useLongPress())
 
-            assertThat(useLongPress).isFalse()
-        }
-
-    @Test
-    fun useLongPress_whenNotDocked_isTrue() =
-        testScope.runTest {
-            dockManager.setIsDocked(false)
-
-            val useLongPress by collectLastValue(underTest.useLongPress())
-
-            assertThat(useLongPress).isTrue()
-        }
+        assertThat(useLongPress).isFalse()
+    }
 
     @Test
-    fun useLongPress_whenNotDocked_isTrue_changedTo_whenDocked_isFalse() =
-        testScope.runTest {
-            dockManager.setIsDocked(false)
-            val firstUseLongPress by collectLastValue(underTest.useLongPress())
-            runCurrent()
+    fun useLongPress_whenNotDocked_isTrue() = testScope.runTest {
+        dockManager.setIsDocked(false)
 
-            assertThat(firstUseLongPress).isTrue()
+        val useLongPress by collectLastValue(underTest.useLongPress())
 
-            dockManager.setIsDocked(true)
-            dockManager.setDockEvent(DockManager.STATE_DOCKED)
-            val secondUseLongPress by collectLastValue(underTest.useLongPress())
-            runCurrent()
-
-            assertThat(secondUseLongPress).isFalse()
-        }
+        assertThat(useLongPress).isTrue()
+    }
 
     @Test
-    fun useLongPress_whenPointerDeviceConnected_isFalse() =
-        testScope.runTest {
-            whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
-                .thenReturn(MutableStateFlow(true))
+    fun useLongPress_whenNotDocked_isTrue_changedTo_whenDocked_isFalse() = testScope.runTest {
+        dockManager.setIsDocked(false)
+        val firstUseLongPress by collectLastValue(underTest.useLongPress())
+        runCurrent()
 
-            val useLongPress by collectLastValue(underTest.useLongPress())
+        assertThat(firstUseLongPress).isTrue()
 
-            assertThat(useLongPress).isFalse()
-        }
+        dockManager.setIsDocked(true)
+        dockManager.setDockEvent(DockManager.STATE_DOCKED)
+        val secondUseLongPress by collectLastValue(underTest.useLongPress())
+        runCurrent()
 
-    @Test
-    fun useLongPress_whenPointerDeviceNotConnected_isTrue() =
-        testScope.runTest {
-            whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
-                .thenReturn(MutableStateFlow(false))
-
-            val useLongPress by collectLastValue(underTest.useLongPress())
-
-            assertThat(useLongPress).isTrue()
-        }
+        assertThat(secondUseLongPress).isFalse()
+    }
 
     @Test
-    fun unselect_all() =
-        testScope.runTest {
-            homeControls.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            quickAccessWallet.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
-            qrCodeScanner.setState(
-                KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
-            )
+    fun useLongPress_whenPointerDeviceConnected_isFalse() = testScope.runTest {
+        whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
+            .thenReturn(MutableStateFlow(true))
 
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
-            underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, quickAccessWallet.key)
-            underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, null)
+        val useLongPress by collectLastValue(underTest.useLongPress())
 
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
-                            listOf(
-                                KeyguardQuickAffordancePickerRepresentation(
-                                    id = quickAccessWallet.key,
-                                    name = quickAccessWallet.pickerName(),
-                                    iconResourceId = quickAccessWallet.pickerIconResourceId,
-                                )
-                            ),
-                    )
+        assertThat(useLongPress).isFalse()
+    }
+
+    @Test
+    fun useLongPress_whenPointerDeviceNotConnected_isTrue() = testScope.runTest {
+        whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
+            .thenReturn(MutableStateFlow(false))
+
+        val useLongPress by collectLastValue(underTest.useLongPress())
+
+        assertThat(useLongPress).isTrue()
+    }
+
+    @Test
+    fun unselect_all() = testScope.runTest {
+        homeControls.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
+        quickAccessWallet.setState(
+            KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON)
+        )
+        qrCodeScanner.setState(KeyguardQuickAffordanceConfig.LockScreenState.Visible(icon = ICON))
+
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, homeControls.key)
+        underTest.select(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, quickAccessWallet.key)
+        underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, null)
+
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to
+                        listOf(
+                            KeyguardQuickAffordancePickerRepresentation(
+                                id = quickAccessWallet.key,
+                                name = quickAccessWallet.pickerName(),
+                                iconResourceId = quickAccessWallet.pickerIconResourceId,
+                            )
+                        ),
                 )
+            )
 
-            underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, null)
+        underTest.unselect(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, null)
 
-            assertThat(underTest.getSelections())
-                .isEqualTo(
-                    mapOf<String, List<String>>(
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
-                        KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
-                    )
+        assertThat(underTest.getSelections())
+            .isEqualTo(
+                mapOf<String, List<String>>(
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START to emptyList(),
+                    KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END to emptyList(),
                 )
-        }
+            )
+    }
 
     @EnableSceneContainer
     @Test
-    fun updatesLaunchingAffordanceFromCameraLauncher() =
-        testScope.runTest {
-            val launchingAffordance by collectLastValue(underTest.launchingAffordance)
-            runCurrent()
+    fun updatesLaunchingAffordanceFromCameraLauncher() = testScope.runTest {
+        val launchingAffordance by collectLastValue(underTest.launchingAffordance)
+        runCurrent()
 
-            kosmos.cameraLauncher.setLaunchingAffordance(true)
-            runCurrent()
-            assertThat(launchingAffordance).isTrue()
+        kosmos.cameraLauncher.setLaunchingAffordance(true)
+        runCurrent()
+        assertThat(launchingAffordance).isTrue()
 
-            kosmos.cameraLauncher.setLaunchingAffordance(false)
-            runCurrent()
-            assertThat(launchingAffordance).isFalse()
-        }
+        kosmos.cameraLauncher.setLaunchingAffordance(false)
+        runCurrent()
+        assertThat(launchingAffordance).isFalse()
+    }
 
     @Test
-    fun onQuickAffordanceTriggered_onLaunched_playsMSDLLongPress() =
-        testScope.runTest {
-            // WHEN selecting and triggering a quick affordance at a slot
-            val key = homeControls.key
-            val slot = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START
-            val encodedKey = "$slot::$key"
-            val actionLaunched = true
-            homeControls.onTriggeredResult =
-                KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(actionLaunched)
-            underTest.select(slot, key)
-            runCurrent()
-            underTest.onQuickAffordanceTriggered(encodedKey, expandable = null, slot)
+    fun onQuickAffordanceTriggered_onLaunched_playsMSDLLongPress() = testScope.runTest {
+        // WHEN selecting and triggering a quick affordance at a slot
+        val key = homeControls.key
+        val slot = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START
+        val encodedKey = "$slot::$key"
+        val actionLaunched = true
+        homeControls.onTriggeredResult =
+            KeyguardQuickAffordanceConfig.OnTriggeredResult.Handled(actionLaunched)
+        underTest.select(slot, key)
+        runCurrent()
+        underTest.onQuickAffordanceTriggered(encodedKey, expandable = null, slot)
 
-            // THEN long-press token plays since the action launched.
-            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
-        }
+        // THEN long-press token plays since the action launched.
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
+    }
 
     companion object {
         private const val CONTENT_DESCRIPTION_RESOURCE_ID = 1337
