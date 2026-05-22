@@ -12,7 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .parser import Comment, Module, Primitive, Property, String, Bool, Identifier, Integer, List, Map
+from .parser import (BlankLine, Comment, Module, Primitive, Property, String,
+                   Bool, Identifier, Integer, List, Map)
 
 def composeModule(module_type, name, properties=None):
     """
@@ -75,3 +76,19 @@ def _to_bp_value(v):
             props.append(Property(Identifier(k), _to_bp_value(val)))
         return Map(props)
     raise TypeError(f"Unsupported type: {type(v)}")
+
+def upsert_module(module, android_bp):
+    for i, m in enumerate(android_bp):
+        if not isinstance(m, Module):
+            continue
+
+        if not "name" in m:
+            continue  # Assume modules without names are not for us to mess with, like `package`
+
+        if m["name"] == module["name"]:
+            android_bp[i] = module
+            return False
+
+    android_bp.append(module)
+    android_bp.append(BlankLine())
+    return True

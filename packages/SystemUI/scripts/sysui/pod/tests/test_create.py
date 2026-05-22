@@ -1,9 +1,12 @@
+import io
 import pathlib
 import tempfile
 import unittest
+import unittest.mock
 
 from bp import parser
 from ..create import PodInfo, _create, _has_module, _get_module, _module_name
+from ..lint_collector import LintResult
 
 class TestPodCreate(unittest.TestCase):
     TEST_PACKAGE = "com.android.systemui.foo"
@@ -303,3 +306,45 @@ class TestPodCreate(unittest.TestCase):
 
     def _get_static_libs(self, module):
         return [v for v in module["static_libs"].value if isinstance(v, parser.Primitive)]
+
+    @unittest.mock.patch("sysui.pod.lint._lint_ast")
+    def test_CreateArgsCallsLint(self, mock_lint_ast):
+        self._basic_create(["api", "main"])
+
+        self.assertEqual(mock_lint_ast.call_count, 2)
+
+        # First call: Raw AST before write
+        first_call = mock_lint_ast.call_args_list[0]
+        self.assertEqual(first_call[0][1], self.android_bp)
+
+        # Second call: Post-write AST from file
+        second_call = mock_lint_ast.call_args_list[1]
+        self.assertEqual(second_call[0][1], self.android_bp)
+
+    @unittest.mock.patch("sysui.pod.lint._lint_ast")
+    @unittest.mock.patch("sys.stderr", new_callable=lambda: io.StringIO())
+    def test_CreatePrintsWarningOnLintFailures(self, mock_stderr, mock_lint_ast):
+        # We can construct a dummy LintResult and add it to the final collector
+        def mock_lint_ast_side_effect(parsed, android_bp_path, collector):
+            # To simulate post-write failures, let's add an error to the collector in the second call
+            if mock_lint_ast.call_count == 2:
+                module = parser.find_module_with_name(parsed, f"{self.TEST_PACKAGE}_api")
+                class MockRule:
+                    def has_fix(self):
+                        return False
+
+                error = LintResult(
+                    pod_base_dir=self.working_dir,
+                    android_bp_path=self.android_bp,
+                    module=module,
+                    rule=MockRule(),
+                    msg="API module name mismatch"
+                )
+                collector.add_error(error)
+
+        mock_lint_ast.side_effect = mock_lint_ast_side_effect
+
+        self._basic_create(["api", "main"])
+
+        stderr_output = mock_stderr.getvalue()
+        self.assertIn("The generated pod is contains unexpected lint failures.", stderr_output)

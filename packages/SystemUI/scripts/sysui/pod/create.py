@@ -23,16 +23,14 @@ from xml.sax import saxutils
 from bp import composer
 from bp import parser
 from bp import writer
+from . import lint
+from .constants import POD_DIRECTORIES
+from .lint_collector import LintCollector
 
 TEMPLATE_DIRECTORY = pathlib.Path("templates")
 if "ANDROID_BUILD_TOP" in os.environ:
     TEMPLATE_DIRECTORY = (pathlib.Path(os.environ["ANDROID_BUILD_TOP"]) /
                       "frameworks/base/packages/SystemUI/scripts/sysui/templates")
-
-POD_DIRECTORIES = {
-    "com.android.systemui.": pathlib.Path("frameworks/base/packages/SystemUI/pods"),
-    "com.google.android.systemui.": pathlib.Path("vendor/unbundled_google/packages/SystemUIGoogle/pods"),
-}
 
 DEFAULT_MODULES = ["api", "main"]
 
@@ -170,7 +168,31 @@ def _create(pod_info, modules):
 
     # TODO: sort the android_bp
 
+    # Run lint on the raw AST before it is written to disk, with fixes turned on.
+
+    lint_collector = LintCollector()
+    lint._lint_ast(android_bp, pod_info.bp_path, lint_collector)
+    if lint_collector.fixes_available():
+        _, fixed_bps = lint_collector.apply_fixes({pod_info.bp_path: android_bp})
+        if pod_info.bp_path in fixed_bps:
+            android_bp = fixed_bps[pod_info.bp_path]
+
+    # Then write to disk.
     pod_info.bp_path.write_text(writer.write(android_bp))
+
+    # Finally, run lint with fixes turned off on the written file.
+    final_collector = LintCollector()
+    lint._lint_bp(pod_info.bp_path, final_collector)
+
+    # Print a warning if any lint issues are found.
+    if final_collector.has_findings():
+        failures_str = final_collector.formatted_results()
+        warning_msg = (
+            "The generated pod is contains unexpected lint failures. "
+            "Please file a bug at http://b/issues/new?component=1203176, and include the below failures for reference:\n\n"
+            f"{failures_str}"
+        )
+        print(warning_msg, file=sys.stderr)
 
 def create_base(pod_info):
     p = pod_info.path
@@ -243,7 +265,7 @@ def create_api(name, android_bp):
         static_libs = parser.List(static_libs.value)
 
         main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
-        upsert_module(main_module, android_bp)
+        composer.upsert_module(main_module, android_bp)
 
     return api_module
 
@@ -263,7 +285,7 @@ def create_api_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_api_android")]),
                     "manifest": "ApiAndroidManifest.xml"
                 }, update=True)
-        upsert_module(api_module, android_bp)
+        composer.upsert_module(api_module, android_bp)
 
     return api_module
 
@@ -332,7 +354,7 @@ def create_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_main_android")]),
                     "manifest": "AndroidManifest.xml"
                 }, update=True)
-        upsert_module(main_module, android_bp)
+        composer.upsert_module(main_module, android_bp)
 
     return main_module
 
@@ -372,7 +394,7 @@ def create_preview_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_preview_android")]),
                     "manifest": "PreviewAndroidManifest.xml"
                 }, update=True)
-        upsert_module(preview_module, android_bp)
+        composer.upsert_module(preview_module, android_bp)
 
     return preview_module
 
@@ -437,7 +459,7 @@ def create_test_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_testlib_android")]),
                     "manifest": "TestAndroidManifest.xml"
                 }, update=True)
-        upsert_module(test_module, android_bp)
+        composer.upsert_module(test_module, android_bp)
 
     return test_module
 
@@ -475,24 +497,6 @@ def _get_module(name, type, android_bp):
             return m
 
     return None
-
-
-def upsert_module(module, android_bp):
-    for i, m in enumerate(android_bp):
-        if not isinstance(m, parser.Module):
-            continue
-
-        if not "name" in m:
-            continue  # Assume modules without names are not for us to mess with, like `package`
-
-        if m["name"] == module["name"]:
-            android_bp[i] = module
-            return False
-
-    android_bp.append(module)
-    android_bp.append(parser.BlankLine())
-    return True
-
 
 def _module_name(name, type):
     return f"{name}_{type}"

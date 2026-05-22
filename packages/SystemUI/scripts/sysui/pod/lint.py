@@ -12,15 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from collections import OrderedDict
 import os
 import pathlib
-import sys
 import subprocess
+import sys
 
 import bp
-from . import create
-from .lint_collector import LintCollector, LintResult
+from .constants import POD_DIRECTORIES
+from .lint_collector import LintCollector
 from .lint_rules import (
     AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
@@ -92,14 +91,14 @@ def lint(args):
             bps = _get_changed_bp_files(build_top, cwd)
         except subprocess.CalledProcessError:
             # If we're not in a git repo then look for changes in all the pod directories we know of
-            for pod_dir in create.POD_DIRECTORIES.values():
+            for pod_dir in POD_DIRECTORIES.values():
                 pod_abs = (build_top / pod_dir).resolve()
                 bps.extend(_get_changed_bp_files(build_top, pod_abs))
 
     os.chdir(build_top)
 
     if not bps and args.all:
-        dirs = create.POD_DIRECTORIES.values()
+        dirs = POD_DIRECTORIES.values()
         bps = bp.locate.find_bp_files(*dirs)
 
     if not bps:
@@ -168,12 +167,10 @@ def _get_changed_bp_files(build_top, search_path):
 
     return bps
 
-def _lint_bp(android_bp, lint_collector):
-    parsed = bp.parser.parse(android_bp)
-
+def _lint_ast(parsed, android_bp, lint_collector):
     rel_path = None
     pod_base_dir = None
-    for pod_base_dir in create.POD_DIRECTORIES.values():
+    for pod_base_dir in POD_DIRECTORIES.values():
         try:
             rel_path = android_bp.relative_to(pod_base_dir)
             break
@@ -181,7 +178,7 @@ def _lint_bp(android_bp, lint_collector):
             continue
 
     if rel_path is None:
-        return parsed
+        return
 
     _check_api(pod_base_dir, rel_path, parsed, lint_collector)
     _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
@@ -189,6 +186,9 @@ def _lint_bp(android_bp, lint_collector):
     _check_main(pod_base_dir, rel_path, parsed, lint_collector)
     _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
 
+def _lint_bp(android_bp, lint_collector):
+    parsed = bp.parser.parse(android_bp)
+    _lint_ast(parsed, android_bp, lint_collector)
     return parsed
 
 def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
@@ -252,7 +252,7 @@ def _check_package_declaration(pod_base_dir, android_bp_path, parsed, lint_colle
 def _package_prefix(pod_base_dir):
     # Returns the leading package prefix (e.g. com.android.systemui.) based on the directory
     # that a pod is located in, or None if it is not in a pod directory.
-    return next((k for k, v in create.POD_DIRECTORIES.items()
+    return next((k for k, v in POD_DIRECTORIES.items()
                  if pathlib.Path(v) == pod_base_dir), None)
 
 def _module_iterator(parsed, name_suffix):
