@@ -270,6 +270,9 @@ final class MultiuserComplianceLogger extends Binder {
             issues = new ArraySet<>();
             mContextUserlessCalls.put(pkgName, issues);
         }
+        if (issues.contains(caller)) {
+            return;
+        }
         issues.add(caller);
     }
 
