@@ -430,6 +430,11 @@ public final class HidDevice implements AutoCloseable {
             } catch (ServiceSpecificException e) {
                 notifyCallbackOfError(executor, callback,
                         toMappedException(e, "Failed to get feature report"));
+            } catch (SecurityException e) {
+                synchronized (mDeviceLock) {
+                    mState = State.CLOSED;
+                }
+                notifyCallbackOfError(executor, callback, e);
             } catch (Exception e) {
                 notifyCallbackOfError(executor, callback, e);
             }
@@ -523,6 +528,11 @@ public final class HidDevice implements AutoCloseable {
             } catch (ServiceSpecificException e) {
                 notifyCallbackOfError(executor, callback,
                         toMappedException(e, "Failed to send " + reportType + " report"));
+            } catch (SecurityException e) {
+                synchronized (mDeviceLock) {
+                    mState = State.CLOSED;
+                }
+                notifyCallbackOfError(executor, callback, e);
             } catch (Exception e) {
                 notifyCallbackOfError(executor, callback, e);
             }
@@ -579,6 +589,11 @@ public final class HidDevice implements AutoCloseable {
             } catch (RemoteException e) {
                 // Maintains OPENED state if test relies on exceptions preventing closure.
                 throw e.rethrowAsRuntimeException();
+            } catch (SecurityException e) {
+                synchronized (mDeviceLock) {
+                    mState = State.CLOSED;
+                }
+                throw e;
             }
         }
     }
