@@ -1346,6 +1346,16 @@ flag {
 }
 
 flag {
+    name: "qs_immediate_mouse_drag"
+    namespace: "systemui"
+    description: "Enables immediate click-and-drag for QS EditTiles when using a mouse, bypassing the 500ms long-press protective timeout."
+    bug: "368361871"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_layout_mode"
     namespace: "systemui"
     description: "Adds a layout page to QS Edit mode to reorder QS Components"

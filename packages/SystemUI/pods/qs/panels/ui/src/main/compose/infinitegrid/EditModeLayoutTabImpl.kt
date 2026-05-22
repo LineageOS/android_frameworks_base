@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onLayoutRectChanged
@@ -76,8 +77,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.common.ui.compose.gestures.detectDragGesturesByPointerType
 import com.android.systemui.common.ui.compose.gestures.detectEagerTapGestures
 import com.android.systemui.common.ui.icons.DragHandle
+import com.android.systemui.qs.panels.shared.flags.QsImmediateMouseDrag
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
 import com.android.systemui.res.R
@@ -183,6 +186,7 @@ private fun EditLayoutTabImpl(
                 showBorder = showBorder,
                 showHandle = showHandle,
                 isDraggingEnabled = true,
+                isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
                 offsetInRoot = {
                     listState.layoutInfo.findItem(component)?.let { info ->
                         info.offset + columnOffsetInRoot
@@ -258,6 +262,7 @@ private fun DragShadowImpl(
                 component = dragState.component,
                 showBorder = true,
                 showHandle = false,
+                isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
                 backgroundAlpha = { DraggedContainerBackgroundAlpha },
                 modifier =
                     Modifier.graphicsLayer {
@@ -331,6 +336,7 @@ private fun DraggableContainer(
     modifier: Modifier = Modifier,
     offsetInRoot: () -> Int? = { null },
     isDraggingEnabled: Boolean = false,
+    isImmediateMouseDragEnabled: Boolean = false,
     isPlacementEnabled: Boolean = false,
     backgroundAlpha: () -> Float = { ContainerBackgroundAlpha },
     content: @Composable BoxScope.() -> Unit,
@@ -350,23 +356,36 @@ private fun DraggableContainer(
                         .clip(RoundedCornerShape(ContainerGridRadiusDp))
                         .thenIf(isDraggingEnabled) {
                             Modifier.pointerInput(Unit) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        offsetInRoot()?.let { offset ->
-                                            currentViewModel.onDragStart(component, offset)
-                                        }
-                                    },
-                                    onDrag = { _, dragAmount ->
-                                        offsetInRoot()?.let { offset ->
-                                            currentViewModel.onDrag(
-                                                dragAmount = dragAmount.y.roundToInt(),
-                                                idleOffset = offset,
-                                            )
-                                        }
-                                    },
-                                    onDragEnd = currentViewModel::onDragEnd,
-                                    onDragCancel = currentViewModel::onDragEnd,
-                                )
+                                fun onDragStartAction(offset: Offset) {
+                                    offsetInRoot()?.let { rootOffset ->
+                                        currentViewModel.onDragStart(component, rootOffset)
+                                    }
+                                }
+                                fun onDragAction(change: PointerInputChange, dragAmount: Offset) {
+                                    offsetInRoot()?.let { rootOffset ->
+                                        currentViewModel.onDrag(
+                                            dragAmount = dragAmount.y.roundToInt(),
+                                            idleOffset = rootOffset,
+                                        )
+                                    }
+                                }
+                                val onDragEndAction = currentViewModel::onDragEnd
+
+                                if (isImmediateMouseDragEnabled) {
+                                    detectDragGesturesByPointerType(
+                                        onDragStart = { offset, _ -> onDragStartAction(offset) },
+                                        onDrag = ::onDragAction,
+                                        onDragEnd = onDragEndAction,
+                                        onDragCancel = onDragEndAction,
+                                    )
+                                } else {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = ::onDragStartAction,
+                                        onDrag = ::onDragAction,
+                                        onDragEnd = onDragEndAction,
+                                        onDragCancel = onDragEndAction,
+                                    )
+                                }
                             }
                         }
                         .thenIf(isPlacementEnabled) {
