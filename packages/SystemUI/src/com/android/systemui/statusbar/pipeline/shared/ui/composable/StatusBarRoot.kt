@@ -273,8 +273,6 @@ fun StatusBarRoot(
 
     // Let the DesktopStatusBar compose all the UI if [useDesktopStatusBar] is true.
     if (StatusBarForDesktop.isEnabled && statusBarViewModel.useDesktopStatusBar) {
-        // Setting the parent background to null, to avoid the opaque black background.
-        parent.background = null
         DesktopStatusBar(
             viewModel = statusBarViewModel,
             largeScreenViewModel = largeScreenStatusBarViewModel,

@@ -391,9 +391,7 @@ constructor(
             .hydratedStateOf(initialValue = IsAreaDark { true })
 
     override val useDesktopStatusBar: Boolean by
-        desktopInteractor.useDesktopStatusBar.hydratedStateOf(
-            initialValue = desktopInteractor.useDesktopStatusBar.value
-        )
+        desktopInteractor.useDesktopStatusBar.hydratedStateOf(initialValue = false)
 
     override val isQuickSettingsChipHighlighted: Boolean by
         combine(
