@@ -18,10 +18,12 @@ package android.hardware.input;
 
 import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlSystemAction;
+import android.hardware.input.AidlUriSystemAction;
 
 /** @hide */
 @JavaDerive(equals=true, toString=true)
 union AidlCustomizationAction {
     AidlSystemAction systemAction;
     AidlAppAction appAction;
+    AidlUriSystemAction uriSystemAction;
 }
