@@ -3752,15 +3752,22 @@ public class InputMethodService extends AbstractInputMethodService {
     }
 
     /**
-     * Received by the IME before dispatch to {@link #onKeyDown(int, KeyEvent)} to let the system
-     * know if the {@link KeyEvent} needs to be verified that it originated from the system.
-     * {@link KeyEvent}s may originate from outside of the system and any sensitive keys should be
-     * marked for verification. One example of this could be using key shortcuts for switching to
-     * another IME.
+     * Received by the IME before dispatching to {@link #onKeyDown(int, KeyEvent)} to determine
+     * if the {@link KeyEvent} requires system-level verification of its authenticity.
+     *
+     * <p>KeyEvents may originate from outside the system (e.g., injected via shell or
+     * third-party applications). Sensitive keys or those that trigger critical IME actions
+     * should be marked for verification. When marked for verification, the system will check
+     * whether the event originated from a trusted source.</p>
+     *
+     * <p>To protect against replay attacks or unauthorized input injection, the system will
+     * drop events that cannot be verified as authentic when they are delivered after an
+     * unexpected delay (exceeding a system-defined threshold). In such cases, the event will
+     * not be delivered to the IME's key handling methods.</p>
      *
      * @param keyEvent the event that may need verification.
-     * @return {@code true} if {@link KeyEvent} should have its HMAC verified before dispatch,
-     * {@code false} otherwise.
+     * @return {@code true} if {@link KeyEvent} should be verified for authenticity before
+     * dispatch, {@code false} otherwise.
      */
     @FlaggedApi(FLAG_VERIFY_KEY_EVENT)
     @Override
