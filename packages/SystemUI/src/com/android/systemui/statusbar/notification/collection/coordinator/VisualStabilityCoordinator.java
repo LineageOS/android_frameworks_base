@@ -95,7 +95,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     private boolean mCommunalShowing = false;
     private boolean mLockscreenShowing = false;
     private String mLockscreenShowingReason = "unset";
-    private boolean mTrackingHeadsUp = false;
     private boolean mLockscreenInGoneTransition = false;
     private Set<String> mHeadsUpGroupKeys = new HashSet<>();
 
@@ -186,8 +185,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                             Scenes.Gone, KeyguardState.GONE),
                     this::onFinishedInGone);
 
-            mJavaAdapter.alwaysCollectFlow(mHeadsUpRepository.isTrackingHeadsUp(),
-                    this::onTrackingHeadsUpModeChanged);
             mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isInTransition(
                             Edge.create(KeyguardState.LOCKSCREEN, Scenes.Gone), null),
                     this::onLockscreenInGoneTransitionChanged);
@@ -458,7 +455,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     /** @return true when the notification stack is visible to the user */
     private boolean isStackShowing() {
         if (SceneContainerFlag.isEnabled()) {
-            return mPanelExpanded || mLockscreenShowing || mTrackingHeadsUp;
+            return mPanelExpanded || mLockscreenShowing;
         } else {
             return mPanelExpanded;
         }
@@ -590,7 +587,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pw.println("  panelExpanded: " + mPanelExpanded);
         pw.println("  lockscreenShowing: " + mLockscreenShowing);
         pw.println("  lockscreenShowingReason: " + mLockscreenShowingReason);
-        pw.println("  trackingHeadsUp: " + mTrackingHeadsUp);
         pw.println("  pulsing: " + mPulsing);
         pw.println("  communalShowing: " + mCommunalShowing);
         pw.println("isSuppressingPipelineRun: " + mIsSuppressingPipelineRun);
@@ -649,10 +645,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         }
     }
 
-    private void onTrackingHeadsUpModeChanged(boolean isTrackingHeadsUp) {
-        mTrackingHeadsUp = isTrackingHeadsUp;
-        updateAllowedStates("trackingHeadsUp", isTrackingHeadsUp);
-    }
 
     private void onLockscreenInGoneTransitionChanged(boolean inGoneTransition) {
         if (inGoneTransition == mLockscreenInGoneTransition) {
