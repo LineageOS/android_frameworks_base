@@ -232,5 +232,13 @@ class TestParseAll(unittest.TestCase):
         with self.assertRaises(LookupError):
             find_module_with_name_in_files(["test_data/Good-Android-bp"], "none")
 
+    def test_EndCommentWhitespace(self):
+        s = "//       comment with extra whitespace"
+        tokens = tokenize(s)
+        parser = Parser(tokens)
+        result = parser.parse()
+        expected = [EndComment("      comment with extra whitespace", col=1)]
+        self.assertEqual(result, expected)
+
 if __name__ == "__main__":
     unittest.main()

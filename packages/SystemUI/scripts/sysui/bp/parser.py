@@ -101,9 +101,11 @@ class BlockComment(Comment):
 class EndComment(Comment):
     """Represents a single-line end comment (// ...)."""
     def __init__(self, text, col=None):
-        """Strips '//' marker and leading whitespace from the comment text."""
+        """Strips '//' marker and up to one leading whitespace from the comment text."""
         if text.startswith("//"):
-            text = text[2:].lstrip()
+            text = text[2:]
+            if text and text[0].isspace():
+                text = text[1:]
         super().__init__(text, col)
 
 class BlankLine:

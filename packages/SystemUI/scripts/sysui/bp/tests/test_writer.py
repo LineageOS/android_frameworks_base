@@ -28,5 +28,11 @@ class TestWrite(unittest.TestCase):
 
         self.assertEqual(result, golden)
 
+    def test_EndCommentWhitespace(self):
+        comment = EndComment("      comment with extra whitespace", col=1)
+        result = write([comment])
+        expected = "//       comment with extra whitespace"
+        self.assertEqual(result, expected)
+
 if __name__ == "__main__":
     unittest.main()
