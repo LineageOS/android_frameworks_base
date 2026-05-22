@@ -302,4 +302,4 @@ class TestPodCreate(unittest.TestCase):
         return parser.String(f"{self.TEST_PACKAGE}_{type}")
 
     def _get_static_libs(self, module):
-        return [v for v in module["static_libs"].value if isinstance(v, parser.String)]
+        return [v for v in module["static_libs"].value if isinstance(v, parser.Primitive)]

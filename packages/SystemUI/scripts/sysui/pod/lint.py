@@ -12,8 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-def lint(args):
-    print("Not yet implemented")
+from collections import OrderedDict
+import os
+import pathlib
+import sys
+import subprocess
+
+import bp
+from . import create
+from .lint_collector import LintCollector, LintResult
+from .lint_rules import (
+    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
+    ApiNoMainDependenciesRule, MainNameRule,
+    MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
+    DaggerNameRule
+)
 
 def initialize_cmd(subparsers):
     lint_parser = subparsers.add_parser(
@@ -22,3 +35,240 @@ def initialize_cmd(subparsers):
     )
 
     lint_parser.set_defaults(func=lint)
+
+    lint_parser.add_argument(
+        "-a", "--all",
+        action="store_true",
+        help="Whether to parse all pods. Defaults to only pods with pending git changes."
+    )
+
+    lint_parser.add_argument(
+        "-f", "--fix",
+        action="store_true",
+        help="Whether to automatically apply any available fixes to lint errors."
+    )
+
+    lint_parser.add_argument(
+        "--no-fix",
+        action="store_true",
+        help="Do not prompt to fix any errors found."
+    )
+
+    lint_parser.add_argument(
+        "bps",
+        nargs="*",
+        help="Arbitrary Android.bp files to validate."
+    )
+
+def lint(args):
+    bps = []
+    build_top = pathlib.Path(os.environ["ANDROID_BUILD_TOP"]).resolve()
+
+    # If an explicit list of bps is passed in...
+    if args.bps:
+        for f in args.bps:
+            if not f.endswith(".bp"):
+                print(f"Error: Argument '{f}' does not end in '.bp'", file=sys.stderr)
+                sys.exit(-1)
+
+            abs_path = pathlib.Path(f).resolve()
+            try:
+                rel_path = abs_path.relative_to(build_top)
+                bps.append(rel_path)
+            except ValueError:
+                print(f"Error: File '{f}' is not under ANDROID_BUILD_TOP ({build_top})", file=sys.stderr)
+                sys.exit(-1)
+    # else try to detect changed bp files
+    elif not args.all:
+        cwd = pathlib.Path.cwd().resolve()
+        try:
+            # Test if we're in a git repo, and if we are, lint any changed bp files
+            subprocess.run(
+                ["git", "rev-parse", "--is-inside-work-tree"],
+                cwd=cwd,
+                capture_output=True,
+                check=True
+            )
+            bps = _get_changed_bp_files(build_top, cwd)
+        except subprocess.CalledProcessError:
+            # If we're not in a git repo then look for changes in all the pod directories we know of
+            for pod_dir in create.POD_DIRECTORIES.values():
+                pod_abs = (build_top / pod_dir).resolve()
+                bps.extend(_get_changed_bp_files(build_top, pod_abs))
+
+    os.chdir(build_top)
+
+    if not bps and args.all:
+        dirs = create.POD_DIRECTORIES.values()
+        bps = bp.locate.find_bp_files(*dirs)
+
+    if not bps:
+        print("No Android.bp to lint")
+        sys.exit(0)
+
+    lint_collector = LintCollector()
+    parsed_bps = {}
+    for android_bp in bps:
+        parsed_bps[android_bp] = _lint_bp(pathlib.Path(android_bp), lint_collector)
+    print(f"{len(bps)} files checked:")
+    for android_bp in bps:
+        print(f"    {android_bp}")
+    lint_collector.print_all()
+    if not lint_collector.has_findings():
+        print("Everything checks out!")
+
+    if not args.no_fix and lint_collector.fixes_available():
+        apply_fixes = args.fix
+        if not apply_fixes:
+            yn = input("Fixes available. Would you like to apply them? (Y/n) ") or 'y'
+            apply_fixes = yn.lower() == 'y'
+        if apply_fixes:
+            (num_fixes, fixed_bps) = lint_collector.apply_fixes(parsed_bps)
+            for android_bp, parsed_bp in fixed_bps.items():
+                pathlib.Path(android_bp).write_text(bp.writer.write(parsed_bp))
+            print(f"{num_fixes} fixes applied across {len(fixed_bps)} files.")
+
+def _get_changed_bp_files(build_top, search_path):
+    """Finds modified, added, or untracked .bp files in the Git repository under search_path."""
+    bps = []
+    if not search_path.exists():
+        return bps
+    try:
+        git_root_res = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=search_path,
+            capture_output=True, text=True, check=True
+        )
+        git_root = pathlib.Path(git_root_res.stdout.strip())
+
+        git_status_res = subprocess.run(
+            ["git", "status", "--porcelain", "-uall", str(search_path)],
+            cwd=search_path,
+            capture_output=True, text=True, check=True
+        )
+
+        for line in git_status_res.stdout.splitlines():
+            if len(line) < 4:
+                continue
+            status = line[:2]
+            file_part = line[3:]
+            if "->" in file_part:
+                file_part = file_part.split("->")[-1].strip()
+            file_part = file_part.strip('"')
+
+            abs_path = (git_root / file_part).resolve()
+            if abs_path.suffix == ".bp" and abs_path.is_file():
+                try:
+                    rel_path = abs_path.relative_to(build_top)
+                    bps.append(rel_path)
+                except ValueError:
+                    continue
+    except subprocess.CalledProcessError:
+        return []
+
+    return bps
+
+def _lint_bp(android_bp, lint_collector):
+    parsed = bp.parser.parse(android_bp)
+
+    rel_path = None
+    pod_base_dir = None
+    for pod_base_dir in create.POD_DIRECTORIES.values():
+        try:
+            rel_path = android_bp.relative_to(pod_base_dir)
+            break
+        except ValueError:
+            continue
+
+    if rel_path is None:
+        return parsed
+
+    _check_api(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_dagger(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_main(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
+
+    return parsed
+
+def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
+    package_prefix = _package_prefix(pod_base_dir)
+
+    expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
+    expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
+
+    rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
+        ApiNameRule(expected_api_name),
+        ModuleTypeRule(),
+        ApiManifestNameRule(),
+        ApiNoMainDependenciesRule(),
+    ]
+
+    for module in _module_iterator(parsed, "_api"):
+        for rule in rules:
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+
+def _check_copyright(pod_base_dir, android_bp, parsed, lint_collector):
+    pass
+
+def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
+    package_prefix = _package_prefix(pod_base_dir)
+    expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
+    expected_dagger_name = f"{package_prefix}{expected_package_suffix}_dagger"
+
+    rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
+        DaggerNameRule(expected_dagger_name),
+        ModuleTypeRule(),
+    ]
+
+    for module in _module_iterator(parsed, "_dagger"):
+        for rule in rules:
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+
+def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
+    package_prefix = _package_prefix(pod_base_dir)
+    expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
+    expected_main_name = f"{package_prefix}{expected_package_suffix}_main"
+    expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
+
+    rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
+        MainNameRule(expected_main_name),
+        ModuleTypeRule(),
+        MainManifestNameRule(),
+        MainApiDependencyRule(expected_api_name),
+        MainOtherMainDependencyRule(),
+    ]
+
+    for module in _module_iterator(parsed, "_main"):
+        for rule in rules:
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+
+def _check_package_declaration(pod_base_dir, android_bp_path, parsed, lint_collector):
+    pass
+
+def _package_prefix(pod_base_dir):
+    # Returns the leading package prefix (e.g. com.android.systemui.) based on the directory
+    # that a pod is located in, or None if it is not in a pod directory.
+    return next((k for k, v in create.POD_DIRECTORIES.items()
+                 if pathlib.Path(v) == pod_base_dir), None)
+
+def _module_iterator(parsed, name_suffix):
+    for module in parsed:
+        if not isinstance(module, bp.parser.Module):
+            continue
+
+        name_prop = module.get("name")
+        if not name_prop:
+            continue
+
+        name = name_prop.value.value
+        if not name.endswith(name_suffix):
+            continue
+
+        if module.module_type == "java_defaults":
+            continue
+
+        yield module

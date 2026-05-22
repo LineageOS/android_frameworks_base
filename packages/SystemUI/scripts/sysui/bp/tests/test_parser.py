@@ -3,8 +3,8 @@ import unittest
 
 from .. import locate
 from ..parser import (
-    parse, parse_multiple, find_module_with_name, tokenize, Parser, EndComment, BlockComment,
-    BlankLine, Identifier, Module, Property, String, Bool, Integer, List, Map,
+    parse, parse_multiple, find_module_with_name_in_files, tokenize, Parser, EndComment,
+    BlockComment, BlankLine, Identifier, Module, Property, String, Bool, Integer, List, Map,
     Addition, TokenKind, Variable, VariableAppend
 )
 
@@ -222,7 +222,7 @@ class TestParseAll(unittest.TestCase):
         self.assertEqual(parse_output, parse_output2)
 
     def test_FindModuleWithname(self):
-        result = find_module_with_name(["test_data/Good-Android-bp"], "v")
+        result = find_module_with_name_in_files(["test_data/Good-Android-bp"], "v")
         self.assertIsNotNone(result)
 
         _, module = result
@@ -230,7 +230,7 @@ class TestParseAll(unittest.TestCase):
         self.assertEqual(module["name"].value, Variable("v"))
 
         with self.assertRaises(LookupError):
-            find_module_with_name(["test_data/Good-Android-bp"], "none")
+            find_module_with_name_in_files(["test_data/Good-Android-bp"], "none")
 
 if __name__ == "__main__":
     unittest.main()

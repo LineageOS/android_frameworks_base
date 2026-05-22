@@ -77,6 +77,8 @@ class Comment:
         return (type(self) is type(other) and
                 self.text == other.text and
                 self.col == other.col)
+    def __hash__(self):
+        return hash((type(self), self.text, self.col))
     def __repr__(self):
         if self.col is not None:
             return f"{type(self).__name__}(col={self.col}, {repr(self.text)})"
@@ -138,6 +140,8 @@ class Primitive:
                 self.value == other.value and
                 self.pre_comments == other.pre_comments and
                 self.post_comments == other.post_comments)
+    def __hash__(self):
+        return hash((type(self), self.value, tuple(self.pre_comments), tuple(self.post_comments)))
     def __repr__(self):
         res = f"{type(self).__name__}("
         if self.pre_comments: res += f"pre={self.pre_comments}, "
@@ -761,7 +765,7 @@ def parse_multiple(files):
         res[f] = parse(f)
     return res
 
-def find_module_with_name(files, name):
+def find_module_with_name_in_files(files, name):
     """Searches through supplied BP files for a module with the given name property.
 
     It will match the first module it finds with either a String that matches the passed in name,
@@ -776,9 +780,20 @@ def find_module_with_name(files, name):
     """
     bps = parse_multiple(files)
     for bp in bps:
-        for decl in bps[bp]:
-            if not isinstance(decl, Module) or "name" not in decl:
-                continue
-            if decl.get('name').value == String(name) or decl.get('name').value == Variable(name):
-                return (bp, decl)
+        try:
+            module = find_module_with_name(bps[bp], name)
+            return (bp, module)
+        except LookupError:
+            continue
+
     raise LookupError(f"Could not find {name} in supplied files")
+
+def find_module_with_name(parsed, name):
+    # Given a parsed .bp file, finds a module with the given name property, or None
+    for decl in parsed:
+        if not isinstance(decl, Module) or "name" not in decl:
+            continue
+        if decl["name"].value.value == name or decl["name"].value == Variable(name):
+            return decl
+
+    raise LookupError(f"Could not find {name} in bp")
