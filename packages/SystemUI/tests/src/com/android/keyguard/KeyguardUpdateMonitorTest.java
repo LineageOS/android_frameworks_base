@@ -129,6 +129,7 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.telephony.TelephonyIntents;
+import com.android.internal.telephony.flags.Flags;
 import com.android.internal.util.LatencyTracker;
 import com.android.internal.widget.ILockSettings;
 import com.android.internal.widget.LockPatternUtils;
@@ -1412,6 +1413,70 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
                 .getFilteredSubscriptionInfo();
         assertThat(listToVerify.size()).isEqualTo(1);
         assertThat(listToVerify.get(0)).isEqualTo(TEST_SUBSCRIPTION_2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    public void testGetSubscriptionInfo_hideNonActiveOppt_inactive_filtersOut() {
+        List<SubscriptionInfo> list = new ArrayList<>();
+        list.add(TEST_SUBSCRIPTION);   // Non-opportunistic, active
+        list.add(TEST_SUBSCRIPTION_2); // Opportunistic (active data is TEST_SUBSCRIPTION)
+        when(mSubscriptionManager.getCompleteActiveSubscriptionInfoList()).thenReturn(list);
+        mKeyguardUpdateMonitor.mPhoneStateListener.onActiveDataSubscriptionIdChanged(
+                TEST_SUBSCRIPTION.getSubscriptionId());
+        mTestableLooper.processAllMessages();
+
+        List<SubscriptionInfo> listToVerify = mKeyguardUpdateMonitor
+                .getFilteredSubscriptionInfo();
+
+        // Filtered subscriptions should exclude inactive oppt sub (TEST_SUBSCRIPTION_2)
+        assertThat(listToVerify.size()).isEqualTo(1);
+        assertThat(listToVerify.get(0)).isEqualTo(TEST_SUBSCRIPTION);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    public void testGetSubscriptionInfo_hideNonActiveOpportunistic_active_flagEnabled_retains() {
+        List<SubscriptionInfo> list = new ArrayList<>();
+        list.add(TEST_SUBSCRIPTION);
+        list.add(TEST_SUBSCRIPTION_2); // Opportunistic, active
+        when(mSubscriptionManager.getCompleteActiveSubscriptionInfoList()).thenReturn(list);
+        mKeyguardUpdateMonitor.mPhoneStateListener.onActiveDataSubscriptionIdChanged(
+                TEST_SUBSCRIPTION_2.getSubscriptionId());
+        mTestableLooper.processAllMessages();
+
+        List<SubscriptionInfo> listToVerify = mKeyguardUpdateMonitor
+                .getFilteredSubscriptionInfo();
+
+        // It should show TEST_SUBSCRIPTION_2 because it is the active data line
+        assertThat(listToVerify.size()).isEqualTo(1);
+        assertThat(listToVerify.get(0)).isEqualTo(TEST_SUBSCRIPTION_2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    public void testGetSubscriptionInfo_hideNonActiveOpportunistic_inactive_flagDisabled_retains() {
+        List<SubscriptionInfo> list = new ArrayList<>();
+        // Non-grouped pair
+        SubscriptionInfo subStandalone1 = new SubscriptionInfo.Builder(TEST_SUBSCRIPTION)
+                .setGroupUuid(null).build();
+        SubscriptionInfo subStandalone2 = new SubscriptionInfo.Builder(TEST_SUBSCRIPTION_2)
+                .setGroupUuid(null).build();
+
+        list.add(subStandalone1);
+        list.add(subStandalone2); // Standalone opportunistic, non-active
+
+        when(mSubscriptionManager.getCompleteActiveSubscriptionInfoList()).thenReturn(list);
+        mKeyguardUpdateMonitor.mPhoneStateListener.onActiveDataSubscriptionIdChanged(
+                subStandalone1.getSubscriptionId());
+        mTestableLooper.processAllMessages();
+
+        List<SubscriptionInfo> listToVerify = mKeyguardUpdateMonitor
+                .getFilteredSubscriptionInfo();
+
+        // If flag is disabled, standalone opportunistic subscriptions are NOT filtered out
+        assertThat(listToVerify.size()).isEqualTo(2);
+        assertThat(listToVerify).containsExactly(subStandalone1, subStandalone2);
     }
 
     @Test
