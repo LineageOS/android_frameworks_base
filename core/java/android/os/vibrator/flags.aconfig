@@ -116,3 +116,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "audio_coupled_haptics_ducking"
+    description: "Enables the audio coupled haptics ducking feature."
+    bug: "514595838"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
