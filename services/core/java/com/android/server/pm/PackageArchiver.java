@@ -433,8 +433,12 @@ public class PackageArchiver {
             }
             ps.setArchiveState(/* archiveState= */ null, userId);
         }
-        clearDraftSession(ps.getPackageName(), userId);
-        File iconsDir = getIconsDir(ps.getPackageName(), userId);
+        final String packageName = ps.getPackageName();
+        // Clear draft session outside of mPm.mLock to avoid deadlock with
+        // PackageInstallerService.mSessions lock. Always execute asynchronously via the handler
+        // to completely isolate draft session cleanup from the caller's thread and lock context.
+        mPm.mHandler.post(() -> clearDraftSession(packageName, userId));
+        File iconsDir = getIconsDir(packageName, userId);
         if (!iconsDir.exists()) {
             if (DEBUG) {
                 Slog.e(TAG, "Icons are already deleted at " + iconsDir.getAbsolutePath());
@@ -443,7 +447,7 @@ public class PackageArchiver {
         }
         // TODO(b/319238030) Move this into installd.
         if (!FileUtils.deleteContentsAndDir(iconsDir)) {
-            Slog.e(TAG, "Failed to clean up archive files for " + ps.getPackageName());
+            Slog.e(TAG, "Failed to clean up archive files for " + packageName);
         } else {
             if (DEBUG) {
                 Slog.e(TAG, "Deleted icons at " + iconsDir.getAbsolutePath());
