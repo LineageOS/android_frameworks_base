@@ -688,8 +688,17 @@ public class Cuj {
     /** Tracks the jank when opening a general details tile in QS. */
     public static final int CUJ_SHADE_TILE_DETAILS_OPEN = 178;
 
+    /**
+     * Tracks the device entry authentication ripple animation.
+     *
+     * <p> Tracking starts when the auth ripple is triggered for device entry
+     * from face auth, fingerprint auth, or the device entry icon and
+     * finishes when the animation ends.
+     */
+    public static final int CUJ_UNLOCK_AUTH_RIPPLE = 179;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_SHADE_TILE_DETAILS_OPEN;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_UNLOCK_AUTH_RIPPLE;
 
     /** @hide */
     @IntDef({
@@ -859,7 +868,8 @@ public class Cuj {
             CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE,
             CUJ_SHADE_INTERNET_DETAILS_OPEN,
             CUJ_SHADE_BLUETOOTH_DETAILS_OPEN,
-            CUJ_SHADE_TILE_DETAILS_OPEN
+            CUJ_SHADE_TILE_DETAILS_OPEN,
+            CUJ_UNLOCK_AUTH_RIPPLE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1040,6 +1050,7 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_INTERNET_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_INTERNET_DETAILS_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_BLUETOOTH_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_BLUETOOTH_DETAILS_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_TILE_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_TILE_DETAILS_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_UNLOCK_AUTH_RIPPLE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__UNLOCK_AUTH_RIPPLE;
     }
 
     private Cuj() {
@@ -1392,6 +1403,8 @@ public class Cuj {
                 return "SHADE_BLUETOOTH_DETAILS_OPEN";
             case CUJ_SHADE_TILE_DETAILS_OPEN:
                 return "SHADE_TILE_DETAILS_OPEN";
+            case CUJ_UNLOCK_AUTH_RIPPLE:
+                return "UNLOCK_AUTH_RIPPLE";
         }
         return "UNKNOWN";
     }
