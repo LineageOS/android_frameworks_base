@@ -18,6 +18,11 @@ package com.android.server.am;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import android.content.pm.ApplicationInfo;
+import android.os.Process;
 
 import androidx.test.filters.SmallTest;
 
@@ -128,5 +133,41 @@ public class ActivityManagerUtilsTest {
         } finally {
             ActivityManagerUtils.injectAndroidIdForTest(null);
         }
+    }
+
+    @Test
+    public void getDefiningUidOrFallback_null_returnsInvalidUid() {
+        assertThat(ActivityManagerUtils.getDefiningUidOrFallback(/* app= */ null))
+                .isEqualTo(Process.INVALID_UID);
+    }
+
+    @Test
+    public void getDefiningUidOrFallback_nullAppInfo_returnsInvalidUid() {
+        ProcessRecord mockApp = mock(ProcessRecord.class);
+        mockApp.info = null;
+        when(mockApp.getHostingDefiningUid()).thenReturn(Process.INVALID_UID);
+
+        assertThat(ActivityManagerUtils.getDefiningUidOrFallback(mockApp))
+                .isEqualTo(Process.INVALID_UID);
+    }
+
+    @Test
+    public void getDefiningUidOrFallback_validHostingUid_returnsHostingUid() {
+        ProcessRecord mockApp = mock(ProcessRecord.class);
+        mockApp.info = new ApplicationInfo();
+        mockApp.info.uid = 1000;
+        when(mockApp.getHostingDefiningUid()).thenReturn(5000);
+
+        assertThat(ActivityManagerUtils.getDefiningUidOrFallback(mockApp)).isEqualTo(5000);
+    }
+
+    @Test
+    public void getDefiningUidOrFallback_invalidHostingUid_fallsBackToAppUid() {
+        ProcessRecord mockApp = mock(ProcessRecord.class);
+        mockApp.info = new ApplicationInfo();
+        mockApp.info.uid = 1000;
+        when(mockApp.getHostingDefiningUid()).thenReturn(Process.INVALID_UID);
+
+        assertThat(ActivityManagerUtils.getDefiningUidOrFallback(mockApp)).isEqualTo(1000);
     }
 }
