@@ -146,14 +146,19 @@ fun Headline(
         // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
         // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it would
         // cause small horizontal jumps as the layout changes size during transitions.
-        Box(modifier = modifier.fillMaxWidth().alignWithCutout(LocalDisplayCutout.current)) {
+        Box(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
+        ) {
             // Each scene should report their target bounds for the scrim animation
             val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
 
             SceneTransitionLayout(
                 state = sceneState.state,
                 transitions = HeadlineTransitions,
-                modifier = Modifier.align(Alignment.Center).height(HeadlineHeight),
+                modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
                 debugName = "Headline",
             ) {
                 scene(GoneScene) { GoneScene(onNewBounds) }
