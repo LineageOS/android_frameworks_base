@@ -41,8 +41,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.app.privatecompute.IPccService;
 import android.app.privatecompute.IResultCallback;
+import android.app.privatecompute.flags.Flags;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -51,7 +53,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
-import android.Manifest;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -64,7 +65,10 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -77,6 +81,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -113,6 +118,9 @@ public class PccSandboxManagerInternalTest {
     private static final String PCC_PACKAGE_2 = "com.pcc.package2";
     private static final String PCS_PACKAGE = "com.pcs.package";
     private static final String REGULAR_PACKAGE = "com.regular.package";
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private PccSandboxManagerServiceImpl mMockPccSandboxManagerService;
@@ -198,6 +206,7 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void createPccProxyIfNeeded_asInstrumentedClient_trustEnabled_returnsDirectBinder() {
         int instrumentedUid = 12345;
         when(mMockActivityManagerInternal.getInstrumentationSourceUid(instrumentedUid))
@@ -1130,6 +1139,98 @@ public class PccSandboxManagerInternalTest {
         assertEquals(
                 "Exempted client's connection should not be removed by another client's unbind",
                 1, mPccSandboxManagerInternal.mPccServiceConnections.size());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testIsPccTrustedSystemComponent_packageExplicitlyTrusted_returnsTrue() {
+        String testPackage = "com.example.test";
+        int testUid = 10051;
+        int sourceUid = 12345;
+
+        // Setup trusted packages
+        mPccSandboxManagerInternal.addTrustedInstrumentedPackage(testPackage);
+
+        reset(mPackageManagerInternal);
+        when(mPackageManagerInternal.isSameApp(testPackage, testUid, UserHandle.getUserId(testUid)))
+                .thenReturn(true);
+
+        // Mock that testUid has active instrumentation source
+        when(mMockActivityManagerInternal.getInstrumentationSourceUid(testUid))
+                .thenReturn(sourceUid);
+
+        assertTrue(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testIsPccTrustedSystemComponent_nonInstrumentedExplicitlyTrusted_returnsFalse() {
+        String testPackage = "com.example.test";
+        int testUid = 10051;
+
+        // Setup trusted packages
+        mPccSandboxManagerInternal.addTrustedInstrumentedPackage(testPackage);
+
+        reset(mPackageManagerInternal);
+        when(mPackageManagerInternal.isSameApp(testPackage, testUid, UserHandle.getUserId(testUid)))
+                .thenReturn(true);
+
+        // Mock no active instrumentation (returns -1)
+        when(mMockActivityManagerInternal.getInstrumentationSourceUid(testUid))
+                .thenReturn(Process.INVALID_UID);
+
+        assertFalse(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testIsPccTrustedSystemComponent_packageNotTrusted_returnsFalse() {
+        String testPackage = "com.example.test";
+        int testUid = 10051;
+
+        // Test package is NOT added to trusted packages
+
+        reset(mPackageManagerInternal);
+        when(mPackageManagerInternal.isSameApp(testPackage, testUid, UserHandle.getUserId(testUid)))
+                .thenReturn(true);
+
+        assertFalse(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testIsPccTrustedSystemComponent_trustAllInstrumentedClients_returnsTrue() {
+        String testPackage = "com.example.test";
+        int testUid = 10051;
+        int sourceUid = 12345;
+
+        // Global trust is enabled
+        mPccSandboxManagerInternal.setTrustInstrumentedClients(true);
+
+        // Mock that testUid is the instrumented target (has active sourceUid)
+        when(mMockActivityManagerInternal.getInstrumentationSourceUid(testUid))
+                .thenReturn(sourceUid);
+
+        assertTrue(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testIsPccTrustedSystemComponent_trustAllInstrumentedClients_flagEnabled_retFalse() {
+        String testPackage = "com.example.test";
+        int testUid = 10051;
+        int sourceUid = 12345;
+
+        // Global trust is enabled
+        mPccSandboxManagerInternal.setTrustInstrumentedClients(true);
+
+        // Mock that testUid is the instrumented target (has active sourceUid)
+        when(mMockActivityManagerInternal.getInstrumentationSourceUid(testUid))
+                .thenReturn(sourceUid);
+
+        // Should return false because 26q4 flag is enabled and package is not explicitly trusted
+        assertFalse(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
     }
 }
 

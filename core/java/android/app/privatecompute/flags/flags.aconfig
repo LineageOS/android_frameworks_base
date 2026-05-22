@@ -30,4 +30,9 @@ flag {
     bug: "498288895"
 }
 
-
+flag {
+    name: "enable_pcc_framework_support_v2"
+    namespace: "private_compute"
+    description: "Enable framework support for private compute core features in 26 Q4"
+    bug: "507736524"
+}

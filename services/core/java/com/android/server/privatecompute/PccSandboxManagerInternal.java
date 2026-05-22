@@ -34,9 +34,11 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
+import android.app.ActivityManagerInternal;
 import android.app.AppGlobals;
 import android.app.privatecompute.IPccService;
 import android.app.privatecompute.IResultCallback;
+import android.app.privatecompute.flags.Flags;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
@@ -106,11 +108,41 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     volatile boolean mTrustInstrumentedClients = false;
 
     /**
+     * The set of specific test packages that are considered trusted for instrumentation.
+     */
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    final Set<String> mTrustedInstrumentedPackages = new ArraySet<>();
+
+    /**
      * Sets whether instrumented clients should be considered trusted.
      */
     public void setTrustInstrumentedClients(boolean trust) {
         synchronized (mLock) {
             mTrustInstrumentedClients = trust;
+        }
+    }
+
+    /**
+     * Adds a package to the set of trusted instrumented packages.
+     */
+    public void addTrustedInstrumentedPackage(String packageName) {
+        synchronized (mLock) {
+            mTrustedInstrumentedPackages.add(packageName);
+        }
+    }
+
+    /**
+     * Removes a package from the set of trusted instrumented packages.
+     * If packageName is null, clears the entire set.
+     */
+    public void removeTrustedInstrumentedPackage(String packageName) {
+        synchronized (mLock) {
+            if (packageName == null) {
+                mTrustedInstrumentedPackages.clear();
+            } else {
+                mTrustedInstrumentedPackages.remove(packageName);
+            }
         }
     }
 
@@ -416,14 +448,9 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
      * @param appPackage The package name of the application.
      */
     public boolean isPccTrustedSystemComponent(int appUid, String appPackage) {
-        if (mTrustInstrumentedClients) {
-            android.app.ActivityManagerInternal ami = LocalServices.getService(
-                    android.app.ActivityManagerInternal.class);
-            if (ami != null) {
-                int sourceUid = ami.getInstrumentationSourceUid(appUid);
-                if (sourceUid != Process.INVALID_UID) {
-                    return true;
-                }
+        if (!Flags.enablePccFrameworkSupportV2() && mTrustInstrumentedClients) {
+            if (isInstrumentationTarget(appUid)) {
+                return true;
             }
         }
         for (int uid : TRUSTED_UIDS) {
@@ -450,6 +477,30 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                 if (mPccTrustedPackages.contains(appPackage)) {
                     return true;
                 }
+            }
+        }
+
+        if (Flags.enablePccFrameworkSupportV2()) {
+            if (appPackage != null) {
+                synchronized (mLock) {
+                    if (mTrustedInstrumentedPackages.contains(appPackage)) {
+                        if (isInstrumentationTarget(appUid)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isInstrumentationTarget(int uid) {
+        ActivityManagerInternal ami = LocalServices.getService(
+                ActivityManagerInternal.class);
+        if (ami != null) {
+            int sourceUid = ami.getInstrumentationSourceUid(uid);
+            if (sourceUid != Process.INVALID_UID) {
+                return true;
             }
         }
         return false;
