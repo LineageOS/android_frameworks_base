@@ -242,6 +242,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateProviderRetainTimePolicy(edge, globalArgs));
         result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasClientActivitiesPolicy(edge));
         result = Math.min(result, evaluateHasRecentTasksPolicy(edge));
@@ -582,6 +583,33 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isHomeProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process recently hosted a
+     * content provider that is still within its retain time.
+     *
+     * <p>This policy keeps such processes in {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY}
+     * to prevent them from being immediately killed after their providers are no longer in active
+     * use, allowing for potential reuse in the near future.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the current time.
+     * @return {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY} if the target process hosted
+     *         a content provider within its retain time, otherwise
+     *         {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateProviderRetainTimePolicy)
+    static @ProcessState int evaluateProviderRetainTimePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget().getProviderRetainTimeMs(globalArgs) > globalArgs.getNowMs()) {
+            // TODO: b/485393520 - Schedule a follow-up update to downgrade the proc state after
+            //                     the provider retain time.
+            return PROCESS_STATE_LAST_ACTIVITY;
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_contentProviderRetainTime)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the target process is the previous
