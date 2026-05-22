@@ -32,8 +32,6 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.refiner.IRefineCallback;
-import android.service.personalcontext.refiner.IRefiner;
 import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
@@ -58,7 +56,7 @@ import java.util.UUID;
 public class ContextUnderstanderServiceTest {
     private final FakeExecutor mFakeExecutor = new FakeExecutor();
     @Mock
-    private IRefineCallback mIRefineCallback;
+    private IUnderstandCallback mIUnderstandCallback;
 
     @Before
     public void setUp() throws Exception {
@@ -101,13 +99,13 @@ public class ContextUnderstanderServiceTest {
                 };
         service.setExecutor(mFakeExecutor);
 
-        final IRefiner refiner = (IRefiner) service.onBind(null);
+        final IUnderstander understander = (IUnderstander) service.onBind(null);
         final IOpCallback opCallback = mock(IOpCallback.Stub.class);
 
-        refiner.refine(
+        understander.understand(
                 new ParcelUuid(componentId),
                 PublishedContextHintWrapper.wrapList(hints),
-                mIRefineCallback,
+                mIUnderstandCallback,
                 opCallback);
 
         mFakeExecutor.runAll();
@@ -116,7 +114,7 @@ public class ContextUnderstanderServiceTest {
 
         ArgumentCaptor<List<ContextInsightWrapper>> insightCaptor =
                 ArgumentCaptor.forClass(List.class);
-        verify(mIRefineCallback).onUnderstood(insightCaptor.capture());
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
 
         assertThat(insightCaptor.getValue()).hasSize(1);
         assertThat(insightCaptor.getValue().getFirst().getContextInsight())

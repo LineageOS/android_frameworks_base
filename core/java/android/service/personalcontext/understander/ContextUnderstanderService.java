@@ -42,11 +42,8 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
-import android.service.personalcontext.refiner.IRefineCallback;
-import android.service.personalcontext.refiner.IRefiner;
 import android.service.personalcontext.util.BinderRequestProcessor;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -191,7 +188,7 @@ public abstract class ContextUnderstanderService extends Service {
         // Do nothing by default.
     }
 
-    private static final class Binder extends IRefiner.Stub {
+    private static final class Binder extends IUnderstander.Stub {
         private final BinderRequestProcessor<ContextUnderstanderService> mRequestProcessor;
 
         private Binder(ContextUnderstanderService service, Executor executor) {
@@ -201,14 +198,13 @@ public abstract class ContextUnderstanderService extends Service {
         }
 
         @Override
-        public void refine(
+        public void understand(
                 ParcelUuid componentId,
-                List<PublishedContextHintWrapper> inputHints, IRefineCallback callback,
+                List<PublishedContextHintWrapper> inputHints, IUnderstandCallback callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
                             opCallback, serviceInstance -> {
-                        callback.onHintsRefined(Collections.emptyList());
                         final List<ContextInsight> insights = serviceInstance.onUnderstand(
                                 PublishedContextHintWrapper.unwrapList(inputHints));
                         callback.onUnderstood(ContextInsightWrapper.wrapList(insights));

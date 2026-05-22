@@ -21,13 +21,11 @@ import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelUuid;
-import android.os.RemoteException;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
@@ -36,8 +34,6 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
@@ -207,28 +203,6 @@ public abstract class HintRefinerService extends Service {
                                     serviceInstance.onInitializeFilter())
                     ).setComponentId(componentId)
                             .build());
-        }
-
-        @Override
-        public void handleEvent(ParcelUuid componentId, String packageName, InsightEvent event,
-                IOpCallback opCallback) throws RemoteException {
-            try {
-                throw new UnsupportedOperationException(
-                        "Can not handle insight events in a refiner");
-            } finally {
-                opCallback.signalCompletion();
-            }
-        }
-
-        @Override
-        public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
-                Bundle feedback, IOpCallback opCallback) throws RemoteException {
-            try {
-                throw new UnsupportedOperationException(
-                        "Can not handle user feedback in a refiner");
-            } finally {
-                opCallback.signalCompletion();
-            }
         }
     }
 }

@@ -42,12 +42,4 @@ oneway interface IRefiner {
     /** Gets a filter to be used when deciding whether to send an insight to this refiner. */
     void getFilter(in ParcelUuid componentId, in IGetFilterCallback callback,
         in IOpCallback opCallback);
-
-    /** Reports an insight event back to the understander. */
-    void handleEvent(in ParcelUuid componentId, String packageName, in InsightEvent event,
-        in IOpCallback opCallback);
-
-    /** Reports user feedback back to the understander. */
-    void handleFeedback(in ParcelUuid componentId, in PublishedContextInsightWrapper insight,
-        in Bundle feedback, in IOpCallback opCallback);
 }

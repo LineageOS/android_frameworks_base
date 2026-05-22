@@ -16,27 +16,56 @@
 
 package com.android.server.personalcontext.component.client;
 
+import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.HintFilter;
+import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.interaction.InsightEvent;
+import android.service.personalcontext.refiner.IGetFilterCallback;
+import android.service.personalcontext.understander.IUnderstandCallback;
+import android.service.personalcontext.understander.IUnderstander;
 import android.util.Slog;
+
+import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
+import com.android.server.personalcontext.RefinerWorkflow;
+import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Understander;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Client for understander services.
  *
  * @hide
  */
-public class ServiceClientUnderstander extends ServiceClientRefiner {
+public class ServiceClientUnderstander
+        extends BaseServiceClientComponent<IUnderstander>
+        implements Understander, Refiner {
     private static final String TAG = "ServiceClientUnderstander";
+
+    private HintFilter mFilter = null;
 
     public ServiceClientUnderstander(
             Context context,
@@ -45,8 +74,111 @@ public class ServiceClientUnderstander extends ServiceClientRefiner {
             ServiceInfo serviceInfo,
             UserHandle userHandle,
             OperatingModeProvider operatingModeProvider) {
-        super(context, accessController, componentId, serviceInfo, userHandle,
+        this(
+                context,
+                accessController,
+                componentId,
+                serviceInfo,
+                userHandle,
+                Executors.newSingleThreadExecutor(),
+                new Handler(Looper.getMainLooper()),
                 operatingModeProvider);
+    }
+
+    protected ServiceClientUnderstander(
+            Context context,
+            AccessController accessController,
+            UUID componentId,
+            ServiceInfo serviceInfo,
+            UserHandle userHandle,
+            Executor executor,
+            Handler handler,
+            OperatingModeProvider operatingModeProvider) {
+        super(context, accessController, componentId, serviceInfo, userHandle, executor, handler,
+                operatingModeProvider);
+
+        runWithScopedBinder((binder, opCallback) -> {
+            try {
+                binder.getFilter(getParcelComponentId(), new IGetFilterCallback.Stub() {
+                    @PermissionManuallyEnforced
+                    @Override
+                    public void updateFilter(HintFilter filter) {
+                        mFilter = filter;
+                    }
+                }, opCallback);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get renderer filter", e);
+            }
+        });
+    }
+
+    @Override
+    public Set<PublishedContextHint> getInterestedHintClusters(
+            Set<PublishedContextHint> allContextHints) {
+        if (mFilter == null) {
+            return null;
+        } else {
+            return mFilter.getInterestedHintClusters(allContextHints);
+        }
+    }
+
+    @Override
+    protected IUnderstander getServiceWrapper(IBinder binder) {
+        return IUnderstander.Stub.asInterface(binder);
+    }
+
+    @Override
+    public void refine(
+            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Consumer<Set<ContextHint>> callback,
+            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
+        callback.accept(Collections.emptySet());
+        understand(inputHints, insightCallback);
+    }
+
+    @Override
+    public void understand(
+            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
+        if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
+            Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
+            return;
+        }
+
+        final IUnderstandCallback.Stub understandCallback =
+                new IUnderstandCallback.Stub() {
+                    @PermissionManuallyEnforced
+                    @Override
+                    public void onUnderstood(List<ContextInsightWrapper> insights) {
+                        enforcePermissions(getCallingPid(), getCallingUid(),
+                                AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
+
+                        insightCallback.accept(
+                                getComponentId(),
+                                ContextInsightWrapper.unwrapInto(insights, new HashSet<>()));
+                    }
+                };
+        final List<PublishedContextHintWrapper> hints =
+                PublishedContextHintWrapper.wrapList(inputHints);
+
+        runWithScopedBinder((binder, opCallback) -> {
+            try {
+                binder.understand(getParcelComponentId(), hints, understandCallback, opCallback);
+            } catch (RemoteException e) {
+                Slog.w(TAG, this + " refine() failed", e);
+            }
+        });
+    }
+
+    @Override
+    public void handleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
+        runWithScopedBinder((binder, opCallback) -> {
+            try {
+                binder.handleEvent(getParcelComponentId(), packageName, event, opCallback);
+            } catch (RemoteException e) {
+                Slog.w(TAG, this + " handleEvent() failed", e);
+            }
+        });
     }
 
     @Override

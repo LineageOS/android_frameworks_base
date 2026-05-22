@@ -113,10 +113,6 @@ public class BaseServiceClientComponentTest {
             return ITestService.Stub.asInterface(binder);
         }
 
-        @Override
-        protected void initializeClient(ITestService client) throws RemoteException {
-        }
-
         public void runOp() {
             runWithScopedBinder((binder, opCallback) -> {
                 try {
@@ -280,44 +276,6 @@ public class BaseServiceClientComponentTest {
                 eq(mUserHandle));
         assertThat(intentArgumentCaptor.getValue().getComponent())
                 .isEqualTo(component.getServiceInfo().getComponentName());
-    }
-
-
-    @Test
-    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
-    public void startAgainAfterExceptionInOnServiceConnected() throws RemoteException {
-        final ServiceInfo serviceInfo = new ServiceInfo();
-        serviceInfo.packageName = "com.foo.bar";
-        serviceInfo.name = "baz";
-
-        final TestServiceClientComponent component = new TestServiceClientComponent(
-                mContext,
-                mAccessController,
-                UUID.randomUUID(),
-                serviceInfo,
-                mUserHandle,
-                mFakeExecutor,
-                mTestHandler) {
-            @Override
-            protected void initializeClient(ITestService client) throws RemoteException {
-                throw new RemoteException("Test exception");
-            }
-        };
-
-        // First attempt, opening the connection.
-        ServiceConnection connection = connectToService(component);
-
-        // Simulate connection and exception in initializeClient
-        connection.onServiceConnected(mock(ComponentName.class), mock(IBinder.class));
-        mFakeExecutor.runAll();
-
-        // Second attempt
-        component.runOp();
-        mFakeExecutor.runAll();
-
-        // bindServiceAsUser should be called again
-        verify(mContext, org.mockito.Mockito.times(2))
-                .bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
     @Test

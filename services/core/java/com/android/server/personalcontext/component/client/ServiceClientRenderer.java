@@ -120,10 +120,6 @@ public class ServiceClientRenderer
     }
 
     @Override
-    protected void initializeClient(IInsightRenderer client) {
-    }
-
-    @Override
     public boolean isInterestedInInsight(PublishedContextInsight insight) {
         return mFilter.isInterestedInInsight(insight.getInsight());
     }
