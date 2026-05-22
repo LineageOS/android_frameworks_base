@@ -41,6 +41,7 @@ object BubbleLog {
     @VisibleForTesting val bubbleEventHistoryLogger = BubbleEventHistoryLogger()
     @VisibleForTesting
     var loggers = CopyOnWriteArrayList<DebugLogger>().apply { add(bubbleEventHistoryLogger) }
+    @JvmStatic var doOnError: Runnable? = null
 
     /**
      * Adds a new [DebugLogger] to the list of loggers used by this class.
@@ -95,6 +96,7 @@ object BubbleLog {
     fun e(message: String, vararg parameters: Any? = emptyArray(), eventData: String? = null) {
         logSafelyForAllLoggers { logger -> logger.e(message, *parameters, eventData = eventData) }
         if (Flags.bubblesThrowInUnexpectedState()) {
+            doOnError?.run()
             throw IllegalStateException(message)
         }
     }
