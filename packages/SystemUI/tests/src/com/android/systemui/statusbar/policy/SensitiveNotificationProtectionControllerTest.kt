@@ -33,7 +33,6 @@ import android.media.projection.MediaProjectionInfo
 import android.media.projection.MediaProjectionManager
 import android.os.Process
 import android.os.UserHandle
-import android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
@@ -308,23 +307,9 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
         assertFalse(controller.isSensitiveStateActive)
     }
 
-    @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
-    fun isSensitiveStateActive_projectionActive_permissionExempt_flagDisabled_true() {
-        whenever(
-                packageManager.checkPermission(
-                    android.Manifest.permission.RECORD_SENSITIVE_CONTENT,
-                    mediaProjectionInfo.packageName,
-                )
-            )
-            .thenReturn(PackageManager.PERMISSION_GRANTED)
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
 
-        assertTrue(controller.isSensitiveStateActive)
-    }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
     fun isSensitiveStateActive_projectionActive_permissionExempt_false() {
         whenever(
                 packageManager.checkPermission(
@@ -447,25 +432,9 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
         assertFalse(controller.shouldProtectNotification(notificationEntry))
     }
 
-    @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
-    fun shouldProtectNotification_projectionActive_permissionExempt_flagDisabled_true() {
-        whenever(
-                packageManager.checkPermission(
-                    android.Manifest.permission.RECORD_SENSITIVE_CONTENT,
-                    mediaProjectionInfo.packageName,
-                )
-            )
-            .thenReturn(PackageManager.PERMISSION_GRANTED)
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
 
-        val notificationEntry = setupNotificationEntry(TEST_PACKAGE_NAME)
-
-        assertTrue(controller.shouldProtectNotification(notificationEntry))
-    }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
     fun shouldProtectNotification_projectionActive_permissionExempt_false() {
         whenever(
                 packageManager.checkPermission(
