@@ -43,6 +43,8 @@ import com.android.systemui.qs.tiles.impl.airplane.domain.interactor.AirplaneMod
 import com.android.systemui.qs.tiles.impl.airplane.domain.interactor.AirplaneModeTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.airplane.domain.model.AirplaneModeTileModel
 import com.android.systemui.qs.tiles.impl.airplane.ui.mapper.AirplaneModeTileMapper
+import com.android.systemui.qs.tiles.impl.cell.data.repository.MobileDataTileRepository
+import com.android.systemui.qs.tiles.impl.cell.data.repository.MobileDataTileRepositoryImpl
 import com.android.systemui.qs.tiles.impl.cell.domain.interactor.MobileDataTileDataInteractor
 import com.android.systemui.qs.tiles.impl.cell.domain.interactor.MobileDataTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
@@ -84,6 +86,9 @@ interface ConnectivityModule {
     fun bindInternetConnectivityActionInteractor(
         impl: InternetConnectivityActionInteractorImpl
     ): InternetConnectivityActionInteractor
+
+    @Binds
+    fun bindMobileDataTileRepository(impl: MobileDataTileRepositoryImpl): MobileDataTileRepository
 
     @Binds
     @IntoMap

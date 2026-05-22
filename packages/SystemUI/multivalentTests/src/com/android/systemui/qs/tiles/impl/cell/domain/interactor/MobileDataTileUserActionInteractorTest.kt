@@ -19,6 +19,7 @@ package com.android.systemui.qs.tiles.impl.cell.domain.interactor
 import android.content.DialogInterface
 import android.provider.Settings
 import android.telephony.SubscriptionManager
+import android.widget.CheckBox
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -29,7 +30,9 @@ import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHa
 import com.android.systemui.qs.tiles.base.domain.actions.qsTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInputTestKtx
 import com.android.systemui.qs.tiles.dialog.InternetDialogManager
+import com.android.systemui.qs.tiles.impl.cell.data.repository.MobileDataTileRepository
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.AccessPointController
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionsRepository
@@ -39,15 +42,18 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConn
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -72,6 +78,8 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
     private val internetDialogManager: InternetDialogManager = mock()
     private val accessPointController: AccessPointController = mock()
 
+    private val repository: MobileDataTileRepository = mock()
+
     private val underTest =
         MobileDataTileUserActionInteractor(
             context,
@@ -82,6 +90,7 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
             dialogTransitionAnimator,
             internetDialogManager,
             accessPointController,
+            repository,
         )
 
     @Before
@@ -89,6 +98,8 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
         val subId = 1
         mobileConnectionsRepository.setActiveMobileDataSubscriptionId(subId)
         mobileConnectionsRepository.getRepoForSubId(subId).setDataEnabled(false)
+
+        runBlocking { whenever(repository.isDontAskAgainEnabled(anyInt())).thenReturn(false) }
     }
 
     @Test
@@ -231,6 +242,55 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
             captor.firstValue.onClick(mock(), 0)
             runCurrent()
 
+            assertThat(getDataRepo()?.dataEnabled?.value).isTrue()
+        }
+
+    @Test
+    fun handleToggleClick_whenDataIsDisabled_dontShowAgainTrue_enablesDirectly() =
+        testScope.runTest {
+            whenever(repository.isDontAskAgainEnabled(anyInt())).thenReturn(true)
+            getDataRepo()?.setDataEnabled(false)
+
+            val testData =
+                MobileDataTileModel(
+                    isSimActive = true,
+                    isEnabled = false,
+                    isAirplaneModeEnabled = false,
+                )
+            underTest.handleInput(QSTileInputTestKtx.toggleClick(testData))
+            runCurrent()
+
+            verify(dialogFactory, never()).create()
+            assertThat(getDataRepo()?.dataEnabled?.value).isTrue()
+        }
+
+    @Test
+    fun dialogPositiveButtonClick_withCheckboxChecked_savesPreference() =
+        testScope.runTest {
+            whenever(repository.isDontAskAgainEnabled(anyInt())).thenReturn(false)
+
+            getDataRepo()?.setDataEnabled(false)
+            val captor = argumentCaptor<DialogInterface.OnClickListener>()
+            val testData =
+                MobileDataTileModel(
+                    isSimActive = true,
+                    isEnabled = false,
+                    isAirplaneModeEnabled = false,
+                )
+            underTest.handleInput(QSTileInputTestKtx.toggleClick(testData))
+
+            // Capture dialog view setting to get checkbox
+            val viewCaptor = argumentCaptor<android.view.View>()
+            verify(dialog).setView(viewCaptor.capture())
+            val checkBox =
+                viewCaptor.firstValue.findViewById<CheckBox>(R.id.mobile_data_dialog_checkbox)
+            checkBox.isChecked = true
+
+            verify(dialog).setPositiveButton(any(), captor.capture())
+            captor.firstValue.onClick(mock(), 0)
+            runCurrent()
+
+            verify(repository).setDontAskAgainEnabled(anyInt(), eq(true))
             assertThat(getDataRepo()?.dataEnabled?.value).isTrue()
         }
 
