@@ -32,7 +32,7 @@ import java.util.TimeZone;
  * struct tm. This class is not thread-safe and does not consider leap seconds.
  *
  * <p>This class has a number of issues and it is recommended that
- * {@link java.util.GregorianCalendar} is used instead.
+ * {@link java.time.ZonedDateTime} is used instead.
  *
  * <p>Known issues:
  * <ul>
@@ -50,7 +50,7 @@ import java.util.TimeZone;
  *     <li>No support for pseudo-zones like "GMT-07:00".</li>
  * </ul>
  *
- * @deprecated Use {@link java.util.GregorianCalendar} instead.
+ * @deprecated Use {@link java.time.ZonedDateTime} instead.
  */
 @Deprecated
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
