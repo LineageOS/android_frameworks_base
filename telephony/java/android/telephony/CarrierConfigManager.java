@@ -10301,6 +10301,31 @@ public class CarrierConfigManager {
             "satellite_connection_hysteresis_sec_int";
 
     /**
+     * Controls whether the telephony framework initiates a legacy fallback mechanism using
+     * SIM Forbidden Public Land Mobile Network (FPLMN) records when modern satellite
+     * enablement APIs are not supported by the modem.
+     *
+     * <p>When this configuration is set to {@code true}, and a modem returns
+     * {@link SatelliteManager#SATELLITE_RESULT_REQUEST_NOT_SUPPORTED} during an
+     * attempt to enable satellite services, the framework will manually manage the
+     * SIM's forbidden network list. It will temporarily remove specific satellite-capable
+     * networks from the FPLMN list and trigger a manual network scan to force the modem
+     * to recognize and attach to the satellite network.
+     *
+     * <p>This fallback is intended for older hardware that lacks native support for
+     * carrier-orchestrated satellite network selection.
+     *
+     * <p>Note: The original state of the SIM's forbidden network list is restored
+     * automatically by the framework when the satellite session ends.
+     *
+     * <p>The default value is {@code false}.
+     *
+     * @hide
+     */
+    public static final String KEY_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN_BOOL =
+            "satellite_network_attach_controlled_with_fplmn_bool";
+
+    /**
      * This threshold is used when connected to a non-terrestrial LTE network.
      * A list of 4 NTN LTE RSRP thresholds above which a signal level is considered POOR,
      * MODERATE, GOOD, or EXCELLENT, to be used in SignalStrength reporting.
@@ -12684,6 +12709,7 @@ public class CarrierConfigManager {
                 PersistableBundle.EMPTY);
         sDefaults.putBoolean(KEY_SATELLITE_ATTACH_SUPPORTED_BOOL, false);
         sDefaults.putInt(KEY_SATELLITE_CONNECTION_HYSTERESIS_SEC_INT, 180);
+        sDefaults.putBoolean(KEY_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN_BOOL, false);
         sDefaults.putIntArray(KEY_NTN_LTE_RSRP_THRESHOLDS_INT_ARRAY,
                 // Boundaries: [-140 dBm, -44 dBm]
                 new int[]{
