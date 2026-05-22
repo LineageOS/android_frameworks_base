@@ -345,8 +345,10 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final MixpatchLegacyPlanner mMixpatchLegacyPlanner = new MixpatchLegacyPlanner(null);
     final MixpatchLegacyPrePlanner mMixpatchLegacyPrePlanner = new MixpatchLegacyPrePlanner();
     private final ArrayList<MixpatchAnimationWrapper> mMixpatchAnimations = new ArrayList<>();
-    private final WindowContainerToken mSleepOrRemoteProxy =
-            WindowContainerToken.createProxy("mSleepOrRemoteProxy");
+    private final WindowContainerToken mSleepProxy =
+            WindowContainerToken.createProxy("LegacySleep");
+    private final WindowContainerToken mRemoteProxy =
+            WindowContainerToken.createProxy("LegacyRemote");
 
     public Transitions(@NonNull Context context,
             @NonNull ShellInit shellInit,
@@ -1663,6 +1665,20 @@ public class Transitions implements RemoteCallable<Transitions>,
                 @NonNull TransitionInfo fullInfo, @NonNull IBinder transition,
                 @NonNull TransitionInfo info,
                 @NonNull SurfaceControl.Transaction startTransaction) {
+            // Interest wrapper is a separate instance and are for specific transitions. Sleep is
+            // not one of these specific transitions, so we only want to do sleep processing on the
+            // non-interest (base) wrapper.
+            if (mInterest == null && TransitionMixpatcher.isSleep(fullInfo)) {
+                // Creating a proxy change allows us to register the legacy animation with
+                // mixpatcher and thus be hooked into the animation process so we can "SYNC" all
+                // the ongoing legacy animations via the local onTransitionReadyInner flow.
+                final TransitionInfo.Change sleepChg = new TransitionInfo.Change(
+                        mSleepProxy,
+                        new SurfaceControl.Builder().setName("SleepLegacyProxy").build());
+                info.addChange(sleepChg);
+                ProtoLog.v(WM_SHELL_TRANSITIONS, "Build legacy sleep proxy for transition #%d",
+                        info.getDebugId());
+            }
             if (info.getChanges().isEmpty()) {
                 // This means that something else (in mixpatcher) claimed the animations or the
                 // transition was aborted. Either way, it means we need to forward this information
@@ -1738,26 +1754,13 @@ public class Transitions implements RemoteCallable<Transitions>,
                 }
             }
 
-            final boolean isSleep =
-                    (info.getType() == TRANSIT_SLEEP
-                            || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0);
-            if (!isRemote && !isSleep) {
+            if (!isRemote) {
                 return;
             }
             // Synthesize a change for sleep/keyguard (in order to ensure at-least one
             // animation record so that control returns).
             final MixpatchAnimationWrapper next = new MixpatchAnimationWrapper(transition);
 
-            if (isSleep) {
-                final TransitionInfo.Change sleepKgChg = new TransitionInfo.Change(
-                        mSleepOrRemoteProxy,
-                        new SurfaceControl.Builder().setName("SleepRemoteProxy").build());
-                info.addChange(sleepKgChg);
-                plan.setAnimation(sleepKgChg.getContainer(), next);
-                ProtoLog.v(WM_SHELL_TRANSITIONS,
-                        "Build sleep/keyguard/dream proxy for transition #%d",
-                        info.getDebugId());
-            }
             if (isRemote) {
                 ProtoLog.v(WM_SHELL_TRANSITIONS,
                         "PrePlanner claim for remote filter");
@@ -1837,7 +1840,8 @@ public class Transitions implements RemoteCallable<Transitions>,
                 }
             }
             // Remove the proxy (for compatibility)
-            info.getChanges().removeIf(change -> change.getContainer() == mSleepOrRemoteProxy);
+            info.getChanges().removeIf(change -> (change.getContainer() == mSleepProxy
+                    || change.getContainer() == mRemoteProxy));
             onTransitionReadyInner(mTransition, info, mStartT, mFinishT);
         }
 

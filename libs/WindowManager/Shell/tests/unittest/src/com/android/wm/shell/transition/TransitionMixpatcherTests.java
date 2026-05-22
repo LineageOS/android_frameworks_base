@@ -18,6 +18,7 @@ package com.android.wm.shell.transition;
 
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
+import static android.view.WindowManager.TRANSIT_SLEEP;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -48,7 +49,8 @@ import com.android.testing.wm.util.StubTransaction;
 import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
-import com.android.wm.shell.TestShellExecutor;
+import com.android.wm.shell.TestTimelineHandler;
+import com.android.wm.shell.TestTimelineShellExecutor;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -67,13 +69,14 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class TransitionMixpatcherTests extends ShellTestCase {
     private final ShellTaskOrganizer mOrganizer = mock(ShellTaskOrganizer.class);
-    private final TestShellExecutor mMainExecutor = new TestShellExecutor();
+    private final TestTimelineShellExecutor mMainExecutor = new TestTimelineShellExecutor();
 
     private final TransitionMixpatcher mMixpatcher =
             new TransitionMixpatcher(mOrganizer, mMainExecutor);
     private final ArrayList<IBinder> mWmFinishedTransitions = new ArrayList<>();
     private final StubTransaction mStubTx = new StubTransaction();
-    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final TestTimelineHandler mMainHandler = new TestTimelineHandler(
+            Looper.getMainLooper());
 
     @Before
     public void setUp() {
@@ -486,6 +489,245 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         assertEquals(0, mWmFinishedTransitions.size());
     }
 
+    @Test
+    public void sleepSync() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA1 = createTestContainer("CtnrA1");
+        final WindowContainerToken ctnrA2 = createTestContainer("CtnrA2");
+        final WindowContainerToken ctnrB2 = createTestContainer("CtnrB2");
+        final WindowContainerToken ctnrD = createTestContainer("CtnrD");
+
+        final TestPlanner planner = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(planner);
+
+        // Start transition A with 2 containers in one animation.
+        final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
+        planner.mAcceptAll = animA;
+        mMixpatcher.onTransitionReady(transitA, infoA, mStubTx, mStubTx);
+
+        assertEquals(2, animA.mContainersAnimating.size());
+
+        // Start transition B with 2 containers in one animation, one of which is shared with A.
+        planner.reset();
+        final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
+                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
+        animB.mDelayedEnd = true;
+        planner.mAcceptAll = animB;
+        mMixpatcher.onTransitionReady(transitB, infoB, mStubTx, mStubTx);
+
+        assertEquals(1, animA.mContainersAnimating.size());
+        assertEquals(2, animB.mContainersAnimating.size());
+
+        // Start a SLEEP transition C with an animation.
+        planner.reset();
+        final IBinder transitC = mMixpatcher.startTransition(null, TRANSIT_SLEEP, wct, null);
+        final TransitionInfo infoC = new TransitionInfoBuilder(TRANSIT_SLEEP).build();
+        mMixpatcher.onTransitionReady(transitC, infoC, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Check that end() is called on all animations
+        assertEquals(1, animA.mEndCallCount);
+        assertEquals(1, animB.mEndCallCount);
+
+        // Check that B hasn't finished yet
+        assertEquals(2, animB.mContainersAnimating.size());
+
+        // Start another transition D with an animation.
+        final TestTransitAnim animD = new TestTransitAnim(mMainHandler);
+        planner.reset();
+        final IBinder transitD = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoD = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrD, TRANSIT_OPEN).build())
+                .build();
+        planner.mAcceptAll = animD;
+        mMixpatcher.onTransitionReady(transitD, infoD, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Finish B (from its end call).
+        animB.finishNow();
+
+        // Check that D is still animating (end() not called after sleep transition).
+        assertEquals(0, animD.mEndCallCount);
+        assertEquals(1, animD.mContainersAnimating.size());
+    }
+
+    @Test
+    public void sleepSyncDelay() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA1 = createTestContainer("CtnrA1");
+        final WindowContainerToken ctnrA2 = createTestContainer("CtnrA2");
+        final WindowContainerToken ctnrB2 = createTestContainer("CtnrB2");
+        final WindowContainerToken ctnrD = createTestContainer("CtnrD");
+
+        final TestPlanner planner = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(planner);
+
+        // Start transition A with 2 containers in one animation with delayed detach.
+        final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
+        animA.mDelayDetach = true;
+        planner.mAcceptAll = animA;
+        mMixpatcher.onTransitionReady(transitA, infoA, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Start transition B with 2 containers in one animation. One of the containers is
+        // shared with A. This animation has a delayed end() impl.
+        planner.reset();
+        final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
+                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
+        animB.mDelayedEnd = true;
+        planner.mAcceptAll = animB;
+        mMixpatcher.onTransitionReady(transitB, infoB, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Start a SLEEP transition C
+        planner.reset();
+        final IBinder transitC = mMixpatcher.startTransition(null, TRANSIT_SLEEP, wct, null);
+        final TransitionInfo infoC = new TransitionInfoBuilder(TRANSIT_SLEEP).build();
+        mMixpatcher.onTransitionReady(transitC, infoC, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Since A is detaching, nothing should end yet (since C hasn't dispatched);
+        assertEquals(0, animA.mEndCallCount);
+        assertEquals(0, animB.mEndCallCount);
+
+        // Finish the detach of A's animation.
+        animA.finishDetachNow();
+        mMainExecutor.stepTime(0);
+
+        // Check that end() is called on A & B's animation.
+        assertEquals(1, animA.mEndCallCount);
+        assertEquals(1, animB.mEndCallCount);
+
+        // Start transition D with a delayed detach from a planner.
+        planner.reset();
+        final TestPlanner delayPlanner = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(delayPlanner);
+        final IBinder transitD = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoD = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrD, TRANSIT_OPEN).build())
+                .build();
+        delayPlanner.mDetach = new WindowContainerToken[]{ctnrD};
+        delayPlanner.mDetachAsync = true;
+        final TestTransitAnim animD = new TestTransitAnim(mMainHandler);
+        delayPlanner.mAcceptAll = animD;
+        mMixpatcher.onTransitionReady(transitD, infoD, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Start a SLEEP transition E
+        delayPlanner.mAcceptAll = null;
+        delayPlanner.mDetach = null;
+        final IBinder transitE = mMixpatcher.startTransition(null, TRANSIT_SLEEP, wct, null);
+        final TransitionInfo infoE = new TransitionInfoBuilder(TRANSIT_SLEEP).build();
+        mMixpatcher.onTransitionReady(transitE, infoE, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Check that B's end() is not called a second time
+        assertEquals(1, animB.mEndCallCount);
+
+        // Finish D's planner detach
+        delayPlanner.finishDetachNow();
+        mMainExecutor.stepTime(0);
+
+        // Unfinished because B is still playing
+        assertTrue(mWmFinishedTransitions.isEmpty());
+
+        // Finish B (from end()).
+        animB.finishNow();
+        mMainExecutor.stepTime(0);
+
+        // Check that everything is finished now
+        assertEquals(5, mWmFinishedTransitions.size());
+    }
+
+    @Test
+    public void sleepSyncTimeout() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA1 = createTestContainer("CtnrA1");
+        final WindowContainerToken ctnrA2 = createTestContainer("CtnrA2");
+        final WindowContainerToken ctnrB2 = createTestContainer("CtnrB2");
+
+        final TestPlanner planner = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(planner);
+
+        // Start transition A with 2 containers in one animation with delayed detach.
+        final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
+        animA.mDelayDetach = true;
+        planner.mAcceptAll = animA;
+        mMixpatcher.onTransitionReady(transitA, infoA, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Start transition B with 2 containers in one animation. One of the containers is shared
+        // with A. This animation has a delayed end() impl.
+        planner.reset();
+        final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
+        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
+                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
+                .build();
+        final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
+        animB.mDelayedEnd = true;
+        planner.mAcceptAll = animB;
+        mMixpatcher.onTransitionReady(transitB, infoB, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Start a SLEEP transition C
+        planner.reset();
+        final IBinder transitC = mMixpatcher.startTransition(null, TRANSIT_SLEEP, wct, null);
+        final TransitionInfo infoC = new TransitionInfoBuilder(TRANSIT_SLEEP).build();
+        mMixpatcher.onTransitionReady(transitC, infoC, mStubTx, mStubTx);
+        mMainExecutor.stepTime(0);
+
+        // Check that nothing has happened yet due to delayed detach
+        assertEquals(0, animA.mEndCallCount);
+        assertEquals(0, animB.mContainersAnimating.size());
+        assertEquals(0, animB.mEndCallCount);
+
+        // Simulate time passing (and forcing A's detach timeout).
+        mMainHandler.stepTime(TransitionMixpatcher.DETACH_TIMEOUT_MS);
+        mMainExecutor.stepTime(0);
+
+        // Check that end() is called on all prior animations
+        assertEquals(1, animA.mEndCallCount);
+        assertEquals(1, animB.mEndCallCount);
+
+        // Check that C is finished but not B.
+        assertFalse(mWmFinishedTransitions.contains(transitB));
+
+        // Simulate time passing (and forcing B's end() to timeout).
+        mMainExecutor.stepTime(TransitionMixpatcher.ANIM_TIMEOUT_SYNC_MS);
+
+        // Check that everything is "finished" now.
+        assertEquals(3, mWmFinishedTransitions.size());
+
+        // Now call finish for B (via its end() impl) and ensure no crashing or extra finish calls
+        animB.finishNow();
+        mMainExecutor.flushAll();
+        assertEquals(3, mWmFinishedTransitions.size());
+    }
+
     private static WindowContainerToken createTestContainer(@NonNull String name) {
         return WindowContainerToken.createProxy(name);
     }
@@ -508,6 +750,8 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final ArrayList<WindowContainerToken> mContainersAnimating = new ArrayList<>();
         final Handler mMainHandler;
         boolean mFinishInDetach = false;
+        boolean mDelayedEnd = false;
+        int mEndCallCount = 0;
 
         TestTransitAnim(@NonNull Handler mainHandler) {
             mMainHandler = mainHandler;
@@ -546,7 +790,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         @Override
         public void end() {
-            finishNow();
+            mEndCallCount++;
+            if (!mDelayedEnd) {
+                finishNow();
+            }
         }
 
         @Override

@@ -45,6 +45,7 @@ import com.android.wm.shell.keyguard.KeyguardTransitionPlanner;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
 import java.io.PrintWriter;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -84,6 +85,9 @@ import java.util.List;
 public class TransitionMixpatcher {
     static final String TAG = "TransitionMixpatcher";
 
+    static final int DETACH_TIMEOUT_MS = 400;
+    static final int ANIM_TIMEOUT_SYNC_MS = 100;
+
     private static class TransitionState {
         @NonNull final IBinder mTransition;
         int mDebugId = -1;
@@ -118,6 +122,9 @@ public class TransitionMixpatcher {
         /** Flag to track if this transition is entirely a Shell-side local animation. */
         boolean mIsLocalAnimOnly = false;
 
+        /** Flag indicating that this transition has been force-ended (eg. by sleep). */
+        boolean mForceEnded = false;
+
         TransitionState(@NonNull IBinder transition) {
             mTransition = transition;
         }
@@ -148,6 +155,12 @@ public class TransitionMixpatcher {
     final WindowContainerToken mSleepProxy = WindowContainerToken.createProxy("SleepProxy");
 
     /**
+     * Currently flushing sync/sleep transition. All transitions prior to this will be ended early
+     * and then force-finished if ending takes too long.
+     */
+    @Nullable private IBinder mActiveSleep = null;
+
+    /**
      * Hard-coded "prefix" planners for special-case handling. These are hard-coded because
      * they have specific interactions with the transition dispatch process.
      */
@@ -155,7 +168,7 @@ public class TransitionMixpatcher {
     private final KeyguardTransitionPlanner mKeyguardPlanner;
     private ITransitionPlanner mExplicitRemotePrePlanner;
     private ITransitionPlanner mHierarchyObserverPlanner;
-    private ITransitionPlanner mSleepPlanner = new SleepPlanner();
+    private final SleepPlanner mSleepPlanner = new SleepPlanner();
 
     /** List of currently-animating containers. */
     private final ArrayList<AnimatingContainer> mContainers = new ArrayList<>();
@@ -239,20 +252,6 @@ public class TransitionMixpatcher {
     @Deprecated
     void overridePrePlanner(@NonNull ITransitionPlanner prePlanner) {
         mExplicitRemotePrePlanner = prePlanner;
-        // No-op sleep so there's only one pre-planner
-        mSleepPlanner = new ITransitionPlanner() {
-            @Override
-            public void plan(@NonNull AnimationPlan plan, @NonNull TransitionInfo fullInfo,
-                    @NonNull IBinder transition, @NonNull TransitionInfo info,
-                    @NonNull SurfaceControl.Transaction startTransaction) {
-            }
-
-            @NonNull
-            @Override
-            public String getDebugName() {
-                return "NoOpSleep";
-            }
-        };
     }
 
     /**
@@ -304,6 +303,24 @@ public class TransitionMixpatcher {
             }
         }
         return -1;
+    }
+
+    /** Whether {@code transition} was ready at or before {@code by}. */
+    private boolean wasReadyBefore(@NonNull IBinder transition, @NonNull IBinder by) {
+        for (int i = 0; i < mReadyOrder.size(); ++i) {
+            if (mReadyOrder.get(i).mTransition == by) {
+                return false;
+            } else if (mReadyOrder.get(i).mTransition == transition) {
+                return true;
+            }
+        }
+        throw new IllegalArgumentException("Neither " + transition + " or " + by
+                + " found in mReadyOrder");
+    }
+
+    private boolean shouldFlush(@NonNull IBinder transition) {
+        if (mActiveSleep == null) return false;
+        return transition == mActiveSleep || wasReadyBefore(transition, mActiveSleep);
     }
 
     /**
@@ -387,6 +404,11 @@ public class TransitionMixpatcher {
             state.mCleanupSurfaces.add(info.getRoot(i).getLeash());
         }
 
+        if (isSleep(info)) {
+            // Always use the latest sleep so we keep flushing if there are multiple sleeps.
+            mActiveSleep = transition;
+        }
+
         if (mDispatchQueue.isEmpty() && mTransferring == null) {
             // nothing preventing dispatch, so dispatch now.
             dispatch(state);
@@ -448,8 +470,7 @@ public class TransitionMixpatcher {
             addToPlan(plan, state.mBaseInfo, mExplicitRemotePrePlanner, state.mTransition,
                     state.mStartT);
         }
-        final boolean isSleep = addToPlan(plan, state.mBaseInfo, mSleepPlanner,
-                state.mTransition, state.mStartT);
+        addToPlan(plan, state.mBaseInfo, mSleepPlanner, state.mTransition, state.mStartT);
         addToPlan(plan, state.mBaseInfo, mInvisiblesPlanner, state.mTransition, state.mStartT);
 
         // If there's any explicit interest, give those the first shot at planning changes.
@@ -611,9 +632,45 @@ public class TransitionMixpatcher {
                     transit.mDebugId);
             checkAllFinished();
         }
+        if (shouldFlush(transit.mTransition)) {
+            // there is an in-progress sleep/flush at this point
+            flushAnimations();
+        }
         if (!mDispatchQueue.isEmpty()) {
             final TransitionState next = mDispatchQueue.removeFirst();
             dispatch(next);
+        }
+    }
+
+    /** end animations which are currently playing (and haven't been ended yet). */
+    private void flushAnimations() {
+        if (mActiveSleep == null) {
+            throw new IllegalStateException("Can't flush without an active sleep.");
+        }
+        boolean anyEnded = false;
+        for (int i = 0; i < mPlaying.size(); ++i) {
+            final TransitionState state = mPlaying.get(i);
+            if (state.mForceEnded) {
+                continue;
+            }
+            state.mForceEnded = true;
+            for (ITransitionAnimation animation : List.copyOf(state.mAnimations)) {
+                // one animation ending may also trigger other animations to finish before
+                // returning, so re-check every animation for whether it is still playing.
+                if (!state.mAnimations.contains(animation)) {
+                    continue;
+                }
+                mReEntrantAnim = true;
+                try {
+                    animation.end();
+                } finally {
+                    mReEntrantAnim = false;
+                }
+                anyEnded = true;
+            }
+        }
+        if (anyEnded) {
+            mSleepPlanner.scheduleForceFinish(mActiveSleep);
         }
     }
 
@@ -626,6 +683,14 @@ public class TransitionMixpatcher {
         }
         final int transitIdx = findTransitionPlaying(animation);
         if (transitIdx < 0) {
+            if (mSleepPlanner.isExpired(animation)) {
+                Log.wtf(TAG, "Animation was interrupted for SLEEP but didn't finish in time: "
+                        + animation.getDebugId());
+                if (finishT != null) {
+                    finishT.close();
+                }
+                return;
+            }
             throw new IllegalStateException("Trying to finish animation " + animation.getDebugId()
                     + " which isn't associated with a playing transition");
         }
@@ -654,6 +719,9 @@ public class TransitionMixpatcher {
         ProtoLog.v(WM_SHELL_MIXPATCHER, "finished| #%d", transit.mDebugId);
         mPlaying.remove(transit);
         mFinished.add(transit);
+        if (mActiveSleep == transit.mTransition) {
+            mActiveSleep = null;
+        }
         checkAllFinished();
     }
 
@@ -784,15 +852,61 @@ public class TransitionMixpatcher {
         }
     }
 
+    static boolean isSleep(@NonNull TransitionInfo info) {
+        return info.getType() == TRANSIT_SLEEP
+                || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0;
+    }
+
     private class SleepPlanner implements ITransitionPlanner {
+        final List<WeakReference<ITransitionAnimation>> mZombieAnimations = new ArrayList<>();
+        int mTimeoutTag = 0;
+
+        void scheduleForceFinish(IBinder syncBlocker) {
+            mTimeoutTag += 1;
+            final int timeoutTag = mTimeoutTag;
+            mMainExecutor.executeDelayed(() -> {
+                if (timeoutTag < mTimeoutTag) return;
+                // cache the current zombies so that any new anims triggered by this process
+                // don't get pre-maturely finished.
+                List<ITransitionAnimation> zombies = null;
+                for (int i = 0; i < mPlaying.size(); ++i) {
+                    if (wasReadyBefore(mPlaying.get(i).mTransition, syncBlocker)) {
+                        if (zombies == null) {
+                            zombies = new ArrayList<>();
+                        }
+                        zombies.addAll(mPlaying.get(i).mAnimations);
+                    }
+                }
+                if (zombies == null) return;
+                for (int i = 0; i < zombies.size(); ++i) {
+                    final ITransitionAnimation zombie = zombies.get(i);
+                    Log.e(TAG, "Force-finishing animation which didn't end() quick enough: "
+                            + zombie.getDebugId());
+                    mZombieAnimations.add(new WeakReference<>(zombie));
+                    onFinish(zombie, null /* finishT */);
+                }
+            }, ANIM_TIMEOUT_SYNC_MS);
+        }
+
+        /** Whether this animation was force-finished due to not finishing in time for a SLEEP. */
+        boolean isExpired(@NonNull ITransitionAnimation animation) {
+            for (int i = mZombieAnimations.size() - 1; i >= 0; --i) {
+                final ITransitionAnimation zombie = mZombieAnimations.get(i).get();
+                if (zombie == null) {
+                    mZombieAnimations.remove(i);
+                } else if (zombie == animation) {
+                    mZombieAnimations.remove(i);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         @Override
         public void plan(@NonNull AnimationPlan plan, @NonNull TransitionInfo fullInfo,
                 @NonNull IBinder transition, @NonNull TransitionInfo info,
                 @NonNull SurfaceControl.Transaction startTransaction) {
-            if (!(info.getType() == TRANSIT_SLEEP
-                    || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0)) {
-                return;
-            }
+            if (!isSleep(info)) return;
             ITransitionAnimation sleepAnim = new NoAnimation();
             final TransitionInfo.Change sleepChg = new TransitionInfo.Change(mSleepProxy,
                     new SurfaceControl.Builder().setName("SleepProxy").build());
