@@ -840,6 +840,59 @@ class AccessibilityInputFilterInputTest {
         assertThat(capturedEvent.downTimeNanos).isEqualTo(rawTime * 1_000_000L)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_STUCK_POINTERS_ON_RECONFIG)
+    fun testHoverEventPreemption() {
+        enableFeatures(AccessibilityInputFilter.FLAG_FEATURE_TRIGGERED_SCREEN_MAGNIFIER)
+
+        // 1. Start hover gesture with Stylus (device 2)
+        val hoverTime = SystemClock.uptimeMillis()
+        val hoverEnter = createMotionEvent(
+            ACTION_HOVER_ENTER,
+            hoverTime,
+            hoverTime,
+            STYLUS_SOURCE,
+            deviceId = stylusDeviceId
+        )
+        send(hoverEnter)
+        verifier.assertReceivedMotion(allOf(fromStylus, withMotionAction(ACTION_HOVER_ENTER)))
+
+        // 2. Start touch gesture (device 1) -> preempts stylus
+        val touchTime = SystemClock.uptimeMillis()
+        sendTouchEvent(ACTION_DOWN, touchTime, touchTime)
+        // Stylus is canceled (HOVER_EXIT sent in output, and device 2 added to preempted set)
+        verifier.assertReceivedMotion(allOf(fromStylus, withMotionAction(ACTION_HOVER_EXIT)))
+        verifier.assertReceivedMotion(allOf(fromTouchScreen, withMotionAction(ACTION_DOWN)))
+
+        // 3. Send physical HOVER_EXIT from Stylus while touch is still active
+        val hoverExit = createMotionEvent(
+            ACTION_HOVER_EXIT,
+            hoverTime,
+            SystemClock.uptimeMillis(),
+            STYLUS_SOURCE,
+            deviceId = stylusDeviceId
+        )
+        send(hoverExit)
+        // Should be dropped because touch is active and stylus is preempted
+        verifier.assertNoEvents()
+
+        // 4. Touch gesture finishes
+        sendTouchEvent(ACTION_UP, touchTime, SystemClock.uptimeMillis())
+        verifier.assertReceivedMotion(allOf(fromTouchScreen, withMotionAction(ACTION_UP)))
+
+        // 5. Start new hover gesture with Stylus
+        val newHoverTime = SystemClock.uptimeMillis()
+        val newHoverEnter = createMotionEvent(
+            ACTION_HOVER_ENTER,
+            newHoverTime,
+            newHoverTime,
+            STYLUS_SOURCE,
+            deviceId = stylusDeviceId
+        )
+        send(newHoverEnter)
+        verifier.assertReceivedMotion(allOf(fromStylus, withMotionAction(ACTION_HOVER_ENTER)))
+    }
+
     private fun createStubDisplay(displayId: Int, displayInfo: DisplayInfo): Display {
         val display = Display(
             DisplayManagerGlobal.getInstance(), displayId,

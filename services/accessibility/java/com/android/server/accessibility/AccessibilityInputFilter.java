@@ -242,6 +242,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
      */
     private MotionEvent mLastActiveDeviceMotionEvent = null;
     private long mLastDispatchedTouchDownTimeNanos = -1;
+    private final SparseBooleanArray mPreemptedDeviceIds = new SparseBooleanArray();
 
     @Nullable
     private final AccessibilityInputDebugger mInputDebugger;
@@ -496,8 +497,19 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     private boolean isEventFromCurrentDevice(MotionEvent motion) {
         if (Flags.fixStuckPointersOnReconfig()) {
-            return mLastActiveDeviceMotionEvent == null
-                    || mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
+            if (mLastActiveDeviceMotionEvent == null) {
+                // If A11y features are completely disabled, drop subsequent physical events
+                // (like MOVE/UP) since the stream was already cleaned up and we are shutting down.
+                if (mEnabledFeatures == 0) {
+                    return false;
+                }
+                // Otherwise, allow the orphaned event to pass through (to prevent
+                // stuck pointers if we missed the DOWN event on startup/reconfig)
+                // UNLESS the device was explicitly preempted/canceled due to a
+                // device switch.
+                return !mPreemptedDeviceIds.get(motion.getDeviceId(), false);
+            }
+            return mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
         } else {
             return mLastActiveDeviceMotionEvent != null
                     && mLastActiveDeviceMotionEvent.getDeviceId() == motion.getDeviceId();
@@ -527,8 +539,10 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                         // This is a new gesture from a new device. Cancel the existing state
                         // and let this through
                         MotionEvent canceled = cancelMotion(mLastActiveDeviceMotionEvent);
+                        mPreemptedDeviceIds.put(mLastActiveDeviceMotionEvent.getDeviceId(), true);
                         onInputEventInternal(canceled, policyFlags);
                     }
+                    mPreemptedDeviceIds.delete(motion.getDeviceId());
                     updateLastActiveDeviceMotionEvent(motion);
                     return true;
                 }
@@ -545,12 +559,17 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                 case MotionEvent.ACTION_UP,
                      MotionEvent.ACTION_CANCEL,
                      MotionEvent.ACTION_HOVER_EXIT -> {
+                    // We should always remove this device from the preempted set, regardless of
+                    // whether this is the current device, since the physical gesture has finished.
+                    mPreemptedDeviceIds.delete(motion.getDeviceId());
+
                     if (eventIsFromCurrentDevice) {
-                        // This is the last event of the gesture from this device.
+                        // This is the last event of the gesture from this device, so let the event
+                        // pass through.
                         updateLastActiveDeviceMotionEvent(motion);
                         return true;
                     } else {
-                        // Event is from another device
+                        // Event is from another device, so ignore it.
                         return false;
                     }
                 }
@@ -1153,6 +1172,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         if (mKeyboardStreamState != null) {
             mKeyboardStreamState.reset();
         }
+
+        mPreemptedDeviceIds.clear();
     }
 
     private void sendTouchCancelEventIfNeeded(int displayId, EventStreamState state) {
