@@ -3768,7 +3768,7 @@ public class InputMethodService extends AbstractInputMethodService {
     @FlaggedApi(FLAG_VERIFY_KEY_EVENT)
     @Override
     public boolean onShouldVerifyKeyEvent(@NonNull KeyEvent keyEvent) {
-        return false;
+        return super.onShouldVerifyKeyEvent(keyEvent);
     }
 
     /**
