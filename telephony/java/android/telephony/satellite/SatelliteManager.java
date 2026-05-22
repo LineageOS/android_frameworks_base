@@ -17,7 +17,6 @@
 package android.telephony.satellite;
 
 import android.Manifest;
-import android.app.PendingIntent;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -28,6 +27,7 @@ import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Binder;
@@ -521,6 +521,13 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
     public static final int SATELLITE_RESULT_NO_VALID_SATELLITE_SUBSCRIPTION = 30;
 
+    /**
+     * The requested prioritized network scan failed.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_RESULT_PRIORITIZED_SCAN_FAILED = 31;
+
     /** @hide */
     @IntDef(prefix = {"SATELLITE_RESULT_"}, value = {
             SATELLITE_RESULT_SUCCESS,
@@ -553,7 +560,8 @@ public final class SatelliteManager {
             SATELLITE_RESULT_EMERGENCY_CALL_IN_PROGRESS,
             SATELLITE_RESULT_DISABLE_IN_PROGRESS,
             SATELLITE_RESULT_ENABLE_IN_PROGRESS,
-            SATELLITE_RESULT_NO_VALID_SATELLITE_SUBSCRIPTION
+            SATELLITE_RESULT_NO_VALID_SATELLITE_SUBSCRIPTION,
+            SATELLITE_RESULT_PRIORITIZED_SCAN_FAILED
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SatelliteResult {}

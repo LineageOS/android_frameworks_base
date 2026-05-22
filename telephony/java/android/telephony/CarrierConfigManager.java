@@ -55,6 +55,7 @@ import android.telephony.ims.MediaQualityStatus;
 import android.telephony.ims.RcsUceAdapter;
 import android.telephony.ims.feature.MmTelFeature;
 import android.telephony.ims.feature.RcsFeature;
+import android.telephony.satellite.EnableRequestAttributes;
 import android.telephony.satellite.SatelliteManager;
 
 import com.android.internal.telephony.ICarrierConfigLoader;
@@ -10914,6 +10915,55 @@ public class CarrierConfigManager {
             "carrier_roaming_satellite_purchase_mode_timeout_sec_int";
 
     /**
+     * Search interval in milliseconds for prioritized network scan.
+     *
+     * <p>This bundle contains a list of key-value pairs, where the keys are reason strings (e.g.
+     * {@link SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE}) and the values are the
+     * search intervals in milliseconds.
+     *
+     * <p>The search interval determines how often the modem should perform a network scan when
+     * attempting to establish a connection.
+     *
+     * <p>This value is used when {@link
+     * EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)} is set to {@code
+     * true}.
+     *
+     * <p>The default value for {@link
+     * SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE} is 10000 milliseconds (10
+     * seconds).
+     *
+     * @see EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)
+     *
+     * @hide
+     */
+    public static final String KEY_SATELLITE_PRIORITIZED_SCAN_SEARCH_INTERVAL_MS_BUNDLE =
+            "satellite_prioritized_scan_search_interval_ms_bundle";
+
+    /**
+     * Valid duration in seconds for prioritized network scan.
+     *
+     * <p>This bundle contains a list of key-value pairs, where the keys are reason strings (e.g.
+     * {@link SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE}) and the values are the
+     * valid durations in seconds.
+     *
+     * <p>The valid duration determines how long the prioritized network scan remains active before
+     * it is considered expired.
+     *
+     * <p>This value is used when {@link
+     * EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)} is set to {@code
+     * true}.
+     *
+     * <p>The default value for {@link
+     * SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE} is 300 seconds (5 minutes).
+     *
+     * @see EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)
+     *
+     * @hide
+     */
+    public static final String KEY_SATELLITE_PRIORITIZED_SCAN_VALID_DURATION_SEC_BUNDLE =
+            "satellite_prioritized_scan_valid_duration_sec_bundle";
+
+    /**
      * Defines the NIDD (Non-IP Data Delivery) APN to be used for carrier roaming to satellite
      * attachment. For more on NIDD, see 3GPP TS 29.542.
      * Note this config is the only source of truth regarding the definition of the APN.
@@ -12726,6 +12776,29 @@ public class CarrierConfigManager {
         sDefaults.putInt(
                 KEY_CARRIER_ROAMING_SATELLITE_UPSELL_NOTIFICATION_MAXIMUM_MONTHLY_COUNT_INT, 20);
         sDefaults.putInt(KEY_CARRIER_ROAMING_SATELLITE_PURCHASE_MODE_TIMEOUT_SEC_INT, 300);
+
+        PersistableBundle prioritizedScanSearchIntervalMsBundle = new PersistableBundle();
+        prioritizedScanSearchIntervalMsBundle.putInt(
+                String.valueOf(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE), 10000);
+        prioritizedScanSearchIntervalMsBundle.putInt(
+                String.valueOf(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN), 10000);
+        sDefaults.putPersistableBundle(
+                KEY_SATELLITE_PRIORITIZED_SCAN_SEARCH_INTERVAL_MS_BUNDLE,
+                prioritizedScanSearchIntervalMsBundle);
+
+        PersistableBundle prioritizedScanValidDurationSecBundle = new PersistableBundle();
+        prioritizedScanValidDurationSecBundle.putInt(
+                String.valueOf(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE), 300);
+        prioritizedScanValidDurationSecBundle.putInt(
+                String.valueOf(
+                        SatelliteManager.SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN), 300);
+        sDefaults.putPersistableBundle(
+                KEY_SATELLITE_PRIORITIZED_SCAN_VALID_DURATION_SEC_BUNDLE,
+                prioritizedScanValidDurationSecBundle);
+
         sDefaults.putString(KEY_SATELLITE_NIDD_APN_NAME_STRING, "");
         sDefaults.putBoolean(KEY_SATELLITE_ROAMING_TURN_OFF_SESSION_FOR_EMERGENCY_CALL_BOOL, true);
         sDefaults.putInt(KEY_CARRIER_ROAMING_NTN_CONNECT_TYPE_INT, 0);
