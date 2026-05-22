@@ -156,6 +156,16 @@ flag {
 }
 
 flag {
+    name: "disable_home_animation_when_sliding_to_desk"
+    namespace: "lse_desktop_experience"
+    description: "Prevents home fade in animation when sliding from fullscreen to desk"
+    bug: "506108071"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "disable_restore_non_fullscreen_bounds_on_configuration_change"
     namespace: "lse_desktop_experience"
     description: "Disable restoring bounds to mLastNonFullscreenBounds on configuration change."
