@@ -96,6 +96,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,6 +181,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
+import com.android.systemui.media.remedia.ui.compose.Media.Scenes.Default
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCardGutsViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCardViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
@@ -223,6 +225,7 @@ fun Media(
     mediaSquishiness: () -> Float = { 1f },
     location: Media.Location,
     expansion: () -> Float = { 0F },
+    canShowMediaSettings: () -> Boolean = { true },
 ) {
     val context = LocalContext.current
     val viewModel: MediaViewModel =
@@ -236,6 +239,12 @@ fun Media(
     LaunchedEffect(visible) { viewModel.setVisibility(visible) }
 
     viewModel.mediaUiEventLogger.logCarouselLocation(location)
+
+    val currentCanShowMediaSettings by rememberUpdatedState(canShowMediaSettings)
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentCanShowMediaSettings() }
+            .collect { canShow -> viewModel.updateCanShowMediaSettings(canShow) }
+    }
 
     CardCarousel(
         viewModel = viewModel,
@@ -293,13 +302,14 @@ private fun CardCarouselContent(
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
 ) {
-    val carouselState = rememberCarouselState {
-        if (behavior.isCarouselScrollingEnabled) {
-            viewModel.cards.size
-        } else {
-            1
+    val carouselState =
+        rememberCarouselState(initialItem = viewModel.currentIndex) {
+            if (behavior.isCarouselScrollingEnabled) {
+                viewModel.cards.size
+            } else {
+                1
+            }
         }
-    }
     var userTappedIndex by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(viewModel.currentIndex) {
         if (viewModel.currentIndex != carouselState.currentItem) {
@@ -416,6 +426,7 @@ private fun CardCarouselContent(
                     )
                 },
                 isSwipingEnabled = isSwipingEnabled,
+                canShowRevealContent = { viewModel.canShowMediaSettings },
             )
         }
     }

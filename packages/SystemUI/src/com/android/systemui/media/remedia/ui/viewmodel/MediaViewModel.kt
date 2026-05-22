@@ -70,6 +70,10 @@ constructor(
     private val isGutsVisible: Boolean
         get() = interactor.isGutsVisible
 
+    /** Whether the settings gear in media visible or not. */
+    var canShowMediaSettings: Boolean by mutableStateOf(false)
+        private set
+
     /** The index of the currently-selected card. */
     private var selectedCardIndex: Int by mutableIntStateOf(interactor.currentCarouselIndex)
         private set
@@ -565,6 +569,10 @@ constructor(
      */
     private fun Offset.isHorizontal(): Boolean {
         return abs(x) >= abs(y)
+    }
+
+    fun updateCanShowMediaSettings(canShow: Boolean) {
+        canShowMediaSettings = canShow
     }
 
     @AssistedFactory

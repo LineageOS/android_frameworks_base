@@ -114,6 +114,7 @@ import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
+import com.android.systemui.qs.shared.ui.QuickSettings.Elements.QuickSettingsContent
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
@@ -501,6 +502,7 @@ private fun ContentScope.SingleShade(
                                         onDismissed = viewModel::onMediaSwipeToDismiss,
                                         location = Media.Location.SHADE,
                                         expansion = expansion,
+                                        canShowMediaSettings = { false },
                                     )
                                 }
                             }

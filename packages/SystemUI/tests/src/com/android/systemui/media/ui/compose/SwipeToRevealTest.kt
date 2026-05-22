@@ -25,8 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.hasTestTag
@@ -64,15 +67,18 @@ class SwipeToRevealTest : SysuiTestCase() {
     private val RevealContentHeight = 100.dp
     private val RevealContentWidth = 50.dp
     private val PagerHeight = 100.dp
-    private val PagerWidth = 200.dp
+    private val PagerWidth = 120.dp
     private val revealAmountValue = MotionTestValueKey<Float>("revealAmount")
     private val revealSide =
-        FeatureCapture<SemanticsNode, Int>("RevealSide", DataPointTypes.int) { node ->
-            val x = with(node.layoutInfo.density) { node.positionInRoot.x.toDp() }
+        FeatureCapture<SemanticsNode, String>("RevealSide", DataPointTypes.string) { node ->
+            val x =
+                with(node.layoutInfo.density) {
+                    node.layoutInfo.coordinates.positionInParent().x.toDp()
+                }
             when (x) {
-                0.dp -> 1 // left side
-                PagerWidth - RevealContentWidth -> -1 // right side
-                else -> 0
+                0.dp -> "Left"
+                PagerWidth - RevealContentWidth -> "Right"
+                else -> "Unknown"
             }
         }
 
@@ -85,7 +91,11 @@ class SwipeToRevealTest : SysuiTestCase() {
     fun swipeFromLeftToRightEdgeOfRevealContent_revealContentReveals() =
         swipeToRevealMotionGoldenTest(revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
-                swipeRight(startX = left, endX = left + RevealContentWidth.toPx())
+                swipeRight(
+                    startX = left,
+                    endX = left + RevealContentWidth.toPx(),
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -96,6 +106,7 @@ class SwipeToRevealTest : SysuiTestCase() {
                 swipeRight(
                     startX = left,
                     endX = left + (RevealContentWidth.toPx() / 2) - 1.dp.toPx(),
+                    durationMillis = 50,
                 )
             }
         }
@@ -107,6 +118,7 @@ class SwipeToRevealTest : SysuiTestCase() {
                 swipeLeft(
                     startX = right,
                     endX = right - (RevealContentWidth.toPx() / 2) + 1.dp.toPx(),
+                    durationMillis = 50,
                 )
             }
         }
@@ -115,7 +127,11 @@ class SwipeToRevealTest : SysuiTestCase() {
     fun swipeFromRightToLeftEdgeOfRevealContent_revealContentReveals() =
         swipeToRevealMotionGoldenTest(revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
-                swipeLeft(startX = right, endX = right - RevealContentWidth.toPx())
+                swipeLeft(
+                    startX = right,
+                    endX = right - RevealContentWidth.toPx(),
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -123,7 +139,11 @@ class SwipeToRevealTest : SysuiTestCase() {
     fun swipeFromLeftToOverscroll_revealContentReveals_foregroundOverscroll() =
         swipeToRevealMotionGoldenTest(revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
-                swipeRight(startX = left, endX = left + RevealContentWidth.toPx() * 2)
+                swipeRight(
+                    startX = left,
+                    endX = left + RevealContentWidth.toPx() * 2,
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -131,7 +151,11 @@ class SwipeToRevealTest : SysuiTestCase() {
     fun swipeFromRightToOverscroll_revealContentReveals_foregroundOverscroll() =
         swipeToRevealMotionGoldenTest(revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
-                swipeLeft(startX = right, endX = right - RevealContentWidth.toPx() * 2)
+                swipeLeft(
+                    startX = right,
+                    endX = right - RevealContentWidth.toPx() * 2,
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -139,8 +163,15 @@ class SwipeToRevealTest : SysuiTestCase() {
     fun swipeFromRightWithMultipleChildInPager_revealContentReveals_foregroundOverscroll() =
         swipeToRevealMotionGoldenTest(pageCount = 2, revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
-                swipeLeft(startX = right, endX = left)
-                swipeLeft(startX = right, endX = right - RevealContentWidth.toPx() * 2)
+                swipeLeft(startX = right, endX = left, durationMillis = 50)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeLeft(
+                    startX = right,
+                    endX = right - RevealContentWidth.toPx() * 2,
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -149,6 +180,9 @@ class SwipeToRevealTest : SysuiTestCase() {
         swipeToRevealMotionGoldenTest(pageCount = 2, revealed = false) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
                 swipeLeft(startX = right, endX = left)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
                 swipeLeft(
                     startX = right,
                     endX = right - (RevealContentWidth.toPx() / 2) + 1.dp.toPx(),
@@ -161,9 +195,19 @@ class SwipeToRevealTest : SysuiTestCase() {
         swipeToRevealMotionGoldenTest(pageCount = 2, revealed = true) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
                 // first reach end of the pager, then swipe left
-                swipeLeft(startX = right, endX = left)
-                swipeRight(startX = left, endX = right)
-                swipeRight(startX = left, endX = left + RevealContentWidth.toPx() * 2)
+                swipeLeft(startX = right, endX = left, durationMillis = 50)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeRight(startX = left, endX = right, durationMillis = 50)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeRight(
+                    startX = left,
+                    endX = left + RevealContentWidth.toPx() * 2,
+                    durationMillis = 50,
+                )
             }
         }
 
@@ -172,24 +216,56 @@ class SwipeToRevealTest : SysuiTestCase() {
         swipeToRevealMotionGoldenTest(pageCount = 2, revealed = false) {
             performTouchInputAsync(onNodeWithTag("foreground")) {
                 // first reach end of the pager, then swipe left
-                swipeLeft(startX = right, endX = left)
-                swipeRight(startX = left, endX = right)
+                swipeLeft(startX = right, endX = left, durationMillis = 50)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeRight(startX = left, endX = right, durationMillis = 50)
+            }
+            awaitIdle()
+            performTouchInputAsync(onNodeWithTag("foreground")) {
                 swipeRight(
                     startX = left,
                     endX = left + (RevealContentWidth.toPx() / 2) - 1.dp.toPx(),
+                    durationMillis = 50,
                 )
             }
         }
 
+    @Test
+    fun swipeFromLeftToReveal_thenSetCanShowMediaSettings_revealContentHides() {
+        val canShowRevealContent = mutableStateOf(true)
+        swipeToRevealMotionGoldenTest(
+            revealed = false,
+            canShowRevealContent = canShowRevealContent,
+        ) {
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeRight(
+                    startX = left,
+                    endX = left + RevealContentWidth.toPx(),
+                    durationMillis = 50,
+                )
+            }
+            awaitIdle()
+            canShowRevealContent.value = false
+        }
+    }
+
     private fun swipeToRevealMotionGoldenTest(
         pageCount: Int = 1,
         revealed: Boolean,
+        canShowRevealContent: MutableState<Boolean> = mutableStateOf(true),
         recordingFn: MotionControlFn,
     ) {
         motionTestRule.runTest {
             val motion =
                 recordMotion(
-                    content = { UnderTest(pageCount = pageCount) },
+                    content = {
+                        UnderTest(
+                            pageCount = pageCount,
+                            canShowRevealContent = canShowRevealContent.value,
+                        )
+                    },
                     recordingSpec =
                         ComposeRecordingSpec(
                             recording = {
@@ -220,6 +296,7 @@ class SwipeToRevealTest : SysuiTestCase() {
         initialPage: Int = 0,
         pageCount: Int = 1,
         isSwipingEnabled: Boolean = true,
+        canShowRevealContent: Boolean = true,
     ) {
         val foregroundContentEffect = rememberOffsetOverscrollEffect()
         SwipeToReveal(
@@ -245,6 +322,7 @@ class SwipeToRevealTest : SysuiTestCase() {
                 )
             },
             isSwipingEnabled = true,
+            canShowRevealContent = { canShowRevealContent },
         )
     }
 }
