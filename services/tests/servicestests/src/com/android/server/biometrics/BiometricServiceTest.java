@@ -2476,7 +2476,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthenticate_triggerVdmCallback_whenComputerControlledAndBiometricsAvailable()
             throws Exception {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
@@ -2498,7 +2497,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthenticate_doesNotTriggerVdmCallback_whenNoBiometricsAvailable()
             throws Exception {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(anyInt()))
@@ -2525,7 +2523,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthenticate_triggerVdmCallback_whenDisplayNotComputerControlledAndBiometricsAvailable()
             throws Exception {
         setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);

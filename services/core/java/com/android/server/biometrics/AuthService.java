@@ -79,7 +79,6 @@ import com.android.internal.util.ArrayUtils;
 import com.android.server.SystemService;
 import com.android.server.biometrics.sensors.face.FaceService;
 import com.android.server.biometrics.sensors.fingerprint.FingerprintService;
-import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -345,12 +344,6 @@ public class AuthService extends SystemService {
 
             final long identity = Binder.clearCallingIdentity();
             try {
-                VirtualDeviceManagerInternal vdm = getLocalService(
-                        VirtualDeviceManagerInternal.class);
-                if (vdm != null && !Flags.bpComputerControlled()) {
-                    //TODO: Remove this API when cleaning up BP_COMPUTER_CONTROLLED flag
-                    vdm.onAuthenticationPrompt(callingUid);
-                }
                 return mBiometricService.authenticate(
                         token, sessionId, userId, receiver, opPackageName, promptInfo);
             } finally {

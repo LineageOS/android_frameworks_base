@@ -9,16 +9,6 @@ flag {
 }
 
 flag {
-  name: "bp_computer_controlled"
-  namespace: "biometrics_framework"
-  description: "This flag is to block biometric prompt in computer controlled displays"
-  bug: "481273047"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "frr_dialog_enroll_time"
   namespace: "biometrics_framework"
   description: "This flag is to address the timing of saving into shared preference"

@@ -206,8 +206,7 @@ class PreAuthInfo {
             promptInfo.notifyVdmAuthenticationRequested();
         }
 
-        if (com.android.server.biometrics.Flags.bpComputerControlled()
-                && isActiveComputerControlledDisplay) {
+        if (isActiveComputerControlledDisplay) {
             Slog.d(TAG, "Disabling auth since display is computer controlled.");
 
             List<Pair<BiometricSensor, Integer>> updatedIneligibleSensors = new ArrayList<>();
@@ -415,8 +414,7 @@ class PreAuthInfo {
             }
         }
 
-        if (com.android.server.biometrics.Flags.bpComputerControlled()
-                && biometricComputerControlled != null) {
+        if (biometricComputerControlled != null) {
             return biometricComputerControlled;
         }
 
