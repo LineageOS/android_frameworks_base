@@ -41,6 +41,9 @@ object CatalystFlagProviderFactory : CatalystFlagProvider {
     override fun catalystUseKeyParameters(): Boolean {
         return currentProvider.catalystUseKeyParameters()
     }
+
+    override fun settingsCatalystInfraUpdate26q4(): Boolean =
+        currentProvider.settingsCatalystInfraUpdate26q4()
 }
 
 /**
@@ -50,5 +53,9 @@ object CatalystFlagProviderFactory : CatalystFlagProvider {
 private class AospCatalystFlagProvider : CatalystFlagProvider {
     override fun catalystUseKeyParameters(): Boolean {
         return com.android.settingslib.catalyst.flags.Flags.catalystUseKeyParameters()
+    }
+
+    override fun settingsCatalystInfraUpdate26q4(): Boolean {
+        return com.android.settingslib.catalyst.flags.Flags.settingsCatalystInfraUpdate26q4()
     }
 }

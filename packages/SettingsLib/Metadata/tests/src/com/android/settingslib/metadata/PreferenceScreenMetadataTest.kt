@@ -65,6 +65,7 @@ class PreferenceScreenMetadataTest {
     private fun setCatalystUseKeyParameters(value: Boolean) {
         CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
             override fun catalystUseKeyParameters() = value
+            override fun settingsCatalystInfraUpdate26q4() = false
         })
     }
 
@@ -143,7 +144,9 @@ class PreferenceScreenMetadataTest {
     @Test
     fun isContainer_isEntryPoint_parameterizedScreen_flagEnabled() {
         setCatalystUseKeyParameters(true)
-        val schema = KeyParametersSchema { parameter("id", R.string.required_param_purpose, type = AnyString) }
+        val schema = KeyParametersSchema {
+            parameter("id", R.string.required_param_purpose, type = AnyString)
+        }
         val keyParams = schema.prepare("id" to "0")
         val innerScreen =
             object : ScreenWithKeyParams("Screen2", keyParams) {

@@ -34,6 +34,7 @@ import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.types.ListType
 import com.google.common.truth.Truth.assertThat
 import com.android.settingslib.metadata.CatalystFlagProvider
 import com.android.settingslib.metadata.CatalystFlagProviderFactory
@@ -49,7 +50,6 @@ import com.android.settingslib.testutils.GraphTestUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
-import com.android.settingslib.metadata.PreferenceScreenCoordinate
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -107,7 +107,35 @@ class PreferenceGraphBuilderTest {
     private fun setCatalystUseKeyParameters(value: Boolean) {
         CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
             override fun catalystUseKeyParameters() = value
+            override fun settingsCatalystInfraUpdate26q4() = false
         })
+    }
+
+    private fun setCatalystInfraUpdate26q4(value: Boolean) {
+        CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
+            override fun catalystUseKeyParameters() = true
+            override fun settingsCatalystInfraUpdate26q4() = value
+        })
+    }
+
+    private class TestListApiPreference(
+        override val get: GetConfig<List<String>> = GetConfig(execute = { emptyList() }),
+    ) : ApiPreference<List<String>, List<String>>(null, PreferenceTarget.DEVICE) {
+        override val type = ListType.withString
+        @Suppress("UNCHECKED_CAST")
+        override val valueType = List::class.java as Class<List<String>>
+        override val key: String = "test_list_key"
+        override val purpose: Int = 0
+        override val permissions: Permissions? = null
+        override val screenPermissions: Permissions? = null
+        override val getScreenParameters: () -> ValidatedKeyParameters? = { null }
+        override val getParametersSchema: () -> KeyParametersSchema? = { null }
+        override val getParameters: () -> ValidatedKeyParameters? = { null }
+        override val supportsWrite = false
+        override val screenPreconditions: List<PreconditionConfig> = emptyList()
+        override val preconditions: List<PreconditionConfig> = emptyList()
+        override val set: SetConfig<List<String>>? = null
+        override val sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
     }
 
     private open class TestApiPreference(
@@ -799,6 +827,46 @@ class PreferenceGraphBuilderTest {
 
         // Verify it returned false (failed to resolve due to timeout)
         assertThat(result).isFalse()
+    }
+
+    @Test
+    fun toProto_listPreference_infraFlagEnabled_serializesAsJsonArray() {
+        setCatalystInfraUpdate26q4(true)
+        val originalList = listOf("Home-WiFi", "Office,WiFi", "Guest\\WiFi")
+        val preference = TestListApiPreference(GetConfig(execute = { originalList }))
+
+        val proto = preference.toProto(
+            context,
+            apiContext,
+            0,
+            0,
+            screenMetadata,
+            false,
+            PreferenceGetterFlags.VALUE
+        )
+
+        assertThat(proto.hasValue()).isTrue()
+        assertThat(proto.value.hasStringValue()).isTrue()
+        assertThat(proto.value.stringValue).isEqualTo("[\"Home-WiFi\",\"Office,WiFi\",\"Guest\\\\WiFi\"]")
+    }
+
+    @Test
+    fun toProto_listPreference_infraFlagDisabled_doesNotSerializeValue() {
+        setCatalystInfraUpdate26q4(false)
+        val originalList = listOf("Home-WiFi", "Office,WiFi", "Guest\\WiFi")
+        val preference = TestListApiPreference(GetConfig(execute = { originalList }))
+
+        val proto = preference.toProto(
+            context,
+            apiContext,
+            0,
+            0,
+            screenMetadata,
+            false,
+            PreferenceGetterFlags.VALUE
+        )
+
+        assertThat(proto.value.hasStringValue()).isFalse()
     }
 
     companion object {

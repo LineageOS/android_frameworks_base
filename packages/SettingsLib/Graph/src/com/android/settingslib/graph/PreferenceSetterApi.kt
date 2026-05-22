@@ -161,7 +161,7 @@ class PreferenceSetterApiHandler(
         val screenMetadata =
             PreferenceScreenRegistry.create(application, request) ?: return notFound()
         val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-        if(!screenMetadata.isExposable(application)) return notFound()
+        if (!screenMetadata.isExposable(application)) return notFound()
         val key = request.key
         val metadata =
             usePreferenceHierarchyScope {
@@ -173,7 +173,7 @@ class PreferenceSetterApiHandler(
             return when (preference.evalWritePermit(application, apiContext, value, callingPid, callingUid)) {
                 ReadWritePermit.ALLOW -> PreferenceSetterResult.OK.toPreferenceSetterResponse()
                 ReadWritePermit.DISALLOW -> {
-                    val preconditions = if (preference is ApiPreference<* ,*>) {
+                    val preconditions = if (preference is ApiPreference<*, *>) {
                         runBlocking {
                             preference.evaluatePreconditions(
                                 application,
@@ -257,12 +257,27 @@ class PreferenceSetterApiHandler(
                     storage.setFloat(key, floatValue)
                     return PreferenceSetterResult.OK.toPreferenceSetterResponse()
                 } else if (value.hasStringValue()) {
+                    val stringValue = value.stringValue
+                    if (metadata.valueType == List::class.java &&
+                        metadata is ApiPreference<*, *> &&
+                        CatalystFlagProviderFactory.getInstance().settingsCatalystInfraUpdate26q4()
+                    ) {
+                        return try {
+                            val listValue = metadata.type.externalType.fromString(stringValue)
+                            val resultCode = metadata.checkWritePermit(listValue)
+                            if (resultCode.errorCode != PreferenceSetterResult.OK) return resultCode
+                            storage.setValue(key, List::class.java, listValue as List<*>)
+                            PreferenceSetterResult.OK.toPreferenceSetterResponse()
+                        } catch (e: Exception) {
+                            PreferenceSetterResult.INVALID_REQUEST
+                                .toPreferenceSetterResponse(failureReason = e.message)
+                        }
+                    }
                     if (metadata.valueType != String::class.javaObjectType &&
                         metadata.valueType != String::class.javaPrimitiveType
-                    ){
+                    ) {
                         return PreferenceSetterResult.INVALID_REQUEST.toPreferenceSetterResponse()
                     }
-                    val stringValue = value.stringValue
                     val resultCode = metadata.checkWritePermit(stringValue)
                     if (resultCode.errorCode != PreferenceSetterResult.OK) return resultCode
                     storage.setString(key, stringValue)
