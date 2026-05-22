@@ -74,7 +74,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricStateListener;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricEnabledOnKeyguardCallback;
 import android.hardware.biometrics.IBiometricSensorReceiver;
@@ -1489,7 +1488,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnSuccess()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =
@@ -1520,7 +1518,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnError()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =
@@ -1709,7 +1706,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsRequested()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
@@ -1731,7 +1727,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsAndStrongAuthenticatorsRequested()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
@@ -1755,7 +1750,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsRequestedAndDeviceCredentialAvailable()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
