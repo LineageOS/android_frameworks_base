@@ -25,16 +25,18 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.destination.ContextDestination;
+import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.IUnderstandCallback;
 import android.service.personalcontext.understander.IUnderstander;
+import android.service.personalcontext.understander.UnderstandCallbackResponse;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
@@ -131,25 +133,32 @@ public class ServiceClientUnderstander
             return;
         }
 
+        // TODO(b/517298411): have the list of destinations passed in instead.
+        final ContextDestination legacyRenderTokenDestination = new ContextDestination(
+                LegacyRenderTokenDestinationSpec.class);
+
         final IUnderstandCallback.Stub understandCallback =
                 new IUnderstandCallback.Stub() {
                     @PermissionManuallyEnforced
                     @Override
-                    public void onUnderstood(List<ContextInsightWrapper> insights) {
+                    public void onUnderstood(UnderstandCallbackResponse response) {
                         enforcePermissions(getCallingPid(), getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
-                        insightCallback.accept(
-                                getComponentId(),
-                                ContextInsightWrapper.unwrapInto(insights, new HashSet<>()));
+                            insightCallback.accept(
+                                    getComponentId(),
+                                    new HashSet<>(response.getInsights().values()));
                     }
                 };
-        final List<PublishedContextHintWrapper> hints =
-                PublishedContextHintWrapper.wrapList(inputHints);
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
-                binder.understand(getParcelComponentId(), hints, understandCallback, opCallback);
+                binder.understand(
+                        getParcelComponentId(),
+                        ContextHintWrapper.wrapList(PublishedContextHint.unwrapList(inputHints)),
+                        List.of(legacyRenderTokenDestination),
+                        understandCallback,
+                        opCallback);
             } catch (RemoteException e) {
                 Slog.w(TAG, this + " refine() failed", e);
             }

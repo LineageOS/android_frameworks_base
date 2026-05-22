@@ -19,8 +19,9 @@ package android.service.personalcontext.understander;
 import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.IUnderstandCallback;
@@ -36,8 +37,12 @@ oneway interface IUnderstander {
      * hints that this understander hasn't seen before. The callback may be called exactly once,
      * with a new set of insights.
      */
-    void understand(in ParcelUuid componentId, in List<PublishedContextHintWrapper> inputHints,
-        in IUnderstandCallback callback, in IOpCallback opCallback);
+    void understand(
+        in ParcelUuid componentId,
+        in List<ContextHintWrapper> inputHints,
+        in List<ContextDestination> destinations,
+        in IUnderstandCallback callback,
+        in IOpCallback opCallback);
 
     /** Gets a filter to be used when deciding whether to send an insight to this understander. */
     void getFilter(in ParcelUuid componentId, in IGetFilterCallback callback,
