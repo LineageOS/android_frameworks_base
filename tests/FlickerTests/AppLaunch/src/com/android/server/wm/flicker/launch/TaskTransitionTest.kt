@@ -35,6 +35,7 @@ import android.tools.traces.component.ComponentNameMatcher.Companion.SPLASH_SCRE
 import android.tools.traces.component.ComponentNameMatcher.Companion.WALLPAPER_BBQ_WRAPPER
 import android.tools.traces.component.ComponentSplashScreenMatcher
 import android.tools.traces.component.IComponentMatcher
+import android.tools.traces.component.ILayerMatcher
 import android.tools.traces.parsers.toFlickerComponent
 import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.BaseTest
@@ -213,17 +214,17 @@ class TaskTransitionTest(flicker: FlickerTest) : BaseTest(flicker) {
         }
 
         private fun LayersTraceSubject.visibleRegionCovers(
-            component: IComponentMatcher,
+            component: ILayerMatcher,
             expectedArea: Rect,
             isOptional: Boolean = true
         ): LayersTraceSubject = visibleRegionCovers(component, Region(expectedArea), isOptional)
 
         private fun LayersTraceSubject.visibleRegionCovers(
-            component: IComponentMatcher,
+            component: ILayerMatcher,
             expectedArea: Region,
             isOptional: Boolean = true
         ): LayersTraceSubject =
-            invoke("$component coversExactly $expectedArea", isOptional) {
+            invoke("${component.toLayerIdentifier()} coversExactly $expectedArea", isOptional) {
                 it.visibleRegion(component).coversExactly(expectedArea)
             }
 

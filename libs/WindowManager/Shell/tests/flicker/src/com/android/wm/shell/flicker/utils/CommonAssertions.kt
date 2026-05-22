@@ -25,7 +25,8 @@ import android.tools.flicker.subject.layers.LayerTraceEntrySubject
 import android.tools.flicker.subject.layers.LayersTraceSubject
 import android.tools.helpers.WindowUtils
 import android.tools.traces.component.ComponentNameMatcher.Companion.DESKTOP_HANDLE
-import android.tools.traces.component.IComponentMatcher
+import android.tools.traces.component.ILayerMatcher
+import android.tools.traces.component.IWindowMatcher
 
 fun FlickerTest.appPairsDividerIsVisibleAtEnd() {
     assertLayersEnd { this.isVisible(APP_PAIR_SPLIT_DIVIDER_COMPONENT) }
@@ -44,8 +45,8 @@ fun FlickerTest.appPairsDividerBecomesVisible() {
 }
 
 fun FlickerTest.splitScreenEntered(
-    component1: IComponentMatcher,
-    component2: IComponentMatcher,
+    component1: IWindowMatcher,
+    component2: IWindowMatcher,
     fromOtherApp: Boolean,
     appExistAtStart: Boolean = true,
 ) {
@@ -71,8 +72,8 @@ fun FlickerTest.splitScreenEntered(
 }
 
 fun FlickerTest.splitScreenDismissed(
-    component1: IComponentMatcher,
-    component2: IComponentMatcher,
+    component1: IWindowMatcher,
+    component2: IWindowMatcher,
     toHome: Boolean,
 ) {
     appWindowIsVisibleAtStart(component1)
@@ -136,36 +137,36 @@ fun FlickerTest.splitScreenDividerBecomesInvisible() {
     }
 }
 
-fun FlickerTest.layerBecomesVisible(component: IComponentMatcher) {
+fun FlickerTest.layerBecomesVisible(component: ILayerMatcher) {
     assertLayers { this.isInvisible(component).then().isVisible(component) }
 }
 
-fun FlickerTest.layerBecomesVisibleThenInvisible(component: IComponentMatcher) {
+fun FlickerTest.layerBecomesVisibleThenInvisible(component: ILayerMatcher) {
     assertLayers {
         this.isInvisible(component).then().isVisible(component).then().isInvisible(component)
     }
 }
 
-fun FlickerTest.layerBecomesInvisible(component: IComponentMatcher) {
+fun FlickerTest.layerBecomesInvisible(component: ILayerMatcher) {
     assertLayers { this.isVisible(component).then().isInvisible(component) }
 }
 
-fun FlickerTest.layerCoversFullScreenAtEnd(component: IComponentMatcher) {
+fun FlickerTest.layerCoversFullScreenAtEnd(component: ILayerMatcher) {
     assertLayersEnd {
         val displayBounds = entry.physicalDisplayBounds ?: error("Missing physical display bounds")
         visibleRegion(component).coversExactly(displayBounds)
     }
 }
 
-fun FlickerTest.layerIsVisibleAtEnd(component: IComponentMatcher) {
+fun FlickerTest.layerIsVisibleAtEnd(component: ILayerMatcher) {
     assertLayersEnd { this.isVisible(component) }
 }
 
-fun FlickerTest.layerKeepVisible(component: IComponentMatcher) {
+fun FlickerTest.layerKeepVisible(component: ILayerMatcher) {
     assertLayers { this.isVisible(component) }
 }
 
-fun FlickerTest.layerKeepVisibleOrOccluded(component: IComponentMatcher) {
+fun FlickerTest.layerKeepVisibleOrOccluded(component: ILayerMatcher) {
     assertLayers {
         this.isVisible(component)
             .then()
@@ -176,7 +177,7 @@ fun FlickerTest.layerKeepVisibleOrOccluded(component: IComponentMatcher) {
 }
 
 fun FlickerTest.splitAppLayerBoundsBecomesVisible(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
 ) {
@@ -194,7 +195,7 @@ fun FlickerTest.splitAppLayerBoundsBecomesVisible(
     }
 }
 
-fun FlickerTest.splitAppLayerBoundsBecomesVisibleByDrag(component: IComponentMatcher) {
+fun FlickerTest.splitAppLayerBoundsBecomesVisibleByDrag(component: ILayerMatcher) {
     assertLayers {
         this.notContains(SPLIT_SCREEN_DIVIDER_COMPONENT.or(component), isOptional = true)
             .then()
@@ -206,7 +207,7 @@ fun FlickerTest.splitAppLayerBoundsBecomesVisibleByDrag(component: IComponentMat
 }
 
 fun FlickerTest.splitAppLayerBoundsBecomesInvisible(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
 ) {
@@ -225,7 +226,7 @@ fun FlickerTest.splitAppLayerBoundsBecomesInvisible(
 }
 
 fun FlickerTest.splitAppLayerBoundsIsVisibleAtEnd(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
 ) {
@@ -240,7 +241,7 @@ fun FlickerTest.splitAppLayerBoundsIsVisibleAtEnd(
 }
 
 fun FlickerTest.splitAppLayerBoundsKeepVisible(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
 ) {
@@ -255,7 +256,7 @@ fun FlickerTest.splitAppLayerBoundsKeepVisible(
 }
 
 fun FlickerTest.splitAppLayerBoundsChanges(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
 ) {
@@ -288,7 +289,7 @@ fun FlickerTest.splitAppLayerBoundsChanges(
 }
 
 fun LayersTraceSubject.splitAppLayerBoundsSnapToDivider(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
     rotation: Rotation,
@@ -309,7 +310,7 @@ fun LayersTraceSubject.splitAppLayerBoundsSnapToDivider(
  * @param rotation The rotation state of the display.
  */
 fun LayerTraceEntrySubject.splitAppLayerBoundsSnapToDivider(
-    component: IComponentMatcher,
+    component: ILayerMatcher,
     landscapePosLeft: Boolean,
     portraitPosTop: Boolean,
     rotation: Rotation,
@@ -361,7 +362,7 @@ fun LayerTraceEntrySubject.splitAppLayerBoundsSnapToDivider(
     }
 }
 
-fun FlickerTest.appWindowBecomesVisible(component: IComponentMatcher) {
+fun FlickerTest.appWindowBecomesVisible(component: IWindowMatcher) {
     assertWm {
         this.isAppWindowInvisible(component)
             .then()
@@ -373,46 +374,46 @@ fun FlickerTest.appWindowBecomesVisible(component: IComponentMatcher) {
     }
 }
 
-fun FlickerTest.appWindowBecomesInvisible(component: IComponentMatcher) {
+fun FlickerTest.appWindowBecomesInvisible(component: IWindowMatcher) {
     assertWm { this.isAppWindowVisible(component).then().isAppWindowInvisible(component) }
 }
 
-fun FlickerTest.appWindowIsVisibleAtStart(component: IComponentMatcher) {
+fun FlickerTest.appWindowIsVisibleAtStart(component: IWindowMatcher) {
     assertWmStart { this.isAppWindowVisible(component) }
 }
 
-fun FlickerTest.appWindowIsVisibleAtEnd(component: IComponentMatcher) {
+fun FlickerTest.appWindowIsVisibleAtEnd(component: IWindowMatcher) {
     assertWmEnd { this.isAppWindowVisible(component) }
 }
 
-fun FlickerTest.appWindowIsInvisibleAtStart(component: IComponentMatcher) {
+fun FlickerTest.appWindowIsInvisibleAtStart(component: IWindowMatcher) {
     assertWmStart { this.isAppWindowInvisible(component) }
 }
 
-fun FlickerTest.appWindowIsInvisibleAtEnd(component: IComponentMatcher) {
+fun FlickerTest.appWindowIsInvisibleAtEnd(component: IWindowMatcher) {
     assertWmEnd { this.isAppWindowInvisible(component) }
 }
 
-fun FlickerTest.appWindowOnTopAtStart(component: IComponentMatcher) {
+fun FlickerTest.appWindowOnTopAtStart(component: IWindowMatcher) {
     assertWmStart { this.isAppWindowOnTop(component) }
 }
 
-fun FlickerTest.appWindowOnTopAtEnd(component: IComponentMatcher) {
+fun FlickerTest.appWindowOnTopAtEnd(component: IWindowMatcher) {
     assertWmEnd { this.isAppWindowOnTop(component) }
 }
 
-fun FlickerTest.appWindowInsideDisplayBoundsAtEnd(component: IComponentMatcher) {
+fun FlickerTest.appWindowInsideDisplayBoundsAtEnd(component: IWindowMatcher) {
     assertWmEnd {
         val displayBounds = WindowUtils.getDisplayBounds(scenario.endRotation)
         visibleRegion(component).coversAtMost(displayBounds)
     }
 }
 
-fun FlickerTest.appWindowIsNotContainAtStart(component: IComponentMatcher) {
+fun FlickerTest.appWindowIsNotContainAtStart(component: IWindowMatcher) {
     assertWmStart { this.notContains(component) }
 }
 
-fun FlickerTest.appWindowKeepVisible(component: IComponentMatcher) {
+fun FlickerTest.appWindowKeepVisible(component: IWindowMatcher) {
     assertWm { this.isAppWindowVisible(component) }
 }
 
@@ -452,7 +453,7 @@ fun FlickerTest.dockedStackDividerNotExistsAtEnd() {
 
 fun FlickerTest.appPairsPrimaryBoundsIsVisibleAtEnd(
     rotation: Rotation,
-    primaryComponent: IComponentMatcher,
+    primaryComponent: ILayerMatcher,
 ) {
     assertLayersEnd {
         val dividerRegion =
@@ -464,7 +465,7 @@ fun FlickerTest.appPairsPrimaryBoundsIsVisibleAtEnd(
 
 fun FlickerTest.dockedStackPrimaryBoundsIsVisibleAtEnd(
     rotation: Rotation,
-    primaryComponent: IComponentMatcher,
+    primaryComponent: ILayerMatcher,
 ) {
     assertLayersEnd {
         val dividerRegion =
@@ -476,7 +477,7 @@ fun FlickerTest.dockedStackPrimaryBoundsIsVisibleAtEnd(
 
 fun FlickerTest.appPairsSecondaryBoundsIsVisibleAtEnd(
     rotation: Rotation,
-    secondaryComponent: IComponentMatcher,
+    secondaryComponent: ILayerMatcher,
 ) {
     assertLayersEnd {
         val dividerRegion =
@@ -488,7 +489,7 @@ fun FlickerTest.appPairsSecondaryBoundsIsVisibleAtEnd(
 
 fun FlickerTest.dockedStackSecondaryBoundsIsVisibleAtEnd(
     rotation: Rotation,
-    secondaryComponent: IComponentMatcher,
+    secondaryComponent: ILayerMatcher,
 ) {
     assertLayersEnd {
         val dividerRegion =

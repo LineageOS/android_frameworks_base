@@ -20,7 +20,7 @@ import android.tools.flicker.subject.exceptions.ExceptionMessageBuilder
 import android.tools.flicker.subject.exceptions.InvalidPropertyException
 import android.tools.flicker.subject.layers.LayerTraceEntrySubject
 import android.tools.flicker.subject.layers.LayersTraceSubject
-import android.tools.traces.component.IComponentMatcher
+import android.tools.traces.component.ILayerMatcher
 import android.tools.traces.component.IComponentNameMatcher
 import android.tools.traces.surfaceflinger.Layer
 import kotlin.math.abs
@@ -71,7 +71,7 @@ internal object FlickerAssertionHelper {
      */
     fun assertLayerResizeConsistently(
         layersTraceSubject: LayersTraceSubject,
-        layerMatcher: IComponentMatcher,
+        layerMatcher: ILayerMatcher,
         threshold: Int = 0,
     ) {
         val layerList =
@@ -130,7 +130,7 @@ internal object FlickerAssertionHelper {
      */
     fun assertLayerMoveInSingleDirection(
         layersTraceSubject: LayersTraceSubject,
-        layerMatcher: IComponentMatcher,
+        layerMatcher: ILayerMatcher,
         threshold: Int = 0,
     ) {
         val layerList =
@@ -185,7 +185,7 @@ internal object FlickerAssertionHelper {
      * @param threshold if set, the check is considered as pass if the bounds change is smaller or
      *   equal to the [threshold], which defaults to `0`.
      */
-    fun LayersTraceSubject.resizeConsistently(layerMatcher: IComponentMatcher, threshold: Int = 0) {
+    fun LayersTraceSubject.resizeConsistently(layerMatcher: ILayerMatcher, threshold: Int = 0) {
         assertLayerResizeConsistently(this, layerMatcher, threshold)
     }
 
@@ -199,7 +199,7 @@ internal object FlickerAssertionHelper {
      *   equal to the [threshold], which defaults to `0`.
      */
     fun LayersTraceSubject.moveInSingleDirection(
-        layerMatcher: IComponentMatcher,
+        layerMatcher: ILayerMatcher,
         threshold: Int = 0,
     ) {
         assertLayerMoveInSingleDirection(this, layerMatcher, threshold)
@@ -219,7 +219,7 @@ internal object FlickerAssertionHelper {
     }
 
     /** Asserts the [layerMatcher]'s layer is a child of Bubble layer. */
-    fun LayerTraceEntrySubject.isBubbled(layerMatcher: IComponentMatcher): LayerTraceEntrySubject =
+    fun LayerTraceEntrySubject.isBubbled(layerMatcher: ILayerMatcher): LayerTraceEntrySubject =
         apply {
             val hasBubbledLayer =
                 layerMatcher.check(subjects.map { it.layer }) {
@@ -240,7 +240,7 @@ internal object FlickerAssertionHelper {
 
     /** Asserts the [layerMatcher]'s layer is not a child of Bubble layer. */
     fun LayerTraceEntrySubject.isNotBubbled(
-        layerMatcher: IComponentMatcher
+        layerMatcher: ILayerMatcher
     ): LayerTraceEntrySubject = apply {
         val hasNoBubbledLayer =
             layerMatcher.check(subjects.map { it.layer }) { it.all { layer -> !layer.isBubbled() } }
@@ -258,12 +258,12 @@ internal object FlickerAssertionHelper {
     }
 
     /** Asserts the [layerMatcher]'s layer is a child of Bubble layer. */
-    fun LayersTraceSubject.isBubbled(layerMatcher: IComponentMatcher): LayersTraceSubject = apply {
+    fun LayersTraceSubject.isBubbled(layerMatcher: ILayerMatcher): LayersTraceSubject = apply {
         addAssertion("isBubbled($layerMatcher)") { it.isBubbled(layerMatcher) }
     }
 
     /** Asserts the [layerMatcher]'s layer is not a child of Bubble layer. */
-    fun LayersTraceSubject.isNotBubbled(layerMatcher: IComponentMatcher): LayersTraceSubject =
+    fun LayersTraceSubject.isNotBubbled(layerMatcher: ILayerMatcher): LayersTraceSubject =
         apply {
             addAssertion("isNotBubble($layerMatcher)") { it.isNotBubbled(layerMatcher) }
         }
