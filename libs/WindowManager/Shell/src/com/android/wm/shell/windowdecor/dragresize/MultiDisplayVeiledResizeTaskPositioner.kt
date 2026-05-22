@@ -413,6 +413,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
 
         windowDecoration.commitTaskCornerRadius(
             t,
+            onlyCommitWhenChanged = true,
             displayId = displayId,
             taskBounds = repositionTaskBounds,
         )

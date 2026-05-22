@@ -395,15 +395,15 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // 3. Relayout with inSyncWithTransition = true.
         // This should NOT apply the corner radius but update the target value in the animator.
         decoration.relayout(
-            task,
-            StubTransaction(),
-            StubTransaction(),
-            true,
-            false,
-            true,
-            Region.obtain(),
-            true,
-            decoration.taskSurface,
+            targetTaskInfo = task,
+            startT = StubTransaction(),
+            finishT = StubTransaction(),
+            applyStartTransactionOnDraw = true,
+            shouldSetTaskVisibilityPositionAndCrop = false,
+            hasGlobalFocus = true,
+            displayExclusionRegion = Region.obtain(),
+            inSyncWithTransition = true,
+            taskSurface = decoration.taskSurface,
         )
 
         val holder = decoration.createPropertyValuesHolderForAnimation()
@@ -434,6 +434,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Task bounds match stable bounds -> maximized -> zero radius
         decoration.commitTaskCornerRadius(
             mockTransaction,
+            onlyCommitWhenChanged = true,
             displayId = task.displayId,
             taskBounds = stableBounds,
             cornerRadius = null,
@@ -464,10 +465,21 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                 )
                 .toFloat()
 
+        // Set corner radius to 0 first to ensure the next commit with freeformRadius will
+        // be a change and thus actually committed to the transaction.
+        decoration.commitTaskCornerRadius(
+            mock<SurfaceControl.Transaction>(),
+            onlyCommitWhenChanged = false,
+            displayId = task.displayId,
+            taskBounds = null,
+            cornerRadius = 0f,
+        )
+
         val maximizedNonResizeableBounds = Rect(250, 0, 750, 1000)
         // Task bounds smaller than stable bounds -> default radius
         decoration.commitTaskCornerRadius(
             mockTransaction,
+            onlyCommitWhenChanged = true,
             displayId = task.displayId,
             taskBounds = maximizedNonResizeableBounds,
             cornerRadius = null,
@@ -495,6 +507,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Task bounds match stable bounds of a different display -> maximized -> zero radius
         decoration.commitTaskCornerRadius(
             mockTransaction,
+            onlyCommitWhenChanged = true,
             displayId = anotherDisplayId,
             taskBounds = stableBounds,
             cornerRadius = null,
@@ -525,10 +538,21 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                 )
                 .toFloat()
 
+        // Set corner radius to 0 first to ensure the next commit with freeformRadius will
+        // be a change and thus actually committed to the transaction.
+        decoration.commitTaskCornerRadius(
+            mock<SurfaceControl.Transaction>(),
+            onlyCommitWhenChanged = false,
+            displayId = task.displayId,
+            taskBounds = null,
+            cornerRadius = 0f,
+        )
+
         // Task bounds smaller than stable bounds -> default radius
         val freeformBounds = Rect(100, 100, 900, 900)
         decoration.commitTaskCornerRadius(
             mockTransaction,
+            onlyCommitWhenChanged = true,
             displayId = task.displayId,
             taskBounds = freeformBounds,
             cornerRadius = null,
@@ -547,6 +571,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         decoration.commitTaskCornerRadius(
             mockTransaction,
+            onlyCommitWhenChanged = true,
             displayId = null,
             taskBounds = null,
             cornerRadius = customRadius,

@@ -77,7 +77,14 @@ private constructor(
      * unconditionally so that the finish transactions of transitions have the correct value
      * unconditionally.
      */
-    fun commitToTransaction(t: SurfaceControl.Transaction, skipAnimation: Boolean = false) {
+    fun commitToTransaction(
+        t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
+        skipAnimation: Boolean = false,
+    ) {
+        if (onlyCommitWhenChanged && currentValue == targetValue) {
+            return
+        }
         propertyUpdater.invoke(t, targetValue)
         if (skipAnimation) {
             lastSequencedPropertyUpdater = null

@@ -225,6 +225,7 @@ class ResizeTaskPositioner(
 
         windowDecoration.commitTaskCornerRadius(
             session.transaction,
+            onlyCommitWhenChanged = true,
             displayId = displayId,
             taskBounds = session.repositionTaskBounds,
         )

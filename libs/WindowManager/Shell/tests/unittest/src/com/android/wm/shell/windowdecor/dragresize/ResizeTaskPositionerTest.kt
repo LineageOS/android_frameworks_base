@@ -294,7 +294,13 @@ class ResizeTaskPositionerTest : ShellTestCase() {
 
         val expectedBounds = Rect(STARTING_BOUNDS.left, STARTING_BOUNDS.top, 200, 200)
         verify(mockWindowDecoration)
-            .commitTaskCornerRadius(any(), eq(displayId), eq(expectedBounds), eq(null))
+            .commitTaskCornerRadius(
+                t = any(),
+                onlyCommitWhenChanged = eq(true),
+                displayId = eq(displayId),
+                taskBounds = eq(expectedBounds),
+                cornerRadius = eq(null),
+            )
     }
 
     @Test
