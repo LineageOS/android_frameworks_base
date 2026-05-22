@@ -51,6 +51,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler
 import com.android.wm.shell.pip.PipTransitionController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.recents.RecentsTransitionHandler
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -90,6 +91,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     private val bubbleController = mock<BubbleController>()
     private val bubbleRootTask = mock<BubbleRootTask>()
     private val bubbleHelper = spy(BubbleHelperImpl(bubbleRootTask, mock<BubbleData>()))
+    private val bubbleFeatureConfig = mock<BubbleFeatureConfig>()
     private val pinnedLayerHandler = mock<PinnedLayerHandler>()
     private val normalAppLayerHandler = mock<NormalAppLayerHandler>()
     private val pipScheduler = mock<PipScheduler>()
@@ -100,6 +102,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
+
         bubbleTransitions =
             spy(
                 BubbleTransitions(
@@ -131,6 +134,7 @@ class DefaultMixedHandlerTest : ShellTestCase() {
                 Optional.of(displayDisconnectHandler),
                 bubbleTransitions,
                 bubbleHelper,
+                bubbleFeatureConfig,
             )
         shellInit.init()
         bubbleTransitions.setBubbleController(bubbleController)

@@ -70,6 +70,7 @@ import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.splitscreen.SplitScreen;
@@ -109,6 +110,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
     private DesktopTasksTransitionHandler mDesktopTasksTransitionHandler;
     private BubbleTransitions mBubbleTransitions;
     private BubbleHelper mBubbleHelper;
+    private BubbleFeatureConfig mFeatureConfig;
     private UnfoldTransitionHandler mUnfoldHandler;
     private ActivityEmbeddingController mActivityEmbeddingController;
     private @Nullable PinnedLayerHandler mPinnedLayerHandler;
@@ -391,7 +393,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             Optional<ActivityEmbeddingController> activityEmbeddingController,
             Optional<DisplayDisconnectTransitionHandler> displayDisconnectHandler,
             BubbleTransitions bubbleTransitions,
-            BubbleHelper bubbleHelper) {
+            BubbleHelper bubbleHelper,
+            BubbleFeatureConfig featureConfig) {
         mPlayer = player;
         mKeyguardHandler = keyguardHandler;
         mPipHandler = pipTransitionController;
@@ -419,6 +422,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             mDisplayDisconnectHandler = displayDisconnectHandler.orElse(null);
             mBubbleTransitions = bubbleTransitions;
             mBubbleHelper = bubbleHelper;
+            mFeatureConfig = featureConfig;
             mPlayer.addHandler(this);
         }, this);
     }
@@ -802,7 +806,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             IBinder transition, int displayId) {
         return new RecentsMixedTransition(type, transition, mPlayer, this, mPipHandler,
                 mSplitHandler, mKeyguardHandler, mRecentsHandler, mDesktopTasksController,
-                mDisplayDisconnectHandler, mBubbleTransitions, mBubbleHelper, mPinnedLayerHandler,
+                mDisplayDisconnectHandler, mBubbleTransitions, mBubbleHelper,
+                mBubbleTransitions.mTaskViewTransitions, mFeatureConfig, mPinnedLayerHandler,
                 displayId);
     }
 

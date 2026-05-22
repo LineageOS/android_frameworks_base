@@ -965,6 +965,16 @@ flag {
 }
 
 flag {
+    name: "enable_recents_during_bubbles_mixed_transition"
+    namespace: "lse_desktop_experience"
+    description: "Gates mixed transition for recents during bubbles transition."
+    bug: "505654470"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_recents_with_always_on_top_tasks_bugfix"
     namespace: "lse_desktop_experience"
     description: "Bugfixes handling of Recents with focusable always on top tasks present."
