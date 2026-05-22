@@ -1544,24 +1544,6 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 Slog.d(TAG, "Got an activity only transition during recents, so apply directly");
                 mergeActivityOnly(info, startT);
             } else if (!didMergeThings) {
-                // If the transition only contains Home/Recents tasks, it is likely a delayed
-                // focus change to Overview that didn't make it into the first transition. We
-                // no-op the merge by completing the callback without applying transactions (which
-                // might contain operations to hide independent containers like DisplayAreas/Desks).
-                if (info.getChanges().size() == 1) {
-                    final TransitionInfo.Change change = info.getChanges().get(0);
-                    final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
-                    final boolean isHomeOrRecents = TransitionUtil.isHomeOrRecentsTask(taskInfo);
-
-                    if (isHomeOrRecents && change.getMode() == TRANSIT_CHANGE) {
-                        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
-                                "Consuming delayed focus change transition without applying "
-                                        + "transactions");
-                        finishCallback.onTransitionFinished(null /* wct */);
-                        return;
-                    }
-                }
-
                 // Didn't recognize anything in incoming transition so don't merge it, but cancel
                 // the transition so that the queued transition can play (this also prevents
                 // Launcher from finishing the transition back to the app, which can block
