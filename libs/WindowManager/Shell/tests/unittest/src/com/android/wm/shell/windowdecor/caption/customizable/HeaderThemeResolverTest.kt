@@ -19,12 +19,15 @@ package com.android.wm.shell.windowdecor.caption.customizable
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityManager.TaskDescription
 import android.graphics.Color
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
 import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.common.OPACITY_100
@@ -60,6 +63,7 @@ class HeaderThemeResolverTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun testIsCustomizableHeader() {
         val taskInfo = RunningTaskInfo()
         val taskDescription = TaskDescription.Builder().build()
@@ -71,6 +75,32 @@ class HeaderThemeResolverTest : ShellTestCase() {
         val taskDescription2 = TaskDescription.Builder().build()
         taskDescription2.topOpaqueSystemBarsAppearance = 0
         taskInfo.taskDescription = taskDescription2
+        assertFalse(HeaderThemeResolver.isCustomHeader(taskInfo))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun testIsCustomizableHeader_fullscreen_flagEnabled() {
+        val taskInfo = RunningTaskInfo()
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+        val taskDescription = TaskDescription.Builder().build()
+        taskDescription.topOpaqueSystemBarsAppearance =
+            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+        taskInfo.taskDescription = taskDescription
+        assertTrue(HeaderThemeResolver.isCustomHeader(taskInfo))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun testIsCustomizableHeader_fullscreen_flagDisabled() {
+        val taskInfo = RunningTaskInfo()
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+        val taskDescription = TaskDescription.Builder().build()
+        taskDescription.topOpaqueSystemBarsAppearance =
+            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+        taskInfo.taskDescription = taskDescription
         assertFalse(HeaderThemeResolver.isCustomHeader(taskInfo))
     }
 
