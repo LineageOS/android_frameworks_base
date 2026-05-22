@@ -28,7 +28,7 @@ bool SpriteIcon::draw(sp<Surface> surface) const {
     LOG_ALWAYS_FATAL_IF(!isValid(), "Cannot draw SpriteIcon: not valid");
 
     ANativeWindow_Buffer outBuffer;
-    status_t status = surface->lock(&outBuffer, NULL);
+    status_t status = surface->lock(&outBuffer, nullptr);
     if (status) {
         ALOGE("Error %d locking sprite surface before drawing.", status);
         return false;
