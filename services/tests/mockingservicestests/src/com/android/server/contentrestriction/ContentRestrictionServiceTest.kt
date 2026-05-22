@@ -22,6 +22,7 @@ import android.app.contentsafety.IContentSafetyCallback
 import android.app.role.OnRoleHoldersChangedListener
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
 import android.content.LocusId
 import android.content.pm.UserInfo
 import android.os.Binder
@@ -47,6 +48,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -57,6 +59,7 @@ import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.anyLong
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -75,6 +78,7 @@ class ContentRestrictionServiceTest {
     private var userId: Int = 0
     private var callingUid: Int = 0
     private val callingPackageName = "com.test.app"
+    private val filterAppPackage = "com.example.filterapp"
 
     @get:Rule
     val extendedMockitoRule =
@@ -86,6 +90,7 @@ class ContentRestrictionServiceTest {
     @Mock private lateinit var mockRoleManager: RoleManager
     @Mock private lateinit var mockUserManagerInternal: UserManagerInternal
     @Mock private lateinit var mockLocusId: LocusId
+    @Mock private lateinit var mockInjector: ContentRestrictionService.Injector
     private lateinit var mockData: ParcelFileDescriptor
 
     @Captor private lateinit var consumerCaptor: ArgumentCaptor<Consumer<AppServiceConnection>>
@@ -123,6 +128,7 @@ class ContentRestrictionServiceTest {
         whenever(mockContext.userId).thenReturn(userId)
         whenever(mockContext.resources).thenReturn(context.resources)
         whenever(mockContext.mainExecutor).thenReturn(context.mainExecutor)
+        whenever(mockInjector.callingUid).thenReturn(android.os.Process.SYSTEM_UID)
 
         service =
             ContentRestrictionService(
@@ -130,6 +136,7 @@ class ContentRestrictionServiceTest {
                 mockAppBindingService,
                 mockRoleManager,
                 mockUserManagerInternal,
+                mockInjector,
             )
 
         LocalServices.addService(ContentRestrictionManagerInternal::class.java, service.mInternal)
@@ -198,7 +205,7 @@ class ContentRestrictionServiceTest {
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
             }
         whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
-        whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
+        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
         whenever(connection.isConnected()).thenReturn(true)
 
         service.requestClassification(userId, content, callback)
@@ -236,7 +243,7 @@ class ContentRestrictionServiceTest {
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
             }
         whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
-        whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
+        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
         whenever(connection.isConnected()).thenReturn(true)
 
         service.requestClassification(userId, content, callback)
@@ -263,7 +270,7 @@ class ContentRestrictionServiceTest {
         val connection = mock<AppServiceConnection>()
 
         whenever(connection.getServiceBinder()).thenReturn(null)
-        whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
+        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
         whenever(connection.isConnected()).thenReturn(true)
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
@@ -547,8 +554,262 @@ class ContentRestrictionServiceTest {
         verify(writableSpy).close()
     }
 
+    private fun createMockConnection(packageName: String, allowed: Boolean): AppServiceConnection {
+        val connection = mock<AppServiceConnection>()
+        val appServiceStub =
+            object : IContentSafetyAppService.Stub() {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
+                    cb.onResult(allowed)
+                }
+
+                override fun onContentSafetyEnabled(enabled: Boolean) {}
+            }
+        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
+        whenever(connection.getPackageName()).thenReturn(packageName)
+        whenever(connection.isConnected()).thenReturn(true)
+        return connection
+    }
+
+    private fun createMockErrorConnection(
+        packageName: String,
+        errorCode: Int,
+        message: String,
+    ): AppServiceConnection {
+        val connection = mock<AppServiceConnection>()
+        val appServiceStub =
+            object : IContentSafetyAppService.Stub() {
+                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
+                    cb.onError(errorCode, message)
+                }
+
+                override fun onContentSafetyEnabled(enabled: Boolean) {}
+            }
+        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
+        whenever(connection.getPackageName()).thenReturn(packageName)
+        whenever(connection.isConnected()).thenReturn(true)
+        return connection
+    }
+
+    private fun requestClassificationAndAccept(
+        content: ClassifiableContent,
+        connection: AppServiceConnection,
+    ) {
+        val callback = mock<IContentSafetyCallback>()
+        service.requestClassification(userId, content, callback)
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+        consumerCaptor.value.accept(connection)
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testCreateContentRestrictedIntent_afterBlock_doesNotLeakPackageExtra() {
+        setServiceEnabled(true)
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val connection = createMockConnection(filterAppPackage, false)
+
+        requestClassificationAndAccept(content, connection)
+
+        val intent = service.createContentRestrictedIntent(mockLocusId)
+        assertNotNull(intent)
+        assertEquals("android.settings.SHOW_RESTRICTED_CONTENT", intent.action)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+        assertEquals(userId, intent.getIntExtra(Intent.EXTRA_USER_ID, -1))
+
+        assertEquals(
+            filterAppPackage,
+            service.getClassifyingPackage(userId, callerPackage, mockLocusId),
+        )
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testCreateContentRestrictedIntent_afterRemoteError_doesNotLeakPackageExtra() {
+        setServiceEnabled(true)
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val connection = createMockErrorConnection(filterAppPackage, 1, "error")
+
+        requestClassificationAndAccept(content, connection)
+
+        val intent = service.createContentRestrictedIntent(mockLocusId)
+        assertNotNull(intent)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+        assertEquals(userId, intent.getIntExtra(Intent.EXTRA_USER_ID, -1))
+
+        assertEquals(
+            filterAppPackage,
+            service.getClassifyingPackage(userId, callerPackage, mockLocusId),
+        )
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testCreateContentRestrictedIntent_mixedSources_deterministicTieBreak() {
+        val dpcPackages = listOf("app2")
+        val userPackages = listOf("app1")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(listOf("app1", "app2"))
+        service.mInternal.setContentRestrictionPackages(userId, dpcPackages, "device_policy")
+        service.mInternal.setContentRestrictionPackages(userId, userPackages, "supervision")
+
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+
+        val conn1 = createMockConnection("app1", false)
+        val conn2 = createMockConnection("app2", false)
+
+        val callback = mock<IContentSafetyCallback>()
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        val intent = service.createContentRestrictedIntent(mockLocusId)
+        assertNotNull(intent)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+
+        assertEquals("app1", service.getClassifyingPackage(userId, callerPackage, mockLocusId))
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testCreateContentRestrictedIntent_sameSource_deterministicTieBreak() {
+        val packages = listOf("app2", "app1")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "device_policy")
+
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+
+        val conn1 = createMockConnection("app1", false)
+        val conn2 = createMockConnection("app2", false)
+
+        val callback = mock<IContentSafetyCallback>()
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        val intent = service.createContentRestrictedIntent(mockLocusId)
+        assertNotNull(intent)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+
+        assertEquals("app1", service.getClassifyingPackage(userId, callerPackage, mockLocusId))
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testCreateContentRestrictedIntent_afterAllowReclassification_clearsCache() {
+        setServiceEnabled(true)
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val callback = mock<IContentSafetyCallback>()
+
+        val connectionBlock = createMockConnection(filterAppPackage, false)
+        service.requestClassification(userId, content, callback)
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+        consumerCaptor.value.accept(connectionBlock)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(
+            filterAppPackage,
+            service.getClassifyingPackage(userId, callerPackage, mockLocusId),
+        )
+
+        org.mockito.Mockito.clearInvocations(mockAppBindingService)
+
+        val connectionAllow = createMockConnection(filterAppPackage, true)
+        service.requestClassification(userId, content, callback)
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+        consumerCaptor.value.accept(connectionAllow)
+
+        val intent = service.createContentRestrictedIntent(mockLocusId)
+        assertNotNull(intent)
+        assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+
+        assertNull(service.getClassifyingPackage(userId, callerPackage, mockLocusId))
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testRequestClassification_duplicateCandidates_completesSafely() {
+        val packages = listOf("app1")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "device_policy")
+        service.mInternal.setContentRestrictionPackages(userId, packages, "supervision")
+
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val callback = mock<IContentSafetyCallback>()
+        val connection = createMockConnection("app1", true)
+
+        service.requestClassification(userId, content, callback)
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
+        consumerCaptor.value.accept(connection)
+
+        verify(callback).onResult(true)
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testGetClassifyingPackage_foreignCaller_throwsSecurityException() {
+        setServiceEnabled(true)
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val connection = createMockConnection(filterAppPackage, false)
+
+        requestClassificationAndAccept(content, connection)
+
+        // Mock non-system caller UID to trigger SecurityException
+        whenever(mockInjector.callingUid).thenReturn(12345)
+
+        try {
+            service.getClassifyingPackage(userId, "foreign_app", mockLocusId)
+            org.junit.Assert.fail("Should have thrown SecurityException")
+        } catch (e: SecurityException) {
+            // Expected
+        }
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testOnUserRemoved_clearsUserCache() {
+        setServiceEnabled(true)
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val connection = createMockConnection(filterAppPackage, false)
+
+        requestClassificationAndAccept(content, connection)
+
+        val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
+        assertEquals(
+            filterAppPackage,
+            service.getClassifyingPackage(userId, callerPackage, mockLocusId),
+        )
+
+        // Trigger user lifecycle removal event
+        val userInfo = UserInfo(userId, "test_user", 0)
+        userLifecycleListener.onUserRemoved(userInfo)
+
+        // Cache is now evicted, so getClassifyingPackage returns null
+        assertNull(service.getClassifyingPackage(userId, callerPackage, mockLocusId))
+    }
+
     private fun setServiceEnabled(enabled: Boolean) {
-        val packages = if (enabled) listOf("com.example.filterapp") else emptyList()
+        val packages = if (enabled) listOf(filterAppPackage) else emptyList()
         whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
             .thenReturn(packages)
         service.mInternal.setContentRestrictionPackages(

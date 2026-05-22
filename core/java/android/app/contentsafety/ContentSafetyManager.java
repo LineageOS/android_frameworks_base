@@ -651,6 +651,26 @@ public final class ContentSafetyManager {
     }
 
     /**
+     * Returns the package name of the app that classified the content associated with the given
+     * LocusId.
+     *
+     * @hide
+     */
+    @Nullable
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    public String getClassifyingPackage(
+            @UserIdInt int userId, @NonNull String callerPackage, @NonNull LocusId locusId) {
+        if (mRestrictionService != null) {
+            try {
+                return mRestrictionService.getClassifyingPackage(userId, callerPackage, locusId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return null;
+    }
+
+    /**
      * Returns whether content safety sandbox bypassing is allowed.
      */
     @TestApi
