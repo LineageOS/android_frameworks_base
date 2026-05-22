@@ -94,6 +94,8 @@ public class HeadsUpManagerImpl
     static final String REASON_REORDER_ALLOWED = "mOnReorderingAllowedListener";
     @VisibleForTesting
     static final String REASON_ON_EXPANDING_FINISHED = "onExpandingFinished";
+    @VisibleForTesting
+    static final String REASON_SNOOZE = "snooze";
     private final ListenerSet<OnHeadsUpChangedListener> mListeners = new ListenerSet<>();
 
     private final Context mContext;
@@ -139,7 +141,6 @@ public class HeadsUpManagerImpl
     @VisibleForTesting
     final HashSet<String> mEntriesToRemoveAfterExpand = new HashSet<>();
 
-    private boolean mReleaseOnExpandFinish;
     private boolean mIsShadeOrQsExpanded;
     private boolean mIsQsFullscreen;
     private int mStatusBarState;
@@ -429,22 +430,17 @@ public class HeadsUpManagerImpl
 
     @Override
     public void onExpandingFinished() {
-        if (mReleaseOnExpandFinish) {
-            releaseAllImmediately(REASON_ON_EXPANDING_FINISHED);
-            mReleaseOnExpandFinish = false;
-        } else {
-            for (NotificationEntry entry : getAllEntries().toList()) {
-                entry.setSeenInShade(true);
-            }
-            List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveAfterExpand);
-            for (String key : entriesToRemove) {
-                if (isHeadsUpEntry(key)) {
-                    // Maybe the heads-up was removed already
-                    removeEntry(key, REASON_ON_EXPANDING_FINISHED);
-                }
+        for (NotificationEntry entry : getAllEntries().toList()) {
+            entry.setSeenInShade(true);
+        }
+        List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveAfterExpand);
+        mEntriesToRemoveAfterExpand.clear();
+        for (String key : entriesToRemove) {
+            if (isHeadsUpEntry(key)) {
+                // Maybe the heads-up was removed already
+                removeEntry(key, REASON_ON_EXPANDING_FINISHED);
             }
         }
-        mEntriesToRemoveAfterExpand.clear();
     }
 
     /**
@@ -797,7 +793,7 @@ public class HeadsUpManagerImpl
             mSnoozedPackages.put(snoozeKey, mSystemClock.elapsedRealtime() + mSnoozeLengthMs);
             debugLog("Snoozing package: " + packageName);
         }
-        mReleaseOnExpandFinish = true;
+        releaseAllImmediately(REASON_SNOOZE);
     }
 
     @NonNull
