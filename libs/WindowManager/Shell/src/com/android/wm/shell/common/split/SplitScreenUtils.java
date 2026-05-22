@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_ACTIVITY_TYPES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_WINDOWING_MODES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_10_90;
@@ -45,6 +46,7 @@ import android.window.DisplayAreaInfo;
 import android.window.WindowContainerToken;
 
 import com.android.internal.policy.ScreenDecorationsUtils;
+import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ArrayUtils;
 import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
@@ -58,7 +60,6 @@ import com.android.wm.shell.splitscreen.LeafNode;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.splitscreen.StageTaskListener;
 
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /** Helper utility class for split screen components to use. */
@@ -338,7 +339,12 @@ public class SplitScreenUtils {
     public static int getTargetWindowingModeWhenExitSplit(
             @NonNull RootTaskDisplayAreaOrganizer rootTDAOrganizer, int displayId) {
         final DisplayAreaInfo tdaInfo = rootTDAOrganizer.getDisplayAreaInfo(displayId);
-        Objects.requireNonNull(tdaInfo, "no TDA found for displayId: " + displayId);
+        if (tdaInfo == null) {
+            ProtoLog.w(WM_SHELL_SPLIT_SCREEN,
+                    "getTargetWindowingModeWhenExitSplit: TDA info not found for display=%d",
+                    displayId);
+            return WINDOWING_MODE_UNDEFINED;
+        }
         final int displayWindowingMode =
                 tdaInfo.configuration.windowConfiguration.getWindowingMode();
         return displayWindowingMode == WINDOWING_MODE_FREEFORM
