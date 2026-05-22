@@ -135,6 +135,7 @@ class AppHandleController(
         windowDecorViewHostSupplier,
         taskOrganizer,
         bgScope,
+        mainScope,
     ),
     HandleMenuController,
     ManageWindowsMenuController {
@@ -363,7 +364,7 @@ class AppHandleController(
                 displayController,
                 taskResourceLoader,
                 surfaceControlTransactionSupplier,
-                mainScope,
+                mainControllerScope,
                 object : DialogLifecycleListener {
                     override fun onDialogDismissed() {
                         openByDefaultDialog = null
@@ -405,7 +406,7 @@ class AppHandleController(
         // Only enable app App-to-Web if desktop state is supported on the display
         val isAppToWebEnabled = desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)
         handleMenuCreationJob =
-            mainScope.launch {
+            mainControllerScope.launch {
                 val appToWebData =
                     if (isAppToWebEnabled) {
                         val isBrowserApp = isBrowserApp()
@@ -444,7 +445,7 @@ class AppHandleController(
             handleMenuFactory
                 .create(
                     mainDispatcher = mainDispatcher,
-                    mainScope = mainScope,
+                    mainScope = mainControllerScope,
                     context = decorWindowContext,
                     taskInfo = taskInfo,
                     parentSurface = decorationSurface,

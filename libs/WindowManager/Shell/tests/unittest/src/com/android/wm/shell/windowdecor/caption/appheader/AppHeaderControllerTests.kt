@@ -22,11 +22,14 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.content.res.CompatibilityInfo
 import android.os.Looper
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
+import android.util.DisplayMetrics
 import android.view.Display
+import android.view.DisplayAdjustments
 import android.view.SurfaceControl
 import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
@@ -56,6 +59,7 @@ import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
 import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import kotlinx.coroutines.Dispatchers
@@ -77,8 +81,11 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -156,6 +163,30 @@ class AppHeaderControllerTests : ShellTestCase() {
             callback.onAssistContentAvailable(mockAssistContent)
         }
         whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
+        val mockDisplayAdjustments = mock<DisplayAdjustments>()
+        val mockCompatibilityInfo = mock<CompatibilityInfo>()
+        whenever(mockDisplay.getDisplayAdjustments()).thenReturn(mockDisplayAdjustments)
+        whenever(mockDisplayAdjustments.compatibilityInfo).thenReturn(mockCompatibilityInfo)
+        doAnswer { invocation ->
+                val metrics = invocation.arguments[0] as DisplayMetrics
+                metrics.widthPixels = 1000
+                metrics.heightPixels = 2000
+                metrics.density = 1.0f
+                metrics.densityDpi = 160
+                null
+            }
+            .whenever(mockDisplay)
+            .getMetrics(any())
+        doAnswer { invocation ->
+                val metrics = invocation.arguments[0] as DisplayMetrics
+                metrics.widthPixels = 1000
+                metrics.heightPixels = 2000
+                metrics.density = 1.0f
+                metrics.densityDpi = 160
+                null
+            }
+            .whenever(mockDisplay)
+            .getRealMetrics(any())
         whenever(mockViewHostSupplier.acquire(any(), any())).thenReturn(mockViewHost)
         shellInit.init()
 
@@ -302,14 +333,37 @@ class AppHeaderControllerTests : ShellTestCase() {
         )
     }
 
-    private fun createAppHeaderController(taskInfo: RunningTaskInfo) =
+    @Test
+    fun loadAppInfoJob_cancelledOnClose_doesNotLoadAppInfo() = runTest {
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("Test", mock()))
+
+        val controller = createAppHeaderController(taskInfo, taskResourceLoader = mockLoader)
+
+        // Trigger loading app name and icon via relayout
+        controller.relayout(taskInfo)
+
+        // Close the controller immediately to cancel the scope
+        controller.close(WindowContainerTransaction(), StubTransaction())
+
+        // Advance dispatcher to let any pending work try to run
+        testScope.advanceUntilIdle()
+
+        // Verify that getNameAndHeaderIcon was never called because the job was cancelled
+        verify(mockLoader, never()).getNameAndHeaderIcon(any())
+    }
+
+    private fun createAppHeaderController(
+        taskInfo: RunningTaskInfo,
+        taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
+    ) =
         AppHeaderController(
             taskInfo = taskInfo,
             windowDecorViewHostSupplier = mockViewHostSupplier,
             userContext = context,
             transitions = mockTransitions,
             displayController = mockDisplayController,
-            taskResourceLoader = testTaskResourceLoader,
+            taskResourceLoader = taskResourceLoader,
             splitScreenController = mockSplitScreenController,
             desktopUserRepositories = userRepositories,
             taskOrganizer = mockTaskOrganizer,
@@ -342,7 +396,7 @@ class AppHeaderControllerTests : ShellTestCase() {
         relayout(
             params = RelayoutParams(taskInfo, CaptionType.APP_HEADER),
             parentContainer = decorationSurface,
-            display = mock(),
+            display = mockDisplay,
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),

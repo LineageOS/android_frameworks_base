@@ -35,11 +35,13 @@ class TestCaptionController(
     windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost> = mock(),
     taskOrganizer: ShellTaskOrganizer = mock(),
     testScope: CoroutineScope = mock(),
+    bgScope: CoroutineScope = testScope,
 ) :
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
         taskOrganizer,
+        bgScope,
         testScope,
     ) {
 
