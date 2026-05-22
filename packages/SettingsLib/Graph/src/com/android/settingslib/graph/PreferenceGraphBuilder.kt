@@ -94,11 +94,15 @@ import com.android.settingslib.utils.runSafely
 import com.android.settingslib.utils.runSafelyAsync
 import com.google.errorprone.annotations.CanIgnoreReturnValue
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 private const val TAG = "PreferenceGraphBuilder"
 
@@ -351,50 +355,72 @@ private constructor(
 
             val actualCoordinate = coordinate ?: PreferenceScreenCoordinate(metadata.key, metadata.keyParameters)
 
-            return if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                addPreferenceScreenWithKeyParameters(metadata.key, metadata.keyParameters, actualCoordinate) {
-                    completeHierarchy = metadata.hasCompleteHierarchy()
-                    root =
-                        if (includeHierarchy) {
+            // Enforce a safety timeout with thread interruption support:
+            // - withTimeout: Handles the timeout boundary.
+            // - runInterruptible(Dispatchers.IO): Sends a real thread interrupt to break out of non-cooperative
+            //   blocking JVM calls (like blocking I/O or thread sleeps inside datastores) that ignore cooperative
+            //   coroutine cancellation. Offloaded to IO dispatcher to prevent thread starvation.
+            // - runBlocking: Bridges the synchronous runInterruptible block back to our suspending resolution functions.
+            return try {
+                withTimeout(DEFAULT_TIMEOUT_MS) {
+                    runInterruptible(Dispatchers.IO) {
+                        runBlocking {
                             try {
-                                metadata
-                                    .getPreferenceHierarchy(context, coroutineScope)
-                                    .toProto(metadata, true)
-                            } catch (e: LinkageError) {
-                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
-                                preferenceGroupProto {}
-                            }
-                        } else {
-                            try {
-                                preferenceGroupProto { preference = toProto(metadata, metadata, true) }
-                            } catch (e: LinkageError) {
-                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
-                                preferenceGroupProto {}
+                                if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                                    addPreferenceScreenWithKeyParameters(metadata.key, metadata.keyParameters, actualCoordinate) {
+                                        completeHierarchy = metadata.hasCompleteHierarchy()
+                                        root =
+                                            if (includeHierarchy) {
+                                                try {
+                                                    metadata
+                                                        .getPreferenceHierarchy(context, coroutineScope)
+                                                        .toProto(metadata, true)
+                                                } catch (e: LinkageError) {
+                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                                    preferenceGroupProto {}
+                                                }
+                                            } else {
+                                                try {
+                                                    preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                                                } catch (e: LinkageError) {
+                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                                    preferenceGroupProto {}
+                                                }
+                                            }
+                                    }
+                                } else {
+                                    addPreferenceScreen(metadata.key, metadata.arguments) {
+                                        completeHierarchy = metadata.hasCompleteHierarchy()
+                                        root =
+                                            if (includeHierarchy) {
+                                                try {
+                                                    metadata
+                                                        .getPreferenceHierarchy(context, coroutineScope)
+                                                        .toProto(metadata, true)
+                                                } catch (e: LinkageError) {
+                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                                    preferenceGroupProto {}
+                                                }
+                                            } else {
+                                                try {
+                                                    preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                                                } catch (e: LinkageError) {
+                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                                    preferenceGroupProto {}
+                                                }
+                                            }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error during inner resolution of screen $safeKey", e)
+                                false
                             }
                         }
+                    }
                 }
-            } else {
-                addPreferenceScreen(metadata.key, metadata.arguments) {
-                    completeHierarchy = metadata.hasCompleteHierarchy()
-                    root =
-                        if (includeHierarchy) {
-                            try {
-                                metadata
-                                    .getPreferenceHierarchy(context, coroutineScope)
-                                    .toProto(metadata, true)
-                            } catch (e: LinkageError) {
-                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
-                                preferenceGroupProto {}
-                            }
-                        } else {
-                            try {
-                                preferenceGroupProto { preference = toProto(metadata, metadata, true) }
-                            } catch (e: LinkageError) {
-                                Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
-                                preferenceGroupProto {}
-                            }
-                        }
-                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Timeout resolving preference screen $safeKey after $DEFAULT_TIMEOUT_MS ms", e)
+                false
             }
         } catch (e: LinkageError) {
             Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to add preference screen $safeKey due to linkage error", e)
@@ -678,6 +704,9 @@ private constructor(
         }
 
     companion object {
+
+        // Default timeout for screen resolution (10 seconds)
+        private const val DEFAULT_TIMEOUT_MS = 10000L
         suspend fun of(
             context: Context,
             callingPid: Int,
