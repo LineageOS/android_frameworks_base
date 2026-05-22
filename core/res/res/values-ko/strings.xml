@@ -789,11 +789,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"휴대전화를 얼굴에 더 가까이 가져와 주세요."</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"기기를 얼굴에 더 가까이 두세요"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"휴대전화를 위쪽으로 움직이세요"</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"얼굴을 더 아래로 움직이세요."</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"휴대전화를 아래쪽으로 움직이세요"</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"얼굴을 더 위로 움직이세요."</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"휴대전화를 왼쪽으로 움직이세요"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"기기를 왼쪽으로 이동하세요"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"휴대전화를 오른쪽으로 움직이세요"</string>
@@ -1890,10 +1888,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"자동 클릭"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"바운스 키"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"마우스 키"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"고정키"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"느린 키"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"연결 끊김"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"연결됨"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"활성"</string>
@@ -2720,12 +2716,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"부모님이 업데이트해 주셔야 합니다"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"현재 <xliff:g id="APP_NAME">%1$s</xliff:g> 앱은 삭제되었습니다"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> 이용 가능"</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"앱이 일시중지됨"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g>의 기기 사용 시간 한도에 도달했습니다. 이 시간 한도는 앱 시간 제한에 의해 관리되며, 내일 다시 시작됩니다."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"앱 시간 제한 보기"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"다른 기기에 전송"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"드래그 가능한 구분선"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"상위 앱에서 밝기를 제어하고 있으므로 밝기를 조절할 수 없습니다."</string>

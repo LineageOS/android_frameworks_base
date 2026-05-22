@@ -790,11 +790,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Pārvietojiet tālruni tuvāk."</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Pārvietojiet ierīci tuvāk."</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Paceliet tālruni augstāk."</string>
-    <!-- no translation found for face_acquired_too_high (7189212263592102228) -->
-    <skip />
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Pavirziet seju zemāk"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Nolaidiet tālruni zemāk."</string>
-    <!-- no translation found for face_acquired_too_low (1607383169899152946) -->
-    <skip />
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Pavirziet seju augstāk"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Pārvietojiet tālruni pa kreisi."</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Pārvietojiet ierīci pa kreisi."</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Pārvietojiet tālruni pa labi."</string>
@@ -1891,10 +1889,8 @@
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Automātiskā klikšķināšana (pārdomu laiks)"</string>
     <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Atlēcienu taustiņi"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Peles taustiņi"</string>
-    <!-- no translation found for sticky_keys_feature_name (323974774323834008) -->
-    <skip />
-    <!-- no translation found for slow_keys_feature_name (6745468238017597743) -->
-    <skip />
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Taustiņu ķēde"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Lēnie taustiņi"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Atvienota"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Pievienota"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Aktīva"</string>
@@ -2721,12 +2717,9 @@
     <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Atjauninājums no vecākiem"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tika noņemta."</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tagad ir pieejama."</string>
-    <!-- no translation found for supervision_suspended_app_dialog_title (1681184677123826389) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (3280910460775446246) -->
-    <skip />
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_button (5302357979362417185) -->
-    <skip />
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Lietotnes darbība apturēta"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Ir sasniegts lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g> izmantošanas ilguma ierobežojums. To nosaka lietotņu ierobežojumi, un tas tiks atkal lietots rīt."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Skatīt lietotņu ierobežojumus"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Apraidīt citām ierīcēm"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"velkams atdalītājs"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nevar mainīt spilgtumu, jo to kontrolē lietotne augšpusē"</string>
