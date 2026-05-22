@@ -76,6 +76,7 @@ import android.service.notification.Adjustment;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.Slog;
 
 import com.android.internal.R;
@@ -96,6 +97,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -1067,5 +1069,34 @@ public class NotificationRuleManager {
                         .build())
                 .setCanBeDisabled(true)
                 .build();
+    }
+
+    public List<Pair<Integer,NotificationRule>> onPackageRemoved(int uid, String pkg) {
+        List<Pair<Integer,NotificationRule>> updatedRules = new ArrayList<>();
+        final @UserIdInt int initialUserId = UserHandle.getUserId(uid);
+        final @UserIdInt int parentOrSelfId =
+                mUmInternal.getProfileParentId(initialUserId);
+        List<NotificationRule> rulesForUser =
+                mNotificationRules.getOrDefault(parentOrSelfId, new ArrayList<>());
+        for (NotificationRule rule : rulesForUser) {
+            if (rule.getFilters().isEmpty()) {
+                continue;
+            }
+            NotificationRule.Filter filter = rule.getFilters().getFirst();
+            boolean updated = false;
+            updated |= filter.getExcludedPackageUids().remove(Integer.valueOf(uid));
+            updated |= filter.getIncludedPackageUids().remove(Integer.valueOf(uid));
+            for (int i = filter.getShortcutIds().size() - 1; i >= 0; i--) {
+                if (filter.getShortcutIds().get(i).getUser().getIdentifier() == initialUserId
+                        && Objects.equals(filter.getShortcutIds().get(i).getPackageName(), pkg)) {
+                    filter.getShortcutIds().remove(i);
+                    updated = true;
+                }
+            }
+            if (updated) {
+                updatedRules.add(Pair.create(parentOrSelfId, rule));
+            }
+        }
+        return updatedRules;
     }
 }
