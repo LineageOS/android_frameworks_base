@@ -30,7 +30,6 @@ android_test {
         "services.core",
         "servicestests-utils-mockito-extended",
         "truth",
-        "mockito-target-extended-minus-junit4",
         "statsdprotolite",
         "StatsdTestUtils",
     ],
