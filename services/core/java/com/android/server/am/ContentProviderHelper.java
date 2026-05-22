@@ -538,7 +538,7 @@ public class ContentProviderHelper {
                                     cpi.name, cpr)) {
                                 checkTime(startTime, "getContentProviderImpl: scheduling install");
                                 mService.unfreezeTemporarily(proc,
-                                        CachedAppOptimizer.UNFREEZE_REASON_GET_PROVIDER);
+                                        OOM_ADJ_REASON_GET_PROVIDER);
                                 try {
                                     thread.scheduleInstallProvider(cpi);
                                 } catch (RemoteException e) {
