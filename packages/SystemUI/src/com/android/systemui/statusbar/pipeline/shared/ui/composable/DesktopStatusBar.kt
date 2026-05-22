@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
+import android.graphics.RectF
 import android.view.ContextThemeWrapper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -47,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +59,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.systemui.Flags
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.composable.ClockLegacy
@@ -117,11 +121,18 @@ fun DesktopStatusBar(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
-            // TODO(b/500271894): Move this padding to clickable Row below (after applying the
-            // clickable modifier), so it's included in the click target. Ref: b/494287030.
             modifier
                 .fillMaxSize()
-                .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                .then(
+                    if (!Flags.enableDesktopCalendarOverlay()) {
+                        // TODO(b/500271894): Move this padding to clickable Row below (after
+                        // applying the clickable modifier), so it's included in the click target.
+                        // Ref: b/494287030.
+                        Modifier.padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    } else {
+                        Modifier
+                    }
+                )
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
                     val isVisible = largeScreenViewModel.isVisible
@@ -144,7 +155,11 @@ fun DesktopStatusBar(
                     }
                 },
     ) {
-        StartSide(viewModel = viewModel, clockViewModelFactory = clockViewModelFactory)
+        StartSide(
+            viewModel = viewModel,
+            largeScreenViewModel = largeScreenViewModel,
+            clockViewModelFactory = clockViewModelFactory,
+        )
 
         Spacer(
             modifier =
@@ -169,7 +184,104 @@ fun DesktopStatusBar(
 @Composable
 private fun StartSide(
     viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
     clockViewModelFactory: ClockViewModel.Factory,
+) {
+    if (Flags.enableDesktopCalendarOverlay()) {
+        DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
+    } else {
+        DateTime(viewModel, clockViewModelFactory)
+    }
+}
+
+// TODO(b/515189094): Clean up duplicate date/time code between DateTimeChip and DateTime.
+/** Composable for the clickable date time chip. */
+@Composable
+private fun DateTimeChip(
+    viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+    modifier: Modifier = Modifier,
+) {
+    val boundsCache = remember { RectF() }
+    val chipHighlightModel =
+        if (largeScreenViewModel.isDateTimeChipHighlighted) {
+            ChipHighlightModel.Strong
+        } else {
+            ChipHighlightModel.Transparent
+        }
+
+    WithAdaptiveTint(
+        highlightModel = chipHighlightModel,
+        isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
+    ) { tint ->
+        val (hoverColor, rippleColor) =
+            when (chipHighlightModel) {
+                is ChipHighlightModel.Transparent ->
+                    tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_HOVER) to
+                        tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_RIPPLE)
+                else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
+            }
+
+        val interactionSource = remember { MutableInteractionSource() }
+
+        ShadeHighlightChip(
+            modifier =
+                modifier
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
+                    .sysuiResTag("dateTimeChip")
+                    .focusable(interactionSource = interactionSource)
+                    .onGloballyPositioned { coordinates ->
+                        val boundsInWindow = coordinates.boundsInWindow()
+                        boundsCache.set(
+                            boundsInWindow.left,
+                            boundsInWindow.top,
+                            boundsInWindow.right,
+                            boundsInWindow.bottom,
+                        )
+                    },
+            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
+            backgroundColor = chipHighlightModel.backgroundColor,
+            hoverBackgroundColor = hoverColor,
+            rippleColor = rippleColor,
+            horizontalArrangement =
+                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
+            isClickable = true,
+        ) {
+            val clockViewModel =
+                rememberViewModel("HomeStatusBar.Clock") {
+                    clockViewModelFactory.create(AmPmStyle.Gone)
+                }
+            val textStyle = MaterialTheme.typography.labelLargeEmphasized
+
+            if (ClockModernization.isEnabled) {
+                Clock(clockViewModel = clockViewModel, textColor = tint, textStyle = textStyle)
+            } else {
+                ClockLegacy(textColor = tint, onClick = null, textStyle = textStyle)
+            }
+
+            VariableDayDate(
+                longerDateText = clockViewModel.longerDateText,
+                shorterDateText = clockViewModel.shorterDateText,
+                textColor = tint,
+                textStyle = textStyle,
+            )
+        }
+    }
+}
+
+/** Composable for the non-clickable date time display. */
+@Composable
+private fun DateTime(
+    viewModel: HomeStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+    modifier: Modifier = Modifier,
 ) {
     WithAdaptiveTint(
         highlightModel = ChipHighlightModel.Transparent,
@@ -180,7 +292,7 @@ private fun StartSide(
                 Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
-                Modifier.clickable(
+                modifier.clickable(
                     indication = null,
                     interactionSource = null,
                     onClick = viewModel::onClockClicked,

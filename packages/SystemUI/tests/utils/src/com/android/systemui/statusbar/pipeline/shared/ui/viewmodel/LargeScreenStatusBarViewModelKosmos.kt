@@ -18,6 +18,9 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.calendarPopupViewModelFactory
+import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 
 var Kosmos.largeScreenStatusBarViewModel: LargeScreenStatusBarViewModel by
     Kosmos.Fixture { largeScreenStatusBarViewModelFactory.create(0) }
@@ -26,7 +29,13 @@ var Kosmos.largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.F
     Kosmos.Fixture {
         object : LargeScreenStatusBarViewModel.Factory {
             override fun create(displayId: Int): LargeScreenStatusBarViewModel {
-                return LargeScreenStatusBarViewModel(displayId, sceneInteractor)
+                return LargeScreenStatusBarViewModel(
+                    displayId,
+                    sceneInteractor,
+                    quickActionsInteractor,
+                    calendarPopupViewModelFactory,
+                    homeStatusBarVisibilityInteractor,
+                )
             }
         }
     }

@@ -128,8 +128,10 @@ fun ContentScope.VerticalExpandContainer(
     panelSpec: VerticalExpandContainerSpec,
     enableTransparency: Boolean,
     addShadow: Boolean,
-    onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit,
-    header: @Composable (() -> Unit)?,
+    onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit =
+        { _, _, _ ->
+        },
+    header: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
