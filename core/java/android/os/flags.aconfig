@@ -238,6 +238,7 @@ flag {
     namespace: "system_performance"
     description: "Guards the FrozenObjectException class."
     bug: "449200336"
+    is_exported: true
 }
 
 flag {

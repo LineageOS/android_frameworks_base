@@ -35690,6 +35690,11 @@ package android.os {
     method public void onProgress(long);
   }
 
+  @FlaggedApi("android.os.enable_frozen_object_exception") public class FrozenObjectException extends android.os.RemoteException {
+    ctor @FlaggedApi("android.os.enable_frozen_object_exception") public FrozenObjectException();
+    ctor @FlaggedApi("android.os.enable_frozen_object_exception") public FrozenObjectException(@NonNull String);
+  }
+
   @FlaggedApi("android.os.cpu_gpu_headrooms") public final class GpuHeadroomParams {
     method public int getCalculationType();
     method public int getCalculationWindowMillis();
