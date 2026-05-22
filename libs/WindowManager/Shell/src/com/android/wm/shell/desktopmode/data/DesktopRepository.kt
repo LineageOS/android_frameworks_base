@@ -80,6 +80,9 @@ class DesktopRepository(
     /* Tracks last bounds of task before toggled to immersive state. */
     private val boundsBeforeFullImmersiveByTaskId = SparseArray<Rect>()
 
+    /* Tracks last known bounds of task per display. */
+    @VisibleForTesting val lastKnownBoundsByTaskPerDisplay = ArrayMap<Int, MutableMap<Int, Rect>>()
+
     private var desktopGestureExclusionListener: Consumer<Region>? = null
     private var desktopGestureExclusionExecutor: Executor? = null
 
@@ -651,6 +654,11 @@ class DesktopRepository(
         }
     }
 
+    /** Removes the last known bounds per display data for the specified task */
+    fun removeKnownBounds(taskId: Int) {
+        lastKnownBoundsByTaskPerDisplay.remove(taskId)
+    }
+
     fun isActiveTask(taskId: Int) = desksSequence().any { taskId in it.activeTasks }
 
     /** Returns whether the given task is active in the given desk. */
@@ -887,7 +895,13 @@ class DesktopRepository(
         } else {
             desk.visibleTasks.remove(taskId)
         }
-        taskBounds?.let { desk.boundsByTaskId[taskId] = it }
+        taskBounds?.let {
+            desk.boundsByTaskId[taskId] = it
+            if (Flags.enableDisconnectResize()) {
+                lastKnownBoundsByTaskPerDisplay.getOrPut(taskId) { ArrayMap() }[displayId] =
+                    Rect(it)
+            }
+        }
         boundsBeforeSnapOrMaximizeByTaskId.get(taskId)?.let {
             desk.boundsBeforeSnapOrMaximizeByTaskId[taskId] = it
         }
