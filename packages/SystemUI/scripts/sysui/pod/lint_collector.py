@@ -2,7 +2,6 @@ from collections import OrderedDict
 
 
 import bp
-from . import create
 
 class LintCollector:
     """Collects and groups lint errors by pod base directory, file, and module."""
@@ -29,8 +28,8 @@ class LintCollector:
 
         return (num_fixes, fixed_bps)
 
-    def print_all(self):
-        """Prints all collected lint errors grouped by pod, file, and module.
+    def formatted_results(self):
+        """Returns all collected lint errors grouped by pod, file, and module.
 
         Example output:
         frameworks/base/packages/SystemUI/pods:
@@ -59,19 +58,25 @@ class LintCollector:
             grouped[pod_base_dir][android_bp][module_name]["msgs"].append(msg)
             grouped[pod_base_dir][android_bp][module_name]["has_fix"] |= result.has_fix()
 
+        lines = []
         for pod_base_dir in sorted(grouped.keys()):
             bps = grouped[pod_base_dir]
-            print(f"{BLUE}{pod_base_dir}:{RESET}")
+            lines.append(f"{BLUE}{pod_base_dir}:{RESET}")
             for android_bp in sorted(bps.keys()):
                 modules = bps[android_bp]
-                print(f"    {android_bp}:")
+                lines.append(f"    {android_bp}:")
                 for module_name in sorted(modules.keys()):
                     module_data = modules[module_name]
-                    print(f"        {module_name}:")
+                    lines.append(f"        {module_name}:")
                     for msg in module_data["msgs"]:
-                        print(f"            {RED}ERROR:{RESET} {msg}")
+                        lines.append(f"            {RED}ERROR:{RESET} {msg}")
                     if module_data["has_fix"]:
-                        print(f"            {CYAN}Fix Available{RESET}")
+                        lines.append(f"            {CYAN}Fix Available{RESET}")
+        return "\n".join(lines)
+
+    def print_all(self):
+        """Prints all collected lint errors grouped by pod, file, and module."""
+        print(self.formatted_results())
 
 class LintResult:
     """Encapsulates the context and message of a lint error."""
@@ -96,7 +101,7 @@ class LintResult:
         module = bp.parser.find_module_with_name(parsed_bp, self.module_name)
         new_module = self.rule.fix(module)
 
-        create.upsert_module(new_module, parsed_bp)
+        bp.composer.upsert_module(new_module, parsed_bp)
         return parsed_bp
 
 # Standard ANSI codes
