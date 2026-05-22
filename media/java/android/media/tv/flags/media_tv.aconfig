@@ -128,15 +128,7 @@ flag {
     bug: "452774778"
 }
 
-flag {
-  name: "media_quality_fw_bugfix"
-  namespace: "tv_os"
-  description: "Bug fix flag for Media Quality framework"
-  bug: "398304867"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
+
 
 flag {
     name: "enable_tv_watchdog_emmc_protection"
