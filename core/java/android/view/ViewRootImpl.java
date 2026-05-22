@@ -3121,6 +3121,13 @@ public final class ViewRootImpl implements ViewParent,
         mBlastBufferQueue.update(mSurfaceControl, mSurfaceSize.x, mSurfaceSize.y,
                 mWindowAttributes.format);
         mBlastBufferQueue.setTransactionHangCallback(sTransactionHangCallback);
+        // Natively rendered apps do not have a threaded renderer but still benefit from
+        // being signalled on a wait for buffer release callback in order to initiate
+        // buffer stuffing recovery.
+        if (mAttachInfo.mThreadedRenderer == null) {
+            mBlastBufferQueue.setWaitForBufferReleaseCallback(
+                    mChoreographer::onWaitForBufferRelease);
+        }
 
         Surface blastSurface;
 
