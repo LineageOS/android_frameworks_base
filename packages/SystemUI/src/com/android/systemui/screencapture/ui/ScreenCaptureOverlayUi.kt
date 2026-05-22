@@ -164,9 +164,8 @@ constructor(
         val surfaceSize =
             viewModel.surfaceSize?.let { IntSize(width = it.width, height = it.height) }
         val shouldShowCamera = viewModel.shouldShowCamera
-        ConditionalLaunchedEffect(shouldShowCamera != true || surfaceSize == null) {
-            outTouchableRegion.setEmpty()
-        }
+        val shouldEmptyOutTouchableRegion = shouldShowCamera != true || surfaceSize == null
+        ConditionalLaunchedEffect(shouldEmptyOutTouchableRegion) { outTouchableRegion.setEmpty() }
         if (shouldShowCamera != null && surfaceSize != null) {
             val transformationViewModel =
                 rememberViewModel("ScreenCaptureCameraTransformationViewModel") {
@@ -175,6 +174,9 @@ constructor(
             var windowBounds: Rect by remember { mutableStateOf(Rect.Zero) }
             transformationViewModel.onUiBoundsChangedWithInsets(windowBounds)
             transformationViewModel.fillTouchableRegionInto(outTouchableRegion)
+            ConditionalLaunchedEffect(!shouldEmptyOutTouchableRegion) {
+                outTouchableRegion.set(transformationViewModel.touchableRegion)
+            }
 
             Box(
                 contentAlignment = Alignment.BottomEnd,
