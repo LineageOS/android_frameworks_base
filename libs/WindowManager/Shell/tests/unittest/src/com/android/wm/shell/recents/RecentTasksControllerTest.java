@@ -133,6 +133,8 @@ public class RecentTasksControllerTest extends ShellTestCase {
     @Mock
     private IRecentTasksListener mRecentTasksListener;
     @Mock
+    private RecentTasks.AnimationStateListener mAnimationStateListener;
+    @Mock
     private TaskStackTransitionObserver mTaskStackTransitionObserver;
     @Mock
     private DesktopUserRepositories mDesktopUserRepositories;
@@ -239,6 +241,47 @@ public class RecentTasksControllerTest extends ShellTestCase {
         // Recreate the interface to trigger invalidation of the previous instance
         mShellController.createExternalInterfaces(new Bundle());
         assertFalse(mRecentTasksControllerReal.hasRecentTasksListener());
+    }
+
+    @Test
+    public void addAnimationStateListener_onTransitionStateChangedAnimating_notifiesTrue() {
+        startRecentsAnimationOnDisplayWithId(123);
+
+        verify(mAnimationStateListener)
+                .onAnimationStateChanged(/* displayId= */ 123, /* isAnimating= */ true);
+    }
+
+    @Test
+    public void addAnimationStateListener_onTransitionStateChangedNotRunning_notifiesFalse() {
+        stopRecentsAnimationOnDisplayWithId(123);
+
+        verify(mAnimationStateListener)
+                .onAnimationStateChanged(/* displayId= */ 123, /* isAnimating= */ false);
+    }
+
+    private void startRecentsAnimationOnDisplayWithId(int displayId) {
+        setupAnimationStateListener().onTransitionStateChanged(
+                RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING, displayId);
+    }
+
+    private void stopRecentsAnimationOnDisplayWithId(int displayId) {
+        setupAnimationStateListener().onTransitionStateChanged(
+                RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING, displayId);
+    }
+
+    private RecentsTransitionStateListener setupAnimationStateListener() {
+        RecentsTransitionHandler transitionHandler = mock(RecentsTransitionHandler.class);
+        mRecentTasksControllerReal.setTransitionHandler(transitionHandler);
+
+        mRecentTasksControllerReal.asRecentTasks().addAnimationStateListener(
+                Runnable::run, mAnimationStateListener);
+        mMainExecutor.flushAll();
+
+        ArgumentCaptor<RecentsTransitionStateListener> captor =
+                ArgumentCaptor.forClass(RecentsTransitionStateListener.class);
+        verify(transitionHandler).addTransitionStateListener(captor.capture());
+
+        return captor.getValue();
     }
 
     @Test

@@ -1047,7 +1047,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
         }
 
         @Override
-        public void addAnimationStateListener(Executor executor, Consumer<Boolean> listener) {
+        public void addAnimationStateListener(
+                @NonNull Executor executor, @NonNull AnimationStateListener listener) {
             mMainExecutor.execute(() -> {
                 if (mTransitionHandler == null) {
                     return;
@@ -1057,7 +1058,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
                     public void onTransitionStateChanged(@RecentsTransitionState int state,
                             int displayId) {
                         executor.execute(() -> {
-                            listener.accept(RecentsTransitionStateListener.isAnimating(state));
+                            listener.onAnimationStateChanged(
+                                    displayId,
+                                    RecentsTransitionStateListener.isAnimating(state)
+                            );
                         });
                     }
                 });

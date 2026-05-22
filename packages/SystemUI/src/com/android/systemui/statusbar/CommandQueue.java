@@ -447,7 +447,7 @@ public class CommandQueue extends IStatusBar.Stub implements
         /**
          * @see IStatusBar#onRecentsAnimationStateChanged(boolean)
          */
-        default void onRecentsAnimationStateChanged(boolean running) { }
+        default void onRecentsAnimationStateChanged(int displayId, boolean running) { }
 
         /**
          * @see IStatusBar#onSystemBarAttributesChanged
@@ -1275,9 +1275,10 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     // This was previously called from WM, but is now called from WMShell
-    public void onRecentsAnimationStateChanged(boolean running) {
+    public void onRecentsAnimationStateChanged(int displayId, boolean running) {
         synchronized (mLock) {
-            mHandler.obtainMessage(MSG_RECENTS_ANIMATION_STATE_CHANGED, running ? 1 : 0, 0)
+            mHandler.obtainMessage(
+                            MSG_RECENTS_ANIMATION_STATE_CHANGED, displayId, running ? 1 : 0, 0)
                     .sendToTarget();
         }
     }
@@ -1950,7 +1951,7 @@ public class CommandQueue extends IStatusBar.Stub implements
                     break;
                 case MSG_RECENTS_ANIMATION_STATE_CHANGED:
                     for (Callbacks callback : mCallbacks) {
-                        callback.onRecentsAnimationStateChanged(msg.arg1 > 0);
+                        callback.onRecentsAnimationStateChanged(msg.arg1, msg.arg2 > 0);
                     }
                     break;
                 case MSG_SYSTEM_BAR_CHANGED:

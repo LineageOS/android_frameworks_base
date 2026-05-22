@@ -666,6 +666,16 @@ flag {
 }
 
 flag {
+    name: "fix_multi_display_auto_hide"
+    namespace: "systemui"
+    description: "Fix multiple auto hide issues on multi display enviroments."
+    bug: "514931838"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_nssl_blocking_qs"
     namespace: "systemui"
     description: "Fix NSSL blocks the touch event when the QS panel is expanded."
