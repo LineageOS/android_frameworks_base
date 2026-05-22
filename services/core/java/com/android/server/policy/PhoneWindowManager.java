@@ -110,7 +110,6 @@ import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.L
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.LID_CLOSED;
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.LID_OPEN;
 import static com.android.server.power.feature.flags.Flags.interactiveDozeExperience;
-import static com.android.systemui.shared.Flags.brightnessDialogOnSystemUser;
 import static com.android.systemui.shared.Flags.brightnessSystemUiDialog;
 import static com.android.window.flags.Flags.commitKeyguardOcclusionBeforeWakingUp;
 import static com.android.wm.shell.Flags.consolidateSplitKeyboardShortcutControllers;
@@ -3726,26 +3725,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         adjustedLinearBrightness = MathUtils.constrain(adjustedLinearBrightness,
                 minLinearBrightness, maxLinearBrightness);
         mDisplayManager.setBrightness(screenDisplayId, adjustedLinearBrightness);
-
-        // When brightnessDialogOnSystemUser() is true, the dialog should launch in system user.
-        if (brightnessDialogOnSystemUser()) {
-            launchBrightnessDialogOnUser0();
-        } else {
-            launchBrightnessDialog();
-        }
-    }
-
-    private void launchBrightnessDialog() {
-        Intent intent = new Intent(Intent.ACTION_SHOW_BRIGHTNESS_DIALOG);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION
-                | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
-
-        intent.putExtra(EXTRA_FROM_BRIGHTNESS_KEY, true);
-
-        startActivityAsUser(
-                intent,
-                UserHandle.CURRENT_OR_SELF
-        );
+        // The dialog should launch in system user.
+        launchBrightnessDialogOnUser0();
     }
 
     /**

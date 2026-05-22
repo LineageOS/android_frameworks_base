@@ -20,7 +20,6 @@ import android.content.Intent
 import android.graphics.Rect
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.view.KeyEvent
 import android.view.View
@@ -276,7 +275,6 @@ class BrightnessDialogTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BRIGHTNESS_DIALOG_ON_SYSTEM_USER)
     fun testFinishIfNotUser0() = runTest {
         sTestUserId = UserHandle.USER_CURRENT
         activityRule.launchActivity(Intent(Intent.ACTION_SHOW_BRIGHTNESS_DIALOG))
@@ -287,7 +285,6 @@ class BrightnessDialogTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BRIGHTNESS_DIALOG_ON_SYSTEM_USER)
     fun testDoesNotFinishIfUser0() = runTest {
         sTestUserId = UserHandle.USER_SYSTEM
         activityRule.launchActivity(Intent(Intent.ACTION_SHOW_BRIGHTNESS_DIALOG))

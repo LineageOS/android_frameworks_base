@@ -22,7 +22,6 @@ import static android.content.Intent.EXTRA_BRIGHTNESS_DIALOG_IS_FULL_WIDTH;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KEY;
 
-import static com.android.systemui.shared.Flags.brightnessDialogOnSystemUser;
 import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import android.content.Intent;
@@ -111,7 +110,7 @@ public class BrightnessDialog extends ComponentActivity {
     protected void onCreate(Bundle savedInstanceState) {
         BrightnessSystemUiDialogFlag.assertInLegacyMode();
         super.onCreate(savedInstanceState);
-        if (brightnessDialogOnSystemUser() && getUserId() != UserHandle.USER_SYSTEM) {
+        if (getUserId() != UserHandle.USER_SYSTEM) {
             requestFinish();
             return;
         }
@@ -158,9 +157,7 @@ public class BrightnessDialog extends ComponentActivity {
 
     private void setWindowAttributes() {
         final Window window = getWindow();
-        if (brightnessDialogOnSystemUser()) {
-            window.addPrivateFlags(WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS);
-        }
+        window.addPrivateFlags(WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS);
 
         if (mIsExpandedAudioTileDetailsEnabled) {
             window.setGravity(Gravity.TOP | Gravity.END);
