@@ -209,11 +209,6 @@ public final class SystemAction extends CustomizationAction {
         mAidlSystemAction.actionType = systemActionType;
     }
 
-    @Override
-    @CustomizationType
-    public int getCustomizationType() {
-        return CUSTOMIZATION_TYPE_SYSTEM;
-    }
 
     /**
      * Returns the specific type of system action to be performed.

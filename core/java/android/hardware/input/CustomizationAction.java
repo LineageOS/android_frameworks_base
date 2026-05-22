@@ -19,41 +19,16 @@ package android.hardware.input;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 
 import android.annotation.FlaggedApi;
-import android.annotation.IntDef;
-
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Represents an action that can be associated with a peripheral customization trigger.
- *
  * <p>
  * This is an abstract class that serves as the base for all customization actions,
  * such as {@link SystemAction}.
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+@RavenwoodKeepWholeClass
 public abstract class CustomizationAction {
-
-    /**
-     * Customization type: System Action. This type of action represents a system-level
-     * operation, such as volume control, media playback, or taking a screenshot.
-     * See {@link SystemAction} for more information.
-     */
-    public static final int CUSTOMIZATION_TYPE_SYSTEM = 1;
-
-    /** @hide */
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = {"CUSTOMIZATION_TYPE_"}, value = {
-            CUSTOMIZATION_TYPE_SYSTEM,
-    })
-    public @interface CustomizationType {}
-
-    CustomizationAction() {
-    }
-
-    /**
-     * Returns the type of customization action.
-     */
-    @CustomizationType
-    public abstract int getCustomizationType();
+    /* package */ CustomizationAction() {}
 }

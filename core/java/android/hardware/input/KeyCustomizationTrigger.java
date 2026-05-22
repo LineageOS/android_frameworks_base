@@ -21,6 +21,7 @@ import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZAT
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.KeyEvent;
 
 import java.lang.annotation.Retention;
@@ -31,6 +32,7 @@ import java.util.Objects;
  * Represents a trigger based on a physical key press on a peripheral.
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+@RavenwoodKeepWholeClass
 public final class KeyCustomizationTrigger extends CustomizationTrigger {
 
     /** Customizable Key code: F1 key. */

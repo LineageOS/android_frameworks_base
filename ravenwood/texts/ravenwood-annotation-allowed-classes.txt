@@ -255,7 +255,9 @@ android.graphics.text.PositionedGlyphs
 android.graphics.text.TextRunShaper
 android.hardware.Sensor
 android.hardware.SensorEvent
+android.hardware.input.AppAction
 android.hardware.input.AppLaunchData
+android.hardware.input.CustomizationAction
 android.hardware.input.CustomizationTrigger
 android.hardware.input.HostUsiVersion
 android.hardware.input.InputDeviceIdentifier
@@ -263,6 +265,7 @@ android.hardware.input.InputGestureData
 android.hardware.input.InputManager
 android.hardware.input.InputManagerGlobal
 android.hardware.input.InputSensorInfo
+android.hardware.input.KeyCustomizationTrigger
 android.hardware.input.KeyGestureEvent
 android.hardware.input.KeyGlyphMap
 android.hardware.input.KeyboardBacklightState
