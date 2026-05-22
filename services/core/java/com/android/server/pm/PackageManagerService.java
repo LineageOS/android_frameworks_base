@@ -7474,6 +7474,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         @Override
+        public int getIsolatedUidOwner(int isolatedUid) {
+            synchronized (mLock) {
+                return mIsolatedOwners.get(isolatedUid, Process.INVALID_UID);
+            }
+        }
+
+        @Override
         public void addIsolatedUidListener(
                 PackageManagerInternal.IsolatedUidListener listener,
                 @NonNull Executor executor) {

@@ -25,6 +25,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.content.pm.PackageManagerInternal;
+import android.os.Process;
 import android.platform.test.annotations.Postsubmit;
 import android.util.ArrayMap;
 
@@ -136,5 +137,37 @@ public class IsolatedUidListenerTest {
         mPackageManagerInternal.removeIsolatedUid(isolatedUid2);
         isolatedUids = mPackageManagerInternal.getIsolatedUids();
         assertThat(isolatedUids).doesNotContainKey(ownerUid1);
+    }
+
+    @Test
+    public void testGetIsolatedUidOwner() {
+        int ownerUid1 = 10000;
+        int isolatedUid1 = 10001;
+        int isolatedUid2 = 10002;
+        int ownerUid2 = 20000;
+        int isolatedUid3 = 20001;
+        int unmappedUid = 30000;
+
+        // Initially no owner should be found (returns INVALID_UID)
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid1)).isEqualTo(
+                Process.INVALID_UID);
+
+        mPackageManagerInternal.addIsolatedUid(isolatedUid1, ownerUid1);
+        mPackageManagerInternal.addIsolatedUid(isolatedUid2, ownerUid1);
+        mPackageManagerInternal.addIsolatedUid(isolatedUid3, ownerUid2);
+
+        // Verify correct owner UIDs are returned
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid1)).isEqualTo(ownerUid1);
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid2)).isEqualTo(ownerUid1);
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid3)).isEqualTo(ownerUid2);
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(unmappedUid)).isEqualTo(
+                Process.INVALID_UID);
+
+        // Remove an isolated UID and verify it returns INVALID_UID
+        mPackageManagerInternal.removeIsolatedUid(isolatedUid1);
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid1)).isEqualTo(
+                Process.INVALID_UID);
+        assertThat(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid2)).isEqualTo(
+                ownerUid1); // Others still valid
     }
 }

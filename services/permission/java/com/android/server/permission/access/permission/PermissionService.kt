@@ -73,6 +73,7 @@ import com.android.server.PermissionThread
 import com.android.server.ServiceThread
 import com.android.server.SystemConfig
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal
+import com.android.server.ondeviceintelligence.OnDeviceIntelligenceManagerLocal
 import com.android.server.permission.PermissionBpfMap
 import com.android.server.permission.access.AccessCheckingService
 import com.android.server.permission.access.AccessState
@@ -589,11 +590,13 @@ class PermissionService(private val service: AccessCheckingService) :
         }
 
         val appUid =
-            if (
-                android.app.privatecompute.flags.Flags.enablePccFrameworkSupport() &&
-                Process.isPrivateComputeCoreUid(uid)
-            ) {
-                Process.getAppUidForPrivateComputeCoreUid(uid)
+            if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
+                when {
+                    Process.isPrivateComputeCoreUid(uid) ->
+                        Process.getAppUidForPrivateComputeCoreUid(uid)
+                    isKnownIsolatedComputeApp(uid) -> getIsolatedUidOwner(uid)
+                    else -> uid
+                }
             } else {
                 uid
             }
@@ -2833,6 +2836,34 @@ class PermissionService(private val service: AccessCheckingService) :
         callingUid: Int,
         userId: Int,
     ): PackageManagerLocal.FilteredSnapshot = filtered(callingUid, UserHandle.of(userId))
+
+    private fun isKnownIsolatedComputeApp(uid: Int): Boolean {
+        if (!Process.isIsolatedUid(uid)) {
+            return false
+        }
+        val permissionManagerInternal =
+            LocalServices.getService(PermissionManagerServiceInternal::class.java)!!
+        val hotwordDetectionServiceProvider =
+            permissionManagerInternal.hotwordDetectionServiceProvider
+        val isHotwordDetectionServiceProvider =
+            hotwordDetectionServiceProvider != null && uid == hotwordDetectionServiceProvider.uid
+        if (isHotwordDetectionServiceProvider) {
+            return true
+        }
+        val onDeviceIntelligenceManagerLocal =
+            LocalManagerRegistry.getManager(OnDeviceIntelligenceManagerLocal::class.java)
+        return onDeviceIntelligenceManagerLocal != null &&
+            uid == onDeviceIntelligenceManagerLocal.inferenceServiceUid
+    }
+
+    private fun getIsolatedUidOwner(isolatedUid: Int): Int {
+        val ownerUid = packageManagerInternal.getIsolatedUidOwner(isolatedUid)
+        if (ownerUid == Process.INVALID_UID) {
+            Slog.wtf(LOG_TAG, "No owner UID found for isolated UID $isolatedUid")
+            return isolatedUid
+        }
+        return ownerUid
+    }
 
     /** Callback invoked when interesting actions have been taken on a permission. */
     private inner class OnPermissionFlagsChangedListener :
