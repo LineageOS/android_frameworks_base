@@ -28,6 +28,7 @@ import android.widget.Switch;
 import androidx.annotation.Nullable;
 
 import com.android.internal.R;
+import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.accessibility.extradim.ExtraDimDialogManager;
 import com.android.systemui.animation.Expandable;
@@ -52,7 +53,7 @@ import javax.inject.Named;
 public class ReduceBrightColorsTile extends QSTileImpl<QSTile.BooleanState>
         implements ReduceBrightColorsController.Listener {
 
-    public static final String TILE_SPEC = "reduce_brightness";
+    public static final String TILE_SPEC = ShortcutConstants.TILE_SPEC_REDUCE_BRIGHTNESS;
     private boolean mIsAvailable;
     private final ReduceBrightColorsController mReduceBrightColorsController;
     private final boolean mInUpgradeMode;

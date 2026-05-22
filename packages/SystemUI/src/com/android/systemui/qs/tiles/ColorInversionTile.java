@@ -26,6 +26,7 @@ import android.widget.Switch;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.systemui.animation.Expandable;
@@ -50,7 +51,7 @@ import javax.inject.Inject;
 /** Quick settings tile: Invert colors **/
 public class ColorInversionTile extends QSTileImpl<BooleanState> {
 
-    public static final String TILE_SPEC = "inversion";
+    public static final String TILE_SPEC = ShortcutConstants.TILE_SPEC_COLOR_INVERSION;
     private final UserSettingObserver mSetting;
     private final QSSettingsPackageRepository mQSSettingsPackageRepository;
 
