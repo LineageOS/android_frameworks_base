@@ -338,6 +338,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_first_policy_source_aware_launch_root_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to make desktop-first policy source-aware when resolving launch roots."
+    bug: "514412012"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_focus_observer_pipeline_fix"
     namespace: "lse_desktop_experience"
     description: "Fixes focus transition observer event pipeline for non-desktop builds."

@@ -2605,6 +2605,39 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
+            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX
+    })
+    public void testCalculate_desktopFirstPolicy_splitScreenSource_bypassesPolicy() {
+        setupDesktopModeLaunchParamsModifier();
+        doCallRealMethod().when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
+
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+
+        // Create organized split root task
+        final Task splitRoot = createRootTask(dc, WINDOWING_MODE_MULTI_WINDOW);
+
+        // Create adjacent split stage tasks under the split root
+        final Task sourceTask1 = createTask(dc, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD, /* isResizeable */ true, /* packageName */ null,
+                TEST_USER_ID, /* createdByOrganizer */ false, /* createActivity */ true,
+                /* parent */ splitRoot);
+        final Task sourceTask2 = createTask(dc, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD,
+                /* isResizeable */ true, /* packageName */ null, TEST_USER_ID,
+                /* createdByOrganizer */ false, /* createActivity */ true, /* parent */ splitRoot);
+
+        sourceTask1.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(sourceTask1, sourceTask2));
+
+        assertEquals(RESULT_SKIP,
+                new CalculateRequestBuilder().setTask(null)
+                        .setSource(sourceTask1.getTopMostActivity()).calculate());
+    }
+
+    @Test
     public void testCalculate_desktopFirstPolicy_clearCurrentParams() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
