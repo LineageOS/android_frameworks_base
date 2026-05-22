@@ -3886,17 +3886,23 @@ public interface WindowManager extends ViewManager {
          */
         public static final int RENDERING_HINT_LOW_PRIORITY = 1 << 4;
 
+        /**
+         * Flag to indicate that this window should not use IPC rendering (OOPR).
+         * @hide
+         */
+        public static final int RENDERING_HINT_DISABLE_IPC_RENDERING = 1 << 5;
+
         /** @hide */
-        @IntDef(
-                flag = true,
-                prefix = {"RENDERING_HINT_"},
-                value = {
-                    RENDERING_HINT_DISABLE_PERFORMANCE_HINT,
-                    RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
-                    RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
-                    RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
-                    RENDERING_HINT_LOW_PRIORITY,
-                })
+        @IntDef(flag = true, prefix = {"RENDERING_HINT_"},
+                value =
+                        {
+                                RENDERING_HINT_DISABLE_PERFORMANCE_HINT,
+                                RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
+                                RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
+                                RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
+                                RENDERING_HINT_LOW_PRIORITY,
+                                RENDERING_HINT_DISABLE_IPC_RENDERING,
+                        })
         @Retention(RetentionPolicy.SOURCE)
         public @interface RenderingHints {}
 
@@ -3906,31 +3912,40 @@ public interface WindowManager extends ViewManager {
          * @hide
          */
         @UnsupportedAppUsage
-        @ViewDebug.ExportedProperty(
-                flagMapping = {
-                    @ViewDebug.FlagToString(
-                            mask = RENDERING_HINT_DISABLE_PERFORMANCE_HINT,
+        @ViewDebug.ExportedProperty(flagMapping =
+                {
+                    @ViewDebug.FlagToString(mask = RENDERING_HINT_DISABLE_PERFORMANCE_HINT,
                             equals = RENDERING_HINT_DISABLE_PERFORMANCE_HINT,
-                            name = "DISABLE_PERFORMANCE_HINT"),
-                    @ViewDebug.FlagToString(
-                            mask = RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
-                            equals = RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
-                            name = "FORCE_HARDWARE_ACCELERATED"),
-                    @ViewDebug.FlagToString(
-                            mask = RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
-                            equals = RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
-                            name = "FORCE_DRAW_BAR_BACKGROUNDS"),
-                    @ViewDebug.FlagToString(
-                            mask = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
-                            equals = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
-                            name = "SUSTAINED_PERFORMANCE_MODE"),
-                    @ViewDebug.FlagToString(
-                            mask = RENDERING_HINT_LOW_PRIORITY,
-                            equals = RENDERING_HINT_LOW_PRIORITY,
-                            name = "LOW_PRIORITY")
+                            name = "DISABLE_PERFORMANCE_HINT")
+                    ,
+                            @ViewDebug.FlagToString(
+                                    mask = RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
+                                    equals = RENDERING_HINT_FORCE_HARDWARE_ACCELERATED,
+                                    name = "FORCE_HARDWARE_ACCELERATED"),
+                            @ViewDebug.FlagToString(
+                                    mask = RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
+                                    equals = RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS,
+                                    name = "FORCE_DRAW_BAR_BACKGROUNDS"),
+                            @ViewDebug.FlagToString(
+                                    mask = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
+                                    equals = RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE,
+                                    name = "SUSTAINED_PERFORMANCE_MODE"),
+                            @ViewDebug.FlagToString(mask = RENDERING_HINT_LOW_PRIORITY,
+                                    equals = RENDERING_HINT_LOW_PRIORITY, name = "LOW_PRIORITY"),
+                            @ViewDebug.FlagToString(mask = RENDERING_HINT_DISABLE_IPC_RENDERING,
+                                    equals = RENDERING_HINT_DISABLE_IPC_RENDERING,
+                                    name = "DISABLE_IPC_RENDERING")
                 })
         @RenderingHints
         public int renderingHints;
+
+        /**
+         * Returns whether this window disables IPC rendering (OOPR).
+         * @hide
+         */
+        public boolean isIpcRenderingDisabled() {
+            return (renderingHints & RENDERING_HINT_DISABLE_IPC_RENDERING) != 0;
+        }
 
         /**
          * Given a particular set of window manager flags, determine whether

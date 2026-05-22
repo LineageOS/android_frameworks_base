@@ -977,6 +977,7 @@ public class ScreenDecorations implements
         lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         lp.setFitInsetsTypes(0 /* types */);
         lp.privateFlags |= WindowManager.LayoutParams.PRIVATE_FLAG_COLOR_SPACE_AGNOSTIC;
+        lp.renderingHints |= WindowManager.LayoutParams.RENDERING_HINT_DISABLE_IPC_RENDERING;
         return lp;
     }
 
