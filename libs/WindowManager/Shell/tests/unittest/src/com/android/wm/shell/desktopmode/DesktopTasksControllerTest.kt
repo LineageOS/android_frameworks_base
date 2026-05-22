@@ -1182,6 +1182,40 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_DESKTOP_SCRIM_PASS_PENDING_TASK_BOUNDS_ON_DESK_ACTIVATION,
+        Flags.FLAG_DESKTOP_SCRIM_ALWAYS_USE_ALTERED_TASK_BOUNDS_BUGFIX,
+    )
+    fun handleFreeformTaskPlacement_passesPlacementBoundsToScrimControllerOnDeskActivation() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, bounds = TASK_BOUNDS)
+        val inactiveDeskId = 2
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = inactiveDeskId)
+        taskRepository.setDeskInactive(deskId = inactiveDeskId)
+
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        controller.handleFreeformTaskPlacement(
+            task = task,
+            transition = Binder(),
+            targetDisplayId = DEFAULT_DISPLAY,
+            suggestedTargetDeskId = inactiveDeskId,
+            requestedTaskBounds = stableBounds,
+            requestType = TRANSIT_OPEN,
+            enterReason = EnterReason.TASK_LAUNCH,
+            forceBringTaskToFront = true,
+        )
+
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                displayId = eq(DEFAULT_DISPLAY),
+                userId = eq(taskRepository.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = eq(inactiveDeskId),
+                pendingTaskBounds = eq(stableBounds),
+                ignoreVisibility = eq(false),
+            )
+    }
+
+    @Test
     fun handleRequest_freeformTaskAlreadyExistsInDesktopMode_cascadeNotApplied() {
         setUpLandscapeDisplay()
         val stableBounds =
@@ -2418,6 +2452,40 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             val wct = getLatestTransition()
             verify(desksOrganizer).activateDesk(wct, deskId = deskId)
+        }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_DESKTOP_SCRIM_PASS_PENDING_TASK_BOUNDS_ON_DESK_ACTIVATION,
+        Flags.FLAG_DESKTOP_SCRIM_ALWAYS_USE_ALTERED_TASK_BOUNDS_BUGFIX,
+    )
+    fun moveBackgroundTaskToDesktop_passesInitialBoundsToScrimControllerOnDeskActivation() =
+        testScope.runTest {
+            val task = createRecentTaskInfo(1, DEFAULT_DISPLAY)
+            val deskId = 2
+            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+            taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+            taskRepository.setDeskInactive(deskId = deskId)
+
+            controller.moveTaskToDesk(
+                taskId = task.taskId,
+                deskId = deskId,
+                transitionSource = UNKNOWN,
+                remoteTransition = RemoteTransition(TestRemoteTransition()),
+            )
+            runCurrent()
+
+            val expectedBounds = controller.getInitialBounds(displayLayout, task, deskId)
+            verify(desktopScrimController)
+                .updateDesktopScrimIfNeeded(
+                    displayId = eq(DEFAULT_DISPLAY),
+                    userId = eq(taskRepository.userId),
+                    excludeTaskId = eq(task.taskId),
+                    targetDeskId = eq(deskId),
+                    pendingTaskBounds = eq(expectedBounds),
+                    ignoreVisibility = eq(false),
+                )
         }
 
     @Test

@@ -22,7 +22,6 @@ import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.windowingModeToString
 import android.view.Display
-import android.window.DesktopExperienceFlags
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
@@ -178,9 +177,9 @@ class DesktopPipTransitionController(
     }
 
     /**
-     * If the PiP task is going to desktop mode, we need to reparent the task to the root
-     * desk. In addition, if we are expanding PiP at Home (as in with a Desktop-first display), we
-     * also need to activate the default desk.
+     * If the PiP task is going to desktop mode, we need to reparent the task to the root desk. In
+     * addition, if we are expanding PiP at Home (as in with a Desktop-first display), we also need
+     * to activate the default desk.
      *
      * @param wct WindowContainerTransaction that will apply these changes
      * @param taskInfo of the task that is exiting PiP (this is the parent task if it is a
@@ -197,8 +196,7 @@ class DesktopPipTransitionController(
         // Temporary workaround for b/409201669: We always expand to fullscreen if we're exiting PiP
         // in the middle of Recents animation from Desktop session, so don't reparent to the Desk.
         if (
-            !pipDesktopState.isDesktopWindowingPipEnabled() ||
-                pipDesktopState.isRecentsAnimating()
+            !pipDesktopState.isDesktopWindowingPipEnabled() || pipDesktopState.isRecentsAnimating()
         ) {
             return null
         }
@@ -225,6 +223,18 @@ class DesktopPipTransitionController(
             return null
         }
 
+        logD(
+            "maybeReparentTaskToDesk: addMoveToDeskTaskChanges, taskId=%d deskId=%d",
+            taskId,
+            deskId,
+        )
+        val taskBounds =
+            desktopTasksController.addMoveToDeskTaskChanges(
+                wct = wct,
+                task = taskInfo,
+                deskId = deskId,
+            )
+
         val runOnTransitStart =
             if (!desktopRepository.isDeskActive(deskId)) {
                 logD(
@@ -238,18 +248,13 @@ class DesktopPipTransitionController(
                     deskId = deskId,
                     wct = wct,
                     newTask = taskInfo,
+                    pendingTaskBounds = taskBounds,
                     displayId = displayId,
                     userId = desktopRepository.userId,
                     enterReason = EnterReason.EXIT_PIP,
                 )
             } else null
 
-        logD(
-            "maybeReparentTaskToDesk: addMoveToDeskTaskChanges, taskId=%d deskId=%d",
-            taskId,
-            deskId,
-        )
-        desktopTasksController.addMoveToDeskTaskChanges(wct = wct, task = taskInfo, deskId = deskId)
         // A Desk could be active but still behind the Wallpaper (and is therefore not visible).
         // When we expand PiP, we always want the Desk to be brought to front along with the task.
         wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
