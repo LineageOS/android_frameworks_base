@@ -10854,8 +10854,12 @@ public final class ViewRootImpl implements ViewParent,
         writer.println(innerPrefix + "mProcessInputEventsScheduled="
                 + mProcessInputEventsScheduled);
         writer.println(innerPrefix + "mTraversalScheduled=" + mTraversalScheduled);
-        if (mTraversalScheduled) {
-            writer.println(innerPrefix + " (barrier=" + mTraversalBarrier + ")");
+        if (mAtomicTraversalBarrier) {
+            final long atomicBarrier = mTraversalBarrierAtomic.get();
+            writer.println(innerPrefix + "mTraversalBarrierAtomic="
+                    + (atomicBarrier == UNSET_TRAVERSAL_BARRIER ? "UNSET" : atomicBarrier));
+        } else {
+            writer.println(innerPrefix + "mTraversalBarrier=" + mTraversalBarrier);
         }
         writer.println(innerPrefix + "mIsInTraversal=" + mIsInTraversal);
         writer.println(innerPrefix + "mWillDrawSoon=" + mWillDrawSoon);
