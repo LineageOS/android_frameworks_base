@@ -1330,8 +1330,6 @@ public class ShellTransitionTests extends ShellTestCase {
                         mFocusTransitionObserver);
         final RecentTasksController mockRecentsTaskController = mock(RecentTasksController.class);
         doReturn(mContext).when(mockRecentsTaskController).getContext();
-        final LayerPropertyTargetHelper mockLayerPropertyTargetHelper =
-                mock(LayerPropertyTargetHelper.class);
         doReturn(mock(LayerPropertyTargetHelper.class)).when(mockRecentsTaskController)
                 .getDeskLayerPropertyTargetHelper();
         final RecentsTransitionHandler recentsHandler =
