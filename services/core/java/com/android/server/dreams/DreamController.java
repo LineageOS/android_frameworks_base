@@ -402,7 +402,7 @@ final class DreamController {
                     mSentStartBroadcast = false;
                 }
 
-                mListener.onDreamStopped(dream.mToken);
+                mListener.onDreamStopped(dream.mToken, reason);
             }
 
         } finally {
@@ -452,7 +452,7 @@ final class DreamController {
      */
     public interface Listener {
         void onDreamStarted(Binder token);
-        void onDreamStopped(Binder token);
+        void onDreamStopped(Binder token, @DreamStopReason int stopReason);
     }
 
     private final class DreamRecord implements DeathRecipient, ServiceConnection {

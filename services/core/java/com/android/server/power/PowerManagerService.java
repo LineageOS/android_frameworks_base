@@ -494,6 +494,10 @@ public final class PowerManagerService extends SystemService
     // The current battery level percentage.
     private int mBatteryLevel;
 
+    // The last stop reason received when the device exited a dream state.
+    @GuardedBy("mLock")
+    private int mLastDreamStopReason;
+
     // True if updatePowerStateLocked() is already in progress.
     // TODO(b/215518989): Remove this once transactions are in place
     private boolean mUpdatePowerStateInProgress;
@@ -690,12 +694,12 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onDreamingStarted() {
-            handleDreamStateChanged();
+            handleDreamStateChanged(DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN);
         }
 
         @Override
-        public void onDreamingStopped() {
-            handleDreamStateChanged();
+        public void onDreamingStopped(@DreamManagerInternal.DreamStopReason int stopReason) {
+            handleDreamStateChanged(stopReason);
         }
 
         @Override
@@ -705,9 +709,10 @@ public final class PowerManagerService extends SystemService
             }
         }
 
-        private void handleDreamStateChanged() {
+        private void handleDreamStateChanged(@DreamManagerInternal.DreamStopReason int stopReason) {
             if (com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
                 synchronized (mLock) {
+                    mLastDreamStopReason = stopReason;
                     scheduleSandmanLocked();
                 }
             }
@@ -3692,6 +3697,7 @@ public final class PowerManagerService extends SystemService
         // Handle preconditions.
         final boolean canDream;
         boolean startDreaming;
+        final boolean lastDreamStartFailed;
         final int wakefulness;
         PowerGroup powerGroup;
         synchronized (mLock) {
@@ -3703,6 +3709,7 @@ public final class PowerManagerService extends SystemService
             powerGroup = mPowerGroups.get(groupId);
             wakefulness = powerGroup.getWakefulnessLocked();
             canDream = canDreamLocked(powerGroup);
+            lastDreamStartFailed  = DreamManagerInternal.isDreamStartFailure(mLastDreamStopReason);
             if (powerGroup.isSandmanSummonedLocked() && powerGroup.isReadyLocked()) {
                 startDreaming = canDream || canDozeLocked(powerGroup);
                 powerGroup.setSandmanSummonedLocked(/* isSandmanSummoned= */ false);
@@ -3730,6 +3737,7 @@ public final class PowerManagerService extends SystemService
         } else {
             isDreaming = false;
         }
+        final boolean startDreamingFailed = startDreaming ? !isDreaming : lastDreamStartFailed;
 
         // At this point, we either attempted to start the dream or no attempt will be made,
         // so stop holding the display suspend blocker for Doze.
@@ -3787,6 +3795,12 @@ public final class PowerManagerService extends SystemService
                         dozePowerGroupLocked(powerGroup, now,
                                 PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, Process.SYSTEM_UID, false);
                     }
+                } else if (
+                    com.android.server.power.feature.flags.Flags.dreamFailureFallbackEnabled()
+                        && startDreamingFailed) {
+                    dozePowerGroupLocked(powerGroup, now,
+                            PowerManager.GO_TO_SLEEP_REASON_DREAM_FAILED, Process.SYSTEM_UID,
+                            false);
                 } else {
                     wakePowerGroupLocked(powerGroup, now,
                             PowerManager.WAKE_REASON_DREAM_FINISHED,

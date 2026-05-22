@@ -589,9 +589,15 @@ public final class PowerManager {
     public static final int GO_TO_SLEEP_REASON_UNKNOWN = 14;
 
     /**
+     * Go to sleep reason code: Going to sleep due to a dream failure.
      * @hide
      */
-    public static final int GO_TO_SLEEP_REASON_MAX =  GO_TO_SLEEP_REASON_UNKNOWN;
+    public static final int GO_TO_SLEEP_REASON_DREAM_FAILED = 15;
+
+    /**
+     * @hide
+     */
+    public static final int GO_TO_SLEEP_REASON_MAX = GO_TO_SLEEP_REASON_DREAM_FAILED;
 
     /**
      * @hide
@@ -604,6 +610,7 @@ public final class PowerManager {
             case GO_TO_SLEEP_REASON_DEVICE_FOLD: return "device_folded";
             case GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED: return "display_group_removed";
             case GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF: return "display_groups_turned_off";
+            case GO_TO_SLEEP_REASON_DREAM_FAILED: return "dream_failed";
             case GO_TO_SLEEP_REASON_FORCE_SUSPEND: return "force_suspend";
             case GO_TO_SLEEP_REASON_HDMI: return "hdmi";
             case GO_TO_SLEEP_REASON_INATTENTIVE: return "inattentive";
@@ -703,6 +710,7 @@ public final class PowerManager {
             GO_TO_SLEEP_REASON_DEVICE_FOLD,
             GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED,
             GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF,
+            GO_TO_SLEEP_REASON_DREAM_FAILED,
             GO_TO_SLEEP_REASON_FORCE_SUSPEND,
             GO_TO_SLEEP_REASON_HDMI,
             GO_TO_SLEEP_REASON_INATTENTIVE,
