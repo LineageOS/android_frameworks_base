@@ -33,7 +33,6 @@ import com.android.internal.util.DataClass;
  */
 @SystemApi
 // TODO(b/123100811): pass a requestId and/or sessionId?
-@TestApi
 @DataClass(
         genToString = true,
         genBuilder = false,

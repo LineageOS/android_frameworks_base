@@ -37,7 +37,6 @@ import com.android.internal.annotations.Immutable;
  */
 @Immutable
 @SystemApi
-@TestApi
 public final class ActivityId implements Parcelable {
 
     /**

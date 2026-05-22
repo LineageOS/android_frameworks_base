@@ -1429,7 +1429,6 @@ public final class CameraManager {
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(allOf = {
             android.Manifest.permission.SYSTEM_CAMERA,
             android.Manifest.permission.CAMERA,
@@ -1958,7 +1957,6 @@ public final class CameraManager {
          * @see #onCameraClosed
          */
         @SystemApi
-        @TestApi
         @RequiresPermission(android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER)
         public void onCameraOpened(@NonNull String cameraId, @NonNull String packageId) {
             // default empty implementation
@@ -1973,7 +1971,6 @@ public final class CameraManager {
          * @param cameraId The unique identifier of the closed camera.
          */
         @SystemApi
-        @TestApi
         @RequiresPermission(android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER)
         public void onCameraClosed(@NonNull String cameraId) {
             // default empty implementation

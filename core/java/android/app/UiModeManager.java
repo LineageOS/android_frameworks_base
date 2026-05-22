@@ -1371,7 +1371,6 @@ public class UiModeManager {
      * {@link OnProjectionStateChangedListener#onProjectionStateChanged(int, Set)}.
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_NONE = 0x0000;
 
     /**
@@ -1380,7 +1379,6 @@ public class UiModeManager {
      * {@link #clearProjectionState(int)}.
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_AUTOMOTIVE = 0x0001;
 
     /**
@@ -1389,7 +1387,6 @@ public class UiModeManager {
      * and {@link #getProjectingPackages(int)}.
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_ALL = -1;  // All bits on
 
     /** @hide */
@@ -1414,7 +1411,6 @@ public class UiModeManager {
      * {@link #PROJECTION_TYPE_ALL}, or any combination of more than one {@link ProjectionType}.
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(value = android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION,
             conditional = true)
     public boolean requestProjection(@ProjectionType int projectionType) {
@@ -1441,7 +1437,6 @@ public class UiModeManager {
      * {@link #PROJECTION_TYPE_ALL}, or any combination of more than one {@link ProjectionType}.
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(value = android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION,
             conditional = true)
     public boolean releaseProjection(@ProjectionType int projectionType) {

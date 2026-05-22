@@ -45,7 +45,6 @@ import java.util.Objects;
  * This class gives you the information of system font configuration and ability of changing them.
  */
 @SystemApi
-@TestApi
 @SystemService(Context.FONT_SERVICE)
 public class FontManager {
     private static final String TAG = "FontManager";

@@ -2360,7 +2360,6 @@ public class AppOpsManager {
      * information about ongoing calls and to enable control of calls.
      */
     @SystemApi
-    @TestApi
     public static final String OPSTR_MANAGE_ONGOING_CALLS = "android:manage_ongoing_calls";
 
     /**
@@ -5719,7 +5718,6 @@ public class AppOpsManager {
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
      */
-    @TestApi
     @SystemApi
     public static final int HISTORY_FLAG_AGGREGATE = 1 << 0;
 
@@ -5729,7 +5727,6 @@ public class AppOpsManager {
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
      */
-    @TestApi
     @SystemApi
     public static final int HISTORY_FLAG_DISCRETE = 1 << 1;
 
@@ -5745,7 +5742,6 @@ public class AppOpsManager {
      *
      * @see #getHistoricalOps(HistoricalOpsRequest, Executor, Consumer)
      */
-    @TestApi
     @SystemApi
     public static final int HISTORY_FLAGS_ALL = HISTORY_FLAG_AGGREGATE
             | HISTORY_FLAG_DISCRETE;
