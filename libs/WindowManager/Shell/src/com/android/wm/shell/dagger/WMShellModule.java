@@ -1845,7 +1845,8 @@ public abstract class WMShellModule {
             Optional<DesksTransitionObserver> desksTransitionObserver,
             DeskSwitchTransitionHandler deskSwitchTransitionHandler,
             SlideToDeskFromFullscreenTransitionHandler slideToDeskFromFullscreenTransitionHandler,
-            SlideInFromDeskToFullscreenHandler slideInFromDeskToFullscreenHandler
+            SlideInFromDeskToFullscreenHandler slideInFromDeskToFullscreenHandler,
+            @DynamicOverride DesksOrganizer desksOrganizer
     ) {
         if (!desktopState.canEnterDesktopMode()
                 && !desktopState.overridesShowAppHandle()) {
@@ -1870,7 +1871,8 @@ public abstract class WMShellModule {
                         desksTransitionObserver.get(),
                         deskSwitchTransitionHandler,
                         slideToDeskFromFullscreenTransitionHandler,
-                        slideInFromDeskToFullscreenHandler));
+                        slideInFromDeskToFullscreenHandler,
+                        desksOrganizer));
     }
 
     @WMSingleton

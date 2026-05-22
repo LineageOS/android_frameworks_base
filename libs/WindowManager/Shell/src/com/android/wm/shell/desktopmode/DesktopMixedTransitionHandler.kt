@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityManager
 import android.app.ActivityTaskManager.INVALID_TASK_ID
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
@@ -38,7 +40,9 @@ import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKT
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
+import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
@@ -49,6 +53,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.MixedTransitionHandler
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
+import com.android.wm.shell.windowdecor.extension.isFullscreen
 import java.util.Optional
 
 /** The [Transitions.TransitionHandler] coordinates transition handlers in desktop windowing. */
@@ -72,6 +77,7 @@ class DesktopMixedTransitionHandler(
     private val slideToDeskFromFullscreenTransitionHandler:
         SlideToDeskFromFullscreenTransitionHandler,
     private val slideInFromDeskToFullscreenHandler: SlideInFromDeskToFullscreenHandler,
+    private val desksOrganizer: DesksOrganizer,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
     init {
@@ -403,7 +409,10 @@ class DesktopMixedTransitionHandler(
             pending.closingTopTransparentTask?.let { closingTopTransparentTask ->
                 findTaskChange(info, closingTopTransparentTask)
             }
-        val launchChange = findDesktopTaskLaunchChange(info, pending.launchingTask)
+
+        val launchChange =
+            findDesktopTaskLaunchChange(info, pending.launchingTask)
+                ?: findFullscreenTaskLaunchChange(info, pending.launchingTask)
         if (launchChange == null) {
             check(immersiveExitChange == null)
             logV("No launch Change, returning")
@@ -491,6 +500,23 @@ class DesktopMixedTransitionHandler(
             )
         ) {
             return true
+        }
+
+        // A desktop task may have been converted into another windowing mode, e.g. fullscreen,
+        // so let's try to delegate animation if possible.
+        subAnimationCount = 1 + topTransparentAnimationCount
+        if (
+            Flags.enableTaskbarDeskToFullscreenSwitch() &&
+                launchChange.taskInfo?.isDesktopTask() == false
+        ) {
+            return animateLaunchWithSlideInToFullscreenIfNeeded(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+                launchChange.taskInfo,
+            )
         }
 
         // There's nothing to animate separately, so let the leftover handler animate
@@ -735,6 +761,67 @@ class DesktopMixedTransitionHandler(
         )
     }
 
+    private fun animateLaunchWithSlideInToFullscreenIfNeeded(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCb: TransitionFinishCallback,
+        launchingTask: ActivityManager.RunningTaskInfo? = null,
+    ): Boolean {
+        if (!Flags.enableTaskbarDeskToFullscreenSwitch()) {
+            return false
+        }
+
+        if (launchingTask == null || !launchingTask.isFullscreen) {
+            logV("No fullscreen launch change found, not using a slide-in animation.")
+            return false
+        }
+
+        // Verify we are switching from a desk (either active or desktop-first empty desk)
+        val isHomeClosing =
+            info.changes.any {
+                it.taskInfo?.activityType == ACTIVITY_TYPE_HOME &&
+                    TransitionUtil.isClosingType(it.mode)
+            }
+        val hasClosingActiveDesk =
+            info.changes.any { change ->
+                desksOrganizer.isDeskChange(change) && TransitionUtil.isClosingType(change.mode)
+            }
+        val hasClosingEmptyDesk =
+            isHomeClosing &&
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(launchingTask.displayId)
+        val isDesktopShown = hasClosingActiveDesk || hasClosingEmptyDesk
+        if (!isDesktopShown) {
+            logV(
+                "Desktop not shown hasClosingDesk=%b, isHomeClosing=%b, " +
+                    "isDisplayDesktopFirst=%b, not using a slide-in",
+                hasClosingActiveDesk,
+                isHomeClosing,
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(launchingTask.displayId),
+            )
+            return false
+        }
+
+        return slideInFromDeskToFullscreenHandler
+            .startAnimation(
+                transition = transition,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = finishCb,
+            )
+            .also {
+                if (it) {
+                    logV(
+                        "Animating mixed launch transition#%s as a desk-to-fullscreen slide-in " +
+                            "animation.",
+                        transition,
+                    )
+                }
+            }
+    }
+
     override fun onTransitionConsumed(
         transition: IBinder,
         aborted: Boolean,
@@ -824,6 +911,20 @@ class DesktopMixedTransitionHandler(
             findLaunchChange(info)
         }
     }
+
+    private fun findFullscreenTaskLaunchChange(
+        info: TransitionInfo,
+        launchTaskId: Int?,
+    ): TransitionInfo.Change? =
+        launchTaskId
+            ?.let { findTaskChange(info, launchTaskId) }
+            ?.takeIf { it.taskInfo?.isFullscreen == true }
+            ?: info.changes.firstOrNull {
+                TransitionUtil.isOpeningMode(it.mode) && it.taskInfo?.isFullscreen == true
+            }
+
+    private fun ActivityManager.RunningTaskInfo.isDesktopTask(): Boolean =
+        desktopUserRepositories.getProfile(userId).isActiveTask(taskId)
 
     private fun WindowContainerTransaction?.merge(
         wct: WindowContainerTransaction?
