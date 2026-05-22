@@ -46,7 +46,6 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:ellipsize="end"
-        android:maxWidth="@dimen/settingslib_expressive_space_large3"
         style="@style/TextAppearance.SettingsLib.LabelLarge"
         android:textColor="@color/settingslib_materialColorOnSecondaryContainer" />
 </LinearLayout>
