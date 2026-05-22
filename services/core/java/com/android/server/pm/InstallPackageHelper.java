@@ -1503,12 +1503,14 @@ final class InstallPackageHelper {
                         // We are done waiting for stopAndKill
                         reconciledPkg.mInstallRequest.onStopAndKillFinished();
                     }
+                    final int[] allUsers = mPm.mUserManager.getUserIds();
                     try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
+                        deleteReplacedPackagesLIF(reconciledPackages, allUsers);
+
                         synchronized (mPm.mLock) {
                             try {
                                 Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "commitPackages");
-                                commitPackagesLocked(reconciledPackages,
-                                        mPm.mUserManager.getUserIds());
+                                commitPackagesLocked(reconciledPackages, allUsers);
                             } finally {
                                 Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
                             }
@@ -1527,6 +1529,7 @@ final class InstallPackageHelper {
     }
 
     private boolean commitInstallPackages(List<ReconciledPackage> reconciledPackages) {
+        final int[] allUsers = mPm.mUserManager.getUserIds();
         try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
             // Postpone freezer until after reconcile
             for (ReconciledPackage reconciledPkg : reconciledPackages) {
@@ -1538,10 +1541,13 @@ final class InstallPackageHelper {
                         installRequest);
                 installRequest.setFreezer(freezer);
             }
+
+            deleteReplacedPackagesLIF(reconciledPackages, allUsers);
+
             synchronized (mPm.mLock) {
                 try {
                     Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "commitPackages");
-                    commitPackagesLocked(reconciledPackages, mPm.mUserManager.getUserIds());
+                    commitPackagesLocked(reconciledPackages, allUsers);
                 } finally {
                     Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
                 }
@@ -1549,6 +1555,52 @@ final class InstallPackageHelper {
             executePostCommitStepsLIF(reconciledPackages);
         }
         return true;
+    }
+
+    @GuardedBy("mPm.mInstallLock")
+    private void deleteReplacedPackagesLIF(List<ReconciledPackage> reconciledPackages,
+            int[] allUsers) {
+        for (ReconciledPackage reconciledPkg : reconciledPackages) {
+            final InstallRequest installRequest = reconciledPkg.mInstallRequest;
+            if (installRequest.isInstallReplace()) {
+                final String packageName = installRequest.getParsedPackage().getPackageName();
+                final AndroidPackage oldPackage;
+                synchronized (mPm.mLock) {
+                    oldPackage = mPm.mPackages.get(packageName);
+                }
+                if (installRequest.isInstallSystem() && oldPackage != null) {
+                    // Remove existing system package
+                    mRemovePackageHelper.removePackage(oldPackage, true);
+                    synchronized (mPm.mLock) {
+                        if (!disableSystemPackageLPw(oldPackage)) {
+                            installRequest.getRemovedInfo().mArgs =
+                                    new CleanUpArgs(packageName, oldPackage.getPath());
+                        } else {
+                            installRequest.getRemovedInfo().mArgs = null;
+                        }
+                    }
+                } else {
+                    try {
+                        mDeletePackageHelper.executeDeletePackage(
+                                reconciledPkg.mDeletePackageAction, packageName,
+                                true, allUsers, false, installRequest.isKeepArtProfile());
+                    } catch (SystemDeleteException e) {
+                        if (mPm.mIsEngBuild) {
+                            throw new RuntimeException("Unexpected failure", e);
+                        }
+                    }
+                    synchronized (mPm.mLock) {
+                        if (installRequest.getReturnCode() == PackageManager.INSTALL_SUCCEEDED) {
+                            PackageSetting ps2 = mPm.mSettings.getPackageLPr(packageName);
+                            if (ps2 != null) {
+                                installRequest.getRemovedInfo().mRemovedForAllUsers =
+                                        mPm.mPackages.get(ps2.getPackageName()) == null;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private void completeInstallProcess(List<InstallRequest> requests,
@@ -2605,11 +2657,9 @@ final class InstallPackageHelper {
 
             installRequest.onCommitStarted();
             if (installRequest.isInstallReplace()) {
-                AndroidPackage oldPackage = mPm.mPackages.get(packageName);
-
                 // Set the update and install times
-                PackageStateInternal deletedPkgSetting = mPm.snapshotComputer()
-                        .getPackageStateInternal(packageName);
+                PackageStateInternal deletedPkgSetting =
+                        installRequest.getScanRequestOldPackageSetting();
                 // TODO(b/225756739): For rebootless APEX, consider using lastUpdateMillis provided
                 //  by apexd to be more accurate.
                 installRequest.setScannedPackageSettingFirstInstallTimeFromReplaced(
@@ -2622,40 +2672,6 @@ final class InstallPackageHelper {
                         mPm.mAppsFilter.getVisibilityAllowList(mPm.snapshotComputer(),
                                 installRequest.getScannedPackageSetting(),
                                 allUsers, mPm.mSettings.getPackagesLocked());
-                if (installRequest.isInstallSystem() && oldPackage != null) {
-                    // Remove existing system package
-                    mRemovePackageHelper.removePackage(oldPackage, true);
-                    if (!disableSystemPackageLPw(oldPackage)) {
-                        // We didn't need to disable the .apk as a current system package,
-                        // which means we are replacing another update that is already
-                        // installed.  We need to make sure to delete the older one's .apk.
-                        installRequest.getRemovedInfo().mArgs =
-                                new CleanUpArgs(packageName, oldPackage.getPath());
-                    } else {
-                        installRequest.getRemovedInfo().mArgs = null;
-                    }
-                } else {
-                    try {
-                        // Settings will be written during the call to updateSettingsLI().
-                        mDeletePackageHelper.executeDeletePackage(
-                                reconciledPkg.mDeletePackageAction, packageName,
-                                true, allUsers, false, installRequest.isKeepArtProfile());
-                    } catch (SystemDeleteException e) {
-                        if (mPm.mIsEngBuild) {
-                            throw new RuntimeException("Unexpected failure", e);
-                            // ignore; not possible for non-system app
-                        }
-                    }
-
-                    if (installRequest.getReturnCode() == PackageManager.INSTALL_SUCCEEDED) {
-                        PackageSetting ps2 = mPm.mSettings.getPackageLPr(
-                                parsedPackage.getPackageName());
-                        if (ps2 != null) {
-                            installRequest.getRemovedInfo().mRemovedForAllUsers =
-                                    mPm.mPackages.get(ps2.getPackageName()) == null;
-                        }
-                    }
-                }
             }
 
             AndroidPackage pkg = commitReconciledScanResultLocked(reconciledPkg, allUsers);
