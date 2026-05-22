@@ -1674,10 +1674,10 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         whenever(mMediaDevice2.isSelected).thenReturn(false)
         mMediaSwitchingController.onDeviceListUpdate(mMediaDevices)
 
-        // Verify that there is initially the "Connect Device" button present.
+        // Verify that there is initially the "Connect device" button present.
         assertThat(mMediaSwitchingController.hasConnectDeviceButton()).isTrue()
 
-        // Change the selected device, and verify that the "Connect Device" button is still present.
+        // Change the selected device, and verify that the "Connect device" button is still present.
         whenever(mMediaDevice1.isSelected).thenReturn(false)
         whenever(mMediaDevice2.isSelected).thenReturn(true)
         mMediaSwitchingController.onDeviceListUpdate(mMediaDevices)

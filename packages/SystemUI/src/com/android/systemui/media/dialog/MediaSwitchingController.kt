@@ -610,7 +610,7 @@ constructor(
     }
 
     fun hasConnectDeviceButton(): Boolean {
-        // Show the "Connect Device" button only when current output is not remote and not a group.
+        // Show the "Connect device" button only when current output is not remote and not a group.
         return !isCurrentConnectedDeviceRemote() && !hasGroupPlayback()
     }
 
