@@ -2756,7 +2756,10 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
-        final Task launchingTask = createFullscreenTask(dc);
+        // Create task with an activity to satisfy refocus check
+        final Task launchingTask = createTask(dc, WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD,
+                /* isResizeable */ true, /* packageName */ null, TEST_USER_ID,
+                /* createdByOrganizer */ false, /* createActivity */ true, /* parent */ null);
 
         // The policy should be bypassed if fullscreen refocus is requested.
         assertEquals(RESULT_DONE,
