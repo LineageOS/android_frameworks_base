@@ -97,7 +97,7 @@ public class HearingAidAudioRoutingHelperTest {
             new AudioDeviceAttributes(
                     AudioDeviceAttributes.ROLE_OUTPUT,
                     AudioDeviceInfo.TYPE_BLE_HEARING_AID,
-                    TEST_DEVICE_ADDRESS_2);
+                    TEST_DEVICE_ADDRESS);
     private HearingAidAudioRoutingHelper mHelper;
 
     @Before
