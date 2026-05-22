@@ -6080,6 +6080,10 @@
         <xliff:g id="app_name" example="Gmail">%1$s</xliff:g> is not available right now.
     </string>
 
+    <!-- Message shown in the dialog content when a content safety app blocks access [CHAR LIMIT=NONE] -->
+    <string name="content_safety_dialog_message"><xliff:g id="app_name" example="SafetyApp">%1$s</xliff:g> blocked this content based on policy</string>
+    <string name="content_safety_dialog_message_generic">This content is blocked based on policy</string>
+
     <!-- Title of the dialog shown when an app is blocked from being streamed to a remote device. [CHAR LIMIT=NONE] -->
     <string name="app_streaming_blocked_title"><xliff:g id="activity" example="Permission dialog">%1$s</xliff:g> unavailable</string>
     <!-- Title of the dialog shown when the permissioncontroller is blocked from being streamed to a remote device. [CHAR LIMIT=NONE] -->

@@ -3758,6 +3758,8 @@
 
   <java-symbol type="string" name="app_blocked_title" />
   <java-symbol type="string" name="app_blocked_message" />
+  <java-symbol type="string" name="content_safety_dialog_message" />
+  <java-symbol type="string" name="content_safety_dialog_message_generic" />
 
   <java-symbol type="string" name="app_streaming_blocked_title" />
   <java-symbol type="string" name="app_streaming_blocked_title_for_permission_dialog" />

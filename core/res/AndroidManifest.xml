@@ -10959,6 +10959,18 @@
                 android:process=":ui">
         </activity>
 
+        <activity android:name="com.android.internal.app.ContentSafetyDialogActivity"
+                  android:theme="@style/Theme.Dialog.Confirmation"
+                  android:excludeFromRecents="true"
+                  android:process=":ui"
+                  android:showForAllUsers="true"
+                  android:exported="true">
+            <intent-filter android:priority="100">
+                <action android:name="android.settings.SHOW_RESTRICTED_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- BlockedAppStreamingActivity is launched as the system user. -->
         <activity android:name="com.android.internal.app.BlockedAppStreamingActivity"
             android:theme="@style/Theme.Dialog.Confirmation"
