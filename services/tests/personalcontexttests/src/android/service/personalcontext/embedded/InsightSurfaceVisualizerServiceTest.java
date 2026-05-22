@@ -20,8 +20,8 @@ import static android.service.personalcontext.embedded.InsightSurfaceSessionExce
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -184,15 +184,23 @@ public class InsightSurfaceVisualizerServiceTest {
     }
 
     @Test
-    public void testOnClientDisconnectedCalled() throws RemoteException {
+    public void testOnClientDisconnected_doesNotCallOnSurfaceReleased() throws RemoteException {
         final TestInsightSurfaceVisualizerService service = createVisualizer(mock(View.class));
         final IInsightSurfaceVisualizer visualizer = bind(service);
-        visualizer.createVisualizationForClient(mInsight, mClientInfo, mRenderToken, mResult,
-                mOpCallback);
+
+        // Connect the client first.
+        visualizer.createVisualizationForClient(
+                mInsight, mClientInfo, mRenderToken, mResult, mOpCallback);
         mFakeExecutor.runAll();
+
+        // Disconnect the client.
         visualizer.onClientDisconnected(mClientInfo, mOpCallback);
         mFakeExecutor.runAll();
+
+        // Verify that onClientDisconnected was called on the monitor, but onSurfaceReleased
+        // was NOT called on the client.
         verify(mMonitor).onClientDisconnected(mClientInfo);
+        verify(mClientInfo, never()).onSurfaceReleased(any());
     }
 
     @Test

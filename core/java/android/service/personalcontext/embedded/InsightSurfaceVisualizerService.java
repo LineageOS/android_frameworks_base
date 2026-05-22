@@ -367,7 +367,8 @@ public abstract class InsightSurfaceVisualizerService extends Service {
                         if (view == null) {
                             Log.e(TAG, "onCreateEmbeddedView returned null for client: "
                                     + clientInfo);
-                            disconnectClient(clientInfo, serviceInstance);
+                            disconnectClient(
+                                    clientInfo, serviceInstance, /* notifyClient= */ true);
                             sendResult(/*visualizationCreated= */ false, result);
                             return;
                         }
@@ -466,25 +467,32 @@ public abstract class InsightSurfaceVisualizerService extends Service {
             mRequestProcessor.execute(new BinderRequestProcessor
                     .ExecutionParams.Builder<InsightSurfaceVisualizerService>(
                             callback,
-                            serviceInstance -> disconnectClient(client, serviceInstance)
+                            serviceInstance -> disconnectClient(
+                                    client, serviceInstance, /* notifyClient= */ false)
                     ).build());
         }
 
         // This method must be called on the executor thread.
         private void disconnectClient(
-                InsightSurfaceClientInfo client, InsightSurfaceVisualizerService service) {
-            if (releaseSurfaceForClient(client)) {
+                InsightSurfaceClientInfo client,
+                InsightSurfaceVisualizerService service,
+                boolean notifyClient) {
+            if (releaseSurfaceForClient(client, notifyClient)) {
                 service.onClientDisconnected(client);
             }
         }
 
-        private boolean releaseSurfaceForClient(InsightSurfaceClientInfo client) {
+        private boolean releaseSurfaceForClient(
+                InsightSurfaceClientInfo client, boolean notifyClient) {
             final SurfaceInfo surface = mSurfacesByClient.remove(client.getId());
             if (surface == null) {
                 return false;
             }
 
-            client.onSurfaceReleased(surface.surfacePackage());
+            if (notifyClient) {
+                client.onSurfaceReleased(surface.surfacePackage());
+            }
+
             surface.rootView().onDestroy();
             surface.host().release();
             return true;
