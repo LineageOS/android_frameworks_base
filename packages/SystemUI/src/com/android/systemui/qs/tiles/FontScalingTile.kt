@@ -19,6 +19,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import com.android.internal.accessibility.common.ShortcutConstants
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.logging.MetricsLogger
 import com.android.systemui.accessibility.fontscaling.FontScalingDialogDelegate
@@ -138,7 +139,7 @@ constructor(
     }
 
     companion object {
-        const val TILE_SPEC = "font_scaling"
+        const val TILE_SPEC = ShortcutConstants.TILE_SPEC_FONT_SCALING
         private const val INTERACTION_JANK_TAG = "font_scaling"
     }
 }

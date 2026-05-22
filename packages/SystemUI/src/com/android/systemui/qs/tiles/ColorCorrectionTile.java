@@ -26,6 +26,7 @@ import android.widget.Switch;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -49,7 +50,7 @@ import javax.inject.Inject;
 /** Quick settings tile: Color correction **/
 public class ColorCorrectionTile extends QSTileImpl<BooleanState> {
 
-    public static final String TILE_SPEC = "color_correction";
+    public static final String TILE_SPEC = ShortcutConstants.TILE_SPEC_COLOR_CORRECTION;
 
     @Nullable
     private Icon mIcon = null;

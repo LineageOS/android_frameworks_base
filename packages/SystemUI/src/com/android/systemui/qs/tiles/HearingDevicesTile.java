@@ -29,6 +29,7 @@ import android.widget.Button;
 import androidx.annotation.Nullable;
 
 import com.android.app.tracing.TraceUtils;
+import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.accessibility.hearingaid.HearingDevicesChecker;
 import com.android.systemui.accessibility.hearingaid.HearingDevicesDialogManager;
@@ -50,7 +51,7 @@ import javax.inject.Inject;
 
 /** Quick settings tile: Hearing Devices **/
 public class HearingDevicesTile extends QSTileImpl<BooleanState> {
-    public static final String TILE_SPEC = "hearing_devices";
+    public static final String TILE_SPEC = ShortcutConstants.TILE_SPEC_HEARING_DEVICES;
 
     private final HearingDevicesDialogManager mDialogManager;
     private final HearingDevicesChecker mDevicesChecker;
