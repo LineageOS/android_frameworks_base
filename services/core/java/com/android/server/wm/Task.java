@@ -2222,6 +2222,13 @@ class Task extends TaskFragment {
                 notifyExitPipMode();
             }
             mTaskSupervisor.scheduleUpdatePictureInPictureModeIfNeeded(this, getRootTask());
+            if (com.android.graphics.surfaceflinger.flags.Flags.setClientDrawnCornerRadii()) {
+                SurfaceControl sc = getSurfaceControl();
+                if (sc != null && sc.isValid()) {
+                    getSyncTransaction().toggleClientDrawnRoundedCornersOpt(
+                            sc, !inPinnedWindowingMode());
+                }
+            }
         } else if (wasInMultiWindowMode != inMultiWindowMode()) {
             mTaskSupervisor.scheduleUpdateMultiWindowMode(this);
         }

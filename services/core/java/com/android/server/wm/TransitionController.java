@@ -326,7 +326,7 @@ class TransitionController {
             if (sc == null || !sc.isValid()) continue;
 
             SurfaceControl.Transaction t = task.getSyncTransaction();
-            t.toggleClientDrawnRoundedCornersOpt(sc, /*enable = */ true);
+            t.toggleClientDrawnRoundedCornersOpt(sc, !task.inPinnedWindowingMode());
         }
         mRoundedCornerOptTasks.clear();
     }

@@ -3861,6 +3861,34 @@ public class TransitionTests extends WindowTestsBase {
     @Test
     @RequiresFlagsEnabled(com.android.graphics.surfaceflinger.flags
                                                 .Flags.FLAG_SET_CLIENT_DRAWN_CORNER_RADII)
+    public void testToggleClientDrawnRoundedCornersDuringTransition_PipTask() {
+        final TransitionController controller = mDisplayContent.mTransitionController;
+        final TestTransitionPlayer player = registerTestTransitionPlayer();
+
+        final Task task = createTask(mDisplayContent);
+        doReturn(mMockT).when(task).getSyncTransaction();
+        doReturn(true).when(task).inPinnedWindowingMode();
+
+        final Transition transition = createTestTransition(TRANSIT_OPEN, controller);
+        controller.moveToCollecting(transition);
+        transition.collect(task);
+        transition.mChanges.get(task).mVisible = true;
+
+        controller.requestStartTransition(transition, task /*startTask*/,
+                null /*remote*/, null /*displayChange*/);
+
+        transition.onTransactionReady(transition.getSyncId(), mMockT);
+
+        player.finish();
+
+        // Verify that the optimization is not reenabled for PiP task
+        verify(mMockT, times(2)).toggleClientDrawnRoundedCornersOpt(eq(task.getSurfaceControl()),
+            eq(false));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.graphics.surfaceflinger.flags
+                                                .Flags.FLAG_SET_CLIENT_DRAWN_CORNER_RADII)
     public void testCleanupRoundedCornerTasksOnAbort() {
         final TransitionController controller = mDisplayContent.mTransitionController;
         registerTestTransitionPlayer();
