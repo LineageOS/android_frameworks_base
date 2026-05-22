@@ -812,7 +812,7 @@ constructor(
                 true
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
                     ?: statusBarHoverResolver(targetTaskInfo.displayId)
             }
             isStatusBarVisible -> {
@@ -869,7 +869,7 @@ constructor(
             showCaption = false
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
                     ?: statusBarHoverResolver(targetTaskInfo.displayId)
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
