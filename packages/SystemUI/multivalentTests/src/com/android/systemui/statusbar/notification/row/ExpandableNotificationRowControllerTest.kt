@@ -309,10 +309,11 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
 
     @Test
     fun settingsListener_userAll() {
-        val entryAll = kosmos.buildNotificationEntry {
-            setUser(UserHandle.ALL)
-            setUid(UserHandle.ALL.getUid(1234))
-        }
+        val entryAll =
+            kosmos.buildNotificationEntry {
+                setUser(UserHandle.ALL)
+                setUid(UserHandle.ALL.getUid(1234))
+            }
         val row = kosmos.createRowWithEntry(entryAll)
         val controllerUser = initController(row)
 
@@ -326,9 +327,13 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
         verify(childView).setBubblesEnabledForUser(false)
     }
 
+    /**
+     * Verifies that right-clicking a notification with guts not exposed closes existing guts and
+     * opens new ones.
+     */
     @Test
     @EnableFlags(Flags.FLAG_INLINE_NOTIFICATION_SETTINGS_ACCESS)
-    fun contextClickListener_inlineSettingsAccessEnabled_invokesLongClickCallback() {
+    fun contextClickListener_gutsNotExposed_closesGutsAndInvokesLongClickCallback() {
         val row: ExpandableNotificationRow = mock()
         val entryLegacy: NotificationEntry = mock()
         val rowWidth = 100
@@ -336,6 +341,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
 
         whenever(row.width).thenReturn(rowWidth)
         whenever(row.height).thenReturn(rowHeight)
+        whenever(row.areGutsExposed()).thenReturn(false)
 
         controller = initController(row, allowLongPress = true)
         controller.init(entryLegacy)
@@ -346,9 +352,61 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
         val listener = captor.value
         val result = listener.onContextClick(row)
 
+        // Verify that it closes existing guts first to ensure only one is open at a time.
+        verify(gutsManager)
+            .closeAndSaveGuts(
+                eq(false) /* removeLeavebehinds */,
+                eq(false) /* force */,
+                eq(true) /* removeControls */,
+                eq(-1) /* x */,
+                eq(-1) /* y */,
+                eq(true), /* resetMenu */
+            )
+
         // Verify that the context click triggers the long click callback with the center
         // coordinates of the view.
         verify(row).doLongClickCallback(rowWidth / 2, rowHeight / 2)
+        assertThat(result).isTrue()
+    }
+
+    /**
+     * Verifies that right-clicking a notification with guts already exposed only closes the guts
+     * and does not reopen them.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_INLINE_NOTIFICATION_SETTINGS_ACCESS)
+    fun contextClickListener_gutsAlreadyExposed_closesGutsAndDoesNotInvokeLongClickCallback() {
+        val row: ExpandableNotificationRow = mock()
+        val entryLegacy: NotificationEntry = mock()
+        val rowWidth = 100
+        val rowHeight = 200
+
+        whenever(row.width).thenReturn(rowWidth)
+        whenever(row.height).thenReturn(rowHeight)
+        whenever(row.areGutsExposed()).thenReturn(true)
+
+        controller = initController(row, allowLongPress = true)
+        controller.init(entryLegacy)
+
+        val captor = ArgumentCaptor.forClass(View.OnContextClickListener::class.java)
+        verify(row).setOnContextClickListener(captor.capture())
+
+        val listener = captor.value
+        val result = listener.onContextClick(row)
+
+        // Verify that it closes existing guts first to ensure only one is open at a time.
+        verify(gutsManager)
+            .closeAndSaveGuts(
+                eq(false) /* removeLeavebehinds */,
+                eq(false) /* force */,
+                eq(true) /* removeControls */,
+                eq(-1) /* x */,
+                eq(-1) /* y */,
+                eq(true), /* resetMenu */
+            )
+
+        // Verify that it does NOT trigger the long click callback if guts were already exposed.
+        verify(row, never()).doLongClickCallback(any(), any())
         assertThat(result).isTrue()
     }
 

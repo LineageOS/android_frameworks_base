@@ -422,9 +422,24 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
             if (Flags.inlineNotificationSettingsAccess()) {
                 mView.setOnContextClickListener(v -> {
-                    // Open the notification guts. Since OnContextClickListener doesn't provide
-                    // the exact event location, we use the center of the view as a fallback.
-                    mView.doLongClickCallback(mView.getWidth() / 2, mView.getHeight() / 2);
+                    final boolean gutsAlreadyExposed = mView.areGutsExposed();
+
+                    // Close existing guts first to ensure only one is open at a time.
+                    mNotificationGutsManager.closeAndSaveGuts(
+                            false /* removeLeavebehinds */,
+                            false /* force */,
+                            true /* removeControls */,
+                            -1 /* x */,
+                            -1 /* y */,
+                            true /* resetMenu */);
+
+                    // Open the notification guts if they weren't already exposed. Since
+                    // OnContextClickListener doesn't provide the exact event location, we use the
+                    // center of the view as a fallback.
+                    if (!gutsAlreadyExposed) {
+                        mView.doLongClickCallback(mView.getWidth() / 2, mView.getHeight() / 2);
+                    }
+
                     return true;
                 });
             }
