@@ -33,19 +33,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
@@ -197,9 +201,9 @@ fun EdgeSwipeIndicator(viewModel: DreamEdgeSwipeViewModel, modifier: Modifier = 
 
         val alignment =
             if (isFromLeft) {
-                Alignment.TopStart
+                AbsoluteAlignment.TopLeft
             } else {
-                Alignment.TopEnd
+                AbsoluteAlignment.TopRight
             }
 
         SwipeIndicatorPill(
@@ -300,40 +304,45 @@ private fun SwipeIndicatorPill(
     scaleProvider: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .graphicsLayer {
-                    translationX = translationXProvider()
-                    // Show the indicator in the same vertical position where the user
-                    // started the swipe, with validation to ensure the container doesn't
-                    // go offscreen.
-                    val idealY = startY - (size.height / 2f)
-                    val maxY = containerHeightPx - size.height - edgeMarginPx
-                    translationY = idealY.coerceIn(edgeMarginPx, maxY)
-                    alpha = alphaProvider()
-                    val currentScale = scaleProvider()
-                    scaleX = currentScale
-                    scaleY = currentScale
-                }
-                .background(color = MaterialTheme.colorScheme.surfaceBright, shape = CircleShape)
-                .padding(
-                    horizontal = EdgeSwipeDimensions.PillPaddingHorizontal,
-                    vertical = EdgeSwipeDimensions.PillPaddingVertical,
-                ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EdgeSwipeDimensions.PillItemSpacing),
-    ) {
-        val hasTitle = !title.isNullOrEmpty()
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier =
+                modifier
+                    .graphicsLayer {
+                        translationX = translationXProvider()
+                        // Show the indicator in the same vertical position where the user
+                        // started the swipe, with validation to ensure the container doesn't
+                        // go offscreen.
+                        val idealY = startY - (size.height / 2f)
+                        val maxY = containerHeightPx - size.height - edgeMarginPx
+                        translationY = idealY.coerceIn(edgeMarginPx, maxY)
+                        alpha = alphaProvider()
+                        val currentScale = scaleProvider()
+                        scaleX = currentScale
+                        scaleY = currentScale
+                    }
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                        shape = CircleShape,
+                    )
+                    .padding(
+                        horizontal = EdgeSwipeDimensions.PillPaddingHorizontal,
+                        vertical = EdgeSwipeDimensions.PillPaddingVertical,
+                    ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(EdgeSwipeDimensions.PillItemSpacing),
+        ) {
+            val hasTitle = !title.isNullOrEmpty()
 
-        if (!isFromLeft && hasTitle) {
-            IndicatorLabel(title = title!!)
-        }
+            if (!isFromLeft && hasTitle) {
+                IndicatorLabel(title = title!!)
+            }
 
-        ChevronIcon(isFromLeft = isFromLeft)
+            ChevronIcon(isFromLeft = isFromLeft)
 
-        if (isFromLeft && hasTitle) {
-            IndicatorLabel(title = title!!)
+            if (isFromLeft && hasTitle) {
+                IndicatorLabel(title = title!!)
+            }
         }
     }
 }
