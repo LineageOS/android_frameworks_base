@@ -175,9 +175,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                 this::onCommunalShowingChanged);
 
 
-        if (StabilizeHeadsUpGroup.isEnabled()) {
-            pipeline.addOnBeforeRenderListListener(mOnBeforeRenderListListener);
-        }
+        pipeline.addOnBeforeRenderListListener(mOnBeforeRenderListListener);
 
         if (SceneContainerFlag.isEnabled()) {
             mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.transitionValue(
@@ -210,9 +208,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
      */
     @VisibleForTesting
     public void setHeadsUpGroupKeys(Set<String> currentHeadsUpGroupKeys) {
-        if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-            return;
-        }
 
         if (currentHeadsUpGroupKeys == null) {
             currentHeadsUpGroupKeys = new HashSet<>();
@@ -259,9 +254,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                 }
 
                 private boolean isParentHeadsUpGroup(NotificationEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
                     if (entry == null) {
                         return false;
                     }
@@ -279,10 +271,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                         return false;
                     }
 
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     final NotificationEntry summary = groupEntry.getSummary();
                     if (summary == null) {
                         return false;
@@ -295,10 +283,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                  * @return true if the given group entry can be pruned.
                  */
                 private boolean canReorderGroupEntry(GroupEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     return entry != null && mReorderingAllowed && !isHeadsUpGroup(entry);
                 }
 
@@ -308,10 +292,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                  * @return true if the given notification entry can changed.
                  */
                 private boolean canReorderNotificationEntry(NotificationEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     return entry != null && mReorderingAllowed && !isParentHeadsUpGroup(entry);
                 }
 
@@ -331,18 +311,11 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isParentChangeAllowed(@NonNull NotificationEntry entry) {
-                    final boolean isGroupChangeAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isGroupChangeAllowedForEntry =
-                                isEveryChangeAllowed()
-                                        || canReorderNotificationEntry(entry)
-                                        || canMoveForHeadsUp(entry)
-                                        || canFreelyMoveEntry(entry);
-                    } else {
-                        isGroupChangeAllowedForEntry = mReorderingAllowed
-                                || canMoveForHeadsUp(entry)
-                                || canFreelyMoveEntry(entry);
-                    }
+                    final boolean isGroupChangeAllowedForEntry =
+                            isEveryChangeAllowed()
+                                    || canReorderNotificationEntry(entry)
+                                    || canMoveForHeadsUp(entry)
+                                    || canFreelyMoveEntry(entry);
                     mIsSuppressingParentChange |= !isGroupChangeAllowedForEntry;
                     return isGroupChangeAllowedForEntry;
                 }
@@ -357,13 +330,8 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isGroupPruneAllowed(@NonNull GroupEntry entry) {
-                    boolean isGroupPruneAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isGroupPruneAllowedForEntry = isEveryChangeAllowed()
-                                || canReorderGroupEntry(entry);
-                    } else {
-                        isGroupPruneAllowedForEntry = mReorderingAllowed;
-                    }
+                    final boolean isGroupPruneAllowedForEntry = isEveryChangeAllowed()
+                            || canReorderGroupEntry(entry);
 
                     mIsSuppressingParentChange |= !isGroupPruneAllowedForEntry;
                     return isGroupPruneAllowedForEntry;
@@ -371,21 +339,12 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isSectionChangeAllowed(@NonNull NotificationEntry entry) {
-                    final boolean isSectionChangeAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isSectionChangeAllowedForEntry =
-                                isEveryChangeAllowed()
-                                        || canReorderNotificationEntry(entry)
-                                        || canMoveForHeadsUp(entry)
-                                        || mEntriesThatCanChangeSection.containsKey(entry.getKey())
-                                        || canFreelyMoveEntry(entry);
-                    } else {
-                        isSectionChangeAllowedForEntry =
-                                mReorderingAllowed
-                                        || canMoveForHeadsUp(entry)
-                                        || mEntriesThatCanChangeSection.containsKey(entry.getKey())
-                                        || canFreelyMoveEntry(entry);
-                    }
+                    final boolean isSectionChangeAllowedForEntry =
+                            isEveryChangeAllowed()
+                                    || canReorderNotificationEntry(entry)
+                                    || canMoveForHeadsUp(entry)
+                                    || mEntriesThatCanChangeSection.containsKey(entry.getKey())
+                                    || canFreelyMoveEntry(entry);
 
                     if (!isSectionChangeAllowedForEntry) {
                         mEntriesWithSuppressedSectionChange.add(entry.getKey());
@@ -398,27 +357,19 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                     final ListEntry listEntry = entry.asListEntry();
                     final NotificationEntry notificationEntry =
                             listEntry == null ? null : listEntry.getRepresentativeEntry();
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        if (isEveryChangeAllowed()) {
-                            return true;
-                        }
-
-                        return canReorderNotificationEntry(notificationEntry)
-                                || canMoveForHeadsUp(notificationEntry)
-                                || (notificationEntry != null
-                                        && canFreelyMoveEntry(notificationEntry));
-                    } else {
-                        return mReorderingAllowed || canMoveForHeadsUp(notificationEntry);
+                    if (isEveryChangeAllowed()) {
+                        return true;
                     }
+
+                    return canReorderNotificationEntry(notificationEntry)
+                            || canMoveForHeadsUp(notificationEntry)
+                            || (notificationEntry != null
+                                    && canFreelyMoveEntry(notificationEntry));
                 }
 
                 @Override
                 public boolean isEveryChangeAllowed() {
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        return mReorderingAllowed && mHeadsUpGroupKeys.isEmpty();
-                    } else {
-                        return mReorderingAllowed;
-                    }
+                    return mReorderingAllowed && mHeadsUpGroupKeys.isEmpty();
                 }
 
                 @Override
@@ -431,9 +382,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
             new OnBeforeRenderListListener() {
                 @Override
                 public void onBeforeRenderList(List<PipelineEntry> entries) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return;
-                    }
 
                     final Set<String> currentHeadsUpKeys = new HashSet<>();
 
@@ -648,9 +596,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pw.println("isSuppressingPipelineRun: " + mIsSuppressingPipelineRun);
         pw.println("isSuppressingGroupChange: " + mIsSuppressingParentChange);
         pw.println("isSuppressingEntryReorder: " + mIsSuppressingEntryReorder);
-        if (StabilizeHeadsUpGroup.isEnabled()) {
-            pw.println("headsUpGroupKeys: " + mHeadsUpGroupKeys.size());
-        }
+        pw.println("headsUpGroupKeys: " + mHeadsUpGroupKeys.size());
         pw.println("entriesWithSuppressedSectionChange: "
                 + mEntriesWithSuppressedSectionChange.size());
         for (String key : mEntriesWithSuppressedSectionChange) {
