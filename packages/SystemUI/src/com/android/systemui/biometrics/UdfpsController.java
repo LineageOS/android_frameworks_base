@@ -554,7 +554,8 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                 return SESSION_BIOMETRIC_PROMPT;
             case REASON_ENROLL_FIND_SENSOR:
             case REASON_ENROLL_ENROLLING:
-                // TODO(b/255634916): create a reason for enrollment (or an "unknown" reason).
+                // Placeholder bit-shifted value used because StatusBarManager lacks a formal
+                // enrollment session type. See b/255634916 for context.
                 return SESSION_BIOMETRIC_PROMPT << 1;
             default:
                 return -1;
