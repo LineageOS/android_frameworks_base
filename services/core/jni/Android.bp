@@ -157,8 +157,6 @@ cc_defaults {
         "libEGL",
         "libGLESv2",
         "libnetutils",
-        "libhidlbase",
-        "libutils",
         "libhwui",
         "libpsi",
         "libdataloader",
