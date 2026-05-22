@@ -23,6 +23,14 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 
+/** Swipes left from the center of the largest root. */
+fun ComposeTestRule.swipeLeftFromCenter() {
+    this.onLargestRoot().performTouchInput {
+        swipe(start = center, end = centerLeft, durationMillis = 200)
+    }
+    waitForIdle()
+}
+
 /** Swipes down from the top of the largest root. */
 fun ComposeTestRule.swipeDownFromTopCenter() {
     this.onLargestRoot().performTouchInput {
