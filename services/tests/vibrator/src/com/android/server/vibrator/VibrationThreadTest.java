@@ -186,6 +186,58 @@ public class VibrationThreadTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void vibrate_withContextAwareCapability_callsSetVibrationMetadata() throws Exception {
+        when(mManagerHooks.hasManagerCapability(
+                        eq((long) IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION)))
+                .thenReturn(true);
+
+        when(mManagerHooks.setVibrationMetadata(any())).thenReturn(true);
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10, 100);
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        verify(mManagerHooks).setVibrationMetadata(any());
+        verify(mManagerHooks).noteVibratorOn(eq(UID), eq(10L));
+        verifyCallbacksTriggered(vibration, Status.FINISHED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void vibrate_multipleStereo_sendsMultipleMetadataEntries() throws Exception {
+        when(mManagerHooks.hasManagerCapability(
+                        eq((long) IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION)))
+                .thenReturn(true);
+
+        org.mockito.ArgumentCaptor<android.hardware.vibrator.VibrationMetadata[]> captor =
+                org.mockito.ArgumentCaptor.forClass(
+                        android.hardware.vibrator.VibrationMetadata[].class);
+
+        when(mManagerHooks.setVibrationMetadata(captor.capture())).thenReturn(true);
+
+        // Create stereo effect targeting vibrator 1 and 2 with different amplitudes
+        CombinedVibration effect =
+                CombinedVibration.startParallel()
+                        .addVibrator(1, VibrationEffect.createOneShot(10, 100))
+                        .addVibrator(2, VibrationEffect.createOneShot(10, 200))
+                        .combine();
+
+        HalVibration vibration = startThreadAndDispatcher(effect);
+        waitForCompletion();
+
+        verify(mManagerHooks).setVibrationMetadata(any());
+
+        android.hardware.vibrator.VibrationMetadata[] metadata = captor.getValue();
+        assertThat(metadata).isNotNull();
+        assertThat(metadata.length).isEqualTo(2);
+
+        // Ordering in SparseArray is by key (vibratorId), so index 0 is vib 1, index 1 is vib 2
+        assertThat(metadata[0].vibratorMask).isEqualTo(1 << 1);
+        assertThat(metadata[1].vibratorMask).isEqualTo(1 << 2);
+    }
+
+    @Test
     public void vibrate_missingVibrators_ignoresVibration() {
         CombinedVibration effect = CombinedVibration.startParallel()
                 .addVibrator(2, VibrationEffect.get(EFFECT_CLICK))

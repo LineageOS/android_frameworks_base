@@ -520,4 +520,64 @@ public class HalVibratorManagerTest {
         assertThat(mHelper.getHapticGeneratorStreamStopCount()).isEqualTo(1);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void setVibrationMetadata_withCapability_returnsTrue() {
+        mHelper.setCapabilities(IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION);
+        mHelper.setVibratorIds(new int[] {1});
+        HalVibratorManager manager = newInitializedVibratorManager();
+
+        android.hardware.vibrator.VibrationMetadata[] metadata =
+                new android.hardware.vibrator.VibrationMetadata[1];
+        metadata[0] = new android.hardware.vibrator.VibrationMetadata();
+        metadata[0].usage = 1;
+
+        assertThat(manager.setVibrationMetadata(metadata)).isTrue();
+        assertThat(mHelper.getSetVibrationMetadataCount()).isEqualTo(1);
+        assertThat(mHelper.getLastSetVibrationMetadata()).isEqualTo(metadata);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void setVibrationMetadata_withoutCapability_returnsFalse() {
+        mHelper.setVibratorIds(new int[] {1});
+        HalVibratorManager manager = newInitializedVibratorManager();
+
+        android.hardware.vibrator.VibrationMetadata[] metadata =
+                new android.hardware.vibrator.VibrationMetadata[1];
+        metadata[0] = new android.hardware.vibrator.VibrationMetadata();
+
+        assertThat(manager.setVibrationMetadata(metadata)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void setVibrationMetadata_failure_returnsFalse() {
+        mHelper.setCapabilities(IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION);
+        mHelper.setVibratorIds(new int[] {1});
+        mHelper.setSetVibrationMetadataToFail();
+        HalVibratorManager manager = newInitializedVibratorManager();
+
+        android.hardware.vibrator.VibrationMetadata[] metadata =
+                new android.hardware.vibrator.VibrationMetadata[1];
+        metadata[0] = new android.hardware.vibrator.VibrationMetadata();
+
+        assertThat(manager.setVibrationMetadata(metadata)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTEXT_AWARE_VIBRATION)
+    public void setVibrationMetadata_illegalArgument_returnsFalse() {
+        mHelper.setCapabilities(IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION);
+        mHelper.setVibratorIds(new int[] {1});
+        mHelper.setSetVibrationMetadataToIllegalArgument();
+        HalVibratorManager manager = newInitializedVibratorManager();
+
+        android.hardware.vibrator.VibrationMetadata[] metadata =
+                new android.hardware.vibrator.VibrationMetadata[1];
+        metadata[0] = new android.hardware.vibrator.VibrationMetadata();
+
+        assertThat(manager.setVibrationMetadata(metadata)).isFalse();
+    }
+
 }

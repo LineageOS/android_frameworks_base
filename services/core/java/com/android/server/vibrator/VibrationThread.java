@@ -77,6 +77,16 @@ final class VibrationThread extends Thread {
          * all of its cleanup tasks, and the vibrators can now be used for another vibration.
          */
         void onVibrationThreadReleased(long vibrationId);
+
+        /**
+         * Sets the vibration metadata for the vibrator manager.
+         */
+        boolean setVibrationMetadata(android.hardware.vibrator.VibrationMetadata[] metadata);
+
+        /**
+         * Checks if the vibrator manager has a specific capability.
+         */
+        boolean hasManagerCapability(long capability);
     }
 
     private final PowerManager.WakeLock mWakeLock;

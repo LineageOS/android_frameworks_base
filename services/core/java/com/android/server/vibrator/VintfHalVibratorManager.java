@@ -236,6 +236,18 @@ class VintfHalVibratorManager {
         }
 
         @Override
+        public boolean setVibrationMetadata(
+                @NonNull android.hardware.vibrator.VibrationMetadata[] metadata) {
+            if (!hasCapability(IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION)) {
+                Slog.w(TAG, "No capability to set vibration metadata, ignoring request.");
+                return false;
+            }
+            return VintfUtils.runNoThrow(mHalSupplier,
+                    hal -> hal.setVibrationMetadata(metadata),
+                    e -> Slog.e(TAG, "Error setting vibration metadata", e));
+        }
+
+        @Override
         public boolean startSession(long sessionId, @NonNull int[] vibratorIds) {
             if (!hasCapability(IVibratorManager.CAP_START_SESSIONS)) {
                 Slog.w(TAG, "No capability to start sessions, ignoring start session request.");
@@ -574,6 +586,13 @@ class VintfHalVibratorManager {
 
         @Override
         public boolean stopHapticGeneratorStream(long sessionId, int vibratorId) {
+            // Not supported on legacy devices.
+            return false;
+        }
+
+        @Override
+        public boolean setVibrationMetadata(
+                @NonNull android.hardware.vibrator.VibrationMetadata[] metadata) {
             // Not supported on legacy devices.
             return false;
         }

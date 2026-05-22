@@ -99,6 +99,9 @@ interface HalVibratorManager {
     /** Stops a haptic generator stream. */
     boolean stopHapticGeneratorStream(long sessionId, int vibratorId);
 
+    /** Sets the vibration metadata for the vibrator manager. */
+    boolean setVibrationMetadata(@NonNull android.hardware.vibrator.VibrationMetadata[] metadata);
+
     /** Writes information into dumpsys. */
     void dump(IndentingPrintWriter pw);
 }

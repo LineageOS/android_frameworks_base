@@ -45,6 +45,13 @@ interface HalNativeHandler {
     boolean triggerSyncedWithCallback(long vibrationId);
 
     /**
+     * Call {@link IVibratorManager#setVibrationMetadata} with callback.
+     *
+     * @return true if successful, false otherwise.
+     */
+    boolean setVibrationMetadata(android.hardware.vibrator.VibrationMetadata[] metadata);
+
+    /**
      * Call {@link IVibratorManager#startSession} using given session id for callbacks from HAL.
      *
      * <p>This should only be called if HAL has {@link IVibratorManager#CAP_START_SESSIONS}. The
