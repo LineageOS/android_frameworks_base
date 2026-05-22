@@ -92,6 +92,41 @@ public final class ParcelUtils {
     }
 
     /**
+     * Writes a list of integers to the parcel.
+     *
+     * @param list The list to write.
+     * @param out The parcel to write to.
+     * @param flags The parcel flags.
+     * @hide
+     */
+    public static void writeIntList(@NonNull List<Integer> list, @NonNull Parcel out, int flags) {
+        out.writeInt(list.size());
+        for (int element : list) {
+            out.writeInt(element);
+        }
+    }
+
+    /**
+     * Reads a list of integers from the parcel.
+     *
+     * @param in The parcel to read from.
+     * @return An immutable list of integers read from the parcel.
+     * @hide
+     */
+    @NonNull
+    public static List<Integer> readIntList(@NonNull Parcel in) {
+        int size = checkCollectionSize(in.readInt());
+        if (size <= 0) {
+            return Collections.emptyList();
+        }
+        List<Integer> list = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            list.add(in.readInt());
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    /**
      * Same as {@link Parcel#readTypedList} but with recursion depth check and accepts a parceler
      * function to allow additional checks in object parceling.
      *
