@@ -19,9 +19,7 @@ import static android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESS
 import static android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE;
 import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
-import static android.companion.Flags.FLAG_SUPPORT_AI_AGENT;
 import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
-import static android.hardware.biometrics.Flags.FLAG_IDENTITY_CHECK_WATCH;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 
@@ -29,14 +27,11 @@ import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
-import android.annotation.UserIdInt;
-import android.app.KeyguardManager;
 import android.companion.DeviceId;
 import android.content.Context;
 import android.os.Binder;
@@ -542,7 +537,6 @@ public final class AuthenticationPolicyManager {
      * @hide
      */
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void startWatchRangingForIdentityCheck(long authenticationRequestId,
             @NonNull IProximityResultCallback resultCallback, @NonNull Handler handler) {
         try {
@@ -560,7 +554,6 @@ public final class AuthenticationPolicyManager {
      * @hide
      */
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void cancelWatchRangingForRequestId(long authenticationRequestId) {
         try {
             mAuthenticationPolicyService.cancelWatchRangingForRequestId(authenticationRequestId);
@@ -704,7 +697,6 @@ public final class AuthenticationPolicyManager {
      * @hide
      */
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void isWatchRangingAvailable(@NonNull IProximityResultCallback resultCallback) {
         try {
             mAuthenticationPolicyService.isWatchRangingAvailable(resultCallback);

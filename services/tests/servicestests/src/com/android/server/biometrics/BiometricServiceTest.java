@@ -1372,7 +1372,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testDismissedReason_cancelWatchRanging() throws Exception {
         setupAuthForOnly(TYPE_FACE, Authenticators.BIOMETRIC_STRONG);
         invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
@@ -1470,7 +1469,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testCancelBiometricAuthentication_cancelWatchRanging() throws Exception {
         setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
         invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
@@ -1491,7 +1489,7 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_IDENTITY_CHECK_WATCH, Flags.FLAG_IDENTITY_CHECK_TEST_API})
+    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnSuccess()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =
@@ -1522,7 +1520,7 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_IDENTITY_CHECK_WATCH, Flags.FLAG_IDENTITY_CHECK_TEST_API})
+    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnError()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =

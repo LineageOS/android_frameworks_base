@@ -42,7 +42,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.hardware.biometrics.AuthenticationStateListener;
 import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.events.AuthenticationAcquiredInfo;
 import android.hardware.biometrics.events.AuthenticationErrorInfo;
 import android.hardware.biometrics.events.AuthenticationFailedInfo;
@@ -154,10 +153,8 @@ public class AuthenticationPolicyService extends SystemService {
             mSecureLockDeviceService = Objects.requireNonNull(
                     LocalServices.getService(SecureLockDeviceServiceInternal.class));
         }
-        if (Flags.identityCheckWatch()) {
-            mWatchRangingService = Objects.requireNonNull(LocalServices.getService(
-                    WatchRangingServiceInternal.class));
-        }
+        mWatchRangingService = Objects.requireNonNull(LocalServices.getService(
+                WatchRangingServiceInternal.class));
         mAgentAuthService = android.companion.Flags.supportAiAgent() ? Objects.requireNonNull(
                 LocalServices.getService(AgentAuthServiceInternal.class)) : null;
 
