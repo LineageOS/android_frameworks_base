@@ -178,6 +178,10 @@ public final class Choreographer {
     private static final int SKIPPED_FRAME_WARNING_LIMIT = SystemProperties.getInt(
             "debug.choreographer.skipwarning", 30);
 
+    // Enable/disable buffer stuffing recovery.
+    private static final boolean USE_BUFFER_STUFFING_RECOVERY = SystemProperties.getBoolean(
+            "debug.choreographer.use_buffer_stuffing_recovery", true);
+
     private static final int MSG_DO_FRAME = 0;
     private static final int MSG_DO_SCHEDULE_VSYNC = 1;
     private static final int MSG_DO_SCHEDULE_CALLBACK = 2;
@@ -289,6 +293,9 @@ public final class Choreographer {
      * @hide
      */
     public void onWaitForBufferRelease(long durationNanos) {
+        if (!USE_BUFFER_STUFFING_RECOVERY) {
+            return;
+        }
         if (durationNanos > mLastFrameIntervalNanos / 2) {
             mBufferStuffingState.isStuffed.set(true);
         }
@@ -1000,6 +1007,9 @@ public final class Choreographer {
     // Returns an enum for the recovery action that should be taken in doFrame().
     BufferStuffingState.RecoveryAction updateBufferStuffingState(long frameTimeNanos,
             DisplayEventReceiver.VsyncEventData vsyncEventData) {
+        if (!USE_BUFFER_STUFFING_RECOVERY) {
+            return BufferStuffingState.RecoveryAction.NONE;
+        }
         // Multi-recovery allows the app to recover from stuffing multiple times within
         // the same animation. Without multi-recovery, only 1 attempt at recovering from
         // stuffing is attempted when it is first detected in an animation.
