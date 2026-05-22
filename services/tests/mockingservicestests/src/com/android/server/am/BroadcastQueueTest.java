@@ -1671,39 +1671,41 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         final Intent airplane = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
         final BroadcastRecord airplaneRecord = makeBroadcastRecord(airplane, callerApp,
                 List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
-        enqueueBroadcast(airplaneRecord);
-        waitForEvent("dispatch of " + airplane, () ->
-                airplaneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+        try {
+            enqueueBroadcast(airplaneRecord);
+            waitForEvent("dispatch of " + airplane, () ->
+                    airplaneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
 
-        // Kill the process and cleanup while it's handling the broadcast
-        oldApp.killLocked(TAG, ApplicationExitInfo.REASON_OTHER, true);
-        mQueue.onApplicationCleanupLocked(oldApp);
+            // Kill the process and cleanup while it's handling the broadcast
+            oldApp.killLocked(TAG, ApplicationExitInfo.REASON_OTHER, true);
+            mQueue.onApplicationCleanupLocked(oldApp);
 
-        // Enqueue another broadcast to PACKAGE_GREEN, which should trigger a cold start
-        // because the previous process is dead.
-        final Intent timezone = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
-        final BroadcastRecord timezoneRecord = makeBroadcastRecord(timezone, callerApp,
-                List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
-        enqueueBroadcast(timezoneRecord);
-        waitForEvent("dispatch of " + timezone, () ->
-                timezoneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+            // Enqueue another broadcast to PACKAGE_GREEN, which should trigger a cold start
+            // because the previous process is dead.
+            final Intent timezone = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
+            final BroadcastRecord timezoneRecord = makeBroadcastRecord(timezone, callerApp,
+                    List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
+            enqueueBroadcast(timezoneRecord);
+            waitForEvent("dispatch of " + timezone, () ->
+                    timezoneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
 
-        final BroadcastProcessQueue queue = ((BroadcastQueueImpl) mQueue)
-                .getProcessQueue(PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
-        final ProcessRecord newApp = queue.app;
-        assertNotEquals(oldApp, newApp);
-        assertTrue(queue.isActive());
+            final BroadcastProcessQueue queue = ((BroadcastQueueImpl) mQueue)
+                    .getProcessQueue(PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
+            final ProcessRecord newApp = queue.app;
+            assertNotEquals(oldApp, newApp);
+            assertTrue(queue.isActive());
 
-        // Simulate finishReceiver from the dead process
-        assertFalse(mQueue.finishReceiverLocked(oldApp, Activity.RESULT_OK, null, null,
-                false, false));
+            // Simulate finishReceiver from the dead process
+            assertFalse(mQueue.finishReceiverLocked(oldApp, Activity.RESULT_OK, null, null,
+                    false, false));
 
-        // Queue should still be active for the new process
-        assertTrue(queue.isActive());
-        assertNotNull(queue.getActive());
-        verifyScheduleReceiver(newApp, timezone);
-
-        waitForIdle();
+            // Queue should still be active for the new process
+            assertTrue(queue.isActive());
+            assertNotNull(queue.getActive());
+            verifyScheduleReceiver(newApp, timezone);
+        } finally {
+            waitForIdle();
+        }
     }
 
     @Test
