@@ -549,7 +549,7 @@ class DesktopScrimController(
         destinationBounds: Rect,
     ): Boolean {
         if (!willMaximize) return false
-        if (!Flags.enableMaximizeNonResizableInPlace()) return true
+        if (!Flags.desktopScrimNonResizableMaximizeBugfix()) return true
 
         val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return true
         return isMaximizedToStableBoundsEdges(displayLayout, destinationBounds)
