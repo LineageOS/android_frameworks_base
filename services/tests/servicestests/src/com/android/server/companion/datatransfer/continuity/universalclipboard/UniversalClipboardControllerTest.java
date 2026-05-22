@@ -41,6 +41,7 @@ import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
@@ -57,6 +58,7 @@ import java.util.List;
 public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
+    private static final int MAX_CHUNK_COUNT = 2;
 
     private UniversalClipboardController mUniversalClipboardController;
 
@@ -71,6 +73,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         mMockContext,
                         USER_ID,
                         MAX_CHUNK_SIZE,
+                        MAX_CHUNK_COUNT,
                         mMockTaskContinuityMessenger,
                         mMockIClipboard,
                         mMockClipDataTransferManager,
@@ -85,6 +88,37 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData clipData = ClipData.newPlainText("label", text);
 
         mUniversalClipboardController.sendClip(clipData);
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
+    }
+
+    @Test
+    public void testSendClip_clipTooLarge_returnsEarly() throws Exception {
+        mUniversalClipboardController.enable();
+        int associationId = 1;
+        AssociationInfo associationInfo =
+                new AssociationInfo.Builder(associationId, USER_ID, COMPANION_APP_PACKAGE_NAME)
+                        .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD)
+                        .setDisplayName("test device")
+                        .build();
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(associationInfo));
+
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < MAX_CHUNK_SIZE * 3; i++) {
+            longText.append("a");
+        }
+        ClipData clipData = ClipData.newPlainText("label", "text");
+        EncodedClipData encodedClipData =
+                new EncodedClipData.Builder()
+                        .setLabel("label")
+                        .addItem(new EncodedClipDataItem.Builder()
+                                .setText(longText.toString())
+                                .build())
+                        .build();
+        when(mMockClipDataEncoder.encode(eq(clipData))).thenReturn(encodedClipData);
+
+        mUniversalClipboardController.sendClip(clipData);
+
         verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
     }
 

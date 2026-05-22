@@ -50,11 +50,13 @@ public class UniversalClipboardController extends FeatureController {
 
     private final IClipboard mClipboard;
     private final int mMaxChunkSize;
+    private final int mMaxChunkCount;
 
     public UniversalClipboardController(
             @NonNull Context context,
             int userId,
             int maxChunkSize,
+            int maxChunkCount,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             IClipboard clipboard,
             @NonNull ClipDataTransferManager clipDataTransferManager,
@@ -65,6 +67,7 @@ public class UniversalClipboardController extends FeatureController {
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mClipboard = clipboard;
         mMaxChunkSize = maxChunkSize;
+        mMaxChunkCount = maxChunkCount;
     }
 
     public void sendClip(@Nullable ClipData clipData) {
@@ -91,6 +94,12 @@ public class UniversalClipboardController extends FeatureController {
             chunks = Proto.toChunkedBytes(encodedClipData, mMaxChunkSize);
         } catch (IOException e) {
             Slog.e(getTag(), "Failed to encode clip data", e);
+            return;
+        }
+
+        if (chunks.size() > mMaxChunkCount) {
+            Slog.w(getTag(), "Clip size exceeds the maximum chunk count " + mMaxChunkCount
+                    + ". Found " + chunks.size() + " chunks.");
             return;
         }
 
