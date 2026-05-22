@@ -715,6 +715,10 @@ final class ActivityRecord extends WindowToken {
     @NonNull
     final AppCompatController mAppCompatController;
 
+    // The cached value of the override orientation, used only for tracing.
+    private @ActivityInfo.ScreenOrientation int mCachedOverrideOrientation =
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+
     /**
      * Whether the activity is to be displayed. See {@link android.R.attr#windowNoDisplay}.
      */
@@ -7685,6 +7689,11 @@ final class ActivityRecord extends WindowToken {
     @Override
     @ActivityInfo.ScreenOrientation
     protected int getOverrideOrientation() {
+        return mCachedOverrideOrientation = calculateOverrideOrientation();
+    }
+
+    @ActivityInfo.ScreenOrientation
+    private int calculateOverrideOrientation() {
         int candidateOrientation = super.getOverrideOrientation();
         if (isRestrictedFixedOrientation(candidateOrientation)) {
             candidateOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
@@ -9490,7 +9499,9 @@ final class ActivityRecord extends WindowToken {
         proto.write(PROVIDES_MAX_BOUNDS, mProvidesMaxBounds);
         proto.write(ENABLE_RECENTS_SCREENSHOT, mEnableRecentsScreenshot);
         proto.write(LAST_DROP_INPUT_MODE, mLastDropInputMode);
-        proto.write(OVERRIDE_ORIENTATION, getOverrideOrientation());
+        proto.write(OVERRIDE_ORIENTATION, Flags.appCompatPropertiesCaching()
+                ? mCachedOverrideOrientation
+                : getOverrideOrientation());
         proto.write(REQUEST_OPEN_IN_BROWSER_EDUCATION_TIMESTAMP,
                 mRequestOpenInBrowserEducationTimestamp);
 
