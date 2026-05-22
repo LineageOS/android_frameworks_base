@@ -73,7 +73,7 @@ abstract class SwitchBetweenDesktopAndSplitScreen(val rotation: Rotation = Rotat
         primaryApp.enterSplitScreenFromAppHandleMenu(wmHelper, device)
         // Open allApps via keyboard shortcut
         keyEventHelper.press(KEYCODE_META_RIGHT)
-        tapl.allApps.getAppIcon(secondaryApp.appName).launch(secondaryApp.packageName)
+        tapl.allApps.getAppIcon(secondaryApp.appName).launchIntoSplitScreen()
         SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)
         desktopApp.enterDesktopMode(wmHelper, device)
     }
