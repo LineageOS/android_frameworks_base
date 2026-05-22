@@ -29,36 +29,40 @@ data class GestureDetectionParameters(
     val v2: V2Parameters = V2Parameters(),
     val v3TriggerThresholds: V3TriggerThresholds = V3TriggerThresholds(),
 ) {
-    /** Different sensitivity level parameters for the V2 detection algorithm. */
+    /** Default sensitivity level parameters for the V2 detection algorithm. */
     data class V2Parameters(
+        // By default, level 0 requires a large gesture with many very sharp turns (>140 degrees).
         val level0: V2LevelParameters =
             V2LevelParameters(
                 windowSizeMs = 600,
-                maxTurnCosine = -0.5f,
+                maxTurnCosine = -0.75f,
                 minTurnCount = 4,
                 minPathLengthDip = 140,
                 minPeakSpeedDipms = 0.4f,
             ),
+        // By default, level 1 requires a medium gesture with many sharp turns (>120 degrees).
         val level1: V2LevelParameters =
             V2LevelParameters(
                 windowSizeMs = 600,
-                maxTurnCosine = -0.1f,
+                maxTurnCosine = -0.5f,
                 minTurnCount = 4,
                 minPathLengthDip = 100,
                 minPeakSpeedDipms = 0.3f,
             ),
+        // By default, level 2 requires a medium gesture with some sharp turns (>120 degrees).
         val level2: V2LevelParameters =
             V2LevelParameters(
                 windowSizeMs = 600,
-                maxTurnCosine = -0.1f,
+                maxTurnCosine = -0.5f,
                 minTurnCount = 3,
                 minPathLengthDip = 60,
                 minPeakSpeedDipms = 0.2f,
             ),
+        // By default, level 3 requires a medium gesture with a few sharp turns (>120 degrees).
         val level3: V2LevelParameters =
             V2LevelParameters(
                 windowSizeMs = 600,
-                maxTurnCosine = -0.1f,
+                maxTurnCosine = -0.5f,
                 minTurnCount = 2,
                 minPathLengthDip = 20,
                 minPeakSpeedDipms = 0.2f,
