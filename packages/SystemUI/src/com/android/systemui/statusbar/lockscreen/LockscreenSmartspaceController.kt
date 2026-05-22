@@ -572,8 +572,6 @@ constructor(
 
     /** Disconnects the smartspace view from the smartspace service and cleans up any resources. */
     fun disconnect() {
-        disposableHandles.dispose()
-
         if (!smartspaceViews.isEmpty() || !dataListeners.isEmpty()) return
         if (suppressDisconnects) return
 
@@ -608,6 +606,8 @@ constructor(
         }
 
         Log.d(TAG, "Ended smartspace session for lockscreen")
+
+        disposableHandles.dispose()
     }
 
     fun addListener(listener: SmartspaceTargetListener) {
