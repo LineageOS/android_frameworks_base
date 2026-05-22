@@ -3955,6 +3955,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (usingAnimatedBackground()) {
             mForceUnclippedBackground = isAppear;
             if (isAppear) {
+                // At the beginning of the animation, the top and bottom corner radii can be capped
+                // by the clip height since the notification height is too small. We need to prepare
+                // the shader to start with a circular shape by setting the max radius first to
+                // avoid a square shape.
+                mAnimatedNotificationBackground.setRadii(getMaxRadius(), getMaxRadius());
                 mAnimatedNotificationBackground.onAppearAnimationStart(
                         getWidth(), getIntrinsicHeight(), clipSide);
             } else {
