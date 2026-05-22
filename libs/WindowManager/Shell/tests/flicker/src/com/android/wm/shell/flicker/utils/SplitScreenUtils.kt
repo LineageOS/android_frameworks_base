@@ -42,8 +42,6 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import com.android.launcher3.tapl.AllApps
-import com.android.launcher3.tapl.HomeAppIcon
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.ImeAppHelper
 import com.android.server.wm.flicker.helpers.NonResizeableAppHelper
@@ -52,7 +50,6 @@ import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.server.wm.flicker.testapp.ActivityOptions
 import com.android.server.wm.flicker.testapp.ActivityOptions.SplitScreen.Primary
 import org.junit.Assert.assertNotNull
-import org.junit.Assume
 
 object SplitScreenUtils {
     private const val TIMEOUT_MS = 3_000L
@@ -139,7 +136,7 @@ object SplitScreenUtils {
         primaryApp: StandardAppHelper,
         secondaryApp: StandardAppHelper,
     ) {
-        val allApps: AllApps = tapl.workspace.switchToAllApps()
+        val allApps = tapl.workspace.switchToAllApps()
         allApps.getAppIcon(secondaryApp.appName).openMenu().splitScreenMenuItem.click()
         allApps.getAppIcon(primaryApp.appName).launch(primaryApp.packageName)
     }
@@ -335,15 +332,10 @@ object SplitScreenUtils {
 
     fun createShortcutOnHotseatIfNotExist(tapl: LauncherInstrumentation, appName: String) {
         tapl.workspace.deleteAppIcon(tapl.workspace.getHotseatAppIcon(0))
-        val allApps: AllApps = tapl.workspace.switchToAllApps()
+        val allApps = tapl.workspace.switchToAllApps()
         allApps.freeze()
         try {
-            val appIcon = allApps.getAppIcon(appName)
-            Assume.assumeTrue(
-                "Drag and drop to hotseat only supported for HomeAppIcon",
-                appIcon is HomeAppIcon,
-            )
-            (appIcon as HomeAppIcon).dragToHotseat(0)
+            allApps.getAppIcon(appName).dragToHotseat(0)
         } finally {
             allApps.unfreeze()
         }
