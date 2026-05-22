@@ -2464,9 +2464,9 @@ public abstract class VibrationEffect implements Parcelable {
      * <p>The builder automatically starts all effects at 0 amplitude.
      *
      * <p>It is crucial to ensure that the frequency range used in your effect is compatible with
-     * the device's capabilities. The framework will not play any frequencies that fall partially
-     * or completely outside the device's supported range. It will also not attempt to correct or
-     * modify these frequencies.
+     * the device's capabilities. The framework will not play effects containing frequencies that
+     * fall outside the device's supported range. It will also not attempt to correct or modify
+     * these frequencies.
      *
      * <p>Therefore, it is strongly recommended that you design your haptic effects with the
      * device's frequency profile in mind. You can obtain the supported frequency range and other
