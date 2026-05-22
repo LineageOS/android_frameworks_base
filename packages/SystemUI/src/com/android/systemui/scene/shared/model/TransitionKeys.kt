@@ -41,4 +41,9 @@ object TransitionKeys {
 
     /** A scene transition for swiping up to the gone scene. */
     val SwipeUpToGone = TransitionKey("SwipeUpToGone")
+
+    /**
+     * A scene transition that happens on a mouse click or tap event, as opposed to a swipe event.
+     */
+    val ClickTriggeredTransition = TransitionKey("ClickTriggeredTransition")
 }

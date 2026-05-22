@@ -53,6 +53,7 @@ import com.android.systemui.scene.domain.interactor.OnBootTransitionInteractor
 import com.android.systemui.scene.shared.logger.SceneLogger
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.TransitionKeys
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
@@ -323,7 +324,11 @@ constructor(
                 sceneInteractor.transitionState.isIdle()
         ) {
             sceneInteractor.currentOverlaysAsState.forEach {
-                sceneInteractor.hideOverlay(it, "Empty space touch")
+                sceneInteractor.hideOverlay(
+                    it,
+                    "Empty space touch",
+                    transitionKey = TransitionKeys.ClickTriggeredTransition,
+                )
             }
         }
 

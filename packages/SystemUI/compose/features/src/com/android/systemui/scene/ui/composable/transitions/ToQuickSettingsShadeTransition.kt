@@ -46,3 +46,13 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
 }
 
 private val DefaultDuration = 300.milliseconds
+
+fun TransitionBuilder.toQuickSettingsShadeTransition(durationScale: Double = 1.0) {
+    spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
+    fade(QuickSettingsShade.Elements.Panel)
+    fade(QuickSettingsShade.Elements.StatusBar)
+    fade(QuickSettingsShade.Elements.Header)
+    fade(QuickSettingsShade.Elements.Toolbar)
+}
+
+private val DefaultFadeDuration = 100.milliseconds

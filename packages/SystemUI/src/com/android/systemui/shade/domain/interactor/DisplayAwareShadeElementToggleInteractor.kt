@@ -18,6 +18,7 @@ package com.android.systemui.shade.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.TransitionKeys
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.ShadeExpandedStateInteractor.ShadeElement
 import javax.inject.Inject
@@ -63,13 +64,15 @@ constructor(
 
     private fun toggleQuickSettingsShade() {
         shadeInteractor.toggleQuickSettingsShade(
-            loggingReason = "DisplayAwareShadeElementToggleInteractor.toggleQuickSettingsShade"
+            loggingReason = "DisplayAwareShadeElementToggleInteractor.toggleQuickSettingsShade",
+            transitionKey = TransitionKeys.ClickTriggeredTransition,
         )
     }
 
     private fun toggleNotificationsShade() {
         shadeInteractor.toggleNotificationsShade(
-            loggingReason = "DisplayAwareShadeElementToggleInteractor.toggleNotificationsShade"
+            loggingReason = "DisplayAwareShadeElementToggleInteractor.toggleNotificationsShade",
+            transitionKey = TransitionKeys.ClickTriggeredTransition,
         )
     }
 

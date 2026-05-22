@@ -22,9 +22,8 @@ import com.android.systemui.statusbar.quickactions.ui.compose.QuickActions
 import kotlin.time.Duration.Companion.milliseconds
 
 fun TransitionBuilder.toQuickActionsTransition(durationScale: Double = 1.0) {
-    spec = tween(durationMillis = (DefaultDuration * durationScale).inWholeMilliseconds.toInt())
-
+    spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
     fade(QuickActions.Elements.Panel)
 }
 
-private val DefaultDuration = 300.milliseconds
+private val DefaultFadeDuration = 100.milliseconds
