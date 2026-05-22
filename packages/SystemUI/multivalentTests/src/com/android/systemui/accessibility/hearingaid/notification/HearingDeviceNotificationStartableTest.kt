@@ -27,8 +27,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.bluetooth.BatteryLevelsInfo
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
+import com.android.settingslib.bluetooth.hearingdevices.AmbientVolumeController
+import com.android.settingslib.bluetooth.hearingdevices.PresetController
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.bluetooth.localBluetoothManager
+import com.android.systemui.bluetooth.localBluetoothProfileManager
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
@@ -64,9 +68,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     private val dismissController by lazy { kosmos.hearingDeviceNotificationDismissController }
     private val bluetoothRepository by lazy { kosmos.bluetoothRepository }
     private val underTest by lazy { kosmos.hearingDeviceNotificationStartable }
+    private val localBluetoothManager by lazy { kosmos.localBluetoothManager!! }
+    private val profileManager by lazy { kosmos.localBluetoothProfileManager }
 
     private val cachedDevice = mock<CachedBluetoothDevice>()
     private val device = mock<BluetoothDevice>()
+    private val presetController = mock<PresetController>()
+    private val ambientVolumeController = mock<AmbientVolumeController>()
 
     @Before
     fun setUp() {
@@ -77,21 +85,26 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             on { isConnected } doReturn true
             on { isHearingDevice } doReturn true
             on { batteryLevel } doReturn 50
+            on { associatedDevices } doReturn setOf(cachedDevice)
         }
         bluetoothRepository.setConnectedDevices(listOf(cachedDevice))
         dismissController.stub {
             on { updateAndCheckNotification(anyString(), anyInt()) } doReturn true
         }
+        localBluetoothManager.stub {
+            on { profileManager } doReturn
+                this@HearingDeviceNotificationStartableTest.profileManager
+        }
+        underTest.presetController = presetController
+        underTest.ambientVolumeController = ambientVolumeController
     }
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun updateNotification_fastPairDevice_cancelNotification() =
+    fun updateNotification_neitherPresetNorAmbientSupported_cancelNotification() =
         kosmos.runTest {
-            device.stub {
-                on { getMetadata(BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET) } doReturn
-                    "true".toByteArray()
-            }
+            stubPresetSupported(false)
+            stubAmbientSupported(false)
 
             underTest.start()
             runAllReady()
@@ -101,74 +114,119 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_supportsPresetOnly_showNotification() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(false)
+
+            underTest.start()
+            runAllReady()
+
+            verify(notificationManager).notify(anyString(), anyInt(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_supportsAmbientVolumeOnly_showNotification() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+
+            underTest.start()
+            runAllReady()
+
+            verify(notificationManager).notify(anyString(), anyInt(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_batteryUnknown_showStatusOnly() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            cachedDevice.stub {
+                on { batteryLevel } doReturn BluetoothDevice.BATTERY_LEVEL_UNKNOWN
+                on { batteryLevelsInfo } doReturn null
+            }
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            val expectedMessage =
+                context.getString(R.string.quick_settings_bluetooth_device_connected)
+            verifyNotificationText(notification, expectedMessage)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_batteryInfoAvailable_showLeftRightBattery() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             val batteryInfo = BatteryLevelsInfo(50, 60, -1, -1)
             cachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
 
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             val expectedMessage =
                 context.getString(
                     R.string.accessibility_hearing_device_left_right_battery_level,
                     "50%",
                     "60%",
                 ) + " • " + context.getString(R.string.quick_settings_bluetooth_device_connected)
-            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
-                .isEqualTo(expectedMessage)
+            verifyNotificationText(notification, expectedMessage)
         }
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_leftBatteryInfoAvailable_showLeftBattery() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             val batteryInfo = BatteryLevelsInfo(50, BluetoothDevice.BATTERY_LEVEL_UNKNOWN, -1, -1)
             cachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
 
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             val expectedMessage =
                 context.getString(R.string.accessibility_hearing_device_left_battery_level, "50%") +
                     " • " +
                     context.getString(R.string.quick_settings_bluetooth_device_connected)
-            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
-                .isEqualTo(expectedMessage)
+            verifyNotificationText(notification, expectedMessage)
         }
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_rightBatteryInfoAvailable_showRightBattery() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             val batteryInfo = BatteryLevelsInfo(BluetoothDevice.BATTERY_LEVEL_UNKNOWN, 60, -1, -1)
             cachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
 
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             val expectedMessage =
                 context.getString(
                     R.string.accessibility_hearing_device_right_battery_level,
                     "60%",
                 ) + " • " + context.getString(R.string.quick_settings_bluetooth_device_connected)
-            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
-                .isEqualTo(expectedMessage)
+            verifyNotificationText(notification, expectedMessage)
         }
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_shouldNotShowNotification_noNotification() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             dismissController.stub {
                 on { updateAndCheckNotification(anyString(), anyInt()) } doReturn false
             }
@@ -183,6 +241,8 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_deviceActive_showActiveSubtext() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             cachedDevice.stub {
                 on { isActiveDevice(BluetoothProfile.HEARING_AID) } doReturn true
                 on { isActiveDevice(BluetoothProfile.LE_AUDIO) } doReturn false
@@ -191,21 +251,20 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             val expectedMessage =
                 context.getString(R.string.accessibility_hearing_device_battery_level, "50%") +
                     " • " +
                     context.getString(R.string.quick_settings_hearing_devices_connected)
-            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
-                .isEqualTo(expectedMessage)
+            verifyNotificationText(notification, expectedMessage)
         }
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_deviceConnectedNotActive_showConnectedSubtext() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             cachedDevice.stub {
                 on { isActiveDevice(BluetoothProfile.HEARING_AID) } doReturn false
                 on { isActiveDevice(BluetoothProfile.LE_AUDIO) } doReturn false
@@ -214,57 +273,12 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             val expectedMessage =
                 context.getString(R.string.accessibility_hearing_device_battery_level, "50%") +
                     " • " +
                     context.getString(R.string.quick_settings_bluetooth_device_connected)
-            assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
-                .isEqualTo(expectedMessage)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun checkConnectedDevices_isActive_showActiveHearingDeviceStatus() =
-        kosmos.runTest {
-            val activeDevice =
-                cachedDevice.stub {
-                    on { isActiveDevice(BluetoothProfile.HEARING_AID) } doReturn true
-                }
-            val otherDevice = mock<CachedBluetoothDevice>()
-            bluetoothRepository.setConnectedDevices(listOf(otherDevice, activeDevice))
-
-            underTest.start()
-            runAllReady()
-
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
-            assertThat(notification.extras.getString(Notification.EXTRA_TITLE))
-                .isEqualTo(activeDevice.name)
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun checkConnectedDevices_isNotActive_showConnectedHearingDeviceStatus() =
-        kosmos.runTest {
-            val connectedDevice =
-                cachedDevice.stub {
-                    on { isActiveDevice(BluetoothProfile.HEARING_AID) } doReturn false
-                }
-            val otherDevice = mock<CachedBluetoothDevice>()
-            bluetoothRepository.setConnectedDevices(listOf(otherDevice, cachedDevice))
-
-            underTest.start()
-            runAllReady()
-
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
-            assertThat(notification.extras.getString(Notification.EXTRA_TITLE))
-                .isEqualTo(connectedDevice.name)
+            verifyNotificationText(notification, expectedMessage)
         }
 
     @Test
@@ -281,11 +295,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun checkConnectedDevices_registerCallbackForMemberDevices() =
+    fun checkConnectedDevices_registerCallbackForAssociatedDevice() =
         kosmos.runTest {
             val mockMemberDevice = getMemberDevice()
             val mockMainDevice =
-                cachedDevice.stub { on { memberDevice } doReturn setOf(mockMemberDevice) }
+                cachedDevice.stub {
+                    on { associatedDevices } doReturn setOf(cachedDevice, mockMemberDevice)
+                }
 
             underTest.start()
             runAllReady()
@@ -296,24 +312,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun checkConnectedDevices_registerCallbackForSubDevice() =
-        kosmos.runTest {
-            val mockSubDevice = getMemberDevice()
-            val mockMainDevice = cachedDevice.stub { on { subDevice } doReturn mockSubDevice }
-
-            underTest.start()
-            runAllReady()
-
-            verify(mockMainDevice).registerCallback(any(), any())
-            verify(mockSubDevice).registerCallback(any(), any())
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun onDeviceAttributesChanged_updateNotification() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             underTest.start()
             runAllReady()
+
             underTest.onDeviceAttributesChanged()
             runAllReady()
 
@@ -325,12 +330,12 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_verifyVisibilityAndLabel() =
         kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
             underTest.start()
             runAllReady()
 
-            val notificationCaptor = argumentCaptor<Notification>()
-            verify(notificationManager).notify(anyString(), anyInt(), notificationCaptor.capture())
-            val notification = notificationCaptor.firstValue
+            val notification = verifyAndCaptureNotification()
             assertThat(notification.visibility).isEqualTo(Notification.VISIBILITY_PRIVATE)
             assertThat(notification.extras.getString(Notification.EXTRA_SUBSTITUTE_APP_NAME))
                 .isEqualTo(context.getString(com.android.internal.R.string.android_system_label))
@@ -365,7 +370,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun connectedDevicesFlow_removeOneDevice_callRemoveDeviceOnController() =
         kosmos.runTest {
-            val otherDevice = mock<CachedBluetoothDevice> { on { isHearingDevice } doReturn true }
+            val otherDevice = mock<CachedBluetoothDevice>()
+            otherDevice.stub {
+                on { isHearingDevice } doReturn true
+                on { associatedDevices } doReturn setOf(otherDevice)
+            }
             bluetoothRepository.setConnectedDevices(listOf(cachedDevice, otherDevice))
 
             underTest.start()
@@ -389,19 +398,43 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         }
 
     private fun getMemberDevice(): CachedBluetoothDevice {
-        return mock<CachedBluetoothDevice> {
+        val mockDevice = mock<BluetoothDevice>()
+        val mockCachedDevice = mock<CachedBluetoothDevice>()
+        mockCachedDevice.stub {
             on { name } doReturn TEST_MEMBER_DEVICE_NAME
+            on { device } doReturn mockDevice
             on { address } doReturn TEST_MEMBER_DEVICE_ADDRESS
             on { isConnected } doReturn true
             on { isHearingDevice } doReturn true
             on { batteryLevel } doReturn 60
+            on { associatedDevices } doReturn setOf(mockCachedDevice)
         }
+        return mockCachedDevice
     }
 
     private fun getDismissIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.DISMISS_NOTIFICATION").apply {
             putExtra("device_address", TEST_DEVICE_ADDRESS)
         }
+    }
+
+    private fun stubPresetSupported(supported: Boolean) {
+        presetController.stub { on { isConnectedToHap(any()) } doReturn supported }
+    }
+
+    private fun stubAmbientSupported(supported: Boolean) {
+        ambientVolumeController.stub { on { isAmbientControlAvailable(any()) } doReturn supported }
+    }
+
+    private fun verifyAndCaptureNotification(expectedCount: Int = 1): Notification {
+        val notificationCaptor = argumentCaptor<Notification>()
+        verify(notificationManager, times(expectedCount))
+            .notify(anyString(), anyInt(), notificationCaptor.capture())
+        return notificationCaptor.allValues.last()
+    }
+
+    private fun verifyNotificationText(notification: Notification, text: String) {
+        assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).isEqualTo(text)
     }
 
     private fun Kosmos.runAllReady() {

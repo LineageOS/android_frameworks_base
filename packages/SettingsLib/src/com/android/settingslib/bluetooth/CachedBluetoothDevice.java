@@ -2528,6 +2528,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     /**
+     * Returns a set containing this device, its sub-device, and all of its CSIP member devices.
+     */
+    public Set<CachedBluetoothDevice> getAssociatedDevices() {
+        return Stream.concat(Stream.of(this, mSubDevice), mMemberDevices.stream())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    /**
      * @return a set of member devices that are in the same coordinated set with this device.
      */
     public Set<CachedBluetoothDevice> getMemberDevice() {

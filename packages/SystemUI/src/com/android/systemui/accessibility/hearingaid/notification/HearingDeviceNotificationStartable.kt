@@ -29,9 +29,12 @@ import android.os.Bundle
 import android.os.UserHandle
 import android.util.Log
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import com.android.settingslib.Utils
-import com.android.settingslib.bluetooth.BluetoothUtils
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
+import com.android.settingslib.bluetooth.LocalBluetoothManager
+import com.android.settingslib.bluetooth.hearingdevices.AmbientVolumeController
+import com.android.settingslib.bluetooth.hearingdevices.PresetController
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -59,9 +62,14 @@ constructor(
     private val dismissController: HearingDeviceNotificationDismissController,
     @Main private val mainExecutor: Executor,
     @Application private val applicationScope: CoroutineScope,
+    private val localBluetoothManager: LocalBluetoothManager?,
 ) : CoreStartable, CachedBluetoothDevice.Callback {
 
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
+
+    @VisibleForTesting var presetController: PresetController? = null
+
+    @VisibleForTesting var ambientVolumeController: AmbientVolumeController? = null
 
     override fun start() {
         if (!Flags.hearingDeviceControlNotification()) {
@@ -69,6 +77,14 @@ constructor(
             return
         }
         createNotificationChannel()
+        localBluetoothManager?.let { manager ->
+            if (presetController == null) {
+                presetController = PresetController(manager.profileManager, null)
+            }
+            if (ambientVolumeController == null) {
+                ambientVolumeController = AmbientVolumeController(manager.profileManager, null)
+            }
+        }
 
         applicationScope.launch {
             val dismissalFlow =
@@ -120,11 +136,7 @@ constructor(
     }
 
     private fun updateTrackedDevices(targetDevice: CachedBluetoothDevice) {
-        val currentDevices = buildSet {
-            add(targetDevice)
-            targetDevice.subDevice?.let { add(it) }
-            addAll(targetDevice.memberDevice)
-        }
+        val currentDevices = targetDevice.associatedDevices.filter { it.isConnected }.toSet()
         val devicesToRemove = trackedDevices - currentDevices
         val devicesToAdd = currentDevices - trackedDevices
         devicesToRemove.forEach { device ->
@@ -146,7 +158,7 @@ constructor(
 
     private fun updateNotification(device: CachedBluetoothDevice) {
         if (
-            isValidHearingDevice(device) &&
+            isValidForNotification(device) &&
                 dismissController.updateAndCheckNotification(device.address, device.batteryLevel)
         ) {
             postNotification(device)
@@ -155,10 +167,16 @@ constructor(
         }
     }
 
-    private fun isValidHearingDevice(device: CachedBluetoothDevice): Boolean {
-        return device.isConnected &&
-            device.batteryLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN &&
-            !isFastPairDevice(device)
+    private fun isValidForNotification(device: CachedBluetoothDevice): Boolean {
+        val supportsPreset =
+            presetController?.let { controller ->
+                trackedDevices.any { controller.isConnectedToHap(it.device) }
+            } ?: false
+        val supportsAmbient =
+            ambientVolumeController?.let { controller ->
+                trackedDevices.any { controller.isAmbientControlAvailable(it.device) }
+            } ?: false
+        return device.isConnected && (supportsPreset || supportsAmbient)
     }
 
     private fun postNotification(device: CachedBluetoothDevice) {
@@ -295,10 +313,15 @@ constructor(
         }
 
         // Fallback to single battery level if no valid left/right levels
-        return context.getString(
-            R.string.accessibility_hearing_device_battery_level,
-            Utils.formatPercentage(device.batteryLevel),
-        )
+        val batteryLevel = device.batteryLevel
+        return if (batteryLevel == BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+            ""
+        } else {
+            context.getString(
+                R.string.accessibility_hearing_device_battery_level,
+                Utils.formatPercentage(batteryLevel),
+            )
+        }
     }
 
     private fun getStatusMessage(device: CachedBluetoothDevice): String {
@@ -310,13 +333,6 @@ constructor(
         } else {
             context.getString(R.string.quick_settings_bluetooth_device_connected)
         }
-    }
-
-    private fun isFastPairDevice(device: CachedBluetoothDevice): Boolean {
-        return BluetoothUtils.getBooleanMetaData(
-            device.device,
-            BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET,
-        )
     }
 
     companion object {
