@@ -39,9 +39,9 @@ import java.util.Objects;
  *                 .setOperands(
  *                     Arrays.asList(
  *                         Operand.key(Constants.CONTACT_DISPLAY_NAME),
- *                         Operand.constant(Feature.stringFeature(Arrays.asList("keyword")))))
+ *                         Operand.constant(Feature.stringFeature("keyword"))))
  *                 .build())
- *         .setDefaultValue(Feature.booleanFeature(Arrays.asList(false)))
+ *         .setDefaultFeature(Feature.booleanFeature(false))
  *         .build();
  * </pre>
  *
@@ -52,11 +52,11 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class FeatureSpec implements Parcelable {
     @NonNull private final Expression mFormula;
-    @Nullable private final Feature mDefaultValue;
+    @Nullable private final Feature mDefaultFeature;
 
     private FeatureSpec(@NonNull Builder builder) {
         mFormula = builder.mFormula;
-        mDefaultValue = builder.mDefaultValue;
+        mDefaultFeature = builder.mDefaultFeature;
     }
 
     /**
@@ -70,7 +70,7 @@ public final class FeatureSpec implements Parcelable {
         depth = ParcelUtils.checkRecursionDepth(depth);
         Expression formula = ParcelUtils.readTypedObject(in, depth, Expression::new);
         mFormula = checkNotNull(formula, "formula cannot be null");
-        mDefaultValue = in.readTypedObject(Feature.CREATOR);
+        mDefaultFeature = in.readTypedObject(Feature.CREATOR);
     }
 
     /** Returns the formula for calculating the feature. */
@@ -84,8 +84,8 @@ public final class FeatureSpec implements Parcelable {
      * is absent, e.g. the base features it's derived from are absent.
      */
     @Nullable
-    public Feature getDefaultValue() {
-        return mDefaultValue;
+    public Feature getDefaultFeature() {
+        return mDefaultFeature;
     }
 
     @Override
@@ -95,14 +95,14 @@ public final class FeatureSpec implements Parcelable {
         }
         if (o != null && o instanceof FeatureSpec other) {
             return Objects.equals(mFormula, other.mFormula)
-                    && Objects.equals(mDefaultValue, other.mDefaultValue);
+                    && Objects.equals(mDefaultFeature, other.mDefaultFeature);
         }
         return false;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mFormula, mDefaultValue);
+        return Objects.hash(mFormula, mDefaultFeature);
     }
 
     @Override
@@ -113,7 +113,7 @@ public final class FeatureSpec implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mFormula, flags);
-        dest.writeTypedObject(mDefaultValue, flags);
+        dest.writeTypedObject(mDefaultFeature, flags);
     }
 
     @NonNull
@@ -135,7 +135,7 @@ public final class FeatureSpec implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
         @NonNull private final Expression mFormula;
-        @Nullable private Feature mDefaultValue = null;
+        @Nullable private Feature mDefaultFeature = null;
 
         /**
          * Constructs a new {@link Builder} with the given formula.
@@ -149,12 +149,12 @@ public final class FeatureSpec implements Parcelable {
         /**
          * Sets the default value for the feature.
          *
-         * @param defaultValue The default value for the feature.
+         * @param defaultFeature The default value for the feature.
          * @return The {@link Builder} for chaining.
          */
         @NonNull
-        public Builder setDefaultValue(@Nullable Feature defaultValue) {
-            mDefaultValue = defaultValue;
+        public Builder setDefaultFeature(@Nullable Feature defaultFeature) {
+            mDefaultFeature = defaultFeature;
             return this;
         }
 
