@@ -119,6 +119,7 @@ final class ActivityManagerConstants extends ContentObserver {
     static final String KEY_SERVICE_RESTART_DURATION = "service_restart_duration";
     static final String KEY_SERVICE_RESET_RUN_DURATION = "service_reset_run_duration";
     static final String KEY_SERVICE_RESTART_DURATION_FACTOR = "service_restart_duration_factor";
+    static final String KEY_SERVICE_RESTART_DURATION_JITTER = "service_restart_duration_jitter";
     static final String KEY_SERVICE_MIN_RESTART_TIME_BETWEEN = "service_min_restart_time_between";
     static final String KEY_MAX_SERVICE_INACTIVITY = "service_max_inactivity";
     static final String KEY_BG_START_TIMEOUT = "service_bg_start_timeout";
@@ -217,6 +218,7 @@ final class ActivityManagerConstants extends ContentObserver {
     private static final long DEFAULT_SERVICE_RESTART_DURATION = 1*1000;
     private static final long DEFAULT_SERVICE_RESET_RUN_DURATION = 60*1000;
     private static final int DEFAULT_SERVICE_RESTART_DURATION_FACTOR = 4;
+    private static final int DEFAULT_SERVICE_RESTART_DURATION_JITTER = 500;
     private static final long DEFAULT_SERVICE_MIN_RESTART_TIME_BETWEEN = 10*1000;
     private static final long DEFAULT_MAX_SERVICE_INACTIVITY = 30*60*1000;
     private static final long DEFAULT_BG_START_TIMEOUT = 15*1000;
@@ -576,6 +578,9 @@ final class ActivityManagerConstants extends ContentObserver {
     // Multiplying factor to increase restart duration time by, for each time
     // a service is killed before it has run for SERVICE_RESET_RUN_DURATION.
     public int SERVICE_RESTART_DURATION_FACTOR = DEFAULT_SERVICE_RESTART_DURATION_FACTOR;
+
+    // A random jitter in milliseconds to apply to the restart delay to prevent thundering herd
+    public int SERVICE_RESTART_DURATION_JITTER = DEFAULT_SERVICE_RESTART_DURATION_JITTER;
 
     // The minimum amount of time between restarting services that we allow.
     // That is, when multiple services are restarting, we won't allow each
@@ -1632,6 +1637,8 @@ final class ActivityManagerConstants extends ContentObserver {
                     DEFAULT_SERVICE_RESET_RUN_DURATION);
             SERVICE_RESTART_DURATION_FACTOR = mParser.getInt(KEY_SERVICE_RESTART_DURATION_FACTOR,
                     DEFAULT_SERVICE_RESTART_DURATION_FACTOR);
+            SERVICE_RESTART_DURATION_JITTER = mParser.getInt(KEY_SERVICE_RESTART_DURATION_JITTER,
+                    DEFAULT_SERVICE_RESTART_DURATION_JITTER);
             SERVICE_MIN_RESTART_TIME_BETWEEN = mParser.getLong(KEY_SERVICE_MIN_RESTART_TIME_BETWEEN,
                     DEFAULT_SERVICE_MIN_RESTART_TIME_BETWEEN);
             mMaxServiceInactivity = mParser.getLong(KEY_MAX_SERVICE_INACTIVITY,
@@ -2428,6 +2435,8 @@ final class ActivityManagerConstants extends ContentObserver {
         pw.println(SERVICE_RESET_RUN_DURATION);
         pw.print("  "); pw.print(KEY_SERVICE_RESTART_DURATION_FACTOR); pw.print("=");
         pw.println(SERVICE_RESTART_DURATION_FACTOR);
+        pw.print("  "); pw.print(KEY_SERVICE_RESTART_DURATION_JITTER); pw.print("=");
+        pw.println(SERVICE_RESTART_DURATION_JITTER);
         pw.print("  "); pw.print(KEY_SERVICE_MIN_RESTART_TIME_BETWEEN); pw.print("=");
         pw.println(SERVICE_MIN_RESTART_TIME_BETWEEN);
         pw.print("  "); pw.print(KEY_MAX_SERVICE_INACTIVITY); pw.print("=");

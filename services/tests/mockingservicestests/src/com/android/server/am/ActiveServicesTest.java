@@ -23,6 +23,7 @@ import static com.android.internal.app.procstats.ProcessStats.ADJ_MEM_FACTOR_NOR
 import static com.android.internal.util.FrameworkStatsLog.FOREGROUND_SERVICE_STATE_CHANGED__FGS_NOTIFICATION_PERMISSION_STATE__FGS_NOTIFICATION_PERMISSION_DECLARED_AND_GRANTED;
 import static com.android.internal.util.FrameworkStatsLog.FOREGROUND_SERVICE_STATE_CHANGED__FGS_NOTIFICATION_PERMISSION_STATE__FGS_NOTIFICATION_PERMISSION_DECLARED_BUT_DENIED;
 import static com.android.internal.util.FrameworkStatsLog.FOREGROUND_SERVICE_STATE_CHANGED__FGS_NOTIFICATION_PERMISSION_STATE__FGS_NOTIFICATION_PERMISSION_NOT_DECLARED;
+import static com.android.server.am.Flags.FLAG_RANDOMIZE_AM_RESTART_DELAY;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -60,16 +61,20 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.service.voice.HotwordDetectionService;
 import android.service.voice.VisualQueryDetectionService;
 import android.service.wearable.WearableSensingService;
 import android.util.ArraySet;
+import android.util.SparseArray;
 import android.webkit.WebViewZygote;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -103,6 +108,9 @@ public final class ActiveServicesTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .setStrictness(Strictness.LENIENT)
             .mockStatic(CompatChanges.class)
@@ -120,6 +128,9 @@ public final class ActiveServicesTest {
     private static final String ISOLATED_PROCESS_INSTANCE_NAME = "pool";
     private static final String SHARED_ISOLATED_PROCESS_NAME =
             PACKAGE_NAME_1 + ":ishared:" + ISOLATED_PROCESS_INSTANCE_NAME;
+
+    private static final int TEST_SERVICE_RESTART_DURATION_JITTER = 10000;
+    private static final long TEST_SERVICE_RESTART_DURATION = 1000L;
 
     private static final long DEFAULT_SERVICE_MIN_RESTART_TIME_BETWEEN = 10 * 1000;
     private static final long[] DEFAULT_EXTRA_SERVICE_RESTART_DELAY_ON_MEM_PRESSURE = {
@@ -717,6 +728,76 @@ public final class ActiveServicesTest {
                 .isEqualTo(HostingRecord.HOSTING_TYPE_BOUND_SERVICE);
     }
 
+    private ServiceRecord setupServiceRecordForRestart() {
+        mService.mConstants.SERVICE_RESTART_DURATION_JITTER = TEST_SERVICE_RESTART_DURATION_JITTER;
+        mService.mConstants.SERVICE_RESTART_DURATION = TEST_SERVICE_RESTART_DURATION;
+        mService.mConstants.SERVICE_RESTART_DURATION_FACTOR = 4;
+
+        mService.mAtmInternal = mock(com.android.server.wm.ActivityTaskManagerInternal.class);
+        when(mService.mAtmInternal.isShuttingDown()).thenReturn(false);
+
+        final ServiceRecord r = createServiceRecord();
+
+        when(r.isStartRequested()).thenReturn(true);
+        when(r.canStopIfKilled(anyBoolean())).thenReturn(false);
+        r.restartCount = 0;
+        r.restartDelay = 0;
+
+        mActiveServices.mRandom = mock(java.util.Random.class);
+
+        SparseArray<ActiveServices.ServiceMap> mServiceMap = new SparseArray<>();
+
+        setMockHandlerOnAms();
+
+        ActiveServices.ServiceMap smap =
+                mActiveServices.new ServiceMap(mService.mHandler.getLooper(), r.userId);
+        smap.mServicesByInstanceName.put(r.instanceName, r);
+        mServiceMap.put(r.userId, smap);
+        setFieldValue(ActiveServices.class, mActiveServices, "mServiceMap", mServiceMap);
+
+        ProcessStatsService processStats = mock(ProcessStatsService.class);
+        setFieldValue(ProcessStatsService.class, processStats, "mLock", new Object());
+        setFieldValue(ActivityManagerService.class, mService, "mProcessStats", processStats);
+
+        return r;
+    }
+
+    // We suppress DirectInvocationOnMock because scheduleServiceRestartLocked is explicitly
+    // configured to call the real method via doCallRealMethod() in the test setup.
+    @SuppressWarnings({"GuardedBy", "DirectInvocationOnMock"})
+    @Test
+    @EnableFlags(FLAG_RANDOMIZE_AM_RESTART_DELAY)
+    public void testScheduleServiceRestart_randomizeDelay_minOffset() throws Exception {
+        prepareTestRescheduleServiceRestarts();
+        final ServiceRecord r = setupServiceRecordForRestart();
+
+        // Test minimum offset: nextInt returns 0
+        when(mActiveServices.mRandom.nextInt(anyInt())).thenReturn(0);
+        mActiveServices.scheduleServiceRestartLocked(r, false);
+
+        // actualDelay = restartDelay (1000) + 0 = 1000
+        assertThat(r.restartDelay).isEqualTo(TEST_SERVICE_RESTART_DURATION);
+    }
+
+    // We suppress DirectInvocationOnMock because scheduleServiceRestartLocked is explicitly
+    // configured to call the real method via doCallRealMethod() in the test setup.
+    @SuppressWarnings({"GuardedBy", "DirectInvocationOnMock"})
+    @Test
+    @EnableFlags(FLAG_RANDOMIZE_AM_RESTART_DELAY)
+    public void testScheduleServiceRestart_randomizeDelay_maxOffset() throws Exception {
+        prepareTestRescheduleServiceRestarts();
+        final ServiceRecord r = setupServiceRecordForRestart();
+
+        // Test maximum offset: nextInt returns jitter (10000)
+        when(mActiveServices.mRandom.nextInt(anyInt()))
+                .thenReturn(TEST_SERVICE_RESTART_DURATION_JITTER);
+        mActiveServices.scheduleServiceRestartLocked(r, false);
+
+        // actualDelay = restartDelay (1000) + 10000 = 11000
+        assertThat(r.restartDelay).isEqualTo(TEST_SERVICE_RESTART_DURATION
+                + TEST_SERVICE_RESTART_DURATION_JITTER);
+    }
+
     @Test
     public void testBringUpServiceLocked_restartedService() throws Exception {
         prepareTestRescheduleServiceRestarts();
@@ -959,10 +1040,12 @@ public final class ActiveServicesTest {
                             ((Runnable) invocation.getArgument(0)).run();
                             return true;
                         });
+        when(mockHandler.getLooper()).thenReturn(Looper.getMainLooper());
 
         setFieldValue(ActivityManagerService.class, mService, "mHandler", mockHandler);
     }
 
+    @SuppressWarnings("GuardedBy")
     private void prepareTestRescheduleServiceRestarts() {
         mService.mConstants = mock(ActivityManagerConstants.class);
         mService.mConstants.mEnableExtraServiceRestartDelayOnMemPressure = true;
@@ -998,6 +1081,12 @@ public final class ActiveServicesTest {
                 .when(mActiveServices)
                 .rescheduleServiceRestartIfPossibleLocked(
                         anyLong(), anyLong(), any(String.class), anyLong());
+        doCallRealMethod()
+                .when(mActiveServices)
+                .isServiceRestartBackoffEnabledLocked(anyString());
+        doCallRealMethod()
+                .when(mActiveServices)
+                .scheduleServiceRestartLocked(any(), anyBoolean());
         doCallRealMethod()
                 .when(mActiveServices)
                 .performRescheduleServiceRestartOnMemoryPressureLocked(
@@ -1389,6 +1478,8 @@ public final class ActiveServicesTest {
         setFieldValue(ServiceRecord.class, r, "intent", new Intent.FilterComparison(new Intent()));
         setFieldValue(ServiceRecord.class, r, "mRecentCallingPackage", PACKAGE_NAME_1);
         setFieldValue(ServiceRecord.class, r, "pendingStarts",
+                new ArrayList<ServiceRecord.StartItem>());
+        setFieldValue(ServiceRecord.class, r, "deliveredStarts",
                 new ArrayList<ServiceRecord.StartItem>());
 
         ServiceInfo si = new ServiceInfo();
