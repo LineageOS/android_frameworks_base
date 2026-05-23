@@ -228,3 +228,38 @@ class MainOtherMainDependencyRule(ModuleRule):
 class DaggerNameRule(ModuleNameRule):
     def __init__(self, expected_dagger_name):
         super().__init__(expected_dagger_name, "Dagger")
+
+
+class AllowedPropertiesRule(ModuleRule):
+    """Ensures that only properties with the given names are present in the module."""
+    def __init__(self, allowed_properties=None, additional_properties=None):
+        self.allowed_properties = allowed_properties
+        self.additional_properties = additional_properties
+
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
+        allowed = self.allowed_properties
+        if allowed is None:
+            allowed = [
+                "defaults",
+                "libs",
+                "manifest",
+                "name",
+                "package_name",
+                "resource_dirs",
+                "static_libs",
+            ]
+        else:
+            allowed = list(allowed)
+
+        if self.additional_properties is not None:
+            allowed.extend(self.additional_properties)
+
+        allowed_set = set(allowed)
+        for item in module:
+            if isinstance(item, bp.parser.Property):
+                prop_name = item.name.value
+                if prop_name not in allowed_set:
+                    lint_collector.add_error(result_factory(
+                        f"Property '{prop_name}' is not allowed"
+                    ))
+

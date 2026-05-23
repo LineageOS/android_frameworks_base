@@ -6,7 +6,7 @@ from ..lint_rules import (
     AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
-    DaggerNameRule
+    DaggerNameRule, AllowedPropertiesRule
 )
 from bp.parser import EndComment, Module, Property, String, List
 
@@ -273,6 +273,75 @@ class TestLintRules(unittest.TestCase):
         module = Module("java_library", [Property("name", String("wrong_dagger"))])
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
+
+    def test_AllowedPropertiesRule_passes(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name", "srcs", "libs"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("srcs", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_fails(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name", "srcs"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("srcs", List([])),
+            Property("not_allowed", String("oops")),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+        self.assertIn("not_allowed", self.collector.errors[0].msg)
+
+    def test_AllowedPropertiesRule_default_list_passes(self):
+        rule = AllowedPropertiesRule()
+        module = Module("java_library", [
+            Property("defaults", List([])),
+            Property("libs", List([])),
+            Property("manifest", String("AndroidManifest.xml")),
+            Property("name", String("foo")),
+            Property("package_name", String("com.android")),
+            Property("resource_dirs", List([])),
+            Property("static_libs", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_default_list_fails_non_default(self):
+        rule = AllowedPropertiesRule()
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("srcs", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+        self.assertIn("srcs", self.collector.errors[0].msg)
+
+    def test_AllowedPropertiesRule_additional_properties_with_default(self):
+        rule = AllowedPropertiesRule(additional_properties=["srcs", "plugins"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("srcs", List([])),
+            Property("plugins", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_additional_properties_with_custom(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name"], additional_properties=["srcs"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("srcs", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_has_no_fix(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name"])
+        self.assertFalse(rule.has_fix())
+        with self.assertRaises(NotImplementedError):
+            rule.fix(None)
 
 if __name__ == "__main__":
     unittest.main()
