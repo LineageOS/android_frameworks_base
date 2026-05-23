@@ -372,21 +372,20 @@ class PinBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun confirmButtonAppearance_withoutAutoConfirm_alwaysShown() =
         kosmos.runTest {
-            val confirmButtonAppearance by collectLastValue(underTest.confirmButtonAppearance)
-
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+            runCurrent()
 
-            assertThat(confirmButtonAppearance).isEqualTo(ActionButtonAppearance.Shown)
+            assertThat(underTest.confirmButtonAppearance).isEqualTo(ActionButtonAppearance.Shown)
         }
 
     @Test
     fun confirmButtonAppearance_withAutoConfirm_isHidden() =
         kosmos.runTest {
-            val confirmButtonAppearance by collectLastValue(underTest.confirmButtonAppearance)
             fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
             fakeAuthenticationRepository.setAutoConfirmFeatureEnabled(true)
+            runCurrent()
 
-            assertThat(confirmButtonAppearance).isEqualTo(ActionButtonAppearance.Hidden)
+            assertThat(underTest.confirmButtonAppearance).isEqualTo(ActionButtonAppearance.Hidden)
         }
 
     @Test
