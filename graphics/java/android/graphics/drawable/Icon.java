@@ -645,26 +645,6 @@ public final class Icon implements Parcelable {
                 || allocator == ImageDecoder.ALLOCATOR_HARDWARE;
     }
 
-    private static int calculateInSampleSize(
-            int outWidth, int outHeight, int reqWidth, int reqHeight) {
-        if (reqWidth <= 0 || reqHeight <= 0) return 1;
-        int inSampleSize = 1;
-
-        if (outHeight > reqHeight || outWidth > reqWidth) {
-            final int halfHeight = outHeight / 2;
-            final int halfWidth = outWidth / 2;
-
-            // Calculate the largest inSampleSize value that is a power of 2 and keeps both
-            // height and width larger than the requested height and width.
-            while ((halfHeight / inSampleSize) >= reqHeight
-                    && (halfWidth / inSampleSize) >= reqWidth) {
-                inSampleSize *= 2;
-            }
-        }
-
-        return inSampleSize;
-    }
-
     private @Nullable InputStream getUriInputStream(Context context) {
         final Uri uri = getUri();
         final String scheme = uri.getScheme();
