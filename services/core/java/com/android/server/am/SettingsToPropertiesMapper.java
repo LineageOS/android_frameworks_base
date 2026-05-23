@@ -18,7 +18,6 @@ package com.android.server.am;
 
 import static com.android.aconfig_new_storage.Flags.enableAconfigStorageDaemon;
 import static com.android.aconfig_new_storage.Flags.enableAconfigdFromMainline;
-import static com.android.aconfig_new_storage.Flags.supportClearLocalOverridesImmediately;
 import static com.android.aconfig_new_storage.Flags.supportImmediateLocalOverrides;
 import static com.android.server.am.Flags.rolloutPixelFaceauth;
 
@@ -432,11 +431,7 @@ public class SettingsToPropertiesMapper {
             String realFlagName = fullFlagName.substring(idx+1);
 
             if (Flags.syncLocalOverridesRemovalNewStorage() && flagValue == null) {
-              if (supportClearLocalOverridesImmediately()) {
-                writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, true);
-              } else {
-                writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, false);
-              }
+              writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, true);
             } else {
               writeFlagOverrideRequest(requests, packageName, realFlagName, flagValue, true);
             }
