@@ -20,6 +20,7 @@ import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.provider.DeviceConfig
 import android.view.Display
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -44,6 +45,8 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
 import com.android.systemui.util.fakeDeviceConfigProxy
 import com.android.systemui.util.time.fakeSystemClock
+import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -91,6 +94,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 systemClock,
                 backgroundScope,
                 repository,
+                secureSettingsRepository,
             )
         }
 
@@ -440,6 +444,53 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
+
+    @Test
+    fun sensitivitySetting_updatesCurrentLevelV2Parameters() =
+        kosmos.runTest {
+            // Default speed is 2 (level 2)
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level2)
+
+            // Set speed to 1
+            kosmos.fakeSecureSettingsRepository.setInt(
+                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
+                1,
+            )
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
+
+            // Set speed to 3
+            kosmos.fakeSecureSettingsRepository.setInt(
+                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
+                3,
+            )
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level3)
+
+            // Set speed to 0
+            kosmos.fakeSecureSettingsRepository.setInt(
+                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
+                0,
+            )
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level0)
+
+            // Set speed to an invalid value, should default to level 2
+            kosmos.fakeSecureSettingsRepository.setInt(
+                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
+                -1,
+            )
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level2)
+            kosmos.fakeSecureSettingsRepository.setInt(
+                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
+                4,
+            )
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level2)
+        }
+
 
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
         DisplayWindowProperties(
