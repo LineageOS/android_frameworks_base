@@ -74,6 +74,8 @@ class DesktopHomeScreenPeekTouchMonitor(
     private var currentParentDeskId: Int? = INVALID_DESK_ID
     private val taskResizeTouchMarginPx =
         context.resources.getDimensionPixelSize(R.dimen.freeform_edge_handle_outset)
+    private val taskCornerResizeMarginPx =
+        context.resources.getDimensionPixelSize(R.dimen.desktop_mode_corner_resize_large)
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
@@ -139,15 +141,7 @@ class DesktopHomeScreenPeekTouchMonitor(
         val view = currentInputLayer.touchView
         val region = Region()
         if (enable) {
-            val layout = displayController.getDisplayLayout(displayId)
-            if (layout != null) {
-                val screen = Rect(0, 0, layout.width(), layout.height())
-                peekState.getAllPeekedTaskBounds().forEach {
-                    val r = Rect(it)
-                    r.inset(-taskResizeTouchMarginPx, -taskResizeTouchMarginPx)
-                    if (r.intersect(screen)) region.op(r, Region.Op.UNION)
-                }
-            }
+            calculateTouchableRegion(region)
         }
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: updating touchable region: %s", TAG, region)
         currentInputLayer.peekWindowManager.setTouchableRegion(view, region)
@@ -157,6 +151,43 @@ class DesktopHomeScreenPeekTouchMonitor(
             if (enable) t.show(surface) else t.hide(surface)
             t.apply()
         }
+    }
+
+    private fun calculateTouchableRegion(region: Region) {
+        val layout = displayController.getDisplayLayout(displayId)
+        if (layout != null) {
+            val screen = Rect(0, 0, layout.width(), layout.height())
+            peekState.getAllPeekedTaskBounds().forEach { taskBounds ->
+                addEdgeTouchRegion(taskBounds, screen, region)
+                addCornerTouchRegions(taskBounds, region)
+            }
+        }
+    }
+
+    private fun addEdgeTouchRegion(bounds: Rect, screen: Rect, region: Region) {
+        val boundsRect = Rect(bounds)
+        boundsRect.inset(-taskResizeTouchMarginPx, -taskResizeTouchMarginPx)
+        if (boundsRect.intersect(screen)) {
+            region.op(boundsRect, Region.Op.UNION)
+        }
+    }
+
+    private fun addCornerTouchRegions(bounds: Rect, region: Region) {
+        val tempRect = Rect()
+        val halfCornerMarginPx = taskCornerResizeMarginPx / 2
+        fun unionCorner(x: Int, y: Int) {
+            tempRect.set(
+                x - halfCornerMarginPx,
+                y - halfCornerMarginPx,
+                x + halfCornerMarginPx,
+                y + halfCornerMarginPx,
+            )
+            region.op(tempRect, Region.Op.UNION)
+        }
+        unionCorner(bounds.left, bounds.top)
+        unionCorner(bounds.right, bounds.top)
+        unionCorner(bounds.left, bounds.bottom)
+        unionCorner(bounds.right, bounds.bottom)
     }
 
     /**
