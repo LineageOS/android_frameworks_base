@@ -415,27 +415,6 @@ class MemoryLimiter implements AutoCloseable {
             mContext = context;
         }
 
-        // Return true if the monitoring is enabled.  The default behavior returns the value of
-        // the feature flag.
-        boolean isMonitoringEnabled() {
-            return Flags.memoryLimiterTrigger();
-        }
-
-        // Return true if memory.swap.high should be configured.  The default behavior returns the
-        // value of the feature flag.
-        boolean isSwapMonitoringEnabled() {
-            return Flags.memoryLimiterSwap();
-        }
-
-        // Return true if the native layer should continue applying limits to a process after an
-        // overlimit event.  If this is false, then the native layer sets the limits to "max"
-        // after an over-limit event and will not make any further changes.  When limitMode is
-        // false, the system is said to be in "senseMode": it uses cgroups to detect over-limit
-        // events but does not enforce limits.
-        boolean limitMode() {
-            return true;
-        }
-
         // True if running in test mode.  The default implementation assumes that test mode is
         // false if running under the system UID and true otherwise.
         boolean isTestMode() {
@@ -580,9 +559,7 @@ class MemoryLimiter implements AutoCloseable {
         ControllerEnabled(@NonNull Injector injector) {
             mInjector = injector;
 
-            mNative.set(initLimiter(ControllerEnabled.this, mInjector.isMonitoringEnabled(),
-                            mInjector.isSwapMonitoringEnabled(), mInjector.limitMode(),
-                            mInjector.isTestMode()));
+            mNative.set(initLimiter(ControllerEnabled.this, mInjector.isTestMode()));
 
             mQueue = new Handler(BackgroundThread.getHandler().getLooper()) {
                     // Toggles to false once the Controller is closed.
@@ -948,9 +925,8 @@ class MemoryLimiter implements AutoCloseable {
                 stats = (service != 0) ? getStatistics(service) : "closed";
             }
 
-            final String a = "enabled limits=%s monitoring=%s killing=%s ignored=%s";
-            dumpLine(pw, formatSimple(a, !mDisableLimits, mInjector.isMonitoringEnabled(),
-                            !mDisableKill, ignoredUid()));
+            final String a = "enabled limits=%s killing=%s ignored=%s";
+            dumpLine(pw, formatSimple(a, !mDisableLimits, !mDisableKill, ignoredUid()));
             dumpLine(pw, mUserAppLimits.toString());
 
             if (stats != null) {
@@ -1365,14 +1341,10 @@ class MemoryLimiter implements AutoCloseable {
      * fails.
      *
      * @param controller is the Controller that receives over-limit events.
-     * @param monitor is true if limit monitoring is enabled.
-     * @param monitorSwap is true if the feature is monitoring swap as well as memory.
-     * @param limitMode is true if limits are still honored after an over-limit event.
      * @param testMode is true if running in test mode.
      * @return the native service.
      */
-    private static native long initLimiter(Controller controller, boolean monitor,
-            boolean monitorSwap, boolean limitMode, boolean testMode);
+    private static native long initLimiter(Controller controller, boolean testMode);
 
     /**
      * Release the native handler.

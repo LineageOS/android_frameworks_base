@@ -323,7 +323,10 @@ public:
     // Return true if the process is ready to be monitored.  The implementation verifies the
     // presence of the cgroup files.
     bool isReady() const {
-        return !mCgroupRoot.empty() && std::filesystem::exists(mCgroupRoot);
+        // The error code is not interesting, but it is required to invoke the no-throw overload
+        // of exists().
+        std::error_code err;
+        return !mCgroupRoot.empty() && std::filesystem::exists(mCgroupRoot, err);
     }
 
     // Watch the events files.  Once the call succeeds, further calls quietly do nothing.
@@ -499,16 +502,12 @@ public:
         setLimits(mMemoryHighLimit, mSwapMaxLimit);
     }
 
-    // Set the "event" flag based on the limit.  If limitMode is false, the limit is set to
-    // "max" before limits are disabled.
-    void setExceeded(MonitoredLimit type, bool limitMode) {
+    // Set the "event" flag based on the limit.
+    void setExceeded(MonitoredLimit type) {
         switch (type) {
             case MonitoredLimit::kUnknown:
                 break;
             case MonitoredLimit::kMemoryHigh:
-                if (!limitMode) {
-                    setLimits(LIMIT_IS_DISABLED, LIMIT_IS_IGNORED);
-                }
                 mMemWatcher.mTriggered = true;
                 break;
             case MonitoredLimit::kSwapMax:
@@ -742,22 +741,10 @@ class Monitor {
     };
 
 public:
-    Monitor(JNIEnv* env, jobject jlimiter, bool privileged, bool monitor, bool monitorSwap,
-            bool limitMode, bool testMode)
-          : mCallback(env, jlimiter),
-            mSystem(privileged),
-            mMonitor(monitor),
-            mMonitorSwap(monitorSwap),
-            mLimitMode(limitMode),
-            mTestMode(testMode) {
+    Monitor(JNIEnv* env, jobject jlimiter, bool privileged, bool testMode)
+          : mCallback(env, jlimiter), mSystem(privileged), mTestMode(testMode) {
         if (env->ExceptionCheck()) {
             // The callback has probably failed in its constructor.  Exit immediately.
-            return;
-        }
-
-        if (!monitor) {
-            // This is not an error.  The monitoring feature has been disabled, so do not create
-            // the inotify object, epoll object, or monitoring thread.
             return;
         }
 
@@ -813,12 +800,10 @@ public:
     Monitor(Monitor const&) = delete;
 
     ~Monitor() {
-        if (mMonitor) {
-            if (sendCommand(Cmd::Stop)) {
-                pthread_join(mPoller, nullptr);
-            } else {
-                ALOGE("failed to send stop command: %s", strerror(errno));
-            }
+        if (sendCommand(Cmd::Stop)) {
+            pthread_join(mPoller, nullptr);
+        } else {
+            ALOGE("failed to send stop command: %s", strerror(errno));
         }
     }
 
@@ -833,17 +818,12 @@ public:
 
     // Prepare to watch a process.
     void start(int pid) {
-        if (!mMonitor) return;
         forget(pid);
         mStatistics.mStarted++;
     }
 
     // Set limits on a process.  This does nothing if the process cgroup files are not ready.
     void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax) {
-        if (!mMonitor) return;
-        if (!mMonitorSwap) {
-            swapMax = LIMIT_IS_IGNORED;
-        }
         std::lock_guard _l(mLock);
         if (auto p = watchLocked(pid, uid); p.has_value()) {
             (*p)->setLimits(memHigh, swapMax);
@@ -852,7 +832,6 @@ public:
 
     // Forget about a monitored process, if it exists.
     void forget(pid_t pid) {
-        if (!mMonitor) return;
         std::lock_guard _l(mLock);
         auto i = mTargets.find(pid);
         if (i != mTargets.end()) {
@@ -989,7 +968,7 @@ private:
                     switch (p.testAnonSwap()) {
                         case AnonSwapState::kHot:
                             red.push_back(p);
-                            p.setExceeded(MonitoredLimit::kAnonSwap, mLimitMode);
+                            p.setExceeded(MonitoredLimit::kAnonSwap);
                             break;
                         case AnonSwapState::kOkay:
                             break;
@@ -1134,7 +1113,7 @@ private:
 
                 // Stop watching the specified limit, but keep watching any other enabled limits.
                 p.unwatch(mInotifyFd, mWdMap, type);
-                p.setExceeded(type, mLimitMode);
+                p.setExceeded(type);
                 anyRed = p.isRed();
                 p.resetLimits();
             } else {
@@ -1156,15 +1135,6 @@ private:
     // system_server then it is most likely a test process.
     const bool mSystem;
 
-    // True if monitoring is enabled.
-    const bool mMonitor;
-
-    // True if swap monitoring is enabled.
-    const bool mMonitorSwap;
-
-    // True if limits continue to be applied to a process after a limit is breached.
-    const bool mLimitMode;
-
     // True if running in test mode.  This primarily affects the poller, which is busier (less
     // efficient) in test mode.
     const bool mTestMode;
@@ -1176,11 +1146,9 @@ Monitor* getMonitor(jlong service) {
 }
 
 // Create a new Monitor object and returns its address.
-jlong initLimiter(JNIEnv* env, jclass, jobject jlimiter, jboolean monitor, jboolean monitorSwap,
-                  jboolean limitMode, jboolean testMode) {
+jlong initLimiter(JNIEnv* env, jclass, jobject jlimiter, jboolean testMode) {
     const bool system = (getuid() == AID_SYSTEM);
-    std::unique_ptr<Monitor> m(
-            new Monitor(env, jlimiter, system, monitor, monitorSwap, limitMode, testMode));
+    std::unique_ptr<Monitor> m(new Monitor(env, jlimiter, system, testMode));
     if (env->ExceptionCheck()) {
         return 0;
     }
@@ -1254,8 +1222,7 @@ jlongArray testParseCgroup(JNIEnv* env, jclass, jstring jfile, jstring jdata) {
 }
 
 const JNINativeMethod sMethods[] = {
-        {"initLimiter", "(Lcom/android/server/am/MemoryLimiter$Controller;ZZZZ)J",
-         (void*)initLimiter},
+        {"initLimiter", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initLimiter},
         {"closeLimiter", "(J)V", (void*)closeLimiter},
         {"onProcessStarted", "(JII)V", (void*)startProcess},
         {"configureLimit", "(JIIJJ)V", (void*)configureLimit},
