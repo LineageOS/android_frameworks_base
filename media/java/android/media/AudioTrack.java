@@ -3348,17 +3348,21 @@ public class AudioTrack extends PlayerBase
      * be corrupted. When the method returns successfully and the stream is active, the client must
      * write data immediately if little audio data remains, otherwise the playback may underrun.
      *
+     * @param positionInFrames the start point in frames to flush. The value must be between 0 and
+     *     total written frames.
      * @param accuracy the accuracy requirement when flushing. Use
      *     {@link #FLUSH_FROM_ACCURACY_BEST_EFFORT} to indicate flush as close as possible to the
      *     requested position. Use {@link #FLUSH_FROM_ACCURACY_EXACT} to indicate must flush from
      *     the requested position.
-     * @param positionInFrames the start point in frames to flush. The value must be between 0 and
-     *     total written frames.
      * @return the actual flushed position.
+     * @throws IllegalArgumentException if {@code accuracy} is not valid, or
+     *     {@code positionInFrames} is negative.
      * @throws IllegalStateException if the AudioTrack is not initialized.
-     * @throws IllegalArgumentException if {@code accuracy} is not valid, {@code positionInFrames}
-     *     is less than 0 or greater than the written frames, or if the requested position
-     *     cannot be met exactly when {@link #FLUSH_FROM_ACCURACY_EXACT} is specified.
+     * @throws IllegalStateException when accuracy is specified as
+     *     {@link FLUSH_FROM_ACCURACY_EXACT} but the requested position is not between
+     *     the rendered position and the written position. Call {@link #getTimestamp} to
+     *     query the rendered position and {@link #getWrittenFramesCount} for the written
+     *     position.
      * @throws UnsupportedOperationException if this method is not supported.
      *
      * @see #getFlushWrittenFramesFromPositionSupport(AudioFormat, AudioAttributes)
