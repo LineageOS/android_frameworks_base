@@ -49,7 +49,6 @@ import static android.service.notification.ZenModeConfig.isImplicitRuleId;
 import static com.android.internal.util.FrameworkStatsLog.DND_MODE_RULE;
 import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.media.audio.Flags.filterCallOnListenerHint;
-import static com.android.server.notification.Flags.preventZenDeviceEffectsWhileDriving;
 
 import static java.util.Objects.requireNonNull;
 
@@ -2300,22 +2299,20 @@ public class ZenModeHelper {
 
             // Prevent other rules from applying grayscale if Driving is active (but allow it
             // if _Driving itself_ wants grayscale).
-            if (preventZenDeviceEffectsWhileDriving()) {
-                boolean hasActiveDriving = false;
-                boolean hasActiveDrivingWithGrayscale = false;
-                for (ZenRule rule : mConfig.automaticRules.values()) {
-                    if (rule.isActive() && rule.type == TYPE_DRIVING) {
-                        hasActiveDriving = true;
-                        if (rule.zenDeviceEffects != null
-                                && rule.zenDeviceEffects.shouldDisplayGrayscale()) {
-                            hasActiveDrivingWithGrayscale = true;
-                            break; // Further rules won't affect decision.
-                        }
+            boolean hasActiveDriving = false;
+            boolean hasActiveDrivingWithGrayscale = false;
+            for (ZenRule rule : mConfig.automaticRules.values()) {
+                if (rule.isActive() && rule.type == TYPE_DRIVING) {
+                    hasActiveDriving = true;
+                    if (rule.zenDeviceEffects != null
+                            && rule.zenDeviceEffects.shouldDisplayGrayscale()) {
+                        hasActiveDrivingWithGrayscale = true;
+                        break; // Further rules won't affect decision.
                     }
                 }
-                if (hasActiveDriving && !hasActiveDrivingWithGrayscale) {
-                    deviceEffectsBuilder.setShouldDisplayGrayscale(false);
-                }
+            }
+            if (hasActiveDriving && !hasActiveDrivingWithGrayscale) {
+                deviceEffectsBuilder.setShouldDisplayGrayscale(false);
             }
 
             ZenDeviceEffects deviceEffects = deviceEffectsBuilder.build();

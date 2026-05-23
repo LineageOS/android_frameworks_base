@@ -95,7 +95,6 @@ import static com.android.server.modes.ZenModeHelper.RULE_LIMIT_PER_PACKAGE;
 import static com.android.server.modes.ZenModeHelper.SUPPRESSED_EFFECT_ALL;
 import static com.android.server.modes.ZenModeHelper.SUPPRESSED_EFFECT_CALLS;
 import static com.android.server.modes.ZenModeHelper.SUPPRESSED_EFFECT_NOTIFICATIONS;
-import static com.android.server.notification.Flags.FLAG_PREVENT_ZEN_DEVICE_EFFECTS_WHILE_DRIVING;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Iterables.getOnlyElement;
@@ -5846,7 +5845,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_PREVENT_ZEN_DEVICE_EFFECTS_WHILE_DRIVING)
     public void testDeviceEffects_allowsGrayscale() {
         mZenModeHelper.setDeviceEffectsApplier(mDeviceEffectsApplier);
         reset(mDeviceEffectsApplier);
@@ -5863,7 +5861,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_PREVENT_ZEN_DEVICE_EFFECTS_WHILE_DRIVING)
     public void testDeviceEffects_whileDriving_avoidsGrayscale() {
         mZenModeHelper.setDeviceEffectsApplier(mDeviceEffectsApplier);
         reset(mDeviceEffectsApplier);
@@ -5887,7 +5884,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_PREVENT_ZEN_DEVICE_EFFECTS_WHILE_DRIVING)
     public void testDeviceEffects_whileDrivingWithGrayscale_allowsGrayscale() {
         mZenModeHelper.setDeviceEffectsApplier(mDeviceEffectsApplier);
         reset(mDeviceEffectsApplier);
