@@ -174,7 +174,9 @@ class ScreenCaptureAppContentRepositoryImplTest : SysuiTestCase() {
             assertThat(result?.isFailure).isTrue()
             assertThat(result?.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
             assertThat(result?.exceptionOrNull()?.message)
-                .isEqualTo("Package: $packageName does not declare an AppContentProjectionService")
+                .isEqualTo(
+                    "Package: $packageName does not declare a valid AppContentProjectionService"
+                )
             verify(pm).queryIntentServicesAsUser(any<Intent>(), any<Int>(), any<UserHandle>())
             verify(mockedContext, times(2)).packageManager
             verify(mockedContext, never())
@@ -219,7 +221,9 @@ class ScreenCaptureAppContentRepositoryImplTest : SysuiTestCase() {
             assertThat(result?.isFailure).isTrue()
             assertThat(result?.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
             assertThat(result?.exceptionOrNull()?.message)
-                .isEqualTo("Service FakeService in $packageName is not exported")
+                .isEqualTo(
+                    "Package: $packageName does not declare a valid AppContentProjectionService"
+                )
 
             val pm = mockedContext.packageManager
             verify(mockedContext, times(2)).packageManager
@@ -268,7 +272,7 @@ class ScreenCaptureAppContentRepositoryImplTest : SysuiTestCase() {
             assertThat(result?.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
             assertThat(result?.exceptionOrNull()?.message)
                 .isEqualTo(
-                    "Service FakeService in $packageName is not protected by MANAGE_MEDIA_PROJECTION"
+                    "Package: $packageName does not declare a valid AppContentProjectionService"
                 )
 
             val pm = mockedContext.packageManager

@@ -61,6 +61,12 @@ data class RawAppContent(
 /** Repository storing information about app content available for Screen Capture sessions. */
 interface ScreenCaptureAppContentRepository {
     /**
+     * Returns whether the given [packageName] for [user] declares a valid
+     * [AppContentProjectionService][android.media.projection.AppContentProjectionService].
+     */
+    fun isServicePresent(packageName: String, user: UserHandle): Boolean
+
+    /**
      * The currently available app content for the given [packageName] and [user].
      *
      * Thumbnails will be fetched at the given [thumbnailWidthPx] and [thumbnailHeightPx]. Icons
@@ -89,6 +95,9 @@ constructor(
     private val context: Context,
 ) : ScreenCaptureAppContentRepository {
 
+    override fun isServicePresent(packageName: String, user: UserHandle): Boolean =
+        getServiceIntent(packageName, user) != null
+
     override fun appContentsFor(
         packageName: String,
         user: UserHandle,
@@ -97,48 +106,18 @@ constructor(
         iconSizePx: Int,
     ): Flow<Result<RawAppContent>> =
         flow {
-                val intent =
-                    Intent(AppContentProjectionService.SERVICE_INTERFACE).setPackage(packageName)
+                val intent = getServiceIntent(packageName, user)
 
-                val resolveInfo =
-                    context.packageManager.queryIntentServicesAsUser(intent, /* flags= */ 0, user)
-
-                val serviceInfo = resolveInfo.firstOrNull { it.serviceInfo != null }?.serviceInfo
-
-                if (serviceInfo == null) {
+                if (intent == null) {
                     emit(
                         Result.failure(
                             IllegalStateException(
-                                "Package: $packageName does not declare an AppContentProjectionService"
+                                "Package: $packageName does not declare a valid AppContentProjectionService"
                             )
                         )
                     )
                     return@flow
                 }
-
-                if (!serviceInfo.exported) {
-                    emit(
-                        Result.failure(
-                            IllegalStateException(
-                                "Service ${serviceInfo.name} in $packageName is not exported"
-                            )
-                        )
-                    )
-                    return@flow
-                }
-
-                if (serviceInfo.permission != Manifest.permission.MANAGE_MEDIA_PROJECTION) {
-                    emit(
-                        Result.failure(
-                            IllegalStateException(
-                                "Service ${serviceInfo.name} in $packageName is not protected by MANAGE_MEDIA_PROJECTION"
-                            )
-                        )
-                    )
-                    return@flow
-                }
-
-                intent.setComponent(ComponentName(serviceInfo.packageName, serviceInfo.name))
 
                 emitAll(
                     conflatedCallbackFlow {
@@ -169,6 +148,41 @@ constructor(
                 )
             }
             .flowOn(bgContext)
+
+    private fun getServiceIntent(packageName: String, user: UserHandle): Intent? {
+        val intent = Intent(AppContentProjectionService.SERVICE_INTERFACE).setPackage(packageName)
+        val resolveInfo =
+            context.packageManager.queryIntentServicesAsUser(intent, /* flags= */ 0, user)
+
+        val serviceInfo = resolveInfo.firstOrNull { it.serviceInfo != null }?.serviceInfo
+
+        if (serviceInfo == null) {
+            Log.d(
+                TAG,
+                "getServiceIntent: $packageName does not declare an AppContentProjectionService",
+            )
+            return null
+        }
+
+        if (!serviceInfo.exported) {
+            Log.w(
+                TAG,
+                "getServiceIntent: service ${serviceInfo.name} in $packageName is not exported",
+            )
+            return null
+        }
+
+        if (serviceInfo.permission != Manifest.permission.MANAGE_MEDIA_PROJECTION) {
+            Log.w(
+                TAG,
+                "getServiceIntent: service ${serviceInfo.name} in $packageName is not protected by " +
+                    "MANAGE_MEDIA_PROJECTION",
+            )
+            return null
+        }
+
+        return intent.setComponent(ComponentName(serviceInfo.packageName, serviceInfo.name))
+    }
 
     private fun makeServiceConnection(
         producerScope: ProducerScope<Result<RawAppContent>>,
