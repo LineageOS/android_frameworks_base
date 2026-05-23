@@ -1599,7 +1599,7 @@ public class MediaPlayer extends PlayerBase
      * Sends device list change notification to all listeners.
      */
     private void broadcastRoutingChange() {
-        AudioManager.resetAudioPortGeneration();
+        AudioManager.resetAudioDevicePortGeneration();
         synchronized (mRoutingChangeListeners) {
             baseUpdateDeviceIds(getRoutedDevicesInternal());
             for (NativeRoutingEventHandlerDelegate delegate
