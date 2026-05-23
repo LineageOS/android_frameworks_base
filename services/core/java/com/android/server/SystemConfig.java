@@ -130,6 +130,8 @@ public class SystemConfig {
 
     final ArrayList<SplitPermissionInfo> mSplitPermissions = new ArrayList<>();
 
+    private final AconfigFlags mAconfigFlags = AconfigFlags.getInstance();
+
     private static boolean isAtLeastSdkLevel(String version) {
         try {
             return UnboundedSdkLevel.isAtLeast(version);
@@ -468,7 +470,7 @@ public class SystemConfig {
         for (int i = 0; i < mSplitPermissions.size(); i++) {
             SplitPermissionInfo info = mSplitPermissions.get(i);
             String featureFlag = info.getFeatureFlag();
-            if (featureFlag == null || !AconfigFlags.getInstance().skip(
+            if (featureFlag == null || !mAconfigFlags.skip(
                     /* pkg= */ null, featureFlag, info.isFeatureFlagNegated())) {
                 filteredSplitPermissions.add(info);
             }
@@ -1179,8 +1181,8 @@ public class SystemConfig {
     private void readAssignPermission(XmlPullParser parser, File permFile, boolean isVendor)
             throws IOException, XmlPullParserException {
         // If trunkstable feature flag disabled for this permission, skip this tag.
-        if (AconfigFlags.getInstance()
-                .skipCurrentElement(/* pkg= */ null, parser, /* allowNoNamespace= */ true)) {
+        if (mAconfigFlags.skipCurrentElement(
+                /* pkg= */ null, parser, /* allowNoNamespace= */ true)) {
             XmlUtils.skipCurrentTag(parser);
             return;
         }
@@ -1299,7 +1301,8 @@ public class SystemConfig {
             if (fname == null) {
                 Slog.w(TAG, "<" + name + "> without name in " + permFile + " at "
                         + parser.getPositionDescription());
-            } else if (allowed) {
+            } else if (allowed && !mAconfigFlags.skipCurrentElement(
+                    /* pkg= */ null, parser, /* allowNoNamespace= */ true)) {
                 addFeature(fname, fversion);
             }
         } else {
