@@ -590,6 +590,7 @@ import java.util.stream.Stream;
 
 /**
  * Implementation of the device policy APIs.
+ * @hide
  */
 public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         implements DeviceAdmins.Delegate, PolicyMigrator.Delegate {
