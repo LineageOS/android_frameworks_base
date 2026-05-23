@@ -55,7 +55,6 @@ import com.android.systemui.statusbar.notification.collection.provider.ResetHead
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 import com.android.systemui.statusbar.policy.AccessibilityManagerWrapper;
 import com.android.systemui.statusbar.policy.ConfigurationController;
@@ -1022,7 +1021,7 @@ public class HeadsUpManagerImpl
         HeadsUpEntry headsUpEntry = mHeadsUpEntryMap.get(entry.getKey());
         if (headsUpEntry != null && headsUpEntry.mRemoteInputActive != remoteInputActive) {
             headsUpEntry.mRemoteInputActive = remoteInputActive;
-            if (ExpandHeadsUpOnInlineReply.isEnabled() && remoteInputActive) {
+            if (remoteInputActive) {
                 headsUpEntry.mRemoteInputActivatedAtLeastOnce = true;
             }
             if (remoteInputActive) {
@@ -1449,12 +1448,10 @@ public class HeadsUpManagerImpl
         public boolean isSticky() {
             if (mGutsShownPinned) return true;
 
-            if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-                // we don't consider pinned and expanded huns as sticky after the remote input
-                // has been activated for them
-                if (!mRemoteInputActive && mRemoteInputActivatedAtLeastOnce) {
-                    return false;
-                }
+            // we don't consider pinned and expanded huns as sticky after the remote input
+            // has been activated for them
+            if (!mRemoteInputActive && mRemoteInputActivatedAtLeastOnce) {
+                return false;
             }
 
             // Promoted notifications are always shown as expanded, and we don't want them to ever

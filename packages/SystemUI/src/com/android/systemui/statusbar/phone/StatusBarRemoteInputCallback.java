@@ -212,38 +212,23 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
         if (!deferBouncer && mKeyguardStateController.isShowing()) {
             onLockedRemoteInput(row, clickedView);
         } else {
-            if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-                if (row.isChildInGroup() && !row.areChildrenExpanded()) {
-                    // The group isn't expanded, let's make sure it's visible!
-                    mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
-                } else if (!row.isChildInGroup()) {
-                    final boolean expandNotification;
-                    if (row.isPinned()) {
-                        expandNotification = !row.isPinnedAndExpanded();
-                    } else {
-                        expandNotification = !row.isExpanded();
-                    }
-
-                    if (expandNotification) {
-                        // notification isn't expanded, let's make sure it's expanded!
-                        row.toggleExpansionState();
-                    }
-                }
-                row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
-            } else {
-                if (row.isChildInGroup() && !row.areChildrenExpanded()) {
-                    // The group isn't expanded, let's make sure it's visible!
-                    mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
+            if (row.isChildInGroup() && !row.areChildrenExpanded()) {
+                // The group isn't expanded, let's make sure it's visible!
+                mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
+            } else if (!row.isChildInGroup()) {
+                final boolean expandNotification;
+                if (row.isPinned()) {
+                    expandNotification = !row.isPinnedAndExpanded();
+                } else {
+                    expandNotification = !row.isExpanded();
                 }
 
-                // TODO(b/346976443) Group and normal notification expansions are two different
-                // concepts. We should never call setUserExpanded for expanding groups.
-                // Note: Since Normal HUN has remote input view in it, we don't expect to hit
-                // onMakeExpandedVisibleForRemoteInput from activateRemoteInput for Normal HUN.
-                row.setUserExpanded(true);
-
-                row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
+                if (expandNotification) {
+                    // notification isn't expanded, let's make sure it's expanded!
+                    row.toggleExpansionState();
+                }
             }
+            row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
         }
     }
 
