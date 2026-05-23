@@ -517,7 +517,8 @@ public:
                                           uint32_t lockedModifierState) override;
 
     /* --- MotionButtonInterceptorPolicyInterface implementation --- */
-    void notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action) override;
+    void notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action,
+                                 ui::LogicalDisplayId displayId) override;
 
 private:
     sp<InputManagerInterface> mInputManager;
@@ -1060,13 +1061,13 @@ void NativeInputManager::notifyStickyModifierStateChanged(uint32_t modifierState
     checkAndClearExceptionFromCallback(env, "notifyStickyModifierStateChanged");
 }
 
-void NativeInputManager::notifyButtonIntercepted(DeviceId deviceId, int32_t button,
-                                                 int32_t action) {
+void NativeInputManager::notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action,
+                                                 ui::LogicalDisplayId displayId) {
     ATRACE_CALL();
     JNIEnv* env = jniEnv();
 
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyButtonIntercepted, deviceId, button,
-                        action);
+                        action, displayId.val());
     checkAndClearExceptionFromCallback(env, "notifyButtonIntercepted");
 }
 
@@ -3850,8 +3851,8 @@ int register_android_server_InputManager(JNIEnv* env) {
     GET_METHOD_ID(gServiceClassInfo.notifySwitch, clazz,
             "notifySwitch", "(JII)V");
 
-    GET_METHOD_ID(gServiceClassInfo.notifyButtonIntercepted, clazz,
-            "notifyButtonIntercepted", "(III)V");
+    GET_METHOD_ID(gServiceClassInfo.notifyButtonIntercepted, clazz, "notifyButtonIntercepted",
+                  "(IIII)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyInputChannelBroken, clazz,
             "notifyInputChannelBroken", "(Landroid/os/IBinder;)V");
