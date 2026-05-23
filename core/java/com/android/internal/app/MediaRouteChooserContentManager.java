@@ -67,6 +67,9 @@ public class MediaRouteChooserContentManager {
     private RouteAdapter mAdapter;
     private boolean mAttachedToWindow;
     private Button mShareCastButton;
+    private boolean mShareCastFeatureEnabled;
+    private String mShareCastPackage;
+    private String mShareCastRouteId;
 
     public MediaRouteChooserContentManager(Context context, Delegate delegate) {
         mContext = context;
@@ -99,6 +102,14 @@ public class MediaRouteChooserContentManager {
         }
 
         mShareCastButton = containerView.findViewById(R.id.media_route_cast_to_others_button);
+        loadShareCastConfig();
+    }
+
+    private void loadShareCastConfig() {
+        mShareCastPackage = mContext.getResources().getString(R.string.config_shareCastPackage);
+        mShareCastRouteId = mContext.getResources().getString(R.string.config_shareCastRouteId);
+        mShareCastFeatureEnabled =
+                !TextUtils.isEmpty(mShareCastPackage) && !TextUtils.isEmpty(mShareCastRouteId);
     }
 
     /**
@@ -251,12 +262,17 @@ public class MediaRouteChooserContentManager {
     }
 
     private void updateShareCastButton() {
-        if (enableShareCastInMediaChooserDialog() && mShareCastButton != null) {
-            mShareCastButton.setVisibility(getShareCastRoute() != null ? View.VISIBLE : View.GONE);
+        if (mShareCastButton != null) {
+            if (!mShareCastFeatureEnabled) {
+                mShareCastButton.setVisibility(View.GONE);
+            } else {
+                mShareCastButton.setVisibility(View.VISIBLE);
+                mShareCastButton.setEnabled(getShareCastRoute() != null);
+            }
         }
     }
 
-   private MediaRouter.RouteInfo getShareCastRoute() {
+    private MediaRouter.RouteInfo getShareCastRoute() {
         if (!enableShareCastInMediaChooserDialog()) {
             return null;
         }
@@ -271,22 +287,18 @@ public class MediaRouteChooserContentManager {
     }
 
     private boolean isShareCastRoute(MediaRouter.RouteInfo route) {
-        String routeInfoId = route.getRouteId();
-        String shareCastPackage =
-                mContext.getResources().getString(R.string.config_shareCastPackage);
-        String shareCastId = mContext.getResources().getString(R.string.config_shareCastRouteId);
-        if (TextUtils.isEmpty(routeInfoId)
-                || TextUtils.isEmpty(shareCastPackage)
-                || TextUtils.isEmpty(shareCastId)) {
-            // Fallback to use the route name to identify the Share Cast route.
-            // TODO: b/500481828 - Clean up this fallback once the config_shareCastPackage and
-            // config_shareCastRouteId are ready to be used.
-            return TextUtils.equals(route.getName(), SHARE_CAST_ROUTE_NAME);
+        if (!mShareCastFeatureEnabled) {
+            return false;
         }
 
-        // Check if the route info ID contains the Share Cast package and Share Cast ID.
-        return routeInfoId.startsWith(shareCastPackage)
-                && routeInfoId.indexOf(shareCastId, shareCastPackage.length()) >= 0;
+        String routeInfoId = route.getRouteId();
+        if (TextUtils.isEmpty(routeInfoId)) {
+            return false;
+        } else {
+            // Check if the route info ID contains the Share Cast package and Share Cast ID.
+            return routeInfoId.startsWith(mShareCastPackage)
+                    && routeInfoId.indexOf(mShareCastRouteId, mShareCastPackage.length()) >= 0;
+        }
     }
 
     private static final class RouteComparator implements Comparator<MediaRouter.RouteInfo> {
