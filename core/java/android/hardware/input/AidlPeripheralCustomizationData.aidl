@@ -16,8 +16,8 @@
 
 package android.hardware.input;
 
+import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlCustomizationTrigger;
-import android.hardware.input.AidlSystemAction;
 
 /**
  * @hide
@@ -27,5 +27,5 @@ parcelable AidlPeripheralCustomizationData {
     int vendorId;
     int productId;
     AidlCustomizationTrigger trigger;
-    AidlSystemAction systemAction;
+    AidlCustomizationAction action;
 }

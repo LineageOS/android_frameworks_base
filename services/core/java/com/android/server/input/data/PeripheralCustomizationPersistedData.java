@@ -17,11 +17,15 @@
 package com.android.server.input.data;
 
 import android.annotation.NonNull;
+import android.content.ComponentName;
+import android.hardware.input.AidlAppAction;
+import android.hardware.input.AppAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SystemAction;
+import android.net.Uri;
 import android.util.ArrayMap;
 import android.util.Slog;
 
@@ -53,6 +57,7 @@ public final class PeripheralCustomizationPersistedData
     private static final String TAG_PERIPHERAL = "peripheral";
     private static final String TAG_CUSTOMIZATION = "customization";
     private static final String TAG_KEY_TRIGGER = "key-trigger";
+    private static final String TAG_APP_ACTION = "app-action";
     private static final String TAG_BUTTON_TRIGGER = "button-trigger";
 
     private static final String TAG_SYSTEM_ACTION = "system-action";
@@ -64,6 +69,11 @@ public final class PeripheralCustomizationPersistedData
 
     private static final String ATTR_KEYCODE = "keycode";
     private static final String ATTR_TYPE = "type";
+    private static final String ATTR_COMPONENT = "component";
+    private static final String ATTR_ACTION = "action";
+    private static final String ATTR_DATA = "data";
+    private static final String ATTR_OEM_PACKAGE = "oemPackage";
+    private static final String ATTR_OEM_UID = "oemUid";
 
     private static final int CURRENT_VERSION = 1;
 
@@ -126,7 +136,6 @@ public final class PeripheralCustomizationPersistedData
         int type;
         CustomizationTrigger trigger = null;
         CustomizationAction action = null;
-
         while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
                 && (type != XmlPullParser.END_TAG || parser.getDepth() > outerDepth)) {
             if (type != XmlPullParser.START_TAG) {
@@ -136,27 +145,53 @@ public final class PeripheralCustomizationPersistedData
             switch (parser.getName()) {
                 case TAG_KEY_TRIGGER -> {
                     if (trigger != null) {
-                        Slog.w(TAG, "Found multiple triggers in a single customization block. "
-                                + "Overwriting previous trigger.");
+                        throw new XmlPullParserException(
+                                "Found multiple triggers in a single customization block.");
                     }
                     int keycode = parser.getAttributeInt(null, ATTR_KEYCODE);
                     trigger = new KeyCustomizationTrigger(keycode);
                 }
                 case TAG_BUTTON_TRIGGER -> {
                     if (trigger != null) {
-                        Slog.w(TAG, "Found multiple triggers in a single customization block. "
-                                + "Overwriting previous trigger.");
+                        throw new XmlPullParserException(
+                                "Found multiple triggers in a single customization block.");
                     }
                     int buttonCode = parser.getAttributeInt(null, ATTR_BUTTON);
                     trigger = new ButtonCustomizationTrigger(buttonCode);
                 }
                 case TAG_SYSTEM_ACTION -> {
                     if (action != null) {
-                        Slog.w(TAG, "Found multiple actions in a single customization block. "
-                                + "Overwriting previous action.");
+                        throw new XmlPullParserException(
+                                "Found multiple actions in a single customization block.");
                     }
                     int actionType = parser.getAttributeInt(null, ATTR_TYPE);
                     action = new SystemAction(actionType);
+                }
+                case TAG_APP_ACTION -> {
+                    if (action != null) {
+                        throw new XmlPullParserException(
+                                "Found multiple actions in a single customization block.");
+                    }
+                    String componentStr = parser.getAttributeValue(null, ATTR_COMPONENT);
+                    ComponentName component = ComponentName.unflattenFromString(componentStr);
+                    if (component == null) {
+                        throw new XmlPullParserException(
+                                "Failed to parse ComponentName from string: " + componentStr);
+                    }
+                    String actionStr = parser.getAttributeValue(null, ATTR_ACTION);
+                    String dataStr = parser.getAttributeValue(null, ATTR_DATA);
+                    Uri data = dataStr != null ? Uri.parse(dataStr) : null;
+                    String oemPackage = parser.getAttributeValue(null, ATTR_OEM_PACKAGE);
+                    int oemUid = parser.getAttributeInt(null, ATTR_OEM_UID, -1);
+
+                    AidlAppAction aidlAppAction = new AidlAppAction();
+                    aidlAppAction.component = component;
+                    aidlAppAction.action = actionStr;
+                    aidlAppAction.data = data;
+                    aidlAppAction.oemPackageName = oemPackage;
+                    aidlAppAction.oemUid = oemUid;
+
+                    action = new AppAction(aidlAppAction);
                 }
             }
         }
@@ -231,6 +266,25 @@ public final class PeripheralCustomizationPersistedData
                             serializer.attributeInt(null, ATTR_TYPE,
                                     sa.getSystemActionType());
                             serializer.endTag(null, TAG_SYSTEM_ACTION);
+                        }
+                        case AppAction aa -> {
+                            serializer.startTag(null, TAG_APP_ACTION);
+                            AidlAppAction aidlAppAction = aa.getAidlAppAction();
+                            serializer.attribute(null, ATTR_COMPONENT,
+                                    aidlAppAction.component.flattenToString());
+                            if (aidlAppAction.action != null) {
+                                serializer.attribute(null, ATTR_ACTION, aidlAppAction.action);
+                            }
+                            if (aidlAppAction.data != null) {
+                                serializer.attribute(null, ATTR_DATA,
+                                        aidlAppAction.data.toString());
+                            }
+                            if (aidlAppAction.oemPackageName != null) {
+                                serializer.attribute(null, ATTR_OEM_PACKAGE,
+                                        aidlAppAction.oemPackageName);
+                            }
+                            serializer.attributeInt(null, ATTR_OEM_UID, aidlAppAction.oemUid);
+                            serializer.endTag(null, TAG_APP_ACTION);
                         }
                         default -> throw new IllegalArgumentException(
                                 "Unexpected action type: " + action.getClass().getSimpleName());
