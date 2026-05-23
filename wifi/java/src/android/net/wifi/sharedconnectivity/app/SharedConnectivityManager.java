@@ -349,7 +349,12 @@ public class SharedConnectivityManager {
                 // In direct boot mode, register receiver as the trigger point.
                 IntentFilter intentFilter = new IntentFilter();
                 intentFilter.addAction(Intent.ACTION_USER_UNLOCKED);
-                mContext.registerReceiver(mBroadcastReceiver, intentFilter);
+                if (Flags.fixMainThreadBlockingOnFirstUnlock()) {
+                    mContext.registerReceiver(mBroadcastReceiver, intentFilter,
+                            /* broadcastPermission = */ null, mBackgroundHandler);
+                } else {
+                    mContext.registerReceiver(mBroadcastReceiver, intentFilter);
+                }
             } else {
                 if (mRetryCredit > 0) {
                     Log.i(TAG, "bindService failed, schedule to retry, mRetryCredit="
@@ -403,11 +408,7 @@ public class SharedConnectivityManager {
             if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
                 Log.i(TAG, "onReceive: ACTION_USER_UNLOCKED");
                 context.unregisterReceiver(mBroadcastReceiver);
-                if (Flags.fixMainThreadBlockingOnFirstUnlock()) {
-                    mBackgroundHandler.post(SharedConnectivityManager.this::bind);
-                } else {
-                    bind();
-                }
+                bind();
             } else {
                 Log.w(TAG, "onReceive: unexpected action, value=" + intent.getAction());
             }
