@@ -113,15 +113,27 @@ constructor(
                     ),
                 )
                 .build()
-        return Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_screenrecord)
-            .setContentTitle(notificationTitle)
-            .setUsesChronometer(true)
-            .setColorized(true)
-            .setColor(context.getColor(R.color.GM2_red_700))
-            .setOngoing(true)
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(
+        val builder =
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_screenrecord)
+                .setContentTitle(notificationTitle)
+                .setUsesChronometer(true)
+                .setColorized(true)
+                .setColor(context.getColor(R.color.GM2_red_700))
+                .setOngoing(true)
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                .addAction(stopAction)
+                .addExtras(
+                    Bundle().apply {
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
+                    }
+                )
+
+        if (screenCaptureRecordFeaturesInteractor.isSmallScreenRecordingEnabled) {
+            builder.setContentIntent(
                 PendingIntent.getBroadcast(
                     context,
                     REQUEST_CODE,
@@ -129,16 +141,8 @@ constructor(
                     PendingIntent.FLAG_IMMUTABLE,
                 )
             )
-            .addAction(stopAction)
-            .addExtras(
-                Bundle().apply {
-                    putString(
-                        Notification.EXTRA_SUBSTITUTE_APP_NAME,
-                        context.getString(strings.titleResId),
-                    )
-                }
-            )
-            .build()
+        }
+        return builder.build()
     }
 
     override fun notifySaved(notificationId: Int, savedRecording: SavedRecording) {
