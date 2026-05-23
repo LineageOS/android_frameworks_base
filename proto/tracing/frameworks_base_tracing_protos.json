@@ -40,13 +40,16 @@
         {
           "name": "frameworks_base",
           "comment": ["fw/base TracePacket extensions"],
-          "ranges": [[116, 116]],
+          "ranges": [
+            [116, 116],
+            [1000, 1001]
+          ],
           "proto": "frameworks/base/proto/tracing/frameworks_base_trace_packet.proto"
         },
         {
           "name": "unallocated",
           "comment": ["Future fw/base extensions take from here."],
-          "range": [1000, 1099]
+          "range": [1002, 1099]
         }
       ]
     },

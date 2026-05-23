@@ -97,6 +97,7 @@ import com.android.media.projection.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
+import com.android.server.media.projection.tracing.VideoFrameTracing;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
@@ -170,6 +171,9 @@ public final class MediaProjectionManagerService extends SystemService
     @GuardedBy("mLock")
     private MediaProjection mProjectionGrant;
 
+    @SuppressWarnings("unused")
+    private VideoFrameTracing mVideoFrameTracing;
+
     public MediaProjectionManagerService(Context context) {
         this(context, new Injector());
     }
@@ -195,6 +199,13 @@ public final class MediaProjectionManagerService extends SystemService
         mMediaProjectionStopController = new MediaProjectionStopController(context,
                 this::maybeStopMediaProjection);
         Watchdog.getInstance().addMonitor(this);
+
+        // Video frame tracing captures actual on-screen content (encoded display video), which is
+        // far more sensitive than typical trace data. Restrict registration to
+        // debuggable builds so a production trace can never capture screen video.
+        if (android.os.Build.isDebuggable()) {
+            mVideoFrameTracing = new VideoFrameTracing(mContext);
+        }
     }
 
     private void maybeStopMediaProjection(int reason) {
