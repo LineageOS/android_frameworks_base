@@ -699,6 +699,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             sessions = new PackageInstallerSession[size];
             for (int i = 0; i < size; i++) {
                 sessions[i] = mSessions.valueAt(i);
+                if (sessions[i].isLocked()) {
+                    return false;
+                }
             }
         }
 
