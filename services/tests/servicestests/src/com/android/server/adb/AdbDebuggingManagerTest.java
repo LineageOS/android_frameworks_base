@@ -84,7 +84,7 @@ public final class AdbDebuggingManagerTest {
 
     private Context mContext;
     private AdbDebuggingManager mManager;
-    private AdbDebuggingManager.AdbDebuggingThread mThread;
+    private Adbd.AdbDebuggingThread mThread;
     private AdbDebuggingManager.AdbDebuggingHandler mHandler;
     private AdbKeyStore mKeyStore;
     private BlockingQueue<TestResult> mBlockingQueue;
@@ -1209,9 +1209,9 @@ public final class AdbDebuggingManagerTest {
 
     /**
      * Helper class that extends AdbDebuggingThread to receive the response from AdbDebuggingManager
-     * indicating whether the key should be allowed to  connect.
+     * indicating whether the key should be allowed to connect.
      */
-    private class AdbDebuggingThreadTest extends AdbDebuggingManager.AdbDebuggingThread {
+    private class AdbDebuggingThreadTest extends Adbd.AdbDebuggingThread {
         @Override
         public void sendResponse(String msg) {
             TestResult result = new TestResult(TestResult.RESULT_RESPONSE_RECEIVED, msg);
