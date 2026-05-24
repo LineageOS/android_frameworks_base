@@ -54438,11 +54438,14 @@ package android.view {
     field public static final int AXIS_Y = 1; // 0x1
     field public static final int AXIS_Z = 11; // 0xb
     field public static final int BUTTON_BACK = 8; // 0x8
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final int BUTTON_EXTRA = 128; // 0x80
     field public static final int BUTTON_FORWARD = 16; // 0x10
     field public static final int BUTTON_PRIMARY = 1; // 0x1
     field public static final int BUTTON_SECONDARY = 2; // 0x2
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final int BUTTON_SIDE = 256; // 0x100
     field public static final int BUTTON_STYLUS_PRIMARY = 32; // 0x20
     field public static final int BUTTON_STYLUS_SECONDARY = 64; // 0x40
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final int BUTTON_TASK = 512; // 0x200
     field public static final int BUTTON_TERTIARY = 4; // 0x4
     field public static final int CLASSIFICATION_AMBIGUOUS_GESTURE = 1; // 0x1
     field public static final int CLASSIFICATION_DEEP_PRESS = 2; // 0x2
