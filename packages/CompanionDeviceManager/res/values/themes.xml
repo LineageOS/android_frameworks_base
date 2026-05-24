@@ -21,6 +21,7 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:filterTouchesWhenObscured">true</item>
     </style>
 
 </resources>
