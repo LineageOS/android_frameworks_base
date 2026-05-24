@@ -75,6 +75,13 @@ flag {
 }
 
 flag {
+    name: "hide_sign_out_button_when_user_setup_is_not_complete"
+    namespace: "users_and_accounts"
+    description: "Hide the 'Sign out' button on PowerMenu/GlobalActions when user setup is not complete"
+    bug: "469308333"
+}
+
+flag {
     name: "more_indicators_and_buttons_on_password_bouncer_2"
     namespace: "users_and_accounts"
     description: "Enable more indicators and buttons on PasswordBouncer, such as a 'reveal password' button"
