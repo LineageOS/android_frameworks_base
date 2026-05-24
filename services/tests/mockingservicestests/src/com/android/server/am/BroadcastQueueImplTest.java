@@ -149,11 +149,15 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
      * Un-pause our handler to process pending events, wait for our queue to go
      * idle, and then re-pause the handler.
      */
+    @SuppressWarnings("GuardedBy")
     private void waitForIdle() throws Exception {
-        mLooper.release();
-        mImpl.waitForIdle(LOG_WRITER_INFO);
-        mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
-                .acquireLooperManager(mHandlerThread.getLooper()));
+        releaseLooper();
+        try {
+            mImpl.waitForIdle(LOG_WRITER_INFO);
+        } finally {
+            mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(mHandlerThread.getLooper()));
+        }
     }
 
     private static void assertOrphan(BroadcastProcessQueue queue) {

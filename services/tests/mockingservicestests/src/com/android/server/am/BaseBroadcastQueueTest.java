@@ -268,6 +268,13 @@ public abstract class BaseBroadcastQueueTest {
         return UserHandle.getUid(userId, getUidForPackage(packageName));
     }
 
+    protected void releaseLooper() {
+        if (mLooper != null) {
+            mLooper.release();
+            mLooper = null;
+        }
+    }
+
     private class TestInjector extends ActivityManagerService.Injector {
         TestInjector(Context context) {
             super(context);
