@@ -54,6 +54,8 @@ import android.hardware.display.DisplayManager;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
 import android.hardware.input.AppLaunchData;
+import android.hardware.input.CustomizationAction;
+import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.IKeyGestureEventListener;
 import android.hardware.input.IKeyGestureHandler;
 import android.hardware.input.InputGestureData;
@@ -1692,6 +1694,53 @@ final class KeyGestureController {
             record.mKeyGestureHandler.asBinder().unlinkToDeath(record, 0);
             onKeyGestureHandlerRemoved(pid);
         }
+    }
+
+    /**
+     * Registers all customizations for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param customizations The map of customizations.
+     */
+    public void registerPeripheralCustomizations(@UserIdInt int userId, int deviceId,
+            @NonNull Map<CustomizationTrigger, CustomizationAction> customizations) {
+        mInputGestureManager.setPeripheralCustomizations(userId, deviceId, customizations);
+    }
+
+    /**
+     * Unregisters all customizations for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     */
+    public void unregisterPeripheralCustomizations(@UserIdInt int userId, int deviceId) {
+        mInputGestureManager.clearPeripheralCustomizations(userId, deviceId);
+    }
+
+    /**
+     * Registers a single customization for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger.
+     * @param action The customization action.
+     */
+    public void registerPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
+        mInputGestureManager.setPeripheralCustomization(userId, deviceId, trigger, action);
+    }
+
+    /**
+     * Unregisters a single customization for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger to unregister.
+     */
+    public void unregisterPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger) {
+        mInputGestureManager.clearPeripheralCustomization(userId, deviceId, trigger);
     }
 
     public void registerShortcutKey(long shortcutCode, IShortcutService shortcutKeyReceiver)
