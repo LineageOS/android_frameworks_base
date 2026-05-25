@@ -109,6 +109,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_non_resizable_maximize_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Updates desktop scrim calculation to check actual task bounds when maximized."
+    bug: "505556844"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_pass_pending_task_bounds_on_desk_activation"
     namespace: "lse_desktop_experience"
     description: "Updates the desktop scrim when desk activation happens."
