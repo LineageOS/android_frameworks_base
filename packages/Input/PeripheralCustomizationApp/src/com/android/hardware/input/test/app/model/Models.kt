@@ -26,6 +26,7 @@ data class InputDeviceInfo(
 ) {
     enum class DeviceType(val displayName: String) {
         KEYBOARD("Keyboard"),
+        MOUSE("Mouse"),
         OTHER("Other"),
     }
 }
@@ -40,7 +41,12 @@ sealed class ActionOption {
 }
 
 /** Represents a hardware trigger (button or key). */
-data class TriggerOption(val label: String, val keyCode: Int)
+data class TriggerOption(val label: String, val keyCode: Int, val type: TriggerType) {
+    enum class TriggerType {
+        KEYBOARD,
+        MOUSE,
+    }
+}
 
 /** Data class representing a saved mapping between a device, a trigger, and an action. */
 data class Mapping(val device: InputDeviceInfo, val triggerLabel: String, val actionLabel: String)

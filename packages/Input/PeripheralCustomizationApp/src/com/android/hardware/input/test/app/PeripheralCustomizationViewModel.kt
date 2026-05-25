@@ -21,6 +21,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.hardware.input.AppAction
+import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
@@ -124,7 +125,22 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                 val hasKeyboard =
                     (sources and android.view.InputDevice.SOURCE_KEYBOARD) ==
                         android.view.InputDevice.SOURCE_KEYBOARD
-                if (hasKeyboard) {
+                val hasMouse =
+                    (sources and android.view.InputDevice.SOURCE_MOUSE) ==
+                        android.view.InputDevice.SOURCE_MOUSE
+                val hasTouchpad =
+                    (sources and android.view.InputDevice.SOURCE_TOUCHPAD) ==
+                        android.view.InputDevice.SOURCE_TOUCHPAD
+
+                if (hasMouse && !hasTouchpad) {
+                    InputDeviceInfo(
+                        id,
+                        device.vendorId,
+                        device.productId,
+                        device.name,
+                        InputDeviceInfo.DeviceType.MOUSE,
+                    )
+                } else if (hasKeyboard) {
                     InputDeviceInfo(
                         id,
                         device.vendorId,
@@ -151,19 +167,27 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
 
     private fun loadSupportedTriggers(device: InputDeviceInfo) {
         viewModelScope.launch(Dispatchers.IO) {
-            val allTriggers = CustomizableTriggers.getAllTriggerOptions(context)
+            val allTriggers = CustomizableTriggers.getTriggerOptionsForDevice(context, device)
             val filtered =
                 allTriggers.filter { trigger ->
                     try {
-                        inputManager.isKeyAllowedForCustomization(
-                            device.vendorId,
-                            device.productId,
-                            trigger.keyCode,
-                        )
+                        if (trigger.type == TriggerOption.TriggerType.MOUSE) {
+                            inputManager.isButtonAllowedForCustomization(
+                                device.vendorId,
+                                device.productId,
+                                trigger.keyCode,
+                            )
+                        } else {
+                            inputManager.isKeyAllowedForCustomization(
+                                device.vendorId,
+                                device.productId,
+                                trigger.keyCode,
+                            )
+                        }
                     } catch (t: Exception) {
                         Log.e(
                             TAG,
-                            "Failed to check customization support for key: ${trigger.label}",
+                            "Failed to check customization support for trigger: ${trigger.label}",
                             t,
                         )
                         false
@@ -199,7 +223,12 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
         val device = selectedDevice ?: return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val trigger = KeyCustomizationTrigger(triggerOption.keyCode)
+                val trigger =
+                    if (triggerOption.type == TriggerOption.TriggerType.MOUSE) {
+                        ButtonCustomizationTrigger(triggerOption.keyCode)
+                    } else {
+                        KeyCustomizationTrigger(triggerOption.keyCode)
+                    }
                 val existingAction =
                     inputManager.getPeripheralCustomization(
                         device.vendorId,
@@ -272,6 +301,14 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                             when (trigger) {
                                 is KeyCustomizationTrigger ->
                                     CustomizableTriggers.getKeyCodeName(context, trigger.keyCode)
+                                is ButtonCustomizationTrigger -> {
+                                    CustomizableTriggers.getTriggerOptionsForDevice(context, device)
+                                        .find {
+                                            it.keyCode == trigger.getButtonCode() &&
+                                                it.type == TriggerOption.TriggerType.MOUSE
+                                        }
+                                        ?.label ?: "Button ${trigger.getButtonCode()}"
+                                }
                                 else -> context.getString(R.string.unknown_trigger)
                             }
                         Mapping(
@@ -303,7 +340,12 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val inputTrigger = KeyCustomizationTrigger(trigger.keyCode)
+                val inputTrigger =
+                    if (trigger.type == TriggerOption.TriggerType.MOUSE) {
+                        ButtonCustomizationTrigger(trigger.keyCode)
+                    } else {
+                        KeyCustomizationTrigger(trigger.keyCode)
+                    }
                 val inputAction =
                     when (actionOption) {
                         is ActionOption.CustomApp -> {
@@ -377,15 +419,20 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
 
     fun removeCustomization(mapping: Mapping) {
         val device = selectedDevice ?: return
-        val keyCode =
-            CustomizableTriggers.getAllTriggerOptions(context)
-                .find { it.label == mapping.triggerLabel }
-                ?.keyCode ?: -1
+        val triggerOption =
+            CustomizableTriggers.getTriggerOptionsForDevice(context, device).find {
+                it.label == mapping.triggerLabel
+            }
 
-        if (keyCode != -1) {
+        if (triggerOption != null) {
             viewModelScope.launch(Dispatchers.IO) {
                 try {
-                    val inputTrigger = KeyCustomizationTrigger(keyCode)
+                    val inputTrigger =
+                        if (triggerOption.type == TriggerOption.TriggerType.MOUSE) {
+                            ButtonCustomizationTrigger(triggerOption.keyCode)
+                        } else {
+                            KeyCustomizationTrigger(triggerOption.keyCode)
+                        }
                     inputManager.removePeripheralCustomization(
                         device.vendorId,
                         device.productId,

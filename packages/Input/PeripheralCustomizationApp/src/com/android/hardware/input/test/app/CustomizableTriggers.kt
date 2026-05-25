@@ -20,7 +20,9 @@ import android.content.Context
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.android.hardware.input.test.app.model.ActionOption
+import com.android.hardware.input.test.app.model.InputDeviceInfo
 import com.android.hardware.input.test.app.model.TriggerOption
 
 object CustomizableTriggers {
@@ -95,10 +97,54 @@ object CustomizableTriggers {
             KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_NEW,
         )
 
-    fun getAllTriggerOptions(context: Context): List<TriggerOption> =
-        CUSTOMIZABLE_KEYCODES.map { keyCode ->
-            TriggerOption(label = getKeyCodeName(context, keyCode), keyCode = keyCode)
+    val CUSTOMIZABLE_MOUSE_BUTTONS =
+        intArrayOf(
+            MotionEvent.BUTTON_BACK,
+            MotionEvent.BUTTON_FORWARD,
+            MotionEvent.BUTTON_TERTIARY,
+            MotionEvent.BUTTON_EXTRA,
+            MotionEvent.BUTTON_SIDE,
+            MotionEvent.BUTTON_TASK,
+        )
+
+    fun getTriggerOptionsForDevice(
+        context: Context,
+        device: InputDeviceInfo? = null,
+    ): List<TriggerOption> {
+        return when (device?.type) {
+            InputDeviceInfo.DeviceType.MOUSE -> {
+                CUSTOMIZABLE_MOUSE_BUTTONS.map { buttonCode ->
+                    TriggerOption(
+                        getMouseButtonName(context, buttonCode),
+                        buttonCode,
+                        TriggerOption.TriggerType.MOUSE,
+                    )
+                }
+            }
+
+            else -> {
+                CUSTOMIZABLE_KEYCODES.map { keyCode ->
+                    TriggerOption(
+                        getKeyCodeName(context, keyCode),
+                        keyCode,
+                        TriggerOption.TriggerType.KEYBOARD,
+                    )
+                }
+            }
         }
+    }
+
+    private fun getMouseButtonName(context: Context, buttonCode: Int): String {
+        return when (buttonCode) {
+            MotionEvent.BUTTON_BACK -> context.getString(R.string.mouse_back)
+            MotionEvent.BUTTON_FORWARD -> context.getString(R.string.mouse_forward)
+            MotionEvent.BUTTON_TERTIARY -> context.getString(R.string.mouse_tertiary)
+            MotionEvent.BUTTON_EXTRA -> context.getString(R.string.mouse_extra)
+            MotionEvent.BUTTON_SIDE -> context.getString(R.string.mouse_side)
+            MotionEvent.BUTTON_TASK -> context.getString(R.string.mouse_task)
+            else -> "Button $buttonCode"
+        }
+    }
 
     fun getAllActionOptions(context: Context): List<ActionOption> {
         return listOf(
