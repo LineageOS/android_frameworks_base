@@ -65,4 +65,9 @@
     <string name="failed_clear_mappings">Failed to clear all mappings</string>
     <string name="device_disconnected">Device disconnected</string>
     <string name="unknown_trigger">Unknown Trigger</string>
+    <string name="action_custom_app">Launch Custom App</string>
+    <string name="package_name_placeholder">Package Name</string>
+    <string name="activity_name_placeholder">Activity Class Name</string>
+    <string name="intent_action_placeholder">Intent Action (Optional)</string>
+    <string name="intent_data_placeholder">Intent Data URI (Optional)</string>
 </resources>

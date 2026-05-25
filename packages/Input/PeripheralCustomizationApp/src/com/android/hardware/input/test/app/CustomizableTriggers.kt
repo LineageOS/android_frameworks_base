@@ -102,74 +102,75 @@ object CustomizableTriggers {
 
     fun getAllActionOptions(context: Context): List<ActionOption> {
         return listOf(
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP,
                 context.getString(R.string.action_show_desktop),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_LOCK,
                 context.getString(R.string.action_lock),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_BACK,
                 context.getString(R.string.action_back),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
                 context.getString(R.string.action_forward),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE,
                 context.getString(R.string.action_media_play_pause),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS,
                 context.getString(R.string.action_media_previous),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT,
                 context.getString(R.string.action_media_next),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN,
                 context.getString(R.string.action_volume_down),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP,
                 context.getString(R.string.action_volume_up),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE,
                 context.getString(R.string.action_volume_mute),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN,
                 context.getString(R.string.action_brightness_down),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP,
                 context.getString(R.string.action_brightness_up),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN,
                 context.getString(R.string.action_print_screen),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE,
                 context.getString(R.string.action_screen_capture),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR,
                 context.getString(R.string.action_calculator),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
                 context.getString(R.string.action_emoji_menu),
             ),
-            ActionOption(
+            ActionOption.System(
                 SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
                 context.getString(R.string.action_dictation),
             ),
+            ActionOption.CustomApp(context.getString(R.string.action_custom_app)),
         )
     }
 
